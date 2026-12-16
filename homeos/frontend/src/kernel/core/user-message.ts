@@ -98,7 +98,11 @@ export function userMessage(error: unknown, fallback = '操作未完成，请稍
   const message = String((error as { message?: unknown } | null)?.message ?? error ?? '').trim()
   if (!message) return fallback
   // 原始 HTML / 本机绝对路径（上游 `utils/api-errors.js`）不能直接展示给用户。
-  if (/<[a-z!/][^>]*>|(?:^|[\s"'：()])(?:[a-z]:[\\/]|\/(?:Users|home|var|private|opt|tmp|data|mnt|volume\d*|app|root|srv)\/)/i.test(message)) {
+  if (
+    /<[a-z!/][^>]*>|(?:^|[\s"'：()])(?:[a-z]:[\\/]|\/(?:Users|home|var|private|opt|tmp|data|mnt|volume\d*|app|root|srv)\/)/i.test(
+      message,
+    )
+  ) {
     return fallback
   }
   const haHttpMatch = /^Home Assistant\b[^\n]*\bHTTP\s+(\d{3})\b/i.exec(message)

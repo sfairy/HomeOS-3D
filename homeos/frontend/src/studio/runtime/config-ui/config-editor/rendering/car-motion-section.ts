@@ -319,10 +319,7 @@ export function renderVehicleStateMapping(
     inputsByGroup[groupKey] = inputElement
     const useCurrentButton = deps.createElement('button', 'i3d-vehicle-state-use-current', '用当前值')
     useCurrentButton.type = 'button'
-    useCurrentButton.setAttribute(
-      'aria-label',
-      singleValue ? '将当前值填入' + fieldLabel : '把当前值加入' + groupKey,
-    )
+    useCurrentButton.setAttribute('aria-label', singleValue ? '将当前值填入' + fieldLabel : '把当前值加入' + groupKey)
     useCurrentButton.addEventListener('click', () => {
       const reading = read()
       if (!canUseValue(reading, inputElement)) return

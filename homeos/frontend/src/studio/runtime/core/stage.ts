@@ -1249,7 +1249,9 @@ export function mountStage(mountOptions: any) {
     readDeviceStatus = (device: any, entityStates: any = {}) => deviceStatusReader(device, entityStates || {}),
     /** 历史快照覆盖的设备集合：排除计量表的通用设备集合 + 热水器。 */
     indicatorHistoryDevices = () => [
-      ...GENERIC_DEVICE_KINDS.filter((indicatorDeviceKind: any) => !genericDeviceProfile(indicatorDeviceKind).meter).flatMap(
+      ...GENERIC_DEVICE_KINDS.filter(
+        (indicatorDeviceKind: any) => !genericDeviceProfile(indicatorDeviceKind).meter,
+      ).flatMap(
         (indicatorDeviceKind: any) => ctx.options.devices?.[genericDeviceProfile(indicatorDeviceKind).collection] || [],
       ),
       ...(ctx.options.environment?.waterHeaters || []),
@@ -2381,7 +2383,9 @@ export function mountStage(mountOptions: any) {
         }
       },
     ),
-    vacuumMotion = createVacuumMotion(mountOptions, wakeSceneBackground, (binding: any) => vacuumMaps.frameFor(binding)),
+    vacuumMotion = createVacuumMotion(mountOptions, wakeSceneBackground, (binding: any) =>
+      vacuumMaps.frameFor(binding),
+    ),
     // 石头位置轮询：结果放在独立映射里，不改状态事实源。
     roborockPoller = createRoborockPositionPoller((item: any, result: any) => {
       polledRoborockPositions.set(item.id, result)
@@ -2507,7 +2511,13 @@ export function mountStage(mountOptions: any) {
         const bindings = vacuumBindingsForMap(ctx.options.devices?.vacuums || [], ctx.deviceStates)
         for (const binding of bindings)
           vacuumStatusPresentation(binding, ctx.deviceStates).docked && polledRoborockPositions.delete(binding.id)
-        vacuumMotion.sync(bindings, ctx.deviceStates, isVacuumSyncEnabled, Object.fromEntries(polledRoborockPositions), vacuumHaSession)
+        vacuumMotion.sync(
+          bindings,
+          ctx.deviceStates,
+          isVacuumSyncEnabled,
+          Object.fromEntries(polledRoborockPositions),
+          vacuumHaSession,
+        )
       })())
   }
 

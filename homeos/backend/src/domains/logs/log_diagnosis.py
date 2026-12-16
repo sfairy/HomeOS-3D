@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from .global_log import _safe_text
@@ -61,8 +61,8 @@ def _when(row: dict[str, Any]) -> str:
     try:
         stamp = datetime.fromisoformat(str(value))
         if not stamp.tzinfo:
-            stamp = stamp.replace(tzinfo=timezone.utc)
-        return stamp.astimezone(timezone.utc).isoformat()
+            stamp = stamp.replace(tzinfo=UTC)
+        return stamp.astimezone(UTC).isoformat()
     except (TypeError, ValueError):
         return "未记录"
 

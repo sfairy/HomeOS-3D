@@ -90,10 +90,7 @@ function popupSettingsCustomEnabled(settings: any): boolean {
   if (typeof settings.custom === 'boolean') return settings.custom
   const scale = typeof settings.scale === 'number' && Number.isFinite(settings.scale) ? settings.scale : 1
   return (
-    scale !== 1 ||
-    Number.isFinite(settings.maxHeight) ||
-    Number.isFinite(settings.x) ||
-    Number.isFinite(settings.y)
+    scale !== 1 || Number.isFinite(settings.maxHeight) || Number.isFinite(settings.x) || Number.isFinite(settings.y)
   )
 }
 
@@ -415,8 +412,7 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
   )
   const generalPopupSettings = deps.options.popupLayout?.general,
     isLightCombinationPanel = deps.lightPanelSection.classList.contains('is-light-combination'),
-    isDefaultLightCombination =
-      isLightCombinationPanel && !popupSettingsCustomEnabled(generalPopupSettings),
+    isDefaultLightCombination = isLightCombinationPanel && !popupSettingsCustomEnabled(generalPopupSettings),
     combinationPanelHeight = 506
   if (isLightCombinationPanel)
     deps.lightPanelSection.style.setProperty(

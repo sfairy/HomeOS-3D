@@ -8,10 +8,7 @@
  *   与最多 4 个并发请求的批量队列。
  */
 
-import type {
-  LightCombinationConfig,
-  LightCombinationEntry,
-} from './interaction3d-contracts'
+import type { LightCombinationConfig, LightCombinationEntry } from './interaction3d-contracts'
 
 export interface LightEntryLike {
   id: string
@@ -30,9 +27,13 @@ export interface LightEntryLike {
 }
 
 /** 校验后的组合：成员同层、互不重复且只归属一个组合。 */
-export function lightEntries<Item extends LightEntryLike>(
-  { lights = [], lightCombinations = [] }: { lights?: Item[]; lightCombinations?: LightCombinationConfig[] },
-): Array<Item | LightCombinationEntry<Item>> {
+export function lightEntries<Item extends LightEntryLike>({
+  lights = [],
+  lightCombinations = [],
+}: {
+  lights?: Item[]
+  lightCombinations?: LightCombinationConfig[]
+}): Array<Item | LightCombinationEntry<Item>> {
   if (!lightCombinations.length) return lights
   const byId = new Map(lights.map((light) => [light.id, light]))
   const claimedMemberIds = new Set<string>()
@@ -48,9 +49,7 @@ export function lightEntries<Item extends LightEntryLike>(
       new Set(memberIds).size !== memberIds.length ||
       memberIds.some(
         (memberId) =>
-          claimedMemberIds.has(memberId) ||
-          !byId.has(memberId) ||
-          byId.get(memberId)!.floorId !== combination.floorId,
+          claimedMemberIds.has(memberId) || !byId.has(memberId) || byId.get(memberId)!.floorId !== combination.floorId,
       )
     )
       continue
@@ -103,9 +102,7 @@ export function ungroupLight(
     combination.memberIds = remaining
     return combination.id
   }
-  properties.lightCombinations = (properties.lightCombinations || []).filter(
-    (candidate) => candidate !== combination,
-  )
+  properties.lightCombinations = (properties.lightCombinations || []).filter((candidate) => candidate !== combination)
   if (!properties.lightCombinations.length) delete properties.lightCombinations
   return remaining[0] || ''
 }

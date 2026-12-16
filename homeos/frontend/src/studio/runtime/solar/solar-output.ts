@@ -7,7 +7,11 @@ export interface SolarOutputState {
 
 export function solarOutput(device: Record<string, any>, states: any): SolarOutputState | null {
   const entityId = device.animationEntityId
-  if (!device.deviceId || !entityId || !device.extraControls?.some((control: any) => isPrimaryExtra(control) && control.entityId === entityId))
+  if (
+    !device.deviceId ||
+    !entityId ||
+    !device.extraControls?.some((control: any) => isPrimaryExtra(control) && control.entityId === entityId)
+  )
     return null
   const entry = states instanceof Map ? states.get(entityId) : states?.[entityId],
     payload = entry?.newState || entry
@@ -16,7 +20,8 @@ export function solarOutput(device: Record<string, any>, states: any): SolarOutp
     return ['on', 'off'].includes(payload?.state) ? { text: '', active: payload.state === 'on' } : null
   const unit = payload?.attributes?.unit_of_measurement ?? payload?.unit_of_measurement,
     numeric = Number(payload?.state)
-  if (!['W', 'kW', 'MW'].includes(unit) || !String(payload?.state ?? '').trim() || !Number.isFinite(numeric)) return null
+  if (!['W', 'kW', 'MW'].includes(unit) || !String(payload?.state ?? '').trim() || !Number.isFinite(numeric))
+    return null
   const watts = numeric * (unit === 'MW' ? 1e6 : unit === 'kW' ? 1e3 : 1)
   return {
     text: device.solarLabel ? numeric + ' ' + unit : '',
@@ -44,11 +49,7 @@ export function createSolarOutput(THREE: any, modelRoot: any) {
     }),
     sweep = new THREE.Mesh(new THREE.PlaneGeometry(surfaceWidth, surfaceLength), material)
   sweep.rotation.x = tilt - Math.PI / 2
-  sweep.position.set(
-    0,
-    offsetY + offsetNormal * Math.cos(tilt),
-    offsetNormal * Math.sin(tilt),
-  )
+  sweep.position.set(0, offsetY + offsetNormal * Math.cos(tilt), offsetNormal * Math.sin(tilt))
   const canvas = document.createElement('canvas')
   canvas.width = 384
   canvas.height = 96
@@ -111,7 +112,6 @@ export function createSolarOutput(THREE: any, modelRoot: any) {
   }
 }
 
-
 /**
  * 舞台侧光伏板发电效果管理器：按 `(floorId, modelId)` 找到带 `solarSurface` 的模型，
  * 每个面板挂一份扫光 + 功率标签，跟随设备状态刷新。
@@ -141,8 +141,7 @@ export function createSolarOutputs(THREE: any, requestFrame: () => void = () => 
       const modelsByKey = new Map<string, any>()
       root?.traverse?.((node: any) => {
         if (node.userData?.environmentModelType !== 'solar-panel') return
-        if (!node.userData?.solarSurface && !node.children?.some?.((child: any) => child.userData?.solarSurface))
-          return
+        if (!node.userData?.solarSurface && !node.children?.some?.((child: any) => child.userData?.solarSurface)) return
         let floorId = node.userData.environmentFloorId
         for (let ancestor: any = node.parent; floorId == null && ancestor; ancestor = ancestor.parent)
           floorId = ancestor.userData?.environmentFloorId

@@ -29,7 +29,9 @@ export function solarSettings(source: Record<string, any> = {}): SolarSettings {
 export function solarDimensions(source: Record<string, any>, changes: Record<string, any> = {}) {
   const current = solarSettings(source),
     next = solarSettings({ ...current, ...changes }),
-    reference = Math.hypot(source.depth, Math.max(0, source.height - current.solarBase - 0.05)) * (next.solarRows / current.solarRows),
+    reference =
+      Math.hypot(source.depth, Math.max(0, source.height - current.solarBase - 0.05)) *
+      (next.solarRows / current.solarRows),
     tilt = (next.solarTilt * Math.PI) / 180,
     maxLength = Math.min(reference, 8 / Math.cos(tilt), (6 - next.solarBase - 0.05) / Math.max(0.0001, Math.sin(tilt)))
   return {
@@ -97,7 +99,15 @@ export function buildSolarPanel(parent: any, item: Record<string, any>, options:
     for (let row = 0; row < rows; ++row) {
       const centerX = (column + 0.5) * cellWidth - width / 2,
         centerZ = (row + 0.5) * cellLength - panelLength / 2
-      addPanelBox(glassGeometries, cellWidth * 0.989, cellLength * 0.99, centerX, centerZ, -0.08 * frameSize, 0.84 * frameSize)
+      addPanelBox(
+        glassGeometries,
+        cellWidth * 0.989,
+        cellLength * 0.99,
+        centerX,
+        centerZ,
+        -0.08 * frameSize,
+        0.84 * frameSize,
+      )
       const cellPaneWidth = cellWidth * 0.956,
         cellPaneLength = cellLength * 0.967
       addPanelBox(cellGeometries, cellPaneWidth, cellPaneLength, centerX, centerZ, 0.41 * frameSize, 0.14 * frameSize)
@@ -148,7 +158,13 @@ export function buildSolarPanel(parent: any, item: Record<string, any>, options:
   for (const side of [-1, 1])
     addPanelBox(frameGeometries, width * 0.96, frameSize, 0, side * panelLength * 0.35, -frameSize, frameSize)
 
-  const addMaterialMesh = (geometries: any[], color: number, roughness: number, metalness: number, slot: MaterialThemeSlotId | null = null) => {
+  const addMaterialMesh = (
+    geometries: any[],
+    color: number,
+    roughness: number,
+    metalness: number,
+    slot: MaterialThemeSlotId | null = null,
+  ) => {
     const material = new THREE.MeshStandardMaterial({ color, roughness, metalness })
     if (slot) material.userData.hbMaterialSlot = slot
     const merged = mergeGeometries(geometries, false)
@@ -184,13 +200,7 @@ export function buildSolarPanel(parent: any, item: Record<string, any>, options:
     options.materialThemeRoles ? 'appliance' : null,
   )
   cells.name = 'solar-panel-cells'
-  addMaterialMesh(
-    gridGeometries,
-    solarFinish === 'black' ? 4739677 : 8494777,
-    0.42,
-    0.24,
-    null,
-  )
+  addMaterialMesh(gridGeometries, solarFinish === 'black' ? 4739677 : 8494777, 0.42, 0.24, null)
 
   parent.userData.deviceStatusAnchor = options.deviceStatusAnchor ?? [width * 0.46, baseX + frameSize, depth * 0.5]
   parent.userData.solarSurface = options.solarSurface ?? [

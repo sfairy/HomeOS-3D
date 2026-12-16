@@ -15,8 +15,8 @@ from typing import Any
 from uuid import uuid4
 
 from .constants import FONT_ID, FONT_ID_PREFIX, FONT_TYPES, MAX_FONTS
-from ..http.diagnostics import ResourceHTTPError
 from .validation import validate_font_file
+from ..http.diagnostics import ResourceHTTPError
 from ..runtime.atomic_write import ensure_private_dir, restrict_private_file
 
 _INFO_FILE = "info.json"
@@ -38,7 +38,7 @@ class FontStore:
 
         def missing() -> None:
             if strict:
-                raise ResourceHTTPError(404, "font-read", "字体不存在。", missing=True)
+                raise ResourceHTTPError(404, "font-read", "字体不存在。", missing=True) from None
 
         directory = self._directory(font_id)
         if directory is None or directory.is_symlink() or not directory.is_dir():
@@ -65,10 +65,10 @@ class FontStore:
             }
         except ResourceHTTPError:
             raise
-        except (OSError, ValueError, KeyError, TypeError):  # fmt: skip
+        except (OSError, ValueError, KeyError, TypeError) as error:  # fmt: skip
             logger.warning("字体条目元数据无法读取，已跳过：%s", directory, exc_info=True)
             if strict:
-                raise ResourceHTTPError(404, "font-read", "字体不存在。", missing=True)
+                raise ResourceHTTPError(404, "font-read", "字体不存在。", missing=True) from error
             return None
         return body, path
 

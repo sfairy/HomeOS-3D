@@ -21,7 +21,6 @@ from ..platform.core.http.diagnostics import (
     CODE_HINTS,
     ResourceHTTPError,
     backup_failure,
-    diagnostic_detail,
     exception_context,
     failure_trace,
     public_failure,

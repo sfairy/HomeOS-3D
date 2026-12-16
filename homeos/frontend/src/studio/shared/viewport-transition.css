@@ -34,10 +34,10 @@
   animation: none;
   opacity: 0;
 }
-.hb-viewport-transition[data-tone='light'] {
+.hb-viewport-transition[data-tone="light"] {
   background: #f4ede26b;
 }
-.hb-viewport-transition[data-tone='transparent'] {
+.hb-viewport-transition[data-tone="transparent"] {
   background: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -55,22 +55,26 @@
   border: 1px solid rgba(145, 162, 181, 0.2);
   border-radius: 18px;
   background: #0c131bd1;
-  box-shadow: 0 14px 36px #00000057, inset 0 1px #ffffff0f;
+  box-shadow:
+    0 14px 36px #00000057,
+    inset 0 1px #ffffff0f;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   color: #e7edf5;
   text-align: center;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   transform: scale(var(--hb-vp-scale, 1));
   animation: hb-vp-card-enter 0.18s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 .hb-viewport-transition.is-leaving .hb-viewport-transition-card {
   animation: none;
 }
-.hb-viewport-transition[data-tone='light'] .hb-viewport-transition-card {
+.hb-viewport-transition[data-tone="light"] .hb-viewport-transition-card {
   border-color: #bca98c8f;
   background: #f8f2e8e0;
-  box-shadow: 0 12px 30px #54422629, inset 0 1px #fffdf8cc;
+  box-shadow:
+    0 12px 30px #54422629,
+    inset 0 1px #fffdf8cc;
   color: #3f382e;
 }
 .hb-viewport-transition-mark {
@@ -81,7 +85,7 @@
 }
 .hb-viewport-transition-mark::before,
 .hb-viewport-transition-mark::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   border: 2px solid #243747;
@@ -92,10 +96,10 @@
   animation: hb-vp-turn 1.35s linear infinite;
   will-change: transform;
 }
-.hb-viewport-transition[data-tone='light'] .hb-viewport-transition-mark::before {
+.hb-viewport-transition[data-tone="light"] .hb-viewport-transition-mark::before {
   border-color: #8a765c47;
 }
-.hb-viewport-transition[data-tone='light'] .hb-viewport-transition-mark::after {
+.hb-viewport-transition[data-tone="light"] .hb-viewport-transition-mark::after {
   border-color: #d98a26 transparent transparent #d98a26;
 }
 .hb-viewport-transition-label {

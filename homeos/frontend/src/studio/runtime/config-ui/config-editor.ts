@@ -870,9 +870,7 @@ export async function openInteraction3dEditor({
             : null,
         matchedLightCombination =
           !matchedItem && !matchedCoverGroup && deviceKind === 'light'
-            ? getLightCombinationList().find(
-                (combinationCandidate: any) => combinationCandidate.id === nextSelectedId,
-              )
+            ? getLightCombinationList().find((combinationCandidate: any) => combinationCandidate.id === nextSelectedId)
             : null
       if (!matchedItem && !matchedCoverGroup && !matchedLightCombination) return
       matchedCoverGroup && (selectedCurtainGroupId = '')

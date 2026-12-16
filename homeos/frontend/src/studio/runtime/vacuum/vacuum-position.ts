@@ -62,7 +62,10 @@ export function roborockPositionTargets(
   bindings: readonly VacuumPositionTarget[],
   bindingsByEntityId: Record<string, any>,
   activeItemIds: ReadonlySet<string>,
-  mapCapability: (item: VacuumPositionTarget, mapState: any) => { standard: boolean; ecovacs: boolean; moving: boolean },
+  mapCapability: (
+    item: VacuumPositionTarget,
+    mapState: any,
+  ) => { standard: boolean; ecovacs: boolean; moving: boolean },
 ): VacuumPositionTarget[] {
   return bindings.filter((item) => {
     if (!activeItemIds.has(item.id)) return false

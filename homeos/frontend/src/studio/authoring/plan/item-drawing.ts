@@ -1117,7 +1117,8 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                                         else {
                                           if (planItem.type === 'solar-panel') {
                                             const { solarColumns, solarRows, solarFinish } = solarSettings(planItem)
-                                            planCanvasRenderer.fillStyle = solarFinish === 'black' ? '#1b242e' : '#254469'
+                                            planCanvasRenderer.fillStyle =
+                                              solarFinish === 'black' ? '#1b242e' : '#254469'
                                             planCanvasRenderer.strokeStyle = '#adbdcc'
                                             planCanvasRenderer.lineWidth = 1
                                             for (let solarColumn = 0; solarColumn < solarColumns; ++solarColumn)

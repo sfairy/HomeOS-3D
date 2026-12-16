@@ -116,10 +116,10 @@ export async function sendLightCommandCore(
         deps.syncMarkers()
     } catch (lightCommandError: any) {
       const feedbackHandled = deps.combinationPanel?.feedback(commandTargetItem?.entityId, lightCommandError.message)
-      ;(!feedbackHandled &&
+      !feedbackHandled &&
         commandTargetItem &&
         deps.getFocusedEntry()?.entityId === commandTargetItem.entityId &&
-        (deps.controlErrorElement.textContent = lightCommandError.message)),
+        (deps.controlErrorElement.textContent = lightCommandError.message),
         deps.updateDevicePanel()
     }
 }

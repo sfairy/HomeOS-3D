@@ -56,13 +56,16 @@ export function createViewportTransition(factories: ViewportTransitionFactories 
     factories.reducedMotion ??
     (() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const now =
-    factories.now ?? (() => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now()))
+    factories.now ??
+    (() =>
+      typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now())
   const scheduleFrame =
     factories.scheduleFrame ??
     ((callback: FrameRequestCallback) =>
       typeof requestAnimationFrame === 'function' ? requestAnimationFrame(callback) : (callback(0), 0))
   const cancelFrame =
-    factories.cancelFrame ?? ((handle: number) => typeof cancelAnimationFrame === 'function' && handle && cancelAnimationFrame(handle))
+    factories.cancelFrame ??
+    ((handle: number) => typeof cancelAnimationFrame === 'function' && handle && cancelAnimationFrame(handle))
   const setTimer = factories.setTimer ?? ((callback: () => void, ms: number) => setTimeout(callback, ms))
   const clearTimer = factories.clearTimer ?? ((handle: ReturnType<typeof setTimeout>) => clearTimeout(handle))
   const snapshotClassName = factories.snapshotClassName ?? 'hb-vp-snapshot preview-crossfade-overlay'
@@ -175,7 +178,7 @@ export function createViewportTransition(factories: ViewportTransitionFactories 
       snapshot.classList?.remove?.('is-fading')
       snapshot.hidden = false
       snapshot.style?.setProperty('transition', 'none')
-      snapshot.style && (snapshot.style.transition = 'none', snapshot.style.opacity = '1')
+      snapshot.style && ((snapshot.style.transition = 'none'), (snapshot.style.opacity = '1'))
       if (snapshot.parentElement !== host) host.append?.(snapshot)
       fadingElement = snapshot
       if (snapshotCanvas) snapshotCanvas.hidden = true
@@ -329,7 +332,10 @@ export function captureCanvasSnapshot(
 }
 
 /** 平面画布的交叉淡出快照（对应上游 `plan-crossfade-overlay`）。 */
-export function createPlanCrossfade(source: HTMLCanvasElement | null | undefined, durationMs = 240): (options?: { immediate?: boolean }) => void {
+export function createPlanCrossfade(
+  source: HTMLCanvasElement | null | undefined,
+  durationMs = 240,
+): (options?: { immediate?: boolean }) => void {
   const host = source?.parentElement
   if (!source || !host || !source.width || !source.height) return () => {}
   if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return () => {}
@@ -374,7 +380,6 @@ export function createPlanCrossfade(source: HTMLCanvasElement | null | undefined
     })
   }
 }
-
 
 /** 在指定宿主上显示加载指示卡；调用返回的函数结束过渡。 */
 export function beginViewportTransition(

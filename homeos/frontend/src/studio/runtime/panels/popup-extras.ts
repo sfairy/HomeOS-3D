@@ -55,7 +55,12 @@ export function createPopupExtras({
     },
     async onControl(control: Record<string, any>) {
       const { item, editing } = viewModel || {}
-      if (isDisposed || editing || !item || !item.extraControls?.some((entry: any) => entry.entityId === control.entityId))
+      if (
+        isDisposed ||
+        editing ||
+        !item ||
+        !item.extraControls?.some((entry: any) => entry.entityId === control.entityId)
+      )
         throw new Error('附加功能不可用，请重新打开弹窗。')
       const tracksBusy = control.service === 'press' || control.domain === 'scene'
       if (tracksBusy && busyEntityIds.has(control.entityId)) return undefined

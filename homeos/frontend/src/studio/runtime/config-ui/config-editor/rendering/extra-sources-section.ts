@@ -226,7 +226,8 @@ function buildExtraSourceList(options: ExtraSourcesSectionOptions): ExtraSourceD
     extraControls = item.extraControls || []
   if (extraControls.some((control) => control.independent))
     list.push({ deviceId: '', deviceName: '独立实体', independent: true })
-  if (primaryDeviceId) list.push({ deviceId: primaryDeviceId, deviceName: item.deviceName || '当前设备', primary: true })
+  if (primaryDeviceId)
+    list.push({ deviceId: primaryDeviceId, deviceName: item.deviceName || '当前设备', primary: true })
   for (const device of linkedDevices)
     if (device.deviceId && device.deviceId !== primaryDeviceId) list.push({ ...device, primary: false })
   const hasOrphanControl = extraControls.some((control) => {
@@ -245,12 +246,15 @@ function entitiesForDevice(options: ExtraSourcesSectionOptions, device: ExtraSou
     const catalogById = new Map((editorHost.entities || []).map((entity) => [entity.entityId, entity]))
     return (item.extraControls || [])
       .filter((control) => control.independent && control.entityId)
-      .map((control) => catalogById.get(control.entityId!) || {
-        entityId: control.entityId || '',
-        name: '已失效或不属于当前设备',
-        status: 'missing',
-        sourceMissing: true,
-      })
+      .map(
+        (control) =>
+          catalogById.get(control.entityId!) || {
+            entityId: control.entityId || '',
+            name: '已失效或不属于当前设备',
+            status: 'missing',
+            sourceMissing: true,
+          },
+      )
   }
   const deviceId = device.deviceId,
     catalog = primaryDeviceId
@@ -276,13 +280,7 @@ function deviceSummaryLabel(options: ExtraSourcesSectionOptions, device: ExtraSo
   const { item } = options,
     name = device.deviceName || device.deviceId || '原设备暂不可用',
     selected = (item.extraControls || []).filter((control) => controlBelongsToDevice(options, control, device)).length
-  return (
-    name +
-    (device.primary && !device.independent ? '（当前设备）' : '') +
-    ' · 已选 ' +
-    selected +
-    ' 项'
-  )
+  return name + (device.primary && !device.independent ? '（当前设备）' : '') + ' · 已选 ' + selected + ' 项'
 }
 
 /** 每台设备的实体清单：目录条目 + 已配置但已不在目录里的孤儿条目。 */
@@ -293,8 +291,7 @@ function deviceEntityRows(options: ExtraSourcesSectionOptions, device: ExtraSour
       ? []
       : (options.item.extraControls || [])
           .filter(
-            (control) =>
-              controlBelongsToDevice(options, control, device) && !knownIds.has(control.entityId || ''),
+            (control) => controlBelongsToDevice(options, control, device) && !knownIds.has(control.entityId || ''),
           )
           .map((control) => ({
             entityId: control.entityId || '',
@@ -535,9 +532,11 @@ async function pickExtraEntities(options: ExtraSourcesSectionOptions, trigger: H
     trigger,
     title: '添加独立实体',
     valid: () => !editorHost.isDisposed && editorHost.isAccessAllowed,
-    entityFilter: (entity: EntityEntry) => selectableExtraEntity(entity as never) && !excludedIds().has(entity.entityId),
+    entityFilter: (entity: EntityEntry) =>
+      selectableExtraEntity(entity as never) && !excludedIds().has(entity.entityId),
     onSelect(selectedIds: string[]) {
-      if (editorHost.isDisposed || !editorHost.isAccessAllowed || pickerGeneration !== editorHost.pickerGeneration) return
+      if (editorHost.isDisposed || !editorHost.isAccessAllowed || pickerGeneration !== editorHost.pickerGeneration)
+        return
       const excluded = excludedIds(),
         nextControls = [...new Set(selectedIds)]
           .filter((entityId) => entityId && !excluded.has(entityId))
@@ -568,10 +567,7 @@ export function createExtraSourcesSection(options: ExtraSourcesSectionOptions): 
     sectionElement = options.createConfigSection('附加功能'),
     previewButton = editorHost.createButton('实时预览弹窗', async () => {
       try {
-        await editorHost.editorRuntime?.focusCommand?.(
-          'preview-device-panel',
-          options.previewItemId || item.id,
-        )
+        await editorHost.editorRuntime?.focusCommand?.('preview-device-panel', options.previewItemId || item.id)
       } catch (previewError) {
         editorHost.isDisposed ||
           (editorHost.errorMessageElement.textContent =

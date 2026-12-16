@@ -70,8 +70,59 @@ export function releaseImageSource(image: any) {
 }
 
 /** 解析厂商 SVG 地图，抽出科沃斯路径与机器人/基站标记。 */
-export function parseVacuumMapSvg(svgText: string, parser: DOMParser = new DOMParser()): ParsedVacuumSvg | null {
-  const root = parser.parseFromString(svgText, 'image/svg+xml').documentElement
+function createFallbackSvgDocument(svgText: string): { documentElement: Element } {
+  const createNode = (tagName: string, attributes: Record<string, string>, namespaceURI: string) => {
+    const attributeMap = new Map(Object.entries(attributes)),
+      node: any = {
+        localName: tagName.includes(':') ? tagName.split(':').pop() : tagName,
+        namespaceURI: namespaceURI || SVG_NAMESPACE,
+        children: [] as any[],
+        getAttribute: (name: string) => attributeMap.get(name) ?? null,
+        getAttributeNS: (_namespace: string, name: string) => attributeMap.get(`xlink:${name}`) ?? null,
+        setAttribute: (name: string, value: string) => {
+          attributeMap.set(name, value)
+        },
+      }
+    return node
+  }
+  const root = createNode('svg', {}, SVG_NAMESPACE),
+    stack: any[] = [root],
+    tagPattern = /<\/?([a-zA-Z0-9:_-]+)([^>]*)>/g
+  let match: RegExpExecArray | null
+  while ((match = tagPattern.exec(svgText))) {
+    const [markup, rawTag, rawAttributes] = match
+    if (markup.startsWith('<?') || markup.startsWith('<!')) continue
+    if (markup.startsWith('</')) {
+      stack.length > 1 && stack.pop()
+      continue
+    }
+    const attributes: Record<string, string> = {},
+      attributePattern = /([a-zA-Z0-9:_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+    let attributeMatch: RegExpExecArray | null
+    while ((attributeMatch = attributePattern.exec(rawAttributes))) {
+      attributes[attributeMatch[1]] = attributeMatch[2] ?? attributeMatch[3] ?? ''
+    }
+    const parent = stack[stack.length - 1]
+    if (rawTag === 'svg' && stack.length === 1 && root.children.length === 0) {
+      for (const [attributeName, attributeValue] of Object.entries(attributes))
+        root.setAttribute(attributeName, attributeValue)
+      if (!markup.endsWith('/>')) stack.push(root)
+      continue
+    }
+    const node = createNode(rawTag, attributes, parent?.namespaceURI || SVG_NAMESPACE)
+    parent.children.push(node)
+    if (!markup.endsWith('/>')) stack.push(node)
+  }
+  return { documentElement: root }
+}
+
+export function parseVacuumMapSvg(svgText: string, parser?: DOMParser): ParsedVacuumSvg | null {
+  const documentParser =
+      parser ??
+      (typeof DOMParser === 'undefined'
+        ? ({ parseFromString: (markup: string) => createFallbackSvgDocument(markup) } as unknown as DOMParser)
+        : new DOMParser()),
+    root = documentParser.parseFromString(svgText, 'image/svg+xml').documentElement
   if (root.localName !== 'svg' || root.namespaceURI !== SVG_NAMESPACE) return null
   const viewBox = root
     .getAttribute('viewBox')
@@ -167,7 +218,12 @@ export function drawDreameTrace(
   createCanvas: () => HTMLCanvasElement = () => document.createElement('canvas'),
 ): HTMLCanvasElement | null {
   const project = vacuumPixelProjection(calibrationPoints)
-  if (paths === null || !project || !(mapSize?.width && mapSize?.width > 0) || !(mapSize?.height && mapSize?.height > 0))
+  if (
+    paths === null ||
+    !project ||
+    !(mapSize?.width && mapSize?.width > 0) ||
+    !(mapSize?.height && mapSize?.height > 0)
+  )
     return null
   const { width, height } = fitFrameDimensions(mapSize.width, mapSize.height),
     canvas = createCanvas()
@@ -340,7 +396,9 @@ async function loadAndInspectVacuumFrame(url: string, options: LoadVacuumFrameOp
     svg: parsed.ecovacs || ecovacs ? { robot: parsed.robot, dock: parsed.dock } : null,
   }
   try {
-    svgText.length <= 131072 && !/<(?:[\w.-]+:)?(?:animate\w*|set|style)\b|animation\s*:/i.test(svgText) && (frame.svgInput = svgText)
+    svgText.length <= 131072 &&
+      !/<(?:[\w.-]+:)?(?:animate\w*|set|style)\b|animation\s*:/i.test(svgText) &&
+      (frame.svgInput = svgText)
     const extractedTrace = trace && (parsed.ecovacs || ecovacs)
     if (overlay && (!extractedTrace || wantOriginal))
       frame.image = await drawSvgImage(new XMLSerializer().serializeToString(parsed.root), parsed.dimensions, signal)
@@ -380,7 +438,8 @@ export async function loadDreameTrace(
   signal.throwIfAborted()
   for (const attributeName of ['saved_map_id', 'map_id', 'map_index'])
     if (attributes?.[attributeName] != null && payload?.[attributeName] != null) {
-      if (String(attributes[attributeName]) !== String(payload[attributeName])) return { unsupported: false, paths: null, geometry: '' }
+      if (String(attributes[attributeName]) !== String(payload[attributeName]))
+        return { unsupported: false, paths: null, geometry: '' }
     }
   return { unsupported: false, paths: dreameTracePaths(payload), geometry: JSON.stringify(payload?.size ?? null) }
 }

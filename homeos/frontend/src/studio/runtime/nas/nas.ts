@@ -620,7 +620,7 @@ export function createNasStatus({
     ;(shouldRender || hasVisibleIndicator || hasVisibleSolar) && requestFrame()
   }
   function tick(nowMs: any) {
-    if (isDisposed || !hasVisibleAnimation()) return animationCadence.reset(), false
+    if (isDisposed || !hasVisibleAnimation()) return (animationCadence.reset(), false)
     const reducedMotion = prefersReducedMotionNow()
     if (!reducedMotion && animationCadence.take(nowMs) === null) return true
     const pulse = reducedMotion ? 1 : 0.14 + 0.86 * (0.5 - 0.5 * Math.cos((nowMs / 1400) * Math.PI * 2))
@@ -641,9 +641,7 @@ export function createNasStatus({
     sync: sync,
     tick: tick,
     nextDelay: (nowMs?: number) =>
-      !isDisposed && hasVisibleAnimation() && !prefersReducedMotionNow()
-        ? animationCadence.nextDelay(nowMs)
-        : Infinity,
+      !isDisposed && hasVisibleAnimation() && !prefersReducedMotionNow() ? animationCadence.nextDelay(nowMs) : Infinity,
     dispose() {
       if (!isDisposed) {
         ;(isDisposed = true), reducedMotionQuery?.removeEventListener?.('change', handleReducedMotionChange)

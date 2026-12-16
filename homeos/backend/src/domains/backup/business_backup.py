@@ -81,7 +81,7 @@ def backup_busy_payload(state: str = "maintenance") -> dict[str, Any]:
     if state == "recovery-required":
         reason = "上次业务恢复未完成，已阻止新的备份操作以保护当前数据。"
         message = "恢复回退尚未完成，请重启服务或联系管理员后再试备份操作。"
-        hint = "请重启服务完成启动期检查，并在启动后核对业务数据；若仍无法恢复，保留日志中的请求编号与备份文件。"  # noqa: E501
+        hint = "请重启服务完成启动期检查，并在启动后核对业务数据；若仍无法恢复，保留日志中的请求编号与备份文件。"
         stage = "等待启动完成恢复"
         persistence = "业务恢复未提交"
     elif state == "startup-waiting":
@@ -93,7 +93,7 @@ def backup_busy_payload(state: str = "maintenance") -> dict[str, Any]:
     else:
         reason = "正在恢复业务数据，恢复完成前已暂停其他业务操作。"
         message = "正在恢复业务数据，请稍候…"
-        hint = "请等待当前恢复任务完成；若长时间无变化，请查看全局日志中的备份阶段诊断，确认数据是否已提交。"  # noqa: E501
+        hint = "请等待当前恢复任务完成；若长时间无变化，请查看全局日志中的备份阶段诊断，确认数据是否已提交。"
         stage = "等待业务恢复提交"
         persistence = "业务恢复进行中"
     return {

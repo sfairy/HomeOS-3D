@@ -60,8 +60,7 @@ export function hasControlBinding(properties: any, command: any): boolean {
       Array.isArray(item.extraControls) &&
       item.extraControls.some(
         (control: any) =>
-          matchesEntity(control) &&
-          (!control.independent || Boolean(bindingId && bindingFloorId && bindingModelId)),
+          matchesEntity(control) && (!control.independent || Boolean(bindingId && bindingFloorId && bindingModelId)),
       ),
     isMomentary = service === 'turn_on' || service === 'turn_off'
   if (deviceKind === 'game-console')
@@ -77,15 +76,14 @@ export function hasControlBinding(properties: any, command: any): boolean {
   if (deviceKind === 'vacuum-extra') return matchesBinding(devices?.vacuums, matchesExtra)
   if (deviceKind === 'speaker-extra') return matchesBinding(devices?.speakers, matchesExtra)
   const mediaExtraProfile =
-    typeof deviceKind === 'string' && deviceKind.endsWith('-extra')
-      ? mediaDeviceProfile(deviceKind.slice(0, -6))
-      : null
+    typeof deviceKind === 'string' && deviceKind.endsWith('-extra') ? mediaDeviceProfile(deviceKind.slice(0, -6)) : null
   if (mediaExtraProfile) return matchesBinding(devices?.[mediaExtraProfile.collection], matchesExtra)
   if (deviceKind === 'device-extra')
     return GENERIC_DEVICE_COLLECTIONS.some((collection) => matchesBinding(devices?.[collection], matchesExtra))
   if (Object.hasOwn(ENVIRONMENT_EXTRA_COLLECTIONS, deviceKind))
     return matchesBinding(environment?.[ENVIRONMENT_EXTRA_COLLECTIONS[deviceKind]], matchesExtra)
-  const mediaProfile = mediaDeviceProfile(deviceKind) || (domain === 'media_player' ? mediaDeviceProfile('television') : null)
+  const mediaProfile =
+    mediaDeviceProfile(deviceKind) || (domain === 'media_player' ? mediaDeviceProfile('television') : null)
   if (mediaProfile)
     return (
       (domain === 'media_player' || (domain === 'switch' && isMomentary)) &&

@@ -111,10 +111,7 @@ export function primaryExtraIds(binding: ExtraSourceBindingLike): Set<string> {
  * 把「主设备下」的控件整体转交给某个附加设备（或清空交回主设备）。
  * 独立实体与其它来源设备的卡片保留不动，同时从关联设备列表中移除旧的来源设备。
  */
-export function replacePrimaryExtras(
-  binding: ExtraSourceBindingLike,
-  sourceDeviceId = '',
-): void {
+export function replacePrimaryExtras(binding: ExtraSourceBindingLike, sourceDeviceId = ''): void {
   binding.extraControls = (binding.extraControls || [])
     .filter((control) => !isPrimaryExtra(control))
     .map((control) => {
@@ -158,8 +155,7 @@ export function changePopupPrimary(
 ): void {
   const previousDevice = primaryDeviceId(item, entities)
   const nextDevice = primaryDeviceId(candidate, entities)
-  const changed =
-    previousDevice !== nextDevice || (!previousDevice && item.entityId !== candidate.entityId)
+  const changed = previousDevice !== nextDevice || (!previousDevice && item.entityId !== candidate.entityId)
   const apply = () => {
     if (changed && (item.extraDevices?.length || item.extraControls?.length)) replacePrimaryExtras(item, nextDevice)
     if (item.extraControls && candidate.cameraSource !== 'go2rtc')

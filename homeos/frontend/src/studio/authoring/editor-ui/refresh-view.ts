@@ -818,7 +818,10 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
                 (() => {
                   const solarPanelSettings = solarSettings(selectedObject)
                   ;['solarColumns', 'solarRows', 'solarTilt', 'solarBase'].forEach((solarFieldKey) =>
-                    setControlValue(selectElement('#' + solarFieldKey), String((solarPanelSettings as any)[solarFieldKey])),
+                    setControlValue(
+                      selectElement('#' + solarFieldKey),
+                      String((solarPanelSettings as any)[solarFieldKey]),
+                    ),
                   )
                   setControlValue(selectElement('#solarFinish'), solarPanelSettings.solarFinish)
                 })(),

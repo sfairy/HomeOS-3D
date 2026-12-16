@@ -2246,17 +2246,19 @@ export function createCoverPanel({
     const controlReady = doorSwitchCanControl()
     for (const { button: actionButton, service: actionService } of actionButtons) {
       const actionTitle =
-        actionService === 'stop_cover' ? '停止' : actionService === 'close_cover' ? '关门' : momentary ? '触发门机' : '开门'
-      ;(actionButton.hidden =
-        actionService === 'stop_cover' || (momentary && actionService !== 'open_cover')),
+        actionService === 'stop_cover'
+          ? '停止'
+          : actionService === 'close_cover'
+            ? '关门'
+            : momentary
+              ? '触发门机'
+              : '开门'
+      ;(actionButton.hidden = actionService === 'stop_cover' || (momentary && actionService !== 'open_cover')),
         (actionButton.title = actionTitle),
         (actionButton.children[0].textContent = actionTitle),
         actionButton.setAttribute('aria-label', actionTitle),
         (actionButton.disabled = actionButton.hidden || !controlReady),
-        actionButton.setAttribute(
-          'aria-busy',
-          String(!!(!actionButton.hidden && pending?.sending)),
-        ),
+        actionButton.setAttribute('aria-busy', String(!!(!actionButton.hidden && pending?.sending))),
         actionButton.classList.remove('is-active')
     }
     const doorError = viewModel.error || errorText,
@@ -2290,8 +2292,7 @@ export function createCoverPanel({
   }
   function render() {
     if (isDisposed) return
-    const isDoorSwitchItem =
-        viewModel.item?.doorOpener === true && doorOpenerDomain(viewModel.item) === 'switch',
+    const isDoorSwitchItem = viewModel.item?.doorOpener === true && doorOpenerDomain(viewModel.item) === 'switch',
       doorSwitchStatus = isDoorSwitchItem ? readDoorSwitchStatus() : null
     ;(titleElement.textContent =
       viewModel.item?.label ||
@@ -2376,9 +2377,7 @@ export function createCoverPanel({
             ? doorContactOpen
               ? '门已打开 · 开门器不可用'
               : '门已关闭 · 开门器不可用'
-            : deviceState.available &&
-                (deviceState as any).assumed &&
-                !(presentation as any).progress?.status
+            : deviceState.available && (deviceState as any).assumed && !(presentation as any).progress?.status
               ? doorContactOpen === true
                 ? '门已打开 · 开度未知'
                 : doorContactOpen === false
@@ -2657,7 +2656,9 @@ export function createCoverPanel({
       (errorText = ''),
       (stateRevision = 0),
       (stateSignature = ''))
-    ;(['switchMode', 'switchOpenState'].some((switchKey) => nextViewModel.item?.[switchKey] !== viewModel.item?.[switchKey]) ||
+    ;(['switchMode', 'switchOpenState'].some(
+      (switchKey) => nextViewModel.item?.[switchKey] !== viewModel.item?.[switchKey],
+    ) ||
       nextViewModel.item?.doorOpener !== viewModel.item?.doorOpener ||
       nextViewModel.editing !== viewModel.editing ||
       nextViewModel.item?.modelAvailable !== viewModel.item?.modelAvailable) &&

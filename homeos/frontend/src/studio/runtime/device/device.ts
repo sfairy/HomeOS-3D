@@ -1929,7 +1929,9 @@ function createGameConsoleMain({
     if (sourcesJson !== lastSourcesJson) {
       ;(lastSourcesJson = sourcesJson), sourceSelectElement.replaceChildren()
       const placeholderOption = createElement('option', '', '选择游戏或应用')
-      ;(placeholderOption.value = ''), (placeholderOption.disabled = true), sourceSelectElement.append(placeholderOption)
+      ;(placeholderOption.value = ''),
+        (placeholderOption.disabled = true),
+        sourceSelectElement.append(placeholderOption)
       for (const sourceName of consoleState.sources) {
         const sourceOption = createElement('option', '', sourceName)
         ;(sourceOption.value = sourceName), sourceSelectElement.append(sourceOption)

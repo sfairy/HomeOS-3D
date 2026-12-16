@@ -57,8 +57,7 @@ export function createStageLightCard({
   lampDrawing.setAttribute('aria-hidden', 'true')
   const lampAura = create('span', 'i3d-lamp-aura'),
     lampBody = create('span', 'i3d-lamp-body')
-  for (const partName of ['cord', 'shade', 'bulb', 'filament'])
-    lampBody.append(create('i', 'i3d-lamp-' + partName))
+  for (const partName of ['cord', 'shade', 'bulb', 'filament']) lampBody.append(create('i', 'i3d-lamp-' + partName))
   lampDrawing.append(lampAura, lampBody)
   powerButton.append(lampDrawing)
   heading.append(headingText, powerButton)
@@ -127,8 +126,7 @@ export function createStageLightCard({
     )
     field.append(sliderHeading, input, legend)
     let previewSource = source()
-    const resolveServiceName = () =>
-      sliderKey === 'brightness' && modeMenu.value === 'white' ? 'white' : sliderKey
+    const resolveServiceName = () => (sliderKey === 'brightness' && modeMenu.value === 'white' ? 'white' : sliderKey)
     input.addEventListener('input', () => {
       output.value = `${input.value}${sliderKey === 'temperature' ? ' K' : '%'}`
       syncProgress()
@@ -188,9 +186,7 @@ export function createStageLightCard({
               !['color_temp', 'onoff', 'brightness', 'unknown'].includes(lightState.colorMode) &&
               lightState.colorHs
             ? lightState.colorRgb || hsToRgbColor(lightState.colorHs)
-            : warmColor.map((channel, index) =>
-                Math.round(channel + (coolColor[index] - channel) * kelvinRatio),
-              )
+            : warmColor.map((channel, index) => Math.round(channel + (coolColor[index] - channel) * kelvinRatio))
     powerButton.classList.toggle('is-on', lightState.on)
     powerButton.setAttribute('aria-pressed', String(lightState.on))
     powerButton.setAttribute(
@@ -227,8 +223,7 @@ export function createStageLightCard({
     panel.classList.toggle('is-command-pending', isCommandPending && lightState.available && !isEditing)
     panel.setAttribute('aria-busy', String(isCommandPending))
 
-    const hasControls =
-        lightState.brightnessSupported || lightState.temperatureSupported || lightState.colorSupported,
+    const hasControls = lightState.brightnessSupported || lightState.temperatureSupported || lightState.colorSupported,
       modes = {
         color: lightState.colorSupported,
         temperature: lightState.temperatureSupported,
@@ -276,12 +271,7 @@ export function createStageLightCard({
     temperatureSlider.input.max = String(lightState.maximum)
     for (const [slider, isEnabled, sliderValue, unit] of [
       [brightnessSlider, lightState.brightnessSupported, lightState.brightness, '%'],
-      [
-        temperatureSlider,
-        lightState.temperatureSupported && selectedMode === 'temperature',
-        lightState.kelvin,
-        ' K',
-      ],
+      [temperatureSlider, lightState.temperatureSupported && selectedMode === 'temperature', lightState.kelvin, ' K'],
     ] as Array<[ReturnType<typeof createSlider>, boolean, number | null, string]>) {
       slider.root.hidden = !isEnabled
       slider.input.disabled = isEditing || !lightState.available
@@ -308,8 +298,7 @@ export function createStageLightCard({
     panel.style.setProperty('--i3d-light-panel-height', `${160 + controlsHeight}px`)
     for (const preset of presetRecords) {
       const presetKelvin = Math.round(
-          lightState.minimum +
-            ((lightState.maximum - lightState.minimum) * preset.temperaturePercent) / 100,
+          lightState.minimum + ((lightState.maximum - lightState.minimum) * preset.temperaturePercent) / 100,
         ),
         isPresetActive =
           lightState.on &&

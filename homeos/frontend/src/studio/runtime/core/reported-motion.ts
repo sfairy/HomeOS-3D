@@ -122,7 +122,6 @@ export function reportInterval(gapMs: number, fallback = 500) {
   return Math.max(clampedGap, fallback * 0.7 + clampedGap * 0.3)
 }
 
-
 /**
  * 窗帘轨道极值回弹校正（上游 `reported-motion.js::railCorrection`）。
  *

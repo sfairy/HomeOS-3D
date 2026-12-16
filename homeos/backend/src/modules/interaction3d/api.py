@@ -27,14 +27,14 @@ from .access import (
     require_scene_transfer,
     require_scene_viewer,
 )
-from .climate import require_air_conditioner_model, validate_climate_command
+from .climate import validate_climate_command
 from .cover import require_curtain_model, validate_cover_command
 from .game_console import fetch_switch_artwork, switch_artwork_url
 from .media_device import MEDIA_DEVICE_PROFILES
-from .speaker import SPEAKER_MODEL_TYPES
 from .momentary_switch import MomentarySwitchBlocked
 from .render_cache import MAX_ENTRY_BYTES, cache_path, read_cache, write_cache
 from .scene_io import current_scene_payload, decode_draft_document, load_scene_document, scene_path
+from .speaker import SPEAKER_MODEL_TYPES
 from .studio_additions import router as studio_additions_router
 from ...api_payloads import HAServiceCallRequest
 from ...config import Settings
@@ -1089,6 +1089,13 @@ def _require_media_binding_identity(command: Interaction3dControlRequest) -> Non
         raise HTTPException(422, detail='投影仪控制缺少绑定身份。')
 
 
+def _bare_binding_id(binding_id: str | None, device_kind: str | None) -> str:
+    """剥掉舞台内部定位键前缀（``television:<id>``），兼容缓存中的旧运行时。"""
+    value = str(binding_id or '')
+    prefix = f'{device_kind}:' if device_kind else ''
+    return value[len(prefix):] if prefix and value.startswith(prefix) else value
+
+
 def _match_media_bindings(
     bindings: list[dict],
     command: Interaction3dControlRequest,
@@ -1105,10 +1112,11 @@ def _match_media_bindings(
         )
         == command.entity_id
     ]
+    requested_binding_id = _bare_binding_id(command.binding_id, command.device_kind)
     return [
         binding
         for binding in matches
-        if (not command.binding_id or binding.get('id') == command.binding_id)
+        if (not requested_binding_id or binding.get('id') == requested_binding_id)
         and (not command.binding_floor_id or binding.get('floorId') == command.binding_floor_id)
         and (not command.binding_model_id or binding.get('modelId') == command.binding_model_id)
     ]

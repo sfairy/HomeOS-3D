@@ -236,7 +236,7 @@ export const MODEL_FILE_STEMS: Readonly<Record<string, string>> = Object.freeze(
   'air-outlet': '空调出风口',
   airpurifier: '空气净化器',
   'aroma-diffuser': '香氛机',
-  'camera': '摄像头',
+  camera: '摄像头',
   'ceiling-fan': '吊扇',
   dehumidifier: '除湿机',
   'electric-valve': '电动阀门',

@@ -4881,7 +4881,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 .i3d-combination-list[data-direction] .i3d-combination-card:not([hidden]) {
   animation: i3d-light-turn 0.18s ease-out;
 }
-.i3d-combination-list[data-direction='previous'] {
+.i3d-combination-list[data-direction="previous"] {
   --i3d-turn-start: -14%;
 }
 @keyframes i3d-light-turn {

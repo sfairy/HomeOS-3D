@@ -810,7 +810,7 @@ export function mountInteraction3d(
     typeof window.WebSocket == 'function'
       ? createLightStream({
           onStates(incomingStates, haSource) {
-            ;(typeof haSource === 'string' && (currentHaSource = haSource)),
+            typeof haSource === 'string' && (currentHaSource = haSource),
               (latestStatesByEntityId = incomingStates),
               stateRevision.bump(),
               coverMemoryClient.observe(incomingStates),
@@ -1434,7 +1434,10 @@ export function mountInteraction3d(
         : {}),
     }),
       stateRevision.markPublished(),
-      lightStream || (focusDevicePopup?.updateStates?.(), refreshDevicePopupExtras(), onStatesUpdate?.(currentStates, currentHaSource))
+      lightStream ||
+        (focusDevicePopup?.updateStates?.(),
+        refreshDevicePopupExtras(),
+        onStatesUpdate?.(currentStates, currentHaSource))
     return true
   }
   let pendingStatePatch: any = null,
@@ -1656,8 +1659,7 @@ export function mountInteraction3d(
       previousVacuumPopup?.close?.()
   }
   const refreshDevicePopupExtras = () => {
-    cameraPreview?.extras?.update?.(),
-      vacuumPopup?.extras?.update?.()
+    cameraPreview?.extras?.update?.(), vacuumPopup?.extras?.update?.()
   }
   function handleDocumentClickAway(clickEvent: any) {
     cameraPreview?.contains?.(clickEvent.target) ||
@@ -1877,11 +1879,7 @@ export function mountInteraction3d(
           // go2rtc 来源不需要 HA 实体，判据换成「来源是否配置完整」。
           cameraSourceConfigured(cameraCandidate),
       )
-      if (
-        cameraConfig &&
-        runtimeContext.openCameraPreview &&
-        openCameraPreviewId !== stageMessage.id
-      ) {
+      if (cameraConfig && runtimeContext.openCameraPreview && openCameraPreviewId !== stageMessage.id) {
         closeCameraPreview(), closeVacuumPopup(), (openCameraPreviewId = stageMessage.id)
         const cameraExtras = createDeviceExtrasController('camera', cameraConfig, false)
         try {
@@ -1927,11 +1925,7 @@ export function mountInteraction3d(
           vacuumCandidate.visible !== false &&
           vacuumCandidate.entityId,
       )
-      if (
-        vacuumPopupConfig &&
-        runtimeContext.openVacuumDetails &&
-        openVacuumPopupId !== stageMessage.id
-      ) {
+      if (vacuumPopupConfig && runtimeContext.openVacuumDetails && openVacuumPopupId !== stageMessage.id) {
         closeVacuumPopup(), (openVacuumPopupId = stageMessage.id)
         const vacuumExtras = createDeviceExtrasController('vacuum', vacuumPopupConfig, false)
         try {
@@ -2130,12 +2124,7 @@ export function mountInteraction3d(
     ) {
       notifyEditSubscribers(stageMessage)
     }
-    if (
-      stageMessage.type === 'vacuum-trace-status' &&
-      runtimeContext.editable &&
-      isAuthorized &&
-      isScenePresented
-    ) {
+    if (stageMessage.type === 'vacuum-trace-status' && runtimeContext.editable && isAuthorized && isScenePresented) {
       notifyEditSubscribers(stageMessage)
     }
     if (stageMessage.type === 'control' && isAuthorized && isScenePresented && !isEditing && !runtimeContext.editable) {

@@ -188,8 +188,7 @@ export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
   if (!openButton || !dialog || openButton.dataset.globalLogReady === 'true') return null
   openButton.dataset.globalLogReady = 'true'
   const logDialog: HTMLDialogElement = dialog
-  const byId = <T extends HTMLElement = HTMLElement>(id: string) =>
-    dialog.querySelector<T>(`#global-log-${id}`) as T
+  const byId = <T extends HTMLElement = HTMLElement>(id: string) => dialog.querySelector<T>(`#global-log-${id}`) as T
 
   const listElement = byId('list')
   const scrollElement = byId('scroll')
@@ -224,10 +223,17 @@ export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
 
   let dictionary: LogDictionary = EMPTY_DICTIONARY
   let scope: LogScope | null = null
-  let previousSnapshot: { query: URLSearchParams; expanded: boolean; top: number; anchor?: string; open: Set<string>; count: number } | null = null
+  let previousSnapshot: {
+    query: URLSearchParams
+    expanded: boolean
+    top: number
+    anchor?: string
+    open: Set<string>
+    count: number
+  } | null = null
   let abnormalOnly = false
   let diagnosisSupported = false
-  let entryOperation: CopyOperation & { cancel: () => void } | null = null
+  let entryOperation: (CopyOperation & { cancel: () => void }) | null = null
   let dataKey = ''
   let entries: LogEntry[] = []
   let abnormalIds: Set<string> | null = null
@@ -344,8 +350,7 @@ export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
     if (abnormalIds) return abnormalIds.has(entry.id)
     return (
       entry.level === 'error' ||
-      (entry.level !== 'success' &&
-        (entry.eventType === 'fault' || entry.context?.eventType === '运行故障'))
+      (entry.level !== 'success' && (entry.eventType === 'fault' || entry.context?.eventType === '运行故障'))
     )
   }
 
@@ -367,8 +372,7 @@ export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
     const nextTop = restore?.top ?? scrollElement.scrollTop
     const openIds = restore?.open ?? currentOpenIds()
     const fragment = document.createDocumentFragment()
-    if (!entryList.length)
-      fragment.append(createElement('div', '当前筛选条件下没有日志。', 'global-log-empty'))
+    if (!entryList.length) fragment.append(createElement('div', '当前筛选条件下没有日志。', 'global-log-empty'))
     let anchorButton: HTMLButtonElement | null = null
     for (const entry of entryList) {
       const context = entry.context || {}
@@ -379,17 +383,10 @@ export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
 
       const titleElement = createElement('div', '', 'global-log-title')
       const strongElement = createElement('strong')
-      const operationMessage =
-        abnormal && context.operation && /^接口(?:运行异常|返回错误)：/.test(entry.message || '')
-      strongElement.textContent = operationMessage
-        ? `${context.operation}失败`
-        : entry.message || '未提供说明'
-      titleElement.append(
-        createElement('b', dictionary.levels[entry.level || ''] || '信息'),
-        strongElement,
-      )
-      if (Number(entry.repeatCount || 1) > 1)
-        titleElement.append(createElement('span', `重复 ${entry.repeatCount} 次`))
+      const operationMessage = abnormal && context.operation && /^接口(?:运行异常|返回错误)：/.test(entry.message || '')
+      strongElement.textContent = operationMessage ? `${context.operation}失败` : entry.message || '未提供说明'
+      titleElement.append(createElement('b', dictionary.levels[entry.level || ''] || '信息'), strongElement)
+      if (Number(entry.repeatCount || 1) > 1) titleElement.append(createElement('span', `重复 ${entry.repeatCount} 次`))
 
       const bodyElement = createElement('div')
       const originText = [
@@ -433,10 +430,7 @@ export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
         detailLines.push(formatContextEntry(dictionary, key, value))
       }
       if (entry.details) detailLines.push(entry.details)
-      detailsElement.append(
-        createElement('summary', '技术详情'),
-        createElement('pre', detailLines.join('\n')),
-      )
+      detailsElement.append(createElement('summary', '技术详情'), createElement('pre', detailLines.join('\n')))
 
       const rowActions = createElement('div', '', 'global-log-row-actions')
       if (abnormal) {
@@ -647,7 +641,10 @@ export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
 
   function updateAutoRefreshHint(): boolean {
     const reason = pauseReason()
-    autoElement.textContent = [lastRefreshTime && '最近刷新 ' + lastRefreshTime, reason ? reason + '，暂停自动刷新' : '每 10 秒刷新']
+    autoElement.textContent = [
+      lastRefreshTime && '最近刷新 ' + lastRefreshTime,
+      reason ? reason + '，暂停自动刷新' : '每 10 秒刷新',
+    ]
       .filter(Boolean)
       .join(' · ')
     return Boolean(reason)
@@ -675,12 +672,16 @@ export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
     if (response.dictionary && response.dictionary !== dictionary) dictionary = response.dictionary
     if (!response.dictionary && !dictionary.types) return
     if (filters.eventType.options.length <= 1) {
-      for (const [value, label] of Object.entries(dictionary.types || {})) filters.eventType.add(new Option(label, value))
+      for (const [value, label] of Object.entries(dictionary.types || {}))
+        filters.eventType.add(new Option(label, value))
       for (const source of dictionary.sources || []) filters.source.add(new Option(source, source))
     }
     const current = filters.category.value
     const categories = [...new Set([...(response.categories || []), ...(current ? [current] : [])])]
-    if (JSON.stringify([...filters.category.options].slice(1).map((option) => option.value)) !== JSON.stringify(categories)) {
+    if (
+      JSON.stringify([...filters.category.options].slice(1).map((option) => option.value)) !==
+      JSON.stringify(categories)
+    ) {
       filters.category.replaceChildren(new Option('全部分类', ''))
       for (const category of categories) filters.category.add(new Option(category, category))
       filters.category.value = current
@@ -704,9 +705,15 @@ export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
     lastRefreshTime = new Date().toLocaleTimeString('zh-CN', { hour12: false })
   }
 
-  async function loadEntries(
-    { append = false, automatic = false, restore }: { append?: boolean; automatic?: boolean; restore?: RenderRestore | null } = {},
-  ) {
+  async function loadEntries({
+    append = false,
+    automatic = false,
+    restore,
+  }: {
+    append?: boolean
+    automatic?: boolean
+    restore?: RenderRestore | null
+  } = {}) {
     if (!logDialog.open) return
     if (!automatic && !append) clearSearchTimer()
     const params = buildQueryParams()
@@ -721,8 +728,7 @@ export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
     if (abnormalOnly && !diagnosisSupported) copyButton.disabled = exportButton.disabled = true
     refreshButton.disabled = moreButton.disabled = true
     if (!automatic && !append) statusElement.textContent = '正在读取全局日志…'
-    const isCurrent = () =>
-      entryOperation === operation && logDialog.open && queryKey === buildQueryParams().toString()
+    const isCurrent = () => entryOperation === operation && logDialog.open && queryKey === buildQueryParams().toString()
     try {
       params.set('limit', String(restore ? Math.min(2000, Math.max(PAGE_SIZE, restore.count || 0)) : PAGE_SIZE))
       params.set('offset', String(append ? nextOffset : 0))
@@ -749,7 +755,13 @@ export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
         }
         entries.sort((a, b) => rank(a) - rank(b))
       }
-      const nextDataKey = JSON.stringify([queryKey, response.total, response.storage, entries, [...(abnormalIds || [])]])
+      const nextDataKey = JSON.stringify([
+        queryKey,
+        response.total,
+        response.storage,
+        entries,
+        [...(abnormalIds || [])],
+      ])
       if (dataKey !== nextDataKey) resetCopyState()
       if (!automatic || dataKey !== nextDataKey) renderEntries(entries, restore || undefined)
       dataKey = nextDataKey

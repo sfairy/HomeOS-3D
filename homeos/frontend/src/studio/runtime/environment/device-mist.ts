@@ -23,9 +23,7 @@ export function deviceMistState(device: any = {}, states: any = {}): DeviceMistS
     hasMistControl =
       !!device.deviceId &&
       isDeviceMistSource(entityId) &&
-      !!device.extraControls?.some?.(
-        (control: any) => control.entityId === entityId && isPrimaryExtra(control),
-      ),
+      !!device.extraControls?.some?.((control: any) => control.entityId === entityId && isPrimaryExtra(control)),
     rawState = states instanceof Map ? states.get(entityId) : states?.[entityId],
     entityState = rawState?.newState || rawState,
     available =

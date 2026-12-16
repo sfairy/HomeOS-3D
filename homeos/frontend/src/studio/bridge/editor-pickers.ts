@@ -481,115 +481,114 @@ export function createInteraction3dEditorPickers({
     })
   }
   return {
-  /**
-   * 独立 HA 实体多选（上游 `pickers.extraEntities`）。
-   * 直接选实体、不需要设备归属；选中后由调用方写成 `independent: true` 的附加卡片。
-   */
-  async extraEntities({
-    trigger: entityTrigger,
-    title: entityPickerTitle = '添加独立实体',
-    subtitle: entityPickerSubtitle = '无需设备归属，直接选择弹窗要展示的 HA 实体',
-    entityFilter: entityFilterFn = (_entity: any) => true,
-    valid: selectionValid = () => true,
-    onSelect: onEntitiesSelect = (_ids: string[]) => {},
-  }: any) {
-    await ensureEntities!()
-    if (!entityTrigger?.isConnected) return null
-    const entities = buildEntityCatalog().filter(
-      (entity) =>
-        selectableExtraEntity(entity as never) && entity.entityId && entityFilterFn(entity),
-    )
-    const dialog = document.createElement('dialog')
-    dialog.className = 'editor-paged-picker-dialog editor-extra-entity-picker'
-    const card = domElement(document, 'div', 'editor-paged-picker-card with-toolbar is-multiple')
-    const heading = domElement(document, 'div', 'editor-paged-picker-heading')
-    const headingCopy = domElement(document, 'div', 'editor-paged-picker-heading-copy has-subtitle')
-    headingCopy.append(
-      domElement(document, 'strong', null, entityPickerTitle),
-      domElement(document, 'span', null, entityPickerSubtitle),
-    )
-    const closeButton = domElement(document, 'button', 'editor-paged-picker-close', '×')
-    closeButton.type = 'button'
-    closeButton.setAttribute('aria-label', '关闭')
-    heading.append(headingCopy, closeButton)
-    const toolbar = domElement(document, 'div', 'editor-paged-picker-toolbar')
-    const searchLabel = domElement(document, 'label', 'editor-paged-picker-search')
-    const searchInput = document.createElement('input')
-    searchInput.type = 'search'
-    searchInput.placeholder = '搜索实体名称或 ID'
-    searchInput.autocomplete = 'off'
-    searchLabel.append(searchInput)
-    toolbar.append(searchLabel)
-    const list = domElement(document, 'div', 'editor-paged-picker-items entity-list')
-    list.setAttribute('role', 'group')
-    list.setAttribute('aria-multiselectable', 'true')
-    const footer = domElement(document, 'div', 'editor-paged-picker-footer')
-    const counter = domElement(document, 'span', 'editor-paged-picker-status', '已选 0 项')
-    const actions = domElement(document, 'div', 'editor-paged-picker-pagination')
-    const cancelButton = domElement(document, 'button', '', '取消')
-    cancelButton.type = 'button'
-    const confirmButton = domElement(document, 'button', '', '确认添加')
-    confirmButton.type = 'button'
-    actions.append(cancelButton, confirmButton)
-    footer.append(counter, actions)
-    card.append(heading, toolbar, list, footer)
-    dialog.append(card)
-    document.body.append(dialog)
-    const selectedIds = new Set<string>()
-    const renderList = () => {
-      const query = searchInput.value.trim().toLowerCase()
-      list.replaceChildren()
-      const matches = query
-        ? entities.filter((entity) => ((entity.name || '') + ' ' + entity.entityId).toLowerCase().includes(query))
-        : entities
-      if (!matches.length) {
-        list.append(domElement(document, 'p', 'i3d-note', query ? '没有匹配的实体。' : '没有可添加的实体。'))
+    /**
+     * 独立 HA 实体多选（上游 `pickers.extraEntities`）。
+     * 直接选实体、不需要设备归属；选中后由调用方写成 `independent: true` 的附加卡片。
+     */
+    async extraEntities({
+      trigger: entityTrigger,
+      title: entityPickerTitle = '添加独立实体',
+      subtitle: entityPickerSubtitle = '无需设备归属，直接选择弹窗要展示的 HA 实体',
+      entityFilter: entityFilterFn = (_entity: any) => true,
+      valid: selectionValid = () => true,
+      onSelect: onEntitiesSelect = (_ids: string[]) => {},
+    }: any) {
+      await ensureEntities!()
+      if (!entityTrigger?.isConnected) return null
+      const entities = buildEntityCatalog().filter(
+        (entity) => selectableExtraEntity(entity as never) && entity.entityId && entityFilterFn(entity),
+      )
+      const dialog = document.createElement('dialog')
+      dialog.className = 'editor-paged-picker-dialog editor-extra-entity-picker'
+      const card = domElement(document, 'div', 'editor-paged-picker-card with-toolbar is-multiple')
+      const heading = domElement(document, 'div', 'editor-paged-picker-heading')
+      const headingCopy = domElement(document, 'div', 'editor-paged-picker-heading-copy has-subtitle')
+      headingCopy.append(
+        domElement(document, 'strong', null, entityPickerTitle),
+        domElement(document, 'span', null, entityPickerSubtitle),
+      )
+      const closeButton = domElement(document, 'button', 'editor-paged-picker-close', '×')
+      closeButton.type = 'button'
+      closeButton.setAttribute('aria-label', '关闭')
+      heading.append(headingCopy, closeButton)
+      const toolbar = domElement(document, 'div', 'editor-paged-picker-toolbar')
+      const searchLabel = domElement(document, 'label', 'editor-paged-picker-search')
+      const searchInput = document.createElement('input')
+      searchInput.type = 'search'
+      searchInput.placeholder = '搜索实体名称或 ID'
+      searchInput.autocomplete = 'off'
+      searchLabel.append(searchInput)
+      toolbar.append(searchLabel)
+      const list = domElement(document, 'div', 'editor-paged-picker-items entity-list')
+      list.setAttribute('role', 'group')
+      list.setAttribute('aria-multiselectable', 'true')
+      const footer = domElement(document, 'div', 'editor-paged-picker-footer')
+      const counter = domElement(document, 'span', 'editor-paged-picker-status', '已选 0 项')
+      const actions = domElement(document, 'div', 'editor-paged-picker-pagination')
+      const cancelButton = domElement(document, 'button', '', '取消')
+      cancelButton.type = 'button'
+      const confirmButton = domElement(document, 'button', '', '确认添加')
+      confirmButton.type = 'button'
+      actions.append(cancelButton, confirmButton)
+      footer.append(counter, actions)
+      card.append(heading, toolbar, list, footer)
+      dialog.append(card)
+      document.body.append(dialog)
+      const selectedIds = new Set<string>()
+      const renderList = () => {
+        const query = searchInput.value.trim().toLowerCase()
+        list.replaceChildren()
+        const matches = query
+          ? entities.filter((entity) => ((entity.name || '') + ' ' + entity.entityId).toLowerCase().includes(query))
+          : entities
+        if (!matches.length) {
+          list.append(domElement(document, 'p', 'i3d-note', query ? '没有匹配的实体。' : '没有可添加的实体。'))
+        }
+        for (const entity of matches) {
+          const row = domElement(document, 'label', 'i3d-extra-entity-row')
+          const checkbox = document.createElement('input')
+          checkbox.type = 'checkbox'
+          checkbox.checked = selectedIds.has(entity.entityId!)
+          checkbox.setAttribute('aria-label', entity.name || '未命名实体')
+          checkbox.addEventListener('change', () => {
+            checkbox.checked ? selectedIds.add(entity.entityId!) : selectedIds.delete(entity.entityId!)
+            counter.textContent = '已选 ' + selectedIds.size + ' 项'
+            confirmButton.disabled = selectedIds.size === 0
+          })
+          const detail = domElement(document, 'span')
+          detail.title = (entity.name || '未命名实体') + '\n' + entity.entityId
+          detail.append(
+            domElement(document, 'strong', '', entity.name || '未命名实体'),
+            domElement(document, 'small', '', entity.entityId),
+          )
+          row.append(checkbox, detail)
+          list.append(row)
+        }
       }
-      for (const entity of matches) {
-        const row = domElement(document, 'label', 'i3d-extra-entity-row')
-        const checkbox = document.createElement('input')
-        checkbox.type = 'checkbox'
-        checkbox.checked = selectedIds.has(entity.entityId!)
-        checkbox.setAttribute('aria-label', entity.name || '未命名实体')
-        checkbox.addEventListener('change', () => {
-          checkbox.checked ? selectedIds.add(entity.entityId!) : selectedIds.delete(entity.entityId!)
-          counter.textContent = '已选 ' + selectedIds.size + ' 项'
-          confirmButton.disabled = selectedIds.size === 0
-        })
-        const detail = domElement(document, 'span')
-        detail.title = (entity.name || '未命名实体') + '\n' + entity.entityId
-        detail.append(
-          domElement(document, 'strong', '', entity.name || '未命名实体'),
-          domElement(document, 'small', '', entity.entityId),
-        )
-        row.append(checkbox, detail)
-        list.append(row)
+      counter.textContent = '已选 0 项'
+      confirmButton.disabled = true
+      renderList()
+      let settled = false
+      const closePicker = () => {
+        if (settled) return
+        settled = true
+        dialog.open && dialog.close()
+        dialog.remove()
+        entityTrigger?.setAttribute?.('aria-expanded', 'false')
       }
-    }
-    counter.textContent = '已选 0 项'
-    confirmButton.disabled = true
-    renderList()
-    let settled = false
-    const closePicker = () => {
-      if (settled) return
-      settled = true
-      dialog.open && dialog.close()
-      dialog.remove()
-      entityTrigger?.setAttribute?.('aria-expanded', 'false')
-    }
-    searchInput.addEventListener('input', renderList)
-    closeButton.addEventListener('click', closePicker)
-    cancelButton.addEventListener('click', closePicker)
-    dialog.addEventListener('cancel', () => closePicker())
-    confirmButton.addEventListener('click', () => {
-      const pickedIds = [...selectedIds]
-      if (!pickedIds.length || !selectionValid()) return
-      closePicker()
-      onEntitiesSelect(pickedIds)
-    })
-    dialog.showModal?.()
-    return { close: closePicker }
-  },
+      searchInput.addEventListener('input', renderList)
+      closeButton.addEventListener('click', closePicker)
+      cancelButton.addEventListener('click', closePicker)
+      dialog.addEventListener('cancel', () => closePicker())
+      confirmButton.addEventListener('click', () => {
+        const pickedIds = [...selectedIds]
+        if (!pickedIds.length || !selectionValid()) return
+        closePicker()
+        onEntitiesSelect(pickedIds)
+      })
+      dialog.showModal?.()
+      return { close: closePicker }
+    },
     // 触发按钮的展示名：优先走实体所属设备名（`formatEntityPrimaryName`），
     // 没有注入格式化器时退回实体自身名称。**不回落实体 ID**：调用方会给占位文案。
     entityLabel(entity: any) {

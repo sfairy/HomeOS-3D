@@ -411,11 +411,10 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
     const lightHeadingElement = editorHost.createElement('div', 'i3d-light-heading'),
       addItemButton = listAddableModels(),
       addEntryButton = editorHost.createButton('添加' + editorHost.kindLabel, openAddDialog)
-    ;(addEntryButton.disabled = !addItemButton.length),
-      (lightHeadingElement.className = 'i3d-config-list-row')
+    ;(addEntryButton.disabled = !addItemButton.length), (lightHeadingElement.className = 'i3d-config-list-row')
     const lightListActionsElement =
       editorHost.deviceKind === 'light' ? editorHost.createElement('div', 'i3d-light-list-actions') : null
-      currentContainer.append(lightHeadingElement),
+    currentContainer.append(lightHeadingElement),
       lightListActionsElement &&
         (currentContainer.classList.add('i3d-light-list'), currentContainer.append(lightListActionsElement)),
       (lightListActionsElement || lightHeadingElement).append(addEntryButton)
@@ -521,15 +520,15 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                   : isLightCombinationOption
                     ? '已配置 · 灯光组合'
                     : editorHost.isTemperatureHumidityMode
-                    ? '已配置 · 环境标签'
-                    : !editorHost.usesModelBinding || hasModel
-                      ? '已配置 · ' +
-                        editorHost.describeItem(
-                          floorModelRecords.find((modelProbe) => modelProbe.id === itemOptionEntry.modelId) ||
-                            itemOptionEntry,
-                        )
-                      : editorHost.kindLabel +
-                        (editorHost.usesModelBinding ? '缺失 · 可重新关联或删除' : '缺失 · 可删除此配置'),
+                      ? '已配置 · 环境标签'
+                      : !editorHost.usesModelBinding || hasModel
+                        ? '已配置 · ' +
+                          editorHost.describeItem(
+                            floorModelRecords.find((modelProbe) => modelProbe.id === itemOptionEntry.modelId) ||
+                              itemOptionEntry,
+                          )
+                        : editorHost.kindLabel +
+                          (editorHost.usesModelBinding ? '缺失 · 可重新关联或删除' : '缺失 · 可删除此配置'),
               }
             }),
           },
@@ -594,8 +593,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
     // 壁挂炉走独立整面板（`renderHeatingBoilerPanel`，在上面的分支里提前 return），
     // 因此这里**不再**调用采暖段 —— 否则同一段会渲染两次。
     if (vector) {
-      const matchedLightCombination =
-        isLightEditor && editorHost.findLightCombinationOf?.(vector.id)
+      const matchedLightCombination = isLightEditor && editorHost.findLightCombinationOf?.(vector.id)
       const removeItemButton = editorHost.createButton(
         editorHost.isDeviceKind ? '删除此设备' : '删除此' + editorHost.kindLabel + '按钮',
         () => {
@@ -654,9 +652,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               candidateLight.floorId === vector.floorId &&
               !editorHost.findLightCombinationOf?.(candidateLight.id),
           )
-        const combineLightButton = editorHost.createButton('创建组合', () =>
-          openLightCombinationDialog(vector, false),
-        )
+        const combineLightButton = editorHost.createButton('创建组合', () => openLightCombinationDialog(vector, false))
         combineLightButton.disabled = !otherUngroupedLights.length
         combineLightButton.setAttribute('aria-haspopup', 'dialog')
         if (!otherUngroupedLights.length) combineLightButton.title = '本层没有其他未组合的灯光'
@@ -954,9 +950,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                               wheels: {},
                             }),
                           editorHost.deviceKind === 'smallcar' &&
-                            (delete vector.presenceEntityId,
-                            delete vector.presenceStates,
-                            delete vector.openings))
+                            (delete vector.presenceEntityId, delete vector.presenceStates, delete vector.openings))
                         const isSameDeviceId = bindingContainer && !!pickedDeviceId && boundDeviceId === pickedDeviceId
                         if (
                           ((vector.deviceId = pickedDevice?.deviceId || ''),
@@ -1230,9 +1224,16 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                                 return
                               } else
                                 (vector.entityId = pickedDevice),
-                                  ['climate', 'bath-heater', 'heating-boiler', 'airer', 'fan', 'exhaust-fan', 'purifier', 'water-heater'].includes(
-                                    editorHost.deviceKind,
-                                  ) &&
+                                  [
+                                    'climate',
+                                    'bath-heater',
+                                    'heating-boiler',
+                                    'airer',
+                                    'fan',
+                                    'exhaust-fan',
+                                    'purifier',
+                                    'water-heater',
+                                  ].includes(editorHost.deviceKind) &&
                                     (vector.extraControls = (vector.extraControls || []).filter(
                                       (otherControlProbe: any) => otherControlProbe.entityId !== pickedDevice,
                                     ))
@@ -1729,7 +1730,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           vector.deviceName || '选择设备',
           () => void openItemPicker('device', devicePickerButtonElement),
         )
-        ;(devicePickerButtonElement.className = 'i3d-picker-button')
+        devicePickerButtonElement.className = 'i3d-picker-button'
         createSettingRow(
           currentContainer,
           genericDeviceProfile(editorHost.deviceKind)?.meter ? '绑定设备（选填）' : '绑定设备',
@@ -1742,11 +1743,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             editorHost.resetConfigSectionContent(solarSectionElement)
             const solarCandidates = solarOptions(
                 vector,
-                deviceEntityCatalog(
-                  editorHost.entities,
-                  vector.deviceId,
-                  editorHost.latestStates || editorHost.states,
-                ),
+                deviceEntityCatalog(editorHost.entities, vector.deviceId, editorHost.latestStates || editorHost.states),
               ),
               solarSelectOptions = solarCandidates.map(({ entityId, name, unit }) => [
                 entityId,
@@ -1783,9 +1780,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                       bindSolar(recommendedSolarEntityId),
                     ),
                   )
-                : solarSectionElement.append(
-                    editorHost.createElement('p', 'i3d-note', '选择发电状态或实时发电功率。'),
-                  )
+                : solarSectionElement.append(editorHost.createElement('p', 'i3d-note', '选择发电状态或实时发电功率。'))
               return
             }
             const solarStatusElement = editorHost.createElement('p', 'i3d-note')
@@ -1797,8 +1792,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                     ? '发电中，效果已开启'
                     : '效果已关闭'
                   : '状态未知，效果已关闭'
-              solarStatusElement.textContent !== solarStatusText &&
-                (solarStatusElement.textContent = solarStatusText)
+              solarStatusElement.textContent !== solarStatusText && (solarStatusElement.textContent = solarStatusText)
             }
             editorHost.refreshSolarStatus()
           }
@@ -1971,10 +1965,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             ])
           vector[carBindingField] &&
             !carBindingOptions.some(([carOptionEntityId]) => carOptionEntityId === vector[carBindingField]) &&
-            carBindingOptions.unshift([
-              vector[carBindingField],
-              vector[carBindingField] + '（失效或不属于当前设备）',
-            ]),
+            carBindingOptions.unshift([vector[carBindingField], vector[carBindingField] + '（失效或不属于当前设备）']),
             createSelectRow(
               // 充电状态实体落在 details 里，电量实体留在分区直属行（实测顺序）。
               carBindingField === 'chargingEntityId' ? chargingSelectHostElement : carStatusSectionElement,

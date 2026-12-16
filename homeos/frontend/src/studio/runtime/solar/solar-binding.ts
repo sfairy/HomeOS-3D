@@ -23,17 +23,16 @@ export { isPrimaryExtra }
 export function solarOptions(device: Record<string, any>, entities: SolarCandidateEntity[] = []): SolarSourceOption[] {
   if (!device?.deviceId) return []
   const extraIds = new Set(
-      (device.extraControls || []).filter((control: any) => !isPrimaryExtra(control)).map((control: any) => control.entityId),
+      (device.extraControls || [])
+        .filter((control: any) => !isPrimaryExtra(control))
+        .map((control: any) => control.entityId),
     ),
     options: SolarSourceOption[] = []
   for (const entity of entities) {
     const { entityId, attributes = {} } = entity
     if (entity.deviceId !== device.deviceId || extraIds.has(entityId) || !selectableExtraEntity(entity)) continue
     const name = entity.name || attributes.friendly_name || entityId,
-      haystack = [name, attributes.friendly_name, entityId.split('.')[1]]
-        .join(' ')
-        .toLowerCase()
-        .replace(/[_-]/g, ' ')
+      haystack = [name, attributes.friendly_name, entityId.split('.')[1]].join(' ').toLowerCase().replace(/[_-]/g, ' ')
     if (entityId.startsWith('binary_sensor.')) {
       if (/故障|报警|异常|未发电|停止发电|不发电|\b(?:error|fault|alarm|not|stopped)\b/.test(haystack)) continue
       options.push({
@@ -53,15 +52,11 @@ export function solarOptions(device: Record<string, any>, entities: SolarCandida
       )
     )
       continue
-    const production = /发电功率|光伏功率|交流输出功率|\b(?:solar|pv|generation|production|ac output) (?:panel )?(?:power|watts)\b/.test(
-      haystack,
-    )
-    if (
-      unit ||
-      production ||
-      attributes.device_class === 'power' ||
-      /功率|\b(?:power|watts)\b/.test(haystack)
-    )
+    const production =
+      /发电功率|光伏功率|交流输出功率|\b(?:solar|pv|generation|production|ac output) (?:panel )?(?:power|watts)\b/.test(
+        haystack,
+      )
+    if (unit || production || attributes.device_class === 'power' || /功率|\b(?:power|watts)\b/.test(haystack))
       options.push({ entityId, name, unit: unit || null, production })
   }
   return options

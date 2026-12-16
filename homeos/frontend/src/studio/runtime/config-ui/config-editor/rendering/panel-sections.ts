@@ -914,9 +914,7 @@ export function renderLightCombinationSection(deps: PanelSectionsDeps, combinati
     lights: editorHost.getItemList() || [],
     lightCombinations: editorHost.getLightCombinationList?.() || editorHost.draftProperties.lightCombinations || [],
   })
-  const lightsById = new Map(
-    (editorHost.getItemList() || []).map((lightItem: any) => [lightItem.id, lightItem]),
-  )
+  const lightsById = new Map((editorHost.getItemList() || []).map((lightItem: any) => [lightItem.id, lightItem]))
   const memberCandidates = allLightEntries.filter(
     (entry: any) => entry.floorId === combination.floorId && !entry.isLightCombination && entry.id !== combination.id,
   )
@@ -931,9 +929,7 @@ export function renderLightCombinationSection(deps: PanelSectionsDeps, combinati
     refreshEditorPreview()
   })
   createSettingRow(nameRow, '组合名称', nameInput)
-  entrySection.append(
-    editorHost.createElement('p', 'i3d-note', '共用一个图标和独立聚焦视角，原按钮设置保留。'),
-  )
+  entrySection.append(editorHost.createElement('p', 'i3d-note', '共用一个图标和独立聚焦视角，原按钮设置保留。'))
   const memberSection = createConfigSection('组合成员')
   const memberActions = editorHost.createElement('div', 'i3d-group-member-actions')
   const comboList = editorHost.createElement('div', 'i3d-combo-list')
@@ -961,26 +957,20 @@ export function renderLightCombinationSection(deps: PanelSectionsDeps, combinati
         rerenderComboSection()
       })
       moveButton.disabled = targetIndex < 0 || targetIndex >= combination.memberIds.length
-      moveButton.setAttribute(
-        'aria-label',
-        `${offset < 0 ? '上移' : '下移'}${editButton.textContent}`,
-      )
+      moveButton.setAttribute('aria-label', `${offset < 0 ? '上移' : '下移'}${editButton.textContent}`)
       row.append(moveButton)
     }
     row.append(
       editorHost.createButton('移出', () => {
-        editorHost.text = ungroupLight(editorHost.draftProperties, combination, memberId) || combination.memberIds[0] || ''
+        editorHost.text =
+          ungroupLight(editorHost.draftProperties, combination, memberId) || combination.memberIds[0] || ''
         rerenderComboSection()
       }),
     )
     comboList.append(row)
   })
   memberActions.append(
-    editorHost.createElement(
-      'p',
-      'i3d-note',
-      '点击灯名编辑，箭头调整顺序。移出后恢复原按钮，少于两盏时自动解散。',
-    ),
+    editorHost.createElement('p', 'i3d-note', '点击灯名编辑，箭头调整顺序。移出后恢复原按钮，少于两盏时自动解散。'),
     comboList,
   )
   const addMemberButton = editorHost.createButton('添加成员', () => {
@@ -1180,10 +1170,7 @@ export function renderLightCombinationSection(deps: PanelSectionsDeps, combinati
   dissolveButton.className = 'i3d-remove-light'
   createConfigSection('组合管理').append(dissolveButton)
   for (const control of editorHost.panelElement.querySelectorAll('input, select, button'))
-    if (
-      editorHost.isCameraCommandPending ||
-      (editorHost.isCameraEditing && !control.closest('.i3d-focus-settings'))
-    )
+    if (editorHost.isCameraCommandPending || (editorHost.isCameraEditing && !control.closest('.i3d-focus-settings')))
       control.disabled = true
 }
 

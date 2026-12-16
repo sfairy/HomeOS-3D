@@ -808,80 +808,80 @@ export function createSyncMarkers(host: StageHandlersHost) {
               on: syncMarkerItem.memberItems.some((member: any) => host.readLightState(member.entityId).on),
             }
           : syncMarkerItem.isCurtainGroup
-          ? {
-              available: syncMarkerItem.memberItems.some(
-                (coverAvailabilityMember: any) =>
-                  coverStateImpl(
-                    coverAvailabilityMember.entityId,
-                    (host.deviceStates as any)[coverAvailabilityMember.entityId],
-                    coverAvailabilityMember,
-                  ).available,
-              ),
-              on: syncMarkerItem.memberItems.some((coverIconMember: any) =>
-                coverIconIsOn(
-                  coverIconMember,
-                  coverStateImpl(
-                    coverIconMember.entityId,
-                    (host.deviceStates as any)[coverIconMember.entityId],
-                    coverIconMember,
-                  ),
-                ),
-              ),
-            }
-          : syncMarkerItem.deviceKind === 'temperature-humidity'
             ? {
-                available: temperatureHumidityEntities([syncMarkerItem]).some(
-                  ({ entityId: humidityEntityId }) =>
-                    readTemperatureHumidity(host.deviceStates[humidityEntityId]).available,
+                available: syncMarkerItem.memberItems.some(
+                  (coverAvailabilityMember: any) =>
+                    coverStateImpl(
+                      coverAvailabilityMember.entityId,
+                      (host.deviceStates as any)[coverAvailabilityMember.entityId],
+                      coverAvailabilityMember,
+                    ).available,
                 ),
-                on: false,
-              }
-            : syncMarkerItem.deviceKind?.startsWith('vacuum')
-              ? {
-                  available: !!(
-                    (host.deviceStates as any)[syncMarkerItem.entityId] &&
-                    !['unknown', 'unavailable'].includes((host.deviceStates as any)[syncMarkerItem.entityId].state)
+                on: syncMarkerItem.memberItems.some((coverIconMember: any) =>
+                  coverIconIsOn(
+                    coverIconMember,
+                    coverStateImpl(
+                      coverIconMember.entityId,
+                      (host.deviceStates as any)[coverIconMember.entityId],
+                      coverIconMember,
+                    ),
                   ),
-                  on: (host.deviceStates as any)[syncMarkerItem.entityId]?.state === 'cleaning',
+                ),
+              }
+            : syncMarkerItem.deviceKind === 'temperature-humidity'
+              ? {
+                  available: temperatureHumidityEntities([syncMarkerItem]).some(
+                    ({ entityId: humidityEntityId }) =>
+                      readTemperatureHumidity(host.deviceStates[humidityEntityId]).available,
+                  ),
+                  on: false,
                 }
-              : syncMarkerItem.deviceKind === 'lock'
-                ? (() => {
-                    const lockState = lockStateImpl(syncMarkerItem, host.deviceStates)
-                    return {
-                      available: lockState.available,
-                      on: lockState.state === 'unlocked' || lockState.state === 'open',
-                      name: syncMarkerItem.label || '门',
-                      lock: lockState,
-                    }
-                  })()
-                : syncMarkerItem.deviceKind === 'speaker'
-                  ? speakerState(syncMarkerItem, host.deviceStates)
-                  : isMediaDeviceKind(syncMarkerItem.deviceKind)
-                    ? televisionState(syncMarkerItem, host.deviceStates)
-                    : syncMarkerItem.deviceKind === 'smallcar'
-                      ? carState(syncMarkerItem, host.deviceStates)
-                      : isGenericDeviceKind(syncMarkerItem.deviceKind)
-                        ? host.readDeviceStatus(syncMarkerItem, host.deviceStates)
-                        : syncMarkerItem.deviceKind === 'nas'
-                          ? nasDeviceState(syncMarkerItem, host.deviceStates)
-                          : syncMarkerItem.deviceKind === 'cover'
-                            ? coverStateImpl(
-                                syncMarkerItem.entityId,
-                                (host.deviceStates as any)[syncMarkerItem.entityId],
-                                syncMarkerItem,
-                              )
-                            : syncMarkerItem.modelId
-                              ? syncMarkerItem.waterHeater && !syncMarkerItem.entityId
-                                ? host.readDeviceStatus(syncMarkerItem, host.deviceStates)
-                                : syncMarkerItem.airPurifier
-                                  ? purifierState(syncMarkerItem, host.deviceStates)
-                                  : syncMarkerItem.climateType === 'bath-heater'
-                                    ? bathHeaterState(syncMarkerItem, host.deviceStates)
-                                    : climateStateImpl(
-                                        syncMarkerItem.entityId,
-                                        (host.deviceStates as any)[syncMarkerItem.entityId],
-                                      )
-                              : host.readLightState(syncMarkerItem.entityId),
+              : syncMarkerItem.deviceKind?.startsWith('vacuum')
+                ? {
+                    available: !!(
+                      (host.deviceStates as any)[syncMarkerItem.entityId] &&
+                      !['unknown', 'unavailable'].includes((host.deviceStates as any)[syncMarkerItem.entityId].state)
+                    ),
+                    on: (host.deviceStates as any)[syncMarkerItem.entityId]?.state === 'cleaning',
+                  }
+                : syncMarkerItem.deviceKind === 'lock'
+                  ? (() => {
+                      const lockState = lockStateImpl(syncMarkerItem, host.deviceStates)
+                      return {
+                        available: lockState.available,
+                        on: lockState.state === 'unlocked' || lockState.state === 'open',
+                        name: syncMarkerItem.label || '门',
+                        lock: lockState,
+                      }
+                    })()
+                  : syncMarkerItem.deviceKind === 'speaker'
+                    ? speakerState(syncMarkerItem, host.deviceStates)
+                    : isMediaDeviceKind(syncMarkerItem.deviceKind)
+                      ? televisionState(syncMarkerItem, host.deviceStates)
+                      : syncMarkerItem.deviceKind === 'smallcar'
+                        ? carState(syncMarkerItem, host.deviceStates)
+                        : isGenericDeviceKind(syncMarkerItem.deviceKind)
+                          ? host.readDeviceStatus(syncMarkerItem, host.deviceStates)
+                          : syncMarkerItem.deviceKind === 'nas'
+                            ? nasDeviceState(syncMarkerItem, host.deviceStates)
+                            : syncMarkerItem.deviceKind === 'cover'
+                              ? coverStateImpl(
+                                  syncMarkerItem.entityId,
+                                  (host.deviceStates as any)[syncMarkerItem.entityId],
+                                  syncMarkerItem,
+                                )
+                              : syncMarkerItem.modelId
+                                ? syncMarkerItem.waterHeater && !syncMarkerItem.entityId
+                                  ? host.readDeviceStatus(syncMarkerItem, host.deviceStates)
+                                  : syncMarkerItem.airPurifier
+                                    ? purifierState(syncMarkerItem, host.deviceStates)
+                                    : syncMarkerItem.climateType === 'bath-heater'
+                                      ? bathHeaterState(syncMarkerItem, host.deviceStates)
+                                      : climateStateImpl(
+                                          syncMarkerItem.entityId,
+                                          (host.deviceStates as any)[syncMarkerItem.entityId],
+                                        )
+                                : host.readLightState(syncMarkerItem.entityId),
         size =
           Number.isFinite(syncMarkerItem.size) && syncMarkerItem.size > 0 ? syncMarkerItem.size : defaultButtonSize,
         iconSize = resolveMarkerIconSize(syncMarkerItem, size, isVacuumDevice, resolveButtonIconSize),
@@ -1761,10 +1761,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                             }
                           : data.states || {}),
                         host.syncAirConditionerHistory(stateUpdatePlan)
-                      host.observeStatusHistory?.(
-                        host.deviceStates,
-                        data.patch === true ? data.states || {} : null,
-                      )
+                      host.observeStatusHistory?.(host.deviceStates, data.patch === true ? data.states || {} : null)
                       for (const patchedLightItem of host.options.lights || [])
                         (data.patch !== true || Object.hasOwn(data.states || {}, patchedLightItem.entityId)) &&
                           host.vector.reconcile(
@@ -1818,8 +1815,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                           ((coverDispatchEntry.onDispatch = null),
                           (coverDispatchEntry.dispatched = true),
                           coverDispatchCallback())
-                      }
-                      else {
+                      } else {
                         if (data.type === 'editor-command' && host.isEditing)
                           try {
                             if (data.command === 'preview-lock-motion' || data.command === 'preview-window-motion') {

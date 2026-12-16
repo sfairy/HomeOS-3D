@@ -592,9 +592,7 @@ export function lightCombinationCandidates(properties: any, lightOrCombination: 
   const lightList = properties?.lights || []
   return lightEntries({ lights: lightList, lightCombinations: properties?.lightCombinations || [] }).filter(
     (entry: any) =>
-      entry.floorId === lightOrCombination.floorId &&
-      !entry.isLightCombination &&
-      entry.id !== lightOrCombination.id,
+      entry.floorId === lightOrCombination.floorId && !entry.isLightCombination && entry.id !== lightOrCombination.id,
   )
 }
 
@@ -697,7 +695,9 @@ export function openLightCombinationDialog(deps: PanelDialogsDeps, target: any, 
       return
     const currentLightList = editorHost.draftProperties.lights || []
     const combos = editorHost.draftProperties.lightCombinations || []
-    const candidateIds = new Set(lightCombinationCandidates(editorHost.draftProperties, target).map((entry) => entry.id))
+    const candidateIds = new Set(
+      lightCombinationCandidates(editorHost.draftProperties, target).map((entry) => entry.id),
+    )
     const selected = [...selectedIds].filter((id) => candidateIds.has(id))
     if (!selected.length) {
       headingTitle.textContent = '所选灯光已变化，请重新选择。'

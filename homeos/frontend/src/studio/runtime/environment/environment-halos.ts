@@ -230,9 +230,21 @@ export function createScreenOutlines({
     directionVectors: any[] = []
   for (let azimuthIndex = 0; azimuthIndex < 32; ++azimuthIndex) {
     const azimuth = (azimuthIndex * Math.PI) / 16
-    for (const elevation of [-3 * Math.PI / 8, -Math.PI / 4, -Math.PI / 8, -Math.PI / 12, 0, Math.PI / 12, Math.PI / 8, Math.PI / 4, 3 * Math.PI / 8]) {
+    for (const elevation of [
+      (-3 * Math.PI) / 8,
+      -Math.PI / 4,
+      -Math.PI / 8,
+      -Math.PI / 12,
+      0,
+      Math.PI / 12,
+      Math.PI / 8,
+      Math.PI / 4,
+      (3 * Math.PI) / 8,
+    ]) {
       const horizontal = Math.cos(elevation)
-      directionVectors.push(new three.Vector3(horizontal * Math.cos(azimuth), Math.sin(elevation), horizontal * Math.sin(azimuth)))
+      directionVectors.push(
+        new three.Vector3(horizontal * Math.cos(azimuth), Math.sin(elevation), horizontal * Math.sin(azimuth)),
+      )
     }
   }
   // 床与加湿器轮廓圆润、底部/顶部容易被通用方向漏采，补一圈两极方向。

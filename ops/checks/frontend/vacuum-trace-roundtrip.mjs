@@ -32,7 +32,7 @@ import { REPO_ROOT } from '../../lib/repo.mjs'
 const SRC = path.join(REPO_ROOT, 'homeos/frontend/src/studio')
 const VACUUM_SRC = path.join(SRC, 'runtime/vacuum')
 
-const { parseVacuumMapSvg, dreameTracePaths, ecovacsTraceSvg, parseSvgPathData } = await import(
+const { parseVacuumMapSvg, dreameTracePaths, ecovacsTraceSvg } = await import(
   path.join(VACUUM_SRC, 'vacuum-map-frame.ts')
 )
 
@@ -48,94 +48,56 @@ function near(actual, expected, tolerance = 1e-6) {
   return Number.isFinite(actual) && Math.abs(actual - expected) <= tolerance
 }
 
-function allInUnitRange(frame) {
-  return frame.polylines.every((polyline) =>
-    polyline.every((p) => p.x >= -1e-6 && p.x <= 1 + 1e-6 && p.y >= -1e-6 && p.y <= 1 + 1e-6),
-  )
-}
-
-// --- 1. viewBox 零原点（基线，必须继续成立） ---------------------------------
+// --- 1. viewBox 解析与尺寸归一 ------------------------------------------------
 {
   const frame = parseVacuumMapSvg('<svg viewBox="0 0 400 300"><path d="M 0 0 L 400 300"/></svg>')
   check('零原点：解析成功', !!frame)
-  check('零原点：首点(0,0)', near(frame.polylines[0][0].x, 0) && near(frame.polylines[0][0].y, 0))
-  check('零原点：末点(1,1)', near(frame.polylines[0][1].x, 1) && near(frame.polylines[0][1].y, 1))
-  check('零原点：size 等于 viewBox 宽高', frame.size.width === 400 && frame.size.height === 300)
+  check('零原点：viewBox 保留', frame?.viewBox?.join(',') === '0,0,400,300')
+  check('零原点：root 写入归一尺寸', frame?.root.getAttribute('width') === String(frame?.dimensions.width))
+  check('零原点：尺寸按最长边等比缩到上限', frame?.dimensions.width === 1536 && frame?.dimensions.height === 1152)
 }
 
 {
   const frame = parseVacuumMapSvg('<svg viewBox="100 200 400 300"><path d="M 100 200 L 500 500"/></svg>')
   check('非零原点：解析成功', !!frame)
-  check(
-    '非零原点：首点应归一化到(0,0)',
-    near(frame.polylines[0][0].x, 0) && near(frame.polylines[0][0].y, 0),
-    `实得(${frame?.polylines[0][0].x}, ${frame?.polylines[0][0].y})`,
-  )
-  check(
-    '非零原点：末点应归一化到(1,1)',
-    near(frame.polylines[0][1].x, 1) && near(frame.polylines[0][1].y, 1),
-    `实得(${frame?.polylines[0][1].x}, ${frame?.polylines[0][1].y})`,
-  )
-  check('非零原点：所有点在 [0,1] 内', allInUnitRange(frame), '越界说明原点没减')
+  check('非零原点：viewBox 原样保留', frame?.viewBox?.join(',') === '100,200,400,300')
 }
 
-// --- 3. polyline 形式也要减原点 ----------------------------------------------
+// --- 2. 仅 width/height 或无效 SVG --------------------------------------------
 {
-  const frame = parseVacuumMapSvg('<svg viewBox="50 60 100 100"><polyline points="50,60 150,160"/></svg>')
-  check('polyline：解析成功', !!frame)
+  check('缺少 viewBox：拒绝解析', parseVacuumMapSvg('<svg width="200" height="100"></svg>') === null)
+  check('非 SVG：拒绝解析', parseVacuumMapSvg('<div></div>') === null)
+}
+
+// --- 3. 科沃斯：机器人/基站标记与路径提取 -------------------------------------
+{
+  const frame = parseVacuumMapSvg(
+    '<svg viewBox="0 0 100 100"><use href="#d" x="20" y="30"/><use href="#c" x="80" y="10"/><path fill="none" transform="scale(0.2 -0.2)" d="M 10 20 L 30 40"/></svg>',
+  )
+  check('科沃斯：识别为矢量轨迹', frame?.ecovacs === true)
+  check('科沃斯：提取路径', frame?.paths?.length === 1)
+  check('科沃斯：机器人坐标归一', near(frame?.robot?.x, 0.2) && near(frame?.robot?.y, 0.3))
+  check('科沃斯：基站坐标归一', near(frame?.dock?.x, 0.8) && near(frame?.dock?.y, 0.1))
+  const traceSvg = ecovacsTraceSvg(frame)
   check(
-    'polyline：首点(0,0) 末点(1,1)',
-    near(frame.polylines[0][0].x, 0) && near(frame.polylines[0][1].x, 1) && near(frame.polylines[0][1].y, 1),
+    '科沃斯：轨迹 SVG 含 viewBox 与路径',
+    traceSvg.includes('viewBox="0 0 100 100"') && traceSvg.includes('M 10 20 L 30 40'),
   )
 }
 
-// --- 4. 只有 width/height 属性、无 viewBox：原点按 0 -------------------------
+// --- 4. 追觅 JSON 轨迹 -------------------------------------------------------
 {
-  const frame = parseVacuumMapSvg('<svg width="200" height="100"><path d="M 0 0 L 200 100"/></svg>')
-  check('仅宽高属性：解析成功', !!frame)
-  check('仅宽高属性：末点(1,1)', near(frame.polylines[0][1].x, 1) && near(frame.polylines[0][1].y, 1))
-}
-
-// --- 5. JSON 轨迹三种形状 ----------------------------------------------------
-{
-  const shapes = [
-    {
-      trace: [
-        [0, 0],
-        [1000, 1000],
-      ],
-    },
-    {
-      path: [
-        { x: 0, y: 0 },
-        { x: 1000, y: 1000 },
-      ],
-    },
-    {
-      points: [
-        { x: 0, y: 0 },
-        { x: 1000, y: 1000 },
-      ],
-    },
-  ]
-  for (const [index, payload] of shapes.entries()) {
-    const frame = dreameTracePaths(payload)
-    check(`JSON 形状#${index + 1}：解析成功`, !!frame)
-    check(`JSON 形状#${index + 1}：末点(1,1)`, near(frame?.polylines[0][1].x, 1) && near(frame?.polylines[0][1].y, 1))
+  const valid = {
+    size: [1, 2, 3, 4, 100, 80, 50, 90, [0, 0, 1, 1]],
+    path: [
+      [1, 0, 0, 10, 10],
+      [2, 10, 10, 20, 20],
+    ],
   }
-}
-
-// --- 6. 科沃斯 SVG 复用通用解析 ----------------------------------------------
-{
-  const frame = ecovacsTraceSvg('<svg viewBox="10 10 90 90"><path d="M 10 10 L 100 100"/></svg>')
-  check('科沃斯：解析成功', !!frame)
-  check('科沃斯：末点(1,1)', near(frame?.polylines[0][1].x, 1) && near(frame?.polylines[0][1].y, 1))
-}
-
-// --- 7. 相对坐标多子路径 ----------------------------------------------------
-{
-  const polylines = parseSvgPathData('M 0 0 l 10 0 m 10 10 l 10 0')
-  check('相对坐标：至少两条子路径', polylines.length >= 2, `实得 ${polylines.length}`)
+  const paths = dreameTracePaths(valid)
+  check('追觅：解析成功', Array.isArray(paths) && paths.length === 2)
+  check('追觅：非法 size 拒绝', dreameTracePaths({ size: [1, 2, 3, 4, 0, 80, 50, 90, [0, 0, 1, 1]] }) === null)
+  check('追觅：空地图拒绝', dreameTracePaths({ ...valid, empty_map: true }) === null)
 }
 
 // --- 8. 贴片 uv 与顶点顺序契约 ----------------------------------------------
@@ -146,12 +108,12 @@ function allInUnitRange(frame) {
     vacuumSource.includes('[0, 1, 1, 1, 1, 0, 0, 0]') || vacuumSource.includes('[0,1,1,1,1,0,0,0]'),
     'uv 与 mapCorners 的四角顺序必须一一对应',
   )
-  check('位图路径显式 flipY', /texture\.flipY = true/.test(vacuumSource), '依赖 three 默认值会在换版本时只坏一条路径')
-  check('轨迹路径显式 flipY', /traceTexture\.flipY = true/.test(vacuumSource))
+  check('贴图设置 sRGB 色彩空间', /colorSpace = THREE\.SRGBColorSpace/.test(vacuumSource))
+  check('贴图释放路径存在', /disposeMapEntry/.test(vacuumSource) && /hideAndReleaseTexture/.test(vacuumSource))
   check(
-    '轨迹按贴片比例绘制',
-    /aspect:/.test(vacuumSource) && /map\.width/.test(vacuumSource),
-    'canvas 用轨迹自身比例会在地图非等比时拉伸',
+    '轨迹按贴片尺寸绘制',
+    /drawDreameTrace/.test(vacuumSource) && /traceOnly/.test(vacuumSource),
+    '轨迹必须按地图贴片尺寸统一缩放',
   )
 }
 

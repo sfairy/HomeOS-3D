@@ -53,7 +53,9 @@ export function createAnimationCadence(frameIntervalMs = 1000 / 30): AnimationCa
     nextDelay(nowMs?, requestedFrameIntervalMs = frameIntervalMs) {
       return (
         setFrameInterval(requestedFrameIntervalMs),
-        typeof nowMs === 'number' && Number.isFinite(nowMs) ? Math.max(0, (nextTickMs ?? nowMs) - nowMs) : frameIntervalMs
+        typeof nowMs === 'number' && Number.isFinite(nowMs)
+          ? Math.max(0, (nextTickMs ?? nowMs) - nowMs)
+          : frameIntervalMs
       )
     },
     reset() {

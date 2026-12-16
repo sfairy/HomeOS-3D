@@ -16,7 +16,7 @@
 
 from __future__ import annotations
 
-import errno as _errno
+import errno
 import math
 import re
 import sqlite3
@@ -751,10 +751,10 @@ def round_ms(value: float) -> float:
 __all__ = [
     "CODE_HINTS",
     "DEFERRED_KEY",
-    "ResourceHTTPError",
     "FIELD_LABELS",
     "SLOW_REQUEST_MILLISECONDS",
     "STATE_KEY",
+    "ResourceHTTPError",
     "backup_failure",
     "defer_diagnostic",
     "diagnostic_detail",

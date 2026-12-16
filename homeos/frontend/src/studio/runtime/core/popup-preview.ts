@@ -277,9 +277,10 @@ export function createFocusDevicePopup(
             states: getStates(),
           })),
         isLayoutEditing &&
-          (renderer.detailsDialog?.querySelectorAll?.(
-            '.hb-camera-preview-stage,.hb-camera-preview-heading,.hb-entity-details-heading,.hb-vacuum-details-layout,.hb-related-entity-extensions',
-          ) || []
+          (
+            renderer.detailsDialog?.querySelectorAll?.(
+              '.hb-camera-preview-stage,.hb-camera-preview-heading,.hb-entity-details-heading,.hb-vacuum-details-layout,.hb-related-entity-extensions',
+            ) || []
           ).forEach((inertNode: HTMLElement) => {
             inertNode.inert = true
           }),

@@ -2140,13 +2140,13 @@ export function createCoverDetailsControls(
             motionStartPosition + (motionTargetPosition - motionStartPosition) * motionEasing,
             coverMotionPhaseName,
           ),
-          motionProgress < 1
-            ? (coverHandleIndex = window.requestAnimationFrame(motionFrame))
-            : ((coverHandleIndex = 0),
-              !isAirer &&
-                !isTilt &&
-                motionStartPosition !== motionTargetPosition &&
-                ((motionStateRecord.completed = true), (coverPositionOutputElement.textContent = '未确认')))
+            motionProgress < 1
+              ? (coverHandleIndex = window.requestAnimationFrame(motionFrame))
+              : ((coverHandleIndex = 0),
+                !isAirer &&
+                  !isTilt &&
+                  motionStartPosition !== motionTargetPosition &&
+                  ((motionStateRecord.completed = true), (coverPositionOutputElement.textContent = '未确认')))
         }
       updateCoverPosition(motionStartPosition, coverMotionPhaseName),
         (coverHandleIndex = window.requestAnimationFrame(motionFrame))
@@ -2198,7 +2198,8 @@ export function createCoverDetailsControls(
       return false
     const atEndpoint = serverPhase === 'open' || serverPhase === 'closed',
       unchangedSinceCommand =
-        serverPosition === motionState.initialPosition && !(coverStateTimestamp(primaryCoverState) > motionState.initialTime)
+        serverPosition === motionState.initialPosition &&
+        !(coverStateTimestamp(primaryCoverState) > motionState.initialTime)
     if (!atEndpoint || unchangedSinceCommand || primaryCoverState?.attributes?.assumed_state === true) {
       if (motionState.correction) {
         clearCoverMotionTimers()
@@ -2220,19 +2221,22 @@ export function createCoverDetailsControls(
     if (motionState.correction === nextCorrection) return true
     clearCoverMotionTimers()
     motionState.correction = nextCorrection
-    coverCorrectionTimeout = window.setTimeout(() => {
-      coverCorrectionTimeout = null
-      if (coverMotionState !== motionState || motionState.correction !== nextCorrection) return
-      const curve = { ...nextCorrection, start: performance.now() },
-        correctionFrame = (timestamp: number) => {
-          if (coverMotionState !== motionState || motionState.correction !== nextCorrection) return
-          updateCoverPosition(motionPosition(curve, timestamp), serverPhase)
-          if (timestamp < curve.start + curve.duration)
-            coverHandleIndex = window.requestAnimationFrame(correctionFrame)
-          else coverControlsPanel.cancelCoverMotion?.()
-        }
-      coverHandleIndex = window.requestAnimationFrame(correctionFrame)
-    }, Math.max(0, nextCorrection.start - nowMs))
+    coverCorrectionTimeout = window.setTimeout(
+      () => {
+        coverCorrectionTimeout = null
+        if (coverMotionState !== motionState || motionState.correction !== nextCorrection) return
+        const curve = { ...nextCorrection, start: performance.now() },
+          correctionFrame = (timestamp: number) => {
+            if (coverMotionState !== motionState || motionState.correction !== nextCorrection) return
+            updateCoverPosition(motionPosition(curve, timestamp), serverPhase)
+            if (timestamp < curve.start + curve.duration)
+              coverHandleIndex = window.requestAnimationFrame(correctionFrame)
+            else coverControlsPanel.cancelCoverMotion?.()
+          }
+        coverHandleIndex = window.requestAnimationFrame(correctionFrame)
+      },
+      Math.max(0, nextCorrection.start - nowMs),
+    )
     return true
   }
 
@@ -3567,8 +3571,7 @@ export function showCameraPreview(
       cameraPreviewStage,
     ),
     cameraInteractionConfig?.extrasHost &&
-      (cameraPreviewCard.classList.add('has-3d-extras'),
-      cameraPreviewCard.append(cameraInteractionConfig.extrasHost)),
+      (cameraPreviewCard.classList.add('has-3d-extras'), cameraPreviewCard.append(cameraInteractionConfig.extrasHost)),
     cameraPreviewDialog.append(cameraPreviewCard)
   const cameraPreviewOverlay = document.createElement('div')
   if (
@@ -3652,7 +3655,8 @@ export function showCameraPreview(
         (cameraPreviewDialog.style.transform =
           'scale(' + cameraPopupPlacement.scale * layoutScaleX + ',' + cameraPopupPlacement.scale * layoutScaleY + ')')
       const containerRect = container.getBoundingClientRect?.(),
-        runtimeScaleRatio = containerRect?.width > 0 && container.clientWidth > 0 ? containerRect.width / container.clientWidth : 1,
+        runtimeScaleRatio =
+          containerRect?.width > 0 && container.clientWidth > 0 ? containerRect.width / container.clientWidth : 1,
         controlScale = cameraPopupPlacement.scale * layoutScaleX * runtimeScaleRatio
       cameraPreviewDialog.style.setProperty('--hb-camera-control-scale', String(controlScale > 0 ? controlScale : 1)),
         (cameraPreviewDialog.style.maxHeight = cameraPopupPlacement.maxHeight + 'px')

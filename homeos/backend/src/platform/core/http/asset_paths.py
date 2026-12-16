@@ -332,6 +332,11 @@ def user_asset_file(root: Path, asset_id: str, *, strict: bool = False) -> Path 
             raise ResourceHTTPError(500, "image-read", "图片文件读取失败，请检查存储状态后重试。", error) from error
         return None
 
+#: 内置素材「隐藏标记」文件：用户删除随包默认素材时只记录相对路径，而不是真去改只读的
+#: 随包目录 —— 否则升级 / 重建镜像后文件会「复活」，用户以为删除失效。
+HIDDEN_ASSETS_FILENAME = ".hidden-assets.json"
+
+
 def hidden_asset_key(kind: str, relative_path: str) -> str:
     """隐藏标记的键：``<kind>/<相对路径>``（``kind`` 取 ``icons`` / ``backgrounds``）。"""
     return f"{kind}/{relative_path.strip('/').replace('\\', '/')}"

@@ -114,9 +114,7 @@ export function openVacuumMapEditor({
   initialMapIdentity && (draftState.map.sourceMapId = initialMapIdentity)
   const isMapSwitched = () => {
       const currentMapIdentity = inspectMapIdentity()
-      return currentMapIdentity
-        ? currentMapIdentity !== initialMapIdentity
-        : !!(initialMapIdentity && N(getMapState()))
+      return currentMapIdentity ? currentMapIdentity !== initialMapIdentity : !!(initialMapIdentity && N(getMapState()))
     },
     mapSwitchedMessage = '当前地图已切换。请切回原图继续对齐，或关闭后重新打开以对齐新图。',
     dialogElement = createHtmlElement('dialog')
@@ -157,10 +155,7 @@ export function openVacuumMapEditor({
   async function acceptMap() {
     if (isClosed || configurationFeedback.saving) return
     if (canApplyMap()) {
-      configurationFeedback.message(
-        isMapSwitched() ? mapSwitchedMessage : '请等待地图加载后再应用。',
-        'error',
-      )
+      configurationFeedback.message(isMapSwitched() ? mapSwitchedMessage : '请等待地图加载后再应用。', 'error')
       return
     }
     const savedSnapshot = configurationFeedback.capture()
@@ -749,10 +744,8 @@ export function vacuumMapIdentity(mapEntityEntry: any, vacuumEntityEntry: any) {
     : ''
 }
 export function vacuumMapAttributes(stateEntry: any) {
-  return ((stateEntry && Object.hasOwn(stateEntry, 'newState') ? stateEntry.newState : stateEntry)?.attributes || {}) as Record<
-    string,
-    any
-  >
+  return ((stateEntry && Object.hasOwn(stateEntry, 'newState') ? stateEntry.newState : stateEntry)?.attributes ||
+    {}) as Record<string, any>
 }
 export function vacuumMapCapability(binding: any, mapState: any) {
   const mapAttributes = vacuumMapAttributes(mapState),
@@ -820,7 +813,11 @@ function mapCorners(mapConfig: any) {
 function mapSource(entityId: any, cacheBustTimestamp = Date.now()) {
   return resolveVacuumMapSource(entityId, cacheBustTimestamp)
 }
-export function createVacuumMaps(sceneHost: any, requestRender: any, onFrame: (entityId: string, frame: VacuumFrame | null) => void = () => {}) {
+export function createVacuumMaps(
+  sceneHost: any,
+  requestRender: any,
+  onFrame: (entityId: string, frame: VacuumFrame | null) => void = () => {},
+) {
   const { THREE } = sceneHost,
     renderedEntries = new Map(),
     frameEntries = new Map()
@@ -900,7 +897,9 @@ export function createVacuumMaps(sceneHost: any, requestRender: any, onFrame: (e
     if (!isAlive() || frameEntries.get(entry.id) !== entry) return
     const dueAt = performance.now() + delayMs
     ;(entry.timer != null && entry.due <= dueAt) ||
-      (clearTimeout(entry.timer), (entry.due = dueAt), (entry.timer = setTimeout(() => ((entry.timer = null), loadFrame(entry)), delayMs)))
+      (clearTimeout(entry.timer),
+      (entry.due = dueAt),
+      (entry.timer = setTimeout(() => ((entry.timer = null), loadFrame(entry)), delayMs)))
   }
   const refreshSoon = (entry: any) => schedule(entry, Math.max(0, 1000 - (performance.now() - entry.lastRefresh)))
   function loadFrame(entry: any) {
@@ -964,10 +963,7 @@ export function createVacuumMaps(sceneHost: any, requestRender: any, onFrame: (e
         return
       }
       const { dimensions } = loadedFrame
-      finish(
-        loadedFrame,
-        dimensions.width > 0 && dimensions.height > 0 ? { calibrationKey, dimensions } : null,
-      )
+      finish(loadedFrame, dimensions.width > 0 && dimensions.height > 0 ? { calibrationKey, dimensions } : null)
     }
     if (shouldLoadDreame) {
       void (async () => {
@@ -1003,7 +999,11 @@ export function createVacuumMaps(sceneHost: any, requestRender: any, onFrame: (e
           else loadBase(handleLoaded)
         }
         const reference = entry.reference
-        if (!wantOriginal && reference?.calibrationKey === calibrationKey && reference.geometry === traceResult.geometry)
+        if (
+          !wantOriginal &&
+          reference?.calibrationKey === calibrationKey &&
+          reference.geometry === traceResult.geometry
+        )
           finishTrace(reference.dimensions)
         else loadBase((baseFrame: VacuumFrame) => finishTrace(baseFrame.dimensions, baseFrame))
       })()
@@ -1215,7 +1215,7 @@ export function createVacuumMaps(sceneHost: any, requestRender: any, onFrame: (e
           fadingEntry.fading = fadeRatio < 1
           isFading ||= fadingEntry.fading
         }
-      return hasFaded && requestRender(), isFading
+      return (hasFaded && requestRender(), isFading)
     },
     dispose() {
       isDisposed = true
@@ -1279,8 +1279,7 @@ type VacuumAdapterResult = {
   adapter: string
 } | null
 function standardVacuumAdapter(binding: any, mapAttributes: any, pixelSize: any): VacuumAdapterResult {
-  const projectPoint = (point: any) =>
-      vacuumMapPoint(point, mapAttributes.calibration_points, pixelSize, binding.map),
+  const projectPoint = (point: any) => vacuumMapPoint(point, mapAttributes.calibration_points, pixelSize, binding.map),
     chargerPoint = vacuumPoint(mapAttributes.charger_position),
     posePoint = vacuumPoint(mapAttributes.vacuum_position) || vacuumPoint(mapAttributes.robot_position),
     pointHeading = (source: any) => {
@@ -1325,11 +1324,14 @@ function ecovacsVacuumAdapter(
     else position = lastEcovacsPosition.point
   }
   const dockPoint = toFloorPoint(frame.svg.dock)
-  return position || dockPoint || docked
-    ? { position, anchor: restPoint || dockPoint, adapter: 'ecovacs' }
-    : null
+  return position || dockPoint || docked ? { position, anchor: restPoint || dockPoint, adapter: 'ecovacs' } : null
 }
-function roborockVacuumAdapter(binding: any, roborockPosition: any, pixelsPerMeter: number, status: any): VacuumAdapterResult {
+function roborockVacuumAdapter(
+  binding: any,
+  roborockPosition: any,
+  pixelsPerMeter: number,
+  status: any,
+): VacuumAdapterResult {
   return binding.roborockPolling !== true || binding.vacuumPlatform !== 'roborock'
     ? null
     : {
@@ -1378,7 +1380,9 @@ export function vacuumTelemetry(
   const { anchor, angle: explicitAngle, dockHeading, adapter } = adapterResult,
     position = adapterResult.position,
     basePoint = anchor || restPoint,
-    offsetPosition = status.docked ? { x: 0, y: 0 } : position && { x: position.x - basePoint.x, y: position.y - basePoint.y }
+    offsetPosition = status.docked
+      ? { x: 0, y: 0 }
+      : position && { x: position.x - basePoint.x, y: position.y - basePoint.y }
   if (!offsetPosition) return null
   let targetAngle = explicitAngle ?? null
   if (heading) {
@@ -1660,14 +1664,10 @@ export function createVacuumMotion(
       const mapFrame = frameProvider(trackedItem),
         roborockPosition = roborockPositions[trackedItem.id],
         pixelsPerMeter =
-          sceneHost.document?.floors
-            ?.find((floor: any) => floor.id === trackedItem.floorId)
-            ?.scene?.calibration?.pixelsPerMeter || 1
+          sceneHost.document?.floors?.find((floor: any) => floor.id === trackedItem.floorId)?.scene?.calibration
+            ?.pixelsPerMeter || 1
       if (!trackedEntry) {
-        if (
-          !vacuumTelemetry(trackedItem, entityStates, mapFrame, { roborockPosition, pixelsPerMeter })
-        )
-          continue
+        if (!vacuumTelemetry(trackedItem, entityStates, mapFrame, { roborockPosition, pixelsPerMeter })) continue
         trackedEntry = createMotionEntry(matchedModel, trackedItem)
         if (!trackedEntry) continue
         motionEntriesByItemId.set(trackedItem.id, trackedEntry)
@@ -1697,13 +1697,7 @@ export function createVacuumMotion(
     requestRender()
   }
   return {
-    sync(
-      items: any,
-      syncStates: any,
-      enabled: any,
-      nextRoborockPositions: Record<string, any> = {},
-      session = '',
-    ) {
+    sync(items: any, syncStates: any, enabled: any, nextRoborockPositions: Record<string, any> = {}, session = '') {
       motionItems = items
       entityStates = syncStates
       roborockPositions = nextRoborockPositions
@@ -1808,8 +1802,7 @@ export function createVacuumMotion(
       }
       return (
         sceneHost.setVacuumMoving?.(isMoving || hasUpdated),
-        hasUpdated &&
-          (sceneHost.requestDynamicRender ? sceneHost.requestDynamicRender() : sceneHost.requestRender?.()),
+        hasUpdated && (sceneHost.requestDynamicRender ? sceneHost.requestDynamicRender() : sceneHost.requestRender?.()),
         isMoving || hasUpdated
       )
     },

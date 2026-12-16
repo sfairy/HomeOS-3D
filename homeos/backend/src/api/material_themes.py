@@ -20,8 +20,6 @@ from fastapi.responses import Response
 
 from .projects import publish_material_themes_changed
 from ..dependencies import DatabaseSession, LicensedUser, LicensedViewer, viewer_asset_ids
-from ..platform.core.http.diagnostics import ResourceHTTPError
-from ..platform.core.http.errors import api_error
 from ..domains.backup.business_backup import restore_generation
 from ..domains.studio3d.material_themes import (
     MaterialThemeConflict,
@@ -29,6 +27,8 @@ from ..domains.studio3d.material_themes import (
     theme_not_found,
 )
 from ..panel.asset_refs import projects_using_material_theme
+from ..platform.core.http.diagnostics import ResourceHTTPError
+from ..platform.core.http.errors import api_error
 
 router = APIRouter(prefix="/material-themes", tags=["material-themes"])
 

@@ -2429,8 +2429,7 @@ export async function openSecurityEditor({
           selectedItem.cameraSource === 'go2rtc' ? 'go2rtc' : 'entity',
           (nextCameraSource: any) => {
             // 切来源会重建面板，先关掉指向旧节点的选择器；主来源变化会清理旧主设备卡片。
-            closeActivePicker(),
-              changeCameraPrimary(selectedItem, { cameraSource: nextCameraSource })
+            closeActivePicker(), changeCameraPrimary(selectedItem, { cameraSource: nextCameraSource })
           },
         )
         if (selectedItem.cameraSource === 'go2rtc') {

@@ -15,7 +15,6 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from ..dependencies import (
-    CurrentUser,
     CurrentViewer,
     DatabaseSession,
     OwnerOnlyUser,

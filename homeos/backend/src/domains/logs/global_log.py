@@ -19,7 +19,6 @@ from pathlib import Path
 from typing import Any, BinaryIO
 from uuid import uuid4
 
-from .log_dictionary import CONTEXT_LABELS as _CONTEXT_LABELS
 from .log_dictionary import (
     CATEGORY_NAMES,
     EVENT_TYPES,
@@ -27,6 +26,7 @@ from .log_dictionary import (
     PHASE_LABELS,
     event_identity,
 )
+from .log_dictionary import CONTEXT_LABELS as _CONTEXT_LABELS
 from ...platform.core.http.diagnostics import event_hint
 from ...platform.core.runtime.numbers import number_or_none
 
@@ -241,13 +241,13 @@ def _safe_text(value: Any, *, limit: int) -> str:
     for pattern in _SECRET_PATTERNS:
         text = pattern.sub(lambda match: f"{match.group(1) if match.lastindex else ''}***", text)
     # 协议从 http/rtsp 扩到含 ws/wss：实时通道的地址同样带一次性凭据。
-    text = re.sub(r'((?:https?|rtsps?|wss?)://[^\s?#\"\'<>]+)[?#][^\s\"\'<>]*', r"\1?***", text, flags=re.I)
+    text = re.sub(r'((?:https?|rtsps?|wss?)://[^\s?#\"\'<>]+)[?#][^\s\"\'<>]*', r"\1?***", text, flags=re.IGNORECASE)
     text = re.sub(r'(/[^\s?\"\'<>]*)\?[^\s\"\'<>]*', r"\1?***", text)
     text = re.sub(r'/api/hls/[^\s\"\'<>]*', "/api/hls/[stream]", text)
     text = re.sub(r'(?i)\b(?:https?|rtsps?|wss?)://[^/\s?#\"\'<>]+', "[服务地址]", text)
     if "/" in text or "\\" in text:
         text = _LOCAL_PATH.sub(_local_path, text)
-    if len(text) > limit and limit >= 512 and "\n" in text:
+    if len(text) > limit >= 512 and "\n" in text:
         marker = "\n…【堆栈已截断，保留首尾】…\n"
         head = (limit - len(marker)) // 3
         return text[:head] + marker + text[-(limit - len(marker) - head) :]
@@ -430,11 +430,16 @@ _HISTORY_LIMIT = 64
 
 
 def request_sample_matches(context: dict[str, Any], request_id: str) -> bool:
-    return request_id in (
+    if request_id in (
         context.get("requestId"),
         context.get("firstRequestId"),
         context.get("lastRequestId"),
-    ) or request_id in str(context.get("requestIds") or "").split(",")
+    ):
+        return True
+    recent = context.get("requestIds")
+    if isinstance(recent, (list, tuple, set)):
+        return request_id in recent
+    return request_id in str(recent or "").split(",")
 
 
 def _occurrences(event: dict[str, Any]):
@@ -475,7 +480,7 @@ def _request_view(events: Iterable[tuple[bool, dict[str, Any]]], request_id: str
         return
     groups: dict[str, dict[str, Any]] = {}
     matches: dict[str, tuple[Any, str]] = {}
-    for newest, event in events:
+    for _newest, event in events:
         identity = str(event.get("id") or uuid4())
         groups.setdefault(identity, event)
         if identity in matches:

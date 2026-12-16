@@ -847,7 +847,8 @@ export function vacuumMapAvailable(stateEntry: any) {
           (thirdCalibration[coordinateSpace].y - firstCalibration[coordinateSpace].y) -
         (secondCalibration[coordinateSpace].y - firstCalibration[coordinateSpace].y) *
           (thirdCalibration[coordinateSpace].x - firstCalibration[coordinateSpace].x)
-      if (!Number.isFinite(barycentricDeterminant) || Math.abs(barycentricDeterminant) < determinantThreshold) return false
+      if (!Number.isFinite(barycentricDeterminant) || Math.abs(barycentricDeterminant) < determinantThreshold)
+        return false
     }
   }
   return true
@@ -985,7 +986,11 @@ export function createVacuumMapImageLoader({
       vacuumStateAttributes.is_empty,
     ])
     if (!isLoadAllowed) {
-      cancelImageLoad(), (hasSynced = false), (wasAvailable = false), (lastStateSignature = stateSignature), onUnavailable()
+      cancelImageLoad(),
+        (hasSynced = false),
+        (wasAvailable = false),
+        (lastStateSignature = stateSignature),
+        onUnavailable()
       return
     }
     const isMapAvailable = vacuumMapAvailable(reportedState),
@@ -1002,7 +1007,9 @@ export function createVacuumMapImageLoader({
           (isRefreshPending = false),
           loadMapImage())
         : hasStateChanged &&
-          (loadingImage ? (isRefreshPending = true) : scheduleRefresh(Math.max(0, 1000 - (Date.now() - lastRequestAtMs))))
+          (loadingImage
+            ? (isRefreshPending = true)
+            : scheduleRefresh(Math.max(0, 1000 - (Date.now() - lastRequestAtMs))))
   }
   return {
     sync: syncState,
@@ -1302,7 +1309,9 @@ export function vacuumStatus(vacuumStateOrChange: any, relatedEntities: any[] = 
       vacuumStateKey || normalizeKnownStatus(stateAttributes.status) || statusByRole.status || statusByRole.task_status,
     // 石头在已回充/充电时仍可能上报清扫状态：把这类陈旧任务态压掉，交给实体状态决定。
     resolvedStatusKey =
-      vacuumPlatform === 'roborock' && dockedStatusSet.has(entityStatusKey) && movingStatusSet.has(resolvedTaskStatusKey)
+      vacuumPlatform === 'roborock' &&
+      dockedStatusSet.has(entityStatusKey) &&
+      movingStatusSet.has(resolvedTaskStatusKey)
         ? ''
         : resolvedTaskStatusKey
   let statusKey = resolvedStatusKey || entityStatusKey
@@ -1385,10 +1394,7 @@ export function vacuumStatus(vacuumStateOrChange: any, relatedEntities: any[] = 
     : (statusKey = entityStatusKey)
   const isAvailable = isInitiallyAvailable && statusKey !== 'device_offline',
     isPausedOrError =
-      !isAvailable ||
-      vacuumErrorStatusSet.has(statusKey) ||
-      statusKey === 'paused' ||
-      statusKey.endsWith('_paused'),
+      !isAvailable || vacuumErrorStatusSet.has(statusKey) || statusKey === 'paused' || statusKey.endsWith('_paused'),
     isMoving = !isPausedOrError && movingStatusSet.has(statusKey),
     isStationWorking = !isPausedOrError && stationWorkingStatusSet.has(statusKey),
     isDocked =
