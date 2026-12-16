@@ -47,7 +47,7 @@ from ..domains.studio3d.models import (
 from ..domains.studio3d.projects.schema import Project
 from ..domains.studio3d.schemas import Studio3DDraftUpdate, StudioLightRangesUpdate
 from ..panel.asset_refs import studio_asset_ids
-from ..platform.core.http.diagnostics import log_operation
+from ..platform.core.http.diagnostics import ResourceHTTPError, log_operation
 from ..platform.core.http.errors import BusinessException, ErrorCode, api_error
 from ..platform.core.http.upload_limits import MAX_STUDIO3D_EXPORT_ARCHIVE_BYTES
 from ..platform.core.runtime.async_work import durable_work
@@ -78,7 +78,7 @@ def get_studio3d_draft(request: Request, database: DatabaseSession, _user: Licen
     global _delivery_failure_count
     try:
         draft = service.get_draft(database)
-    except Exception:
+    except Exception as exc:
         _delivery_failure_count += 1
         request.app.state.global_log.append(
             "error",
@@ -88,11 +88,23 @@ def get_studio3d_draft(request: Request, database: DatabaseSession, _user: Licen
             context={
                 "eventType": "运行故障",
                 "code": "STUDIO_FILE_DELIVERY_FAILED",
-                "phase": "studio-file-delivery",
+                "phase": "studio-draft-read",
                 "hint": "刷新页面或稍后重试；若持续失败，导出日志并检查草稿文件是否可读。",
             },
         )
-        raise
+        if isinstance(exc, ResourceHTTPError):
+            raise
+        if isinstance(exc, HTTPException):
+            fallback = exc.detail if isinstance(exc.detail, str) else "读取户型草稿失败。"
+            raise ResourceHTTPError(exc.status_code, "studio-draft-read", fallback) from exc
+        decoding = isinstance(exc, UnicodeDecodeError)
+        raise ResourceHTTPError(
+            500,
+            "studio-draft-read",
+            "读取户型草稿失败，请检查数据文件与存储状态后重试。",
+            exc,
+            decoding=decoding,
+        ) from exc
     if _delivery_failure_count:
         request.app.state.global_log.append(
             "success",

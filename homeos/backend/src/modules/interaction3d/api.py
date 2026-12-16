@@ -31,6 +31,7 @@ from .climate import require_air_conditioner_model, validate_climate_command
 from .cover import require_curtain_model, validate_cover_command
 from .game_console import fetch_switch_artwork, switch_artwork_url
 from .media_device import MEDIA_DEVICE_PROFILES
+from .speaker import SPEAKER_MODEL_TYPES
 from .momentary_switch import MomentarySwitchBlocked
 from .render_cache import MAX_ENTRY_BYTES, cache_path, read_cache, write_cache
 from .scene_io import current_scene_payload, decode_draft_document, load_scene_document, scene_path
@@ -74,6 +75,41 @@ router.include_router(studio_additions_router)
 LOGGER = logging.getLogger("homeos.interaction3d")
 
 SCENE_SOURCE_KEY = 'interaction3dSource'
+
+
+def _binding_not_found(label: str) -> HTTPException:
+    """统一「已保存的 3D 交互配置里找不到绑定」：带错误码供前端提示先保存。"""
+    return HTTPException(
+        403,
+        detail={
+            'code': 'INTERACTION3D_BINDING_NOT_FOUND',
+            'message': f'此{label}在已保存的 3D 交互配置中不存在或已变更，请刷新页面后重试。',
+            'deviceLabel': label,
+        },
+    )
+
+#: 面板类控件的附加控制 dispatch 映射：设备类型 → (分区, 集合, 模型类型, 名称)。
+PANEL_EXTRAS: dict[str, tuple[str, str, tuple[str, ...], str]] = {
+    **{
+        f'{kind}-extra': ('devices', profile['collection'], (profile['model_type'],), profile['label'])
+        for kind, profile in MEDIA_DEVICE_PROFILES.items()
+    },
+    'speaker-extra': ('devices', 'speakers', tuple(SPEAKER_MODEL_TYPES), '智能音响'),
+    'vacuum-extra': ('devices', 'vacuums', ('robotvacuum',), '扫地机'),
+    'camera-extra': ('security', 'cameras', ('camera', 'outdoor-camera'), '摄像头'),
+}
+#: 全部设备附加控制类型集合。
+APPLIANCE_EXTRA_KINDS = frozenset({
+    'climate-extra',
+    'airer-extra',
+    'fan-extra',
+    'exhaust-fan-extra',
+    'purifier-extra',
+    'water-heater-extra',
+    'heating-boiler-extra',
+    'device-extra',
+    *PANEL_EXTRAS,
+})
 
 _runtime_media_type_cache: dict[tuple[str, int], dict[str, str]] = {}
 
@@ -505,6 +541,8 @@ class _EnvironmentDeviceFlags:
     is_window_opener: bool
     #: 环境「开门器」：绑定集合 ``doorOpeners``，实体是 ``switch.*``。
     is_door_opener: bool
+    #: 取暖壁挂炉：主实体 ``climate.*``，绑定集合 ``heatingBoilers``。
+    is_heating_boiler: bool
 
 
 @dataclass
@@ -549,21 +587,16 @@ def _environment_device_flags(command: Interaction3dControlRequest) -> _Environm
     is_window_opener = command.device_kind in {'window-opener', 'window-opener-extra'}
     # 开门器：宿主是户型里的门，实体是开关；与开窗器共用「开/关/停」心智但集合不同。
     is_door_opener = command.device_kind in {'door-opener', 'door-opener-extra'}
+    is_heating_boiler = command.device_kind in {'heating-boiler', 'heating-boiler-extra'}
     is_water_heater = command.domain == 'water_heater' or command.device_kind == 'water-heater-extra'
     generic_device = command.device_kind == 'device-extra'
-    extra_domain = command.device_kind in {
-        'fan-extra',
-        'exhaust-fan-extra',
-        'airer-extra',
-        'device-extra',
-        'climate-extra',
-        'purifier-extra',
-        'water-heater-extra',
+    extra_domain = command.device_kind in APPLIANCE_EXTRA_KINDS or command.device_kind in {
         'window-opener-extra',
         'door-opener-extra',
     }
     is_purifier = not (
-        is_climate_extra
+        command.device_kind in PANEL_EXTRAS
+        or is_climate_extra
         or is_bath_heater
         or is_airer
         or is_fan
@@ -573,6 +606,7 @@ def _environment_device_flags(command: Interaction3dControlRequest) -> _Environm
         or is_cover
         # 开门器的实体也是 switch 域，不排掉会被当成净化器兜底（文案与集合都会错）。
         or is_door_opener
+        or is_heating_boiler
     ) and (command.domain == 'fan' or command.device_kind == 'purifier-extra')
     return _EnvironmentDeviceFlags(
         is_climate_extra=is_climate_extra,
@@ -587,12 +621,14 @@ def _environment_device_flags(command: Interaction3dControlRequest) -> _Environm
         is_purifier=is_purifier,
         is_window_opener=is_window_opener,
         is_door_opener=is_door_opener,
+        is_heating_boiler=is_heating_boiler,
     )
 
 
 #: 设备类型 → (错误文案里的中文名, environment 集合名)；顺序即优先级。
 #: ``None`` 表示该类型不独占集合，落到「空气净化器 / 空调」兜底。
 _ENVIRONMENT_DEVICE_KINDS: tuple[tuple[str, str, str | None], ...] = (
+    ('is_heating_boiler', '取暖壁挂炉', 'heatingBoilers'),
     ('is_climate_extra', '空调', 'airConditioners'),
     ('is_bath_heater', '浴霸', 'airConditioners'),
     ('is_airer', '晾衣架', 'airers'),
@@ -729,6 +765,35 @@ def _require_binding_model_by_kind(
 ) -> None:
     """按设备类型分派到对应的模型校验器。"""
     flags = scope.flags
+    panel_owner = PANEL_EXTRAS.get(command.device_kind)
+    if panel_owner:
+        _, _, model_types, label = panel_owner
+        target = owner or scope.primary
+        if target is None:
+            raise ValueError('附加实体绑定缺失。')
+        models = [
+            model
+            for floor in scene.get('floors', [])
+            if floor.get('id') == target.get('floorId')
+            for model in floor.get('scene', {}).get('items', [])
+            if model.get('id') == target.get('modelId')
+        ]
+        if len(models) != 1 or models[0].get('type') not in model_types:
+            raise HTTPException(409, detail=f'{label}模型已移除，请重新选择。')
+        return
+    if flags.is_heating_boiler:
+        from .climate import require_air_conditioner_model
+
+        binding = owner or scope.primary
+        if binding is None:
+            raise ValueError('取暖壁挂炉绑定缺失。')
+        require_air_conditioner_model(
+            [binding],
+            binding.get('entityId', ''),
+            scene,
+            model_type='heating-boiler',
+        )
+        return
     if flags.generic_device:
         from .device import require_device_model
 
@@ -866,7 +931,7 @@ async def _control_computer_power(
     # 绑定范围收窄到“当前仪表盘 + 当前控件”（等价 `scoped_control_bindings`）。
     bindings = _filter_environment_bindings(bindings, command)
     if not bindings:
-        raise HTTPException(403, detail='此电源实体未配置到当前电脑。')
+        raise _binding_not_found('电脑')
     binding = bindings[0]
     scene_id = properties.get('sceneId', '')
     try:
@@ -909,33 +974,72 @@ async def _control_extra_environment_entity(
     entity = context.entity
     states = context.states
     failures: list[HTTPException] = []
+    panel_owner = PANEL_EXTRAS.get(command.device_kind)
     for owner in context.valid_owners:
         try:
-            if flags.generic_device or (
-                (flags.is_purifier or flags.is_water_heater or (flags.is_climate_extra and owner.get('climateType') == 'bath-heater'))
-                and owner.get('deviceId')
-            ):
-                if not owner.get('deviceId') or entity.device_id != owner['deviceId']:
-                    raise HTTPException(403, detail='此实体不属于当前绑定设备，请重新选择。')
-            else:
-                primary_id = owner.get('entityId', '')
-                primary_domain = (
-                    primary_id.split('.')[0]
-                    if flags.is_climate_extra and owner.get('climateType') == 'bath-heater'
-                    else 'climate'
-                    if flags.is_climate_extra
-                    else 'cover'
-                    if flags.is_airer
-                    else 'water_heater'
-                    if flags.is_water_heater
-                    else 'fan'
-                )
-                primary_device_id = await primary_entity_device_id_async(
-                    request, connection.id, primary_id, primary_domain
-                )
-                if primary_device_id and entity.device_id != primary_device_id:
-                    raise HTTPException(403, detail=f'附加实体已不属于当前{context.name}，请重新绑定。')
-            extra = next((extra for extra in owner['extraControls'] if extra.get('entityId') == command.entity_id), None)
+            extra = next(
+                (
+                    item
+                    for item in owner.get('extraControls', [])
+                    if item.get('entityId') == command.entity_id
+                ),
+                None,
+            )
+            if extra is not None:
+                if extra.get('independent') is True:
+                    if 'sourceDeviceId' in extra or not (
+                        command.binding_id and command.binding_floor_id and command.binding_model_id
+                    ):
+                        raise HTTPException(
+                            403, detail='独立实体需要明确的弹窗绑定，请刷新后重试。'
+                        )
+                elif extra.get('sourceDeviceId'):
+                    source_id = extra['sourceDeviceId']
+                    if source_id not in {
+                        device.get('deviceId') for device in owner.get('extraDevices', [])
+                    } or entity.device_id != source_id:
+                        raise HTTPException(
+                            403, detail='附加实体已不属于所选来源设备，请重新绑定。'
+                        )
+                elif (
+                    flags.generic_device
+                    or flags.is_exhaust
+                    or flags.is_fan
+                    or flags.is_purifier
+                    or flags.is_water_heater
+                    or (flags.is_climate_extra and owner.get('climateType') == 'bath-heater')
+                ) and owner.get('deviceId'):
+                    if not owner.get('deviceId') or entity.device_id != owner['deviceId']:
+                        raise HTTPException(403, detail='此实体不属于当前绑定设备，请重新选择。')
+                else:
+                    primary_id = owner.get('entityId', '')
+                    if panel_owner and owner.get('cameraSource') == 'go2rtc':
+                        raise HTTPException(403, detail='视频地址没有主设备，请添加关联设备。')
+                    primary_entity = None
+                    if primary_id:
+                        primary_domain = (
+                            primary_id.split('.')[0]
+                            if panel_owner
+                            or (flags.is_climate_extra and owner.get('climateType') == 'bath-heater')
+                            else 'climate'
+                            if flags.is_climate_extra or flags.is_heating_boiler
+                            else 'cover'
+                            if flags.is_airer
+                            else 'water_heater'
+                            if flags.is_water_heater
+                            else 'fan'
+                        )
+                        _primary_connection, primary_entity = await active_connection_and_entity_async(
+                            request, primary_id, primary_domain
+                        )
+                    if (
+                        primary_entity is None
+                        or not primary_entity.device_id
+                        or entity.device_id != primary_entity.device_id
+                    ):
+                        raise HTTPException(
+                            403, detail=f'附加实体已不属于当前{context.name}，请重新绑定。'
+                        )
             validate_extra_command(extra, command.domain, command.service, command.data, states[0] if states else None)
         except HTTPException as error:
             failures.append(error)
@@ -963,7 +1067,7 @@ async def _control_speaker(
         if binding.get('entityId') == command.entity_id
     ]
     if not matches:
-        raise HTTPException(403, detail='此媒体实体未绑定到当前智能音响。')
+        raise _binding_not_found('智能音响')
     scene_id = properties.get('sceneId', '')
     try:
         scene = await scene_snapshot_async(request, scene_id)
@@ -985,17 +1089,11 @@ def _require_media_binding_identity(command: Interaction3dControlRequest) -> Non
         raise HTTPException(422, detail='投影仪控制缺少绑定身份。')
 
 
-def _bare_binding_id(binding_id: str | None, device_kind: str) -> str:
-    text = str(binding_id or '')
-    prefix = f'{device_kind}:' if device_kind else ''
-    return text[len(prefix) :] if prefix and text.startswith(prefix) else text
-
-
 def _match_media_bindings(
     bindings: list[dict],
     command: Interaction3dControlRequest,
 ) -> list[dict]:
-    """先按实体筛；命令带了绑定身份时再收窄到唯一那一条（投影仪必须走这条路）。"""
+    """先按实体筛；命令带了任意绑定身份字段时再逐字段收窄（投影仪必须带齐三项）。"""
     power_command = command.service in {'turn_on', 'turn_off'}
     matches = [
         binding
@@ -1007,15 +1105,12 @@ def _match_media_bindings(
         )
         == command.entity_id
     ]
-    if not (command.binding_id and command.binding_floor_id and command.binding_model_id):
-        return matches
-    binding_id = _bare_binding_id(command.binding_id, command.device_kind)
     return [
         binding
         for binding in matches
-        if binding.get('id') == binding_id
-        and binding.get('floorId') == command.binding_floor_id
-        and binding.get('modelId') == command.binding_model_id
+        if (not command.binding_id or binding.get('id') == command.binding_id)
+        and (not command.binding_floor_id or binding.get('floorId') == command.binding_floor_id)
+        and (not command.binding_model_id or binding.get('modelId') == command.binding_model_id)
     ]
 
 
@@ -1037,7 +1132,7 @@ async def _control_television(
     power_command = command.service in {'turn_on', 'turn_off'}
     matches = _match_media_bindings(bindings, command)
     if not matches:
-        raise HTTPException(403, detail=f'此电源实体未配置到当前{label}。')
+        raise _binding_not_found(label)
     scene_id = properties.get('sceneId', '')
     try:
         scene = await scene_snapshot_async(request, scene_id)
@@ -1096,7 +1191,7 @@ async def _control_lock(
         None,
     )
     if not binding:
-        raise HTTPException(403, detail='此门锁未绑定到当前控件。')
+        raise _binding_not_found('门锁')
     scene_id = properties.get('sceneId', '')
     try:
         require_lock_model(binding, await scene_snapshot_async(request, scene_id))
@@ -1151,7 +1246,12 @@ def _primary_entity_mismatch(primary: dict | None, flags, entity) -> bool:
     """主实体是否已不属于绑定设备（只对带 deviceId 的净化器/热水器/浴霸强制）。"""
     if primary is None or not primary.get('deviceId'):
         return False
-    if not (flags.is_purifier or flags.is_water_heater or primary.get('climateType') == 'bath-heater'):
+    if not (
+        flags.is_purifier
+        or flags.is_water_heater
+        or flags.is_heating_boiler
+        or primary.get('climateType') == 'bath-heater'
+    ):
         return False
     return entity.device_id != primary['deviceId']
 
@@ -1227,19 +1327,30 @@ async def _control_environment_device(
 ) -> dict:
     """风扇 / 窗帘 / 空调 / 热水器 / 净化器 / 通用设备分支的校验与下发编排。"""
     flags = _environment_device_flags(command)
-    name = _environment_device_name(command, flags)
+    panel_owner = PANEL_EXTRAS.get(command.device_kind)
+    name = panel_owner[3] if panel_owner else _environment_device_name(command, flags)
     if not command.project_id or not command.component_id:
         raise HTTPException(422, detail=f'{name}控制缺少仪表盘或控件信息。')
     require_viewer_project(viewer, command.project_id)
     properties = await component_properties_async(request, command.project_id, command.component_id)
     bindings, generic_bindings = _generic_device_bindings(properties, flags)
-    if not flags.generic_device:
+    if flags.is_heating_boiler:
+        if command.device_kind == 'heating-boiler' and command.domain != 'climate':
+            raise HTTPException(422, detail='取暖壁挂炉必须使用 climate 主实体。')
+        if not (command.binding_id and command.binding_floor_id and command.binding_model_id):
+            raise HTTPException(422, detail='取暖壁挂炉控制缺少模型绑定，请重新打开 3D 交互。')
+    if panel_owner:
+        if not (command.binding_id and command.binding_floor_id and command.binding_model_id):
+            raise HTTPException(422, detail=f'{name}附加控制缺少绑定身份。')
+        group, collection = panel_owner[0], panel_owner[1]
+        bindings = properties.get(group, {}).get(collection, [])
+    elif not flags.generic_device:
         bindings = _environment_declared_bindings(properties, command, flags)
     bindings = _filter_environment_bindings(bindings, command)
     primary = _primary_environment_binding(bindings, command, flags)
     owners = _extra_environment_owners(bindings, command, flags)
     if not primary and not owners:
-        raise HTTPException(403, detail=f'此{name}未配置到当前 3D 交互控件。')
+        raise _binding_not_found('浴霸' if flags.is_bath_heater else name)
     scene_id = properties.get('sceneId', '')
     try:
         scene = await scene_snapshot_async(request, scene_id)
@@ -1389,7 +1500,7 @@ async def _control_game_console(
         if binding is not None:
             break
     if binding is None:
-        raise HTTPException(403, detail='此实体未配置到当前游戏机。')
+        raise _binding_not_found('PlayStation' if command.device_kind == 'playstation' else 'Switch 游戏机')
     scene_id = properties.get('sceneId', '')
     try:
         from .device import require_device_model
@@ -1420,23 +1531,28 @@ async def control_light(command: Interaction3dControlRequest, request: Request, 
     # 音响已经在上面返回。其余 media_player 里，附加功能（浴霸 / 风扇…）不算媒体设备。
     if command.device_kind in MEDIA_DEVICE_PROFILES or (
         command.domain == 'media_player'
-        and command.device_kind
-        not in {
-            'fan-extra',
-            'airer-extra',
-            'device-extra',
-            'climate-extra',
-            'purifier-extra',
-            'exhaust-fan-extra',
-            'water-heater-extra',
-        }
+        and command.device_kind not in APPLIANCE_EXTRA_KINDS
+        and command.device_kind not in {'window-opener-extra', 'door-opener-extra'}
     ):
         return await _control_television(command, request, database, viewer)
-    if command.domain == 'lock' or command.device_kind == 'lock':
+    if command.domain == 'lock' or (
+        command.device_kind == 'lock' and command.device_kind not in APPLIANCE_EXTRA_KINDS
+    ):
         return await _control_lock(command, request, database, viewer)
     if command.device_kind == 'computer':
         return await _control_computer_power(command, request, database, viewer)
-    if command.domain in {'fan', 'cover', 'climate', 'water_heater'} or command.device_kind in {'fan-extra', 'exhaust-fan', 'exhaust-fan-extra', 'airer-extra', 'device-extra', 'climate-extra', 'purifier-extra', 'water-heater-extra', 'window-opener', 'window-opener-extra'}:
+    if (
+        command.domain in {'fan', 'cover', 'climate', 'water_heater'}
+        or command.device_kind in APPLIANCE_EXTRA_KINDS
+        or command.device_kind
+        in {
+            'exhaust-fan',
+            'window-opener',
+            'window-opener-extra',
+            'door-opener',
+            'door-opener-extra',
+        }
+    ):
         return await _control_environment_device(command, request, database, viewer)
     if command.domain not in {'light', 'switch'} or command.service not in {'turn_on', 'turn_off'}:
         raise HTTPException(422, detail='3D 交互控制只支持已配置的灯光、开关、空调或窗帘。')

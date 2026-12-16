@@ -45,7 +45,7 @@ _EXTRA_CONTROL_TYPES = frozenset(
 )
 #: 附加控制的白名单字段。
 _EXTRA_CONTROL_FIELDS = frozenset(
-    {'rows', 'type', 'label', 'columns', 'entityId', 'sourceDeviceId'}
+    {'rows', 'type', 'label', 'columns', 'entityId', 'independent', 'sourceDeviceId'}
 )
 
 # ── 正则（模块级预编译：避免在每件控件上重复编译同一条模式） ────────────────────
@@ -121,6 +121,37 @@ def validate_appliance_extras(ctx: ValidationContext, widget: dict, bound_entity
     # 多设备实体：``extraDevices`` 与 ``extraControls.sourceDeviceId`` 必须对得上。
     # 放在循环之后，因为它要同时看两边；单条控制无法判断「来源是否已声明」。
     validate_extra_sources(widget, ctx.fail)
+
+
+def validate_panel_extras(
+    ctx: ValidationContext, widget: dict, bound_entity_id: str | None = None
+) -> None:
+    """面板类控件（电视 / 投影仪 / 音响 / 扫地机 / 摄像头）的附加卡片校验。
+
+    与家电的差异：面板可能有实体主实体（例如摄像头 go2rtc 画面没有实体），也可能
+    完全没有主实体，只挂独立实体 / 关联设备。没有主实体时至少要保留一张独立或关联卡片。
+    """
+    panel = {
+        key: widget[key]
+        for key in ('deviceId', 'extraControls', 'extraDevices')
+        if key in widget
+    }
+    if widget.get('cameraSource') == 'go2rtc':
+        primary = ''
+    elif bound_entity_id is not None:
+        primary = bound_entity_id
+    else:
+        primary = widget.get('entityId', '')
+    validate_appliance_extras(ctx, panel, primary)
+    if (
+        not primary
+        and not panel.get('deviceId')
+        and not any(
+            card.get('sourceDeviceId') or card.get('independent')
+            for card in panel.get('extraControls', [])
+        )
+    ):
+        ctx.fail('没有主实体时，请添加独立实体或关联设备。')
 
 
 class EnumSpec(NamedTuple):
@@ -377,4 +408,5 @@ __all__ = [
     "WidgetRules",
     "validate_appliance_extras",
     "validate_layout_widget",
+    "validate_panel_extras",
 ]

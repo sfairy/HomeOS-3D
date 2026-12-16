@@ -47,6 +47,7 @@ export function createOverviewStack({
     lastWorldInverse = new three.Matrix4(),
     scratchViewPosition = new three.Vector3(),
     scratchMatrix = new three.Matrix4(),
+    cullSphere = new three.Sphere(),
     stats = {
       active: false,
       floorCount: 0,
@@ -122,11 +123,14 @@ export function createOverviewStack({
         ((stackRecord = {
           camera: renderCamera.clone(false),
           reflection: renderCamera.clone(false),
+          frustum: null,
+          frustumReady: false,
         }),
         stackByFloorId.set(floorEntry.id, stackRecord)),
         (stackRecord.height = floorIndex * layout.gap * layout.amount),
         stackRecord.camera.copy(renderCamera, false),
         stackProjection(three, renderCamera, stackRecord.height, 0, stackRecord.camera.projectionMatrix),
+        (stackRecord.frustumReady = false),
         stackRecord.camera.projectionMatrixInverse.copy(stackRecord.camera.projectionMatrix).invert(),
         stackRecord.reflection.copy(renderCamera, false),
         (stackRecord.reflection.position.y += stackRecord.height),
@@ -157,6 +161,53 @@ export function createOverviewStack({
         stackByFloorId.get(floorId)?.camera || sourceCamera)
       : sourceCamera
   }
+  function shouldCullOutOfFrustum(record: any, object: any, geometry: any, material: any) {
+    if (
+      !layout?.cullMovingFloors ||
+      entryProgress !== 1 ||
+      layout.amount >= 1 ||
+      !frustumCulledByNode.get(object) ||
+      !object.isMesh ||
+      object.isInstancedMesh ||
+      object.isBatchedMesh ||
+      object.isSkinnedMesh ||
+      object.geometry !== geometry ||
+      !geometry.boundingSphere ||
+      geometry.morphAttributes?.position ||
+      geometry.attributes.position?.version !== 0 ||
+      geometry.attributes.position.isInterleavedBufferAttribute ||
+      geometry.attributes.position.usage !== three.StaticDrawUsage ||
+      material.isShaderMaterial ||
+      material.displacementMap ||
+      material.wireframe
+    )
+      return false
+    const cullCamera = record.camera
+    if (!record.frustum) record.frustum = new three.Frustum()
+    if (!record.frustumReady) {
+      record.frustum.setFromProjectionMatrix(
+        scratchMatrix.multiplyMatrices(cullCamera.projectionMatrix, cullCamera.matrixWorldInverse),
+      )
+      record.frustumReady = true
+    }
+    const worldElements = object.matrixWorld.elements
+    const worldScale = Math.sqrt(
+      worldElements[0] ** 2 +
+        worldElements[1] ** 2 +
+        worldElements[2] ** 2 +
+        worldElements[4] ** 2 +
+        worldElements[5] ** 2 +
+        worldElements[6] ** 2 +
+        worldElements[8] ** 2 +
+        worldElements[9] ** 2 +
+        worldElements[10] ** 2,
+    )
+    cullSphere.copy(geometry.boundingSphere)
+    cullSphere.center.applyMatrix4(object.matrixWorld)
+    cullSphere.radius = cullSphere.radius * worldScale + 0.001
+    return !record.frustum.intersectsSphere(cullSphere)
+  }
+
   return (
     (renderer.render = function (renderScene: any, layerCamera: any, ...renderRest: any[]) {
       const previousLayerCamera = stackedLayerCamera,
@@ -219,12 +270,13 @@ export function createOverviewStack({
     ) {
       if (stackedLayerCamera === drawCamera && drawScene === scene) {
         const baseDrawCamera = drawCamera
-        if (
-          (stats.active &&
-            (syncFloorCameras(drawCamera),
-            (drawCamera = stackByFloorId.get(overviewFloorId(object))?.camera || drawCamera)),
-          entryProgress < 1 && overviewFloorId(object))
-        ) {
+        if (stats.active) {
+          syncFloorCameras(drawCamera)
+          const stackRecord = stackByFloorId.get(overviewFloorId(object))
+          if (stackRecord && shouldCullOutOfFrustum(stackRecord, object, geometry, material)) return
+          drawCamera = stackRecord?.camera || drawCamera
+        }
+        if (entryProgress < 1 && overviewFloorId(object)) {
           const objectFloorId = overviewFloorId(object)
           let entryCameraRecord = entryCameraByFloorId.get(objectFloorId)
           ;(!entryCameraRecord || entryCameraRecord.camera.type !== drawCamera.type) &&

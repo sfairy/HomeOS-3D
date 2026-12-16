@@ -63,7 +63,7 @@ from ...domains.ha.integration.connection_setup import (
 )
 from ...domains.ha.integration.crypto import CredentialCipherError
 from ...domains.ha.integration.endpoints import endpoint_candidates
-from ...domains.ha.integration.errors import connection_error_message
+from ...domains.ha.integration.errors import connection_error_message, ha_http_detail
 from ...domains.ha.integration.numeric_sources import numeric_sources
 from ...domains.ha.integration.percentage_sources import percentage_sources
 from ...domains.ha.integration.runtime_frames import (
@@ -421,7 +421,7 @@ def _live_states(request: Request) -> list[dict[str, Any]] | None:
     return states or None
 
 
-async def _source_states(request: Request, connection: Any) -> list[dict[str, Any]]:
+async def _source_states(request: Request, connection: Any, *, phase: str = "ha-source-states") -> list[dict[str, Any]]:
     """状态源列表的数据来源：优先 StateStore，首帧未到时回退一次直连 HA。"""
     states = _live_states(request)
     if states is not None:
@@ -429,7 +429,10 @@ async def _source_states(request: Request, connection: Any) -> list[dict[str, An
     try:
         return await (await request.app.state.studio_ha.client_for(connection)).fetch_all_states()
     except (HAClientError, CredentialCipherError) as error:
-        raise HTTPException(status_code=502, detail=str(error)) from error
+        raise HTTPException(
+            status_code=502,
+            detail=ha_http_detail(error, phase=phase, operation="读取实体状态"),
+        ) from error
 
 
 @router.get("/percentage-sources")
@@ -452,7 +455,7 @@ async def list_percentage_sources(
             ).all()
         )
     )
-    states = await _source_states(request, connection)
+    states = await _source_states(request, connection, phase="ha-percentage")
     return {"items": percentage_sources(states, allowed_ids)}
 
 
@@ -477,7 +480,7 @@ async def list_numeric_sources(
             ).all()
         )
     )
-    states = await _source_states(request, connection)
+    states = await _source_states(request, connection, phase="ha-numeric")
     return {"items": numeric_sources(states, allowed_ids)}
 
 
@@ -499,7 +502,10 @@ async def weather_forecast(
     try:
         payload = await request.app.state.studio_ha.fetch_weather_forecast(connection, entity_id, forecast_type)
     except (HAClientError, CredentialCipherError) as error:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(error)) from error
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=ha_http_detail(error, phase="ha-weather", operation="读取天气预报"),
+        ) from error
     # 预报载荷常有几百个点：用 orjson 直接编码，绕开 jsonable_encoder 的递归复制。
     return json_response(payload, headers={"Cache-Control": "no-store"})
 
@@ -553,7 +559,10 @@ async def entity_translations(
             language="zh-Hans",
         )
     except (HAClientError, CredentialCipherError) as error:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(error)) from error
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=ha_http_detail(error, phase="ha-translation", operation="读取实体翻译"),
+        ) from error
     return {"language": "zh-Hans", "resources": resources}
 
 
@@ -583,7 +592,10 @@ async def entity_history(
     try:
         history = await request.app.state.studio_ha.fetch_history(connection, entity_id, start_time, hours)
     except (HAClientError, CredentialCipherError) as error:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(error)) from error
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=ha_http_detail(error, phase="ha-history", operation="读取历史数据"),
+        ) from error
     points = []
     for item in history:
         value = history_state_value(item.get("state"))
@@ -858,7 +870,10 @@ async def run_sync(request: Request, _database: DatabaseSession, _user: Licensed
     try:
         counts = await request.app.state.studio_ha.sync_once(connection.id, reconciled=True)
     except (HAClientError, CredentialCipherError) as error:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(error)) from error
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=ha_http_detail(error, phase="ha-sync", operation="同步实体目录"),
+        ) from error
     return {"ok": True, "counts": counts}
 
 
@@ -934,7 +949,10 @@ async def browse_media(
             command.media_content_type or None,
         )
     except (HAClientError, CredentialCipherError) as error:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(error)) from error
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=ha_http_detail(error, phase="ha-media-browse", operation="浏览媒体库"),
+        ) from error
     return {"ok": True, "result": result}
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import os
 import re
 import sys
@@ -20,6 +21,9 @@ from uuid import uuid4
 
 from .log_dictionary import CONTEXT_LABELS as _CONTEXT_LABELS
 from .log_dictionary import (
+    CATEGORY_NAMES,
+    EVENT_TYPES,
+    LEVEL_LABELS,
     PHASE_LABELS,
     event_identity,
 )
@@ -90,6 +94,16 @@ CONTEXT_KEYS = frozenset(
         "diagnostic_code",
         "attemptCount",
         "stage",
+        "configurationPath",
+        "validationOmitted",
+        "validationRule",
+        "upstreamStatus",
+        "exceptionType",
+        "errno",
+        "causeReason",
+        "causeLocation",
+        "requestEvidence",
+        "requestTimestamp",
     }
 )
 
@@ -170,15 +184,46 @@ def _mask_backup_ticket(text: str) -> str:
     """把备份检查单 / 备份工作目录里的票据换成 ``[inspection]``。"""
     return _BACKUP_TICKET.sub(lambda match: f"{match.group(1) or match.group(2)}[inspection]", text)
 
+_LOCAL_PATH = re.compile(
+    r"""(?P<quote>['"])(?P<quoted>(?:[A-Za-z]:[\\/]|/)[^'"\r\n]+)(?P=quote)"""
+    r"""|(?<![\w/\\\]])(?P<local>(?:[A-Za-z]:[\\/]|/(?:Users|home|private|var|tmp|opt|app|data|mnt|volume\d*|srv|root|usr|workspace)/)[^\r\n"'<>;,()，；]*)"""
+    r"""|(?<![\w/\\\]])(?P<bare>(?:[A-Za-z]:[\\/]|/)[^\s'"<>,;()]+)"""
+)
+_SOURCE_PATH = re.compile(r'(?:^|/)((?:backend/app|frontend/(?:static|modules))/[\w./-]+\.(?:py|m?js)(?::\d+){0,2})$')
+_WEB_PATH = re.compile(r'^/(?:api|embed|display|habridge|bridge-static|3d-studio|assets|login|setup|pair|license|health)(?:/|$)')
+
+
+def _local_path(match: re.Match[str]) -> str:
+    path = (match.group("quoted") or match.group("local") or match.group("bare")).strip().replace("\\", "/")
+    if _WEB_PATH.match(path) or path == "/":
+        return match.group(0)
+    source = _SOURCE_PATH.search(path)
+    if source and ".." not in source.group(1):
+        replacement = source.group(1)
+    else:
+        business = re.search(r"/(backup-work|logs|assets|exports|studio3d|modules/interaction3d)(?:/|$)", path)
+        replacement = "[data]/" + business.group(1) if business else "[本机路径]"
+    quote = match.group("quote") or ""
+    return quote + replacement + quote
+
 
 def _collect_event(events: dict[str, dict[str, Any]], event: Any) -> None:
-    """按 id 去重合并（后写覆盖先写、保持插入顺序）。"""
+    """按 id 去重合并（后写覆盖先写、保持插入顺序），并保留压缩前的请求采样历史。"""
     if not isinstance(event, dict) or not isinstance(event.get("timestamp"), str):
         return
     event_id = str(event.get("id") or uuid4())
-    events.pop(event_id, None)
+    previous = events.pop(event_id, None)
+    if previous is not None:
+        context = event.get("context") if isinstance(event.get("context"), dict) else {}
+        current_rid = context.get("requestId") if isinstance(context.get("requestId"), str) else ""
+        samples: dict[str, list[Any]] = {}
+        for rid, duration, when in _occurrences(previous):
+            if not rid or len(rid) > 128 or rid == current_rid:
+                continue
+            samples.setdefault(rid, [rid, duration, when])
+        if samples:
+            event = {**event, "requestHistory": list(samples.values())}
     events[event_id] = event
-
 
 def _storage_diagnostic(message: str) -> None:
     try:
@@ -189,17 +234,24 @@ def _storage_diagnostic(message: str) -> None:
 
 
 def _safe_text(value: Any, *, limit: int) -> str:
-    text = str(value or "").replace("\x00", "").strip()
+    text = str(value or "").encode("utf-8", errors="replace").decode("utf-8", errors="replace").replace("\x00", "").strip()
+    # 一次性的业务票据同样是凭据：备份检查单、备份工作目录都不该进日志。
+    text = _mask_backup_ticket(text)
     text = re.sub("/embed/[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])", "/embed/[session]", text)
     for pattern in _SECRET_PATTERNS:
         text = pattern.sub(lambda match: f"{match.group(1) if match.lastindex else ''}***", text)
-    # 一次性的业务票据同样是凭据：备份检查单、备份工作目录都不该进日志。
-    text = _mask_backup_ticket(text)
     # 协议从 http/rtsp 扩到含 ws/wss：实时通道的地址同样带一次性凭据。
-    text = re.sub("((?:https?|rtsps?|wss?)://[^\\s?#]+)[?#][^\\s]*", "\\1?***", text, flags=re.IGNORECASE)
-    text = re.sub("/api/hls/[^\\s\\\"'<>]*", "/api/hls/[stream]", text)
+    text = re.sub(r'((?:https?|rtsps?|wss?)://[^\s?#\"\'<>]+)[?#][^\s\"\'<>]*', r"\1?***", text, flags=re.I)
+    text = re.sub(r'(/[^\s?\"\'<>]*)\?[^\s\"\'<>]*', r"\1?***", text)
+    text = re.sub(r'/api/hls/[^\s\"\'<>]*', "/api/hls/[stream]", text)
+    text = re.sub(r'(?i)\b(?:https?|rtsps?|wss?)://[^/\s?#\"\'<>]+', "[服务地址]", text)
+    if "/" in text or "\\" in text:
+        text = _LOCAL_PATH.sub(_local_path, text)
+    if len(text) > limit and limit >= 512 and "\n" in text:
+        marker = "\n…【堆栈已截断，保留首尾】…\n"
+        head = (limit - len(marker)) // 3
+        return text[:head] + marker + text[-(limit - len(marker) - head) :]
     return text[:limit]
-
 
 def safe_context(value: dict[str, Any] | None) -> dict[str, Any]:
     result = {}
@@ -211,6 +263,8 @@ def safe_context(value: dict[str, Any] | None) -> dict[str, Any]:
         if key not in CONTEXT_KEYS or item is None:
             continue
         if isinstance(item, (int, float, bool)):
+            if isinstance(item, float) and not math.isfinite(item):
+                continue
             result[key] = item
             continue
         if not isinstance(item, str):
@@ -330,21 +384,130 @@ def _encode_event(event: dict[str, Any]) -> bytes:
 def _mask_event(stored: dict[str, Any]) -> dict[str, Any]:
     """读路径的兜底遮盖：旧版本写下的记录可能还没做过票据遮盖。
 
-    写时已经由 ``_safe_text`` 遮盖过，这里只处理「历史数据 / 其它写入方」。返回副本，
-    不改动调用方手里的事件对象。
+    只保留公开字段（抛掉压缩索引 ``requestHistory``），所有文本再过一遍当前脱敏规则。
     """
-    event = dict(stored)
-    for key in ("message", "details"):
-        value = event.get(key)
-        if isinstance(value, str):
-            event[key] = _mask_backup_ticket(value)
-    context = event.get("context")
-    if isinstance(context, dict):
-        event["context"] = {
-            key: _mask_backup_ticket(value) if isinstance(value, str) else value for key, value in context.items()
+    fields = frozenset(
+        {
+            "id",
+            "level",
+            "source",
+            "category",
+            "eventType",
+            "timestamp",
+            "repeatCount",
+            "lastTimestamp",
+            "clientTimestamp",
+            "lastClientTimestamp",
+            "message",
+            "details",
+            "context",
         }
+    )
+    event = {key: value for key, value in stored.items() if key in fields}
+    for key, limit in (("message", 1000), ("details", 8000), ("source", 64), ("category", 64)):
+        if isinstance(event.get(key), str):
+            event[key] = _safe_text(event[key], limit=limit)
+    if isinstance(event.get("context"), dict):
+        context = safe_context(event["context"])
+        if "peer" in context:
+            context["peer"] = "***"
+        event["context"] = context
+    else:
+        event.pop("context", None)
+    event["source"], event["category"], event["eventType"] = event_identity(event)
+    if event["category"] == "窗帘位置记忆" and event.get("context"):
+        code = str(event["context"].get("code") or "")
+        if code.endswith("_RECOVERED"):
+            event["context"]["eventType"] = "故障恢复"
+        elif code.endswith("_FAILED"):
+            event["context"]["eventType"] = "运行故障"
+    if event.get("message") == "Home Assistant 连接配置已删除" and event.get("context"):
+        event["context"].update(eventType="操作记录")
+        event["context"].pop("hint", None)
     return event
 
+_HISTORY_LIMIT = 64
+
+
+def request_sample_matches(context: dict[str, Any], request_id: str) -> bool:
+    return request_id in (
+        context.get("requestId"),
+        context.get("firstRequestId"),
+        context.get("lastRequestId"),
+    ) or request_id in str(context.get("requestIds") or "").split(",")
+
+
+def _occurrences(event: dict[str, Any]):
+    """实盘 JSONL 每次出现本身就是一条快照；只有压缩才需要有限的历史索引。
+
+    此索引永远不序列化给查看器与导出。
+    """
+    context = event.get("context")
+    if (
+        isinstance(context, dict)
+        and isinstance(context.get("requestId"), str)
+        and context.get("requestId")
+    ):
+        yield (
+            context["requestId"],
+            context.get("durationMs"),
+            event.get("lastTimestamp") or event["timestamp"],
+        )
+    history = event.get("requestHistory")
+    if isinstance(history, list):
+        for row in history[:_HISTORY_LIMIT]:
+            if not isinstance(row, list) or len(row) != 3:
+                continue
+            if not isinstance(row[0], str):
+                continue
+            if row[1] is not None and type(row[1]) not in (int, float):
+                continue
+            if not isinstance(row[2], str):
+                continue
+            yield row[0], row[1], row[2]
+
+
+def _request_view(events: Iterable[tuple[bool, dict[str, Any]]], request_id: str | None, *, searching: bool = False):
+    if not request_id:
+        for newest, event in events:
+            if newest:
+                yield event
+        return
+    groups: dict[str, dict[str, Any]] = {}
+    matches: dict[str, tuple[Any, str]] = {}
+    for newest, event in events:
+        identity = str(event.get("id") or uuid4())
+        groups.setdefault(identity, event)
+        if identity in matches:
+            continue
+        for rid, duration, when in _occurrences(event):
+            if rid == request_id:
+                matches[identity] = (duration, when)
+    for identity, event in groups.items():
+        context = event.get("context")
+        if isinstance(context, dict) and context.get("requestId") == request_id:
+            yield event
+            continue
+        context = context.copy() if isinstance(context, dict) else {}
+        if identity in matches:
+            duration, when = matches[identity]
+            context.update(
+                requestId=request_id,
+                durationMs=duration,
+                requestTimestamp=when,
+                requestEvidence="次数与首末时间为组统计。",
+            )
+        elif request_sample_matches(context, request_id):
+            context.update(requestId=request_id, requestEvidence="仅保留组内编号，本次耗时与时间缺失。")
+            context.pop("durationMs", None)
+        elif searching:
+            yield event
+            continue
+        else:
+            context.pop("requestId", None)
+            context.pop("durationMs", None)
+            context["requestEvidence"] = "同组线索，所选请求的单次证据缺失。"
+        yield {**event, "context": context}
 
 class GlobalLogStore:
     """存储在持久化数据目录中的 JSONL 事件日志。"""
@@ -638,6 +801,8 @@ class GlobalLogStore:
         limit: int | None = 500,
         offset: int = 0,
         predicate: Callable[[dict[str, Any]], bool] | None = None,
+        related: Callable[[dict[str, Any]], bool] | None = None,
+        request_id: str | None = None,
     ) -> list[dict[str, Any]]:
         """取一页事件（最新在前）；给调用方只需要列表、不需要总数的场景。"""
         items, _total, _categories = self._scan_events(
@@ -647,7 +812,9 @@ class GlobalLogStore:
             limit=limit,
             offset=offset,
             count_all=False,
+            related=related,
             predicate=predicate,
+            request_id=request_id,
         )
         return items
 
@@ -661,6 +828,7 @@ class GlobalLogStore:
         offset: int = 0,
         related: Callable[[dict[str, Any]], bool] | None = None,
         predicate: Callable[[dict[str, Any]], bool] | None = None,
+        request_id: str | None = None,
     ) -> tuple[list[dict[str, Any]], int, list[str]]:
         """日志页需要的那一页：命中总数、分类清单与当前页一起给出。
 
@@ -676,6 +844,7 @@ class GlobalLogStore:
             count_all=True,
             related=related,
             predicate=predicate,
+            request_id=request_id,
         )
 
     def _scan_events(
@@ -689,6 +858,7 @@ class GlobalLogStore:
         count_all: bool = False,
         related: Callable[[dict[str, Any]], bool] | None = None,
         predicate: Callable[[dict[str, Any]], bool] | None = None,
+        request_id: str | None = None,
     ) -> tuple[list[dict[str, Any]], int, list[str]]:
         search_key = _safe_text(search, limit=128).casefold() if search else ""
         if limit is not None:
@@ -697,8 +867,9 @@ class GlobalLogStore:
         total = 0
         categories: set[str] = set()
         cutoff = _utc_now() - timedelta(days=self.retention_days)
+        lookup = search if search and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", search) else None
         with closing(self._newest_events()) as events:
-            for event in events:
+            for event in _request_view(events, request_id or lookup, searching=not request_id):
                 try:
                     timestamp = datetime.fromisoformat(str(event.get("lastTimestamp") or event["timestamp"]))
                 except (TypeError, ValueError, KeyError):  # fmt: skip
@@ -707,11 +878,15 @@ class GlobalLogStore:
                     timestamp = timestamp.replace(tzinfo=UTC)
                 if timestamp < cutoff:
                     continue
-                if count_all and event.get("category"):
-                    categories.add(str(event["category"]))
+                canonical_source, canonical_category, kind = event_identity(event)
+                if not isinstance(event.get("context"), dict):
+                    event.pop("context", None)
+                event.update(source=canonical_source, category=canonical_category, eventType=kind)
+                if count_all:
+                    categories.add(canonical_category)
                 if level and event.get("level") != level:
                     continue
-                if category and event.get("category") != category:
+                if category and canonical_category != CATEGORY_NAMES.get(category, category):
                     continue
                 if related is not None and not related(event):
                     continue
@@ -719,17 +894,24 @@ class GlobalLogStore:
                     continue
                 if search_key:
                     # 搜索与输出必须看同一份文本：先在遮盖后的副本上匹配，再原样返回它。
-                    # 否则「搜到了但显示里没有这个词」（票据被遮掉）会让人以为是串页。
                     event = _mask_event(event)
-                    haystack = " ".join(
-                        str(event.get(key) or "") for key in ("source", "category", "message", "context", "details")
-                    ).casefold()
+                    haystack = (
+                        " ".join(
+                            str(event.get(key) or "")
+                            for key in ("id", "source", "category", "message", "context", "details")
+                        )
+                        + " "
+                        + format_log_context(event.get("context") or {})
+                        + " "
+                        + EVENT_TYPES.get(kind, "")
+                        + " "
+                        + LEVEL_LABELS.get(event.get("level"), "")
+                    )
+                    haystack = haystack.casefold()
                     if search_key not in haystack:
                         continue
                 total += 1
                 if total > offset and (limit is None or len(result) < limit):
-                    # 不搜索时也要过一遍读时遮盖：历史记录里的备份票据不能因为
-                    # 「只是翻了一下日志页」就整条回显出来。
                     result.append(event if search_key else _mask_event(event))
                 if count_all:
                     continue
@@ -739,12 +921,11 @@ class GlobalLogStore:
                     break
         return result, total, sorted(categories)
 
-    def _newest_events(self) -> Generator[dict[str, Any]]:
-        """从文件尾按 64 KB 块反向产出事件（最新在前）。
+    def _newest_events(self) -> Generator[tuple[bool, dict[str, Any]]]:
+        """从文件尾按 64 KB 块反向产出 ``(是否同 id 最新, 事件)``（最新在前）。
 
-        只读这块文件的尾部，不必先把整份 JSONL 解析成列表；跨块的半行用 ``first_line``
-        接到下一块的行首，坏行跳过（半行写入 / 历史坏数据不该让整页失败）。
-        ``_pending``（还没落盘的事件）先产出，按 id 去重后不会与文件内容重复。
+        重复 id 的旧行不丢弃而是以 ``newest=False`` 产出：日志页默认只显示最新一条，
+        但按 requestId 过滤时要从这些旧行里重建本次请求的真实发生时间与耗时。
         """
         seen: set[str] = set()
 
@@ -773,8 +954,8 @@ class GlobalLogStore:
                 except OSError as error:
                     self._io_failure(error)
             for event in reversed(pending):
-                if unique(event):
-                    yield event
+                if isinstance(event, dict) and isinstance(event.get("timestamp"), str):
+                    yield unique(event), event.copy()
             if source is None:
                 return
             first_line = b""
@@ -783,19 +964,15 @@ class GlobalLogStore:
                     size = min(position, 65536)
                     position -= size
                     source.seek(position)
-                    # 块首是上一块（更靠后）留下的半行尾段，接在本块尾部才能拼回整行：
-                    # 顺序必须是「本块 + 半行」，反过来会把两条不相干的内容粘在一起。
                     lines = (source.read(size) + first_line).split(b"\n")
-                    # 块首多半是半行：留到下一块（更靠前的那块）拼回去；position 归零时
-                    # 它就是文件的第一行，直接用。
                     first_line = lines.pop(0) if position else b""
                     for line in reversed(lines):
                         try:
                             event = json.loads(line, parse_constant=lambda _value: None)
                         except (TypeError, json.JSONDecodeError, UnicodeDecodeError):  # fmt: skip
                             continue
-                        if unique(event):
-                            yield event
+                        if isinstance(event, dict) and isinstance(event.get("timestamp"), str):
+                            yield unique(event), event.copy()
             except OSError as error:
                 with self._lock:
                     self._io_failure(error)

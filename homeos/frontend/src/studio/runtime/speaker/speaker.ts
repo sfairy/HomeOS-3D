@@ -646,6 +646,7 @@ export function createSpeakerPanel({
   }
   return {
     root: panelElement,
+    body: bodyElement,
     update(nextEntity: any) {
       isDisposed ||
         ((activeEntity?.item.id !== nextEntity.item.id || activeEntity?.item.entityId !== nextEntity.item.entityId) &&

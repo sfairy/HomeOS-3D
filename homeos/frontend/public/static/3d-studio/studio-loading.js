@@ -178,6 +178,7 @@
       active = false;
       teardown();
       root.classList.remove("studio-starting");
+      root.classList.add("studio-entered");
       panel.hidden = true;
     },
   });

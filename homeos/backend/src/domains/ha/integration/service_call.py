@@ -12,6 +12,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from .client import HAClientError
 from .connection_query import active_connection
 from .crypto import CredentialCipherError
+from .errors import ha_failure_fields, ha_http_detail
 from ...license import features as feature_codes
 from ...proxy.command_proxy import build_control_result, build_service_call_dto, dispatch_service_call
 from ...proxy.command_proxy_auth import RegistryTargetResolver, assert_command_proxy_authorized
@@ -50,7 +51,7 @@ _BAD_GATEWAY = 502
 class ServiceCallRejected(Exception):
     """服务调用被拒：``status_code`` + ``detail`` 由 api 层原样转成 ``HTTPException``。"""
 
-    def __init__(self, status_code: int, detail: str) -> None:
+    def __init__(self, status_code: int, detail: str | dict[str, Any]) -> None:
         super().__init__(detail)
         self.status_code = status_code
         self.detail = detail
@@ -256,25 +257,35 @@ async def execute_service_call(
         }
     except (BusinessException, HAClientError, CredentialCipherError) as error:
         request.state.diagnostic_error_logged = True
+        operation = f"{payload.domain}.{payload.service}"
+        failure = ha_failure_fields(
+            error,
+            phase="device-control",
+            operation=operation,
+            device_uncertain=True,
+        )
         request.app.state.global_log.append(
             "error",
             "仪表盘编辑器",
             "设备操作",
-            f"设备服务调用失败：{payload.entity_id} · {payload.domain}.{payload.service}",
+            f"设备服务调用失败：{payload.entity_id} · {operation}",
             context={
                 "entityId": payload.entity_id,
-                "service": f"{payload.domain}.{payload.service}",
+                "service": operation,
                 "status": _BAD_GATEWAY,
                 "eventType": "设备控制",
-                "phase": "device-control",
-                "code": "HA_SERVICE_CALL_FAILED",
-                "reason": str(error),
-                "hint": "检查设备实体状态与 HA 服务日志；参数只记字段名，不记提交值。",
+                **failure,
+                "hint": f"{failure.get('hint') or '检查设备实体状态与 HA 服务日志'}；参数只记字段名，不记提交值。",
                 **_parameter_field_context(payload.data),
             },
             details=traceback.format_exc(),
         )
-        raise ServiceCallRejected(_BAD_GATEWAY, str(error)) from error
+        raise ServiceCallRejected(_BAD_GATEWAY, ha_http_detail(
+            error,
+            phase="device-control",
+            operation=operation,
+            device_uncertain=True,
+        )) from error
     verified = verification_fields.get("verified")
     # 「已确认没到达目标态」必须记 warning：把它写成 success 会让审计结论正好相反。
     level = "warning" if verified is False else "success"

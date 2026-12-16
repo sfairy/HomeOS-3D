@@ -53,6 +53,10 @@ from .media_stream import (
 from ...dependencies import ShortLivedLicensedViewer, ViewerPrincipal
 from ...domains.ha.integration.client import HAClientError, bypass_environment_proxy
 from ...domains.ha.integration.crypto import CredentialCipherError
+from ...domains.ha.integration.errors import (
+    ha_http_detail,
+    is_stream_unsupported_error,
+)
 from ...domains.ha.integration.media_access import (
     authorize_media,
     check_media_access,
@@ -245,7 +249,10 @@ async def _proxy_client_config(request: Request, connection):
     try:
         return await request.app.state.studio_ha.client_for(connection)
     except (HAClientError, CredentialCipherError) as error:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(error)) from error
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=ha_http_detail(error, phase="ha-media-request", operation="连接 Home Assistant"),
+        ) from error
 
 
 def _proxy_headers(request: Request, client_config) -> dict[str, str]:
@@ -491,11 +498,43 @@ async def _respond_from_upstream(
             if header_name in upstream.headers:
                 error_headers[header_name] = upstream.headers[header_name]
         error_message = "Home Assistant 无法提供该媒体。"
-        error_detail: object = (
-            {"code": "HA_ACCESS_DENIED", "message": error_message}
-            if upstream.status_code == 401
-            else error_message
-        )
+        stream_phase = "ha-camera-stream" if kind.stream else "ha-media-request"
+        if upstream.status_code == 401:
+            error_detail: object = {
+                "code": "HA_ACCESS_DENIED",
+                "message": error_message,
+                "phase": stream_phase,
+                "reason": "Home Assistant 拒绝了媒体访问（HTTP 401）。",
+                "hint": "请核对 Home Assistant 长期访问令牌权限，并确认实体允许当前账号访问。",
+                "upstreamStatus": upstream.status_code,
+            }
+        elif kind.stream and upstream.status_code in {404, 405, 406, 501}:
+            error_detail = {
+                "code": "HA_CAMERA_STREAM_UNSUPPORTED",
+                "message": "当前摄像头或集成不支持实时流。",
+                "phase": stream_phase,
+                "reason": f"Home Assistant 返回 HTTP {upstream.status_code}，未提供实时流。",
+                "hint": "可改用快照/缩略图；若设备刚升级，请重启 Home Assistant 或确认集成支持 stream。",
+                "upstreamStatus": upstream.status_code,
+            }
+        elif upstream.status_code >= 500:
+            error_detail = {
+                "code": "HA_MEDIA_UPSTREAM_ERROR",
+                "message": error_message,
+                "phase": stream_phase,
+                "reason": f"Home Assistant 返回 HTTP {upstream.status_code}。",
+                "hint": "请查看 Home Assistant 日志确认摄像头或媒体集成状态。",
+                "upstreamStatus": upstream.status_code,
+            }
+        else:
+            error_detail = {
+                "code": "HA_MEDIA_UNAVAILABLE",
+                "message": error_message,
+                "phase": stream_phase,
+                "reason": f"Home Assistant 返回 HTTP {upstream.status_code}。",
+                "hint": "请确认实体存在且集成支持该媒体资源，稍后重试。",
+                "upstreamStatus": upstream.status_code,
+            }
         with CancelScope(shield=True):
             await upstream.aclose()
             if owns_client:
@@ -543,8 +582,15 @@ async def proxy_http(request: Request, viewer: ViewerPrincipal | None) -> Respon
         fallback = _fallback_media_artwork(request, client_config, type(error).__name__)
         if fallback is not None:
             return fallback
+        stream_phase = "ha-camera-stream" if kind.stream else "ha-media-request"
+        detail = ha_http_detail(
+            error,
+            phase=stream_phase,
+            operation="读取摄像头实时流" if kind.stream else "代理媒体资源",
+        )
+        detail["message"] = f"无法载入 Home Assistant 后台：{error}"
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"无法载入 Home Assistant 后台：{error}"
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=detail
         ) from error
     except BaseException:
         if owns_client:
@@ -611,8 +657,10 @@ async def camera_map_data_proxy(path: str, request: Request, viewer: ShortLivedL
         finally:
             await upstream.aclose()
     except httpx.HTTPError as error:
+        detail = ha_http_detail(error, phase="ha-vacuum-map", operation="读取扫地机地图")
+        detail["message"] = f"无法载入 Home Assistant 后台：{error}"
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"无法载入 Home Assistant 后台：{error}"
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=detail
         ) from error
     finally:
         if owns_client:
@@ -642,16 +690,39 @@ async def camera_hls_stream(entity_id: str, request: Request, viewer: ShortLived
         finally:
             await websocket.close()
     except (HAClientError, CredentialCipherError) as error:
+        detail = ha_http_detail(error, phase="ha-camera-stream", operation="启动摄像头实时流")
+        if is_stream_unsupported_error(error):
+            detail["message"] = f"当前摄像头或集成不支持实时流：{error}"
+        else:
+            detail["message"] = f"无法启动摄像头实时流：{error}"
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"无法启动摄像头实时流：{error}",
+            detail=detail,
         ) from error
     stream_url = str(result.get("url") if isinstance(result, dict) else result or "").strip()
     if not stream_url:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Home Assistant 未返回摄像头流地址。")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail={
+                "code": "HA_CAMERA_STREAM_UNSUPPORTED",
+                "message": "Home Assistant 未返回摄像头流地址。",
+                "phase": "ha-camera-stream",
+                "reason": "camera/stream 未返回可用 HLS 地址。",
+                "hint": "当前摄像头或集成可能不支持实时流，可改用快照/缩略图。",
+            },
+        )
     stream_url = rewrite_location(stream_url, client.base_url)
     if not allowed_media_proxy_path(stream_url.split("?", 1)[0]):
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Home Assistant 返回了无效的摄像头流地址。")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail={
+                "code": "HA_CAMERA_STREAM_INVALID_URL",
+                "message": "Home Assistant 返回了无效的摄像头流地址。",
+                "phase": "ha-camera-stream",
+                "reason": "camera/stream 返回的地址不在允许的媒体代理路径内。",
+                "hint": "请确认 Home Assistant 外部访问地址配置正确后重试。",
+            },
+        )
     # 片段路径里没有实体 id：把「令牌 → 实体」记进有界能力表，后续片段请求靠它校验。
     remember_hls(request, connection, entity_id, stream_url)
     return JSONResponse({"url": stream_url})

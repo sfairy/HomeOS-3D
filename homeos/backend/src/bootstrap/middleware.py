@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import time
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -108,8 +109,9 @@ class RequestDiagnosticsMiddleware(_HttpPassthroughMiddleware):
         method = scope.get("method") or "GET"
         state = scope.setdefault("state", {})
         state["trace_id"] = trace_id
-        state[STATE_KEY] = {
+        context = {
             "requestId": trace_id,
+            "requestTimestamp": datetime.now(UTC).isoformat(),
             "method": method,
             "path": path,
             "operation": operation_name(path, method),
@@ -117,17 +119,30 @@ class RequestDiagnosticsMiddleware(_HttpPassthroughMiddleware):
             "userAgent": (headers.get("user-agent") or "")[:384],
             **request_entity_context(path, QueryParams(scope=scope)),
         }
+        state[STATE_KEY] = context
+        state["log_context"] = context
+        state["diagnostic_started_at"] = started
+        context_token = event_context.set(context)
         outcome: dict[str, int] = {}
 
         async def send_wrapper(message: Any) -> None:
             if message["type"] == "http.response.start":
+                status = int(message.get("status", 0))
+                outcome["status"] = status
+                if status >= 400:
+                    try:
+                        await RequestDiagnosticsMiddleware._log_error_before_headers(
+                            scope, path, started, status
+                        )
+                        outcome["summary_logged"] = True
+                    except Exception:
+                        logger.debug("请求诊断提前落日志失败，已跳过", exc_info=True)
                 response_headers = MutableHeaders(scope=message)
                 response_headers.setdefault("X-Request-ID", trace_id)
                 # 程序版本放进响应头 —— 报障时前端能直接读出「用户跑的是哪一版」。
                 response_headers.setdefault("X-HA-Bridge-Version", _app_version())
                 for key, value in diagnostic_headers(Request(scope)).items():
                     response_headers.setdefault(key, value)
-                outcome["status"] = int(message.get("status", 0))
             await send(message)
 
         try:
@@ -136,9 +151,16 @@ class RequestDiagnosticsMiddleware(_HttpPassthroughMiddleware):
             # 诊断落日志失败绝不能改变响应结果：停机窗口里队列/线程池已收尾时，
             # 这里抛出去只会把一个正常返回变成 500。
             try:
-                await self._finish(scope, started, outcome.get("status", 0))
+                await self._finish(
+                    scope,
+                    started,
+                    outcome.get("status", 0),
+                    summary_logged=bool(outcome.get("summary_logged")),
+                )
             except Exception:
                 logger.debug("请求诊断落日志失败，已跳过", exc_info=True)
+            finally:
+                event_context.reset(context_token)
             reset_trace_id(token)
 
     @staticmethod
@@ -147,7 +169,25 @@ class RequestDiagnosticsMiddleware(_HttpPassthroughMiddleware):
             return False
         return not path.startswith(_DIAGNOSTIC_SKIP_PREFIXES)
 
-    async def _finish(self, scope: Scope, started: float, status: int) -> None:
+    @staticmethod
+    async def _log_error_before_headers(scope: Scope, path: str, started: float, status: int) -> None:
+        request = Request(scope)
+        store = getattr(getattr(scope.get("app"), "state", None), "global_log", None)
+        if store is None:
+            return
+        duration = (time.monotonic() - started) * 1000
+        context = dict(getattr(request.state, STATE_KEY, None) or {})
+        context["status"] = status
+        context["durationMs"] = round_ms(duration)
+        trace = getattr(request.state, "diagnostic_trace", None)
+        middleware = RequestDiagnosticsMiddleware.__new__(RequestDiagnosticsMiddleware)
+        event = await middleware._append_summary(
+            store, path, status, duration, context, trace if isinstance(trace, str) else None
+        )
+        if isinstance(event, dict) and isinstance(event.get("id"), str):
+            request.state.diagnostic_context["diagnosticEventId"] = event["id"]
+
+    async def _finish(self, scope: Scope, started: float, status: int, *, summary_logged: bool = False) -> None:
         """按状态码 / 耗时落一条诊断，并把延后事件一并写出。
 
         这里跑在事件循环线程上：写日志一律走「线程池」或「延迟队列」，绝不同步拿
@@ -162,33 +202,39 @@ class RequestDiagnosticsMiddleware(_HttpPassthroughMiddleware):
         context = dict(getattr(request.state, STATE_KEY, None) or {})
         context["status"] = status
         context["durationMs"] = round_ms(duration)
-        await self._append_summary(store, request.url.path, status, duration, context)
+        trace = getattr(request.state, "diagnostic_trace", None)
+        if not summary_logged:
+            context["status"] = status
+            context["durationMs"] = round_ms(duration)
+            await self._append_summary(store, request.url.path, status, duration, context, trace)
         await self._flush_deferred(store, request, context)
 
-    async def _append_summary(self, store: Any, path: str, status: int, duration: float, context: dict) -> None:
+    async def _append_summary(
+        self, store: Any, path: str, status: int, duration: float, context: dict, trace: str | None = None
+    ) -> Any:
         if not self._should_log(path):
-            return
+            return None
         operation = str(context.get("operation") or "接口请求")
         if status >= 500:
-            await store.append_async(
+            return await store.append_async(
                 "error",
                 "系统后台",
                 "接口",
                 f"接口运行异常：{operation} · HTTP {status}",
                 context=context,
+                details=trace if isinstance(trace, str) else None,
                 correlate=True,
             )
-            return
         if status >= 400:
-            await store.append_async(
+            return await store.append_async(
                 "warning",
                 "系统后台",
                 "接口",
                 f"接口返回错误：{operation} · HTTP {status}",
                 context=context,
+                details=trace if isinstance(trace, str) else None,
                 correlate=True,
             )
-            return
         if duration >= SLOW_REQUEST_MILLISECONDS:
             context["code"] = "HTTP_REQUEST_SLOW"
             context["hint"] = "本次接口已返回；若反复耗时较长，检查服务负载与网络，操作结果以对应状态为准。"
@@ -196,6 +242,7 @@ class RequestDiagnosticsMiddleware(_HttpPassthroughMiddleware):
             store.append_deferred(
                 "warning", "系统后台", "性能", f"接口响应缓慢：{operation} · {round(duration)} 毫秒", context=context
             )
+        return None
 
     @staticmethod
     async def _flush_deferred(store: Any, request: Request, context: dict) -> None:
@@ -207,7 +254,11 @@ class RequestDiagnosticsMiddleware(_HttpPassthroughMiddleware):
             token = event_context.set({})
             try:
                 await store.append_async(
-                    item["level"], "系统后台", "请求阶段诊断", item["message"], context=item["context"]
+                    item["level"],
+                    item.get("source") or "系统后台",
+                    item.get("category") or "请求阶段诊断",
+                    item["message"],
+                    context=item["context"],
                 )
             finally:
                 event_context.reset(token)
@@ -416,17 +467,29 @@ class BackupMaintenanceASGI:
         path = scope.get("path") or ""
         coordinator = getattr(self.fastapi_app.state, "business_backup", None)
         if coordinator is not None:
+            state_name = ""
             if coordinator.maintenance and path.startswith("/api/v1/") and not path.startswith("/api/v1/backups"):
-                response = JSONResponse(
-                    status_code=503,
-                    content={"detail": "正在恢复业务数据，请稍候…"},
+                state_name = "maintenance"
+            elif coordinator.recovery_required and path.startswith("/api/v1/backups"):
+                state_name = "recovery-required"
+            if state_name:
+                from ..domains.backup.business_backup import backup_busy_payload
+                from ..platform.core.http.diagnostics import update_request_context
+
+                payload = backup_busy_payload(state_name)
+                update_request_context(
+                    Request(scope),
+                    code=payload["code"],
+                    reason=payload["reason"],
+                    hint=payload["hint"],
+                    stage=payload["stage"],
+                    persistenceState=payload["persistenceState"],
+                    retryAfterSeconds=payload["retryAfterSeconds"],
                 )
-                await response(scope, receive, send)
-                return
-            if coordinator.recovery_required and path.startswith("/api/v1/backups"):
                 response = JSONResponse(
                     status_code=503,
-                    content={"detail": "恢复回退尚未完成，请重启服务或联系管理员后再试备份操作。"},
+                    content=payload,
+                    headers={"Retry-After": str(payload["retryAfterSeconds"])},
                 )
                 await response(scope, receive, send)
                 return

@@ -2974,6 +2974,7 @@ export function openInteraction3dVacuumDetails(
   onDialogClose: any,
   {
     states: stateSnapshot = {},
+    extrasHost: extrasHostElement,
     root: rootHost,
     frame: frameHost,
     popupOpacity: popupOpacity = 74,
@@ -2981,6 +2982,7 @@ export function openInteraction3dVacuumDetails(
     getPopupLayout: getPopupLayout,
   }: {
     states?: ComponentPayload
+    extrasHost?: HTMLElement
     root?: any
     frame?: any
     popupOpacity?: number
@@ -3046,6 +3048,7 @@ export function openInteraction3dVacuumDetails(
         self.showVacuumDetails(vacuumSnapshotOptions, {
           preview: !!self.options.editable,
           interaction3d: {
+            extrasHost: extrasHostElement,
             root: rootHost,
             frame: frameHost,
             popupOpacity: popupOpacity,

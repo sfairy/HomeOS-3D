@@ -23,6 +23,7 @@ interface StageLightingDeps {
   controlErrorElement: any
   syncMarkers: any
   updateDevicePanel: any
+  combinationPanel?: any
 }
 
 export function updateLampButtonCore(deps: StageLightingDeps, mountOptionsLightState: any) {
@@ -111,8 +112,14 @@ export async function sendLightCommandCore(
       }),
         deps.enqueueControlCommand(commandPayload, previewTokenFromSet),
         (deps.controlErrorElement.textContent = ''),
+        deps.combinationPanel?.feedback(commandTargetItem.entityId, ''),
         deps.syncMarkers()
     } catch (lightCommandError: any) {
-      ;(deps.controlErrorElement.textContent = lightCommandError.message), deps.updateDevicePanel()
+      const feedbackHandled = deps.combinationPanel?.feedback(commandTargetItem?.entityId, lightCommandError.message)
+      ;(!feedbackHandled &&
+        commandTargetItem &&
+        deps.getFocusedEntry()?.entityId === commandTargetItem.entityId &&
+        (deps.controlErrorElement.textContent = lightCommandError.message)),
+        deps.updateDevicePanel()
     }
 }

@@ -227,13 +227,28 @@ export function createScreenOutlines({
     }
   }
   const buildModelKey = (modelRef: any) => JSON.stringify([modelRef.floorId, modelRef.modelId]),
-    directionVectors: any = []
-  for (const xIndex of [-1, 0, 1])
-    for (const yIndex of [-1, 0, 1])
-      for (const zIndex of [-1, 0, 1])
-        (xIndex || yIndex || zIndex) && directionVectors.push(new three.Vector3(xIndex, yIndex, zIndex))
+    directionVectors: any[] = []
+  for (let azimuthIndex = 0; azimuthIndex < 32; ++azimuthIndex) {
+    const azimuth = (azimuthIndex * Math.PI) / 16
+    for (const elevation of [-3 * Math.PI / 8, -Math.PI / 4, -Math.PI / 8, -Math.PI / 12, 0, Math.PI / 12, Math.PI / 8, Math.PI / 4, 3 * Math.PI / 8]) {
+      const horizontal = Math.cos(elevation)
+      directionVectors.push(new three.Vector3(horizontal * Math.cos(azimuth), Math.sin(elevation), horizontal * Math.sin(azimuth)))
+    }
+  }
+  // 床与加湿器轮廓圆润、底部/顶部容易被通用方向漏采，补一圈两极方向。
+  const fullPoleDirectionVectors = directionVectors.slice()
+  for (let azimuthIndex = 0; azimuthIndex < 64; ++azimuthIndex) {
+    const azimuth = (azimuthIndex * Math.PI) / 32
+    for (const vertical of [-8, -0.1, 0.1, 8])
+      fullPoleDirectionVectors.push(new three.Vector3(Math.cos(azimuth), vertical, Math.sin(azimuth)))
+  }
   function computeSilhouettePoints(modelRoot: any) {
-    const extremePoints = directionVectors.map(() => ({
+    const samplingDirections = ['round-double-bed', 'bed', 'humidifier'].includes(
+        modelRoot.userData?.environmentModelType,
+      )
+        ? fullPoleDirectionVectors
+        : directionVectors,
+      extremePoints = samplingDirections.map(() => ({
         score: -Infinity,
         point: null as any,
       })),
@@ -251,7 +266,7 @@ export function createScreenOutlines({
       if (positionAttribute) {
         for (let vertexIndex = 0; vertexIndex < positionAttribute.count; vertexIndex++)
           scratchVector.fromBufferAttribute(positionAttribute, vertexIndex).applyMatrix4(parentMatrix),
-            directionVectors.forEach((direction: any, directionIndex: any) => {
+            samplingDirections.forEach((direction: any, directionIndex: any) => {
               const projectionDot = scratchVector.dot(direction)
               projectionDot > extremePoints[directionIndex].score &&
                 (extremePoints[directionIndex] = {

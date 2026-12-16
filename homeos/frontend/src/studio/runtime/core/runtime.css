@@ -103,6 +103,29 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   opacity: 1;
   transition: opacity 0.48s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
+.hb-interaction3d-runtime.is-ready.is-handoff-reveal .i3d-frame {
+  transition: opacity 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.hb-interaction3d-runtime .i3d-handoff-snapshot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.hb-interaction3d-runtime .i3d-handoff-snapshot.is-fading {
+  opacity: 0;
+}
+.hb-interaction3d-runtime .hb-vp-snapshot {
+  z-index: 3;
+}
+.hb-interaction3d-runtime .hb-viewport-transition {
+  z-index: 4;
+}
 .hb-interaction3d-runtime .i3d-loading {
   position: absolute;
   inset: 0;
@@ -156,7 +179,10 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 }
 @media (prefers-reduced-motion: reduce) {
   .hb-interaction3d-runtime .i3d-frame,
-  .hb-interaction3d-runtime .i3d-loading {
+  .hb-interaction3d-runtime .i3d-loading,
+  .i3d-editor[open],
+  .i3d-editor[open]::backdrop,
+  .i3d-editor aside.is-sidebar-enter {
     transition: none;
     animation: none;
   }
@@ -213,9 +239,44 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 .i3d-editor[open] {
   display: flex;
   flex-direction: column;
+  animation: i3d-editor-enter 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 .i3d-editor::backdrop {
   background: #070b10a8;
+}
+.i3d-editor[open]::backdrop {
+  animation: i3d-backdrop-enter 0.18s ease-out;
+}
+.i3d-editor aside.is-sidebar-enter {
+  animation: i3d-sidebar-enter 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+@keyframes i3d-editor-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.986);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes i3d-backdrop-enter {
+  0% {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes i3d-sidebar-enter {
+  0% {
+    opacity: 0.48;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .i3d-editor * {
   box-sizing: border-box;
@@ -882,6 +943,30 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.i3d-unified-settings .i3d-compact-list.i3d-light-list {
+  align-items: center;
+  row-gap: 10px;
+}
+.i3d-unified-settings .i3d-light-list > h4 {
+  margin: 0;
+  padding: 0;
+  align-self: center;
+}
+.i3d-unified-settings .i3d-light-list > .i3d-config-list-row {
+  margin: 0;
+}
+.i3d-light-list > .i3d-light-list-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.i3d-light-list-actions > button {
+  min-height: 32px;
+  padding: 4px;
+  white-space: nowrap;
 }
 .i3d-editor .i3d-light-heading {
   display: flex;
@@ -2169,8 +2254,21 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 .i3d-focus-popup-preview {
   z-index: 40;
 }
-.i3d-focus-popup-preview * {
+.i3d-focus-popup-preview:not(.is-card-editor) * {
   pointer-events: none !important;
+}
+.i3d-focus-popup-preview.is-card-editor :is(.i3d-vacuum-popup-body, .hb-camera-preview-card, .i3d-popup-extras) {
+  pointer-events: auto;
+}
+.i3d-focus-popup-preview.is-card-editor
+  :is(
+    .hb-camera-preview-heading,
+    .hb-camera-preview-stage,
+    .hb-vacuum-details-layout,
+    .hb-related-entity-extensions,
+    .hb-entity-details-heading
+  ) {
+  pointer-events: none;
 }
 .i3d-focus-popup-preview :disabled {
   opacity: 1;
@@ -3422,3 +3520,27 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   font: inherit;
   cursor: pointer;
 }
+
+/* ── 灯光同层组合配置（上游 light-combinations / light-chooser 移植） ── */
+.i3d-unified-settings .i3d-group-member-actions{display:grid;gap:8px}
+.i3d-unified-settings .i3d-group-member-actions>button{width:100%;min-width:0;min-height:32px;white-space:normal;overflow-wrap:anywhere}
+.i3d-light-chooser[open]{display:flex;flex-direction:column;overflow:hidden}
+.i3d-light-chooser>.dialog-heading{flex:none;padding:16px 20px}
+.i3d-light-chooser-tools{display:grid;flex:none;gap:10px;padding:12px 20px 8px}
+.i3d-light-chooser-tools p{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+.i3d-light-chooser .i3d-light-selection{display:block;min-height:0;max-height:44dvh;padding:0 12px 8px;overscroll-behavior:contain}
+.i3d-light-chooser .i3d-light-selection label:not([hidden]){display:flex;align-items:center;gap:12px;padding:9px 8px;border-radius:6px;cursor:pointer}
+.i3d-light-selection label[hidden]{display:none}
+.i3d-light-selection label:hover{background:#8c96a01a}
+.i3d-light-selection label:has(:checked){background:var(--accent-soft,rgba(242,162,13,.1))}
+.i3d-light-selection label>span{display:grid;min-width:0;gap:3px;overflow-wrap:anywhere}
+.i3d-light-selection strong{font-size:13px;font-weight:500;color:var(--text,#e8ecef)}
+.i3d-light-selection small{font-size:11px}
+.i3d-light-chooser .i3d-light-selection input[type=checkbox]{appearance:auto;width:16px;height:16px;min-height:0;flex:none;margin:0;accent-color:var(--accent,#f2a20d)}
+.i3d-light-chooser .i3d-light-selection>p{padding:16px 8px;text-align:center}
+.i3d-light-chooser>.dialog-actions{flex:none;padding:14px 20px;border-top:1px solid var(--line,#303840)}
+.i3d-light-chooser .dialog-actions>button{min-width:68px;padding:5px 12px}
+.i3d-combo-list{display:grid;gap:6px;max-height:40vh;overflow:auto;overscroll-behavior:contain}
+.i3d-combo-list .i3d-combo-row{display:grid;grid-template-columns:minmax(0,1fr) 32px 32px 44px;gap:4px;align-items:center}
+.i3d-combo-list .i3d-combo-row button{min-width:0;min-height:32px;padding:4px;white-space:nowrap}
+.i3d-combo-list .i3d-combo-row button:first-child{padding:6px 8px;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.4}

@@ -587,6 +587,16 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                     fridgeStyle: rawItemRecord.fridgeStyle === 'double' ? 'double' : 'standard',
                   }
                 : {}),
+              ...(rawItemRecord?.type === 'robotvacuum'
+                ? {
+                    vacuumDockStyle: rawItemRecord.vacuumDockStyle === 'slim' ? 'slim' : 'standard',
+                  }
+                : {}),
+              ...(rawItemRecord?.type === 'pet-fountain'
+                ? {
+                    fountainPad: rawItemRecord.fountainPad === true,
+                  }
+                : {}),
               /** 柜门结构：只有衣柜 / 储物柜认这个字段，缺省整门。 */
               ...(STORAGE_SECTION_TYPES.has(rawItemRecord?.type)
                 ? {

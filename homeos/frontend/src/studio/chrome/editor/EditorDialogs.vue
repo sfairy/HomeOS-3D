@@ -350,15 +350,36 @@
         </div>
     </dialog>
 
-    <dialog id="global-log-dialog" class="settings-dialog global-log-dialog">
+    <dialog id="global-log-dialog" class="settings-dialog global-log-dialog" aria-labelledby="global-log-title">
         <div class="dialog-heading">
             <div><span>GLOBAL LOG</span>
-                <h2>全局日志</h2>
-            </div><button id="global-log-close" class="icon-button" type="button" aria-label="关闭全局日志">×</button>
+                <h2 id="global-log-title">全局日志</h2>
+            </div>
+            <button id="global-log-close" class="icon-button" type="button" aria-label="关闭全局日志">×</button>
         </div>
         <div class="global-log-body">
             <div class="global-log-toolbar">
-                <button id="global-log-faults" type="button" aria-pressed="false">只看运行故障</button>
+                <label class="global-log-query">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="10.5" cy="10.5" r="7.5" />
+                        <path d="m16 16 5 5" />
+                    </svg>
+                    <input id="global-log-search" type="search" aria-label="搜索日志" maxlength="128"
+                        placeholder="搜索内容、事件 ID 或请求 ID" autocomplete="off">
+                </label>
+                <div class="global-log-switch" role="group" aria-label="异常筛选">
+                    <button id="global-log-all" type="button" aria-pressed="true">全部</button>
+                    <button id="global-log-faults" type="button" aria-pressed="false">只看异常</button>
+                </div>
+                <button id="global-log-refresh" type="button">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7" />
+                    </svg>
+                    刷新
+                </button>
+                <button id="global-log-toggle" type="button" aria-expanded="false" aria-controls="global-log-filters">更多筛选</button>
+            </div>
+            <div class="global-log-filters" id="global-log-filters" hidden>
                 <select id="global-log-type" aria-label="事件类型">
                     <option value="">全部事件类型</option>
                 </select>
@@ -381,21 +402,34 @@
                 <select id="global-log-category" aria-label="日志分类">
                     <option value="">全部分类</option>
                 </select>
-                <input id="global-log-search" type="search" maxlength="128" placeholder="搜索来源、分类或内容"
-                    aria-label="搜索全局日志" autocomplete="off">
-                <button id="global-log-refresh" type="button">刷新</button>
-                <button id="global-log-copy" type="button">复制筛选结果</button>
             </div>
-            <p id="global-log-status" class="global-log-status">正在读取全局日志…</p>
-            <div id="global-log-list" class="global-log-list" aria-live="polite"></div>
+            <div id="global-log-banner" class="global-log-banner" tabindex="-1" hidden>
+                <strong id="global-log-scope" aria-live="polite"></strong>
+                <button id="global-log-return" type="button">返回全部日志</button>
+            </div>
+            <div class="global-log-meta">
+                <span id="global-log-status" role="status">正在读取全局日志…</span>
+                <span id="global-log-auto"></span>
+            </div>
+            <div class="global-log-scroll" id="global-log-scroll" tabindex="0" role="region" aria-label="日志记录">
+                <div id="global-log-list" class="global-log-list"></div>
+                <button id="global-log-more" type="button" hidden>加载更多</button>
+            </div>
+            <div class="global-log-manual" id="global-log-manual" hidden>
+                <label for="global-log-text">浏览器未允许自动复制，请手动复制选中的内容</label>
+                <button id="global-log-dismiss" type="button">收起</button>
+                <textarea id="global-log-text" readonly rows="4"></textarea>
+            </div>
             <div class="global-log-actions">
-                <div><button id="global-log-more" type="button" hidden>加载更多</button><button id="global-log-clear"
-                        class="danger-quiet" type="button">清空日志</button><select id="global-log-format"
-                        aria-label="导出格式">
+                <div>
+                    <select id="global-log-format" aria-label="导出格式">
                         <option value="txt">文本 TXT</option>
                         <option value="jsonl">结构化 JSONL</option>
-                    </select><button id="global-log-export" type="button">导出日志</button></div>
-                <button id="global-log-close-footer" class="primary" type="button">关闭</button>
+                    </select>
+                    <button id="global-log-export" type="button">导出日志</button>
+                    <button id="global-log-copy" type="button">复制筛选结果</button>
+                </div>
+                <button id="global-log-clear" class="danger-quiet" type="button">清空日志</button>
             </div>
         </div>
     </dialog>

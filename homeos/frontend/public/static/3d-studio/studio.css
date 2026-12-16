@@ -7012,3 +7012,69 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
     max-width: 100%;
   }
 }
+
+
+/* 工作区 / 素材页签切换与导出弹窗进入动效（上游 0.9.7 `studio.css`）。 */
+#placed-items-panel.is-studio-switching,
+.asset-library-card.is-studio-switching {
+  animation: studio-panel-enter 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.editor-primary-view.is-workspace-switching,
+.editor-secondary-view.is-workspace-switching {
+  animation: studio-workspace-switch 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+body:not(.auto-diagram-embedded) .export-dialog[open] {
+  animation: studio-dialog-enter 0.19s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+body:not(.auto-diagram-embedded) .export-dialog[open]::backdrop {
+  animation: studio-backdrop-enter 0.19s ease-out;
+}
+@keyframes studio-panel-enter {
+  0% {
+    opacity: 0.52;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes studio-workspace-switch {
+  0% {
+    opacity: 0.48;
+    transform: scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes studio-dialog-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.986);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes studio-backdrop-enter {
+  0% {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #placed-items-panel.is-studio-switching,
+  .asset-library-card.is-studio-switching,
+  .editor-primary-view.is-workspace-switching,
+  .editor-secondary-view.is-workspace-switching,
+  body:not(.auto-diagram-embedded) .export-dialog[open],
+  body:not(.auto-diagram-embedded) .export-dialog[open]::backdrop {
+    animation: none;
+    transition: none;
+  }
+}

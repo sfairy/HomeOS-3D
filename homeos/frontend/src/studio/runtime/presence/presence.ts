@@ -793,7 +793,13 @@ export async function openPresenceEditor({
       controlsPanel.replaceChildren(),
       bindingsPanel.append(
         createDomElement('strong', '人在传感器'),
-        createDomElement('p', '每个传感器独立设置路线和人物。', 'presence-note'),
+        createDomElement(
+          'p',
+          manageBindings
+            ? '每个传感器独立设置路线和人物。'
+            : (currentFloor()?.name || '当前楼层') + ' · 仅显示本层传感器。',
+          'presence-note',
+        ),
       )
     const addSensorButton = createActionButton('＋ 添加人在传感器', () => {
       ;(selectedSensor = {

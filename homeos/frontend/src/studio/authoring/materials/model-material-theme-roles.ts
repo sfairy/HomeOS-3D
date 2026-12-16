@@ -537,6 +537,7 @@ export function modelMaterialThemeSlot(
   materialIndex = 0,
   material?: MaterialThemeSlotCandidate | null,
 ): MaterialThemeSlotId | null {
+  if (itemType === 'pet-fountain-pad') itemType = 'pet-fountain'
   // 车辆整族跳过：车漆 / 车窗 / 灯罩来自 `car_tms` 之类的 UV 图集，
   // 主题换色会把整车烘焙一起盖掉。
   const family = resolveModelFamily(itemType)

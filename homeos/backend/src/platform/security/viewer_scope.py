@@ -31,6 +31,7 @@ def resolve_session_user(
     database: DatabaseSession,
     *,
     refresh: bool = True,
+    read_only: bool = False,
 ) -> User | None:
     """解析当前用户（ORM 实体）：homeos-3d 的 DB 会话（``sessions`` 表）。
 
@@ -41,7 +42,7 @@ def resolve_session_user(
     如果每次都续期，一条开着不动的流就能把会话永远吊活。调用方通常在 worker 线程里用
     临时 ``Response`` 承接 Cookie 写入，续期结果本来也回不到浏览器。
     """
-    user = authenticate_session(request, response, database, refresh=refresh)
+    user = authenticate_session(request, response, database, refresh=refresh, read_only=read_only)
     if user is not None:
         context = getattr(request.state, "log_context", None)
         if context is not None:

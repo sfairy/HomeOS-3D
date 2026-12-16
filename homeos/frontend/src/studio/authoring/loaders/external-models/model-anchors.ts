@@ -13,6 +13,7 @@ type Vec3 = readonly [number, number, number]
 
 /** 摄像头镜头锚点（模型局部坐标）：动态视野扇形的起点。 */
 const MODEL_CAMERA_LENS_ANCHORS: Readonly<Record<string, Vec3>> = Object.freeze({
+  camera: [0, 0.1136, 0.06456],
   'outdoor-camera': [0, -0.1135, 0.10956],
 })
 
@@ -32,6 +33,7 @@ const MODEL_STATUS_ANCHORS: Readonly<Record<string, Vec3>> = Object.freeze({
   'air-fryer': [0, 0.308, 0.131],
   'pet-feeder': [0, 0.1895, 0.01925],
   'pet-fountain': [0, 0.07, 0.1145],
+  'pet-fountain-pad': [0, 0.07, 0.1145],
   '3d-printer': [-0.024, 0.108, 0.2132],
   'smart-socket-86': [-0.02, 0.012, 0.0049655],
   router: [-0.02613018, 0.03277181, 0.0895],

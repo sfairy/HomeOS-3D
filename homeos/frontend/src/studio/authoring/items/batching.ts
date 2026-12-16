@@ -286,6 +286,9 @@ export function compactStaticDeviceParts(three: any, deviceRoot: any, deviceType
 }
 
 const indexCompactionTypeSet = new Set([
+    'pet-fountain-pad',
+    'pet-fountain',
+    'camera',
     'rectangular-pipeline-dispenser',
     'loft-bed-circle',
     'entryway-niche-cabinet',
@@ -312,6 +315,9 @@ const indexCompactionTypeSet = new Set([
     'tvstand',
   ]),
   batchableFurnitureTypeSet = new Set([
+    'pet-fountain-pad',
+    'pet-fountain',
+    'camera',
     'rectangular-pipeline-dispenser',
     'loft-bed-circle',
     'entryway-niche-cabinet',

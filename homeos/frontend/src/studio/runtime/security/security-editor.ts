@@ -47,6 +47,8 @@ interface SecurityChoiceRecord {
   [key: string]: unknown
 }
 import { mountInteraction3d } from '../core/runtime'
+import { createExtraSourcesSection } from '../config-ui/config-editor/rendering/extra-sources-section'
+import { changePopupPrimary, primaryDeviceId } from '@/studio/shared/extra-sources'
 import { openPresenceEditor } from '../presence/presence'
 import { openWindowConfigMergeDialog, type WindowModelEntry, type WindowSecurityConfig } from './security'
 import { randomUUID } from '@/kernel/core/random-uuid'
@@ -184,10 +186,104 @@ export async function openSecurityEditor({
     batchDialogHandle: any = null,
     /** 推拉窗整组合并弹窗（旧数据按扇存配置时才有）。 */
     windowMergeHandle: { close?: () => void } | null = null,
-    alarmPreviewOverlay: any = null
+    alarmPreviewOverlay: any = null,
+    latestSecurityStates: any = {}
+  function securityEntityCatalog() {
+    const latestCatalog = pickers?.entityCatalog?.()
+    if (latestCatalog) entities = latestCatalog
+    return entities
+  }
+  const extraEditorHost: any = {
+    get createElement() {
+      return createElement
+    },
+    get createButton() {
+      return createButton
+    },
+    get isDisposed() {
+      return isDisposed
+    },
+    get isAccessAllowed() {
+      return isAccessAllowed
+    },
+    get pickerGeneration() {
+      return pickerGeneration
+    },
+    set pickerGeneration(value: any) {
+      pickerGeneration = value
+    },
+    get pickerHandle() {
+      return activePickerHandle
+    },
+    set pickerHandle(value: any) {
+      activePickerHandle = value
+    },
+    get errorMessageElement() {
+      return {
+        get textContent() {
+          return errorMessageElement.textContent || ''
+        },
+        set textContent(value: string) {
+          setSaveResultMessage(value)
+        },
+      }
+    },
+    get entities() {
+      return securityEntityCatalog()
+    },
+    get latestStates() {
+      return latestSecurityStates
+    },
+    get states() {
+      return { get: (entityId: string) => pickers?.entityState?.(entityId) }
+    },
+    get editorRuntime() {
+      return editorRuntime
+    },
+    get pickers() {
+      return pickers
+    },
+  }
   function stopAlarmPreview() {
     alarmPreviewOverlay?.dispose()
     alarmPreviewOverlay = null
+  }
+  /**
+   * 摄像头主来源变更（来源切 go2rtc / 重选 HA 实体）：主来源真的变化且挂着
+   * 原主设备的附加卡片时先弹确认框，确认后清理旧主设备卡片并保留关联设备 / 独立实体。
+   */
+  function changeCameraPrimary(cameraItem: any, patch: Record<string, any>, catalogOverride?: any[]) {
+    const catalog = catalogOverride || securityEntityCatalog()
+    changePopupPrimary(
+      cameraItem,
+      { ...cameraItem, ...patch },
+      catalog,
+      (proceed: () => void, message: string) => {
+        const confirmDialogElement = createElement('dialog', 'settings-dialog i3d-add-dialog'),
+          closeConfirmDialog = () => {
+            confirmDialogElement.close(), confirmDialogElement.remove()
+          },
+          confirmButtonElement = createButton('确定更换', () => {
+            closeConfirmDialog()
+            !isDisposed && isAccessAllowed && findSelectedItem() === cameraItem && proceed()
+          }),
+          cancelButtonElement = createButton('取消', closeConfirmDialog)
+        confirmDialogElement.append(
+          createElement('p', 'i3d-add-dialog-body', message),
+          cancelButtonElement,
+          confirmButtonElement,
+        ),
+          confirmDialogElement.addEventListener('cancel', (cancelEvent: any) => {
+            cancelEvent.preventDefault(), closeConfirmDialog()
+          }),
+          panelElement.append(confirmDialogElement),
+          confirmDialogElement.showModal()
+      },
+      () => {
+        if (isDisposed || !isAccessAllowed || findSelectedItem() !== cameraItem) return
+        Object.assign(cameraItem, patch), markPropertiesDirty(), renderPanel()
+      },
+    )
   }
   const previouslyFocusedElement = document.activeElement,
     deviceEntitiesByItemId = new Map()
@@ -2191,11 +2287,21 @@ export async function openSecurityEditor({
               current: selectedItem.entityId,
               deviceKind: securityKind,
               onSelect(pickedEntityId: any) {
-                isDisposed ||
+                if (
+                  isDisposed ||
                   !isAccessAllowed ||
                   entityPickerGeneration !== pickerGeneration ||
-                  findSelectedItem() !== selectedItem ||
-                  ((selectedItem.entityId = pickedEntityId),
+                  findSelectedItem() !== selectedItem
+                )
+                  return
+                if (securityKind === 'camera') {
+                  const latestCatalog = pickers?.entityCatalog?.() || securityEntityCatalog()
+                  entities = latestCatalog
+                  closeActivePicker()
+                  changeCameraPrimary(selectedItem, { entityId: pickedEntityId }, latestCatalog)
+                  return
+                }
+                ;(selectedItem.entityId = pickedEntityId),
                   securityKind === 'presence' &&
                     (delete selectedItem.deviceId,
                     delete selectedItem.deviceName,
@@ -2205,7 +2311,7 @@ export async function openSecurityEditor({
                     !(selectedItem.displayDuration > 0) &&
                     (selectedItem.displayDuration = 30),
                   markPropertiesDirty(),
-                  renderPanel())
+                  renderPanel()
               },
             })
             isDisposed || entityPickerGeneration !== pickerGeneration
@@ -2322,11 +2428,9 @@ export async function openSecurityEditor({
           ],
           selectedItem.cameraSource === 'go2rtc' ? 'go2rtc' : 'entity',
           (nextCameraSource: any) => {
-            ;(selectedItem.cameraSource = nextCameraSource),
-              // 切来源会重建面板，先关掉指向旧节点的选择器。
-              closeActivePicker(),
-              markPropertiesDirty(),
-              renderPanel()
+            // 切来源会重建面板，先关掉指向旧节点的选择器；主来源变化会清理旧主设备卡片。
+            closeActivePicker(),
+              changeCameraPrimary(selectedItem, { cameraSource: nextCameraSource })
           },
         )
         if (selectedItem.cameraSource === 'go2rtc') {
@@ -2417,6 +2521,19 @@ export async function openSecurityEditor({
               viewNumberInputElement.disabled = true
           currentContainerElement.append(createElement('p', 'i3d-note', '视野跟随模型朝向，仅示意覆盖范围。'))
         }
+        // 摄像头弹窗附加卡片（关联设备 / 独立实体）：与上游一致挂在视野范围之后、
+        // 标签设置之前，支持在配置阶段实时预览弹窗并拖拽卡片布局。
+        createExtraSourcesSection({
+          editorHost: extraEditorHost,
+          createConfigSection: (sectionTitle: string) => createSectionHeading(sectionTitle),
+          item: selectedItem,
+          primaryDeviceId: primaryDeviceId(selectedItem, securityEntityCatalog()),
+          usesDeviceCatalog: true,
+          previewItemId: toItemKey(selectedItem),
+          refreshEditorPreview: () => syncEditorRuntime(),
+          renderPanel,
+          onExtraControlChanged: () => {},
+        })
         const labelSettingsSectionElement = createSectionHeading('标签设置'),
           labelSettingsGridElement = createElement('div', 'i3d-security-scope-grid')
         labelSettingsSectionElement.append(labelSettingsGridElement),
@@ -2745,8 +2862,41 @@ export async function openSecurityEditor({
             renderPanel(),
             syncEditorRuntime()
         },
+        onStates(nextStates: any) {
+          latestSecurityStates = nextStates || {}
+          extraEditorHost.refreshExtraControlStates?.()
+        },
         onEdit(editEvent: any) {
           if (!(isDisposed || !isAccessAllowed)) {
+            if (editEvent.action === 'device-layout') {
+              const layoutCamera = draftProperties.security?.cameras?.find(
+                  (cameraLayoutProbe: any) => cameraLayoutProbe.id === editEvent.id,
+                ),
+                layoutControls = Array.isArray(editEvent.extraControls) ? editEvent.extraControls : null,
+                layoutById = new Map(
+                  (layoutCamera?.extraControls || []).map((control: any) => [control.entityId, control]),
+                )
+              if (
+                layoutCamera &&
+                layoutControls &&
+                layoutControls.length === layoutById.size &&
+                new Set(layoutControls.map((control: any) => control.entityId)).size === layoutById.size &&
+                !layoutControls.some(
+                  (control: any) =>
+                    !layoutById.has(control.entityId) ||
+                    ![1, 2, 3, 4].includes(control.columns) ||
+                    ![1, 2].includes(control.rows),
+                )
+              ) {
+                layoutCamera.extraControls = layoutControls.map((control: any) => ({
+                  ...(layoutById.get(control.entityId) || {}),
+                  entityId: control.entityId,
+                  columns: control.columns,
+                  rows: control.rows,
+                }))
+                markPropertiesDirty()
+              }
+            }
             if (editEvent.action === 'position') {
               const positionTargetMatch = /^(camera|lock|window|moisture|smoke|gas):(.+)$/.exec(editEvent.id || '')
               const positionKind = positionTargetMatch?.[1] || ''

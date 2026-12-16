@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any
 
 from ....platform.core.runtime.atomic_write import atomic_write_text, ensure_private_dir
+from ....platform.core.http.diagnostics import exception_context
 
 LOGGER = logging.getLogger(__name__)
 
@@ -220,12 +221,33 @@ class CoverMemory:
         if self.event_log is None or code in self._reported_failures:
             return
         self._reported_failures.add(code)
+        phase = "cover-memory-read" if code == self.READ_FAILED else "cover-memory-write"
+        if code == self.IDENTITY_FAILED:
+            phase = "cover-memory-identity"
+        context: dict[str, Any] = {
+            "code": code,
+            "phase": phase,
+            "reason": self._reason_for(code, error),
+            "hint": hint,
+        }
+        if error is not None:
+            extracted = exception_context(error)
+            errno_value = extracted.get("errno") or getattr(error, "errno", None)
+            if isinstance(errno_value, int):
+                context["errno"] = errno_value
+                if errno_value == 30:
+                    context["code"] = f"{code}_EROFS"
+                    context["reason"] = "目标存储为只读（EROFS），本次写入未完成。"
+            if extracted.get("causeReason"):
+                context["causeReason"] = extracted["causeReason"]
+            if extracted.get("exceptionType"):
+                context["exceptionType"] = extracted["exceptionType"]
         self.event_log.append(
             level,
             "窗帘位置记忆",
             "窗帘位置记忆",
             message,
-            context={"code": code, "reason": self._reason_for(code, error), "hint": hint},
+            context=context,
             details=str(error) if error is not None else None,
         )
 

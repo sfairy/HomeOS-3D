@@ -15,6 +15,7 @@ from typing import Any
 from uuid import uuid4
 
 from .constants import FONT_ID, FONT_ID_PREFIX, FONT_TYPES, MAX_FONTS
+from ..http.diagnostics import ResourceHTTPError
 from .validation import validate_font_file
 from ..runtime.atomic_write import ensure_private_dir, restrict_private_file
 
@@ -32,18 +33,26 @@ class FontStore:
             return None
         return self.root / font_id.removeprefix(FONT_ID_PREFIX)
 
-    def entry(self, font_id: str) -> tuple[dict[str, Any], Path] | None:
-        """``(条目, 字体文件路径)``；不存在或元数据损坏时返回 ``None``。"""
+    def entry(self, font_id: str, *, strict: bool = False) -> tuple[dict[str, Any], Path] | None:
+        """``(条目, 字体文件路径)``；不存在或元数据损坏时返回 ``None``（strict 时抛阶段化错误）。"""
+
+        def missing() -> None:
+            if strict:
+                raise ResourceHTTPError(404, "font-read", "字体不存在。", missing=True)
+
         directory = self._directory(font_id)
         if directory is None or directory.is_symlink() or not directory.is_dir():
+            missing()
             return None
         try:
             info = json.loads((directory / _INFO_FILE).read_text(encoding="utf-8"))
             suffix = str(info["suffix"])
             if suffix not in FONT_TYPES:
+                missing()
                 return None
             path = directory / f"font{suffix}"
             if path.is_symlink() or not path.is_file():
+                missing()
                 return None
             body = {
                 "id": font_id,
@@ -54,8 +63,12 @@ class FontStore:
                 "size": int(info["size"]),
                 "url": f"/api/v1/fonts/user/{directory.name}?v={str(info['sha256'])[:16]}",
             }
+        except ResourceHTTPError:
+            raise
         except (OSError, ValueError, KeyError, TypeError):  # fmt: skip
             logger.warning("字体条目元数据无法读取，已跳过：%s", directory, exc_info=True)
+            if strict:
+                raise ResourceHTTPError(404, "font-read", "字体不存在。", missing=True)
             return None
         return body, path
 

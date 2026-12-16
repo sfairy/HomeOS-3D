@@ -1966,6 +1966,7 @@ export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId:
       renderNamespace: self.renderNamespace,
       editable: !!self.options.editable,
       editorWorkspace: self.options.editorWorkspace === true,
+      getSavedComponent: self.options.getSavedComponent,
       liveMedia: self.options.liveMedia !== false,
       previewState: self.componentPreviewStates.get(refreshComponentId) || 'auto',
       isIconVisible: (iconVisibilityEntityId: any) => self.iconVisibilityState(iconVisibilityEntityId),

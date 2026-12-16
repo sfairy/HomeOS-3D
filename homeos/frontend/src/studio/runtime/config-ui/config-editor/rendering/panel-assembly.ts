@@ -22,6 +22,7 @@ import {
   renderDoorOpenerSection,
   renderCarOpeningSection,
   renderCarPresenceBlock,
+  renderVehicleStateMapping,
 } from './sections'
 import { ENVIRONMENT_CATEGORY_LABELS, bindPickerRow, openDeviceCategoryPicker } from './picker-row'
 import { openConfigurationPicker, type ConfigurationChoice } from '../../configuration-picker'
@@ -37,7 +38,15 @@ import { configurationProgress } from '../../configuration-progress'
 import { appendLightLongPressSettings } from './light-long-press-section'
 import { appendBackgroundOpacityControl } from '../../../core/label-appearance'
 import { bathEffectEditor } from '../../../bath-heater/bath-heater-editor'
-import { carChargingMappingError, carClickAction, carState, standardCarBindings } from '../../../vehicle/vehicle'
+import {
+  carChargingMappingError,
+  carClickAction,
+  carOpeningReading,
+  carPresenceEntityAllowed,
+  carPresenceReading,
+  carState,
+  standardCarBindings,
+} from '../../../vehicle/vehicle'
 import {
   carTireWheels as carTireWheelsFor,
   defaultCarTires,
@@ -57,8 +66,13 @@ import { nasGroups } from '../../../nas/nas'
 import { lightState } from '../../../light/light'
 import { deviceMistState, isDeviceMistSource } from '../../../environment/device-mist'
 import { rangehoodState } from '../../../environment/rangehood-state'
-import { vacuumMapIdentity } from '../../../vacuum/vacuum'
+import { vacuumMapAvailable, vacuumMapAttributes, vacuumMapCapability, vacuumMapIdentity } from '../../../vacuum/vacuum'
+import { roborockFloorAmbiguous } from '../../../vacuum/vacuum-position'
+import { changePopupPrimary, replacePrimaryExtras } from '@/studio/shared/extra-sources'
 import { shellConfirm } from '@/studio/platform/shell-chrome'
+import { genericDeviceProfile } from '../../../device/device'
+import { bindSolarSource, solarOptions, suggestedSolarSource } from '../../../solar/solar-binding'
+import { solarOutput } from '../../../solar/solar-output'
 
 /**
  * 面板总装需要的外部句柄。24 个兄弟函数都是宿主 `attachEditorPanelRendering` 体内的函数声明
@@ -128,12 +142,16 @@ interface PanelAssemblyDeps {
   openAddDialog: (addDialogTriggerEvent?: any) => any
   /** 幕布分组分区。 */
   renderCurtainGroupSection: (curtainGroup: any) => any
+  /** 灯光组合分区。 */
+  renderLightCombinationSection: (combination: any) => any
   renderBoilerSection: () => void
   openMetricsDialog: (metricsTargetEntry: any) => any
   /** 空气净化器绑定分区。 */
   renderAirPurifierBindingSection: (sizeFieldContainer: any, sizeFieldTarget: any, sizeFieldOptions: any) => any
   /** 打开幕布分组对话框。 */
   openCurtainGroupDialog: (onCancel: any) => any
+  /** 打开灯光组合对话框。 */
+  openLightCombinationDialog: (target: any, addToExisting?: boolean) => any
   /** 图标尺寸联动。 */
   syncLinkedIconSize: (targetConfig: any, nextButtonSize: any) => any
   /** 状态规则分区渲染（已先搬入 `./panel-sections`，此处按宿主薄绑定注入）。 */
@@ -239,10 +257,12 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
     listAddableModels,
     openAddDialog,
     renderCurtainGroupSection,
+    renderLightCombinationSection,
     // NAS 指标选择改用内联折叠面板，弹窗句柄保留但此处不再使用。
     openMetricsDialog: _openMetricsDialog,
     renderAirPurifierBindingSection,
     openCurtainGroupDialog,
+    openLightCombinationDialog,
     syncLinkedIconSize,
     renderStatusRuleSection,
     saveButtonElement,
@@ -265,6 +285,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
     (editorHost.renderAirflowSection = () => {}),
     (editorHost.redrawDeviceMistSection = () => {}),
     (editorHost.redrawRangehoodSection = () => {}),
+    (editorHost.redrawSolarSection = () => {}),
+    (editorHost.refreshVacuumMapStatus = () => {}),
     (refreshBatchButtonsCell.current = () => {}),
     editorHost.panelElement.replaceChildren()
   let currentContainer = editorHost.panelElement
@@ -390,16 +412,25 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       addItemButton = listAddableModels(),
       addEntryButton = editorHost.createButton('添加' + editorHost.kindLabel, openAddDialog)
     ;(addEntryButton.disabled = !addItemButton.length),
-      (lightHeadingElement.className = 'i3d-config-list-row'),
+      (lightHeadingElement.className = 'i3d-config-list-row')
+    const lightListActionsElement =
+      editorHost.deviceKind === 'light' ? editorHost.createElement('div', 'i3d-light-list-actions') : null
       currentContainer.append(lightHeadingElement),
-      lightHeadingElement.append(addEntryButton)
+      lightListActionsElement &&
+        (currentContainer.classList.add('i3d-light-list'), currentContainer.append(lightListActionsElement)),
+      (lightListActionsElement || lightHeadingElement).append(addEntryButton)
     // 灯光列表顶部常驻「灯组 N · 已配置 X · 未配置 Y」进度，并在本层还没有灯组时
     // 给出建组指引；同一段口径也覆盖模型列表 / 环境标签 / 快捷指令（见 config-list-summary）。
     appendConfigListSummary(editorHost, currentContainer)
-    const groupedCurtainModelIdSet = new Set(
+    const isLightEditor = editorHost.deviceKind === 'light',
+      lightCombinationList: any[] = editorHost.draftProperties.lightCombinations || [],
+      groupedCurtainModelIdSet = new Set(
         editorHost.isCoverMode
           ? editorHost.getCurtainGroupList().flatMap((sceneFloorProbe: any) => sceneFloorProbe.memberIds)
           : [],
+      ),
+      groupedLightModelIdSet = new Set(
+        isLightEditor ? lightCombinationList.flatMap((combinationProbe: any) => combinationProbe.memberIds || []) : [],
       ),
       floorItems = (
         editorHost.isCoverMode
@@ -413,7 +444,17 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 .getItemList()
                 .filter((unboundItemProbe: any) => !groupedCurtainModelIdSet.has(unboundItemProbe.id)),
             ]
-          : editorHost.getItemList()
+          : isLightEditor
+            ? [
+                ...lightCombinationList.map((combinationEntry: any) => ({
+                  ...combinationEntry,
+                  label: (combinationEntry.label || '灯光组合') + '（组合）',
+                })),
+                ...editorHost
+                  .getItemList()
+                  .filter((unboundLightProbe: any) => !groupedLightModelIdSet.has(unboundLightProbe.id)),
+              ]
+            : editorHost.getItemList()
       ).filter(
         (optionEntry: any) =>
           optionEntry.floorId === editorHost.floorSelection ||
@@ -462,6 +503,9 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                   (editorHost.getCurtainGroupList() as ReadonlyArray<PickerChoiceRecord>).some(
                     (groupProbe) => curtainGroupEntryId(groupProbe) === itemOptionEntry.id,
                   ),
+                isLightCombinationOption =
+                  isLightEditor &&
+                  lightCombinationList.some((combinationProbe: any) => combinationProbe.id === itemOptionEntry.id),
                 hasModel = floorModelRecords.some((modelProbe) => modelProbe.id === itemOptionEntry.modelId)
               return {
                 id: String(itemOptionEntry.id),
@@ -469,12 +513,14 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 icon: itemOptionEntry.icon || editorHost.defaultIcon,
                 wrapLabel: true,
                 state:
-                  isCurtainGroupOption || !editorHost.usesModelBinding || hasModel
+                  isCurtainGroupOption || isLightCombinationOption || !editorHost.usesModelBinding || hasModel
                     ? ('configured' as const)
                     : ('missing' as const),
                 detail: isCurtainGroupOption
                   ? '已配置 · 双层窗帘组合'
-                  : editorHost.isTemperatureHumidityMode
+                  : isLightCombinationOption
+                    ? '已配置 · 灯光组合'
+                    : editorHost.isTemperatureHumidityMode
                     ? '已配置 · 环境标签'
                     : !editorHost.usesModelBinding || hasModel
                       ? '已配置 · ' +
@@ -532,10 +578,24 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           editorHost.isCameraCommandPending)
       return
     }
+    const activeLightCombination =
+      isLightEditor && lightCombinationList.find((combinationProbe: any) => combinationProbe.id === editorHost.text)
+    if (activeLightCombination) {
+      renderLightCombinationSection(activeLightCombination),
+        editorHost.panelElement.append(editorHost.errorMessageElement),
+        (saveButtonElement.disabled =
+          editorHost.isSaving ||
+          !editorHost.isAccessAllowed ||
+          editorHost.isCameraEditing ||
+          editorHost.isCameraCommandPending)
+      return
+    }
     const vector = editorHost.getItemList().find((matchedItemProbe: any) => matchedItemProbe.id === editorHost.text)
     // 壁挂炉走独立整面板（`renderHeatingBoilerPanel`，在上面的分支里提前 return），
     // 因此这里**不再**调用采暖段 —— 否则同一段会渲染两次。
     if (vector) {
+      const matchedLightCombination =
+        isLightEditor && editorHost.findLightCombinationOf?.(vector.id)
       const removeItemButton = editorHost.createButton(
         editorHost.isDeviceKind ? '删除此设备' : '删除此' + editorHost.kindLabel + '按钮',
         () => {
@@ -571,7 +631,37 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               renderPanel()
           }),
         ),
+        matchedLightCombination &&
+          createConfigSection('组合成员').append(
+            editorHost.createElement(
+              'p',
+              'i3d-note',
+              '这里只调整成员灯光的设备绑定与外观；入口位置、大小、隐藏方式和聚焦视角由组合统一管理。',
+            ),
+            editorHost.createButton('返回组合入口设置', () => {
+              editorHost.text = matchedLightCombination.id
+              refreshEditorPreview()
+              renderPanel()
+            }),
+          ),
         (currentContainer = createConfigSection('基础绑定'))
+      if (isLightEditor && !matchedLightCombination && typeof currentContainer?.append === 'function') {
+        const otherUngroupedLights = editorHost
+          .getItemList()
+          .filter(
+            (candidateLight: any) =>
+              candidateLight.id !== vector.id &&
+              candidateLight.floorId === vector.floorId &&
+              !editorHost.findLightCombinationOf?.(candidateLight.id),
+          )
+        const combineLightButton = editorHost.createButton('创建组合', () =>
+          openLightCombinationDialog(vector, false),
+        )
+        combineLightButton.disabled = !otherUngroupedLights.length
+        combineLightButton.setAttribute('aria-haspopup', 'dialog')
+        if (!otherUngroupedLights.length) combineLightButton.title = '本层没有其他未组合的灯光'
+        lightListActionsElement?.append(combineLightButton)
+      }
       const isBathHeaterMode =
           editorHost.deviceKind === 'bath-heater' ||
           (editorHost.deviceKind === 'climate' && vector.climateType === 'bath-heater'),
@@ -741,9 +831,9 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           return boundCatalogEntry?.deviceId || boundCatalogEntry?.device_id || ''
         },
         temperatureHumidityPickerKinds = () => vector.deviceId || deviceIdOfEntity(vector.entityId),
-        openDeviceChangeDialog = async (onConfirm: any, bodyHint: any) => {
+        openDeviceChangeDialog = async (onConfirm: any, bodyHint: any, dialogTitle = '更换设备') => {
           const confirmed = await shellConfirm({
-            title: '更换设备',
+            title: dialogTitle,
             message: String(bodyHint || ''),
             confirmLabel: '确定更换',
             cancelLabel: '取消',
@@ -841,7 +931,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                       hasDeviceChanged = boundDeviceId !== pickedDeviceId || (!pickedDeviceId && hasBoundExtras),
                       clearDeviceExtras = () => {
                         hasDeviceChanged &&
-                          ((vector.extraControls = []),
+                          (delete vector.mainEntityId,
+                          replacePrimaryExtras(vector, pickedDeviceId),
                           delete vector.bathEffects,
                           delete vector.airflowEntityId,
                           // 风扇/吊扇的动画来源：跟随实体与反转状态只属于原设备。
@@ -861,7 +952,11 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                               ...vector.tirePressure,
                               enabled: false,
                               wheels: {},
-                            }))
+                            }),
+                          editorHost.deviceKind === 'smallcar' &&
+                            (delete vector.presenceEntityId,
+                            delete vector.presenceStates,
+                            delete vector.openings))
                         const isSameDeviceId = bindingContainer && !!pickedDeviceId && boundDeviceId === pickedDeviceId
                         if (
                           ((vector.deviceId = pickedDevice?.deviceId || ''),
@@ -874,7 +969,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                                 (deviceEntityProbe: any) =>
                                   (deviceEntityProbe.deviceId || deviceEntityProbe.device_id) !== pickedDevice.deviceId,
                               ),
-                              ...pickedDevice.entities,
+                              ...(pickedDevice.entities || []),
                             ])),
                           editorHost.deviceKind === 'smallcar')
                         ) {
@@ -889,6 +984,19 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                             vector[carBindingFieldName] ||
                               (vector[carBindingFieldName] = (defaultCarBinding as any)[carBindingFieldName])
                         }
+                        // 光伏板换设备后按新设备的实时属性重算候选发电来源，唯一候选自动绑定。
+                        if (editorHost.deviceKind === 'solar-panel' && pickedDeviceId && hasDeviceChanged) {
+                          const suggestedSolarSourceId = suggestedSolarSource(
+                            solarOptions(
+                              vector,
+                              editorHost.entities.filter(
+                                (solarEntityProbe: any) =>
+                                  (solarEntityProbe.deviceId || solarEntityProbe.device_id) === pickedDeviceId,
+                              ),
+                            ),
+                          )
+                          suggestedSolarSourceId && bindSolarSource(vector, suggestedSolarSourceId)
+                        }
                         // 游戏机：绑定设备后自动挑唯一候选主实体（多候选留空）。
                         autoPickGameMainEntity(vector, editorHost.deviceKind, pickedDevice?.entities || [])
                         refreshEditorPreview(), renderPanel()
@@ -899,26 +1007,57 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                           bindingContainer
                             ? '更换或解绑设备将清空原主实体、原设备附加功能和' +
                                 (isWaterHeaterMode ? '指示灯' : '效果') +
-                                '规则。其他关联设备的弹窗功能保留。取消保留原配置，保存后生效。'
+                                '规则。关联设备和独立实体的弹窗功能保留。取消保留原配置，保存后生效。'
                             : editorHost.deviceKind === 'smallcar'
-                              ? '更换或解绑设备将清空车辆状态、胎压和原设备附加功能绑定，胎压样式保留。其他关联设备的弹窗功能保留。取消保留原配置，保存后生效。'
-                              : '更换或解绑设备将清空原设备弹窗内容及状态灯规则，其他关联设备的弹窗功能保留。保存后生效。',
+                              ? '更换或解绑设备将清空车辆状态、在家 / 离家、胎压和原设备附加功能绑定，胎压样式保留。关联设备和独立实体的弹窗功能保留。取消保留原配置，保存后生效。'
+                              : genericDeviceProfile(editorHost.deviceKind)?.meter
+                                ? '更换或解绑设备将移除原设备卡片，关联设备和独立实体的卡片保留。保存后生效。'
+                                : '更换或解绑设备将清空原设备弹窗内容及状态灯规则，关联设备和独立实体的弹窗功能保留。保存后生效。',
                         )
                       : clearDeviceExtras()
                     return
                   } else {
-                    if (targetField === 'vacuum')
-                      (vector.deviceId = pickedDevice?.deviceId || ''),
-                        (vector.deviceName = pickedDevice?.name || ''),
-                        (vector.entityId =
-                          pickedDevice?.entities.length === 1 ? pickedDevice.entities[0].entityId : ''),
-                        (vector.relatedEntityIds = pickedDevice?.relatedEntityIds || []),
-                        (vector.map = {
-                          entityId: pickedDevice?.maps.length === 1 ? pickedDevice.maps[0].entityId : '',
-                        }),
-                        pickedDevice &&
-                          ((vector.label = pickedDevice.name), editorHost.map.set(pickedDevice.deviceId, pickedDevice))
-                    else {
+                    if (targetField === 'vacuum') {
+                      const nextVacuumPrimary = {
+                        deviceId: pickedDevice?.deviceId || '',
+                        entityId: pickedDevice?.entities?.length === 1 ? pickedDevice.entities[0].entityId : '',
+                        deviceName: pickedDevice?.name || '',
+                        relatedEntityIds: pickedDevice?.relatedEntityIds || [],
+                        map: {
+                          entityId: pickedDevice?.maps?.length === 1 ? pickedDevice.maps[0].entityId : '',
+                        },
+                      }
+                      changePopupPrimary(
+                        vector,
+                        nextVacuumPrimary,
+                        editorHost.entities,
+                        (proceed, message) => {
+                          void openDeviceChangeDialog(proceed, message)
+                        },
+                        () => {
+                          Object.assign(vector, nextVacuumPrimary)
+                          pickedDevice &&
+                            ((vector.label = pickedDevice.name),
+                            editorHost.map.set(pickedDevice.deviceId, pickedDevice))
+                          refreshEditorPreview(), renderPanel()
+                        },
+                      )
+                      return
+                    } else if (targetField === 'entity' && (editorHost.isSpeakerMode || editorHost.isMediaDeviceMode)) {
+                      changePopupPrimary(
+                        vector,
+                        { entityId: pickedDevice },
+                        editorHost.entities,
+                        (proceed, message) => {
+                          void openDeviceChangeDialog(proceed, message)
+                        },
+                        () => {
+                          vector.entityId = pickedDevice
+                          refreshEditorPreview(), renderPanel()
+                        },
+                      )
+                      return
+                    } else {
                       if (targetField === 'powerEntity')
                         pickedDevice ? (vector.powerEntityId = pickedDevice) : delete vector.powerEntityId
                       else {
@@ -956,7 +1095,15 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                               (vector.clickAction = 'focus-panel')
                           } else delete vector.statusSource
                         } else {
-                          if (targetField === 'icon') vector.icon = pickedDevice
+                          if (targetField === 'entity' && editorHost.isDoorOpenerMode) {
+                            if (pickedDevice !== vector.entityId) {
+                              delete vector.switchMode
+                              delete vector.switchOpenState
+                            }
+                            vector.entityId = pickedDevice
+                            refreshEditorPreview(), renderPanel()
+                            return
+                          } else if (targetField === 'icon') vector.icon = pickedDevice
                           else if (targetField === 'gameMain') {
                             // 主实体只写 `mainEntityId`：它同时被状态灯和主面板读取，
                             // 同时要从附加功能里摘掉，避免同一实体既当主实体又当附加功能。
@@ -994,9 +1141,13 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                                 ),
                                 applyPickedPurifierEntity = () => {
                                   hasEntityChanged
-                                    ? ((vector.extraControls = []),
+                                    ? (replacePrimaryExtras(vector, nextDeviceId),
                                       delete vector.bathEffects,
                                       delete vector.airflowEntityId,
+                                      delete vector.runEntityId,
+                                      delete vector.speedEntityId,
+                                      delete vector.directionEntityId,
+                                      delete vector.reverseState,
                                       delete vector.workingState,
                                       delete vector.statusRules,
                                       delete vector.deviceName)
@@ -1015,6 +1166,13 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                                     isPurifierMode &&
                                       vector.airflowEntityId === pickedDevice &&
                                       delete vector.airflowEntityId,
+                                    ['runEntityId', 'speedEntityId', 'directionEntityId'].forEach(
+                                      (fanEntityBindingField: string) => {
+                                        if (vector[fanEntityBindingField] !== pickedDevice) return
+                                        delete vector[fanEntityBindingField]
+                                        fanEntityBindingField === 'directionEntityId' && delete vector.reverseState
+                                      },
+                                    ),
                                     (vector.extraControls = (vector.extraControls || []).filter(
                                       (removedExtraControlProbe: any) =>
                                         removedExtraControlProbe.entityId !== pickedDevice,
@@ -1032,30 +1190,47 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                                     applyPickedPurifierEntity,
                                     '更换为另一台设备的主实体将清空原设备附加功能和' +
                                       (isWaterHeaterMode ? '指示灯' : '效果') +
-                                      '规则。取消保留原配置，保存后生效。',
+                                      '规则。关联设备和独立实体的弹窗功能保留。取消保留原配置，保存后生效。',
                                   )
                                 : applyPickedPurifierEntity()
                               return
                             } else {
                               if (
-                                ['climate', 'airer', 'fan', 'purifier', 'water-heater'].includes(
-                                  editorHost.deviceKind,
-                                ) &&
-                                (vector.extraControls?.length || vector.workingState || vector.statusRules) &&
+                                [
+                                  'climate',
+                                  'bath-heater',
+                                  'heating-boiler',
+                                  'airer',
+                                  'fan',
+                                  'exhaust-fan',
+                                  'purifier',
+                                  'water-heater',
+                                ].includes(editorHost.deviceKind) &&
+                                (vector.extraControls?.length ||
+                                  vector.extraDevices?.length ||
+                                  vector.workingState ||
+                                  vector.statusRules) &&
                                 purifierDeviceChanged(editorHost.entities, vector.entityId, pickedDevice)
                               ) {
-                                openDeviceChangeDialog(() => {
-                                  vector.entityId = pickedDevice
-                                  vector.extraControls = []
-                                  delete vector.workingState
-                                  delete vector.statusRules
-                                  refreshEditorPreview()
-                                  renderPanel()
-                                }, '更换设备会清除原设备附加功能和指示灯规则，避免使用旧设备状态。其他关联设备的弹窗功能保留。取消将保留原绑定；外层保存后才正式生效。')
+                                openDeviceChangeDialog(
+                                  () => {
+                                    vector.entityId = pickedDevice
+                                    replacePrimaryExtras(vector, deviceIdOfEntity(pickedDevice))
+                                    vector.extraControls = (vector.extraControls || []).filter(
+                                      (otherControlProbe: any) => otherControlProbe.entityId !== pickedDevice,
+                                    )
+                                    delete vector.workingState
+                                    delete vector.statusRules
+                                    refreshEditorPreview()
+                                    renderPanel()
+                                  },
+                                  '更换设备会清除原设备附加功能和指示灯规则，避免使用旧设备状态。关联设备和独立实体的弹窗功能保留。取消将保留原绑定；外层保存后才正式生效。',
+                                  '更换' + (editorHost.deviceKind === 'fan' ? '风扇' : editorHost.kindLabel) + '设备',
+                                )
                                 return
                               } else
                                 (vector.entityId = pickedDevice),
-                                  ['climate', 'airer', 'fan', 'purifier', 'water-heater'].includes(
+                                  ['climate', 'bath-heater', 'heating-boiler', 'airer', 'fan', 'exhaust-fan', 'purifier', 'water-heater'].includes(
                                     editorHost.deviceKind,
                                   ) &&
                                     (vector.extraControls = (vector.extraControls || []).filter(
@@ -1554,11 +1729,82 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           vector.deviceName || '选择设备',
           () => void openItemPicker('device', devicePickerButtonElement),
         )
-        if (
-          ((devicePickerButtonElement.className = 'i3d-picker-button'),
-          createSettingRow(currentContainer, '绑定设备', devicePickerButtonElement),
-          editorHost.deviceKind === 'computer')
-        ) {
+        ;(devicePickerButtonElement.className = 'i3d-picker-button')
+        createSettingRow(
+          currentContainer,
+          genericDeviceProfile(editorHost.deviceKind)?.meter ? '绑定设备（选填）' : '绑定设备',
+          devicePickerButtonElement,
+        )
+        if (editorHost.deviceKind === 'solar-panel' && vector.deviceId) {
+          const solarSectionElement = createConfigSection('发电效果')
+          editorHost.redrawSolarSection = () => {
+            editorHost.refreshSolarStatus = () => {}
+            editorHost.resetConfigSectionContent(solarSectionElement)
+            const solarCandidates = solarOptions(
+                vector,
+                deviceEntityCatalog(
+                  editorHost.entities,
+                  vector.deviceId,
+                  editorHost.latestStates || editorHost.states,
+                ),
+              ),
+              solarSelectOptions = solarCandidates.map(({ entityId, name, unit }) => [
+                entityId,
+                name +
+                  (unit ? ` (${unit})` : '') +
+                  (solarCandidates.some((candidate) => candidate.name === name && candidate.entityId !== entityId)
+                    ? ` · ${entityId}`
+                    : ''),
+              ]),
+              currentSolarEntityId = vector.animationEntityId
+            currentSolarEntityId &&
+              !solarSelectOptions.some(([candidateEntityId]) => candidateEntityId === currentSolarEntityId) &&
+              solarSelectOptions.unshift([currentSolarEntityId, currentSolarEntityId + '（原绑定）'])
+            const bindSolar = (pickedEntityId: string) => {
+              bindSolarSource(vector, pickedEntityId)
+              refreshEditorPreview()
+              renderPanel()
+            }
+            createSelectRow(
+              solarSectionElement,
+              '发电中',
+              [['', '不设置'], ...solarSelectOptions],
+              currentSolarEntityId || '',
+              (pickedSolarEntityId: any) => bindSolar(pickedSolarEntityId),
+            )
+            if (!currentSolarEntityId) {
+              const recommendedSolarEntityId = suggestedSolarSource(solarCandidates),
+                recommendedSolarOption = solarCandidates.find(
+                  (candidate) => candidate.entityId === recommendedSolarEntityId,
+                )
+              recommendedSolarOption
+                ? solarSectionElement.append(
+                    editorHost.createButton('使用推荐 · ' + recommendedSolarOption.name, () =>
+                      bindSolar(recommendedSolarEntityId),
+                    ),
+                  )
+                : solarSectionElement.append(
+                    editorHost.createElement('p', 'i3d-note', '选择发电状态或实时发电功率。'),
+                  )
+              return
+            }
+            const solarStatusElement = editorHost.createElement('p', 'i3d-note')
+            solarSectionElement.append(solarStatusElement)
+            editorHost.refreshSolarStatus = () => {
+              const solarState = solarOutput(vector, editorHost.latestStates || editorHost.states || {}),
+                solarStatusText = solarState
+                  ? solarState.active
+                    ? '发电中，效果已开启'
+                    : '效果已关闭'
+                  : '状态未知，效果已关闭'
+              solarStatusElement.textContent !== solarStatusText &&
+                (solarStatusElement.textContent = solarStatusText)
+            }
+            editorHost.refreshSolarStatus()
+          }
+          editorHost.redrawSolarSection()
+        }
+        if (editorHost.deviceKind === 'computer') {
           const computerPowerButton = editorHost.createButton(
             catalogEntityLabel(editorHost, vector.powerEntityId) ||
               (vector.powerEntityId ? '已绑定实体' : '选择电脑电源开关'),
@@ -1605,6 +1851,67 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             vector.deviceId,
             editorHost.latestStates || editorHost.states,
           ),
+          readCarEntityState = (entityId: string) => {
+            const carStatesRef = editorHost.latestStates ? editorHost.latestStates : editorHost.states
+            return carStatesRef?.get?.(entityId) ?? carStatesRef?.[entityId] ?? null
+          },
+          carStateSource = { get: readCarEntityState },
+          vehicleStateRefreshers: Array<() => void> = [],
+          openVehicleEntityPicker = ({
+            trigger,
+            title,
+            entityId,
+            onSelect,
+          }: {
+            trigger: HTMLElement
+            title: string
+            entityId?: string
+            onSelect: (entityId: string, catalogEntity?: any) => void
+          }) => {
+            const pickerGeneration = ++editorHost.pickerGeneration
+            editorHost.pickerHandle?.close()
+            const handlePromise = editorHost.pickers?.entity?.({
+              trigger,
+              current: entityId || '',
+              deviceKind: 'device-status',
+              title,
+              entityFilter: (entityProbe: any) => carPresenceEntityAllowed(entityProbe.entityId),
+              onSelect(pickedEntityId: string, catalogEntity?: any) {
+                if (
+                  editorHost.isDisposed ||
+                  !editorHost.isAccessAllowed ||
+                  pickerGeneration !== editorHost.pickerGeneration ||
+                  !trigger.isConnected ||
+                  !editorHost.getItemList().includes(vector)
+                )
+                  return
+                if (pickedEntityId === entityId) return
+                if (pickedEntityId && !carPresenceEntityAllowed(pickedEntityId)) return
+                if (catalogEntity?.entityId === pickedEntityId)
+                  editorHost.entities = [
+                    ...editorHost.entities.filter((catalogProbe: any) => catalogProbe.entityId !== pickedEntityId),
+                    catalogEntity,
+                  ]
+                onSelect(pickedEntityId || '', catalogEntity)
+                refreshEditorPreview()
+                renderPanel()
+              },
+            })
+            Promise.resolve(handlePromise)
+              .then((pickerHandle: any) => {
+                editorHost.isDisposed ||
+                !editorHost.isAccessAllowed ||
+                pickerGeneration !== editorHost.pickerGeneration ||
+                !trigger.isConnected
+                  ? pickerHandle?.close()
+                  : (editorHost.pickerHandle = pickerHandle)
+              })
+              .catch((pickerError: any) => {
+                !editorHost.isDisposed &&
+                  pickerGeneration === editorHost.pickerGeneration &&
+                  (editorHost.errorMessageElement.textContent = pickerError?.message || String(pickerError))
+              })
+          },
           // 「在家 / 离家」与「四门两舱」两段共用的依赖：同一个实体目录、同一份草稿对象。
           carCarMotionDeps = () => ({
             createElement: editorHost.createElement,
@@ -1614,8 +1921,19 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             createSettingRow,
             entityCatalog: carEntityCatalog,
             item: vector,
-            readEntityState: (entityId: string) =>
-              (editorHost.latestStates || editorHost.states || {})[entityId] ?? null,
+            openVehicleEntityPicker,
+            readPresence: () => {
+              const presenceReading = carPresenceReading(vector, carStateSource as any, '')
+              return { ...presenceReading, matched: presenceReading.home }
+            },
+            readOpening: (part: string) => {
+              const openingReading = carOpeningReading(vector.openings?.[part], carStateSource as any, '')
+              return { ...openingReading, matched: openingReading.open }
+            },
+            isEditable: () => !editorHost.isDisposed && editorHost.isAccessAllowed,
+            registerRefresh: (refresh: () => void) => {
+              vehicleStateRefreshers.push(refresh)
+            },
             previewCarOpening: (part: string, opening: boolean) =>
               (editorHost as any).previewCarOpening?.(String(vector.id || ''), part, opening),
             refreshEditorPreview,
@@ -1623,24 +1941,18 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           })
         // 「车辆状态」分区：电量实体是普通行；「车辆充电」是一条
         // `details.i3d-vehicle-state[data-vehicle-state=charging]`，自带折叠标题
-        // 与「· 已绑定实体名」（`.i3d-vehicle-state-bound`）。
+        // 与「· 已绑定」（`.i3d-vehicle-state-bound`）。
         const chargingDetailsElement = editorHost.createElement('details', 'i3d-vehicle-state')
         chargingDetailsElement.dataset.vehicleState = 'charging'
         ;(chargingDetailsElement.open = !!vector.chargingEntityId),
           chargingDetailsElement.append(editorHost.createElement('summary', '', '车辆充电（可选）') as HTMLElement),
           vector.chargingEntityId &&
-            chargingDetailsElement.querySelector('summary')!.append(
-              // 摘要只印实体名：这里原本直接拼实体 ID，`sensor.xxx` 对用户没有语义。
-              editorHost.createElement(
-                'span',
-                'i3d-vehicle-state-bound',
-                ' · ' + (catalogEntityLabel(editorHost, vector.chargingEntityId) || '已绑定实体'),
-              ),
-            )
+            chargingDetailsElement
+              .querySelector('summary')!
+              .append(editorHost.createElement('span', 'i3d-vehicle-state-bound', ' · 已绑定'))
         const chargingBodyElement = editorHost.createElement('div', 'i3d-vehicle-state-body'),
-          chargingBodyFieldsElement = editorHost.createElement('div', 'i3d-vehicle-state-fields'),
           chargingSelectHostElement = editorHost.createElement('div', 'i3d-vehicle-state-fields')
-        chargingBodyElement.append(chargingSelectHostElement, chargingBodyFieldsElement)
+        chargingBodyElement.append(chargingSelectHostElement)
         chargingDetailsElement.append(chargingBodyElement)
         for (const [carBindingField, carBindingLabel, carBindingDomains] of [
           ['batteryEntityId', '电量实体（%）', ['sensor']],
@@ -1653,12 +1965,15 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 carEntityProbe.enabled !== false &&
                 !['missing', 'disabled'].includes(carEntityProbe.status),
             )
-            .map((carEntityOptionEntry) => [carEntityOptionEntry.entityId, carEntityOptionEntry.name || '未命名实体'])
+            .map((carEntityOptionEntry) => [
+              carEntityOptionEntry.entityId,
+              (carEntityOptionEntry.name || carEntityOptionEntry.entityId) + ' · ' + carEntityOptionEntry.entityId,
+            ])
           vector[carBindingField] &&
             !carBindingOptions.some(([carOptionEntityId]) => carOptionEntityId === vector[carBindingField]) &&
             carBindingOptions.unshift([
               vector[carBindingField],
-              (catalogEntityLabel(editorHost, vector[carBindingField]) || '已绑定实体') + '（失效或不属于当前设备）',
+              vector[carBindingField] + '（失效或不属于当前设备）',
             ]),
             createSelectRow(
               // 充电状态实体落在 details 里，电量实体留在分区直属行（实测顺序）。
@@ -1676,86 +1991,36 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         }
         carStatusSectionElement.append(chargingDetailsElement),
           carStatusSectionElement.append(renderCarPresenceBlock(carCarMotionDeps()))
-        const chargingInputsByKey: Record<string, HTMLInputElement> = {},
-          chargingErrorElement = editorHost.createElement('p', 'i3d-error'),
-          chargingReadingList = editorHost.createElement('dl', 'i3d-vehicle-state-reading'),
-          chargingRawRowElement = editorHost.createElement('div'),
-          chargingMatchedRowElement = editorHost.createElement('div')
-        chargingErrorElement.setAttribute('role', 'status')
-        chargingRawRowElement.append(
-          editorHost.createElement('dt', '', 'HA 当前值：'),
-          editorHost.createElement('dd', '', '尚未取得'),
-        )
-        chargingMatchedRowElement.append(
-          editorHost.createElement('dt', '', '自动识别为'),
-          editorHost.createElement('dd', '', '未识别'),
-        )
-        chargingReadingList.append(chargingRawRowElement, chargingMatchedRowElement)
         // 实测：未绑定充电实体时 body 里**只有**实体选择一行，值输入与读数框都不出现。
-        if (vector.chargingEntityId) {
-          chargingBodyFieldsElement.append(
-            editorHost.createElement('p', 'i3d-note', '两项留空自动识别。自定义时请填写两个原始值。'),
-          )
-        }
-        if (vector.chargingEntityId) {
-          for (const [chargingFieldKey, chargingFieldLabel, chargingFieldHint] of [
-            ['inactive', '不充电状态值', '填写不充电时的文字'],
-            ['active', '充电状态值', '填写充电时的文字'],
-          ]) {
-            const chargingValueInputElement = editorHost.createElement('input')
-            ;(chargingValueInputElement.type = 'text'),
-              (chargingValueInputElement.maxLength = 120),
-              (chargingValueInputElement.placeholder = chargingFieldHint),
-              chargingValueInputElement.setAttribute('aria-label', chargingFieldLabel),
-              (chargingValueInputElement.value =
-                typeof vector.chargingStates?.[chargingFieldKey] == 'string'
-                  ? vector.chargingStates[chargingFieldKey]
-                  : ''),
-              (chargingValueInputElement.disabled = !vector.chargingEntityId),
-              (chargingInputsByKey[chargingFieldKey] = chargingValueInputElement)
-            // 字段壳：label 在上、输入在下一行（`.i3d-vehicle-state-field` 的两行栅格）。
-            const chargingFieldElement = editorHost.createElement('div', 'i3d-vehicle-state-field')
-            chargingFieldElement.append(
-              editorHost.createElement('label', '', chargingFieldLabel),
-              chargingValueInputElement,
-            )
-            chargingBodyFieldsElement.append(chargingFieldElement)
-            chargingValueInputElement.addEventListener('input', () => {
-              const chargingValueDraft = {
-                inactive: chargingInputsByKey.inactive.value.trim(),
-                active: chargingInputsByKey.active.value.trim(),
+        vector.chargingEntityId &&
+          renderVehicleStateMapping(chargingBodyElement, carCarMotionDeps(), {
+            mapping: vector.chargingStates,
+            singleValue: true,
+            groups: [
+              ['active', '充电中', '充电状态值'],
+              ['inactive', '不充电', '不充电状态值'],
+            ],
+            read: () => {
+              const carStatusSnapshot = carState(vector, carStateSource as any)
+              return {
+                raw: carStatusSnapshot.chargingRaw,
+                available: !!carStatusSnapshot.chargingRaw,
+                matched: carStatusSnapshot.charging,
+                automatic: !vector.chargingStates,
               }
-              chargingValueDraft.active || chargingValueDraft.inactive
-                ? (vector.chargingStates = chargingValueDraft)
-                : delete vector.chargingStates,
-                (chargingErrorElement.textContent = vector.chargingStates
-                  ? carChargingMappingError(chargingValueDraft)
-                  : '')
-              for (const chargingInputElement of Object.values(chargingInputsByKey))
-                chargingInputElement.setCustomValidity(chargingErrorElement.textContent)
-              refreshEditorPreview(), editorHost.refreshEffectSettings()
-            })
-          }
-          chargingBodyFieldsElement.append(chargingErrorElement, chargingReadingList)
+            },
+            validate: () => (vector.chargingStates ? carChargingMappingError(vector.chargingStates) : ''),
+            changeMapping: (nextMapping) => {
+              nextMapping ? (vector.chargingStates = nextMapping) : delete vector.chargingStates
+            },
+          })
+        editorHost.refreshEffectSettings = () => {
+          for (const refresh of [...vehicleStateRefreshers]) refresh()
         }
-        ;(editorHost.refreshEffectSettings = () => {
-          const carStatusSnapshot = carState(vector, editorHost.latestStates || editorHost.states),
-            carRawStatusText = vector.chargingEntityId
-              ? carStatusSnapshot.chargingRaw
-                ? carStatusSnapshot.chargingRaw
-                : carStatusSnapshot.status + '（等待实体恢复）'
-              : '尚未取得'
-          const rawValueElement = chargingRawRowElement.lastElementChild as HTMLElement,
-            matchedValueElement = chargingMatchedRowElement.lastElementChild as HTMLElement
-          rawValueElement.textContent !== carRawStatusText && (rawValueElement.textContent = carRawStatusText)
-          const carChargingStatusText =
-            carStatusSnapshot.charging === true ? '充电中' : carStatusSnapshot.charging === false ? '不充电' : '未识别'
-          matchedValueElement.textContent !== carChargingStatusText &&
-            (matchedValueElement.textContent = carChargingStatusText)
-        }),
-          editorHost.refreshEffectSettings()
+        editorHost.refreshEffectSettings()
         // 顺序：车辆状态（电量 / 充电 / 在家离家）→ 车辆开合 → 汽车状态卡片 → 四轮胎压。
         renderCarOpeningSection(carCarMotionDeps())
+        editorHost.refreshEffectSettings()
         // 汽车状态卡片（顺序：车辆状态 → 汽车状态卡片 → 四轮胎压）。
         const carStatusCardSectionElement = createConfigSection('汽车状态卡片')
         renderAirPurifierBindingSection(carStatusCardSectionElement, vector, {
@@ -1961,8 +2226,11 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             )
       }
       if (
-        ['climate', 'airer', 'fan', 'purifier', 'water-heater'].includes(editorHost.deviceKind) ||
-        (editorHost.isGenericDeviceMode && editorHost.deviceKind !== 'smallcar')
+        ['climate', 'airer', 'fan', 'purifier', 'water-heater', 'cover'].includes(editorHost.deviceKind) ||
+        (editorHost.isGenericDeviceMode && editorHost.deviceKind !== 'smallcar') ||
+        editorHost.isMediaDeviceMode ||
+        editorHost.isSpeakerMode ||
+        editorHost.isVacuumMode
       ) {
         // 整段「附加功能」由 extra-sources-section 渲染（按设备分组的 chooser）。
         const extraSourcesSectionElement = createExtraSourcesSection({
@@ -1970,7 +2238,13 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           createConfigSection,
           item: vector,
           primaryDeviceId: vector.deviceId || itemEntityMetadata?.deviceId || itemEntityMetadata?.device_id || '',
-          usesDeviceCatalog: editorHost.isGenericDeviceMode || bindingContainer,
+          usesDeviceCatalog:
+            editorHost.isGenericDeviceMode ||
+            editorHost.isMediaDeviceMode ||
+            editorHost.isSpeakerMode ||
+            editorHost.isVacuumMode ||
+            editorHost.isCoverMode ||
+            bindingContainer,
           refreshEditorPreview,
           renderPanel,
           onExtraControlChanged: (removedEntityId: string | null) => {
@@ -1984,6 +2258,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             isPurifierMode && editorHost.renderAirflowSection()
             editorHost.redrawDeviceMistSection()
             editorHost.redrawRangehoodSection()
+            editorHost.redrawSolarSection()
           },
         })
         currentContainer = extraSourcesSectionElement
@@ -2456,6 +2731,39 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         }
       }
       if (editorHost.isVacuumMode) {
+        const vacuumTraceStatusByEntity: Map<string, any> =
+            editorHost.vacuumTraceStatusByEntity instanceof Map
+              ? editorHost.vacuumTraceStatusByEntity
+              : (editorHost.vacuumTraceStatusByEntity = new Map()),
+          vacuumEntries = editorHost.draftProperties.devices?.vacuums || [],
+          mainVacuumPlatform = editorHost.entities.find(
+            (vacuumEntityProbe: any) => vacuumEntityProbe.entityId === vector.entityId,
+          )?.platform,
+          mapVacuumPlatform = editorHost.entities.find(
+            (vacuumEntityProbe: any) => vacuumEntityProbe.entityId === vector.map?.entityId,
+          )?.platform,
+          confirmVacuumPrimaryChange = (proceed: () => void, message: string) => {
+            const confirmDialogElement = editorHost.createElement('dialog', 'settings-dialog i3d-add-dialog'),
+              closeConfirmDialog = () => {
+                confirmDialogElement.close(), confirmDialogElement.remove()
+              },
+              confirmButtonElement = editorHost.createButton('确定更换', () => {
+                closeConfirmDialog()
+                !editorHost.isDisposed &&
+                  editorHost.isAccessAllowed &&
+                  editorHost.getItemList().includes(vector) &&
+                  proceed()
+              }),
+              cancelButtonElement = editorHost.createButton('取消', closeConfirmDialog),
+              confirmBodyElement = editorHost.createElement('p', 'i3d-add-dialog-body', message)
+            confirmDialogElement.append(confirmBodyElement, cancelButtonElement, confirmButtonElement),
+              confirmDialogElement.addEventListener('cancel', (confirmCancelEvent: any) => {
+                confirmCancelEvent.preventDefault(), closeConfirmDialog()
+              }),
+              editorHost.panelElement.append(confirmDialogElement),
+              confirmDialogElement.showModal()
+          }
+        let refreshVacuumMapNote = () => {}
         const vacuumDeviceButton = editorHost.createButton(
           vector.deviceName || '选择扫地机设备',
           () => void openItemPicker('vacuum', vacuumDeviceButton),
@@ -2487,7 +2795,15 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               ],
               vector.entityId,
               (pickedMainEntity: any) => {
-                ;(vector.entityId = pickedMainEntity), refreshEditorPreview()
+                changePopupPrimary(
+                  vector,
+                  { deviceId: vector.deviceId, entityId: pickedMainEntity },
+                  editorHost.entities,
+                  confirmVacuumPrimaryChange,
+                  () => {
+                    ;(vector.entityId = pickedMainEntity), refreshEditorPreview(), renderPanel()
+                  },
+                )
               },
             )
           : vector.entityId &&
@@ -2530,9 +2846,30 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             checked: vector[vacuumToggleKey] !== false,
           }),
             vacuumToggleCheckbox.addEventListener('change', () => {
-              ;(vector[vacuumToggleKey] = vacuumToggleCheckbox.checked), refreshEditorPreview()
+              ;(vector[vacuumToggleKey] = vacuumToggleCheckbox.checked), refreshEditorPreview(), refreshVacuumMapNote()
             }),
             createSettingRow(currentContainer, vacuumToggleLabel, vacuumToggleCheckbox)
+        }
+        if (mainVacuumPlatform === 'roborock') {
+          const roborockPollingCheckbox = editorHost.createElement('input')
+          Object.assign(roborockPollingCheckbox, {
+            type: 'checkbox',
+            checked: vector.roborockPolling === true,
+          }),
+            roborockPollingCheckbox.addEventListener('change', () => {
+              ;(vector.roborockPolling = roborockPollingCheckbox.checked),
+                refreshEditorPreview(),
+                refreshVacuumMapNote()
+            }),
+            createSettingRow(currentContainer, '低频云端查询，约每 8～10 秒更新', roborockPollingCheckbox)
+        }
+        const changeVacuumMap = (pickedMapEntityId: any) => {
+          if (vector.map?.entityId === pickedMapEntityId) return
+          ;(vector.map = { ...vector.map, entityId: pickedMapEntityId }),
+            delete vector.map.sourceMapId,
+            vacuumTraceStatusByEntity.delete(pickedMapEntityId),
+            refreshEditorPreview(),
+            renderPanel()
         }
         cachedDeviceEntry?.maps.length > 1 &&
           createSelectRow(
@@ -2546,14 +2883,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               ]),
             ],
             vector.map?.entityId || '',
-            (pickedMapEntityId: any) => {
-              ;(vector.map = {
-                ...vector.map,
-                entityId: pickedMapEntityId,
-              }),
-                refreshEditorPreview(),
-                renderPanel()
-            },
+            (pickedMapEntityId: any) => changeVacuumMap(pickedMapEntityId),
           )
         const mapPickerButton = editorHost.createButton(
           catalogEntityLabel(editorHost, vector.map?.entityId) || '选择扫地机地图',
@@ -2562,19 +2892,14 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             try {
               editorHost.pickerHandle = await editorHost.pickers.entity({
                 trigger: mapPickerButton,
-                deviceKind: 'vacuum-e.map',
+                deviceKind: 'vacuum-map',
                 current: vector.map?.entityId || '',
                 onSelect(pickedMapEntity: any) {
                   editorHost.isDisposed ||
                     !editorHost.isAccessAllowed ||
                     mapPickerGeneration !== editorHost.pickerGeneration ||
                     !editorHost.getItemList().includes(vector) ||
-                    ((vector.map = {
-                      ...vector.map,
-                      entityId: pickedMapEntity,
-                    }),
-                    refreshEditorPreview(),
-                    renderPanel())
+                    changeVacuumMap(pickedMapEntity)
                 },
               })
             } catch (mapPickerError: any) {
@@ -2584,6 +2909,60 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         )
         ;(mapPickerButton.className = 'i3d-picker-button'),
           createSettingRow(currentContainer, '地图来源', mapPickerButton)
+        const traceOnlyCheckbox = editorHost.createElement('input')
+        Object.assign(traceOnlyCheckbox, {
+          type: 'checkbox',
+          checked: vector.map?.traceOnly === true,
+        }),
+          traceOnlyCheckbox.addEventListener('change', () => {
+            ;(vector.map = { ...vector.map, traceOnly: traceOnlyCheckbox.checked }),
+              vacuumTraceStatusByEntity.delete(vector.map?.entityId),
+              refreshEditorPreview(),
+              refreshVacuumMapNote()
+          }),
+          createSettingRow(currentContainer, '仅显示清扫轨迹（透明底）', traceOnlyCheckbox)
+        const vacuumMotionNoteElement = editorHost.createElement('p', 'i3d-note'),
+          vacuumTraceNoteElement = editorHost.createElement('p', 'i3d-note')
+        vacuumMotionNoteElement.setAttribute('aria-live', 'polite'),
+          vacuumTraceNoteElement.setAttribute('aria-live', 'polite'),
+          currentContainer.append(vacuumMotionNoteElement, vacuumTraceNoteElement)
+        refreshVacuumMapNote = () => {
+          const mapEntityId = String(vector.map?.entityId || ''),
+            mapState =
+              editorHost.latestStates == null
+                ? editorHost.states?.get?.(vector.map?.entityId)
+                : editorHost.latestStates[vector.map?.entityId],
+            mapAttributes = vacuumMapAttributes(mapState),
+            capability = vacuumMapCapability({ ...vector, mapPlatform: mapVacuumPlatform }, mapState)
+          vector.motionEnabled === false
+            ? (vacuumMotionNoteElement.textContent = '已关闭位置跟随。')
+            : capability.standard &&
+                vacuumMapAvailable(mapState) &&
+                (mapAttributes.vacuum_position || mapAttributes.robot_position)
+              ? (vacuumMotionNoteElement.textContent = '已支持实时跟随（标准坐标）。')
+              : capability.ecovacs
+                ? (vacuumMotionNoteElement.textContent = '已支持实时跟随（科沃斯矢量图自动解析）。')
+                : mainVacuumPlatform === 'roborock'
+                  ? (vacuumMotionNoteElement.textContent = roborockFloorAmbiguous(vector, vacuumEntries)
+                      ? '同一台石头扫地机已在多个楼层开启低频查询，位置服务无法识别当前地图，已暂停跟随。'
+                      : `支持低频跟随（石头云端接口，约每 10 秒更新）。${vector.roborockPolling === true ? '工作或回充时查询。' : '查询开关默认关闭。'} 部分型号未提供位置服务。`)
+                  : capability.standard || mapAttributes.calibration_points === null
+                    ? (vacuumMotionNoteElement.textContent = '等待地图校准或扫地机上报位置。')
+                    : (vacuumMotionNoteElement.textContent = mapEntityId
+                        ? '当前地图实体未提供实时坐标，仅支持显示底图。'
+                        : '选择地图来源后可查看位置跟随能力。')
+          vacuumTraceNoteElement.hidden = vector.map?.traceOnly !== true && !capability.roborock
+          vacuumTraceNoteElement.textContent = capability.roborock
+            ? '在 HA「设置 → 设备与服务 → Roborock → 配置」关闭背景、房间、墙体、基站和扫地机，勾选 Path 和 Mop Path。底图对齐时可暂时在 HA 打开房间和墙体。'
+            : vacuumTraceStatusByEntity.get(mapEntityId) === false
+              ? '当前未取得可用轨迹，显示原始地图。'
+              : capability.dreame
+                ? '自动绘制扫地、拖地和扫拖轨迹。轨迹接口不可用时显示原始地图。'
+                : capability.ecovacs
+                  ? '自动从科沃斯矢量图提取轨迹，扫地和拖地使用同一种线条。'
+                  : '未识别到可自动提取的轨迹，显示原始地图。'
+        }
+        ;(editorHost.refreshVacuumMapStatus = refreshVacuumMapNote), refreshVacuumMapNote()
         const alignMapButton = editorHost.createButton('应用底图对齐', () => {
           const mapEntityState =
               editorHost.latestStates === null
@@ -2610,6 +2989,10 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 editorHost.latestStates === null
                   ? editorHost.states?.get?.(vector.map?.entityId)
                   : editorHost.latestStates[vector.map?.entityId],
+              getVacuumState: () =>
+                editorHost.latestStates === null
+                  ? editorHost.states?.get?.(vector.entityId)
+                  : editorHost.latestStates[vector.entityId],
               onSave(savedMapRecord: any) {
                 !editorHost.isDisposed &&
                   editorHost.isAccessAllowed &&

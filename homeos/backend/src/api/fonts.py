@@ -29,6 +29,7 @@ from ..domains.license import features as feature_codes
 from ..panel.asset_refs import document_asset_ids, saved_project_documents
 from ..platform.core.fonts import FONT_TYPES, MAX_FONT_BYTES
 from ..platform.core.http.asset_paths import get_fonts_dir
+from ..platform.core.http.diagnostics import ResourceHTTPError
 from ..platform.core.http.frontend_static import FONTS_MOUNT_PREFIX
 from ..platform.core.http.upload_stream import spool_upload
 from ..platform.core.runtime.async_work import durable_work
@@ -138,9 +139,9 @@ def read_font(font_id: str, request: Request, database: DatabaseSession, viewer:
     allowed = viewer_asset_ids(database, viewer)
     if allowed is not None and full_id not in allowed:
         raise HTTPException(status_code=403, detail="该字体不属于当前中控仪表盘。")
-    found = request.app.state.asset_catalog.fonts.entry(full_id)
+    found = request.app.state.asset_catalog.fonts.entry(full_id, strict=True)
     if found is None:
-        raise HTTPException(status_code=404, detail="字体不存在。")
+        raise ResourceHTTPError(404, "font-read", "字体不存在。", missing=True)
     _body, path = found
     from ..domains.studio3d.open_file_response import open_file_response
 
@@ -151,8 +152,10 @@ def read_font(font_id: str, request: Request, database: DatabaseSession, viewer:
             "private, no-store",
             root=request.app.state.asset_catalog.fonts.root,
         )
+    except FileNotFoundError as error:
+        raise ResourceHTTPError(404, "font-read", "字体不存在。", error, missing=True) from error
     except OSError as error:
-        raise HTTPException(status_code=404, detail="字体不存在。") from error
+        raise ResourceHTTPError(500, "font-read", "字体文件读取失败，请检查存储状态后重试。", error) from error
 
 
 @router.delete("/user/{font_id}", status_code=status.HTTP_204_NO_CONTENT)

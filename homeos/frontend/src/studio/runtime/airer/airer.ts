@@ -6,6 +6,7 @@ import {
   type MotionCurve,
   type MotionReports,
 } from '../core/reported-motion'
+import { isPrimaryExtra } from '@/studio/shared/extra-sources'
 import { buildBindingIndex } from '../shared/binding-index'
 
 /** 晾衣架方向：规范字段 positionReversed / liftReversed / animationReversed。
@@ -294,8 +295,8 @@ export function createAirerMotion({
             applyPose(airerEntry),
             requestFrame()
         }
-        const lightBinding = (airerBinding?.extraControls || []).find((control: any) =>
-            control.entityId.startsWith('light.'),
+        const lightBinding = (airerBinding?.extraControls || []).find(
+            (control: any) => isPrimaryExtra(control) && control.entityId.startsWith('light.'),
           ),
           lightState = states[lightBinding?.entityId],
           lightEntityState = lightState?.newState || lightState,

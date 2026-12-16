@@ -27,6 +27,7 @@ from ..domains.backup.business_backup import (
     JOB_TTL_SECONDS,
     MAX_ARCHIVE,
     BackupError,
+    backup_busy_payload,
     create_archive,
     dispose_databases,
     durable_work,
@@ -35,7 +36,13 @@ from ..domains.backup.business_backup import (
     restore_business,
 )
 from ..domains.backup.secrets_ack import require_secrets_acknowledgment
-from ..platform.core.http.diagnostics import update_request_context
+from ..domains.logs.log_dictionary import BACKUP_PHASES
+from ..platform.core.http.diagnostics import (
+    CODE_HINTS,
+    exception_context,
+    failure_trace,
+    update_request_context,
+)
 from ..platform.security.auth_context import require_user
 from ..platform.security.request_origin import require_same_origin_write
 
@@ -118,14 +125,88 @@ def _owner_key(request: Request, user: dict[str, Any]) -> str:
     return owner_session_key(request, user)
 
 
-def _busy_response(request: Request) -> JSONResponse | None:
-    """还原进行中时拒绝其他备份操作（``/api/v1/backups`` 不受维护中间件拦截）。"""
-    if _gate(request).maintenance:
-        return JSONResponse(
-            status_code=503,
-            content={"detail": "正在恢复业务数据，请稍候…"},
-        )
-    return None
+def _backup_phase(request: Request, phase: str, stage: str | None = None, **fields: Any) -> str:
+    """把当前备份/恢复步骤写入请求诊断上下文；返回归一化 phase 码。"""
+    code = phase if phase.startswith("backup-") else f"backup-{phase}"
+    label = stage or BACKUP_PHASES.get(code) or code
+    update_request_context(request, phase=code, stage=label, **fields)
+    return code
+
+
+def _backup_progress(request: Request):
+    def report(phase: str) -> None:
+        _backup_phase(request, phase)
+
+    return report
+
+
+def _backup_error_response(
+    request: Request,
+    status_code: int,
+    detail: str,
+    *,
+    code: str | None = "BACKUP_FAILED",
+    reason: str | None = None,
+    hint: str | None = None,
+    stage: str | None = None,
+    persistence_state: str | None = None,
+    retry_after: int | None = None,
+    extra: dict[str, Any] | None = None,
+) -> JSONResponse:
+    context = getattr(request.state, "diagnostic_context", {}) or {}
+    current_phase = str(context.get("phase") or "")
+    label = stage or str(context.get("stage") or BACKUP_PHASES.get(current_phase) or "")
+    failure_reason = reason or detail
+    failure_hint = hint or CODE_HINTS.get("BACKUP_FAILED")
+    updates: dict[str, Any] = {"reason": failure_reason, "hint": failure_hint}
+    if code:
+        updates["code"] = code
+    if label:
+        updates["stage"] = label
+    if persistence_state:
+        updates["persistenceState"] = persistence_state
+    if retry_after is not None:
+        updates["retryAfterSeconds"] = retry_after
+    update_request_context(request, **updates)
+    body: dict[str, Any] = {"detail": detail, "message": detail, "reason": failure_reason}
+    if code:
+        body["code"] = code
+    if failure_hint:
+        body["hint"] = failure_hint
+    if label:
+        body["stage"] = label
+    if persistence_state:
+        body["persistenceState"] = persistence_state
+    if retry_after is not None:
+        body["retryAfterSeconds"] = retry_after
+    if extra:
+        body.update(extra)
+    headers = {"Retry-After": str(retry_after)} if retry_after is not None else None
+    return JSONResponse(status_code=status_code, content=body, headers=headers)
+
+
+def _busy_response(request: Request, state: str = "maintenance") -> JSONResponse | None:
+    """还原进行中/启动恢复未完成时拒绝其他备份操作。"""
+    gate = _gate(request)
+    if state == "maintenance" and not gate.maintenance:
+        return None
+    if state == "recovery-required" and not gate.recovery_required:
+        return None
+    payload = backup_busy_payload(state if state == "recovery-required" else "maintenance")
+    update_request_context(
+        request,
+        code=payload["code"],
+        reason=payload["reason"],
+        hint=payload["hint"],
+        stage=payload["stage"],
+        persistenceState=payload["persistenceState"],
+        retryAfterSeconds=payload["retryAfterSeconds"],
+    )
+    return JSONResponse(
+        status_code=503,
+        content=payload,
+        headers={"Retry-After": str(payload["retryAfterSeconds"])},
+    )
 
 
 async def _job_for(
@@ -154,7 +235,7 @@ async def _drop_owner_jobs(gate: Any, owner: str, *, keep: str | None = None) ->
 
 
 def _missing_secrets_response(
-    job: dict[str, Any], payload: RestoreRequest
+    request: Request, job: dict[str, Any], payload: RestoreRequest
 ) -> JSONResponse | None:
     """备份包缺 secrets/ 且未勾选风险确认时，返回 400；通过则返回 None。"""
     # 先落到具名变量再判类型：直接写
@@ -169,7 +250,14 @@ def _missing_secrets_response(
             acknowledged=bool(payload.acknowledgeMissingSecrets),
         )
     except BackupError as error:
-        return JSONResponse(status_code=400, content={"detail": str(error)})
+        return _backup_error_response(
+            request,
+            400,
+            str(error),
+            code="BACKUP_FAILED",
+            reason=str(error),
+            persistence_state="业务恢复未提交",
+        )
     return None
 
 
@@ -188,19 +276,27 @@ async def _restore_precheck(
     gate = _gate(request)
     await gate.expire_jobs_async()
     if gate.recovery_required:
-        return JSONResponse(
-            status_code=503,
-            content={"detail": "恢复回退尚未完成，请重启程序后再操作。"},
-        )
+        recovery = _busy_response(request, "recovery-required")
+        if recovery is not None:
+            return recovery
     if not payload.confirm:
-        return JSONResponse(status_code=400, content={"detail": "请先确认覆盖当前业务数据。"})
+        return _backup_error_response(
+            request,
+            400,
+            "请先确认覆盖当前业务数据。",
+            code="BACKUP_FAILED",
+            persistence_state="业务恢复未提交",
+        )
     job = await _job_for(request, user, payload.ticket)
     if job is None:
-        return JSONResponse(
-            status_code=400,
-            content={"detail": "检查结果已失效，请重新选择并检查备份文件。"},
+        return _backup_error_response(
+            request,
+            400,
+            "检查结果已失效，请重新选择并检查备份文件。",
+            code="BACKUP_FAILED",
+            persistence_state="业务恢复未提交",
         )
-    secrets_error = _missing_secrets_response(job, payload)
+    secrets_error = _missing_secrets_response(request, job, payload)
     if secrets_error is not None:
         return secrets_error
     return gate, job
@@ -243,23 +339,29 @@ async def export_backup(
     user: dict[str, Any] = Depends(require_user),
 ):
     require_same_origin_write(request)
+    _backup_phase(request, "backup-admin-check")
     busy = _busy_response(request)
     if busy is not None:
         return busy
     gate = _gate(request)
     await gate.expire_jobs_async()
     if gate.recovery_required:
-        return JSONResponse(
-            status_code=503,
-            content={"detail": "恢复回退尚未完成，请重启程序后再操作。"},
-        )
+        recovery = _busy_response(request, "recovery-required")
+        if recovery is not None:
+            return recovery
+    _backup_phase(request, "backup-workspace")
     directory = gate.workspace()
     request.app.state.global_log.append(
         "info",
         "备份与恢复",
         "业务备份",
         "正在生成业务备份。",
-        context={"eventType": "备份", "code": "BUSINESS_BACKUP_PREPARING", "phase": "backup-generate"},
+        context={
+            "eventType": "备份",
+            "code": "BUSINESS_BACKUP_PREPARING",
+            "phase": "backup-export",
+            "stage": BACKUP_PHASES["backup-export"],
+        },
     )
     try:
         archive = await gate.run_exclusive(
@@ -267,13 +369,19 @@ async def export_backup(
             request.app.state.settings,
             directory,
             payload.password,
+            progress=_backup_progress(request),
         )
         request.app.state.global_log.append(
             "success",
             "备份与恢复",
             "业务备份",
             "业务备份已生成。",
-            context={"eventType": "备份", "code": "BUSINESS_BACKUP_GENERATED", "phase": "backup-generate"},
+            context={
+                "eventType": "备份",
+                "code": "BUSINESS_BACKUP_GENERATED",
+                "phase": "backup-export",
+                "stage": BACKUP_PHASES["backup-export"],
+            },
         )
         version = request.app.state.settings.version.replace("/", "-")
         filename = f"HomeOS-{version}.habackup"
@@ -289,13 +397,28 @@ async def export_backup(
         )
     except BackupError as error:
         await gate.cleanup_job_async(directory)
-        return JSONResponse(status_code=400, content={"detail": str(error)})
-    except Exception:
+        return _backup_error_response(
+            request,
+            400,
+            str(error),
+            reason=str(error),
+            persistence_state="备份未生成",
+        )
+    except Exception as error:
         await gate.cleanup_job_async(directory)
+        cause = exception_context(error)
+        request.state.diagnostic_trace = failure_trace(error)
+        update_request_context(
+            request,
+            **cause,
+            code="BACKUP_FAILED",
+            reason=str(cause.get("causeReason") or "生成业务备份失败，请检查存储状态后重试。"),
+            persistenceState="备份未生成",
+        )
         raise
 
 
-async def _inspect_failure(gate, directory, error: Exception) -> JSONResponse:
+async def _inspect_failure(request: Request, gate, directory, error: Exception) -> JSONResponse:
     """检查失败的统一出口：清 workspace 并返回 400。
 
     非 ``BackupError``（清单字段类型异常等）也要清：解密后的载荷 + 解包文件可达数百 MB，
@@ -307,7 +430,17 @@ async def _inspect_failure(gate, directory, error: Exception) -> JSONResponse:
         logger.warning("备份检查失败（已清理 workspace）", exc_info=True)
         detail = "备份内容无效或已损坏，无法检查。"
     await gate.cleanup_job_async(directory)
-    return JSONResponse(status_code=400, content={"detail": detail})
+    if not isinstance(error, BackupError):
+        cause = exception_context(error)
+        request.state.diagnostic_trace = failure_trace(error)
+        update_request_context(request, **cause)
+    return _backup_error_response(
+        request,
+        400,
+        detail,
+        reason=detail,
+        persistence_state="尚未恢复，原业务数据保持不变",
+    )
 
 
 @router.post("/inspect", status_code=200)
@@ -316,6 +449,7 @@ async def inspect_backup(
     user: dict[str, Any] = Depends(require_user),
 ):
     require_same_origin_write(request)
+    _backup_phase(request, "backup-admin-check")
     session_error = await _ensure_same_admin_session(request, user)
     if session_error is not None:
         return session_error
@@ -325,21 +459,28 @@ async def inspect_backup(
     gate = _gate(request)
     await gate.expire_jobs_async()
     if gate.recovery_required:
-        return JSONResponse(
-            status_code=503,
-            content={"detail": "恢复回退尚未完成，请重启程序后再操作。"},
-        )
+        recovery = _busy_response(request, "recovery-required")
+        if recovery is not None:
+            return recovery
     password = unquote(request.headers.get("X-Backup-Password", "") or "")
     if not (8 <= len(password) <= 128):
-        return JSONResponse(status_code=400, content={"detail": "请提供 8–128 位备份密码。"})
+        return _backup_error_response(
+            request,
+            400,
+            "请提供 8–128 位备份密码。",
+            code="BACKUP_FAILED",
+            persistence_state="尚未恢复，原业务数据保持不变",
+        )
     owner = _owner_key(request, user)
     if any(job.get("owner") == owner for job in gate.jobs.values()):
         await _drop_owner_jobs(gate, owner)
+    _backup_phase(request, "backup-workspace")
     directory = gate.workspace()
     upload = directory / "upload.habackup"
     # 流式落盘而不是 ``await request.body()``：整包上限是 512MB，先整包读进内存等于让
     # 一次上传占掉 512MB（还得再复制一份），在家庭 NAS 上足以把进程压垮。这里边收边写、
     # 边累计限长，超限立刻断开——与 studio3d 导出包的处理方式一致。
+    _backup_phase(request, "backup-upload")
     written = 0
     try:
         with upload.open("xb") as output:
@@ -352,28 +493,57 @@ async def inspect_backup(
             os.fsync(output.fileno())
     except BackupError as error:
         await gate.cleanup_job_async(directory)
-        return JSONResponse(status_code=400, content={"detail": str(error)})
-    except Exception:
+        return _backup_error_response(
+            request,
+            400,
+            str(error),
+            reason=str(error),
+            persistence_state="尚未恢复，原业务数据保持不变",
+        )
+    except Exception as error:
         # 断开 / 磁盘写失败：清掉半截归档，别把 workspace 留成垃圾
         logger.warning("备份文件上传中断（已清理半截归档）written=%d", written, exc_info=True)
         await gate.cleanup_job_async(directory)
-        return JSONResponse(status_code=400, content={"detail": "备份文件上传中断，请重试。"})
+        cause = exception_context(error)
+        request.state.diagnostic_trace = failure_trace(error)
+        update_request_context(request, **cause, reason=str(cause.get("causeReason") or "备份文件上传中断，请重试。"))
+        return _backup_error_response(
+            request,
+            400,
+            "备份文件上传中断，请重试。",
+            reason=str(cause.get("causeReason") or "备份文件上传中断，请重试。"),
+            persistence_state="尚未恢复，原业务数据保持不变",
+        )
     if written == 0:
         await gate.cleanup_job_async(directory)
-        return JSONResponse(status_code=400, content={"detail": "请选择备份文件。"})
+        return _backup_error_response(
+            request,
+            400,
+            "请选择备份文件。",
+            persistence_state="尚未恢复，原业务数据保持不变",
+        )
     try:
         preview = await durable_work(
-            inspect_archive, request.app.state.settings, directory, password
+            inspect_archive,
+            request.app.state.settings,
+            directory,
+            password,
+            progress=_backup_progress(request),
         )
     except Exception as error:
-        return await _inspect_failure(gate, directory, error)
+        return await _inspect_failure(request, gate, directory, error)
     ticket = uuid4().hex
     request.app.state.global_log.append(
         "success",
         "备份与恢复",
         "业务备份",
         "业务备份检查完成。",
-        context={"eventType": "备份", "code": "BUSINESS_BACKUP_INSPECTED", "phase": "backup-inspect"},
+        context={
+            "eventType": "备份",
+            "code": "BUSINESS_BACKUP_INSPECTED",
+            "phase": "backup-inspect",
+            "stage": BACKUP_PHASES["backup-inspect"],
+        },
     )
     gate.jobs[ticket] = {
         "directory": directory,
@@ -392,6 +562,7 @@ async def cancel_inspection(
     user: dict[str, Any] = Depends(require_user),
 ):
     require_same_origin_write(request)
+    _backup_phase(request, "backup-admin-check")
     gate = _gate(request)
     job = await _job_for(request, user, ticket)
     if job:
@@ -410,10 +581,12 @@ async def restore_backup(
     user: dict[str, Any] = Depends(require_user),
 ):
     require_same_origin_write(request)
+    _backup_phase(request, "backup-restore-check")
     prepared = await _restore_precheck(payload, request, user)
     if isinstance(prepared, JSONResponse):
         return prepared
     gate, job = prepared
+    _backup_phase(request, "backup-admin-check")
     password_error = await verify_admin_password(request, user, payload.adminPassword)
     if password_error is not None:
         return password_error
@@ -430,9 +603,11 @@ async def restore_backup(
                 request.app.state.settings,
                 directory,
                 dispose=(lambda: dispose_databases(request.app)) if database is not None else None,
+                progress=_backup_progress(request),
             )
         )
         # 数据库已整体替换：重建系统配置 / 素材目录 / HA 连接等进程内缓存
+        _backup_phase(request, "backup-resume")
         await refresh_runtime_after_restore(request.app)
         gate.jobs.pop(payload.ticket, None)
         await gate.cleanup_job_async(directory)
@@ -456,17 +631,34 @@ async def restore_backup(
             logger.warning("恢复成功后写全局日志提示失败（不影响恢复结果）", exc_info=True)
         return {"ok": True, "restored": True, "rePairDisplays": True}
     except BackupError as error:
-        return JSONResponse(
-            status_code=400,
-            content={"detail": str(error) or "恢复失败，已保留原业务数据，请重新检查备份文件。"},
+        message = str(error) or "恢复失败，已保留原业务数据，请重新检查备份文件。"
+        return _backup_error_response(
+            request,
+            400,
+            message,
+            reason=message,
+            persistence_state="业务恢复未提交，原业务数据保持不变",
         )
-    except Exception:
+    except Exception as error:
         # 客户端只拿到「恢复失败」这一句通用文案；真实原因（磁盘满 / 权限 /
         # 解密失败 / 迁移中断）必须留在服务端日志里，否则现场无从排查。
         logger.warning("全量业务数据恢复失败（已保留原业务数据）", exc_info=True)
-        return JSONResponse(
-            status_code=400,
-            content={"detail": "恢复失败，已保留原业务数据，请重新检查备份文件。"},
+        cause = exception_context(error)
+        request.state.diagnostic_trace = failure_trace(error)
+        update_request_context(
+            request,
+            **cause,
+            code="BACKUP_FAILED",
+            reason=str(cause.get("causeReason") or "恢复失败，已保留原业务数据，请重新检查备份文件。"),
+            persistenceState="业务恢复未提交，原业务数据保持不变",
+        )
+        return _backup_error_response(
+            request,
+            400,
+            "恢复失败，已保留原业务数据，请重新检查备份文件。",
+            reason=str(cause.get("causeReason") or "恢复失败，已保留原业务数据，请重新检查备份文件。"),
+            persistence_state="业务恢复未提交，原业务数据保持不变",
+            extra={"persistenceState": "业务恢复未提交，原业务数据保持不变"},
         )
     finally:
         gate.maintenance = False

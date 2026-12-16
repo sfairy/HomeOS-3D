@@ -1,6 +1,19 @@
 import { createVacuumMapImageLoader } from './vacuum'
-import { vacuumMapPoint as vacuumMapPointFromCoordinates, roborockFloorOffset } from './vacuum-coordinates'
-import { loadVacuumTraceFrame, type VacuumTraceFrame } from './vacuum-map-frame'
+import {
+  boundedVacuumMapPoint,
+  roborockFloorOffset,
+  vacuumFloorPoint,
+  vacuumMapPoint,
+  vacuumPoint,
+  type VacuumPoint,
+} from './vacuum-coordinates'
+import {
+  disposeVacuumFrame,
+  drawDreameTrace,
+  loadDreameTrace,
+  loadVacuumFrame,
+  type VacuumFrame,
+} from './vacuum-map-frame'
 import { domElement } from '@/studio/shared/util/dom'
 import { createSvgElement as createSvgElementFromFactory } from '@/studio/shared/util/dom'
 import { createConfigurationFeedback } from '../config-ui/configuration-feedback'
@@ -58,6 +71,7 @@ export function openVacuumMapEditor({
   floor: floor,
   onSave: saveHandler,
   getMapState: getMapState = () => null,
+  getVacuumState: getVacuumState = () => null,
 }: any) {
   const documentRef = window.document,
     createHtmlElement = (tagName: any, textContent = '') => domElement(documentRef, tagName, '', textContent),
@@ -91,6 +105,20 @@ export function openVacuumMapEditor({
         ...structuredClone(vacuumItem.map || {}),
       },
     },
+    inspectMapIdentity = () => {
+      const mapState = getMapState()
+      return N(mapState) ? vacuumMapIdentity(mapState, getVacuumState()) : ''
+    },
+    initialMapIdentity = inspectMapIdentity() || draftState.map.sourceMapId || '',
+    wasMapSwitchedBeforeOpen = initialMapIdentity !== (draftState.map.sourceMapId || '')
+  initialMapIdentity && (draftState.map.sourceMapId = initialMapIdentity)
+  const isMapSwitched = () => {
+      const currentMapIdentity = inspectMapIdentity()
+      return currentMapIdentity
+        ? currentMapIdentity !== initialMapIdentity
+        : !!(initialMapIdentity && N(getMapState()))
+    },
+    mapSwitchedMessage = '当前地图已切换。请切回原图继续对齐，或关闭后重新打开以对齐新图。',
     dialogElement = createHtmlElement('dialog')
   ;(dialogElement.className = 'i3d-vacuum-map-editor'), dialogElement.setAttribute('aria-label', '底图对齐')
   const headerElement = createHtmlElement('header'),
@@ -102,7 +130,7 @@ export function openVacuumMapEditor({
     read: () => draftState,
     status: statusElement,
     document: documentRef,
-    savedMessage: '已应用，最后保存扫地机配置',
+    savedMessage: '已应用到扫地机窗口，请返回并保存配置。',
   })
   let isClosed = false,
     dragState: any = null
@@ -124,11 +152,27 @@ export function openVacuumMapEditor({
         createdButtonElement
       )
     },
-    saveButtonElement = createButton('保存', () => void acceptMap())
-  function acceptMap() {
+    saveButtonElement = createButton('应用底图对齐', () => void acceptMap()),
+    canApplyMap = () => isMapSwitched() || (wasMapSwitchedBeforeOpen && !isMapImageLoaded)
+  async function acceptMap() {
+    if (isClosed || configurationFeedback.saving) return
+    if (canApplyMap()) {
+      configurationFeedback.message(
+        isMapSwitched() ? mapSwitchedMessage : '请等待地图加载后再应用。',
+        'error',
+      )
+      return
+    }
     const savedSnapshot = configurationFeedback.capture()
-    saveHandler(structuredClone(savedSnapshot))
-    configurationFeedback.saved(savedSnapshot)
+    saveButtonElement.disabled = true
+    try {
+      await saveHandler(structuredClone(savedSnapshot))
+      isClosed || configurationFeedback.saved(savedSnapshot)
+    } catch (mapSaveError) {
+      isClosed || configurationFeedback.failed(mapSaveError)
+    } finally {
+      isClosed || (saveButtonElement.disabled = canApplyMap())
+    }
   }
   saveButtonElement.className = 'primary'
   const closeButtonElement = createButton('×', () =>
@@ -441,19 +485,23 @@ export function openVacuumMapEditor({
   const mapImageLoader = createVacuumMapImageLoader({
       entityId: draftState.map.entityId,
       getState: getMapState,
-      isActive: () => !isClosed && !!draftState.map.entityId && !document.hidden,
+      isActive: () => !isClosed && !!draftState.map.entityId && !document.hidden && !isMapSwitched(),
       onFrame(frame: any) {
         ;(isMapImageLoaded = true),
+          (saveButtonElement.disabled = configurationFeedback.saving || canApplyMap()),
           mapImageElement.setAttribute('href', frame.src),
           (mapNoteElement.textContent = ''),
           renderEditor()
       },
       onUnavailable() {
         ;(isMapImageLoaded = false),
+          (saveButtonElement.disabled = configurationFeedback.saving || canApplyMap()),
           mapImageElement.removeAttribute('href'),
-          (mapNoteElement.textContent = draftState.map.entityId
-            ? '地图暂时不可用，已隐藏；已保存的位置会保留，恢复后自动显示。'
-            : '尚未选择地图；仍可放置房间快捷按钮。'),
+          (mapNoteElement.textContent = isMapSwitched()
+            ? mapSwitchedMessage
+            : draftState.map.entityId
+              ? '地图暂时不可用，已隐藏；已保存的位置会保留，恢复后自动显示。'
+              : '尚未选择地图；仍可放置房间快捷按钮。'),
           renderEditor()
       },
     }),
@@ -694,7 +742,30 @@ export function vacuumMapIdentity(mapEntityEntry: any, vacuumEntityEntry: any) {
     if ((typeof mapIdValue == 'string' && mapIdValue) || (typeof mapIdValue == 'number' && Number.isFinite(mapIdValue)))
       return String(mapIdValue)
   }
-  return ''
+  return typeof mapIdentityAttributes.map_name === 'string' &&
+    mapIdentityAttributes.map_name &&
+    mapIdentityAttributes.map_name.length <= 123
+    ? 'name:' + mapIdentityAttributes.map_name
+    : ''
+}
+export function vacuumMapAttributes(stateEntry: any) {
+  return ((stateEntry && Object.hasOwn(stateEntry, 'newState') ? stateEntry.newState : stateEntry)?.attributes || {}) as Record<
+    string,
+    any
+  >
+}
+export function vacuumMapCapability(binding: any, mapState: any) {
+  const mapAttributes = vacuumMapAttributes(mapState),
+    mapEntityId = String(binding.map?.entityId || ''),
+    isImageMap = mapEntityId.startsWith('image.'),
+    isCameraMap = mapEntityId.startsWith('camera.'),
+    standard = Array.isArray(mapAttributes.calibration_points) && N(mapState)
+  return {
+    standard,
+    ecovacs: isImageMap && binding.mapPlatform === 'ecovacs',
+    roborock: isImageMap && binding.mapPlatform === 'roborock',
+    dreame: isCameraMap && (binding.mapPlatform === 'dreame_vacuum' || (!binding.mapPlatform && standard)),
+  }
 }
 export function vacuumBindingsForMap(bindings: any, statesByEntityId: any) {
   return bindings.flatMap((binding: any) => {
@@ -732,75 +803,6 @@ export function vacuumBindingsForMap(bindings: any, statesByEntityId: any) {
         : []
   })
 }
-/**
- * 把厂商轨迹帧画成一张贴图（`traceOnly` 用）。
- *
- * 复用位图地图的同一块 mesh：轨迹只是「换一张底图」，位置/透明度/可见性都不用另写一套。
- *
- * ## 方向
- *
- * 位图走 `new THREE.Texture(img)`、这里走 `new THREE.CanvasTexture(canvas)`，两者都是
- * `Texture` 子类、`flipY` 默认 `true`、都经 `UNPACK_FLIP_Y_WEBGL` 上传，且共用同一份
- * uv 数组与顶点，因此方向天然一致 —— **不需要额外翻转**。调用方仍显式写 `flipY = true`
- * 把这条不变量钉住，避免将来换 three 版本时只坏一条路径。
- *
- * ## 比例
- *
- * canvas 用**贴片**的比例（`aspect`，即 `map.width / map.depth`），轨迹按 `contain`
- * 等比缩放居中。直接用轨迹自身比例会在地图不是同比例时把轨迹拉伸。
- */
-function renderTraceCanvas(
-  frame: VacuumTraceFrame,
-  {
-    size = 512,
-    lineWidth = 3,
-    color = '#6fd3ff',
-    aspect,
-  }: { size?: number; lineWidth?: number; color?: string; aspect?: number } = {},
-): HTMLCanvasElement | null {
-  if (typeof document === 'undefined') return null
-  const frameWidth = Number(frame.size?.width) || 0
-  const frameHeight = Number(frame.size?.height) || 0
-  if (!(frameWidth > 0 && frameHeight > 0)) return null
-  const canvas = document.createElement('canvas')
-  const canvasAspect = aspect && Number.isFinite(aspect) && aspect > 0 ? aspect : frameWidth / frameHeight
-  canvas.width = Math.max(64, Math.round(canvasAspect >= 1 ? size : size * canvasAspect))
-  canvas.height = Math.max(64, Math.round(canvasAspect >= 1 ? size / canvasAspect : size))
-  const context = canvas.getContext('2d')
-  if (!context) return null
-  // 透明底：轨迹只留线条，底图不参与（与「透明清扫轨迹」一致）。
-  context.clearRect(0, 0, canvas.width, canvas.height)
-
-  // contain：保证整条轨迹都在画布内，且 x/y 用**同一个**缩放系数（不拉伸）。
-  const scale = Math.min(canvas.width / frameWidth, canvas.height / frameHeight)
-  const drawWidth = frameWidth * scale
-  const drawHeight = frameHeight * scale
-  const offsetX = (canvas.width - drawWidth) / 2
-  const offsetY = (canvas.height - drawHeight) / 2
-
-  context.strokeStyle = color
-  context.lineWidth = lineWidth
-  context.lineJoin = 'round'
-  context.lineCap = 'round'
-  context.save()
-  // 超出贴片的点直接裁掉：viewBox 与数据不一致时不该画到别处去。
-  context.beginPath()
-  context.rect(offsetX, offsetY, drawWidth, drawHeight)
-  context.clip()
-  for (const polyline of frame.polylines) {
-    if (polyline.length < 2) continue
-    context.beginPath()
-    polyline.forEach((point, index) => {
-      const x = offsetX + point.x * drawWidth
-      const y = offsetY + point.y * drawHeight
-      index === 0 ? context.moveTo(x, y) : context.lineTo(x, y)
-    })
-    context.stroke()
-  }
-  context.restore()
-  return canvas
-}
-
 function mapCorners(mapConfig: any) {
   const rotationRad = ((mapConfig.rotation || 0) * Math.PI) / 180,
     cosRotation = Math.cos(rotationRad),
@@ -818,331 +820,409 @@ function mapCorners(mapConfig: any) {
 function mapSource(entityId: any, cacheBustTimestamp = Date.now()) {
   return resolveVacuumMapSource(entityId, cacheBustTimestamp)
 }
-export function createVacuumMaps(sceneHost: any, requestRender: any) {
-  const { THREE: THREE } = sceneHost,
-    entriesByItemId = new Map()
+export function createVacuumMaps(sceneHost: any, requestRender: any, onFrame: (entityId: string, frame: VacuumFrame | null) => void = () => {}) {
+  const { THREE } = sceneHost,
+    renderedEntries = new Map(),
+    frameEntries = new Map()
   let isActive = false,
     isDisposed = false,
-    refreshTimerId: any = null,
-    cachedSelectionKey = '',
-    refreshIntervalMs = 5000,
-    lastLoadTimestamp = -Infinity,
-    nextRefreshAt = Infinity
-  const buildRevisionKey = (keyItem: any, revisionStates: any) => {
-    const revisionMapState = revisionStates[keyItem.map?.entityId],
-      mapState = revisionMapState?.newState || revisionMapState || {},
-      revisionAttributes = mapState.attributes || {},
-      revisionVacuumState = revisionStates[keyItem.entityId],
-      vacuumState = revisionVacuumState?.newState || revisionVacuumState || {}
-    return JSON.stringify([
-      mapState.state,
-      mapState.last_updated,
-      revisionAttributes.entity_picture,
-      revisionAttributes.image_last_updated,
-      revisionAttributes.vacuum_position,
-      revisionAttributes.robot_position,
-      revisionAttributes.charger_position,
-      vacuumState.state,
-      vacuumState.last_updated,
-    ])
+    selectionKey = '',
+    session = ''
+  const prefersReducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
+    isAlive = () => !isDisposed && !document.hidden
+  function hideAndReleaseTexture(entry: any) {
+    entry.mesh.visible = false
+    entry.fading = false
+    entry.mesh.material.map?.dispose()
+    entry.mesh.material.map = null
+    entry.mesh.material.needsUpdate = true
   }
-  function scheduleRefreshIn(delayMs: any) {
-    if (!isActive || isDisposed || document.hidden || !entriesByItemId.size) return
-    const scheduledAt = performance.now() + delayMs
-    ;(refreshTimerId !== null && nextRefreshAt <= scheduledAt) ||
-      (clearTimeout(refreshTimerId),
-      (nextRefreshAt = scheduledAt),
-      (refreshTimerId = setTimeout(loadVisibleMaps, delayMs)))
+  function disposeMapEntry(entry: any) {
+    hideAndReleaseTexture(entry)
+    entry.mesh.removeFromParent()
+    entry.mesh.geometry.dispose()
+    entry.mesh.material.dispose()
   }
-  const rescheduleRefresh = () => scheduleRefreshIn(Math.max(0, 1000 - (performance.now() - lastLoadTimestamp))),
-    prefersReducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
-    cancelImageLoad = (loadingEntry: any) => {
-      loadingEntry.generation++,
-        clearTimeout(loadingEntry.timeout),
-        (loadingEntry.timeout = null),
-        loadingEntry.image &&
-          ((loadingEntry.image.onload = loadingEntry.image.onerror = null),
-          loadingEntry.loading && (loadingEntry.image.src = '')),
-        (loadingEntry.loading = false)
-    },
-    hideAndReleaseTexture = (clearedEntry: any) => {
-      ;(clearedEntry.mesh.visible = false),
-        (clearedEntry.fading = false),
-        clearedEntry.mesh.material.map?.dispose(),
-        (clearedEntry.mesh.material.map = null),
-        (clearedEntry.mesh.material.needsUpdate = true)
-    },
-    disposeMapEntry = (disposalTarget: any) => {
-      cancelImageLoad(disposalTarget),
-        disposalTarget.mesh.removeFromParent(),
-        disposalTarget.mesh.geometry.dispose(),
-        disposalTarget.mesh.material.map?.dispose(),
-        disposalTarget.mesh.material.dispose()
+  function positionMesh(entry: any) {
+    const worldCorners = mapCorners(entry.map).map((corner: any) =>
+      sceneHost.worldPoint(entry.floorId, corner.x, corner.y, entry.height),
+    )
+    if (worldCorners.some((corner: any) => !corner)) return false
+    const positionAttribute = entry.mesh.geometry.attributes.position
+    worldCorners.forEach((corner: any, cornerIndex: number) =>
+      positionAttribute.setXYZ(cornerIndex, corner.x, corner.y, corner.z),
+    )
+    positionAttribute.needsUpdate = true
+    entry.mesh.geometry.computeBoundingBox()
+    entry.mesh.geometry.computeBoundingSphere()
+    return true
+  }
+  function applyFrame(entry: any, frame: VacuumFrame | null) {
+    const source = (entry.map.traceOnly === true && frame?.trace) || frame?.image
+    if (!source) {
+      hideAndReleaseTexture(entry)
+      return
     }
-  function positionMesh(positionedEntry: any) {
-    const worldCorners = mapCorners(positionedEntry.map).map((corner) =>
-      sceneHost.worldPoint(positionedEntry.floorId, corner.x, corner.y, positionedEntry.height),
-    )
-    if (worldCorners.some((validCorner) => !validCorner)) return false
-    const positionAttribute = positionedEntry.mesh.geometry.attributes.position
-    return (
-      worldCorners.forEach((cornerPoint, cornerIndex) =>
-        positionAttribute.setXYZ(cornerIndex, cornerPoint.x, cornerPoint.y, cornerPoint.z),
-      ),
-      (positionAttribute.needsUpdate = true),
-      positionedEntry.mesh.geometry.computeBoundingBox(),
-      positionedEntry.mesh.geometry.computeBoundingSphere(),
-      true
-    )
+    if (entry.mesh.material.map?.image === source) return
+    const hasExistingMap = !!entry.mesh.material.map
+    entry.mesh.material.map?.dispose()
+    const texture = new THREE.Texture(source)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.needsUpdate = true
+    entry.mesh.material.map = texture
+    entry.mesh.material.needsUpdate = true
+    entry.mesh.visible = isActive && entry.positioned
+    if (entry.mesh.visible && !hasExistingMap) {
+      entry.mesh.material.opacity = prefersReducedMotion() ? entry.opacity : 0
+      entry.fadeStart = null
+      entry.fading = entry.mesh.material.opacity < entry.opacity
+    }
   }
-  function applyVisibility(visibilityEntry: any) {
-    ;(visibilityEntry.mesh.visible = isActive && visibilityEntry.positioned && !!visibilityEntry.mesh.material.map),
-      visibilityEntry.mesh.visible &&
-        ((visibilityEntry.mesh.material.opacity = prefersReducedMotion() ? visibilityEntry.opacity : 0),
-        (visibilityEntry.fadeStart = null),
-        (visibilityEntry.fading = visibilityEntry.mesh.material.opacity < visibilityEntry.opacity))
+  function stopFrameEntry(entry: any) {
+    clearTimeout(entry.timer)
+    clearTimeout(entry.timeout)
+    entry.controller?.abort()
+    for (const rendered of renderedEntries.values()) rendered.entityId === entry.id && hideAndReleaseTexture(rendered)
+    disposeVacuumFrame(entry.frame)
+    frameEntries.delete(entry.id)
   }
-  function loadVisibleMaps() {
-    if (
-      (clearTimeout(refreshTimerId),
-      (refreshTimerId = null),
-      (nextRefreshAt = Infinity),
-      !(!isActive || isDisposed || document.hidden))
-    ) {
-      for (const refreshEntry of entriesByItemId.values()) {
-        if (refreshEntry.loading) continue
-        // `traceOnly`：用轨迹替代底图 —— 不取位图，把厂商轨迹画成贴图（上游）。
-        // 取不到（集成不支持 / 404）时保持「没有底图」，不退回位图，避免与「只留轨迹」的语义冲突。
-        if (refreshEntry.traceOnly) {
-          ;(refreshEntry.loading = true), (refreshEntry.pending = false)
-          const traceGeneration = ++refreshEntry.generation
-          void loadVacuumTraceFrame(refreshEntry.entityId).then(
-            (outcome) => {
-              if (isDisposed || !isActive || traceGeneration !== refreshEntry.generation) return
-              refreshEntry.loading = false
-              const frame = outcome.frame
-              if (!frame || !frame.polylines.length) {
-                refreshEntry.pending && rescheduleRefresh()
-                return
-              }
-              const traceCanvas = renderTraceCanvas(frame, {
-                // 用贴片的真实比例画（`map.width / map.depth`），轨迹按 contain 等比缩放，
-                // 不按轨迹自身比例铺满 —— 否则地图不是同比例时轨迹会被拉伸。
-                aspect:
-                  Number(refreshEntry.map?.depth) > 0
-                    ? Number(refreshEntry.map.width) / Number(refreshEntry.map.depth)
-                    : undefined,
-              })
-              if (!traceCanvas) return
-              const hasExistingTrace = !!refreshEntry.mesh.material.map
-              refreshEntry.mesh.material.map?.dispose()
-              const traceTexture = new THREE.CanvasTexture(traceCanvas)
-              ;(traceTexture.colorSpace = THREE.SRGBColorSpace),
-                // 与位图路径保持同一条不变量（两者都默认 true，这里显式钉住）。
-                (traceTexture.flipY = true),
-                (traceTexture.needsUpdate = true),
-                (refreshEntry.mesh.material.map = traceTexture),
-                (refreshEntry.mesh.material.needsUpdate = true),
-                hasExistingTrace || applyVisibility(refreshEntry),
-                refreshEntry.pending && rescheduleRefresh(),
-                requestRender()
-            },
-            () => {
-              if (isDisposed || !isActive || traceGeneration !== refreshEntry.generation) return
-              refreshEntry.loading = false
-              refreshEntry.pending && rescheduleRefresh()
-            },
-          )
-          refreshEntry.timeout = setTimeout(() => {
-            if (refreshEntry.generation === traceGeneration) refreshEntry.loading = false
-          }, 15000)
-          continue
-        }
-        ;(refreshEntry.loading = true), (refreshEntry.pending = false), (lastLoadTimestamp = performance.now())
-        const generation = ++refreshEntry.generation,
-          mapImage = new Image()
-        ;(refreshEntry.image = mapImage),
-          (mapImage.onload = () => {
-            if (isDisposed || !isActive || generation !== refreshEntry.generation) return
-            clearTimeout(refreshEntry.timeout), (refreshEntry.timeout = null), (refreshEntry.loading = false)
-            const hasExistingTexture = !!refreshEntry.mesh.material.map
-            refreshEntry.mesh.material.map?.dispose()
-            const texture = new THREE.Texture(mapImage)
-            ;(texture.colorSpace = THREE.SRGBColorSpace),
-              // 与轨迹路径保持同一条不变量（两者都默认 true，这里显式钉住）。
-              (texture.flipY = true),
-              (texture.needsUpdate = true),
-              (refreshEntry.mesh.material.map = texture),
-              (refreshEntry.mesh.material.needsUpdate = true),
-              hasExistingTexture || applyVisibility(refreshEntry),
-              refreshEntry.pending && rescheduleRefresh(),
-              requestRender()
-          }),
-          (mapImage.onerror = () => {
-            isDisposed ||
-              !isActive ||
-              generation !== refreshEntry.generation ||
-              (cancelImageLoad(refreshEntry),
-              hideAndReleaseTexture(refreshEntry),
-              refreshEntry.pending && rescheduleRefresh(),
-              requestRender())
-          }),
-          (refreshEntry.timeout = setTimeout(() => mapImage.onerror?.(new Event('error')), 15000)),
-          (mapImage.src = mapSource(refreshEntry.entityId))
+  function deliverFrame(entry: any, frame: VacuumFrame | null) {
+    const previousFrame = entry.frame
+    entry.frame = frame
+    if (!entry.lazy) {
+      for (const rendered of renderedEntries.values()) rendered.entityId === entry.id && applyFrame(rendered, frame)
+      onFrame(entry.id, frame)
+      requestRender()
+    }
+    disposeVacuumFrame(previousFrame)
+  }
+  function schedule(entry: any, delayMs: number) {
+    if (!isAlive() || frameEntries.get(entry.id) !== entry) return
+    const dueAt = performance.now() + delayMs
+    ;(entry.timer != null && entry.due <= dueAt) ||
+      (clearTimeout(entry.timer), (entry.due = dueAt), (entry.timer = setTimeout(() => ((entry.timer = null), loadFrame(entry)), delayMs)))
+  }
+  const refreshSoon = (entry: any) => schedule(entry, Math.max(0, 1000 - (performance.now() - entry.lastRefresh)))
+  function loadFrame(entry: any) {
+    if (!isAlive() || frameEntries.get(entry.id) !== entry || entry.controller) return
+    const controller = new AbortController(),
+      { signal } = controller,
+      { id, attributes, wantDreame, wantOriginal } = entry,
+      revision = entry.revision,
+      calibrationKey = entry.calibrationKey
+    entry.controller = controller
+    entry.lastRefresh = performance.now()
+    const isCurrent = () =>
+      isAlive() && frameEntries.get(id) === entry && entry.controller === controller && !signal.aborted
+    const finish = (loadedFrame: VacuumFrame | null, reference?: VacuumFrame | null) => {
+      if (!isCurrent()) {
+        disposeVacuumFrame(loadedFrame)
+        return
       }
-      scheduleRefreshIn(refreshIntervalMs)
+      clearTimeout(entry.timeout)
+      entry.controller = null
+      const changed = revision !== entry.revision || calibrationKey !== entry.calibrationKey
+      if (changed && entry.frame) {
+        disposeVacuumFrame(loadedFrame)
+        refreshSoon(entry)
+        return
+      }
+      entry.failures = loadedFrame ? 0 : entry.failures + 1
+      if (loadedFrame && !loadedFrame.unchanged) loadedFrame.calibrationKey = calibrationKey
+      if (reference) entry.reference = reference
+      if (!loadedFrame?.unchanged) deliverFrame(entry, loadedFrame)
+      changed
+        ? refreshSoon(entry)
+        : entry.lazy || !loadedFrame
+          ? schedule(entry, Math.min(30000, 1000 * 2 ** Math.min(Math.max(0, entry.failures - 1), 5)))
+          : entry.periodic && schedule(entry, entry.interval)
     }
+    const fail = () => {
+      finish(null)
+      controller.abort()
+    }
+    entry.timeout = setTimeout(fail, 15000)
+    const loadBase = (done: (frame: VacuumFrame) => void) =>
+      loadVacuumFrame(
+        mapSource(id),
+        {
+          signal,
+          inspectImage: entry.inspectImage,
+          ecovacs: entry.ecovacs,
+          previous: entry.frame?.calibrationKey === calibrationKey ? entry.frame : null,
+          trace: entry.wantTrace,
+          overlay: entry.overlay,
+          wantOriginal,
+        },
+        done,
+        () => finish(null),
+      )
+    const shouldLoadDreame = wantDreame && performance.now() >= (entry.retryTraceAt || 0)
+    const handleLoaded = (loadedFrame: VacuumFrame) => {
+      if (loadedFrame.unchanged) {
+        finish(loadedFrame)
+        return
+      }
+      const { dimensions } = loadedFrame
+      finish(
+        loadedFrame,
+        dimensions.width > 0 && dimensions.height > 0 ? { calibrationKey, dimensions } : null,
+      )
+    }
+    if (shouldLoadDreame) {
+      void (async () => {
+        let traceResult: { unsupported?: boolean; paths: number[][] | null; geometry?: string } | undefined
+        try {
+          traceResult = await loadDreameTrace(id, attributes, signal)
+          if (isCurrent() && traceResult.unsupported) entry.retryTraceAt = performance.now() + 60000
+        } catch {
+          // 轨迹接口异常时退回原始底图。
+        }
+        if (!isCurrent()) return
+        if (!traceResult?.paths) {
+          loadBase(handleLoaded)
+          return
+        }
+        const finishTrace = (dimensions: any, baseFrame?: VacuumFrame) => {
+          if (!isCurrent()) {
+            disposeVacuumFrame(baseFrame || null)
+            return
+          }
+          const traceCanvas = drawDreameTrace(traceResult!.paths, attributes.calibration_points, dimensions)
+          if (traceCanvas) {
+            if (wantOriginal) disposeVacuumFrame(baseFrame || null)
+            finish(
+              {
+                image: wantOriginal ? baseFrame?.image || null : null,
+                dimensions,
+                trace: traceCanvas,
+              },
+              { dimensions, calibrationKey, geometry: traceResult!.geometry },
+            )
+          } else if (baseFrame) handleLoaded(baseFrame)
+          else loadBase(handleLoaded)
+        }
+        const reference = entry.reference
+        if (!wantOriginal && reference?.calibrationKey === calibrationKey && reference.geometry === traceResult.geometry)
+          finishTrace(reference.dimensions)
+        else loadBase((baseFrame: VacuumFrame) => finishTrace(baseFrame.dimensions, baseFrame))
+      })()
+    } else loadBase(handleLoaded)
+    ;(entry.periodic || entry.lazy) && schedule(entry, entry.interval)
+  }
+  function syncEntries(visibleItems: any[], floorFilter: any, repositionOnly: boolean) {
+    const nextSelectionKey = JSON.stringify([
+      sceneHost.sceneRevision,
+      floorFilter,
+      visibleItems.map((item: any) => [item.id, item.floorId, item.map]),
+    ])
+    if (nextSelectionKey === selectionKey) {
+      if (repositionOnly) {
+        for (const rendered of renderedEntries.values()) rendered.positioned = positionMesh(rendered)
+      }
+      return
+    }
+    for (const rendered of renderedEntries.values()) disposeMapEntry(rendered)
+    renderedEntries.clear()
+    selectionKey = nextSelectionKey
+    visibleItems.forEach((item: any, itemIndex: number) => {
+      const geometry = new THREE.BufferGeometry()
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3))
+      geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2))
+      geometry.setIndex([0, 2, 1, 0, 3, 2])
+      const material = new THREE.MeshBasicMaterial({
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+          toneMapped: false,
+        }),
+        mesh = new THREE.Mesh(geometry, material)
+      mesh.name = 'vacuum-map-overlay'
+      mesh.userData.environmentEffect = true
+      mesh.raycast = () => {}
+      mesh.visible = false
+      sceneHost.overlayScene.add(mesh)
+      const rendered = {
+        mesh,
+        entityId: item.map.entityId,
+        floorId: item.floorId,
+        map: item.map,
+        height: 0.025 + itemIndex * 0.001,
+        opacity: (item.map.opacity ?? 45) / 100,
+        fading: false,
+        fadeStart: null as number | null,
+        positioned: false,
+      }
+      rendered.positioned = positionMesh(rendered)
+      renderedEntries.set(item.id, rendered)
+      applyFrame(rendered, frameEntries.get(rendered.entityId)?.frame)
+    })
+    requestRender()
   }
   return {
+    frameFor(binding: any) {
+      const entry = frameEntries.get(binding.map?.entityId),
+        frame = entry?.frame
+      return frame && frame.calibrationKey === entry.calibrationKey ? frame : null
+    },
     diagnostics() {
       let mapPixels = 0,
         mapTextures = 0
-      for (const measuredEntry of entriesByItemId.values()) {
-        const entryImage = measuredEntry.mesh.material.map?.image
-        entryImage &&
-          (mapTextures++,
-          (mapPixels +=
-            (entryImage.naturalWidth || entryImage.width || 0) * (entryImage.naturalHeight || entryImage.height || 0)))
+      for (const rendered of renderedEntries.values()) {
+        const entryImage = rendered.mesh.material.map?.image
+        if (entryImage) {
+          mapTextures++
+          mapPixels +=
+            (entryImage.naturalWidth || entryImage.width || 0) * (entryImage.naturalHeight || entryImage.height || 0)
+        }
       }
-      return {
-        mapPixels: mapPixels,
-        mapTextures: mapTextures,
-      }
+      return { mapPixels, mapTextures }
     },
-    sync(items: any, isEnabled: any, floorFilter: any, syncStates: Record<string, any> = {}) {
-      if (!!!(isEnabled && !isDisposed && !document.hidden)) {
-        if (isActive) {
-          clearTimeout(refreshTimerId), (refreshTimerId = null), (nextRefreshAt = Infinity)
-          for (const hiddenEntry of entriesByItemId.values())
-            cancelImageLoad(hiddenEntry), (hiddenEntry.mesh.visible = false), (hiddenEntry.fading = false)
-          requestRender()
-        }
-        isActive = false
-        return
+    sync(
+      items: any,
+      isEnabled: boolean,
+      floorFilter: any,
+      syncStates: Record<string, any> = {},
+      { tracking = false, session: nextSession = '' }: { tracking?: boolean; session?: string } = {},
+    ) {
+      const canLoad = isAlive(),
+        shouldShow = !!(canLoad && isEnabled),
+        frameVisibleChanged = shouldShow && !isActive
+      if (session !== nextSession) {
+        for (const entry of [...frameEntries.values()]) stopFrameEntry(entry)
+        session = nextSession
       }
-      const isInactive = !isActive
-      ;(isActive = true),
-        (refreshIntervalMs = items.some((listedItem: any) => vacuumStatusPresentation(listedItem, syncStates).active)
-          ? 1000
-          : 5000)
-      const visibleItems = items.filter(
-          (candidateItem: any) =>
-            // 用 requestable：首次校准未生成时地图本身仍可渲染（同口径）。
-            R((syncStates as any)[candidateItem.map?.entityId]) &&
-            candidateItem.visible !== false &&
-            candidateItem.modelAvailable !== false &&
-            candidateItem.map?.visible !== false &&
-            mapSource(candidateItem.map?.entityId) &&
-            candidateItem.map.width > 0 &&
-            candidateItem.map.depth > 0 &&
-            (floorFilter === 'all' || candidateItem.floorId === floorFilter),
-        ),
-        selectionKey = JSON.stringify([
-          sceneHost.sceneRevision,
-          floorFilter,
-          visibleItems.map((mappedItem: any) => [mappedItem.id, mappedItem.floorId, mappedItem.map]),
-        ]),
-        hasSelectionChanged = selectionKey !== cachedSelectionKey
-      if (hasSelectionChanged) {
-        clearTimeout(refreshTimerId), (refreshTimerId = null), (nextRefreshAt = Infinity)
-        for (const staleEntry of entriesByItemId.values()) disposeMapEntry(staleEntry)
-        entriesByItemId.clear(),
-          (cachedSelectionKey = selectionKey),
-          visibleItems.forEach((visibleItem: any, itemIndex: any) => {
-            const geometry = new THREE.BufferGeometry()
-            geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3)),
-              geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2)),
-              geometry.setIndex([0, 2, 1, 0, 3, 2])
-            const material = new THREE.MeshBasicMaterial({
-                transparent: true,
-                opacity: 0,
-                depthWrite: false,
-                side: THREE.DoubleSide,
-                polygonOffset: true,
-                polygonOffsetFactor: -1,
-                polygonOffsetUnits: -1,
-                toneMapped: false,
-              }),
-              mapMesh = new THREE.Mesh(geometry, material)
-            ;(mapMesh.name = 'vacuum-map-overlay'),
-              (mapMesh.userData.environmentEffect = true),
-              (mapMesh.raycast = () => {}),
-              (mapMesh.visible = false),
-              sceneHost.overlayScene.add(mapMesh)
-            const mapEntry: {
-              mesh: any
-              image: any
-              entityId: any
-              generation: number
-              loading: boolean
-              revision: string
-              pending: boolean
-              floorId: any
-              map: any
-              height: number
-              opacity: number
-              fading: boolean
-              traceOnly: boolean
-              positioned?: any
-            } = {
-              mesh: mapMesh,
-              image: null as any,
-              entityId: visibleItem.map.entityId,
-              generation: 0,
-              loading: false,
-              revision: buildRevisionKey(visibleItem, syncStates),
-              pending: false,
-              floorId: visibleItem.floorId,
-              map: visibleItem.map,
-              height: 0.025 + itemIndex * 0.001,
-              opacity: (visibleItem.map.opacity ?? 45) / 100,
-              fading: false,
-              traceOnly: visibleItem.map.traceOnly === true,
+      if (!shouldShow && isActive) {
+        for (const rendered of renderedEntries.values()) hideAndReleaseTexture(rendered)
+        requestRender()
+      }
+      isActive = shouldShow
+      const visibleItems: any[] = [],
+        nextFrameEntries = new Map()
+      if (canLoad && (isEnabled || tracking))
+        for (const item of items) {
+          const mapEntityId = item.map?.entityId,
+            mapState = syncStates[mapEntityId]
+          if (
+            item.visible === false ||
+            item.modelAvailable === false ||
+            (floorFilter !== 'all' && item.floorId !== floorFilter) ||
+            !mapSource(mapEntityId, 0) ||
+            !R(mapState) ||
+            !(item.map.width > 0 && item.map.depth > 0)
+          )
+            continue
+          const showOnMap = isActive && item.map.visible !== false,
+            lazy = !N(mapState),
+            capability = vacuumMapCapability(item, mapState),
+            isImageMap = !!mapEntityId?.startsWith('image.'),
+            inspectImage = isImageMap && (capability.ecovacs || (!item.mapPlatform && typeof DOMParser === 'function')),
+            trackMotion = tracking && item.motionEnabled !== false
+          if (!showOnMap && !(trackMotion && (inspectImage || capability.standard || lazy))) continue
+          if (showOnMap && !lazy) visibleItems.push(item)
+          const mapEntity = mapState?.newState || mapState,
+            attributes = vacuumMapAttributes(mapState)
+          let frameEntry = nextFrameEntries.get(mapEntityId)
+          if (!frameEntry) {
+            const revision = JSON.stringify(
+              isImageMap
+                ? [mapEntity.state, attributes.image_last_updated, attributes.entity_picture]
+                : [
+                    mapEntity.state,
+                    mapEntity.updatedAt,
+                    mapEntity.last_updated,
+                    attributes.frame_id,
+                    attributes.vacuum_position,
+                    attributes.robot_position,
+                    attributes.charger_position,
+                  ],
+            )
+            frameEntry = {
+              id: mapEntityId,
+              lazy,
+              attributes,
+              revision,
+              inspectImage,
+              ...capability,
+              overlay: false,
+              wantTrace: false,
+              wantDreame: false,
+              wantOriginal: false,
+              interval: 5000,
+              calibrationKey: JSON.stringify(attributes.calibration_points ?? null),
+              identity: vacuumMapIdentity(mapState, syncStates[item.entityId]),
             }
-            ;(mapEntry.positioned = positionMesh(mapEntry)), entriesByItemId.set(visibleItem.id, mapEntry)
-          })
-      } else {
-        if (isInactive) {
-          for (const restoredEntry of entriesByItemId.values())
-            (restoredEntry.positioned = positionMesh(restoredEntry)), hideAndReleaseTexture(restoredEntry)
+            nextFrameEntries.set(mapEntityId, frameEntry)
+          }
+          const traceOnly = showOnMap && !lazy && item.map.traceOnly === true
+          frameEntry.overlay ||= showOnMap && !lazy
+          frameEntry.wantTrace ||= traceOnly && inspectImage
+          frameEntry.wantDreame ||= traceOnly && capability.dreame
+          frameEntry.wantOriginal ||= showOnMap && !traceOnly
+          frameEntry.periodic ||= showOnMap || inspectImage
+          if (!isImageMap && showOnMap && !lazy && vacuumStatusPresentation(item, syncStates).active)
+            frameEntry.interval = 1000
+        }
+      isActive && syncEntries(visibleItems, floorFilter, frameVisibleChanged)
+      for (const entry of [...frameEntries.values()]) !nextFrameEntries.has(entry.id) && stopFrameEntry(entry)
+      for (const entry of nextFrameEntries.values()) {
+        const { id } = entry
+        entry.signature = JSON.stringify([
+          entry.lazy,
+          entry.identity,
+          entry.inspectImage,
+          entry.ecovacs,
+          entry.overlay,
+          entry.wantTrace,
+          entry.wantDreame,
+          entry.wantOriginal,
+        ])
+        let existing: any = frameEntries.get(id)
+        if (existing && existing.signature !== entry.signature) {
+          stopFrameEntry(existing)
+          existing = null
+        }
+        if (!existing) {
+          existing = { ...entry, timer: null, timeout: null, controller: null, failures: 0, frame: null }
+          frameEntries.set(id, existing)
+          loadFrame(existing)
+        } else {
+          const shouldRefresh =
+            entry.calibrationKey !== existing.calibrationKey ||
+            (entry.periodic && (entry.revision !== existing.revision || entry.interval < existing.interval))
+          Object.assign(existing, entry)
+          shouldRefresh && !existing.controller && refreshSoon(existing)
         }
       }
-      let hasPendingRevision = false
-      for (const changedItem of visibleItems) {
-        const existingEntry = entriesByItemId.get(changedItem.id),
-          revisionKey = buildRevisionKey(changedItem, syncStates)
-        existingEntry &&
-          existingEntry.revision !== revisionKey &&
-          ((existingEntry.revision = revisionKey), (existingEntry.pending = true), (hasPendingRevision = true))
-      }
-      hasSelectionChanged || isInactive
-        ? (loadVisibleMaps(), requestRender())
-        : hasPendingRevision
-          ? rescheduleRefresh()
-          : scheduleRefreshIn(refreshIntervalMs)
     },
     tick(timestampMs: any) {
       if (!isActive || isDisposed) return false
       let isFading = false,
         hasFaded = false
-      for (const fadingEntry of entriesByItemId.values())
+      for (const fadingEntry of renderedEntries.values())
         if (fadingEntry.fading) {
           fadingEntry.fadeStart === null && (fadingEntry.fadeStart = timestampMs)
           const fadeRatio = prefersReducedMotion()
               ? 1
               : Math.max(0, Math.min(1, (timestampMs - fadingEntry.fadeStart) / 280)),
             fadeOpacity = fadingEntry.opacity * fadeRatio * fadeRatio * (3 - 2 * fadeRatio)
-          ;(hasFaded ||= fadingEntry.mesh.material.opacity !== fadeOpacity),
-            (fadingEntry.mesh.material.opacity = fadeOpacity),
-            (fadingEntry.fading = fadeRatio < 1),
-            (isFading ||= fadingEntry.fading)
+          hasFaded ||= fadingEntry.mesh.material.opacity !== fadeOpacity
+          fadingEntry.mesh.material.opacity = fadeOpacity
+          fadingEntry.fading = fadeRatio < 1
+          isFading ||= fadingEntry.fading
         }
-      return (hasFaded && requestRender(), isFading)
+      return hasFaded && requestRender(), isFading
     },
     dispose() {
-      ;(isDisposed = true), (isActive = false), clearTimeout(refreshTimerId)
-      for (const disposedEntry of entriesByItemId.values()) disposeMapEntry(disposedEntry)
-      entriesByItemId.clear()
+      isDisposed = true
+      isActive = false
+      for (const entry of [...frameEntries.values()]) stopFrameEntry(entry)
+      for (const rendered of renderedEntries.values()) disposeMapEntry(rendered)
+      renderedEntries.clear()
     },
   }
 }
@@ -1155,7 +1235,7 @@ export function vacuumStatusPresentation(statusBinding: any, statusStates: Recor
       role: statusBinding.statusEntityRoles ? statusBinding.statusEntityRoles[statusEntityId] || '' : undefined,
       state: (statusStates as any)[statusEntityId],
     })),
-    statusPresentation = resolveVacuumStatus(vacuumStateEntry, statusRelatedEntities),
+    statusPresentation = resolveVacuumStatus(vacuumStateEntry, statusRelatedEntities, statusBinding.vacuumPlatform),
     { available: isAvailable } = statusPresentation,
     relatedSensors = (statusBinding.relatedEntityIds || [])
       .filter((relatedEntityId: any) => relatedEntityId.startsWith('sensor.'))
@@ -1190,81 +1270,139 @@ export function vacuumStatusPresentation(statusBinding: any, statusStates: Recor
   }
 }
 
-const isFiniteNumber = (candidateValue: any) => typeof candidateValue == 'number' && Number.isFinite(candidateValue),
-  asValidMapPoint = (pointCandidate: any) =>
-    pointCandidate && isFiniteNumber(pointCandidate.x) && isFiniteNumber(pointCandidate.y) ? pointCandidate : null
-function vacuumMapPoint(mapPoint: any, calibrationPoints: any, mapPixelSize: any, mapConfig: any) {
-  // 换算统一走 `vacuum-coordinates`（抽出）：三点标定 + 像素 → 楼层局部米坐标。
-  // 与内联版本逐位等价，抽出来是为了让追觅/石头的偏移量有唯一落点。
-  return vacuumMapPointFromCoordinates(mapPoint, calibrationPoints, mapPixelSize, mapConfig)
-}
-function vacuumTelemetry(vacuumBinding: any, statesByEntityId: any, mapResolution: any) {
-  if (vacuumBinding.map?.sourceMapId && !vacuumBindingsForMap([vacuumBinding], statesByEntityId).length) return null
-  const statusPresentation = vacuumStatusPresentation(vacuumBinding, statesByEntityId),
-    mapStateEntry = statesByEntityId[vacuumBinding.map?.entityId],
-    mapAttributes = (mapStateEntry?.newState || mapStateEntry)?.attributes || {},
-    chargerPoint = asValidMapPoint(mapAttributes.charger_position),
-    robotPoint = asValidMapPoint(mapAttributes.vacuum_position || mapAttributes.robot_position)
-  if (!statusPresentation.available || !chargerPoint || !mapResolution) return null
-  const isDocked = statusPresentation.docked,
-    posePoint = isDocked ? chargerPoint : robotPoint,
-    chargerMapPoint = vacuumMapPoint(chargerPoint, mapAttributes.calibration_points, mapResolution, vacuumBinding.map),
-    poseMapPoint = vacuumMapPoint(posePoint, mapAttributes.calibration_points, mapResolution, vacuumBinding.map),
-    // 石头（Roborock）诊断坐标：没有三点标定时走 `(x-25500)/1000` 的局部米坐标。
-    // 只在「本机轮询到了位置」时生效，且优先于 `vacuum_position` 属性（后者常常缺失）。
-    roborockPoint = vacuumBinding.roborockPolling === true ? asValidMapPoint(mapAttributes.hb_roborock_position) : null,
-    roborockChargerPoint =
-      vacuumBinding.roborockPolling === true ? asValidMapPoint(mapAttributes.hb_roborock_charger) : null
-  if ((!chargerMapPoint || !poseMapPoint) && roborockPoint) {
-    const offset = roborockFloorOffset(roborockPoint, vacuumBinding.map, 1, false)
-    if (!offset) return null
-    const chargerOffset = roborockChargerPoint
-      ? roborockFloorOffset(roborockChargerPoint, vacuumBinding.map, 1, false)
-      : null
-    return {
-      x: offset.x - (chargerOffset?.x ?? 0),
-      y: offset.y - (chargerOffset?.y ?? 0),
-      angle: isFiniteNumber((roborockPoint as any).a) ? ((roborockPoint as any).a * Math.PI) / 180 : 0,
-      docked: isDocked,
-      paused: statusPresentation.paused,
-      active: statusPresentation.active,
-    }
-  }
-  if (!chargerMapPoint || !poseMapPoint) return null
-  const headingAngle = (headingSource: any) => {
-      if (!isFiniteNumber(headingSource?.a)) return null
-      const headingRad = (headingSource.a * Math.PI) / 180,
-        headingOriginPoint = vacuumMapPoint(
-          headingSource,
-          mapAttributes.calibration_points,
-          mapResolution,
-          vacuumBinding.map,
-        ),
-        headingTargetPoint = vacuumMapPoint(
-          {
-            x: headingSource.x + Math.cos(headingRad) * 100,
-            y: headingSource.y + Math.sin(headingRad) * 100,
-          },
-          mapAttributes.calibration_points,
-          mapResolution,
-          vacuumBinding.map,
-        )
-      return headingOriginPoint && headingTargetPoint
-        ? Math.atan2(headingTargetPoint.y - headingOriginPoint.y, headingTargetPoint.x - headingOriginPoint.x)
+const normalizeVacuumAngle = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))
+type VacuumAdapterResult = {
+  position: VacuumPoint | null
+  anchor: VacuumPoint | null
+  angle?: number | null
+  dockHeading?: number | null
+  adapter: string
+} | null
+function standardVacuumAdapter(binding: any, mapAttributes: any, pixelSize: any): VacuumAdapterResult {
+  const projectPoint = (point: any) =>
+      vacuumMapPoint(point, mapAttributes.calibration_points, pixelSize, binding.map),
+    chargerPoint = vacuumPoint(mapAttributes.charger_position),
+    posePoint = vacuumPoint(mapAttributes.vacuum_position) || vacuumPoint(mapAttributes.robot_position),
+    pointHeading = (source: any) => {
+      if (!Number.isFinite(source?.a)) return null
+      const headingRad = (source.a * Math.PI) / 180,
+        originPoint = projectPoint(source),
+        targetPoint = projectPoint({
+          x: source.x + 100 * Math.cos(headingRad),
+          y: source.y + 100 * Math.sin(headingRad),
+        })
+      return originPoint && targetPoint
+        ? Math.atan2(targetPoint.y - originPoint.y, targetPoint.x - originPoint.x)
         : null
     },
-    poseHeading = headingAngle(posePoint),
-    chargerHeading = headingAngle(chargerPoint)
+    position = projectPoint(posePoint),
+    anchor = projectPoint(chargerPoint)
+  return position || anchor
+    ? {
+        position,
+        anchor,
+        angle: pointHeading(posePoint),
+        dockHeading: pointHeading(chargerPoint),
+        adapter: 'standard',
+      }
+    : null
+}
+function ecovacsVacuumAdapter(
+  binding: any,
+  frame: any,
+  restPoint: any,
+  lastEcovacsPosition: any,
+  docked: boolean,
+): VacuumAdapterResult {
+  if (!frame?.svg) return null
+  const toFloorPoint = (point: any) => {
+    const normalized = boundedVacuumMapPoint(point)
+    return normalized && vacuumFloorPoint(normalized.x, normalized.y, binding.map)
+  }
+  let position = toFloorPoint(frame.svg.robot)
+  if (lastEcovacsPosition && !docked) {
+    if (position) lastEcovacsPosition.point = position
+    else position = lastEcovacsPosition.point
+  }
+  const dockPoint = toFloorPoint(frame.svg.dock)
+  return position || dockPoint || docked
+    ? { position, anchor: restPoint || dockPoint, adapter: 'ecovacs' }
+    : null
+}
+function roborockVacuumAdapter(binding: any, roborockPosition: any, pixelsPerMeter: number, status: any): VacuumAdapterResult {
+  return binding.roborockPolling !== true || binding.vacuumPlatform !== 'roborock'
+    ? null
+    : {
+        position: status.moving
+          ? roborockFloorOffset(roborockPosition, binding.map, pixelsPerMeter, binding.roborockYDown)
+          : null,
+        anchor: { x: 0, y: 0 },
+        adapter: 'roborock',
+      }
+}
+export function vacuumTelemetry(
+  binding: any,
+  statesByEntityId: any,
+  frame: any,
+  options: {
+    restPoint?: any
+    restHeading?: number
+    heading?: any
+    pixelsPerMeter?: number
+    roborockPosition?: any
+    lastEcovacsPosition?: any
+  } = {},
+) {
+  if (binding.map?.sourceMapId && !vacuumBindingsForMap([binding], statesByEntityId).length) return null
+  const {
+      restPoint = { x: binding.map?.x || 0, y: binding.map?.y || 0 },
+      restHeading = 0,
+      heading,
+      pixelsPerMeter = 1,
+      roborockPosition,
+      lastEcovacsPosition,
+    } = options,
+    status = vacuumStatusPresentation(binding, statesByEntityId)
+  if (!status.available || ['error', 'charging_problem'].includes(status.key)) return null
+  if (status.docked && lastEcovacsPosition) lastEcovacsPosition.point = null
+  const mapAttributes = vacuumMapAttributes(statesByEntityId[binding.map?.entityId]),
+    adapterResult =
+      standardVacuumAdapter(binding, mapAttributes, frame?.dimensions ?? frame) ||
+      ecovacsVacuumAdapter(binding, frame, options.restPoint, lastEcovacsPosition, status.docked) ||
+      roborockVacuumAdapter(binding, roborockPosition, pixelsPerMeter, status)
+  if (!adapterResult) {
+    if (!status.docked || !heading) return null
+    heading.anchor = heading.angle = heading.adapter = null
+    return { x: 0, y: 0, angle: 0, docked: true, paused: false, active: status.active }
+  }
+  const { anchor, angle: explicitAngle, dockHeading, adapter } = adapterResult,
+    position = adapterResult.position,
+    basePoint = anchor || restPoint,
+    offsetPosition = status.docked ? { x: 0, y: 0 } : position && { x: position.x - basePoint.x, y: position.y - basePoint.y }
+  if (!offsetPosition) return null
+  let targetAngle = explicitAngle ?? null
+  if (heading) {
+    if (heading.adapter !== adapter || status.docked) heading.anchor = heading.angle = null
+    heading.adapter = adapter
+    if (position && !status.docked && !status.paused) {
+      const headingAnchor = heading.anchor
+      if (!headingAnchor) heading.anchor = position
+      else {
+        const deltaX = position.x - headingAnchor.x,
+          deltaY = position.y - headingAnchor.y
+        Math.hypot(deltaX, deltaY) >= 0.04 * pixelsPerMeter &&
+          ((heading.angle = Math.atan2(deltaY, deltaX)), (heading.anchor = position))
+      }
+      if (explicitAngle != null) heading.angle = explicitAngle
+      targetAngle ??= heading.angle
+    }
+  }
   return {
-    x: poseMapPoint.x - chargerMapPoint.x,
-    y: poseMapPoint.y - chargerMapPoint.y,
-    angle:
-      poseHeading !== null && chargerHeading !== null
-        ? Math.atan2(Math.sin(poseHeading - chargerHeading), Math.cos(poseHeading - chargerHeading))
-        : 0,
-    docked: isDocked,
-    paused: statusPresentation.paused,
-    active: statusPresentation.active,
+    ...offsetPosition,
+    angle: status.docked || targetAngle == null ? 0 : normalizeVacuumAngle(targetAngle - (dockHeading ?? restHeading)),
+    docked: status.docked,
+    paused: status.paused,
+    active: status.active,
   }
 }
 const VACUUM_CHAT = {
@@ -1295,14 +1433,45 @@ export function vacuumQuip(quipComponent: any, quipStates: any, timestampMs: any
             : VACUUM_CHAT.working
   return quipMessages[Math.floor(timestampMs / 7000) % quipMessages.length]
 }
-export function createVacuumMotion(sceneHost: any, requestRender: any) {
+export function createVacuumMotion(
+  sceneHost: any,
+  requestRender: any,
+  frameProvider: (binding: any) => VacuumFrame | null = () => null,
+) {
   const { THREE: three } = sceneHost,
-    motionEntriesByItemId = new Map(),
-    mapSizesByEntityId = new Map()
+    motionEntriesByItemId = new Map()
   let motionItems: any = [],
     entityStates: Record<string, any> = {},
+    roborockPositions: Record<string, any> = {},
     isMotionEnabled = false,
     isDisposed = false
+  const publishDynamicRenderObjects = () =>
+    sceneHost.setDynamicRenderObjects?.(
+      'vacuum',
+      [...motionEntriesByItemId.values()].map((motionEntry: any) => motionEntry.mobile),
+    )
+  function computeRestPose(motionEntry: any, motionItem: any) {
+    const floorOrigin = sceneHost.worldPoint(motionItem.floorId, 0, 0, 0),
+      floorAxisX = sceneHost.worldPoint(motionItem.floorId, 1, 0, 0),
+      floorAxisY = sceneHost.worldPoint(motionItem.floorId, 0, 1, 0)
+    if (!floorOrigin || !floorAxisX || !floorAxisY) return {}
+    floorAxisX.sub(floorOrigin)
+    floorAxisY.sub(floorOrigin)
+    const projectToFloor = (worldVector: any) => ({
+      x: worldVector.dot(floorAxisX) / floorAxisX.lengthSq(),
+      y: worldVector.dot(floorAxisY) / floorAxisY.lengthSq(),
+    })
+    motionEntry.model.updateWorldMatrix(true, false)
+    const restWorldPosition = motionEntry.model.localToWorld(motionEntry.rest.clone()),
+      forwardWorldVector = motionEntry.model
+        .localToWorld(motionEntry.rest.clone().add(new three.Vector3(0, 0, 1)))
+        .sub(restWorldPosition),
+      projectedForward = projectToFloor(forwardWorldVector)
+    return {
+      restPoint: projectToFloor(restWorldPosition.sub(floorOrigin)),
+      restHeading: Math.atan2(projectedForward.y, projectedForward.x),
+    }
+  }
   const findModelObject = (lookupItem: any) => {
     let foundObject
     return (
@@ -1459,6 +1628,8 @@ export function createVacuumMotion(sceneHost: any, requestRender: any) {
         angle: 0,
         target: null as any,
         initialized: false,
+        heading: {},
+        lastEcovacsPosition: { point: null as any },
       }
     )
   }
@@ -1476,115 +1647,94 @@ export function createVacuumMotion(sceneHost: any, requestRender: any) {
       sceneHost.setVacuumMoving?.(true),
       sceneHost.requestRender?.()
   }
-  function ensureMapSize(sizeItem: any) {
-    const mapEntityId = sizeItem.map?.entityId
-    if (!mapEntityId || !mapSource(mapEntityId)) return null
-    const mapState = (entityStates as any)[mapEntityId],
-      sizeAttributes = (mapState?.newState || mapState)?.attributes || {}
-    if (!sizeAttributes.calibration_points || !sizeAttributes.charger_position) return null
-    const cacheKey = JSON.stringify([mapEntityId, sizeAttributes.calibration_points])
-    let sizeCacheEntry = mapSizesByEntityId.get(mapEntityId)
-    if (sizeCacheEntry?.key === cacheKey && (!sizeCacheEntry.retryAt || performance.now() < sizeCacheEntry.retryAt))
-      return sizeCacheEntry.size
-    const failureCount = (sizeCacheEntry?.key === cacheKey && sizeCacheEntry.failures) || 0
-    sizeCacheEntry &&
-      (clearTimeout(sizeCacheEntry.timer),
-      (sizeCacheEntry.image.onload = sizeCacheEntry.image.onerror = null),
-      (sizeCacheEntry.image.src = ''))
-    const mapImage = new Image()
-    return (
-      (sizeCacheEntry = {
-        key: cacheKey,
-        image: mapImage,
-        size: null as any,
-        failures: failureCount,
-        retryAt: 0,
-        timer: null as any,
-      }),
-      mapSizesByEntityId.set(mapEntityId, sizeCacheEntry),
-      (mapImage.onload = () => {
-        isDisposed ||
-          mapSizesByEntityId.get(mapEntityId) !== sizeCacheEntry ||
-          (clearTimeout(sizeCacheEntry.timer),
-          (sizeCacheEntry.timer = null),
-          (sizeCacheEntry.retryAt = 0),
-          (sizeCacheEntry.failures = 0),
-          (sizeCacheEntry.size = {
-            width: mapImage.naturalWidth,
-            height: mapImage.naturalHeight,
-          }),
-          updateMotionEntries(),
-          requestRender())
-      }),
-      (mapImage.onerror = () => {
-        if (isDisposed || mapSizesByEntityId.get(mapEntityId) !== sizeCacheEntry) return
-        const retryDelayMs = Math.min(5000, 1000 * 2 ** Math.min(sizeCacheEntry.failures++, 3))
-        ;(sizeCacheEntry.retryAt = performance.now() + retryDelayMs),
-          (sizeCacheEntry.timer = setTimeout(() => {
-            ;(sizeCacheEntry.timer = null),
-              !isDisposed &&
-                isMotionEnabled &&
-                mapSizesByEntityId.get(mapEntityId) === sizeCacheEntry &&
-                ((sizeCacheEntry.retryAt = performance.now()), updateMotionEntries(), requestRender())
-          }, retryDelayMs))
-      }),
-      (mapImage.src = mapSource(mapEntityId)),
-      null
-    )
-  }
   function updateMotionEntries() {
     for (const trackedItem of motionItems) {
-      if (trackedItem.motionEnabled === false || trackedItem.visible === false || !isMotionEnabled) continue
-      const matchedModel = findModelObject(trackedItem)
-      let trackedEntry = motionEntriesByItemId.get(trackedItem.id)
-      if (
-        (trackedEntry?.model !== matchedModel &&
-          (trackedEntry && disposeMotionEntry(trackedEntry),
-          motionEntriesByItemId.delete(trackedItem.id),
-          (trackedEntry = null)),
-        !matchedModel)
-      )
-        continue
-      const telemetry = vacuumTelemetry(trackedItem, entityStates, ensureMapSize(trackedItem))
-      if (!telemetry) {
-        trackedEntry && (trackedEntry.target = null)
-        continue
+      let trackedEntry: any = motionEntriesByItemId.get(trackedItem.id),
+        matchedModel = findModelObject(trackedItem)
+      if (trackedEntry && trackedEntry.model !== matchedModel) {
+        disposeMotionEntry(trackedEntry)
+        motionEntriesByItemId.delete(trackedItem.id)
+        trackedEntry = null
       }
+      if (!matchedModel) continue
+      const mapFrame = frameProvider(trackedItem),
+        roborockPosition = roborockPositions[trackedItem.id],
+        pixelsPerMeter =
+          sceneHost.document?.floors
+            ?.find((floor: any) => floor.id === trackedItem.floorId)
+            ?.scene?.calibration?.pixelsPerMeter || 1
       if (!trackedEntry) {
-        if (((trackedEntry = createMotionEntry(matchedModel, trackedItem)), !trackedEntry)) continue
+        if (
+          !vacuumTelemetry(trackedItem, entityStates, mapFrame, { roborockPosition, pixelsPerMeter })
+        )
+          continue
+        trackedEntry = createMotionEntry(matchedModel, trackedItem)
+        if (!trackedEntry) continue
         motionEntriesByItemId.set(trackedItem.id, trackedEntry)
       }
-      if (
-        ((trackedEntry.item = trackedItem),
-        trackedEntry.initialized ||
-          ((trackedEntry.x = telemetry.x),
-          (trackedEntry.y = telemetry.y),
-          (trackedEntry.angle = telemetry.angle),
-          (trackedEntry.initialized = true),
-          (trackedEntry.dirty = true)),
-        telemetry.paused)
-      ) {
+      trackedEntry.item = trackedItem
+      const telemetry = vacuumTelemetry(trackedItem, entityStates, mapFrame, {
+        ...computeRestPose(trackedEntry, trackedItem),
+        heading: trackedEntry.heading,
+        roborockPosition,
+        pixelsPerMeter,
+        lastEcovacsPosition: trackedEntry.lastEcovacsPosition,
+      })
+      if (!telemetry) {
         trackedEntry.target = null
         continue
       }
-      ;(trackedEntry.target?.x === telemetry.x &&
-        trackedEntry.target?.y === telemetry.y &&
-        trackedEntry.target?.angle === telemetry.angle) ||
-        (trackedEntry.target = telemetry)
+      if (!trackedEntry.initialized) {
+        trackedEntry.x = telemetry.x
+        trackedEntry.y = telemetry.y
+        trackedEntry.angle = telemetry.angle
+        trackedEntry.initialized = true
+        trackedEntry.dirty = true
+      }
+      trackedEntry.target = telemetry.paused ? null : telemetry
     }
+    publishDynamicRenderObjects()
+    requestRender()
   }
   return {
-    sync(items: any, syncStates: any, enabled: any) {
-      ;(motionItems = items), (entityStates = syncStates), (isMotionEnabled = enabled && !isDisposed)
-      const activeItemIdSet = new Set(
-        items
-          .filter((listedItem: any) => listedItem.motionEnabled !== false && listedItem.visible !== false)
-          .map((mappedItem: any) => mappedItem.id),
-      )
+    sync(
+      items: any,
+      syncStates: any,
+      enabled: any,
+      nextRoborockPositions: Record<string, any> = {},
+      session = '',
+    ) {
+      motionItems = items
+      entityStates = syncStates
+      roborockPositions = nextRoborockPositions
+      isMotionEnabled = enabled && !isDisposed
+      const trackedItems = isMotionEnabled
+          ? items.filter((item: any) => item.motionEnabled !== false && item.visible !== false)
+          : [],
+        identityByItemId = new Map(
+          trackedItems.map((item: any) => [
+            item.id,
+            JSON.stringify([
+              session,
+              item.entityId,
+              item.map,
+              item.roborockPolling,
+              item.vacuumPlatform,
+              item.mapPlatform,
+              vacuumMapIdentity(syncStates[item.map?.entityId], syncStates[item.entityId]),
+            ]),
+          ]),
+        )
       for (const [itemId, entry] of motionEntriesByItemId)
-        (!activeItemIdSet.has(itemId) || !isMotionEnabled) &&
+        (!identityByItemId.has(itemId) || identityByItemId.get(itemId) !== entry.identity) &&
           (disposeMotionEntry(entry), motionEntriesByItemId.delete(itemId))
-      isMotionEnabled ? updateMotionEntries() : sceneHost.setVacuumMoving?.(false)
+      if (isMotionEnabled) {
+        updateMotionEntries()
+        for (const [itemId, entry] of motionEntriesByItemId) entry.identity = identityByItemId.get(itemId)
+      } else {
+        publishDynamicRenderObjects()
+        sceneHost.setVacuumMoving?.(false)
+      }
     },
     offset(offsetEntityId: any) {
       const offsetEntry = motionEntriesByItemId.get(offsetEntityId.replace(/^vacuum:/, ''))
@@ -1594,6 +1744,9 @@ export function createVacuumMotion(sceneHost: any, requestRender: any) {
             y: offsetEntry.y,
           }
         : null
+    },
+    trackedModel(trackedEntityId: any) {
+      return motionEntriesByItemId.get(trackedEntityId)?.model
     },
     worldPosition(worldEntityId: any) {
       const worldEntry = motionEntriesByItemId.get(worldEntityId.replace(/^vacuum:/, ''))
@@ -1655,7 +1808,8 @@ export function createVacuumMotion(sceneHost: any, requestRender: any) {
       }
       return (
         sceneHost.setVacuumMoving?.(isMoving || hasUpdated),
-        hasUpdated && sceneHost.requestRender?.(),
+        hasUpdated &&
+          (sceneHost.requestDynamicRender ? sceneHost.requestDynamicRender() : sceneHost.requestRender?.()),
         isMoving || hasUpdated
       )
     },
@@ -1667,11 +1821,8 @@ export function createVacuumMotion(sceneHost: any, requestRender: any) {
       for (const disposedEntry of motionEntriesByItemId.values()) disposeMotionEntry(disposedEntry)
       for (const trailItemId of [...trailByItemId.keys()]) disposeTrail(trailItemId)
       motionEntriesByItemId.clear()
-      for (const cacheEntry of mapSizesByEntityId.values())
-        clearTimeout(cacheEntry.timer),
-          (cacheEntry.image.onload = cacheEntry.image.onerror = null),
-          (cacheEntry.image.src = '')
-      mapSizesByEntityId.clear(), sceneHost.setVacuumMoving?.(false)
+      publishDynamicRenderObjects()
+      sceneHost.setVacuumMoving?.(false)
     },
   }
 }

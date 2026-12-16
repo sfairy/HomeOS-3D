@@ -564,6 +564,8 @@ type DeviceProfile = {
   icon?: string
   height?: number
   statusIndicator?: boolean
+  /** 计量表（电表/燃气表/水表）：不参与状态指示灯，也不参与状态历史预热。 */
+  meter?: boolean
   /** 电脑屏幕：允许把画面贴到模型屏幕上。 */
   screen?: boolean
   /** 该型号在配置/运行期归入的一级分类（目前仅环境类家电使用）。 */
@@ -898,6 +900,13 @@ const OTHER_DEVICE_PROFILES: Record<string, DeviceProfile> = {
     icon: 'mdi:cat',
     height: 0.55,
   },
+  'solar-panel': {
+    collection: 'solarPanels',
+    modelType: 'solar-panel',
+    label: '光伏板',
+    icon: 'mdi:solar-panel',
+    height: 2.05,
+  },
   'pet-fountain': {
     collection: 'petFountains',
     modelType: 'pet-fountain',
@@ -960,6 +969,8 @@ const OTHER_DEVICE_PROFILES: Record<string, DeviceProfile> = {
     label: '电表',
     icon: 'mdi:meter-electric-outline',
     height: 0.169,
+    statusIndicator: false,
+    meter: true,
   },
   'gas-meter': {
     collection: 'gasMeters',
@@ -967,6 +978,8 @@ const OTHER_DEVICE_PROFILES: Record<string, DeviceProfile> = {
     label: '燃气表',
     icon: 'mdi:meter-gas-outline',
     height: 0.293,
+    statusIndicator: false,
+    meter: true,
   },
   'water-meter': {
     collection: 'waterMeters',
@@ -974,6 +987,8 @@ const OTHER_DEVICE_PROFILES: Record<string, DeviceProfile> = {
     label: '水表',
     icon: 'mdi:water-pump',
     height: 0.096,
+    statusIndicator: false,
+    meter: true,
   },
 }
 
@@ -1170,6 +1185,10 @@ const toList = (value: any) => (Array.isArray(value) ? value : [value])
 const healthRulesOf = (statusRules: any): any[] =>
   Array.isArray(statusRules?.health) ? statusRules.health : statusRules?.health ? [statusRules.health] : []
 
+/** 计量表不使用状态指示灯规则（即使旧配置里保留了 statusRules）。 */
+const statusRulesOf = (device: any) =>
+  genericDeviceProfile(device?.deviceKind)?.meter ? undefined : device?.statusRules
+
 const compareIndicatorNumber = (value: number, condition: any) => {
   switch (condition.operator) {
     case 'gt':
@@ -1193,19 +1212,25 @@ const compareIndicatorNumber = (value: number, condition: any) => {
  * 指示灯读取器：为每台设备维护一份规则快照 + 迟滞记忆。
  *
  * 记忆按设备隔离（不是按实体），键为 `power` / `health:<i>`；规则或机型签名变化时整份重建，
- * 避免「改完阈值仍沿用旧记忆」。设备数组刷新时用 {@link DeviceStatusReader.retain} 剪枝，
- * 实体被删除时用 {@link DeviceStatusReader.forgetEntities} 只清相关记忆。
+ * 避免「改完阈值仍沿用旧记忆」。数值规则按实体建立反查索引，状态帧只重算受影响的设备；
+ * `switchSource` 在 HA 来源切换时整体失效，`forgetEntities` 只清指定实体的迟滞记忆，
+ * 并用 `WeakSet` 标记失效来源的状态表，避免旧来源记忆写回新来源。
  */
 type DeviceStatusReader = {
   (device: any, entityStates?: Record<string, any> | Map<string, any>): any
+  switchSource(haSource: string): void
+  observe(entityStates?: Record<string, any> | Map<string, any>, changedStates?: Record<string, any> | null): void
   retain(devices: any[]): void
   clear(): void
-  forgetEntities(entityIds: string[]): void
+  forgetEntities(entityIds: string[], haSource?: any): void
 }
 
 export function createDeviceStatusReader(): DeviceStatusReader {
   const registry = new Map<string, { signature: string; rules: any; memory: Map<string, any> }>(),
-    deviceKey = (device: any) =>
+    numericDevicesByEntity = new Map<string, any[]>(),
+    invalidatedStates = new WeakSet<object>()
+  let scopeSource = ''
+  const deviceKey = (device: any) =>
       JSON.stringify([device?.floorId, device?.modelId, device?.statusBindingId ?? device?.id]),
     ruleSignature = (device: any) => JSON.stringify([device?.deviceId, device?.entityId, device?.statusRules]),
     ensureEntry = (device: any) => {
@@ -1218,14 +1243,46 @@ export function createDeviceStatusReader(): DeviceStatusReader {
       }
       return entry
     },
-    read = ((device: any, entityStates: any = {}) =>
-      deviceStatus(device, entityStates, ensureEntry(device).memory)) as DeviceStatusReader
+    read = ((device: any, entityStates: any = {}) => {
+      const entry = ensureEntry(device),
+        memory =
+          entityStates && typeof entityStates === 'object' && invalidatedStates.has(entityStates)
+            ? new Map(entry.memory)
+            : entry.memory
+      return deviceStatus(device, entityStates || {}, memory, scopeSource)
+    }) as DeviceStatusReader
+  read.switchSource = (haSource: string) => {
+    if (haSource && haSource !== scopeSource) {
+      scopeSource = haSource
+      registry.clear()
+    }
+  }
+  read.observe = (entityStates: any = {}, changedStates: Record<string, any> | null = null) => {
+    const numericDevices = changedStates
+      ? Object.keys(changedStates).flatMap((entityId) => numericDevicesByEntity.get(entityId) || [])
+      : [...numericDevicesByEntity.values()].flat()
+    for (const device of new Set(numericDevices)) read(device, entityStates)
+  }
   read.retain = (devices) => {
+    numericDevicesByEntity.clear()
+    for (const device of devices) {
+      const rules = statusRulesOf(device)
+      for (const rule of [rules?.power, ...healthRulesOf(rules)]) {
+        if (rule?.kind !== 'numeric' || !rule.entityId) continue
+        const devicesForEntity = numericDevicesByEntity.get(rule.entityId) || []
+        numericDevicesByEntity.set(rule.entityId, devicesForEntity)
+        devicesForEntity.push(device)
+      }
+    }
     const signatures = new Map(devices.map((device) => [deviceKey(device), ruleSignature(device)]))
     for (const [key, entry] of registry) if (signatures.get(key) !== entry.signature) registry.delete(key)
   }
-  read.clear = () => registry.clear()
-  read.forgetEntities = (entityIds) => {
+  read.clear = () => {
+    registry.clear()
+    numericDevicesByEntity.clear()
+  }
+  read.forgetEntities = (entityIds, haSource) => {
+    if (haSource && typeof haSource === 'object') invalidatedStates.add(haSource)
     const targets = new Set(entityIds)
     for (const entry of registry.values()) {
       if (targets.has(entry.rules?.power?.entityId)) entry.memory.delete('power')
@@ -1241,14 +1298,14 @@ export function deviceStatus(
   device: any,
   entityStates: Record<string, any> | Map<string, any> = {},
   memory?: Map<string, any>,
+  scopeSource = '',
 ) {
-  const statusRules = device?.statusRules,
+  const statusRules = statusRulesOf(device),
     healthRules = healthRulesOf(statusRules)
   if (!statusRules?.power?.entityId && !healthRules.some((healthRule: any) => healthRule?.entityId))
     return {
       visible: false,
-      // 在「没有配置任何指示灯规则」时同样标记为不可用（而不是可用但不可见）。
-      available: false,
+      available: true,
       on: false,
       status: 'none',
     }
@@ -1264,6 +1321,8 @@ export function deviceStatus(
       if (!entityState || entityState.available === false || ['', 'unknown', 'unavailable'].includes(stateValue))
         return forgetMemory()
       if (statusRule.kind === 'numeric') {
+        const stateSource = entityState.haSource ?? stateEntry?.haSource
+        if (scopeSource && stateSource && scopeSource !== stateSource) return forgetMemory()
         const numericValue = indicatorNumber(entityState.state)
         if (numericValue === null || numericIndicatorRuleError(statusRule)) return forgetMemory()
         const ruleStatus = compareIndicatorNumber(numericValue, statusRule.active)
@@ -1303,6 +1362,21 @@ export function deviceStatus(
       off: '#89929b',
     }[overallStatus],
   }
+}
+
+export function deviceEntityIds(device: any) {
+  const statusRules = statusRulesOf(device),
+    healthRules = healthRulesOf(statusRules)
+  return [
+    ...new Set(
+      [
+        ...(device?.extraControls || []).map((control: any) => control.entityId),
+        device?.mainEntityId,
+        statusRules?.power?.entityId,
+        ...healthRules.map((rule: any) => rule?.entityId),
+      ].filter(Boolean),
+    ),
+  ]
 }
 
 /** 状态指示可选项：优先按实体自身能力，其次按域内置状态表（门锁/扫地机/空调模式等）。 */
@@ -1500,22 +1574,18 @@ export function fanCapabilities(attributes: any) {
  * @param sourceDeviceId 目标设备 id；空串表示交回主设备（去掉 `sourceDeviceId`）
  */
 
-/** 移除一个附加设备：连同它名下的控件一起清掉（主设备控件不受影响）。 */
-export function removeExtraDevice(item: any, deviceId: string) {
-  ;(item.extraDevices = (item.extraDevices || []).filter((deviceEntry: any) => deviceEntry.deviceId !== deviceId)),
-    (item.extraControls = (item.extraControls || []).filter((control: any) => control.sourceDeviceId !== deviceId))
-}
-
-/** 该实体能否被选进「附加实体」：必须有 id、未停用、未离线/丢失。 */
-export function selectableExtraEntity(entityEntry: any): boolean {
-  return (
-    !!entityEntry?.entityId &&
-    !entityEntry.disabledBy &&
-    !entityEntry.disabled_by &&
-    entityEntry.enabled !== false &&
-    !['disabled', 'missing'].includes(entityEntry.status || entityEntry.syncStatus)
-  )
-}
+// 附加来源 / 独立实体的判定与清理统一放在共享模块（上游 `extra-sources.js`）。
+export {
+  changePopupPrimary,
+  extraSourceDevices,
+  extraSourceId,
+  isPrimaryExtra,
+  primaryDeviceId,
+  primaryExtraIds,
+  removeExtraDevice,
+  replacePrimaryExtras,
+  selectableExtraEntity,
+} from '@/studio/shared/extra-sources'
 
 /**
  * 冰箱弹窗右上角图形的开口状态解析。
@@ -1685,6 +1755,8 @@ function createGameConsoleMain({
     artworkMessageElement = createElement('span', 'i3d-game-art-message'),
     reloadArtworkButton = createElement('button', '', '重新加载封面')
   reloadArtworkButton.type = 'button'
+  const reloadAvatarButton = createElement('button', '', '重新加载头像')
+  reloadAvatarButton.type = 'button'
   const actionsElement = createElement('div', 'i3d-game-actions'),
     powerOnButton = createElement('button', '', '唤醒'),
     powerOffButton = createElement('button', '', '休眠')
@@ -1696,9 +1768,16 @@ function createGameConsoleMain({
   errorElement.setAttribute('role', 'status'),
     (avatarElement.alt = '玩家头像'),
     (coverElement.alt = '当前游戏或应用封面'),
-    (avatarElement.hidden = coverElement.hidden = reloadArtworkButton.hidden = true),
+    (avatarElement.hidden = coverElement.hidden = reloadArtworkButton.hidden = reloadAvatarButton.hidden = true),
     accountElement.append(avatarElement, accountTextElement),
-    detailElement.append(titleElement, accountElement, hoursElement, artworkMessageElement, reloadArtworkButton),
+    detailElement.append(
+      titleElement,
+      accountElement,
+      hoursElement,
+      artworkMessageElement,
+      reloadArtworkButton,
+      reloadAvatarButton,
+    ),
     contentElement.append(coverElement, detailElement),
     actionsElement.append(powerOnButton, powerOffButton),
     sourceLabelElement.append(createElement('span', '', '游戏 / 应用'), sourceSelectElement),
@@ -1717,8 +1796,12 @@ function createGameConsoleMain({
       source: () => lastItem?.item?.mainEntityId,
       label: () => lastItem?.item?.label || '游戏机',
     }),
-    imageSlots = [coverElement, avatarElement].map((imageElement: any) => ({
+    imageSlots = [
+      [coverElement, reloadArtworkButton],
+      [avatarElement, reloadAvatarButton],
+    ].map(([imageElement, retryElement]: any) => ({
       image: imageElement,
+      retry: retryElement,
       source: '',
       controller: null as AbortController | null,
       blob: '',
@@ -1735,7 +1818,8 @@ function createGameConsoleMain({
       (imageSlot.image.hidden = true),
       imageSlot.blob && URL.revokeObjectURL(imageSlot.blob),
       (imageSlot.blob = ''),
-      (imageSlot.source = '')
+      (imageSlot.source = ''),
+      (imageSlot.retry.hidden = true)
   }
 
   /**
@@ -1760,8 +1844,8 @@ function createGameConsoleMain({
       onFailure = () => {
         isCurrentRequest() &&
           ((imageSlot.image.hidden = true),
-          imageSlot === imageSlots[0] &&
-            ((artworkMessageElement.textContent = '封面暂不可用'), (reloadArtworkButton.hidden = false)))
+          (imageSlot.retry.hidden = false),
+          imageSlot === imageSlots[0] && (artworkMessageElement.textContent = '封面暂不可用'))
       }
     fetchImage(imageSource, { credentials: 'same-origin', signal: controller.signal })
       .then(async (imageResponse: any) => {
@@ -1774,8 +1858,8 @@ function createGameConsoleMain({
           (imageSlot.image.onload = () => {
             isCurrentRequest() &&
               ((imageSlot.image.hidden = false),
-              imageSlot === imageSlots[0] &&
-                ((artworkMessageElement.textContent = ''), (reloadArtworkButton.hidden = true)))
+              (imageSlot.retry.hidden = true),
+              imageSlot === imageSlots[0] && (artworkMessageElement.textContent = ''))
           }),
           (imageSlot.image.onerror = onFailure),
           (imageSlot.image.src = imageSlot.blob)
@@ -1793,9 +1877,11 @@ function createGameConsoleMain({
 
   /** 主机回报的状态是否已经满足这次指令（用于「唤醒中…」自动收起）。 */
   function isRequestSatisfied(consoleState: any, request: any) {
-    return request.service === 'select_source'
-      ? consoleState.source === request.data.source || consoleState.title === request.data.source
-      : consoleState.available && consoleState.on === (request.service === 'turn_on')
+    if (request.service !== 'select_source')
+      return consoleState.available && consoleState.on === (request.service === 'turn_on')
+    return consoleState.source
+      ? consoleState.source === request.data.source
+      : consoleState.title !== request.initialTitle && consoleState.title === request.data.source
   }
 
   function refresh() {
@@ -1843,7 +1929,7 @@ function createGameConsoleMain({
     if (sourcesJson !== lastSourcesJson) {
       ;(lastSourcesJson = sourcesJson), sourceSelectElement.replaceChildren()
       const placeholderOption = createElement('option', '', '选择游戏或应用')
-      ;(placeholderOption.value = ''), sourceSelectElement.append(placeholderOption)
+      ;(placeholderOption.value = ''), (placeholderOption.disabled = true), sourceSelectElement.append(placeholderOption)
       for (const sourceName of consoleState.sources) {
         const sourceOption = createElement('option', '', sourceName)
         ;(sourceOption.value = sourceName), sourceSelectElement.append(sourceOption)
@@ -1871,7 +1957,13 @@ function createGameConsoleMain({
     if (isDisposed || !isVisible || !lastItem || lastItem.editing || pendingRequest) return
     const command = gameConsoleCommand(lastItem.item, lastItem.states, service, serviceData)
     if (!command.enabled) return
-    const request = { service: service, data: serviceData, generation: generation, accepted: false }
+    const request = {
+      service: service,
+      data: serviceData,
+      generation: generation,
+      accepted: false,
+      initialTitle: gameConsoleState(lastItem.item, lastItem.states).title,
+    }
     ;(pendingRequest = request),
       (errorElement.textContent = ''),
       refresh(),
@@ -1901,13 +1993,16 @@ function createGameConsoleMain({
     sourceSelectElement.addEventListener('change', () => {
       sourceSelectElement.disabled || runCommand('select_source', { source: (sourceSelectElement as any).value })
     }),
-    (reloadArtworkButton.onclick = () => {
-      !lastItem ||
-        isDisposed ||
-        !isVisible ||
-        ((reloadArtworkButton.hidden = true),
-        (artworkMessageElement.textContent = ''),
-        loadImage(imageSlots[0], gameConsoleState(lastItem.item, lastItem.states).artwork, true))
+    imageSlots.forEach((imageSlot: any) => {
+      imageSlot.retry.onclick = () => {
+        !lastItem ||
+          isDisposed ||
+          !isVisible ||
+          imageSlot.retry.hidden ||
+          !imageSlot.source ||
+          (imageSlot === imageSlots[0] && (artworkMessageElement.textContent = ''),
+          loadImage(imageSlot, imageSlot.source, true))
+      }
     }),
     {
       update(incomingState: any) {
@@ -1932,9 +2027,11 @@ function createGameConsoleMain({
           refresh()
       },
       setVisible(nextVisible: any) {
-        ;(isVisible = !!nextVisible),
+        isDisposed ||
+          isVisible === !!nextVisible ||
+          ((isVisible = !!nextVisible),
           isVisible || (generation++, clearPendingRequest(), imageSlots.forEach(resetImageSlot), pickers.close()),
-          refresh()
+          refresh())
       },
       dispose() {
         isDisposed ||

@@ -175,7 +175,12 @@ def _user_from_db(user: Any) -> dict[str, Any]:
 
 
 def authenticate_session(
-    request: Request, response: Response, session: Session, *, refresh: bool = True
+    request: Request,
+    response: Response,
+    session: Session,
+    *,
+    refresh: bool = True,
+    read_only: bool = False,
 ) -> User | None:
     """HTTP 请求唯一的 DB 会话入口：解析 + 滑动续期 + 回写 Cookie。
 
@@ -218,11 +223,12 @@ def authenticate_session(
     record, user = row
     now = datetime.now(UTC)
     if as_aware_utc(record.expires_at) <= now:
-        session.delete(record)
-        session.commit()
+        if not read_only:
+            session.delete(record)
+            session.commit()
         return None
     max_age = settings.session_max_age_seconds
-    if refresh and not ticket_authenticated and now - as_aware_utc(record.last_seen_at) >= timedelta(
+    if refresh and not read_only and not ticket_authenticated and now - as_aware_utc(record.last_seen_at) >= timedelta(
         seconds=LAST_SEEN_REFRESH_SECONDS
     ):
         record.last_seen_at = now
@@ -230,8 +236,9 @@ def authenticate_session(
         session.commit()
         set_session_cookie(response, settings, token, max_age_seconds=max_age, request=request)
     if user is None or not getattr(user, "is_active", True):
-        session.delete(record)
-        session.commit()
+        if not read_only:
+            session.delete(record)
+            session.commit()
         return None
     return user
 

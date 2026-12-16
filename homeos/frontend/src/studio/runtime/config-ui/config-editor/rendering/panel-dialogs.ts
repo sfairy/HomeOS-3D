@@ -18,6 +18,7 @@ import { bindPickerRow, openDeviceCategoryPicker } from './picker-row'
 import { resolveDeviceCategoryProfile } from './device-category-choices'
 import { configurationProgress } from '../../configuration-progress'
 import { createCurtainGroup, curtainGroupCandidates, curtainGroupEntryId } from '../../../cover/cover'
+import { createLightCombination, lightEntries } from '@/studio/shared/light-combinations'
 import { windowBindingHint } from '@/studio/shared/scene/window/models'
 import { randomUUID } from '@/kernel/core/random-uuid'
 import { withFixedLightEffects } from '@/studio/bridge/presets'
@@ -584,6 +585,160 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
       statusCancelEvent.preventDefault(), closeAddDialog()
     }),
     curtainGroupDialogElement.showModal()
+}
+
+/** 灯光组合候选：同层、未成组（或未属于当前组合）的单灯。 */
+export function lightCombinationCandidates(properties: any, lightOrCombination: any): any[] {
+  const lightList = properties?.lights || []
+  return lightEntries({ lights: lightList, lightCombinations: properties?.lightCombinations || [] }).filter(
+    (entry: any) =>
+      entry.floorId === lightOrCombination.floorId &&
+      !entry.isLightCombination &&
+      entry.id !== lightOrCombination.id,
+  )
+}
+
+/** 创建灯光组合 / 向已有组合追加成员（上游 `zi`，支持跨页多选与搜索）。 */
+export function openLightCombinationDialog(deps: PanelDialogsDeps, target: any, addToExisting = false) {
+  const { editorHost, closeAddDialog, refreshEditorPreview, renderPanel } = deps
+  if (
+    editorHost.isDisposed ||
+    !editorHost.isAccessAllowed ||
+    editorHost.isCameraEditing ||
+    editorHost.isCameraCommandPending ||
+    editorHost.addDialogState
+  )
+    return
+  if (editorHost.deviceKind !== 'light') return
+  const draftProperties = editorHost.draftProperties
+  const candidates = lightCombinationCandidates(draftProperties, target)
+  if (!candidates.length) return
+  const doc: Document = editorHost.editorDialogElement?.ownerDocument || document
+  const dialog = doc.createElement('dialog') as HTMLDialogElement
+  dialog.className = 'settings-dialog i3d-add-dialog i3d-light-chooser'
+  editorHost.addDialogState = dialog
+  const title = addToExisting ? '添加组合成员' : '创建灯光组合'
+  dialog.setAttribute('aria-label', title)
+  const heading = doc.createElement('div')
+  heading.className = 'dialog-heading'
+  const headingTitle = doc.createElement('h2')
+  headingTitle.textContent = title
+  heading.append(headingTitle)
+  const body = doc.createElement('div')
+  body.className = 'i3d-add-dialog-body i3d-light-selection'
+  const tools = doc.createElement('div')
+  tools.className = 'i3d-light-chooser-tools'
+  const note = doc.createElement('p')
+  note.className = 'i3d-note'
+  note.textContent = addToExisting
+    ? `添加到“${target.label || '灯光组合'}”`
+    : `选择与“${target.label || target.entityId || '灯光'}”组合的灯光`
+  const searchInput = doc.createElement('input')
+  searchInput.type = 'search'
+  searchInput.placeholder = '搜索灯光名称或实体 ID'
+  searchInput.setAttribute('aria-label', searchInput.placeholder)
+  tools.append(note, searchInput)
+  const selectedIds = new Set<string>()
+  const actions = doc.createElement('div')
+  actions.className = 'dialog-actions'
+  const checkedLabel = doc.createElement('span')
+  checkedLabel.className = 'i3d-light-checked'
+  checkedLabel.setAttribute('role', 'status')
+  checkedLabel.textContent = '已选 0 盏'
+  const cancelButton = doc.createElement('button')
+  cancelButton.type = 'button'
+  cancelButton.textContent = '取消'
+  cancelButton.addEventListener('click', closeAddDialog)
+  const confirmButton = doc.createElement('button')
+  confirmButton.type = 'button'
+  confirmButton.className = 'primary'
+  confirmButton.textContent = addToExisting ? '添加' : '确认创建'
+  confirmButton.disabled = true
+  const rows: Array<{ row: HTMLElement; terms: string }> = []
+  const emptyNote = doc.createElement('p')
+  emptyNote.className = 'i3d-note'
+  emptyNote.textContent = '没有匹配的灯光'
+  emptyNote.hidden = true
+  for (const candidate of candidates) {
+    const row = doc.createElement('label')
+    const textWrap = doc.createElement('span')
+    const name = doc.createElement('strong')
+    name.textContent = candidate.label || '灯光'
+    const entity = doc.createElement('small')
+    entity.textContent = candidate.entityId || '未绑定'
+    textWrap.append(name, entity)
+    const checkbox = doc.createElement('input')
+    checkbox.type = 'checkbox'
+    checkbox.addEventListener('change', () => {
+      if (checkbox.checked) selectedIds.add(candidate.id)
+      else selectedIds.delete(candidate.id)
+      confirmButton.disabled = !selectedIds.size
+      checkedLabel.textContent = `已选 ${selectedIds.size} 盏`
+    })
+    row.append(checkbox, textWrap)
+    body.append(row)
+    rows.push({ row, terms: `${name.textContent} ${entity.textContent}`.toLowerCase() })
+  }
+  body.append(emptyNote)
+  searchInput.addEventListener('input', () => {
+    const keyword = searchInput.value.trim().toLowerCase()
+    for (const { row, terms } of rows) row.hidden = !terms.includes(keyword)
+    emptyNote.hidden = rows.some(({ row }) => !row.hidden)
+    body.scrollTop = 0
+  })
+  confirmButton.addEventListener('click', () => {
+    if (
+      editorHost.isDisposed ||
+      !editorHost.isAccessAllowed ||
+      editorHost.addDialogState !== dialog ||
+      editorHost.deviceKind !== 'light' ||
+      !selectedIds.size
+    )
+      return
+    const currentLightList = editorHost.draftProperties.lights || []
+    const combos = editorHost.draftProperties.lightCombinations || []
+    const candidateIds = new Set(lightCombinationCandidates(editorHost.draftProperties, target).map((entry) => entry.id))
+    const selected = [...selectedIds].filter((id) => candidateIds.has(id))
+    if (!selected.length) {
+      headingTitle.textContent = '所选灯光已变化，请重新选择。'
+      confirmButton.disabled = true
+      return
+    }
+    if (addToExisting) {
+      const current = combos.find((combination: any) => combination.id === target.id)
+      if (!current || current.floorId !== target.floorId) {
+        headingTitle.textContent = '该组合已变更，请重新选择。'
+        confirmButton.disabled = true
+        return
+      }
+      current.memberIds = [...new Set([...current.memberIds, ...selected])]
+      editorHost.text = current.id
+    } else {
+      const sourceLight = currentLightList.find((light: any) => light.id === target.id)
+      if (!sourceLight) {
+        headingTitle.textContent = '该灯光已变更，请重新选择。'
+        confirmButton.disabled = true
+        return
+      }
+      const created = createLightCombination(sourceLight, selected, randomUUID())
+      editorHost.draftProperties.lightCombinations = [...combos, created]
+      editorHost.text = created.id
+    }
+    closeAddDialog()
+    refreshEditorPreview()
+    renderPanel()
+  })
+  actions.append(checkedLabel, cancelButton, confirmButton)
+  dialog.append(heading, tools, body, actions)
+  const closeOnCancel = (event: Event) => {
+    event.preventDefault()
+    closeAddDialog()
+    refreshEditorPreview()
+    renderPanel()
+  }
+  dialog.addEventListener('cancel', closeOnCancel)
+  ;(editorHost.editorDialogElement?.parentElement || document.body).append(dialog)
+  dialog.showModal()
 }
 
 export function openMetricsDialog(deps: PanelDialogsDeps, metricsTargetEntry: any) {

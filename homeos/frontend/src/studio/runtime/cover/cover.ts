@@ -12,7 +12,7 @@ import { applyRangeProgressCss } from '@/studio/shared/util/range-progress'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
 import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
 import { attributesOf, haNumber } from '../device/device'
-import { doorContactMismatchNotice, doorPanelTitle } from './door-panel-state'
+import { doorContactMismatchNotice } from './door-panel-state'
 
 /**
  * 三次 Hermite 切线缓动（两端切线为 0，等价 smoothstep）。
@@ -1821,6 +1821,7 @@ export function createCoverPanel({
     draftTiltPosition: any = null,
     tiltTicketCounter = 0,
     pendingIntent: any = null,
+    doorSwitchPending: { sending: boolean; target: boolean; pulseId?: any } | null = null,
     intentTimeoutId: any = null,
     draftPosition: any = null,
     isDragging = false,
@@ -1840,6 +1841,52 @@ export function createCoverPanel({
     if (pendingIntent.service === 'open_cover') return '等待上升回报…'
     if (pendingIntent.service === 'close_cover') return '等待下降回报…'
     return '等待目标高度回报…'
+  }
+  /**
+   * 门磁读数（三态）：按 `contactEntityIds` 依次找第一个有读数的实体。
+   *
+   * `binary_sensor` 的 `on` / `off` 与 `switch` 同构；门磁整体实体常见是
+   * `door`/`garage_door` 域（`open`/`closed`）。两套都要认，否则「只在安防配了门磁」
+   * 的门会永远显示「未确认」。
+   */
+  function readDoorContactOpen(): boolean | null {
+    const contactEntityIds: string[] = viewModel.item?.contactEntityIds || []
+    for (const contactEntityId of contactEntityIds) {
+      const contactState = viewModel.states?.[contactEntityId]
+      const contactRaw = contactState?.newState || contactState
+      const normalizedContactState = String(contactRaw?.state ?? '')
+        .trim()
+        .toLowerCase()
+      if (!normalizedContactState || contactRaw?.available === false) continue
+      if (['on', 'open', 'opening', 'detected'].includes(normalizedContactState)) return true
+      if (['off', 'closed', 'closing', 'clear'].includes(normalizedContactState)) return false
+    }
+    return null
+  }
+  function readDoorSwitchStatus() {
+    if (!viewModel.item?.doorOpener || doorOpenerDomain(viewModel.item) !== 'switch') return null
+    return doorSwitchState(viewModel.item, viewModel.state ?? null, readDoorContactOpen())
+  }
+  function doorSwitchConfirmed(
+    pending: { target: boolean; pulseId?: any },
+    switchStatus: ReturnType<typeof doorSwitchState> | null,
+  ) {
+    if (!switchStatus) return false
+    if (switchStatus.momentary) {
+      const pulse = switchStatus.pulse
+      return !!(pending.pulseId && pulse?.id >= pending.pulseId && !pulse?.waitingForReset)
+    }
+    return switchStatus.contactOpen !== null && switchStatus.contactOpen === pending.target
+  }
+  function doorSwitchCanControl() {
+    const switchStatus = readDoorSwitchStatus()
+    return (
+      !isDisposed &&
+      !viewModel.editing &&
+      viewModel.item?.modelAvailable !== false &&
+      !!switchStatus?.ready &&
+      !(doorSwitchPending && (switchStatus.momentary || doorSwitchPending.sending))
+    )
   }
   const canControl = () =>
       !isDisposed && !viewModel.editing && viewModel.item?.modelAvailable !== false && deviceState.available,
@@ -1970,30 +2017,62 @@ export function createCoverPanel({
         (hasPresentation ? clearPendingIntent() : pendingIntent && (pendingIntent.sending = false), render())
     }
   }
+  async function triggerDoorSwitch(requestedService: any) {
+    const openerStatus = readDoorSwitchStatus()
+    if (
+      isDisposed ||
+      viewModel.editing ||
+      viewModel.item?.modelAvailable === false ||
+      !openerStatus?.ready ||
+      (doorSwitchPending && (openerStatus.momentary || doorSwitchPending.sending))
+    )
+      return
+    const instanceAtSend = instanceId
+    let doorCommand: any
+    try {
+      doorCommand = doorSwitchControl(
+        viewModel.item,
+        { ready: true, momentary: openerStatus.momentary, domain: 'switch' },
+        requestedService,
+      )
+    } catch (controlError: any) {
+      ;(errorText = controlError?.message || '开门器不支持此操作。'), render()
+      return
+    }
+    const pending = { sending: true, target: requestedService === 'open_cover', pulseId: null }
+    doorSwitchPending = pending
+    errorText = ''
+    render()
+    try {
+      const controlResult = await onControl(doorCommand, viewModel.item)
+      if (isDisposed || instanceId !== instanceAtSend || doorSwitchPending !== pending) return
+      pending.sending = false
+      pending.pulseId =
+        controlResult && typeof controlResult === 'object' && controlResult.pulseId !== undefined
+          ? controlResult.pulseId
+          : controlResult
+      if (doorSwitchConfirmed(pending, readDoorSwitchStatus())) doorSwitchPending = null
+    } catch (controlError: any) {
+      if (isDisposed || instanceId !== instanceAtSend || doorSwitchPending !== pending) return
+      doorSwitchPending = null
+      errorText = controlError?.message || '开门器控制失败，请重试。'
+    }
+    render()
+  }
   function requestControl(requestedService: any, controlValue: any = undefined) {
     if (viewModel.item?.airer) {
       requestedService = airerMapControlService(requestedService, viewModel.item)
       if (requestedService === 'set_cover_position' && controlValue !== undefined && controlValue !== null)
         controlValue = airerMapControlPosition(controlValue, viewModel.item)
     }
+    // 门机绑定的是 switch 实体时走两步态 + 极性换算（``doorSwitchControl``）：
+    // 用窗帘那套 ``cover.*`` 服务名发给 switch 实体，HA 一定回 400。
+    if (viewModel.item?.doorOpener === true && doorOpenerDomain(viewModel.item) === 'switch') {
+      void triggerDoorSwitch(requestedService)
+      return
+    }
     if (canControl())
       try {
-        // 门机绑定的是 switch 实体时走两步态 + 极性换算（``doorSwitchControl``）：
-        // 用窗帘那套 ``cover.*`` 服务名发给 switch 实体，HA 一定回 400。
-        if (viewModel.item?.doorOpener === true && doorOpenerDomain(viewModel.item) === 'switch') {
-          const openerStatus = doorSwitchState(
-            viewModel.item,
-            { newState: deviceState.raw, available: deviceState.available },
-            null,
-          )
-          return sendControl(
-            doorSwitchControl(
-              viewModel.item,
-              { ready: canControl(), momentary: openerStatus.momentary, domain: 'switch' },
-              requestedService,
-            ),
-          )
-        }
         return sendControl(
           coverControl(
             {
@@ -2141,11 +2220,89 @@ export function createCoverPanel({
       (tiltButton.hidden = !(deviceState as any)[tiltButton.dataset.capability]),
         (tiltButton.disabled = !canAdjustSlider() || !(deviceState as any)[tiltButton.dataset.capability])
   }
+  function renderDoorSwitchPanel(doorSwitchStatus: ReturnType<typeof readDoorSwitchStatus>) {
+    const pending = doorSwitchPending,
+      momentary = !!doorSwitchStatus?.momentary,
+      available = !!doorSwitchStatus?.available,
+      contactOpen = doorSwitchStatus?.contactOpen ?? null,
+      contactLabel = contactOpen === true ? '门已打开' : contactOpen === false ? '门已关闭' : '门状态未知',
+      waitingReset = momentary && available && !pending?.sending && (!doorSwitchStatus?.ready || !!pending)
+    statusElement.textContent = viewModel.editing
+      ? '控制预览'
+      : !available
+        ? `${contactLabel} · 开关不可用`
+        : waitingReset
+          ? `${contactLabel} · 等待开关复位`
+          : contactLabel
+    statusElement.title = statusElement.textContent
+    rootElement.classList.add('is-door-opener')
+    rootElement.classList.remove('is-dream')
+    ;(bladeHintElement.hidden = true),
+      (positionLabelElement.hidden = true),
+      (windowNoticeElement.textContent = ''),
+      (windowNoticeElement.hidden = true),
+      (doorContactNoticeElement.textContent = ''),
+      (doorContactNoticeElement.hidden = true)
+    const controlReady = doorSwitchCanControl()
+    for (const { button: actionButton, service: actionService } of actionButtons) {
+      const actionTitle =
+        actionService === 'stop_cover' ? '停止' : actionService === 'close_cover' ? '关门' : momentary ? '触发门机' : '开门'
+      ;(actionButton.hidden =
+        actionService === 'stop_cover' || (momentary && actionService !== 'open_cover')),
+        (actionButton.title = actionTitle),
+        (actionButton.children[0].textContent = actionTitle),
+        actionButton.setAttribute('aria-label', actionTitle),
+        (actionButton.disabled = actionButton.hidden || !controlReady),
+        actionButton.setAttribute(
+          'aria-busy',
+          String(!!(!actionButton.hidden && pending?.sending)),
+        ),
+        actionButton.classList.remove('is-active')
+    }
+    const doorError = viewModel.error || errorText,
+      sendingHint = pending?.sending
+        ? '正在发送'
+        : pending && !momentary
+          ? contactOpen === null
+            ? '已发送 · 门状态未知'
+            : '已发送 · 等待门磁回报'
+          : '',
+      feedbackMessage = doorError || sendingHint
+    ;(feedbackElement.textContent = feedbackMessage),
+      (feedbackElement.hidden = !feedbackMessage),
+      feedbackElement.classList.toggle('is-error', !!doorError),
+      rootElement.setAttribute('aria-busy', String(!!pending?.sending)),
+      rootElement.setAttribute('aria-invalid', String(!!doorError)),
+      deviceVisual.sync({
+        kind: 'cover',
+        dream: false,
+        on: contactOpen === true,
+        available,
+        disabled: !controlReady,
+        interactive: controlReady,
+        label: titleElement.textContent || '开门器',
+        position: contactOpen === null ? null : contactOpen ? 100 : 0,
+        tiltPosition: null,
+        moving: !!pending?.sending,
+        coverDirection: viewModel.item?.coverDirection || viewModel.item?.direction || 'split',
+        lightOn: false,
+      })
+  }
   function render() {
     if (isDisposed) return
+    const isDoorSwitchItem =
+        viewModel.item?.doorOpener === true && doorOpenerDomain(viewModel.item) === 'switch',
+      doorSwitchStatus = isDoorSwitchItem ? readDoorSwitchStatus() : null
     ;(titleElement.textContent =
-      viewModel.item?.label || deviceState.name || (viewModel.item?.airer ? '晾衣架' : '窗帘')),
+      viewModel.item?.label ||
+      (isDoorSwitchItem ? doorSwitchStatus?.name || '' : '') ||
+      deviceState.name ||
+      (viewModel.item?.airer ? '晾衣架' : '窗帘')),
       (titleElement.title = titleElement.textContent)
+    if (isDoorSwitchItem) {
+      renderDoorSwitchPanel(doorSwitchStatus)
+      return
+    }
     const presentation = resolvePresentation()
     statusElement.textContent = viewModel.editing
       ? '控制预览'
@@ -2170,26 +2327,7 @@ export function createCoverPanel({
        */
       isDoorOpenerItem = viewModel.item?.doorOpener === true,
       doorRawState = (deviceState as any)?.state as string | undefined,
-      /**
-       * 门磁读数（三态）：按 `contactEntityIds` 依次找第一个有读数的实体。
-       *
-       * `binary_sensor` 的 `on` / `off` 与 `switch` 同构；门磁整体实体常见是
-       * `door`/`garage_door` 域（`open`/`closed`）。两套都要认，否则「只在安防配了门磁」
-       * 的门会永远显示「未确认」。
-       */
-      doorContactOpen = (() => {
-        const contactEntityIds: string[] = viewModel.item?.contactEntityIds || []
-        for (const contactEntityId of contactEntityIds) {
-          const contactState = viewModel.states?.[contactEntityId]
-          const normalizedContactState = String(contactState?.state ?? '')
-            .trim()
-            .toLowerCase()
-          if (!normalizedContactState || contactState?.available === false) continue
-          if (['on', 'open', 'opening', 'detected'].includes(normalizedContactState)) return true
-          if (['off', 'closed', 'closing', 'clear'].includes(normalizedContactState)) return false
-        }
-        return null
-      })(),
+      doorContactOpen = readDoorContactOpen(),
       doorOpenFromPosition =
         deviceState.position === null
           ? doorRawState === 'open' || doorRawState === 'opening'
@@ -2229,12 +2367,29 @@ export function createCoverPanel({
     // 指令受理状态：这里先算出来（纯函数，只读 `pendingIntent` + `presentation`），
     // 下面的链式赋值里才有东西可用 —— 链内不能再声明变量。
     const operationStatusLabel = coverOperationLabel(pendingIntent, deviceState, presentation, {
-      airer: !!isAirerItem,
-      editing: !!viewModel.editing,
-    })
+        airer: !!isAirerItem,
+        editing: !!viewModel.editing,
+      }),
+      doorCoverStatusOverride =
+        isDoorOpenerItem && !viewModel.editing && viewModel.item?.entityId && !presentation.moving
+          ? !deviceState.available && doorContactOpen !== null
+            ? doorContactOpen
+              ? '门已打开 · 开门器不可用'
+              : '门已关闭 · 开门器不可用'
+            : deviceState.available &&
+                (deviceState as any).assumed &&
+                !(presentation as any).progress?.status
+              ? doorContactOpen === true
+                ? '门已打开 · 开度未知'
+                : doorContactOpen === false
+                  ? '门已关闭'
+                  : '门状态未确认'
+              : null
+          : null
     rootElement.classList.toggle('is-dream', isDreamCover),
       rootElement.classList.toggle('is-door-opener', isDoorOpenerItem),
       (bladeHintElement.hidden = !isDreamCover),
+      (positionLabelElement.hidden = false),
       isDreamCover &&
         !viewModel.editing &&
         deviceState.available &&
@@ -2279,9 +2434,12 @@ export function createCoverPanel({
         deviceState.available &&
         (statusElement.textContent =
           deviceState.state === 'unknown' ? '开窗状态未知' : coverStateLabel(deviceState.state)),
-      // 门面板：六条中间态（已发送 · 等待门磁回报 / 门已打开 · 开度未知 / 开门器不可用…）
-      // 由纯函数给文案；这里只贴上去。优先级与「 · 开关不可用」后缀都在纯函数里定好。
-      isDoorOpenerItem && !viewModel.editing && (statusElement.textContent = doorPanelTitle(doorPanelInput)),
+      // 门机本身是 cover 域时仍按普通窗帘面板渲染，但状态与按钮文案换成门的说法。
+      isDoorOpenerItem &&
+        !viewModel.editing &&
+        deviceState.available &&
+        (statusElement.textContent =
+          deviceState.state === 'unknown' ? '门状态未知' : coverStateLabel(deviceState.state)),
       // 把「升降位置未知 / 指令受理状态」合成一处覆盖 —— 两条都是**覆盖普通状态**
       // 的高优先级文案，拆成两条 `&&` 链会把 render 的圈复杂度推过门禁阈值。
       !viewModel.editing &&
@@ -2289,6 +2447,7 @@ export function createCoverPanel({
         !errorText &&
         (operationStatusLabel || '') !== '' &&
         (statusElement.textContent = operationStatusLabel),
+      doorCoverStatusOverride !== null && (statusElement.textContent = doorCoverStatusOverride),
       positionSliderElement.setAttribute(
         'aria-label',
         isAirerItem ? '目标升降位置' : isDreamCover ? '目标叶片角度' : '目标开合位置',
@@ -2415,18 +2574,25 @@ export function createCoverPanel({
     for (const { button: actionButton, service: actionService, capability: capability } of actionButtons) {
       ;(actionButton.children[0].textContent =
         actionService === 'stop_cover'
-          ? '暂停'
-          : isAirerItem
+          ? isDoorOpenerItem
+            ? '停止'
+            : '暂停'
+          : isDoorOpenerItem
             ? actionService === 'open_cover'
-              ? '上升'
-              : '下降'
-            : isDreamCover
+              ? '开门'
+              : '关门'
+            : isAirerItem
               ? actionService === 'open_cover'
-                ? '开启'
-                : '关闭'
-              : actionService === 'open_cover'
-                ? '打开'
-                : '关闭'),
+                ? '上升'
+                : '下降'
+              : isDreamCover
+                ? actionService === 'open_cover'
+                  ? '开启'
+                  : '关闭'
+                : actionService === 'open_cover'
+                  ? '打开'
+                  : '关闭'),
+        (actionButton.hidden = isDoorOpenerItem && !(deviceState as any)[capability]),
         (actionButton.title = isDreamCover
           ? '整体' + actionButton.children[0].textContent
           : actionButton.children[0].textContent),
@@ -2484,12 +2650,18 @@ export function createCoverPanel({
       instanceId++,
       (isRailUnconfirmed = false),
       clearPendingIntent(),
+      (doorSwitchPending = null),
       (draftPosition = null),
       (draftTiltPosition = null),
       (isDragging = false),
       (errorText = ''),
       (stateRevision = 0),
       (stateSignature = ''))
+    ;(['switchMode', 'switchOpenState'].some((switchKey) => nextViewModel.item?.[switchKey] !== viewModel.item?.[switchKey]) ||
+      nextViewModel.item?.doorOpener !== viewModel.item?.doorOpener ||
+      nextViewModel.editing !== viewModel.editing ||
+      nextViewModel.item?.modelAvailable !== viewModel.item?.modelAvailable) &&
+      (doorSwitchPending = null)
     const previousState = deviceState
     ;(viewModel = nextViewModel),
       (extrasPanelElement.hidden = !nextViewModel.item?.airer || !nextViewModel.item?.extraControls?.length),
@@ -2507,6 +2679,10 @@ export function createCoverPanel({
           ? nextViewModel.state
           : coverState(nextEntityId, nextViewModel.state, nextViewModel.item)),
       nextViewModel.item?.airer && (deviceState = airerState(deviceState, nextViewModel.item)),
+      doorSwitchPending &&
+        !doorSwitchPending.sending &&
+        doorSwitchConfirmed(doorSwitchPending, readDoorSwitchStatus()) &&
+        (doorSwitchPending = null),
       (errorText === AIRER_NO_FEEDBACK_MESSAGE || errorText === RANGE_NO_FEEDBACK_MESSAGE) &&
         deviceState.available &&
         (deviceState.moving || deviceState.position !== previousState.position) &&
@@ -3049,7 +3225,7 @@ export function coverControl(coverDevice: any, serviceName: any, targetPosition:
 type DoorOpenerDomain = 'switch' | 'cover'
 
 /** 该绑定是哪种实体形态；返回 `null` 表示既不是 switch 也不是 cover。 */
-function doorOpenerDomain(binding: any): DoorOpenerDomain | null {
+export function doorOpenerDomain(binding: any): DoorOpenerDomain | null {
   const entityId = typeof binding?.entityId === 'string' ? binding.entityId : ''
   return entityId.startsWith('switch.') ? 'switch' : entityId.startsWith('cover.') ? 'cover' : null
 }
@@ -3084,7 +3260,7 @@ type DoorSwitchState = {
  *
  * @param contactOpen 门磁读数（三态），没有门磁时传 `null`
  */
-function doorSwitchState(binding: any, stateChange: any, contactOpen: boolean | null = null): DoorSwitchState {
+export function doorSwitchState(binding: any, stateChange: any, contactOpen: boolean | null = null): DoorSwitchState {
   const domain = doorOpenerDomain(binding) ?? 'switch',
     entityState = stateChange?.newState || stateChange || {},
     normalizedState = String(entityState.state ?? '')
@@ -3104,8 +3280,8 @@ function doorSwitchState(binding: any, stateChange: any, contactOpen: boolean | 
     domain,
     momentary,
     pulse,
-    // 点动型在等待复位期间必须禁用：门还在动，再发一次会反向。
-    ready: available && (!momentary || !pulse?.waitingForReset),
+    // 点动型要等开关实际回到 off 且不在等待复位，才允许再发一次。
+    ready: available && (!momentary || (normalizedState === 'off' && !pulse?.waitingForReset)),
     on: contactOpen === true,
     contactOpen: contactOpen ?? null,
     name: String(entityState.attributes?.friendly_name || '开门器'),

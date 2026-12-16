@@ -2,6 +2,8 @@ import { domElement } from '@/studio/shared/util/dom'
 import { formatHANumber } from '@/studio/shared/util/ha-number'
 import { createPurifierExtras } from '../climate/climate'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
+import { createSolarOutput } from '../solar/solar-output'
+import { createAnimationCadence } from '../core/animation-work'
 
 const NAS_GROUP_LABELS: Record<string, string> = {
   system: '系统',
@@ -384,9 +386,9 @@ export function createNasStatus({
     syncedRevision: any,
     syncedBindingsSignature: any,
     isDisposed = false,
-    hasVisibleIndicator = false,
-    lastTickMs = -Infinity
-  const prefersReducedMotionNow = () => reducedMotionQuery?.matches === true,
+    hasVisibleIndicator = false
+  const animationCadence = createAnimationCadence(),
+    prefersReducedMotionNow = () => reducedMotionQuery?.matches === true,
     isNodeVisible = (sceneNode: any) => {
       for (let visibleAncestor = sceneNode; visibleAncestor; visibleAncestor = visibleAncestor.parent) {
         if (visibleAncestor.visible === false) return false
@@ -394,22 +396,27 @@ export function createNasStatus({
       }
       return false
     },
-    hasVisibleBreathingIndicator = () => {
-      if (hasVisibleIndicator) {
-        for (const visibleEntry of meshesByBindingId.values())
-          if (visibleEntry.breathing && isNodeVisible(visibleEntry.mesh)) return true
-      }
+    /** 是否有可见的呼吸指示灯或光伏扫光在播放。 */
+    hasVisibleAnimation = () => {
+      if (!hasVisibleIndicator) return false
+      for (const visibleEntry of meshesByBindingId.values())
+        if (
+          (visibleEntry.breathing && isNodeVisible(visibleEntry.mesh)) ||
+          (visibleEntry.solar && isNodeVisible(visibleEntry.solar.sweep))
+        )
+          return true
       return false
     },
     reducedMotionQuery =
       globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ??
       globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)'),
-    requestFrameIfBreathing = () => {
-      !isDisposed && hasVisibleBreathingIndicator() && requestFrame()
+    handleReducedMotionChange = () => {
+      animationCadence.reset(), !isDisposed && hasVisibleAnimation() && requestFrame()
     }
-  reducedMotionQuery?.addEventListener?.('change', requestFrameIfBreathing)
+  reducedMotionQuery?.addEventListener?.('change', handleReducedMotionChange)
   const sceneModelKey = (floorId: any, modelId: any) => JSON.stringify([floorId || '', modelId || ''])
   function releaseEntry(entry: any) {
+    entry.solar?.dispose()
     for (const [indicator, wasVisible] of entry.indicators) indicator.visible = wasVisible
     entry.mesh.removeFromParent(), entry.mesh.material.dispose()
   }
@@ -568,6 +575,7 @@ export function createNasStatus({
               model: matchedModel,
               mesh: ledMesh,
               indicators: suppressedVisibilityByNode,
+              solar: modelType === 'solar-panel' ? createSolarOutput(THREE, matchedModel) : null,
             }),
             meshesByBindingId.set(binding.id, existing)
         }
@@ -576,10 +584,15 @@ export function createNasStatus({
         activeBindingIdSet.has(bindingId) || (releaseEntry(staleEntry), meshesByBindingId.delete(bindingId))
     }
     hasVisibleIndicator = false
-    let shouldRender = false
+    let shouldRender = false,
+      hasVisibleSolar = false
     for (const activeBinding of bindings) {
       const bindingEntry = meshesByBindingId.get(activeBinding.id)
       if (!bindingEntry) continue
+      if (bindingEntry.solar) {
+        if (bindingEntry.solar.sync(activeBinding, states, enabled)) shouldRender = true
+        if (bindingEntry.solar.sweep.visible) hasVisibleSolar = true
+      }
       const uniforms = bindingEntry.mesh.material.uniforms
       const deviceState = readState(activeBinding, states)
       const indicatorBrightness = brightness * (deviceState.brightness ?? 1)
@@ -604,13 +617,12 @@ export function createNasStatus({
           ? (hasVisibleIndicator = true)
           : ((shouldRender ||= uniforms.pulse.value !== 1), (uniforms.pulse.value = 1))
     }
-    ;(shouldRender || hasVisibleIndicator) && requestFrame()
+    ;(shouldRender || hasVisibleIndicator || hasVisibleSolar) && requestFrame()
   }
   function tick(nowMs: any) {
-    if (isDisposed || !hasVisibleBreathingIndicator()) return ((lastTickMs = -Infinity), false)
+    if (isDisposed || !hasVisibleAnimation()) return animationCadence.reset(), false
     const reducedMotion = prefersReducedMotionNow()
-    if (!reducedMotion && nowMs - lastTickMs < 1000 / 30) return true
-    lastTickMs = nowMs
+    if (!reducedMotion && animationCadence.take(nowMs) === null) return true
     const pulse = reducedMotion ? 1 : 0.14 + 0.86 * (0.5 - 0.5 * Math.cos((nowMs / 1400) * Math.PI * 2))
     let hasChanged = false
     for (const meshEntry of meshesByBindingId.values())
@@ -618,16 +630,23 @@ export function createNasStatus({
         isNodeVisible(meshEntry.mesh) &&
         ((hasChanged ||= meshEntry.mesh.material.uniforms.pulse.value !== pulse),
         (meshEntry.mesh.material.uniforms.pulse.value = pulse))
+    if (modelType === 'solar-panel')
+      for (const solarEntry of meshesByBindingId.values())
+        solarEntry.solar &&
+          isNodeVisible(solarEntry.solar.sweep) &&
+          (solarEntry.solar.tick(nowMs, reducedMotion), (hasChanged = true))
     return (hasChanged && requestFrame(), !reducedMotion)
   }
   return {
     sync: sync,
     tick: tick,
-    nextDelay: () =>
-      !isDisposed && hasVisibleBreathingIndicator() && !prefersReducedMotionNow() ? 1000 / 30 : Infinity,
+    nextDelay: (nowMs?: number) =>
+      !isDisposed && hasVisibleAnimation() && !prefersReducedMotionNow()
+        ? animationCadence.nextDelay(nowMs)
+        : Infinity,
     dispose() {
       if (!isDisposed) {
-        ;(isDisposed = true), reducedMotionQuery?.removeEventListener?.('change', requestFrameIfBreathing)
+        ;(isDisposed = true), reducedMotionQuery?.removeEventListener?.('change', handleReducedMotionChange)
         for (const disposedEntry of meshesByBindingId.values()) releaseEntry(disposedEntry)
         meshesByBindingId.clear(), planeGeometry.dispose()
       }

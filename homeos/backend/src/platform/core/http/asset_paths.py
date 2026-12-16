@@ -15,6 +15,7 @@ import tempfile
 from pathlib import Path
 from xml.etree import ElementTree
 
+from .diagnostics import ResourceHTTPError
 from .errors import api_error, bad_request
 from ...security.xml_safe import safe_fromstring
 from ....config import PROJECT_ROOT, REPO_ROOT, WORKSPACE_ROOT
@@ -280,43 +281,56 @@ def sanitize_uploaded_svg(raw: bytes) -> bytes:
     return ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
-def user_asset_file(root: Path, asset_id: str) -> Path | None:
+def user_asset_file(root: Path, asset_id: str, *, strict: bool = False) -> Path | None:
     """用户上传素材的单一文件：目录名形状合法、落在根内、且目录里只有一个受支持的图片。
 
     形状校验（``ASSET_ID``）+ ``is_relative_to`` 两道都在，防目录穿越。
+    ``strict=True`` 时把缺失/读取失败转成带阶段的 ``ResourceHTTPError``。
     """
+
+    def missing(message: str = "图片不存在。") -> None:
+        if strict:
+            raise ResourceHTTPError(404, "image-read", message, missing=True)
+
     if not ASSET_ID.fullmatch(asset_id):
-        return None
-    if root.is_symlink():
-        return None
-    raw_directory = root / asset_id
-    if raw_directory.is_symlink() or not raw_directory.is_dir():
-        return None
-    directory = raw_directory.resolve()
-    if not directory.is_relative_to(root) or not directory.is_dir():
-        return None
-    matches = [
-        item
-        for item in directory.iterdir()
-        if not item.is_symlink()
-        and item.is_file()
-        and not item.name.startswith(".")
-        and item.suffix.lower() in UPLOAD_IMAGE_SUFFIXES
-    ]
-    if len(matches) != 1:
+        missing()
         return None
     try:
-        if not matches[0].lstat() or matches[0].is_symlink():
+        if root.is_symlink():
+            missing()
             return None
-    except OSError:
+        raw_directory = root / asset_id
+        if raw_directory.is_symlink() or not raw_directory.is_dir():
+            missing()
+            return None
+        directory = raw_directory.resolve()
+        if not directory.is_relative_to(root) or not directory.is_dir():
+            missing()
+            return None
+        matches = [
+            item
+            for item in directory.iterdir()
+            if not item.is_symlink()
+            and item.is_file()
+            and not item.name.startswith(".")
+            and item.suffix.lower() in UPLOAD_IMAGE_SUFFIXES
+        ]
+        if len(matches) != 1:
+            missing()
+            return None
+        if not matches[0].lstat() or matches[0].is_symlink():
+            missing()
+            return None
+        return matches[0]
+    except ResourceHTTPError:
+        raise
+    except FileNotFoundError:
+        missing()
         return None
-    return matches[0]
-
-
-#: 内置素材「隐藏标记」文件：用户删除随包默认素材时只记录相对路径，而不是真去改只读的
-#: 随包目录 —— 否则升级 / 重建镜像后文件会「复活」，用户以为删除失效。
-HIDDEN_ASSETS_FILENAME = ".hidden-assets.json"
-
+    except OSError as error:
+        if strict:
+            raise ResourceHTTPError(500, "image-read", "图片文件读取失败，请检查存储状态后重试。", error) from error
+        return None
 
 def hidden_asset_key(kind: str, relative_path: str) -> str:
     """隐藏标记的键：``<kind>/<相对路径>``（``kind`` 取 ``icons`` / ``backgrounds``）。"""

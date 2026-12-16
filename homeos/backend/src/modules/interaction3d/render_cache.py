@@ -32,6 +32,7 @@ else:  # macOS / Linux
 
 from fastapi import HTTPException
 
+from ...platform.core.http.diagnostics import ResourceHTTPError
 from ...platform.core.runtime.atomic_write import atomic_write_bytes
 
 MAX_ENTRY_BYTES = 10485760
@@ -70,8 +71,8 @@ def read_cache(path: Path) -> bytes | None:
         return None
     # 写入是「临时文件 + 原子 replace」，读永远看到完整文件：读之间用共享锁并行，
     # 只和清理（独占锁）互斥。舞台首屏会并发请求多张灯光图层，独占锁会让它们排队。
-    with cache_lock(root, shared=True):
-        try:
+    try:
+        with cache_lock(root, shared=True):
             stat = path.stat()
             if time.time() - stat.st_mtime > MAX_AGE_SECONDS or stat.st_size > MAX_ENTRY_BYTES:
                 path.unlink(missing_ok=True)
@@ -80,8 +81,16 @@ def read_cache(path: Path) -> bytes | None:
             if time.time() - stat.st_mtime > 60:
                 os.utime(path, None)
             return content
-        except FileNotFoundError:
-            return None
+    except FileNotFoundError:
+        return None
+    except (OSError, UnicodeDecodeError) as error:
+        raise ResourceHTTPError(
+            500,
+            "render-cache-check",
+            "3D 渲染缓存读取失败，请检查存储状态后重试。",
+            error,
+            decoding=isinstance(error, UnicodeDecodeError),
+        ) from error
 
 
 def _prune(root: Path, now: float) -> None:

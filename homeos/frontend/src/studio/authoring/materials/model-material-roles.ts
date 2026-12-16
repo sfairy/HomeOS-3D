@@ -591,6 +591,8 @@ const FAMILY_BY_ITEM_TYPE: Readonly<Record<string, string>> = Object.freeze({
   dehumidifier: 'device',
   heater: 'device',
   robotvacuum: 'device',
+  'robotvacuum-slim': 'device',
+  camera: 'appliance',
   'smart-socket-86': 'device',
   tv_standard: 'device',
   tv_tabletop: 'device',
@@ -733,6 +735,7 @@ const FAMILY_BY_COLLECTION_GROUP: Readonly<Record<string, string>> = Object.free
 
 /** itemType → 家族； */
 export function resolveModelFamily(itemType: string): string {
+  if (itemType === 'pet-fountain-pad') itemType = 'pet-fountain'
   const explicitFamily = FAMILY_BY_ITEM_TYPE[itemType]
   if (explicitFamily) return explicitFamily
   const collectionGroup = COLLECTION_MODELS[itemType]?.group
@@ -1166,6 +1169,13 @@ const MODEL_ROLE_BY_MATERIAL_NAME: Readonly<Record<string, Readonly<Record<strin
     'outdoor-camera-illuminator': 'indicator',
     'outdoor-camera-hardware': 'metal',
   },
+  camera: {
+    'camera-shell': 'shell',
+    'camera-detail-dark': 'dark',
+    'camera-detail-glass': 'glass',
+    'camera-detail-trim': 'trim',
+    'camera-detail-indicator': 'indicator',
+  },
 })
 
 const MODEL_ROLE_RECIPE_OVERRIDES: Record<string, RoleRecipeTable> = {
@@ -1417,6 +1427,7 @@ export function resolveModelMaterialRole(
   materialName: string | undefined,
   materialIndex = 0,
 ): RoleResolution {
+  if (itemType === 'pet-fountain-pad') itemType = 'pet-fountain'
   const lowerName = (materialName || '').toLowerCase()
 
   // 语义槽位表优先：登记在 `model-slot-roles.ts` 的模型（候选色命名、语义中缀

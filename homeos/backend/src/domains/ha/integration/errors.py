@@ -133,3 +133,166 @@ def endpoint_failure_reason(error: BaseException | str) -> str:
     if status:
         return f'HTTP {status.group(1)}'
     return text[:60] or '连接失败'
+
+
+# ── 诊断增强（0.9.7）─────────────────────────────────────────────────────────
+# 统一的故障字段：阶段、错误码、上游 HTTP 状态、可执行建议与超时结果未知提示。
+# 路由层只负责传入阶段/操作名，文案与脱敏提取集中在这里，避免不同入口漂移。
+
+import re as _re
+
+from .exceptions import HAAuthError as _HAAuthError
+from ....platform.core.http.diagnostics import exception_context as _exception_context
+
+_HTTP_STATUS_RE = _re.compile(r"\bHTTP\s*(\d{3})\b", _re.IGNORECASE)
+
+
+def _error_text(error: BaseException) -> str:
+    parts = [str(error)]
+    cause = error.__cause__
+    while cause is not None:
+        parts.append(str(cause))
+        cause = cause.__cause__
+    return " ".join(part for part in parts if part).strip()
+
+
+def upstream_status_of(error: BaseException) -> int | None:
+    """从异常链提取上游 HTTP 状态码（httpx 响应或中文错误文案里的 HTTP xxx）。"""
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        response = getattr(current, "response", None)
+        status_code = getattr(response, "status_code", None)
+        if isinstance(status_code, int):
+            return status_code
+        match = _HTTP_STATUS_RE.search(str(current))
+        if match:
+            return int(match.group(1))
+        current = current.__cause__ or current.__context__
+    return None
+
+
+def is_timeout_error(error: BaseException) -> bool:
+    if isinstance(error, TimeoutError):
+        return True
+    text = _error_text(error).lower()
+    return "timeout" in text or "timed out" in text or "超时" in text
+
+
+def is_stream_unsupported_error(error: BaseException) -> bool:
+    """摄像头实时流不受支持：HA 常见答复为 HTTP 404/405/501 或明确说不支持 stream。"""
+    status = upstream_status_of(error)
+    text = _error_text(error).lower()
+    mentions_stream = "stream" in text or "实时流" in text or "hls" in text
+    unsupported = any(
+        marker in text
+        for marker in (
+            "not supported",
+            "unsupported",
+            "不支持",
+            "stream_source",
+            "no stream",
+            "stream not",
+        )
+    )
+    if mentions_stream and (unsupported or status in {404, 405, 406, 501}):
+        return True
+    return status in {405, 501} and mentions_stream
+
+
+def ha_failure_fields(
+    error: BaseException,
+    *,
+    phase: str,
+    operation: str | None = None,
+    device_uncertain: bool = False,
+) -> dict[str, object]:
+    """构造 HA 故障诊断字典（可并入 HTTPException.detail 与日志上下文）。
+
+    ``device_uncertain`` 表示控制类动作（服务调用/窗帘/摄像头等）可能已经到达设备：
+    超时时不能鼓励用户直接重试，必须提示先核对设备实际状态。
+    """
+    fields: dict[str, object] = {
+        "phase": phase,
+        "code": "HA_OPERATION_FAILED",
+        "reason": str(error) or type(error).__name__,
+    }
+    if operation:
+        fields["operation"] = operation
+    context = _exception_context(error)
+    if context.get("causeReason"):
+        fields["causeReason"] = context["causeReason"]
+    errno = context.get("errno")
+    if isinstance(errno, int):
+        fields["errno"] = errno
+    status = upstream_status_of(error)
+    if status is not None:
+        fields["upstreamStatus"] = status
+    text = _error_text(error)
+    lowered = text.lower()
+
+    if is_stream_unsupported_error(error):
+        fields["code"] = "HA_CAMERA_STREAM_UNSUPPORTED"
+        fields["hint"] = "当前摄像头或集成不支持实时流，可改用快照/缩略图；若设备刚升级，请重启 Home Assistant 后重试。"
+        return fields
+    if isinstance(error, _HAAuthError) or status in {401, 403}:
+        fields["code"] = "HA_AUTH_FAILED"
+        if status in {401, 403}:
+            fields["upstreamStatus"] = status
+        fields["hint"] = "请在系统设置中重新核对 Home Assistant 地址与长期访问令牌，并确认令牌对目标实体有访问权限。"
+        return fields
+    if is_timeout_error(error):
+        fields["code"] = "HA_TIMEOUT"
+        if device_uncertain:
+            fields["hint"] = (
+                "等待 Home Assistant 回执超时，设备操作结果未知：请先核对设备实际状态，不要立即重复下发；"
+                "仍失败时检查 HA 与设备连接。"
+            )
+            fields["deviceOperationUncertain"] = True
+        else:
+            fields["hint"] = "请求 Home Assistant 超时，请检查 HA 服务是否响应缓慢、网络是否可达以及集成是否卡顿。"
+        return fields
+    if errno == 30 or "read-only file system" in lowered or "erofs" in lowered:
+        fields["code"] = "HA_STORAGE_READ_ONLY"
+        fields["hint"] = "Home Assistant 运行在只读文件系统上（EROFS），无法写入配置或缓存；请检查挂载权限后再试。"
+        return fields
+    if status in {400, 422}:
+        fields["code"] = "HA_BAD_REQUEST"
+        fields["hint"] = "Home Assistant 拒绝了请求参数或实体操作，请检查实体状态、服务参数及集成日志。"
+        return fields
+    if status == 404:
+        fields["code"] = "HA_NOT_FOUND"
+        fields["hint"] = "Home Assistant 未找到目标实体、服务或资源，请先同步实体目录并确认集成提供该能力。"
+        return fields
+    if status is not None and status >= 500:
+        fields["code"] = "HA_UPSTREAM_ERROR"
+        fields["hint"] = "Home Assistant 或设备集成返回服务器错误，请查看 Home Assistant 日志确认集成状态。"
+        return fields
+    if "无法连接" in text or "unreachable" in lowered or isinstance(error, ConnectionError):
+        fields["code"] = "HA_UNREACHABLE"
+        fields["hint"] = "无法连接 Home Assistant：请确认地址、端口、反向代理与网络可达。"
+        return fields
+    fields["hint"] = "请检查 Home Assistant 连接状态与集成日志后重试。"
+    return fields
+
+
+def ha_http_detail(
+    error: BaseException,
+    *,
+    phase: str,
+    operation: str | None = None,
+    device_uncertain: bool = False,
+) -> dict[str, object]:
+    """生成 ``HTTPException.detail`` 结构化字典：message 保留原文供旧前端直接展示。"""
+    fields = ha_failure_fields(error, phase=phase, operation=operation, device_uncertain=device_uncertain)
+    return {"message": str(error) or type(error).__name__, **fields}
+
+
+__all__ = [
+    "ha_failure_fields",
+    "ha_http_detail",
+    "is_stream_unsupported_error",
+    "is_timeout_error",
+    "upstream_status_of",
+]

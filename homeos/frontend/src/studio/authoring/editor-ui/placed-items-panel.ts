@@ -42,6 +42,23 @@ type PlaceWiring = {
 
 const placeWirings = new WeakMap<StudioAppContext, PlaceWiring>()
 
+/** 切换素材库 / 已放置时给对应面板播一次入场动效（上游 `gS`）。 */
+const studioSwitchingTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>()
+function pulseStudioPanelSwitching(target: HTMLElement): void {
+  const previousTimer = studioSwitchingTimers.get(target)
+  if (previousTimer) clearTimeout(previousTimer)
+  target.classList.remove('is-studio-switching')
+  target.getBoundingClientRect?.()
+  target.classList.add('is-studio-switching')
+  studioSwitchingTimers.set(
+    target,
+    setTimeout(() => {
+      studioSwitchingTimers.delete(target)
+      target.classList.remove('is-studio-switching')
+    }, 220),
+  )
+}
+
 let placeTypeNamesCache: Record<string, string> | null = null
 function placeTypeNames(): Record<string, string> {
   if (placeTypeNamesCache) return placeTypeNamesCache
@@ -294,6 +311,7 @@ function bindPanelActions(
     runtime.endStudioGesture?.()
     const scope = runtime.getPreviewScopeSelection?.()
     syncModeTabs(hosts, next)
+    pulseStudioPanelSwitching(next === 'placed' ? hosts.panelElement : hosts.card)
     if (scope) runtime.requestSceneRebuild?.({ scope, preserveLightCache: true })
     panel.update({ followSelection: true })
     runtime.refreshStudioUi?.()

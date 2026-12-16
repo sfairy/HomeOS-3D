@@ -46,6 +46,7 @@ interface StageCameraMotionDeps {
   climatePanel: any
   lightModeMenu: any
   lightColorPicker: any
+  combinationPanel?: any
   coverPanel: any
   coverGroupPanel: any
   televisionPanel: any
@@ -200,6 +201,7 @@ export function exitFocusModeCore(
     (deps.climatePanel.cancelPending?.(),
     deps.lightModeMenu.close(),
     deps.lightColorPicker.cancel(),
+    deps.combinationPanel?.clear?.(),
     deps.coverPanel.deactivate(),
     typeof deps.coverGroupPanel < 'u' && deps.coverGroupPanel.deactivate(),
     deps.getFocusedEntry()?.deviceKind === 'vacuum' &&
@@ -406,7 +408,6 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
   )
     return
   const markerClickAction = activatedMarkerItem.clickAction || 'focus'
-  if (!deps.isEditing && markerClickAction === 'none') return
   if (deps.isEditing) {
     ;(deps.text = activatedMarkerId),
       postHostMessage({
@@ -419,6 +420,11 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
       deps.syncMarkers()
     return
   }
+  if (activatedMarkerItem.isLightCombination) {
+    focusMarkerByIdCore(deps, activatedMarkerId, markerClickAction === 'panel' ? 'panel' : 'runtime')
+    return
+  }
+  if (!deps.isEditing && markerClickAction === 'none') return
   if (activatedMarkerItem.deviceKind === 'camera') {
     deps.isControlReady && activatedMarkerItem.entityId && focusMarkerByIdCore(deps, activatedMarkerId)
     return

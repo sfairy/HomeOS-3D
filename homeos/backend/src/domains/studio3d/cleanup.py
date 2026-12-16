@@ -181,12 +181,18 @@ def _binding_present(items, item, path, key):
     return tuple(key) in keys
 
 
-def remove_bindings(properties, predicate, *, removed_floors: frozenset[str] | set[str] = frozenset()):
+def remove_bindings(
+    properties,
+    predicate,
+    *,
+    removed_floors: frozenset[str] | set[str] = frozenset(),
+    positions: dict[int, dict] | None = None,
+):
     """在调用方传入的副本上原地摘除绑定，返回**精确的**被删记录供撤销/前端展示。
 
     删除级联与显式修复共用这一处集合清理 + 窗帘组清理口径。只动交互配置，绝不碰
     实体或设备状态。返回 ``[(path, item, key)]``：``key`` 是绑定身份三元组，
-    ``None`` 表示窗帘组（它没有单一绑定身份）。
+    ``None`` 表示窗帘组或灯光组合（它们没有单一绑定身份）。
     """
     removed: list[tuple[tuple, dict, tuple | None]] = []
     curtain_ids: set[str] = set()
@@ -194,21 +200,50 @@ def remove_bindings(properties, predicate, *, removed_floors: frozenset[str] | s
         parent, items = collection(properties, parts)
         deleted: list[dict] = []
         kept: list[dict] = []
-        for item in items:
-            (deleted if predicate(item, parts) else kept).append(item)
+        for index, item in enumerate(items):
+            if isinstance(item, dict) and predicate(item, parts):
+                deleted.append(item)
+                if positions is not None:
+                    position = {"position": index}
+                    positions[id(item)] = position
+                    if index and isinstance(items[index - 1], dict):
+                        position["previousId"] = items[index - 1].get("id")
+                    if index + 1 < len(items) and isinstance(items[index + 1], dict):
+                        position["nextId"] = items[index + 1].get("id")
+            else:
+                kept.append(item)
         if not deleted:
             continue
         parent[parts[-1]] = kept
         removed.extend((parts, item, binding_key(item, parts)) for item in deleted)
         if parts == ("environment", "curtains"):
             curtain_ids.update(item["id"] for item in deleted)
+    lost = {item["id"] for parts, item, _ in removed if parts == ("lights",) and isinstance(item.get("id"), str)}
+    if lost:
+        kept_groups = []
+        for index, group in enumerate(collection(properties, ("lightCombinations",))[1]):
+            ids = group.get("memberIds") if isinstance(group, dict) else None
+            if isinstance(ids, list) and all(isinstance(mid, str) for mid in ids) and lost.intersection(ids):
+                rest = [mid for mid in ids if mid not in lost]
+                if len(rest) >= 2:
+                    kept_groups.append({**group, "memberIds": rest})
+                removed.append((("lightCombinations",), group, None))
+                if positions is not None:
+                    positions[id(group)] = {"remainingMembers": rest, "position": index}
+            else:
+                kept_groups.append(group)
+        if "lightCombinations" in properties:
+            properties["lightCombinations"] = kept_groups
     environment = properties.get("environment", {})
     groups = environment.get("curtainGroups", [])
-    broken = [
-        group
-        for group in groups
-        if group.get("floorId") in removed_floors or curtain_ids.intersection(group.get("memberIds", []))
-    ]
+
+    def broken_group(group):
+        return isinstance(group, dict) and (
+            group.get("floorId") in removed_floors
+            or (isinstance(group.get("memberIds"), list) and any(member in curtain_ids for member in group["memberIds"]))
+        )
+
+    broken = [group for group in groups if broken_group(group)]
     if broken:
         environment["curtainGroups"] = [group for group in groups if group not in broken]
         removed.extend((("environment", "curtainGroups"), group, None) for group in broken)
@@ -441,19 +476,72 @@ def repair_binding_document(document, settings, database, component_ids):
     return (updated, issues)
 
 
-def _restore_binding_entry(properties, entry, asset_exists) -> None:
-    """把一条归档绑定放回组件；封面图资产已不存在时只恢复条目、丢掉图。"""
+def _restore_position(items, entry) -> int:
+    """按归档里的相邻元素（``previousId`` / ``nextId``）定位插入点，找不到退回原下标。"""
+    for key, offset in (("previousId", 1), ("nextId", 0)):
+        neighbour = entry.get(key)
+        if not neighbour:
+            continue
+        for index, item in enumerate(items):
+            if item.get("id") == neighbour:
+                return index + offset
+    position = entry.get("position")
+    if isinstance(position, int) and position >= 0:
+        return min(position, len(items))
+    return len(items)
+
+
+def _restore_binding_entry(properties, entry, asset_exists) -> str | None:
+    """把一条归档绑定放回组件；封面图资产已不存在时只恢复条目、丢掉图。
+
+    返回恢复的灯光 id（非灯光返回 ``None``），供灯光组合联动恢复使用。
+    """
     parts = tuple(entry["path"])
     parent, items = collection(properties, parts)
     item = entry["item"]
     if _binding_present(items, item, parts, entry["key"]):
-        return
+        return None
     restored = deepcopy(item)
     if parts in (("devices", "computers"), ("devices", "televisions")) and asset_exists is not None:
         image = restored.get("screenImage")
         if isinstance(image, dict) and isinstance(image.get("assetId"), str) and not asset_exists(image["assetId"]):
             restored.pop("screenImage")
-    parent[parts[-1]] = [*items, restored]
+    position = _restore_position(items, entry)
+    parent[parts[-1]] = [*items[:position], restored, *items[position:]]
+    return item["id"] if parts == ("lights",) else None
+
+
+def _restore_light_combinations(properties, saved, scope, restored_lights, consumed) -> None:
+    """按归档逆序恢复灯光组合：保留后续编辑，必要时插回原位置。"""
+    if not restored_lights:
+        return
+    floors = {item["id"]: item.get("floorId") for item in properties.get("lights", [])}
+    for entry in reversed(list(saved)):
+        if entry["scope"] != scope or entry["path"] != ["lightCombinations"]:
+            continue
+        group = entry["item"]
+        rest = entry["remainingMembers"]
+        ids = set(group["memberIds"])
+        if not restored_lights.intersection(ids.difference(rest)):
+            continue
+        if not ids <= floors.keys():
+            continue
+        groups = properties.get("lightCombinations", [])
+        live = next((item for item in groups if item["id"] == group["id"]), None)
+        unchanged = live is None if len(rest) < 2 else bool(live and live["memberIds"] == rest)
+        occupied = any(item is not live and ids.intersection(item["memberIds"]) for item in groups)
+        if (
+            unchanged
+            and not occupied
+            and group["id"] not in floors
+            and all(floors[mid] == group["floorId"] for mid in ids)
+        ):
+            if live:
+                live["memberIds"] = deepcopy(group["memberIds"])
+            else:
+                position = min(entry.get("position", len(groups)), len(groups))
+                properties["lightCombinations"] = [*groups[:position], deepcopy(group), *groups[position:]]
+        consumed.add(id(entry))
 
 
 def _restorable_curtain_group(environment, entry) -> dict | None:
@@ -467,9 +555,7 @@ def _restorable_curtain_group(environment, entry) -> dict | None:
     if any(g["id"] == group["id"] or set(g["memberIds"]) & set(group["memberIds"]) for g in groups):
         return None
     selected = [item for item in members if item["id"] in group["memberIds"]]
-    valid = len(selected) == 2 and all(
-        item.get("floorId") == group["floorId"] and item.get("coverKind") != "dream" for item in selected
-    )
+    valid = all(item.get("floorId") == group["floorId"] and item.get("coverKind") != "dream" for item in selected)
     valid = valid and not (selected[0].get("entityId") and selected[0].get("entityId") == selected[1].get("entityId"))
     return deepcopy(group) if valid else None
 
@@ -541,7 +627,8 @@ def plan_cleanup(documents, old_scene, new_scene, archives, settings, *, asset_e
                 # 模板户型不是用户的房子：既不清理，也不参与「删了又加回来」的恢复。
                 continue
             scope = [project_id, component.get("id"), scene_id]
-            deleted = remove_bindings(properties, missing, removed_floors=removed_floors)
+            positions: dict[int, dict] = {}
+            deleted = remove_bindings(properties, missing, removed_floors=removed_floors, positions=positions)
             for parts, item, key in deleted:
                 entry = {
                     "scope": scope,
@@ -549,6 +636,8 @@ def plan_cleanup(documents, old_scene, new_scene, archives, settings, *, asset_e
                     "item": deepcopy(item),
                     "key": list(key) if key is not None else None,
                 }
+                if key is not None or tuple(parts) == ("lightCombinations",):
+                    entry.update(positions[id(item)])
                 if item.get("floorId") in removed_floors:
                     entry["restoreFloorId"] = item["floorId"]
                 append_saved(entry)
@@ -562,15 +651,26 @@ def plan_cleanup(documents, old_scene, new_scene, archives, settings, *, asset_e
                     }
                 )
             environment = properties.get("environment", {})
-            for entry in list(saved_by_scope.get(tuple(scope), ())):
+            restored_lights: set[str] = set()
+            bucket = saved_by_scope.get(tuple(scope), [])
+            for entry in list(bucket):
                 if id(entry) in consumed or entry["key"] is None:
                     continue
                 if tuple(entry["key"]) not in added and entry.get("restoreFloorId") not in added_floors:
                     continue
-                _restore_binding_entry(properties, entry, asset_exists)
+                restored_light = _restore_binding_entry(properties, entry, asset_exists)
+                if restored_light is not None:
+                    restored_lights.add(restored_light)
                 consumed.add(id(entry))
-            for entry in list(saved_by_scope.get(tuple(scope), ())):
+            _restore_light_combinations(properties, bucket, scope, restored_lights, consumed)
+            for entry in list(bucket):
                 if id(entry) in consumed or entry["key"] is not None:
+                    continue
+                if entry["path"] == ["lightCombinations"]:
+                    continue
+                group = entry["item"]
+                members = environment.get("curtains", [])
+                if not set(group["memberIds"]) <= {item["id"] for item in members}:
                     continue
                 restored_group = _restorable_curtain_group(environment, entry)
                 if restored_group is not None:

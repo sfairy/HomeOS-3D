@@ -830,7 +830,10 @@ export function vacuumMapAvailable(stateEntry: any) {
     const calibrationPoints = stateAttributes.calibration_points
     if (!Array.isArray(calibrationPoints) || calibrationPoints.length < 3) return false
     const [firstCalibration, secondCalibration, thirdCalibration] = calibrationPoints
-    for (const coordinateSpace of ['map', 'vacuum']) {
+    for (const [coordinateSpace, determinantThreshold] of [
+      ['map', 1e-9],
+      ['vacuum', 1e-8],
+    ] as const) {
       if (
         ![firstCalibration, secondCalibration, thirdCalibration].every(
           (calibrationPoint) =>
@@ -844,7 +847,7 @@ export function vacuumMapAvailable(stateEntry: any) {
           (thirdCalibration[coordinateSpace].y - firstCalibration[coordinateSpace].y) -
         (secondCalibration[coordinateSpace].y - firstCalibration[coordinateSpace].y) *
           (thirdCalibration[coordinateSpace].x - firstCalibration[coordinateSpace].x)
-      if (Math.abs(barycentricDeterminant) < 1e-9) return false
+      if (!Number.isFinite(barycentricDeterminant) || Math.abs(barycentricDeterminant) < determinantThreshold) return false
     }
   }
   return true
@@ -886,12 +889,14 @@ export function createVacuumMapImageLoader({
 }: any) {
   let isDisposed = false,
     hasSynced = false,
+    wasAvailable = false,
     loadingImage: any = null,
     retryTimerId: any = null,
     loadTimeoutId: any = null,
     requestGeneration = 0,
     retryCount = 0,
     lastStateSignature = '',
+    lastIdentitySignature = '',
     lastRequestAtMs = -Infinity,
     isRefreshPending = false
   const cancelImageLoad = () => {
@@ -935,7 +940,9 @@ export function createVacuumMapImageLoader({
           ;(mapImage.src = ''), syncState()
           return
         }
-        isLoaded ? ((retryCount = 0), onFrame(mapImage)) : ((mapImage.src = ''), retryCount++, onUnavailable()),
+        isLoaded
+          ? ((retryCount = 0), vacuumMapAvailable(getState()) ? onFrame(mapImage) : onUnavailable())
+          : ((mapImage.src = ''), retryCount++, onUnavailable()),
           scheduleRefresh(
             isRefreshPending
               ? Math.max(0, 1000 - (Date.now() - lastRequestAtMs))
@@ -956,28 +963,46 @@ export function createVacuumMapImageLoader({
       reportedState = getState(),
       currentState = reportedState?.newState || reportedState || {},
       vacuumStateAttributes = currentState.attributes || {},
-      stateSignature = JSON.stringify([
-        entityId,
-        currentState.state,
-        currentState.updatedAt,
-        currentState.last_updated,
-        vacuumStateAttributes.image_last_updated,
-        vacuumStateAttributes.frame_id,
-        vacuumStateAttributes.map_id,
-        vacuumStateAttributes.calibration_points,
-        vacuumStateAttributes.is_empty,
-      ])
+      identitySignature = JSON.stringify([
+        vacuumStateAttributes.saved_map_id ??
+          vacuumStateAttributes.selected_map_id ??
+          vacuumStateAttributes.map_index ??
+          vacuumStateAttributes.map_id ??
+          vacuumStateAttributes.current_map_id ??
+          vacuumStateAttributes.map_name,
+      ]),
+      hasIdentityChanged = hasSynced && lastIdentitySignature !== identitySignature
+    lastIdentitySignature = identitySignature
+    const stateSignature = JSON.stringify([
+      identitySignature,
+      currentState.state,
+      currentState.updatedAt,
+      currentState.last_updated,
+      vacuumStateAttributes.image_last_updated,
+      vacuumStateAttributes.frame_id,
+      vacuumStateAttributes.map_id,
+      vacuumStateAttributes.calibration_points,
+      vacuumStateAttributes.is_empty,
+    ])
     if (!isLoadAllowed) {
-      cancelImageLoad(), (hasSynced = false), (lastStateSignature = stateSignature), onUnavailable()
+      cancelImageLoad(), (hasSynced = false), (wasAvailable = false), (lastStateSignature = stateSignature), onUnavailable()
       return
     }
-    const isFirstSync = !hasSynced,
+    const isMapAvailable = vacuumMapAvailable(reportedState),
+      hasBecomeAvailable = isMapAvailable && !wasAvailable,
+      isFirstSync = !hasSynced,
       hasStateChanged = lastStateSignature !== stateSignature
     ;(hasSynced = true),
+      (wasAvailable = isMapAvailable),
       (lastStateSignature = stateSignature),
-      isFirstSync
-        ? ((retryCount = 0), loadMapImage())
-        : hasStateChanged && (cancelImageLoad(), (retryCount = 0), (isRefreshPending = false), loadMapImage())
+      (!isMapAvailable || hasIdentityChanged) && onUnavailable(),
+      isFirstSync || hasBecomeAvailable || hasIdentityChanged
+        ? ((hasBecomeAvailable || hasIdentityChanged) && cancelImageLoad(),
+          (retryCount = 0),
+          (isRefreshPending = false),
+          loadMapImage())
+        : hasStateChanged &&
+          (loadingImage ? (isRefreshPending = true) : scheduleRefresh(Math.max(0, 1000 - (Date.now() - lastRequestAtMs))))
   }
   return {
     sync: syncState,
@@ -1217,8 +1242,10 @@ export function relatedVacuumStatusEntities(metadataByEntityId: any, vacuumEntit
     : []
 }
 export function vacuumStatusBinding(binding: any, relatedMetadataByEntityId: any) {
-  const relatedStatusEntities = relatedVacuumStatusEntities(relatedMetadataByEntityId, binding.entityId)
-  return !relatedStatusEntities.length && !relatedMetadataByEntityId?.get(binding.entityId)?.deviceId
+  const relatedStatusEntities = relatedVacuumStatusEntities(relatedMetadataByEntityId, binding.entityId),
+    vacuumMetadata = relatedMetadataByEntityId?.get?.(binding.entityId),
+    mapMetadata = relatedMetadataByEntityId?.get?.(binding.map?.entityId)
+  return !relatedStatusEntities.length && !vacuumMetadata && !mapMetadata
     ? binding
     : {
         ...binding,
@@ -1231,13 +1258,20 @@ export function vacuumStatusBinding(binding: any, relatedMetadataByEntityId: any
         statusEntityRoles: Object.fromEntries(
           relatedStatusEntities.map((relatedEntity) => [relatedEntity.entityId, vacuumStatusRole(relatedEntity)]),
         ),
+        vacuumPlatform: vacuumMetadata?.platform,
+        mapPlatform: mapMetadata?.platform,
+        roborockYDown:
+          mapMetadata?.platform === 'roborock' &&
+          mapMetadata.deviceId === vacuumMetadata?.deviceId &&
+          (mapMetadata.translationKey || mapMetadata.translation_key) === 'map',
       }
 }
-export function vacuumStatus(vacuumStateOrChange: any, relatedEntities: any[] = []) {
+export function vacuumStatus(vacuumStateOrChange: any, relatedEntities: any[] = [], vacuumPlatform = '') {
   const stateEntry = resolveStateEntry(vacuumStateOrChange),
     stateAttributes: HaEntityAttributes = stateEntry?.attributes || {},
     entityStatusKey = normalizeStatusKey(stateEntry?.state || 'unknown'),
-    isAvailable = !['unknown', 'unavailable'].includes(entityStatusKey),
+    isInitiallyAvailable = !['unknown', 'unavailable'].includes(entityStatusKey),
+    vacuumErrorStatusSet = new Set(['error', 'charging_problem', 'device_offline']),
     statusByRole: Record<string, string> = {},
     conflictingRoleSet = new Set<string>()
   for (const relatedEntityEntry of relatedEntities) {
@@ -1264,11 +1298,18 @@ export function vacuumStatus(vacuumStateOrChange: any, relatedEntities: any[] = 
         : ''
     },
     vacuumStateKey = normalizeKnownStatus(stateAttributes.vacuum_state) || statusByRole.state,
+    resolvedTaskStatusKey =
+      vacuumStateKey || normalizeKnownStatus(stateAttributes.status) || statusByRole.status || statusByRole.task_status,
+    // 石头在已回充/充电时仍可能上报清扫状态：把这类陈旧任务态压掉，交给实体状态决定。
     resolvedStatusKey =
-      vacuumStateKey || normalizeKnownStatus(stateAttributes.status) || statusByRole.status || statusByRole.task_status
+      vacuumPlatform === 'roborock' && dockedStatusSet.has(entityStatusKey) && movingStatusSet.has(resolvedTaskStatusKey)
+        ? ''
+        : resolvedTaskStatusKey
   let statusKey = resolvedStatusKey || entityStatusKey
   const selfWashBaseStatus =
-      statusByRole.self_wash_base_status || normalizeStatusKey(stateAttributes.self_wash_base_status),
+      (vacuumPlatform === 'ecovacs' && movingStatusSet.has(entityStatusKey) ? '' : statusByRole.station_state) ||
+      statusByRole.self_wash_base_status ||
+      normalizeStatusKey(stateAttributes.self_wash_base_status),
     isTaskRunning =
       !!resolvedStatusKey &&
       (stationWorkingStatusSet.has(statusKey) ||
@@ -1303,9 +1344,9 @@ export function vacuumStatus(vacuumStateOrChange: any, relatedEntities: any[] = 
         (isTruthyFlag(stateAttributes.paused) ||
           isReturningToWashPaused ||
           isTruthyFlag(stateAttributes.returning_paused)))
-  isAvailable
-    ? entityStatusKey === 'error' || statusKey === 'error' || isTruthyFlag(stateAttributes.has_error)
-      ? (statusKey = 'error')
+  isInitiallyAvailable
+    ? entityStatusKey === 'error' || vacuumErrorStatusSet.has(statusKey) || isTruthyFlag(stateAttributes.has_error)
+      ? (statusKey = vacuumErrorStatusSet.has(statusKey) ? statusKey : 'error')
       : isReturningToWashPaused || (isPaused && isReturningToWash)
         ? (statusKey = 'returning_to_wash_paused')
         : isWashingPaused
@@ -1342,12 +1383,17 @@ export function vacuumStatus(vacuumStateOrChange: any, relatedEntities: any[] = 
                                 dockedStatusSet.has(statusByRole.charging_status) &&
                                 (statusKey = statusByRole.charging_status))
     : (statusKey = entityStatusKey)
-  const isPausedOrError =
-      !isAvailable || statusKey === 'error' || statusKey === 'paused' || statusKey.endsWith('_paused'),
+  const isAvailable = isInitiallyAvailable && statusKey !== 'device_offline',
+    isPausedOrError =
+      !isAvailable ||
+      vacuumErrorStatusSet.has(statusKey) ||
+      statusKey === 'paused' ||
+      statusKey.endsWith('_paused'),
     isMoving = !isPausedOrError && movingStatusSet.has(statusKey),
     isStationWorking = !isPausedOrError && stationWorkingStatusSet.has(statusKey),
     isDocked =
       isAvailable &&
+      !vacuumErrorStatusSet.has(statusKey) &&
       !isMoving &&
       (dockedStatusSet.has(statusKey) ||
         isStationWorking ||
@@ -1364,8 +1410,10 @@ export function vacuumStatus(vacuumStateOrChange: any, relatedEntities: any[] = 
     moving: isMoving,
     stationWorking: isStationWorking,
     docked: isDocked,
-    paused: isAvailable && statusKey !== 'error' && (statusKey === 'paused' || statusKey.endsWith('_paused')),
-    returning: isMoving && (statusKey.startsWith('returning') || statusKey === 'intelligent_recharging'),
+    paused: isAvailable && (statusKey === 'paused' || statusKey.endsWith('_paused')),
+    returning:
+      isMoving &&
+      (statusKey.startsWith('returning') || statusKey === 'intelligent_recharging' || statusKey === 'docking'),
   }
 }
 function parsePercent(rawPercent: any) {

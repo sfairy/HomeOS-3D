@@ -121,3 +121,28 @@ export function reportInterval(gapMs: number, fallback = 500) {
   const clampedGap = Math.max(80, gapMs)
   return Math.max(clampedGap, fallback * 0.7 + clampedGap * 0.3)
 }
+
+
+/**
+ * 窗帘轨道极值回弹校正（上游 `reported-motion.js::railCorrection`）。
+ *
+ * 目标开度与实际开度相差 100（例如目标关闭却上报已完全打开）时，设备常用一次回弹把位置
+ * 瞬时带回；把校正延后到旧反馈过期前（极值情况下立即开始），并覆盖旧曲线。
+ */
+export function railCorrection(
+  current: MotionCurve | null | undefined,
+  from: number,
+  to: number,
+  initialPosition: number,
+  nowMs: number,
+  expiresAt: number,
+): MotionCurve {
+  if (current?.to === to) return current
+  const isFullReversal = to === initialPosition && Math.abs(to - from) === 100
+  return {
+    from,
+    to,
+    start: Math.max(nowMs + 900, isFullReversal ? expiresAt : nowMs),
+    duration: 400,
+  }
+}

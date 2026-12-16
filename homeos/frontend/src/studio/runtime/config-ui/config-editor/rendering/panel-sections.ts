@@ -38,6 +38,7 @@ import {
 } from '@/studio/bridge/temperature-humidity'
 import { appendBackgroundOpacityControl } from '../../../core/label-appearance'
 import { curtainGroupEntryId } from '../../../cover/cover'
+import { lightEntries, ungroupLight } from '@/studio/shared/light-combinations'
 import { randomUUID } from '@/kernel/core/random-uuid'
 import { bindPickerRow } from './picker-row'
 import { openConfigurationPicker } from '../../configuration-picker'
@@ -74,6 +75,7 @@ interface PanelSectionsDeps {
   syncLinkedIconSize: (targetConfig: any, nextButtonSize: any) => any
   /** 「一键应用到其他」批量对话框（灯光 / 幕布分组共用）。 */
   openCurtainGroupBatchApplyDialog: (sourceGroup: any, linkedFieldProbe?: boolean) => any
+  openLightCombinationDialog?: (target: any, addToExisting?: boolean) => any
   /** 「一键应用到其他」的标签位批量对话框。 */
   openLabelBatchApplyDialog: (sourceSection: any) => any
   /** 按设备种类切换编辑会话。 */
@@ -892,6 +894,301 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
     (editorHost.isCameraCommandPending ||
       (editorHost.isCameraEditing && !lockedControlElement.closest('.i3d-focus-settings'))) &&
       (lockedControlElement.disabled = true)
+}
+
+export function renderLightCombinationSection(deps: PanelSectionsDeps, combination: any) {
+  const {
+    editorHost,
+    refreshEditorPreview,
+    renderPanel,
+    createConfigSection,
+    createConfigRow,
+    createSettingRow,
+    createSelectRow,
+    createNumberRow,
+    createSizeRow,
+    syncLinkedIconSize,
+    openLightCombinationDialog,
+  } = deps
+  const allLightEntries = lightEntries({
+    lights: editorHost.getItemList() || [],
+    lightCombinations: editorHost.getLightCombinationList?.() || editorHost.draftProperties.lightCombinations || [],
+  })
+  const lightsById = new Map(
+    (editorHost.getItemList() || []).map((lightItem: any) => [lightItem.id, lightItem]),
+  )
+  const memberCandidates = allLightEntries.filter(
+    (entry: any) => entry.floorId === combination.floorId && !entry.isLightCombination && entry.id !== combination.id,
+  )
+  const entrySection = createConfigSection('组合入口')
+  const nameRow = createConfigRow(entrySection)
+  const nameInput = editorHost.createElement('input')
+  nameInput.value = combination.label || '灯光组合'
+  nameInput.maxLength = 128
+  nameInput.addEventListener('change', () => {
+    combination.label = nameInput.value.trim() || '灯光组合'
+    nameInput.value = combination.label
+    refreshEditorPreview()
+  })
+  createSettingRow(nameRow, '组合名称', nameInput)
+  entrySection.append(
+    editorHost.createElement('p', 'i3d-note', '共用一个图标和独立聚焦视角，原按钮设置保留。'),
+  )
+  const memberSection = createConfigSection('组合成员')
+  const memberActions = editorHost.createElement('div', 'i3d-group-member-actions')
+  const comboList = editorHost.createElement('div', 'i3d-combo-list')
+  const rerenderComboSection = () => {
+    const scrollTop = comboList.scrollTop
+    refreshEditorPreview()
+    renderPanel()
+    const nextList = editorHost.panelElement.querySelector?.('.i3d-combo-list')
+    if (nextList) nextList.scrollTop = scrollTop
+  }
+  combination.memberIds.forEach((memberId: string, memberIndex: number) => {
+    const memberItem: any = lightsById.get(memberId) || { id: memberId, label: memberId }
+    const row = editorHost.createElement('div', 'i3d-combo-row')
+    const editButton = editorHost.createButton(memberItem.label || memberItem.entityId || '灯光', () => {
+      editorHost.text = memberItem.id
+      rerenderComboSection()
+    })
+    editButton.title = `编辑 ${editButton.textContent} · ${memberItem.entityId || '未绑定'}`
+    row.append(editButton)
+    for (const offset of [-1, 1]) {
+      const targetIndex = memberIndex + offset
+      const moveButton = editorHost.createButton(offset < 0 ? '↑' : '↓', () => {
+        combination.memberIds.splice(memberIndex, 1)
+        combination.memberIds.splice(targetIndex, 0, memberId)
+        rerenderComboSection()
+      })
+      moveButton.disabled = targetIndex < 0 || targetIndex >= combination.memberIds.length
+      moveButton.setAttribute(
+        'aria-label',
+        `${offset < 0 ? '上移' : '下移'}${editButton.textContent}`,
+      )
+      row.append(moveButton)
+    }
+    row.append(
+      editorHost.createButton('移出', () => {
+        editorHost.text = ungroupLight(editorHost.draftProperties, combination, memberId) || combination.memberIds[0] || ''
+        rerenderComboSection()
+      }),
+    )
+    comboList.append(row)
+  })
+  memberActions.append(
+    editorHost.createElement(
+      'p',
+      'i3d-note',
+      '点击灯名编辑，箭头调整顺序。移出后恢复原按钮，少于两盏时自动解散。',
+    ),
+    comboList,
+  )
+  const addMemberButton = editorHost.createButton('添加成员', () => {
+    if (openLightCombinationDialog) openLightCombinationDialog(combination, true)
+  })
+  addMemberButton.disabled = !memberCandidates.length
+  addMemberButton.setAttribute('aria-haspopup', 'dialog')
+  if (!memberCandidates.length) addMemberButton.title = '本层没有其他未组合的灯光'
+  memberActions.append(addMemberButton)
+  memberSection.append(memberActions)
+  const behaviorSection = createConfigSection('交互行为')
+  createSelectRow(
+    behaviorSection,
+    '点击组合入口',
+    [
+      ['focus', '聚焦并显示控制'],
+      ['panel', '仅显示控制'],
+    ],
+    combination.clickAction || 'focus',
+    (pickedClickAction: any) => {
+      combination.clickAction = pickedClickAction
+      refreshEditorPreview()
+    },
+  )
+  const visibilityRow = editorHost.createElement('div', 'i3d-button-visibility-row')
+  behaviorSection.append(visibilityRow)
+  for (const [fieldKey, fieldLabel, oppositeKey] of [
+    ['hiddenClickable', '隐藏（可点击）', 'buttonHidden'],
+    ['buttonHidden', '隐藏（不可点击）', 'hiddenClickable'],
+  ] as const) {
+    const checkbox = editorHost.createElement('input')
+    checkbox.type = 'checkbox'
+    checkbox.checked =
+      combination[fieldKey] === true && (fieldKey === 'buttonHidden' || combination.buttonHidden !== true)
+    checkbox.addEventListener('change', () => {
+      combination[fieldKey] = checkbox.checked
+      if (checkbox.checked) combination[oppositeKey] = false
+      refreshEditorPreview()
+      renderPanel()
+    })
+    const rowElement = createSettingRow(visibilityRow, fieldLabel, checkbox)
+    if (rowElement?.parentElement) rowElement.parentElement.className += ' i3d-hidden-clickable-setting'
+  }
+  const appearanceSection = createConfigSection('按钮外观')
+  const appearanceRow = createConfigRow(appearanceSection)
+  const sizeGrid = editorHost.createElement('div', 'i3d-coordinate-grid i3d-size-grid')
+  const sizeDetails = editorHost.createElement('details')
+  sizeDetails.append(editorHost.createElement('summary', '', '更多尺寸设置'), sizeGrid)
+  appearanceSection.append(sizeDetails)
+  for (const [fieldKey, fieldLabel, defaultValue] of [
+    ['size', '按钮大小（px）', DEFAULT_BUTTON_SIZE],
+    ['iconSize', '图标大小（px）', buttonIconSize(defaultValueOf(combination.size, DEFAULT_BUTTON_SIZE))],
+    ['hitSize', '触控范围（px）', DEFAULT_BUTTON_SIZE],
+  ] as const) {
+    createSizeRow(
+      fieldKey === 'size' ? appearanceRow : sizeGrid,
+      fieldLabel,
+      () => combination[fieldKey] ?? defaultValue,
+      (nextSize: any) => {
+        combination[fieldKey] = nextSize
+        if (fieldKey === 'size') syncLinkedIconSize(combination, nextSize)
+        refreshEditorPreview()
+      },
+    )
+  }
+  const positionSection = createConfigSection('按钮位置')
+  const positionGrid = editorHost.createElement('div', 'i3d-coordinate-grid')
+  positionSection.append(positionGrid)
+  const anchorLight: any = lightsById.get(combination.memberIds[0]) || {}
+  for (const [fieldKey, fieldLabel, min, max, step] of [
+    ['x', '位置 X', -1000000, 1000000, 1],
+    ['y', '位置 Y', -1000000, 1000000, 1],
+    ['height', '高度（米）', 0, 20, 0.1],
+  ] as const) {
+    createNumberRow(
+      positionGrid,
+      fieldLabel,
+      combination[fieldKey] ?? anchorLight[fieldKey] ?? 0,
+      min,
+      max,
+      step,
+      (nextValue: any) => {
+        combination[fieldKey] = nextValue
+        refreshEditorPreview()
+      },
+    )
+  }
+  const focusSection = createConfigSection('聚焦视角', { collapsible: false })
+  focusSection.className += ' i3d-focus-settings'
+  const focusActions = editorHost.createElement('div', 'i3d-focus-actions')
+  focusSection.append(focusActions)
+  const queueComboCameraCommand = async (cameraCommandName: any, cameraCommandPayload: any = undefined) => {
+    const generation = ++editorHost.num
+    const isFocalLengthCommand = cameraCommandName === 'focus-focal-length'
+    const previousQueue = editorHost.cameraCommandQueue
+    let resolveCommand: (() => void) | undefined
+    editorHost.cameraCommandQueue = new Promise((resolve: any) => {
+      resolveCommand = resolve
+    })
+    if (!isFocalLengthCommand) {
+      editorHost.isCameraCommandPending = true
+      renderPanel()
+    }
+    const isStale = () => !editorHost.isDisposed && generation !== editorHost.num
+    const reportStale = () => {
+      if (!editorHost.isDisposed) editorHost.errorMessageElement.textContent = '预览已刷新，请重新调整视角。'
+    }
+    try {
+      await previousQueue
+      if (editorHost.isDisposed || isStale()) return isStale() ? reportStale() : undefined
+      const focusCommand = await editorHost.editorRuntime.focusCommand(
+        cameraCommandName,
+        combination.id,
+        cameraCommandPayload,
+      )
+      if (editorHost.isDisposed || isStale()) return isStale() ? reportStale() : undefined
+      if (cameraCommandName === 'save-light-camera') {
+        combination.focusCamera = focusCommand.camera
+        editorHost.isCameraEditing = false
+        editorHost.pendingCameraDraft = null
+        refreshEditorPreview()
+      } else if (cameraCommandName === 'cancel-light-camera') {
+        editorHost.isCameraEditing = false
+        editorHost.pendingCameraDraft = null
+      } else if (cameraCommandName !== 'preview-light-camera') {
+        editorHost.isCameraEditing = true
+        editorHost.pendingCameraDraft = focusCommand.camera
+      }
+    } catch (cameraError: any) {
+      if (!editorHost.isDisposed) editorHost.errorMessageElement.textContent = cameraError.message
+    } finally {
+      resolveCommand?.()
+      if (!editorHost.isDisposed && !isFocalLengthCommand) {
+        editorHost.isCameraCommandPending = false
+        renderPanel()
+      }
+    }
+  }
+  if (editorHost.isCameraEditing) {
+    const saveButton = editorHost.createButton('保存视角', () => void queueComboCameraCommand('save-light-camera'))
+    saveButton.className = 'primary'
+    focusActions.append(
+      saveButton,
+      editorHost.createButton('取消调整', () => void queueComboCameraCommand('cancel-light-camera')),
+    )
+    const projectionGroup = editorHost.createElement('div', 'i3d-focus-actions')
+    projectionGroup.setAttribute('role', 'group')
+    projectionGroup.setAttribute('aria-label', '聚焦投影')
+    focusSection.append(projectionGroup)
+    for (const [mode, modeLabel] of [
+      ['orthographic', '正交'],
+      ['perspective', '透视'],
+    ]) {
+      const projectionButton = editorHost.createButton(
+        modeLabel,
+        () => void queueComboCameraCommand('focus-projection', mode),
+      )
+      projectionButton.setAttribute(
+        'aria-pressed',
+        String((editorHost.pendingCameraDraft?.mode || 'orthographic') === mode),
+      )
+      projectionGroup.append(projectionButton)
+    }
+    const focalLengthInput = createNumberRow(
+      focusSection,
+      '焦段（mm）',
+      Math.round(editorHost.pendingCameraDraft?.focalLength || 50),
+      18,
+      120,
+      1,
+      (nextFocalLength: any) => void queueComboCameraCommand('focus-focal-length', nextFocalLength),
+    )
+    focalLengthInput.disabled = editorHost.pendingCameraDraft?.mode !== 'perspective'
+  } else {
+    focusActions.append(
+      editorHost.createButton(
+        combination.focusCamera ? '调整视角' : '设置视角',
+        () => void queueComboCameraCommand('edit-light-camera'),
+      ),
+      editorHost.createButton('预览聚焦', () => void queueComboCameraCommand('preview-light-camera')),
+    )
+    const resetFocusButton = editorHost.createButton('恢复自动聚焦', async () => {
+      await queueComboCameraCommand('cancel-light-camera')
+      delete combination.focusCamera
+      refreshEditorPreview()
+      renderPanel()
+    })
+    resetFocusButton.className = 'i3d-focus-reset'
+    resetFocusButton.disabled = !combination.focusCamera
+    focusSection.append(resetFocusButton)
+  }
+  const dissolveButton = editorHost.createButton('解散组合', () => {
+    editorHost.text = ungroupLight(editorHost.draftProperties, combination) || combination.memberIds[0] || ''
+    refreshEditorPreview()
+    renderPanel()
+  })
+  dissolveButton.className = 'i3d-remove-light'
+  createConfigSection('组合管理').append(dissolveButton)
+  for (const control of editorHost.panelElement.querySelectorAll('input, select, button'))
+    if (
+      editorHost.isCameraCommandPending ||
+      (editorHost.isCameraEditing && !control.closest('.i3d-focus-settings'))
+    )
+      control.disabled = true
+}
+
+function defaultValueOf(value: any, fallback: number) {
+  return Number.isFinite(value) ? value : fallback
 }
 
 export function renderExtraControlsSection(deps: PanelSectionsDeps) {

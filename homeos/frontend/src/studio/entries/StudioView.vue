@@ -1804,7 +1804,25 @@ onBeforeUnmount(() => {
                             hidden><span>外观款式</span><select id="pipeline-dispenser-style">
                                 <option value="original">原款</option>
                                 <option value="rectangular">矩形双出水</option>
-                            </select></label> <label id="tv-mount-style-field" class="door-type-field"
+                            </select></label> <label id="vacuum-dock-style-field" class="door-type-field"
+                            hidden><span>基站款式</span><select id="vacuum-dock-style">
+                                <option value="standard">标准</option>
+                                <option value="slim">超薄</option>
+                            </select></label> <label id="fountain-pad-field" class="door-type-field"
+                            hidden><span>饮水托垫</span><select id="fountain-pad">
+                                <option value="off">无托垫</option>
+                                <option value="on">带托垫</option>
+                            </select></label>
+                        <div id="solar-fields" class="field-grid" hidden>
+                            <label>横向数量<input id="solarColumns" type="number" min="1" max="12" step="1"></label>
+                            <label>纵向数量<input id="solarRows" type="number" min="1" max="6" step="1"></label>
+                            <label>倾角（°）<input id="solarTilt" type="number" min="0" max="85" step="1"></label>
+                            <label>支架前高（m）<input id="solarBase" type="number" min=".1" max="2" step=".05"></label>
+                            <label>面板颜色<select id="solarFinish">
+                                <option value="blue">深蓝</option>
+                                <option value="black">黑色</option>
+                            </select></label>
+                        </div> <label id="tv-mount-style-field" class="door-type-field"
                             hidden><span>安装方式</span><select id="tv-mount-style">
                                 <option value="standard">壁挂电视</option>
                                 <option value="tabletop">桌面底座</option>

@@ -1,6 +1,7 @@
 import { anchorGate, syncCourtyardGates, remapCourtyardAttachments } from '../plan/courtyard-geometry'
 import { airerDimensions } from '../items/models'
 import { setPipelineDispenserStyle } from '../items/pipeline-dispenser'
+import { solarDimensions, solarSettings } from '../items/solar-panel'
 import { fanDimensions } from '../items/models'
 import { normalizeMuralArtStyle, normalizeFeatureWallStyle } from '../materials/surface'
 import { normalizeCurtainTrack, curtainFootprintDepth } from '@/studio/shared/scene/curtain-track'
@@ -229,6 +230,47 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
               itemMinimumFootprint(toolPlacedElement.type),
               8,
             )),
+            toolPlacedElement.type === 'robotvacuum' &&
+              (toolPlacedElement.vacuumDockStyle =
+                selectElement('#vacuum-dock-style').value === 'slim' ? 'slim' : 'standard'),
+            toolPlacedElement.type === 'pet-fountain' &&
+              (toolPlacedElement.fountainPad = selectElement('#fountain-pad').value === 'on'),
+            toolPlacedElement.type === 'solar-panel' &&
+              (() => {
+                const currentSolarSettings = solarSettings(toolPlacedElement),
+                  nextSolarInput = {
+                    solarColumns: Number(selectElement('#solarColumns').value),
+                    solarRows: Number(selectElement('#solarRows').value),
+                    solarTilt: Number(selectElement('#solarTilt').value),
+                    solarBase: Number(selectElement('#solarBase').value),
+                    solarFinish: selectElement('#solarFinish').value === 'black' ? 'black' : 'blue',
+                  },
+                  nextSolarSettings = solarSettings({ ...currentSolarSettings, ...nextSolarInput }),
+                  solarSettingChanged = (Object.keys(nextSolarSettings) as Array<keyof typeof nextSolarSettings>).some(
+                    (solarSettingKey) => nextSolarSettings[solarSettingKey] !== currentSolarSettings[solarSettingKey],
+                  )
+                if (solarSettingChanged) {
+                  const nextSolarDimensions = solarDimensions(toolPlacedElement, nextSolarSettings)
+                  toolPlacedElement.width = nextSolarDimensions.width
+                  toolPlacedElement.depth = nextSolarDimensions.depth
+                  toolPlacedElement.height = nextSolarDimensions.height
+                } else {
+                  nextSolarSettings.solarBase = Math.min(nextSolarSettings.solarBase, toolPlacedElement.height * 0.9)
+                  nextSolarSettings.solarTilt = clamp(
+                    Math.round(
+                      (Math.atan2(
+                        Math.max(0, toolPlacedElement.height - nextSolarSettings.solarBase - 0.05),
+                        toolPlacedElement.depth,
+                      ) *
+                        180) /
+                        Math.PI,
+                    ),
+                    0,
+                    85,
+                  )
+                }
+                Object.assign(toolPlacedElement, nextSolarSettings)
+              })(),
             toolPlacedElement.type === 'sofa-l' &&
               (toolPlacedElement.sofaChaiseSide =
                 selectElement('#sofa-chaise-side').value === 'left' ? 'left' : 'right'),

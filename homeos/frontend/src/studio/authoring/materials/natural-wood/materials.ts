@@ -146,6 +146,9 @@ export interface NaturalWoodMaterialLibrary {
 
 /** 该模型类型是否由自然木语接管（`naturalWoodModelCoverage` 语义）。 */
 const NATURAL_WOOD_MODEL_TYPES = new Set([
+  'camera',
+  'pet-fountain-pad',
+  'robotvacuum-slim',
   'sofa',
   'sofa-single',
   'sofa-l',

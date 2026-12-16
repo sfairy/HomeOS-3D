@@ -63,9 +63,65 @@ CONTEXT_LABELS: dict[str, str] = {
     "reasonCode": "具体原因代码",
     "attemptCount": "累计尝试次数",
     "stage": "环节",
+    "configurationPath": "配置字段路径",
+    "validationOmitted": "未展开校验项数",
+    "validationRule": "首项校验要求",
+    "upstreamStatus": "上游 HTTP 状态",
+    "exceptionType": "底层异常",
+    "errno": "系统错误号",
+    "causeReason": "底层原因",
+    "causeLocation": "源码位置",
+    "requestEvidence": "请求关联说明",
+    "requestTimestamp": "所选请求时间",
+}
+
+BACKUP_PHASES: dict[str, str] = {
+    "backup-export": "生成业务备份",
+    "backup-inspect": "检查业务备份",
+    "backup-restore": "恢复业务备份",
+    "backup-workspace": "创建备份工作目录",
+    "backup-drain-http": "等待业务请求排空",
+    "backup-drain-ws": "等待实时连接排空",
+    "backup-stop-ha": "停止 HA 连接",
+    "backup-drain-studio": "等待户型导图保存",
+    "backup-admin-check": "复核备份管理员身份",
+    "backup-flush-studio": "补写待交付的户型文件",
+    "backup-prune": "核对户型快照",
+    "backup-snapshot": "读取数据库快照",
+    "backup-decrypt": "解密 HA 连接凭据",
+    "backup-pack": "打包业务素材",
+    "backup-validate": "校验户型、模型与材质",
+    "backup-manifest": "写入备份清单",
+    "backup-encrypt": "加密备份文件",
+    "backup-finalize": "完成备份文件生成",
+    "backup-upload": "接收备份文件",
+    "backup-open": "解密备份包",
+    "backup-restore-check": "校验待恢复内容",
+    "backup-rollback-copy": "保留恢复前的业务副本",
+    "backup-restore-write": "写入恢复数据库",
+    "backup-restore-files": "恢复业务文件",
+    "backup-restore-commit": "提交恢复事务",
+    "backup-reindex": "更新恢复后的索引与缓存",
+    "backup-resume": "恢复 HA 连接与业务访问",
 }
 
 PHASE_LABELS: dict[str, str] = {
+    **BACKUP_PHASES,
+    "studio-draft-read": "读取户型草稿",
+    "image-read": "读取图片文件",
+    "font-read": "读取字体文件",
+    "theme-read": "读取材质主题",
+    "theme-list": "读取材质主题库",
+    "render-cache-check": "校验 3D 缓存图层",
+    "interaction3d-validation": "校验 3D 控件配置",
+    "request-validation": "校验请求字段",
+    "ha-weather": "读取天气预报",
+    "ha-percentage": "读取百分比来源",
+    "ha-numeric": "读取数值来源",
+    "ha-vacuum": "读取扫地机位置",
+    "ha-media-browse": "浏览 HA 媒体",
+    "ha-camera-stream": "申请摄像头流地址",
+    "ha-media-request": "向 HA 请求媒体",
     "startup": "程序启动",
     "ready": "程序就绪",
     "shutdown": "程序停止",
@@ -116,9 +172,6 @@ PHASE_LABELS: dict[str, str] = {
     "interaction3d-cache-write": "3D缓存写入",
     "interaction3d-settled-cache": "3D稳定画面缓存",
     "request-diagnostics": "请求阶段诊断",
-    "backup-export": "生成业务备份",
-    "backup-inspect": "检查业务备份",
-    "backup-restore": "恢复业务备份",
     "runtime-processing": "实时状态处理",
     "camera-audio": "启用摄像头声音",
     "drawing-material-theme": "绘制材质方案",
@@ -200,6 +253,7 @@ _SOURCES: dict[str, tuple[str, ...]] = {
 }
 
 _CATEGORIES: dict[str, tuple[str, ...]] = {
+    "窗帘位置记忆": (),
     "系统": ("日志采集", "前端完整性"),
     "网络请求": (),
     "接口": (),
@@ -270,13 +324,25 @@ def event_identity(event: dict[str, Any]) -> tuple[str, str, str]:
         source = "3D 展示舞台"
 
     kind = TYPE_NAMES.get(str(event.get("eventType") or "")) or TYPE_NAMES.get(str(context.get("eventType") or ""))
+    code = str(context.get("code") or "")
+    if category == "接口" and str(context.get("path") or "").startswith("/api/v1/backups/"):
+        category = "备份"
+        if type(context.get("status")) is int and context["status"] >= 400:
+            kind = "fault"
+    if phase == "cover-memory" and code.startswith("COVER_HISTORY_"):
+        category = "窗帘位置记忆"
+        if code.endswith("_RECOVERED"):
+            kind = "telemetry"
+        elif code.endswith("_FAILED"):
+            kind = "fault"
     if event.get("message") == "Home Assistant 连接配置已删除":
         kind = "operation"
     if not kind:
         if phase in _SECURITY_PHASES or category == "账号":
             kind = "security"
         elif event.get("level") == "error" or (
-            event.get("level") == "warning" and any(word in str(event.get("message") or "") for word in _FAULT_WORDS)
+            event.get("level") == "warning"
+            and any(word in str(event.get("message") or "") for word in _FAULT_WORDS)
         ):
             kind = "fault"
         elif category in _OPERATION_CATEGORIES or str(event.get("message") or "").endswith("连接配置已删除"):
@@ -289,6 +355,22 @@ def event_identity(event: dict[str, Any]) -> tuple[str, str, str]:
             kind = "telemetry"
     return source, category, kind
 
+
+def is_abnormal(event: dict[str, Any]) -> bool:
+    """单独的结果筛选：操作或安全事件同样可能失败。"""
+    context = event.get("context") or {}
+    level = event.get("level")
+    if level == "success" or context.get("eventType") == "故障恢复":
+        return False
+    status = context.get("status")
+    if level == "error" or event.get("eventType") == "fault" or context.get("eventType") == "降级提示":
+        return True
+    if type(status) is int and 400 <= status < 600:
+        return True
+    code = str(context.get("code") or "")
+    return level == "warning" and (
+        code == "BACKUP_BUSY" or any(code.endswith(suffix) for suffix in ("_DENIED", "_FAILED", "_LOCKED"))
+    )
 
 def log_dictionary() -> dict[str, Any]:
     """返回供查询接口、导出与查看器共用的完整日志字典。"""

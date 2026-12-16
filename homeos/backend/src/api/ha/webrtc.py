@@ -22,6 +22,7 @@ from ...dependencies import ShortLivedLicensedViewer
 from ...domains.ha.integration.client import HAClientError
 from ...domains.ha.integration.connection_query import load_active_connection_snapshot
 from ...domains.ha.integration.crypto import CredentialCipherError
+from ...domains.ha.integration.errors import ha_http_detail
 
 logger = logging.getLogger('homeos.ha_webrtc')
 
@@ -133,7 +134,10 @@ async def _ha_client(request: Request):
     try:
         return await request.app.state.studio_ha.client_for(connection)
     except (HAClientError, CredentialCipherError) as error:
-        raise HTTPException(status_code=502, detail=str(error)) from error
+        raise HTTPException(
+            status_code=502,
+            detail=ha_http_detail(error, phase="ha-camera-stream", operation="连接 Home Assistant"),
+        ) from error
 
 
 async def _purge_expired_sessions() -> None:
@@ -196,7 +200,10 @@ async def webrtc_client_config(
             websocket, 1, 'camera/webrtc/get_client_config', entity_id=entity_id
         )
     except HAClientError as error:
-        raise HTTPException(status_code=502, detail=str(error)) from error
+        raise HTTPException(
+            status_code=502,
+            detail=ha_http_detail(error, phase="ha-camera-stream", operation="获取 WebRTC 客户端配置"),
+        ) from error
     finally:
         await websocket.close()
     # 把「高级参数」里配置的自定义 ICE/TURN 并进 HA 返回的客户端配置：
@@ -361,9 +368,13 @@ async def webrtc_negotiate(
     except HTTPException:
         raise
     except TimeoutError as error:
-        raise HTTPException(status_code=504, detail='WebRTC 协商超时。') from error
+        detail = ha_http_detail(error, phase="ha-camera-stream", operation="WebRTC 协商", device_uncertain=True)
+        detail["message"] = "WebRTC 协商超时。"
+        raise HTTPException(status_code=504, detail=detail) from error
     except (HAClientError, CredentialCipherError, OSError, json.JSONDecodeError) as error:
-        raise HTTPException(status_code=502, detail=f'WebRTC 协商失败：{error}') from error
+        detail = ha_http_detail(error, phase="ha-camera-stream", operation="WebRTC 协商")
+        detail["message"] = f"WebRTC 协商失败：{error}"
+        raise HTTPException(status_code=502, detail=detail) from error
     finally:
         if websocket is not None:
             try:
@@ -399,7 +410,9 @@ async def webrtc_candidate(
                 )
             )
         except Exception as error:
-            raise HTTPException(status_code=502, detail=f'上报 ICE 候选失败：{error}') from error
+            detail = ha_http_detail(error, phase="ha-camera-stream", operation="上报 ICE 候选")
+            detail["message"] = f"上报 ICE 候选失败：{error}"
+            raise HTTPException(status_code=502, detail=detail) from error
     return {'ok': True}
 
 

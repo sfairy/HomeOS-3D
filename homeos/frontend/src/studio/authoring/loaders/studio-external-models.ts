@@ -520,7 +520,11 @@ export function createExternalModelManager({
                 tvExternalModelType(item.tvMountStyle)
               : item.type === 'pipelinewaterpurifier'
                 ? pipelineDispenserModelType(item)
-                : storageSectionModelType(item)
+                : item.type === 'robotvacuum' && item.vacuumDockStyle === 'slim'
+                  ? 'robotvacuum-slim'
+                  : item.type === 'pet-fountain' && item.fountainPad === true
+                    ? 'pet-fountain-pad'
+                    : storageSectionModelType(item)
   }
   function preloadPersistentModels(itemTypeList: any[] = []) {
     if (isDisposed) return Promise.resolve([])

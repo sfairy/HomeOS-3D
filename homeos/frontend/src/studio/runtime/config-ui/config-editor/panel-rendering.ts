@@ -9,6 +9,7 @@ import {
   ensureItemCollections as ensureItemCollectionsCore,
   renderStatusRuleSection as renderStatusRuleSectionCore,
   renderCurtainGroupSection as renderCurtainGroupSectionCore,
+  renderLightCombinationSection as renderLightCombinationSectionCore,
   renderExtraControlsSection as renderExtraControlsSectionCore,
   renderAirPurifierBindingSection as renderAirPurifierBindingSectionCore,
   renderVacuumShortcutPanel as renderVacuumShortcutPanelCore,
@@ -20,6 +21,7 @@ import {
   openAddDialog as openAddDialogCore,
   openVacuumRoomPicker as openVacuumRoomPickerCore,
   openCurtainGroupDialog as openCurtainGroupDialogCore,
+  openLightCombinationDialog as openLightCombinationDialogCore,
   openMetricsDialog as openMetricsDialogCore,
   openCurtainGroupBatchApplyDialog as openCurtainGroupBatchApplyDialogCore,
   openLabelBatchApplyDialog as openLabelBatchApplyDialogCore,
@@ -87,6 +89,9 @@ export function attachEditorPanelRendering(editorHost: any) {
     syncLinkedIconSize,
     openCurtainGroupBatchApplyDialog,
     openLabelBatchApplyDialog,
+    get openLightCombinationDialog() {
+      return openLightCombinationDialog
+    },
     switchEditorKind,
     openAddDialog,
     get editorSession() {
@@ -105,6 +110,10 @@ export function attachEditorPanelRendering(editorHost: any) {
   /** 幕布分组分区（同上）。 */
   function renderCurtainGroupSection(curtainGroup: any) {
     return renderCurtainGroupSectionCore(panelSectionsDeps(), curtainGroup)
+  }
+  /** 灯光组合分区（同上）。 */
+  function renderLightCombinationSection(combination: any) {
+    return renderLightCombinationSectionCore(panelSectionsDeps(), combination)
   }
   /** 附加控件分区（同上）。 */
   function renderExtraControlsSection() {
@@ -170,6 +179,10 @@ export function attachEditorPanelRendering(editorHost: any) {
   /** 幕布分组弹窗（同上）。 */
   function openCurtainGroupDialog(onCancel: any) {
     return openCurtainGroupDialogCore(panelDialogsDeps(), onCancel)
+  }
+  /** 灯光组合弹窗（同上）。 */
+  function openLightCombinationDialog(target: any, addToExisting = false) {
+    return openLightCombinationDialogCore(panelDialogsDeps(), target, addToExisting)
   }
   /** 指标弹窗（同上）。 */
   function openMetricsDialog(metricsTargetEntry: any) {
@@ -245,6 +258,8 @@ export function attachEditorPanelRendering(editorHost: any) {
     renderVacuumShortcutPanel,
     renderExtraControlsSection,
     renderBoilerSection,
+    renderLightCombinationSection,
+    openLightCombinationDialog,
     get buildRuntimeProperties() {
       return buildRuntimeProperties
     },
@@ -260,12 +275,31 @@ export function attachEditorPanelRendering(editorHost: any) {
       return saveButtonElement
     },
   })
+  let sidebarEnterKey = '',
+    sidebarEnterTimer: number | null = null
+  /** 切换设备分类 / 楼层后重绘右栏时补一次进场动画，避免生硬替换与闪烁。 */
+  function playSidebarEnterIfCategoryChanged() {
+    const nextKey = `${editorHost.deviceKind}|${editorHost.floorSelection || ''}|${editorHost.isVacuumShortcutMode ? 'shortcut' : ''}`
+    if (nextKey === sidebarEnterKey) return
+    sidebarEnterKey = nextKey
+    const asideElement = editorHost.panelElement
+    if (!asideElement?.classList) return
+    if (sidebarEnterTimer !== null) window.clearTimeout(sidebarEnterTimer)
+    asideElement.classList.remove('is-sidebar-enter')
+    asideElement.getBoundingClientRect?.()
+    asideElement.classList.add('is-sidebar-enter')
+    sidebarEnterTimer = window.setTimeout(() => {
+      sidebarEnterTimer = null
+      asideElement.classList.remove('is-sidebar-enter')
+    }, 220)
+  }
   /** 面板总装（P4 搬进 `rendering/panel-assembly`，此处只转发句柄）。 */
   function renderPanel() {
     // 分区序号按「本次渲染」重新编号，折叠状态仍按序号携带到重绘后的新节点上。
     configSectionSerial = 0
     const renderResult = renderPanelCore(panelAssemblyDeps())
     syncConfigSectionOpenState()
+    playSidebarEnterIfCategoryChanged()
     // 面板刚重绘完：新 select 先套壳再回灌状态（首帧的系统菜单不闪一下）。
     selectControls.refresh()
     return renderResult
@@ -749,6 +783,8 @@ export function attachEditorPanelRendering(editorHost: any) {
     renderStatusRuleSection,
     openCurtainGroupDialog,
     renderCurtainGroupSection,
+    openLightCombinationDialog,
+    renderLightCombinationSection,
     renderExtraControlsSection,
     renderBoilerSection,
     renderAirPurifierBindingSection,

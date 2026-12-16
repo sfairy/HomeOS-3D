@@ -71,8 +71,13 @@ export const MODEL_ASSET_CACHE_KEYS = Object.freeze({
 })
 
 /** 给模型资源 URL 挂上缓存键；`cacheKey` 为空时原样返回。 */
+/** 0.9.7 全量模型资源批次：所有走本函数的 GLB 同时换 URL，避免旧字节命中浏览器缓存。 */
+export const MODEL_ASSET_CACHE_REVISION = '20261216-models097-v1'
+
 export function withModelAssetCacheKey(modelUrl: string, cacheKey: string) {
-  return cacheKey ? modelUrl + '?v=' + cacheKey : modelUrl
+  const revision = MODEL_ASSET_CACHE_REVISION
+  if (!cacheKey) return modelUrl + '?v=' + revision
+  return modelUrl + '?v=' + cacheKey + '&r=' + revision
 }
 export function insetBedBaseGeometry(bedGeometry: any) {
   if (!bedGeometry?.attributes?.position) return bedGeometry

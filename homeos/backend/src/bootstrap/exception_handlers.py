@@ -12,11 +12,24 @@ from http import HTTPStatus
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import ClientDisconnect
 
 from ..config import Settings
-from ..platform.core.http.diagnostics import tag_error, validation_reason
+from ..platform.core.http.diagnostics import (
+    CODE_HINTS,
+    ResourceHTTPError,
+    backup_failure,
+    diagnostic_detail,
+    exception_context,
+    failure_trace,
+    public_failure,
+    remember_validation,
+    tag_error,
+    update_request_context,
+    validation_reason,
+)
 from ..platform.core.http.errors import (
     BusinessException,
     ErrorCode,
@@ -34,6 +47,77 @@ CLIENT_CLOSED_REQUEST_STATUS = 499
 CLIENT_CLOSED_REQUEST_MESSAGE = "客户端已断开连接。"
 
 logger = logging.getLogger("homeos.app")
+
+_DETAIL_CONTEXT_FIELDS = (
+    "code",
+    "reasonCode",
+    "hint",
+    "reason",
+    "phase",
+    "stage",
+    "retryAfterSeconds",
+    "persistenceState",
+    "upstreamStatus",
+    "componentId",
+    "componentName",
+    "entityId",
+    "entityName",
+    "configurationPath",
+    "validationRule",
+    "validationOmitted",
+    "attemptCount",
+    "revision",
+)
+
+
+def _detail_fields(detail: object) -> dict[str, object]:
+    if not isinstance(detail, dict):
+        return {}
+    fields: dict[str, object] = {}
+    for key in _DETAIL_CONTEXT_FIELDS:
+        value = detail.get(key)
+        if isinstance(value, str) and value:
+            fields[key] = value[:300]
+        elif type(value) in (int, float, bool):
+            fields[key] = value
+    configuration = detail.get("configuration")
+    if isinstance(configuration, dict):
+        path = configuration.get("path")
+        if isinstance(path, list) and path:
+            from ..platform.core.http.diagnostics import _field_path
+
+            fields.setdefault("configurationPath", _field_path(path))
+        if isinstance(configuration.get("componentId"), str):
+            fields.setdefault("componentId", configuration["componentId"][:128])
+        if isinstance(configuration.get("reason"), str):
+            fields.setdefault("reason", configuration["reason"][:240])
+    if isinstance(detail.get("message"), str) and "reason" not in fields:
+        fields["reason"] = detail["message"][:300]
+    return fields
+
+
+def _detail_message(detail: object, fallback: str) -> str:
+    if isinstance(detail, dict):
+        for key in ("message", "reason", "hint"):
+            value = detail.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+        return fallback
+    return ""
+
+
+def _remember_failure_context(request: Request, exc: Exception) -> dict[str, object]:
+    context = exception_context(exc)
+    phase = str(getattr(request.state, "diagnostic_context", {}).get("phase") or "")
+    failure = backup_failure({**getattr(request.state, "diagnostic_context", {}), **context}) if phase else {}
+    updates: dict[str, object] = {**context, **failure}
+    if not updates.get("reason"):
+        updates["reason"] = "服务内部运行异常。"
+    if not updates.get("hint"):
+        updates["hint"] = CODE_HINTS.get("UNHANDLED_EXCEPTION", "保留本次请求编号与日志，检查服务运行环境与数据文件状态。")
+    update_request_context(request, **updates)
+    request.state.diagnostic_trace = failure_trace(exc)
+    return updates
 
 
 def iso_timestamp() -> str:
@@ -185,6 +269,43 @@ def client_disconnect_json(request: Request) -> JSONResponse:
 def register_exception_handlers(app: FastAPI, settings: Settings) -> None:
     """注册统一 Nest 结构异常处理器（须在路由装配前调用）。"""
 
+    async def _validation_response(request: Request, errors: list[dict], *, error: str = "Bad Request") -> JSONResponse:
+        status = 400
+        message = validation_reason(errors)
+        message = localize_http_exception_message(message, status, error)
+        trace_id = get_trace_id() or request.headers.get("x-trace-id")
+        remember_validation(request, errors)
+        update_request_context(
+            request,
+            phase="request-validation",
+            code="REQUEST_VALIDATION_FAILED",
+            reason=message,
+            hint=CODE_HINTS["REQUEST_VALIDATION_FAILED"],
+        )
+        tag_error(request, error_code="REQUEST_VALIDATION_FAILED", message=message)
+        # detail 保留 pydantic 原始条目（3D 前端 setup.ts 读 detail[0].msg）。
+        detail = [
+            {
+                "type": str(item.get("type", "")),
+                "loc": [str(part) for part in item.get("loc", [])],
+                "msg": str(item.get("msg", "")),
+            }
+            for item in errors
+        ]
+        return JSONResponse(
+            status_code=status,
+            content=nest_error_payload(
+                status=status,
+                error_code=str(ErrorCode.UNKNOWN),
+                message=message,
+                error=error,
+                request=request,
+                trace_id=trace_id,
+                detail=detail,
+            ),
+            headers={"X-HA-Bridge-Error-Code": "REQUEST_VALIDATION_FAILED"},
+        )
+
     @app.exception_handler(BusinessException)
     async def _business_exception(request: Request, exc: BusinessException):
         return business_exception_json(request, exc, is_production=settings.is_production)
@@ -195,6 +316,50 @@ def register_exception_handlers(app: FastAPI, settings: Settings) -> None:
         logger.debug("客户端在请求途中断开 %s %s: %s", request.method, request.url.path, exc)
         return client_disconnect_json(request)
 
+    @app.exception_handler(ResourceHTTPError)
+    async def _resource_exception(request: Request, exc: ResourceHTTPError):
+        status = int(exc.status_code or 500)
+        cause = exception_context(exc.error) if exc.error is not None else {}
+        if status == 404 or exc.missing:
+            code = "RESOURCE_NOT_FOUND"
+        elif exc.decoding:
+            code = "RESOURCE_DECODE_FAILED"
+        else:
+            code = "RESOURCE_READ_FAILED"
+        reason = str(cause.get("causeReason") or exc.fallback or "请求的资源无法读取。")
+        if exc.decoding:
+            reason = "文件内容不是有效的 UTF-8 文本。"
+        elif exc.missing or status == 404:
+            reason = exc.fallback or "请求的资源不存在或已被移除。"
+        hint = CODE_HINTS.get(code) or CODE_HINTS["RESOURCE_READ_FAILED"]
+        message = exc.fallback or reason
+        update_request_context(
+            request,
+            **{
+                **cause,
+                "phase": exc.phase,
+                "code": code,
+                "reason": reason,
+                "hint": hint,
+                "stage": exc.phase,
+            },
+        )
+        detail = {"code": code, "reason": reason[:240], "hint": hint}
+        if exc.error is not None:
+            request.state.diagnostic_trace = failure_trace(exc.error)
+        tag_error(request, error_code=code, message=message)
+        error_name = str(getattr(exc, "error_name", None) or reason_phrase(status))
+        return _finalized_error_response(
+            request,
+            exc,
+            status=status,
+            error_code=str(ErrorCode.NOT_FOUND if status == 404 else ErrorCode.UNKNOWN),
+            message=message,
+            error=error_name,
+            is_production=settings.is_production,
+            detail=detail,
+        )
+
     @app.exception_handler(StarletteHTTPException)
     async def _http_exception(request: Request, exc: StarletteHTTPException):
         status = exc.status_code
@@ -204,10 +369,26 @@ def register_exception_handlers(app: FastAPI, settings: Settings) -> None:
         elif isinstance(raw_detail, str):
             message = raw_detail
         else:
-            message = str(raw_detail) if raw_detail is not None else reason_phrase(status)
+            message = _detail_message(raw_detail, "") or (
+                str(raw_detail) if raw_detail is not None else reason_phrase(status)
+            )
         error = getattr(exc, "error_name", None) or reason_phrase(status)
         # 异常可自带稳定错误码；没带就沿用 UNKNOWN（复刻 Nest 行为）。
         error_code = str(getattr(exc, "error_code", None) or ErrorCode.UNKNOWN)
+        fields = _detail_fields(raw_detail)
+        context = getattr(request.state, "diagnostic_context", {})
+        phase = str(fields.get("phase") or context.get("phase") or "")
+        if fields:
+            update_request_context(request, **fields)
+        if phase:
+            failure = backup_failure({**context, **fields})
+            if failure:
+                update_request_context(request, **failure)
+        if status >= 400 and "reason" not in fields and message:
+            update_request_context(request, reason=message, hint=CODE_HINTS.get(str(fields.get("code") or ""), ""))
+        diagnostic_code = str(fields.get("code") or fields.get("reasonCode") or "")
+        if diagnostic_code:
+            tag_error(request, error_code=diagnostic_code, message=message)
         return _finalized_error_response(
             request,
             exc,
@@ -222,32 +403,11 @@ def register_exception_handlers(app: FastAPI, settings: Settings) -> None:
     @app.exception_handler(RequestValidationError)
     async def _validation_error(request: Request, exc: RequestValidationError):
         # 复刻 Nest ValidationPipe：pydantic 英文文案逐条翻成中文。
-        status = 400
-        message = validation_reason(exc.errors())
-        message = localize_http_exception_message(message, status, "Bad Request")
-        trace_id = get_trace_id() or request.headers.get("x-trace-id")
-        tag_error(request, error_code=str(ErrorCode.UNKNOWN), message=message)
-        # detail 保留 pydantic 原始条目（3D 前端 setup.ts 读 detail[0].msg）。
-        detail = [
-            {
-                "type": str(item.get("type", "")),
-                "loc": [str(part) for part in item.get("loc", [])],
-                "msg": str(item.get("msg", "")),
-            }
-            for item in exc.errors()
-        ]
-        return JSONResponse(
-            status_code=status,
-            content=nest_error_payload(
-                status=status,
-                error_code=str(ErrorCode.UNKNOWN),
-                message=message,
-                error="Bad Request",
-                request=request,
-                trace_id=trace_id,
-                detail=detail,
-            ),
-        )
+        return await _validation_response(request, list(exc.errors()))
+
+    @app.exception_handler(ValidationError)
+    async def _pydantic_validation_error(request: Request, exc: ValidationError):
+        return await _validation_response(request, list(exc.errors()), error="ValidationError")
 
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, _exc: Exception):
@@ -266,6 +426,14 @@ def register_exception_handlers(app: FastAPI, settings: Settings) -> None:
             trace_id,
             _exc,
         )
+        updates = _remember_failure_context(request, _exc)
+        failure = public_failure({**getattr(request.state, "diagnostic_context", {}), **updates})
+        reason = str(failure.get("reason") or updates.get("reason") or "服务内部运行异常。")
+        hint = str(failure.get("hint") or updates.get("hint") or CODE_HINTS["UNHANDLED_EXCEPTION"])
+        if not settings.is_production and "reason" in failure:
+            request.state.diagnostic_message = f"{type(_exc).__name__}: {_exc}"
+        tag_error(request, error_code="UNHANDLED_EXCEPTION", message=str(updates.get("causeReason") or reason))
+        detail = {"code": "UNHANDLED_EXCEPTION", "reason": reason[:240], "hint": hint[:400]}
         return JSONResponse(
             status_code=status,
             content=nest_error_payload(
@@ -275,5 +443,6 @@ def register_exception_handlers(app: FastAPI, settings: Settings) -> None:
                 error=_SENSITIVE_5XX_MESSAGE,
                 request=request,
                 trace_id=trace_id,
+                detail=detail,
             ),
         )

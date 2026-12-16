@@ -350,6 +350,7 @@ const APPROVED_ITEM_META: Record<string, ApprovedItemMeta> = {
     small: '0.64 × 0.04m',
     mount: 'wall',
     elevation: 1.4,
+    assetVersion: '20261215-wall-art-arch-v2',
   },
   'wall-clock': {
     label: '挂钟',

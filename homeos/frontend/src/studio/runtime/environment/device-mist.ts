@@ -5,6 +5,7 @@
  * 喷雾才会跟随实体开关；否则保持静止并给出提示文案。
  */
 import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
+import { isPrimaryExtra } from '@/studio/shared/extra-sources'
 
 /** 可作为喷雾开关的实体 id（域 + object_id）。 */
 export const isDeviceMistSource = (entityId: any) =>
@@ -22,7 +23,9 @@ export function deviceMistState(device: any = {}, states: any = {}): DeviceMistS
     hasMistControl =
       !!device.deviceId &&
       isDeviceMistSource(entityId) &&
-      !!device.extraControls?.some?.((control: any) => control.entityId === entityId),
+      !!device.extraControls?.some?.(
+        (control: any) => control.entityId === entityId && isPrimaryExtra(control),
+      ),
     rawState = states instanceof Map ? states.get(entityId) : states?.[entityId],
     entityState = rawState?.newState || rawState,
     available =

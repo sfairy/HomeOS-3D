@@ -63,6 +63,7 @@ from ..platform.core.http.asset_paths import (
     svg_reference_is_safe,
     user_asset_file,
 )
+from ..platform.core.http.diagnostics import ResourceHTTPError
 from ..platform.core.http.display_images import parse_display_request, supports_display_derivative
 from ..platform.core.http.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
 from ..platform.core.http.upload_stream import spool_upload
@@ -916,6 +917,15 @@ def asset_catalog_version(request: Request, response: Response, _viewer: License
     set_private_revalidate(response, etag)
     return versions
 
+def _cleanup_upload_directory(directory: Path) -> None:
+    try:
+        for leftover in directory.glob('*'):
+            leftover.unlink(missing_ok=True)
+        directory.rmdir()
+    except OSError:
+        pass
+
+
 @router.post('/user', status_code = status.HTTP_201_CREATED)
 async def upload_user_asset(request: Request, _user: LicensedUser) -> dict:
     require_license_feature(request, feature_codes.FEATURE_ASSETS)
@@ -947,9 +957,9 @@ async def upload_user_asset(request: Request, _user: LicensedUser) -> dict:
         )
     asset_id = uuid4().hex
     directory = root / asset_id
-    ensure_private_dir(directory)
     path = directory / filename
     try:
+        ensure_private_dir(directory)
         # 流式落盘：边收边写、超限/断流自动清理、同目录 rename 落位无半写文件。
         await spool_upload(request, path, limit=MAX_UPLOAD_BYTES, empty_detail='请选择需要上传的图片。')
         try:
@@ -959,12 +969,26 @@ async def upload_user_asset(request: Request, _user: LicensedUser) -> dict:
             raise HTTPException(status_code = 422, detail = str(error)) from error
         path = _finalize_normalized_upload(path, suffix)
         restrict_private_file(path)
-    except Exception:
-        for leftover in directory.glob('*'):
-            leftover.unlink(missing_ok=True)
-        directory.rmdir()
+    except ResourceHTTPError:
+        _cleanup_upload_directory(directory)
         raise
-    return request.app.state.asset_catalog.register_user(asset_id, path, dimensions)
+    except Exception as error:
+        _cleanup_upload_directory(directory)
+        if isinstance(error, OSError):
+            raise ResourceHTTPError(
+                500,
+                "image-upload",
+                "图片保存失败，请检查剩余空间与存储权限后重试。",
+                error,
+            ) from error
+        raise
+    try:
+        return request.app.state.asset_catalog.register_user(asset_id, path, dimensions)
+    except OSError as error:
+        _cleanup_upload_directory(directory)
+        raise ResourceHTTPError(
+            500, "image-upload", "图片保存失败，请检查剩余空间与存储权限后重试。", error
+        ) from error
 
 @router.get('/user/{asset_id}')
 def read_user_asset(asset_id: str, request: Request, viewer: LicensedViewer) -> Response:
@@ -972,9 +996,9 @@ def read_user_asset(asset_id: str, request: Request, viewer: LicensedViewer) -> 
     with request.app.state.database.session_factory() as database:
         require_viewer_user_asset(database, viewer, asset_id)
     root = request.app.state.settings.user_assets_dir.resolve()
-    path = user_asset_file(root, asset_id)
+    path = user_asset_file(root, asset_id, strict=True)
     if path is None:
-        raise HTTPException(status_code = 404, detail = '图片不存在。')
+        raise ResourceHTTPError(404, 'image-read', '图片不存在。', missing=True)
     return _served_image(path, request)
 
 @router.get('/effect-variant')
@@ -988,13 +1012,23 @@ def read_effect_variant(request: Request, asset_id: str = Query(alias = 'assetId
             require_viewer_user_asset(database, viewer, asset_id.removeprefix('user:'))
         elif asset_id.startswith('builtin:'):
             if not catalog.builtin_asset_exists(asset_id):
-                raise HTTPException(status_code = 404, detail = '效果图片不存在。')
+                raise ResourceHTTPError(404, 'image-read', '效果图片不存在。', missing=True)
         elif not asset_id.startswith('studio3d:'):
-            raise HTTPException(status_code = 404, detail = '效果图片不存在。')
-        path = catalog.effect_variant_path(asset_id)
+            raise ResourceHTTPError(404, 'image-read', '效果图片不存在。', missing=True)
+        try:
+            path = catalog.effect_variant_path(asset_id)
+        except OSError as error:
+            raise ResourceHTTPError(500, 'image-read', '效果图片读取失败，请检查存储状态后重试。', error) from error
         if path is None:
-            raise HTTPException(status_code = 404, detail = '效果图片不存在。')
-    response = FileResponse(path, media_type = 'image/png')
+            raise ResourceHTTPError(404, 'image-read', '效果图片不存在。', missing=True)
+    try:
+        if not path.is_file():
+            raise ResourceHTTPError(404, 'image-read', '效果图片不存在。', missing=True)
+        response = FileResponse(path, media_type = 'image/png')
+    except ResourceHTTPError:
+        raise
+    except OSError as error:
+        raise ResourceHTTPError(500, 'image-read', '效果图片读取失败，请检查存储状态后重试。', error) from error
     response.headers['Cache-Control'] = 'private, no-cache'
     for key, value in authorization_response.raw_headers:
         if key.lower() != b'set-cookie':
@@ -1008,9 +1042,12 @@ def read_studio3d_export(folder_name: str, filename: str, request: Request, view
     root = request.app.state.settings.studio3d_exports_dir.resolve()
     folder = unquote(folder_name)
     name = unquote(filename)
-    path = studio3d_export_file(root, folder, name)
+    try:
+        path = studio3d_export_file(root, folder, name)
+    except OSError as error:
+        raise ResourceHTTPError(500, 'image-read', '导出图片读取失败，请检查存储状态后重试。', error) from error
     if path is None:
-        raise HTTPException(status_code = 404, detail = '导出图片不存在。')
+        raise ResourceHTTPError(404, 'image-read', '导出图片不存在。', missing=True)
     with request.app.state.database.session_factory() as database:
         # 导图素材读取侧校验与删除/覆盖共用同一份白名单（收敛）。
         require_viewer_asset(database, viewer, f'studio3d:{folder}/{name}')
@@ -1052,9 +1089,12 @@ def delete_user_asset(asset_id: str, request: Request, database: DatabaseSession
 
 def read_builtin_asset(relative_path: str, request: Request) -> Response:
     require_license_feature(request, feature_codes.FEATURE_ASSETS)
-    path = request.app.state.asset_catalog.builtin_path(relative_path)
+    try:
+        path = request.app.state.asset_catalog.builtin_path(relative_path)
+    except OSError as error:
+        raise ResourceHTTPError(500, 'image-read', '素材读取失败，请检查存储状态后重试。', error) from error
     if path is None:
-        raise HTTPException(status_code = 404, detail = '素材不存在。')
+        raise ResourceHTTPError(404, 'image-read', '素材不存在。', missing=True)
     return _served_image(path, request)
 
 
@@ -1063,15 +1103,24 @@ def _served_image(path: Path, request: Request) -> Response:
 
     ``displaySize`` 是纯优化参数：解析失败、SVG、派生失败都静默回落原图。
     """
-    display = parse_display_request(dict(request.query_params))
-    if display is not None and supports_display_derivative(path):
-        cache = getattr(request.app.state, 'display_images', None)
-        derived = cache.get_or_create(path, display) if cache is not None else None
-        if derived is not None:
-            response = FileResponse(derived, media_type = 'image/webp')
-            # 缓存键含源文件指纹（大小 + mtime），覆盖上传会换键，因此可以是 immutable。
-            response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
-            return response
-    response = FileResponse(path, media_type = UPLOAD_CONTENT_TYPES.get(path.suffix.lower()))
-    response.headers['Cache-Control'] = 'private, no-cache'
-    return response
+    try:
+        if not path.is_file():
+            raise ResourceHTTPError(404, 'image-read', '图片不存在。', missing=True)
+        display = parse_display_request(dict(request.query_params))
+        if display is not None and supports_display_derivative(path):
+            cache = getattr(request.app.state, 'display_images', None)
+            derived = cache.get_or_create(path, display) if cache is not None else None
+            if derived is not None:
+                response = FileResponse(derived, media_type = 'image/webp')
+                # 缓存键含源文件指纹（大小 + mtime），覆盖上传会换键，因此可以是 immutable。
+                response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
+                return response
+        response = FileResponse(path, media_type = UPLOAD_CONTENT_TYPES.get(path.suffix.lower()))
+        response.headers['Cache-Control'] = 'private, no-cache'
+        return response
+    except ResourceHTTPError:
+        raise
+    except FileNotFoundError as error:
+        raise ResourceHTTPError(404, 'image-read', '图片不存在。', error, missing=True) from error
+    except OSError as error:
+        raise ResourceHTTPError(500, 'image-read', '图片读取失败，请检查存储状态后重试。', error) from error

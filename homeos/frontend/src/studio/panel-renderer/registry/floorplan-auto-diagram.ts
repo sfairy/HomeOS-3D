@@ -57,7 +57,15 @@ export function registerFloorplanAutoDiagramComponent(registerComponent: (type: 
           diagramContainerElement.append(previewFrameElement)
         const loadingElement = document.createElement('div')
         ;(loadingElement.className = 'hb-floorplan-auto-diagram-loading'),
-          (loadingElement.innerHTML = '<i aria-hidden="true"></i><strong>正在加载3D户型…</strong>'),
+          (loadingElement.innerHTML =
+            '<div class="hb-floorplan-auto-diagram-loading-card"><i aria-hidden="true"></i><strong>正在准备 3D 户型…</strong></div>'),
+          requestAnimationFrame(() => {
+            const loadingBounds = loadingElement.getBoundingClientRect?.()
+            const offsetWidth = loadingElement.offsetWidth || loadingElement.clientWidth || loadingBounds?.width || 0
+            const scale = loadingBounds?.width > 0 && offsetWidth > 0 ? loadingBounds.width / offsetWidth : 1
+            if (scale > 0.08 && scale < 0.98)
+              loadingElement.style.setProperty('--hb-vp-scale', Math.min(4.5, 1 / scale).toFixed(3))
+          }),
           diagramContainerElement.append(loadingElement)
         const previewHintElement = document.createElement('div')
         return (

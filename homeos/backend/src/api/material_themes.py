@@ -20,6 +20,8 @@ from fastapi.responses import Response
 
 from .projects import publish_material_themes_changed
 from ..dependencies import DatabaseSession, LicensedUser, LicensedViewer, viewer_asset_ids
+from ..platform.core.http.diagnostics import ResourceHTTPError
+from ..platform.core.http.errors import api_error
 from ..domains.backup.business_backup import restore_generation
 from ..domains.studio3d.material_themes import (
     MaterialThemeConflict,
@@ -61,11 +63,18 @@ def list_themes(
     for_deletion: bool = Query(default=False, alias="forDeletion"),
 ) -> dict:
     store = _store(request)
-    payload: dict = {"themes": [theme.as_summary() for theme in store.list_themes()]}
-    if for_deletion:
-        # 删除确认页需要知道主题库是否刚被备份恢复过（revision 可能回退）。
-        payload["restoreGeneration"] = restore_generation(database)
-    return payload
+    try:
+        payload: dict = {"themes": [theme.as_summary() for theme in store.list_themes()]}
+        if for_deletion:
+            # 删除确认页需要知道主题库是否刚被备份恢复过（revision 可能回退）。
+            payload["restoreGeneration"] = restore_generation(database)
+        return payload
+    except ResourceHTTPError:
+        raise
+    except OSError as error:
+        raise ResourceHTTPError(
+            500, "theme-list", "材质主题列表读取失败，请检查存储状态后重试。", error
+        ) from error
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -89,9 +98,16 @@ def read_theme(
     allowed = viewer_asset_ids(database, viewer)
     if allowed is not None and asset_id not in allowed:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="该材质主题不属于当前中控仪表盘。")
-    theme = _store(request).get(asset_id)
+    try:
+        theme = _store(request).get(asset_id)
+    except ResourceHTTPError:
+        raise
+    except OSError as error:
+        raise ResourceHTTPError(
+            500, "theme-read", "材质主题读取失败，请检查存储状态后重试。", error
+        ) from error
     if theme is None:
-        raise theme_not_found()
+        raise ResourceHTTPError(404, "theme-read", api_error("MATERIAL_THEME_NOT_FOUND"), missing=True)
     return theme.as_document()
 
 

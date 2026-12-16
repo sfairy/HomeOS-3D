@@ -5,6 +5,8 @@
  * 避免配置了实体但没在面板上暴露导致动画自己转起来。
  */
 
+import { isPrimaryExtra } from '@/studio/shared/extra-sources'
+
 const RANGEHOOD_ANIMATION_DOMAINS = Object.freeze(['switch', 'input_boolean', 'fan', 'binary_sensor'])
 
 type RangehoodState = {
@@ -20,7 +22,7 @@ export function rangehoodState(device: any = {}, states: any = {}): RangehoodSta
     hasAnimationControl =
       !!device?.deviceId &&
       RANGEHOOD_ANIMATION_DOMAINS.includes(entityId.split('.')[0]) &&
-      !!device?.extraControls?.some?.((control: any) => control.entityId === entityId),
+      !!device?.extraControls?.some?.((control: any) => isPrimaryExtra(control) && control.entityId === entityId),
     rawState = states instanceof Map ? states.get(entityId) : states?.[entityId],
     entityState = rawState?.newState || rawState,
     available =

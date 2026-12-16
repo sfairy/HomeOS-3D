@@ -16,11 +16,17 @@
 
 from __future__ import annotations
 
+import errno as _errno
 import math
 import re
+import sqlite3
+import traceback
 from typing import Any
 
+from fastapi import HTTPException
 from starlette.requests import Request
+
+from ....domains.logs.log_dictionary import BACKUP_PHASES
 
 #: 慢请求阈值（毫秒）。与 `bootstrap/middleware.py` 的日志判定共用同一常量。
 SLOW_REQUEST_MILLISECONDS = 2000
@@ -40,11 +46,22 @@ CODE_HINTS: dict[str, str] = {
     "PROJECT_REVISION_CONFLICT": "保留当前编辑，核对其他页面的保存结果，按冲突提示选择处理方式。",
     "STUDIO3D_REVISION_CONFLICT": "保留当前户型编辑，核对其他绘制窗口的最新修订，再按冲突提示处理。",
     "REQUEST_VALIDATION_FAILED": "按错误详情检查输入格式与范围。",
+    "RESOURCE_NOT_FOUND": "确认请求的资源仍存在且未被移动或删除，再刷新页面重试。",
+    "RESOURCE_READ_FAILED": "检查数据目录的读取权限、挂载状态与文件完整性后重试。",
+    "RESOURCE_DECODE_FAILED": "资源文件内容无法解码，检查文件是否完整或重新生成该资源。",
+    "RESOURCE_WRITE_FAILED": "保留当前内容，检查数据目录剩余空间与写入权限后重试。",
+    "BACKUP_BUSY": "已有备份或恢复任务正在进行，请等待其完成后再试。",
+    "BACKUP_FAILED": "核对备份文件、磁盘空间与存储权限后重试；恢复中断时先确认当前数据状态。",
+    "UNHANDLED_EXCEPTION": "保留本次请求编号与日志，检查服务运行环境与数据文件状态。",
     "LICENSE_RESTRICTED": "查看管理端授权页的具体状态；重复点击设备按钮不能解除授权限制。",
     "HA_HISTORY_ENTITY_NOT_FOUND": "检查 HA 的历史记录功能及反向代理接口路径；这与本地实体目录缺失是不同的来源。",
     "DISPLAY_PROJECT_UNPAIRED": "请管理员检查显示设备是否仍配对，以及当前绑定的仪表盘是否正确。",
     "BACKUP_POST_RESTORE_FAILED": "业务恢复已提交，后续步骤未完成。请保留当前数据并查看具体错误，避免重复提交恢复。",
     "STUDIO_FILE_DELIVERY_FAILED": "草稿已提交到数据库，文件交付尚未完成。请保留当前编辑，检查存储空间和权限，再重新读取核对保存结果。",
+    "VIEWER_AUTH_REQUIRED": "本次请求未携带登录或中控配对凭据，请打开相应登录或配对页面。",
+    "ADMIN_AUTH_REQUIRED": "此操作需要管理员登录，请打开管理登录页面。",
+    "DISPLAY_SESSION_REVOKED": "请检查当前中控设备的配对记录，并重新配对。",
+    "ADMIN_SESSION_INVALID": "请重新登录管理员账号。",
 }
 
 #: 错误响应里的字段名 → 中文标签（校验失败可读化，只用于日志/提示，不改响应体）。
@@ -77,6 +94,15 @@ FIELD_LABELS: dict[str, str] = {
     "service": "服务参数",
     "baseUrl": "HA 服务地址",
     "accessToken": "HA 访问令牌",
+    "verifyTls": "证书验证设置",
+    "width": "宽度",
+    "height": "高度",
+    "x": "横向坐标",
+    "y": "纵向坐标",
+    "domain": "服务域",
+    "body": "",
+    "query": "",
+    "path": "",
 }
 
 #: 精确路径 → 操作名。
@@ -110,6 +136,7 @@ _PREFIX_OPERATIONS: tuple[tuple[str, str], ...] = (
     ("/api/v1/auth", "账号操作"),
     ("/api/v1/fonts", "读取仪表盘字体"),
     ("/api/v1/assets", "访问图片素材"),
+    ("/api/v1/material-themes", "访问材质主题"),
     ("/api/v1/displays", "访问显示设备配对"),
     ("/api/v1/updates", "检查版本更新"),
 )
@@ -171,7 +198,11 @@ def operation_name(path: str, method: str) -> str:
     if path.startswith("/api/v1/displays/") and upper in {"PATCH", "DELETE"}:
         return "撤销显示设备配对" if upper == "DELETE" else "修改显示设备绑定"
     if path.startswith("/api/v1/studio3d/exports"):
-        return "导出户型图片"
+        if upper == "POST":
+            return "导出户型图片"
+        if upper == "DELETE":
+            return "删除户型图片"
+        return "检查户型导出"
     for prefix, noun in _RESOURCE_PREFIXES:
         if path.startswith(prefix):
             return _resource_operation(path, upper, noun)
@@ -279,19 +310,65 @@ def validation_reason(errors: Any) -> str:
     return text + (f"另有 {extra} 处参数问题，见详情。" if extra > 0 else "")
 
 
-def diagnostic_detail(detail: Any) -> Any:
-    """保留错误契约（`code/hint/reason/message`），丢掉路由回显的任意报文。"""
-    if isinstance(detail, str):
-        return detail[:300]
-    if not isinstance(detail, dict):
-        return None
-    kept: dict[str, Any] = {}
-    for key in ("code", "hint", "reason", "message"):
-        value = detail.get(key)
-        if isinstance(value, str) and value.strip():
-            kept[key] = value.strip()[:300]
-    return kept or None
+def _field_path(parts: Any) -> str:
+    """Keep schema locations and array offsets, not untrusted dictionary keys."""
+    if not isinstance(parts, (list, tuple)):
+        return ""
+    path = ""
+    for part in parts[:16]:
+        if type(part) is int:
+            if 0 <= part <= 1000000:
+                path += f"[{part}]"
+                continue
+        if isinstance(part, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", part):
+            path += ("." if path else "") + part
+            continue
+        path += "[?]"
+    return path[:240]
 
+
+def diagnostic_detail(detail: Any) -> Any:
+    """Keep the error contract, not arbitrary data echoed by a failing route."""
+    if isinstance(detail, str) or detail is None:
+        return detail[:300] if isinstance(detail, str) else detail
+    if isinstance(detail, list):
+        result: list[dict[str, Any]] = []
+        for item in detail[:16]:
+            if not isinstance(item, dict):
+                continue
+            entry = {key: item[key] for key in ("msg", "type") if isinstance(item.get(key), str)}
+            if isinstance(item.get("loc"), (list, tuple)):
+                entry["loc"] = [part for part in item["loc"][:12] if type(part) in {str, int}]
+            if isinstance(item.get("ctx"), dict):
+                limits = {
+                    key: value
+                    for key, value in item["ctx"].items()
+                    if key in {"ge", "gt", "le", "lt", "max_length", "min_length", "multiple_of"}
+                    and (type(value) is int or (type(value) is float and math.isfinite(value)))
+                }
+                if limits:
+                    entry["ctx"] = limits
+            result.append(entry)
+        return result
+    if isinstance(detail, dict):
+        allowed = {"code", "hint", "reason", "message", "revision", "currentRevision", "expectedRevision"}
+        result: dict[str, Any] = {
+            key: value
+            for key, value in detail.items()
+            if key in allowed and isinstance(value, (str, int, float, bool))
+        }
+        if isinstance(detail.get("errors"), list):
+            result["errors"] = diagnostic_detail(detail["errors"])
+        config = detail.get("configuration")
+        if result.get("code") == "INTERACTION3D_CONFIG_INVALID" and isinstance(config, dict):
+            projected: dict[str, Any] = {"path": _field_path(config.get("path")) or "properties"}
+            if isinstance(config.get("componentId"), str):
+                projected["componentId"] = config["componentId"][:128]
+            if isinstance(config.get("reason"), str):
+                projected["reason"] = config["reason"][:240]
+            result["configuration"] = projected
+        return result
+    return None
 
 def _state(request: Request) -> dict[str, Any]:
     existing = getattr(request.state, STATE_KEY, None)
@@ -346,20 +423,231 @@ def log_operation(
     )
 
 
-def remember_diagnostic_event(request: Request, *, level: str, message: str, **fields: Any) -> None:
-    """记一条**立即**的阶段事件（调用方已持有业务锁、可安全写日志的场景）。"""
+_STORAGE_REASONS = {
+    "ENOSPC": "磁盘剩余空间不足。",
+    "EDQUOT": "磁盘配额不足，本次写入未完成。",
+    "EACCES": "当前进程没有访问数据文件的权限。",
+    "EPERM": "当前进程没有操作数据文件的权限。",
+    "EROFS": "目标存储为只读，本次写入未完成。",
+    "EIO": "存储设备读写失败。",
+    "ENOENT": "目标文件或目录不存在。",
+    "ENOTDIR": "目标路径不是有效目录。",
+    "EISDIR": "目标路径不是有效文件。",
+    "EMFILE": "进程打开的文件数已达上限。",
+    "ENFILE": "系统打开的文件数已达上限。",
+}
+
+
+class ResourceHTTPError(HTTPException):
+    """资源读取失败：带稳定的读取阶段，供统一异常处理器生成可分享诊断。"""
+
+    def __init__(
+        self,
+        status_code: int,
+        phase: str,
+        fallback: str,
+        error: BaseException | None = None,
+        *,
+        missing: bool = False,
+        decoding: bool = False,
+    ) -> None:
+        self.phase = str(phase or "resource-read")[:80]
+        self.fallback = fallback
+        self.error = error
+        self.missing = bool(missing)
+        self.decoding = bool(decoding)
+        self.error_name = "ResourceHTTPError"
+        super().__init__(status_code=status_code, detail=fallback)
+
+
+def remember_validation(request: Request, errors: Any) -> None:
+    """把本次参数校验的首项要求与截断数量记进请求诊断上下文。"""
+    if not isinstance(errors, list) or not errors:
+        return
+    first = errors[0] if isinstance(errors[0], dict) else {}
+    location = _field_path(first.get("loc"))
+    rule = _validation_message(first) if first else "参数不符合格式要求。"
+    rule = re.sub(r"\s+", " ", str(rule or "")).strip()[:240]
+    fields: dict[str, Any] = {}
+    if location:
+        fields["configurationPath"] = location[:240]
+    if rule:
+        fields["validationRule"] = rule
+    omitted = max(0, len(errors) - 1)
+    if omitted:
+        fields["validationOmitted"] = min(omitted, 9999)
+    update_request_context(request, **fields)
+
+
+def _causes(error: BaseException) -> list[BaseException]:
+    """按「最内层根因优先」展开异常链，处理循环引用与 ExceptionGroup。"""
+    result: list[BaseException] = []
+    seen: set[int] = set()
+
+    def walk(current: BaseException, depth: int) -> None:
+        if not isinstance(current, BaseException) or id(current) in seen or depth > 12:
+            return
+        seen.add(id(current))
+        children = getattr(current, "exceptions", None)
+        if isinstance(children, (tuple, list)) and children:
+            for child in children:
+                if isinstance(child, BaseException):
+                    walk(child, depth + 1)
+        cause = current.__cause__ or (None if current.__suppress_context__ else current.__context__)
+        if isinstance(cause, BaseException) and id(cause) not in seen:
+            walk(cause, depth + 1)
+        result.append(current)
+
+    walk(error, 0)
+    return result
+
+
+def _storage_reason(error: BaseException) -> str:
+    if isinstance(error, OSError):
+        code = errno.errorcode.get(getattr(error, "errno", None) or -1)
+        if code in _STORAGE_REASONS:
+            return _STORAGE_REASONS[code]
+        return "存储或文件操作失败。"
+    if isinstance(error, sqlite3.Error):
+        text = str(error).lower()
+        if "readonly" in text or "read-only" in text:
+            return _STORAGE_REASONS["EROFS"]
+        if "locked" in text or "busy" in text:
+            return "数据库正被其他操作占用，请稍后重试。"
+        if "full" in text:
+            return _STORAGE_REASONS["ENOSPC"]
+        if "malformed" in text or "corrupt" in text:
+            return "本地数据库文件已损坏，无法继续读取。"
+        return "本地数据库操作失败。"
+    if isinstance(error, UnicodeDecodeError):
+        return "文件内容不是有效的 UTF-8 文本。"
+    if isinstance(error, (ValueError, TypeError, KeyError)):
+        return "数据格式不符合预期。"
+    return "服务内部运行异常。"
+
+
+def exception_context(error: BaseException) -> dict[str, Any]:
+    """从异常链提取安全的归因字段：根因说明、异常类型、源码位置与系统错误号。"""
+    causes = _causes(error)
+    root = causes[0] if causes else error
+    result: dict[str, Any] = {}
+    reason = _storage_reason(root)
+    if reason:
+        result["causeReason"] = reason
+    exception_type = type(root).__name__
+    if isinstance(exception_type, str) and exception_type:
+        result["exceptionType"] = exception_type[:120]
+    code = getattr(root, "errno", None)
+    if type(code) is int or (isinstance(code, str) and code.isdigit()):
+        result["errno"] = int(code)
+    location = ""
+    for cause in causes:
+        frames = traceback.extract_tb(getattr(cause, "__traceback__", None))
+        if frames:
+            frame = frames[-1]
+            filename = str(frame.filename).replace("\\", "/")
+            location = f"{filename}:{frame.lineno}"
+            break
+    if location:
+        result["causeLocation"] = location[:500]
+    return result
+
+
+def failure_trace(error: BaseException) -> str:
+    """精简堆栈：只保留异常链与源码位置，不复制局部变量和源码行。"""
+    lines: list[str] = []
+    causes = _causes(error)
+    for cause in reversed(causes):
+        prefix = f"{type(cause).__name__}: {re.sub(r'\s+', ' ', str(cause))[:240]}"
+        lines.append(prefix)
+        frames = traceback.extract_tb(getattr(cause, "__traceback__", None))
+        for frame in frames[-12:]:
+            filename = str(frame.filename).replace("\\", "/")
+            lines.append(f'  File "{filename[:180]}", line {frame.lineno}, in {frame.name[:80]}')
+    text = "\n".join(lines)
+    if len(text) > 4000:
+        head = text[:2400]
+        tail = text[-1200:]
+        text = head + "\n…【堆栈已截断，保留首尾】…\n" + tail
+    return text
+
+
+def backup_failure(context: dict[str, Any]) -> dict[str, Any]:
+    """把备份/恢复请求的阶段与失败原因铺成用户可读的状态诊断。"""
+    if not isinstance(context, dict):
+        return {}
+    phase = str(context.get("phase") or "")
+    stage = BACKUP_PHASES.get(phase) or str(context.get("stage") or "")
+    reason = str(context.get("causeReason") or context.get("reason") or "").strip()
+    result: dict[str, Any] = {}
+    if stage:
+        result["stage"] = stage[:80]
+    if not reason:
+        if "恢复" in stage or phase.startswith(("restore", "rollback", "reindex", "resume")):
+            reason = f"备份恢复在“{stage or '执行'}”阶段未完成，已保留现场，请勿立即重复操作。"
+        else:
+            reason = f"备份处理在“{stage or '执行'}”阶段未完成，请核对当前备份文件与工作区状态。"
+    result["reason"] = reason[:240]
+    hint = str(context.get("hint") or "").strip()
+    if not hint:
+        hint = "核对备份文件、磁盘空间与存储权限后重试；若恢复中断，先查看当前部署是否已恢复运行再决定是否继续。"
+    result["hint"] = hint[:400]
+    return result
+
+
+def public_failure(context: dict[str, Any]) -> dict[str, Any]:
+    """统一把异常上下文翻译成对外安全的 reason/hint 字段。"""
+    if not isinstance(context, dict):
+        return {}
+    phase = str(context.get("phase") or "")
+    if phase in BACKUP_PHASES or str(context.get("stage") or ""):
+        return backup_failure(context)
+    result: dict[str, Any] = {}
+    code = context.get("code")
+    hint = context.get("hint") or (CODE_HINTS.get(str(code)) if code else None) or event_hint(str(context.get("category") or ""))
+    if hint:
+        result["hint"] = str(hint)[:400]
+    reason = context.get("causeReason") or context.get("reason")
+    if isinstance(reason, str) and reason.strip():
+        result["reason"] = reason.strip()[:240]
+    return result
+
+
+def remember_diagnostic_event(
+    request: Request,
+    event: dict[str, Any] | None = None,
+    *,
+    level: str | None = None,
+    message: str | None = None,
+    **fields: Any,
+) -> None:
+    """记一条立即写入的阶段事件；也接受日志事件 dict 以记录其编号。"""
+    if isinstance(event, dict):
+        event_id = event.get("id")
+        if isinstance(event_id, str) and event_id:
+            request.state.diagnostic_event_id = event_id
+        return
+    if level is None or message is None:
+        return
     store = getattr(request.app.state, "global_log", None)
     if store is None:
         return
     context = update_request_context(request, **fields)
-    store.append(level, "系统后台", "请求阶段诊断", message, context=context)
+    entry = store.append(level, "系统后台", "请求阶段诊断", message, context=context)
+    if isinstance(entry, dict) and isinstance(entry.get("id"), str):
+        request.state.diagnostic_event_id = entry["id"]
 
 
-def defer_diagnostic(request: Request, *, level: str, message: str, **fields: Any) -> None:
-    """记一条**延后**的阶段事件：本请求写完响应后由中间件统一落盘。
-
-    用于业务锁仍持有、不希望同步写盘的路径（如户型保存的文件交付阶段）。
-    """
+def defer_diagnostic(
+    request: Request,
+    level: str | None = None,
+    source: str = "系统后台",
+    category: str = "请求阶段诊断",
+    message: str | None = None,
+    context: dict[str, Any] | None = None,
+    **fields: Any,
+) -> None:
+    """记录一条延后到响应写完后再落盘的阶段事件。"""
     queue = getattr(request.state, DEFERRED_KEY, None)
     if not isinstance(queue, list):
         queue = []
@@ -368,12 +656,43 @@ def defer_diagnostic(request: Request, *, level: str, message: str, **fields: An
         dropped = int(getattr(request.state, "deferred_diagnostics_dropped", 0)) + 1
         request.state.deferred_diagnostics_dropped = dropped
         return
-    context = update_request_context(request, **fields)
-    queue.append({"level": level, "message": message, "context": context})
+    snapshot = update_request_context(request, **fields)
+    if isinstance(context, dict):
+        base = {
+            key: snapshot[key]
+            for key in (
+                "code",
+                "hint",
+                "reason",
+                "status",
+                "eventType",
+                "operation",
+                "durationMs",
+                "persistenceState",
+            )
+            if key in snapshot
+        }
+        merged = {**base, **context}
+    else:
+        merged = snapshot
+    queue.append(
+        {
+            "level": level or "info",
+            "source": source or "系统后台",
+            "category": category or "请求阶段诊断",
+            "message": message or "",
+            "context": merged,
+        }
+    )
 
 
 def http_error_context(
-    request: Request, *, status: int, duration_ms: float, error: BaseException | None = None
+    request: Request,
+    *,
+    status: int,
+    duration_ms: float,
+    error: BaseException | None = None,
+    owner_code: str | None = None,
 ) -> dict[str, Any]:
     """4xx/5xx 的公共上下文：状态、耗时、错误码与建议。"""
     context: dict[str, Any] = {
@@ -381,31 +700,16 @@ def http_error_context(
         "durationMs": round(duration_ms, 1),
         "operation": operation_name(request.url.path, request.method),
     }
+    if owner_code:
+        context["code"] = owner_code
+        context["reasonCode"] = owner_code
     if error is not None:
-        context["code"] = type(error).__name__.upper()
-        context["reason"] = str(error)[:200]
+        cause = exception_context(error)
+        context.update(cause)
+        context.setdefault("code", type(error).__name__.upper())
+        context.setdefault("reason", cause.get("causeReason") or str(error)[:200])
         context["hint"] = event_hint("界面")
     return context
-
-
-def storage_error_context(error: BaseException) -> dict[str, Any]:
-    """存储类异常 → 中文原因（`errno` 优先，缺失时按异常类型兜底）。"""
-    code = getattr(error, "errno", None)
-    reasons = {
-        5: "存储设备读写失败。",
-        13: "当前进程没有访问数据文件的权限。",
-        28: "磁盘剩余空间不足。",
-        30: "目标存储为只读，本次写入未完成。",
-    }
-    if isinstance(code, int) and code in reasons:
-        return {"reason": reasons[code], "hint": CODE_HINTS["STORAGE_OPERATION_FAILED"]}
-    hint = CODE_HINTS["STORAGE_OPERATION_FAILED"]
-    if isinstance(error, (ValueError, TypeError)):
-        return {"reason": "数据格式不符合预期。", "hint": hint}
-    if isinstance(error, OSError):
-        return {"reason": "存储操作失败，原始异常已保留在详情中。", "hint": hint}
-    return {"reason": "服务内部运行异常。", "hint": "保留本条日志及关联编号，联系维护者检查具体原因。"}
-
 
 def error_hint(context: dict[str, Any]) -> str:
     """按上下文里的 `code` 选排查建议，未命中回落到分类建议。"""
@@ -422,7 +726,7 @@ def diagnostic_headers(request: Request) -> dict[str, str]:
     code = str(context.get("errorCode") or context.get("code") or "")
     if code:
         headers["X-HA-Bridge-Error-Code"] = code[:128]
-    log_id = str(context.get("diagnosticEventId") or "")
+    log_id = str(context.get("diagnosticEventId") or getattr(request.state, "diagnostic_event_id", "") or "")
     if log_id:
         headers["X-HA-Bridge-Log-ID"] = log_id[:64]
     return headers
@@ -447,20 +751,25 @@ def round_ms(value: float) -> float:
 __all__ = [
     "CODE_HINTS",
     "DEFERRED_KEY",
+    "ResourceHTTPError",
     "FIELD_LABELS",
     "SLOW_REQUEST_MILLISECONDS",
     "STATE_KEY",
+    "backup_failure",
     "defer_diagnostic",
     "diagnostic_detail",
     "diagnostic_headers",
     "error_hint",
     "event_hint",
+    "exception_context",
+    "failure_trace",
     "http_error_context",
     "operation_name",
+    "public_failure",
     "remember_diagnostic_event",
+    "remember_validation",
     "request_entity_context",
     "round_ms",
-    "storage_error_context",
     "tag_error",
     "update_request_context",
     "validation_reason",

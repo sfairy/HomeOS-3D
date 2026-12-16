@@ -99,6 +99,8 @@ export function renderDashboardPreview(
     ((deps.editorCtx.dashboardPreviewRenderer = new PanelRenderer(deps.dashboardPreviewElement, {
       editable: false,
       editorWorkspace: true,
+      getSavedComponent: (componentId: any) =>
+        findComponent(deps.editorCtx.baselineDocument, componentId)?.component ?? null,
       historySeriesCache: deps.historySeriesCacheById,
       runtimeStateCache: deps.runtimeStateCacheById,
       virtualEntityStateCache: deps.virtualEntityStateCacheById,

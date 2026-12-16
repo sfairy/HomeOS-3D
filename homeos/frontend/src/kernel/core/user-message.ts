@@ -97,6 +97,10 @@ export function validationErrorMessage(errors: unknown): string {
 export function userMessage(error: unknown, fallback = '操作未完成，请稍后重试。'): string {
   const message = String((error as { message?: unknown } | null)?.message ?? error ?? '').trim()
   if (!message) return fallback
+  // 原始 HTML / 本机绝对路径（上游 `utils/api-errors.js`）不能直接展示给用户。
+  if (/<[a-z!/][^>]*>|(?:^|[\s"'：()])(?:[a-z]:[\\/]|\/(?:Users|home|var|private|opt|tmp|data|mnt|volume\d*|app|root|srv)\/)/i.test(message)) {
+    return fallback
+  }
   const haHttpMatch = /^Home Assistant\b[^\n]*\bHTTP\s+(\d{3})\b/i.exec(message)
   if (haHttpMatch) {
     const status = Number(haHttpMatch[1])
@@ -154,6 +158,13 @@ export function apiResponseErrorCode(response: unknown, payload: unknown): strin
     responseRecord?.getResponseHeader?.('X-HA-Bridge-Error-Code') ||
     payloadCode
   return typeof code === 'string' && code.trim() ? code.trim() : undefined
+}
+
+/** 401 且不是显式访问拒绝 / HA 授权失败：展示端需要登录确认。 */
+export function isUnconfirmedDisplayAuthentication(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const { status, code } = error as { status?: unknown; code?: unknown }
+  return status === 401 && !isDisplayAccessDenied(error) && code !== 'HA_ACCESS_DENIED'
 }
 
 /** 展示端访问被拒（不可重试）判定。 */

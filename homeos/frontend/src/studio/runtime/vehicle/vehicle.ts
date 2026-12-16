@@ -386,8 +386,14 @@ export function supportsCarOpenings(modelType: string | undefined | null): boole
 }
 
 /** 实体 id 合法性：`domain.object_id`，总长 ≤255。与后端 `car_presence_entity_id` 同口径。 */
-function carPresenceEntityAllowed(entityId: unknown): boolean {
-  return typeof entityId === 'string' && entityId.length <= 255 && /^[a-z_]+\.[a-z0-9_]+$/.test(entityId)
+export function carPresenceEntityAllowed(entityId: unknown): boolean {
+  return (
+    typeof entityId === 'string' &&
+    entityId.length <= 255 &&
+    /^(binary_sensor|device_tracker|input_boolean|input_number|input_select|input_text|number|person|select|sensor|switch|text)\.[a-z0-9_]+$/.test(
+      entityId,
+    )
+  )
 }
 
 /** 一组状态值的通用校验；返回空串表示通过。 */
@@ -395,24 +401,30 @@ function carStateGroupError(
   entityId: unknown,
   stateMapping: unknown,
   groupKeys: readonly string[],
-  label: string,
+  entityLabel: string,
+  mappingLabel: string,
 ): string {
-  if (!carPresenceEntityAllowed(entityId)) return '请选择有效的' + label + '实体。'
+  if (!carPresenceEntityAllowed(entityId)) return '请选择有效的' + entityLabel + '实体。'
   if (stateMapping === undefined) return ''
   const groups = groupKeys.map((groupKey) => (stateMapping as Record<string, unknown>)?.[groupKey])
   if (groups.some((group) => !Array.isArray(group)) || Object.keys(stateMapping as object).length !== 2)
-    return '请填写有效的状态值，每行一个。未知和不可用状态不能用于判断。'
+    return '请检查' + mappingLabel + '的状态值。'
   if (groups.some((group) => (group as unknown[]).length > CAR_PRESENCE_MAX_STATES))
-    return label + '各可填写最多 ' + CAR_PRESENCE_MAX_STATES + ' 个状态值。'
+    return mappingLabel + '各可填写最多 ' + CAR_PRESENCE_MAX_STATES + ' 个状态值。'
   const flattened = (groups as unknown[][]).flat()
-  return flattened.some(
-    (stateText) =>
-      typeof stateText !== 'string' || [...stateText].length > CAR_PRESENCE_STATE_LENGTH || /[\r\n]/.test(stateText),
+  if (
+    flattened.some(
+      (stateText) =>
+        typeof stateText !== 'string' ||
+        [...stateText].length > CAR_PRESENCE_STATE_LENGTH ||
+        /[\r\n]/.test(stateText) ||
+        !hasUsableState({ state: stateText }),
+    )
   )
-    ? '请填写有效的状态值，每行一个。未知和不可用状态不能用于判断。'
-    : new Set(flattened.map((stateText) => (stateText as string).trim())).size !== flattened.length
-      ? label + '的状态值不能重复。'
-      : ''
+    return '请填写有效的状态值，每行一个。未知和不可用状态不能用于判断。'
+  return new Set(flattened.map((stateText) => (stateText as string).trim())).size !== flattened.length
+    ? mappingLabel + '的状态值不能重复。'
+    : ''
 }
 
 const CAR_PRESENCE_GROUPS = ['home', 'away'] as const
@@ -426,34 +438,41 @@ export function carPresenceMappingError(carConfig: any): string {
     carConfig?.presenceStates,
     CAR_PRESENCE_GROUPS,
     '车辆在家 / 离家',
+    '在家和离家',
   )
 }
 
 /** 单块开合件的映射错误。 */
 export function carOpeningMappingError(openingConfig: any): string {
-  return carStateGroupError(openingConfig?.openingEntityId, openingConfig?.states, CAR_OPENING_GROUPS, '车辆开合状态')
+  return carStateGroupError(
+    openingConfig?.openingEntityId,
+    openingConfig?.states,
+    CAR_OPENING_GROUPS,
+    '车辆开合状态',
+    '打开和关闭',
+  )
 }
 
 /** 车辆已绑定且映射合法的全部开合实体（供 `document_entity_references` 与订阅去重）。 */
 
 /** 在家/离家的自动识别词表（小写比较）。 */
-const CAR_PRESENCE_LABELS = { on: ['在家', '在家里', 'Home'], off: ['离家', 'Away', 'not home'] } as const
+const CAR_PRESENCE_LABELS = { on: ['在家', '在家里', 'Home'], off: ['离家', '不在家', 'Away'] } as const
 
 const CAR_PRESENCE_ON_MATCHERS = new Set(['at home', ...CAR_PRESENCE_LABELS.on.map((label) => label.toLowerCase())])
 const CAR_PRESENCE_OFF_MATCHERS = new Set([
-  '未连接',
+  'not_home',
   'not home',
   ...CAR_PRESENCE_LABELS.off.map((label) => label.toLowerCase()),
 ])
 
 /** 开合的自动识别词表。键是**原始状态值**（`on`/`off`），不是配置里的 `open`/`closed`。 */
 const CAR_OPENING_LABELS = {
-  on: ['打开', '已打开', '开启', '已开启'],
-  off: ['关闭', '已关闭'],
+  on: ['打开', '已打开', '开启', '已开启', 'Open'],
+  off: ['关闭', '已关闭', 'Closed'],
 } as const
 
 const CAR_OPENING_ON_MATCHERS = new Set(CAR_OPENING_LABELS.on.map((label) => label.toLowerCase()))
-const CAR_OPENING_OFF_MATCHERS = new Set(CAR_OPENING_LABELS.off.map((label) => label.toLowerCase()))
+const CAR_OPENING_OFF_MATCHERS = new Set(['close', ...CAR_OPENING_LABELS.off.map((label) => label.toLowerCase())])
 
 /** 允许自动识别设备类别的域（只认有明确开合语义的）。 */
 const CAR_OPENING_DOMAINS = new Set(['door', 'garage_door', 'opening', 'window'])
@@ -475,7 +494,7 @@ function carStateLabels(rawState: string, displayLabel: string, extraLabels: rea
 }
 
 /** 在家/离家的显示文字：`binary_sensor` 按 device_class=presence，跟踪器按 home/not_home。 */
-function carPresenceDisplay(entityId: string, entityState: any, displayLabel = ''): string[] {
+export function carPresenceDisplay(entityId: string, entityState: any, displayLabel = ''): string[] {
   const rawState = entityState?.state == null ? '' : String(entityState.state).trim()
   if (!hasUsableState(entityState)) return []
   const domain = entityId.split('.')[0]
@@ -489,12 +508,12 @@ function carPresenceDisplay(entityId: string, entityState: any, displayLabel = '
 }
 
 /** 开合的显示文字：只有 `binary_sensor.door/window/...` 参与。 */
-function carOpeningDisplay(entityId: string, entityState: any, displayLabel = ''): string[] {
+export function carOpeningDisplay(entityId: string, entityState: any, displayLabel = ''): string[] {
   if (!hasUsableState(entityState)) return []
   const rawState = String(entityState.state).trim()
   const deviceClass = entityState.attributes?.device_class
   const labels =
-    entityId.startsWith('binary_sensor') && CAR_OPENING_DOMAINS.has(deviceClass)
+    entityId.startsWith('binary_sensor.') && CAR_OPENING_DOMAINS.has(deviceClass)
       ? (CAR_OPENING_LABELS as any)[rawState]
       : undefined
   return carStateLabels(rawState, displayLabel, labels || [])

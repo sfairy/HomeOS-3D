@@ -1,3 +1,5 @@
+import { isPrimaryExtra } from '@/studio/shared/extra-sources'
+
 const bathEffects = {
   fan: '运行出风',
   light: '照明',
@@ -49,6 +51,7 @@ export function bathHeaterState(heaterConfig: any, entityStates: Record<string, 
   const filter = (heaterConfig.extraControls || [])
     .filter(
       (extraControlConfig: any) =>
+        isPrimaryExtra(extraControlConfig) &&
         !['button', 'input_button', 'event'].includes(extraControlConfig.entityId.split('.')[0]),
     )
     .map((controlConfig: any) => bathRawState(entityStates, controlConfig.entityId))

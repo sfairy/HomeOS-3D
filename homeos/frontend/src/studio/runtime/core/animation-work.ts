@@ -15,7 +15,7 @@
 type AnimationCadence = {
   take: (nowMs: number, frameIntervalMs?: number) => number | null
   /** 距下一个帧栅格还有多少毫秒（用于 `alignDeadlines` 的帧循环）。 */
-  nextDelay: (nowMs: number, frameIntervalMs?: number) => number
+  nextDelay: (nowMs?: number, frameIntervalMs?: number) => number
   reset: () => void
 }
 
@@ -50,10 +50,10 @@ export function createAnimationCadence(frameIntervalMs = 1000 / 30): AnimationCa
         elapsedMs / 1000
       )
     },
-    nextDelay(nowMs, requestedFrameIntervalMs = frameIntervalMs) {
+    nextDelay(nowMs?, requestedFrameIntervalMs = frameIntervalMs) {
       return (
         setFrameInterval(requestedFrameIntervalMs),
-        Number.isFinite(nowMs) ? Math.max(0, (nextTickMs ?? nowMs) - nowMs) : frameIntervalMs
+        typeof nowMs === 'number' && Number.isFinite(nowMs) ? Math.max(0, (nextTickMs ?? nowMs) - nowMs) : frameIntervalMs
       )
     },
     reset() {

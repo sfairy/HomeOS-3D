@@ -20,8 +20,7 @@
  * <div class="i3d-vehicle-state-fields">
  * <div class="i3d-vehicle-state-field"><label>在家的状态值</label><textarea/><button class="i3d-vehicle-state-use-current">…</button></div>
  * </div>
- * <dl class="i3d-vehicle-state-reading"><div><dt>HA 当前值：</dt><dd>…</dd></div></dl>
- * <p class="i3d-note">…</p>
+ * <dl class="i3d-vehicle-state-reading"><div><dt>当前识别</dt><dd>…</dd></div></dl>
  * </div>
  * </details>
  * ```
@@ -30,14 +29,13 @@
  * 少了任何一个都会退回默认排版（行距、折叠标题、读数框全都不一样）。
  */
 
+import { carOpeningMappingError, carPresenceMappingError } from '../../../vehicle/vehicle'
+
 /** 在家/离家的状态组键。 */
 export const CAR_PRESENCE_KEYS = ['home', 'away'] as const
 
 /** 每组最多 16 个状态值（后端同值）。 */
 const CAR_STATE_MAX_PER_GROUP = 16
-
-/** 单个状态值最长 255 字符（后端同值）。 */
-const CAR_STATE_MAX_LENGTH = 255
 
 /** 六个开合件的展示名（顺序即面板顺序）。 */
 export const CAR_OPENING_PART_LABELS: ReadonlyArray<readonly [CarOpeningPart, string]> = Object.freeze([
@@ -116,10 +114,27 @@ export function carOpeningHint(rawState: string, isOpen: boolean | null): string
 
 /** 更换 / 解绑车辆设备时的清空提示（原文）。 */
 export const CAR_REBIND_WARNING =
-  '更换或解绑设备将清空车辆状态、在家 / 离家、胎压和原设备附加功能绑定，胎压样式保留。其他关联设备的弹窗功能保留。取消保留原配置，保存后生效。'
+  '更换或解绑设备将清空车辆状态、在家 / 离家、胎压和原设备附加功能绑定，胎压样式保留。关联设备和独立实体的弹窗功能保留。取消保留原配置，保存后生效。'
 
 /** 开合件未配置时的说明。 */
 export const CAR_OPENING_EMPTY_NOTE = '未配置的开合件不动作。只有轿车与 SUV 有可开合的四门两舱；电瓶车不支持。'
+
+export type VehicleStateReading = {
+  raw: string
+  available: boolean
+  display?: string
+  matched: boolean | null
+  automatic?: boolean
+}
+
+export type VehicleStateMappingGroup = readonly [key: string, valueLabel: string, fieldLabel: string]
+
+type VehicleEntityPickerOptions = {
+  trigger: HTMLElement
+  title: string
+  entityId?: string
+  onSelect: (entityId: string, catalogEntity?: any) => void
+}
 
 /** 本段真正用到的宿主能力（窄接口）。 */
 type CarMotionSectionDeps = {
@@ -136,113 +151,216 @@ type CarMotionSectionDeps = {
   entityCatalog: ReadonlyArray<{ entityId: string; name?: string; enabled?: boolean; status?: string }>
   /** 当前车辆配置（就地修改，与同文件其它段一致）。 */
   item: Record<string, any>
-  /** 读取当前实体状态，用于「当前识别」提示。 */
-  readEntityState: (entityId: string) => any
+  /** 打开车辆状态实体选择器（`device-status` 过滤后的实体列表）。 */
+  openVehicleEntityPicker?: (options: VehicleEntityPickerOptions) => void
+  /** 当前「在家 / 离家」读数。 */
+  readPresence?: () => VehicleStateReading & { home: boolean | null }
+  /** 某一开合件的读数。 */
+  readOpening?: (part: string) => VehicleStateReading & { open: boolean | null }
+  /** 是否允许编辑（权限被撤销时禁用「用当前值」按钮）。 */
+  isEditable?: () => boolean
+  /** 注册实时状态刷新器，供 `onStates` 时刷新读数与去重按钮。 */
+  registerRefresh?: (refresh: () => void) => void
   /** 舞台下发的「预览开 / 关」；没有就禁用预览按钮（只动模型、不发指令）。 */
   previewCarOpening?: (part: string, opening: boolean) => unknown
   refreshEditorPreview: (markChanged?: boolean) => unknown
   renderPanel: () => unknown
 }
 
-/** 车辆实体候选：只保留允许域，附带「失效但仍绑定」的兜底项。 */
-function carEntityOptions(deps: CarMotionSectionDeps, domains: readonly string[], boundEntityId: string) {
-  const entityOptions = deps.entityCatalog
-    .filter(
-      (entityProbe) =>
-        domains.includes(entityProbe.entityId.split('.')[0]) &&
-        entityProbe.enabled !== false &&
-        !['missing', 'disabled'].includes(String(entityProbe.status)),
-    )
-    .map((entityOptionEntry) => [entityOptionEntry.entityId, entityOptionEntry.name || '未命名实体']) as Array<
-    [string, string]
-  >
-  // 已绑定但不在当前目录里（换了设备 / 实体被禁用）：插在「未绑定」之后，让用户能看见并清除。
-  boundEntityId &&
-    !entityOptions.some(([optionEntityId]) => optionEntityId === boundEntityId) &&
-    entityOptions.splice(1, 0, [boundEntityId, entityDisplayName(deps, boundEntityId) || '已绑定实体'])
-  return [['', '未绑定'], ...entityOptions] as Array<[string, string]>
-}
+/** 折叠状态跨面板重绘保留（key = 楼层 + 设备项 + 状态键）。 */
+const vehicleStateOpenMap = new Map<string, boolean>()
+let vehicleFieldSequence = 0
 
-/** 实体在目录里的显示名；**不回落实体 ID**（解析不到返回空串，由调用方给占位文案）。 */
-function entityDisplayName(deps: CarMotionSectionDeps, entityId: string): string {
-  const catalogEntry = deps.entityCatalog.find((probe) => probe.entityId === entityId)
-  const resolvedName = String(catalogEntry?.name || '').trim()
-  return resolvedName === entityId ? '' : resolvedName
-}
-
-/** 当前实体原始状态（统一成去空白的字符串）。 */
-function readRawState(deps: CarMotionSectionDeps, entityId: string): string {
-  return String(deps.readEntityState(entityId)?.state ?? '').trim()
-}
-
-/**
- * 一条「状态值」输入（`.i3d-vehicle-state-field`）。
- *
- * 多行文本 + 右上角的「把当前值加入」：把手头看到的 HA 原始值一键拼进去，
- * 比让用户回 HA 抄一遍再手打安全得多（拼错一个字符就是「未匹配」）。
- */
-function createStateValueField(
-  deps: CarMotionSectionDeps,
-  {
-    label,
-    stateList,
-    entityId,
-    onCommit,
-  }: { label: string; stateList: string[] | undefined; entityId: string; onCommit: (parsedStates: string[]) => void },
-): HTMLElement {
-  const fieldElement = deps.createElement('div', 'i3d-vehicle-state-field'),
-    textareaElement = deps.createElement('textarea')
-  textareaElement.setAttribute('aria-label', label)
-  textareaElement.setAttribute('placeholder', '每行一个，例如：在家')
-  textareaElement.maxLength = CAR_STATE_MAX_PER_GROUP * (CAR_STATE_MAX_LENGTH + 1)
-  textareaElement.value = formatCarStateLines(stateList)
-  textareaElement.addEventListener('input', () => onCommit(parseCarStateLines(textareaElement.value)))
-  const useCurrentButton = deps.createElement('button', 'i3d-vehicle-state-use-current', '把当前值加入')
-  useCurrentButton.type = 'button'
-  useCurrentButton.disabled = !entityId
-  useCurrentButton.addEventListener('click', () => {
-    const rawState = readRawState(deps, entityId)
-    if (!rawState) return
-    const nextStates = parseCarStateLines(textareaElement.value + '\n' + rawState)
-    textareaElement.value = formatCarStateLines(nextStates)
-    onCommit(nextStates)
-  })
-  fieldElement.append(deps.createElement('label', '', label), textareaElement, useCurrentButton)
-  return fieldElement
-}
-
-/** 读数框（`.i3d-vehicle-state-reading`）：`dt` 是标签、`dd` 是值。 */
-function createReadingList(deps: CarMotionSectionDeps, entries: ReadonlyArray<readonly [string, string]>): HTMLElement {
-  const readingList = deps.createElement('dl', 'i3d-vehicle-state-reading')
-  for (const [readingLabel, readingValue] of entries) {
-    const rowElement = deps.createElement('div')
-    rowElement.append(deps.createElement('dt', '', readingLabel), deps.createElement('dd', '', readingValue))
-    readingList.append(rowElement)
-  }
-  return readingList
-}
-
-/** 一条可折叠的车辆配置块（`details.i3d-vehicle-state`）。 */
 function createVehicleStateBlock(
   deps: CarMotionSectionDeps,
   stateKey: string,
   summaryText: string,
-  children: readonly HTMLElement[],
-  isOpen = false,
-  boundLabel = '',
+  isBound = false,
+  defaultOpen = false,
 ): HTMLElement {
   const detailsElement = deps.createElement('details', 'i3d-vehicle-state'),
-    bodyElement = deps.createElement('div', 'i3d-vehicle-state-body'),
-    summaryElement = deps.createElement('summary', '', summaryText)
-  // 折叠标题右侧显示已绑定实体的名字（`.i3d-vehicle-state-bound`）：
-  // 六个开合件的标题都只写「左前门」，不显示绑了谁，展开前无法确认是否配错。
-  if (boundLabel) summaryElement.append(deps.createElement('span', 'i3d-vehicle-state-bound', ' · ' + boundLabel))
-  detailsElement.dataset.vehicleState = stateKey
-  detailsElement.open = isOpen
-  detailsElement.append(summaryElement)
-  bodyElement.append(...children)
-  detailsElement.append(bodyElement)
-  return detailsElement
+    openKey = JSON.stringify([deps.item.floorId, deps.item.id, stateKey]),
+    summaryElement = deps.createElement('summary', '', summaryText),
+    bodyElement = deps.createElement('div', 'i3d-vehicle-state-body')
+  detailsElement.setAttribute('data-vehicle-state', stateKey)
+  detailsElement.open = vehicleStateOpenMap.get(openKey) ?? defaultOpen
+  detailsElement.addEventListener('toggle', () => {
+    detailsElement.isConnected && vehicleStateOpenMap.set(openKey, detailsElement.open)
+  })
+  isBound && summaryElement.append(deps.createElement('span', 'i3d-vehicle-state-bound', ' · 已绑定'))
+  detailsElement.append(summaryElement, bodyElement)
+  return bodyElement
+}
+
+function renderVehicleEntityField(
+  container: HTMLElement,
+  deps: CarMotionSectionDeps,
+  options: {
+    title: string
+    entityLabel: string
+    entityId?: string
+    onChange: (entityId: string) => void
+  },
+): void {
+  const currentEntityId = String(options.entityId || ''),
+    catalogEntry = deps.entityCatalog.find((probe) => probe.entityId === currentEntityId),
+    pickerButton = deps.createElement('button', 'i3d-picker-button', catalogEntry?.name || currentEntityId || '未绑定')
+  pickerButton.type = 'button'
+  pickerButton.addEventListener('click', () => {
+    deps.openVehicleEntityPicker?.({
+      trigger: pickerButton,
+      title: options.title,
+      entityId: currentEntityId,
+      onSelect: options.onChange,
+    })
+  })
+  deps.createSettingRow(deps.createConfigRow(container), options.entityLabel, pickerButton)
+}
+
+export function renderVehicleStateMapping(
+  container: HTMLElement,
+  deps: CarMotionSectionDeps,
+  {
+    mapping,
+    groups,
+    read,
+    validate,
+    changeMapping,
+    singleValue = false,
+  }: {
+    mapping: any
+    groups: ReadonlyArray<VehicleStateMappingGroup>
+    read: () => VehicleStateReading
+    validate: () => string
+    changeMapping: (nextMapping: any) => void
+    singleValue?: boolean
+  },
+): { refresh: () => void } {
+  const readingList = deps.createElement('dl', 'i3d-vehicle-state-reading')
+  readingList.setAttribute('role', 'status')
+  const addReadingRow = (labelText: string) => {
+    const rowElement = deps.createElement('div'),
+      valueElement = deps.createElement('dd')
+    rowElement.append(deps.createElement('dt', '', labelText), valueElement)
+    readingList.append(rowElement)
+    return valueElement
+  }
+  const recognitionElement = addReadingRow('当前识别'),
+    rawElement = addReadingRow('HA 原始值'),
+    displayElement = addReadingRow('HA 显示文字'),
+    fieldsElement = deps.createElement('div', 'i3d-vehicle-state-fields'),
+    errorElement = deps.createElement('p', 'i3d-error')
+  errorElement.setAttribute('role', 'status')
+  container.append(
+    readingList,
+    deps.createElement(
+      'p',
+      'i3d-note',
+      singleValue
+        ? '两项留空自动识别。自定义时请填写两个原始值。'
+        : '留空自动识别。手动设置时，每行填一个 HA 显示文字或原始值。',
+    ),
+    fieldsElement,
+    errorElement,
+  )
+  const inputsByGroup: Record<string, HTMLInputElement | HTMLTextAreaElement> = {},
+    inputButtons: Array<{ button: HTMLButtonElement; input: HTMLInputElement | HTMLTextAreaElement }> = [],
+    parseLines = (value: string) =>
+      value
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean),
+    canUseValue = (reading: VehicleStateReading, input: HTMLInputElement | HTMLTextAreaElement) =>
+      reading.available &&
+      !!reading.raw &&
+      !/[\r\n]/.test(reading.raw) &&
+      (singleValue
+        ? reading.raw.length <= (input.maxLength || 120) && input.value.trim() !== reading.raw
+        : !parseLines(input.value).includes(reading.raw))
+  const updateValidation = () => {
+    const errorMessage = validate()
+    errorElement.textContent = errorMessage
+    if (singleValue)
+      for (const inputElement of Object.values(inputsByGroup)) inputElement.setCustomValidity?.(errorMessage)
+  }
+  const commitMapping = () => {
+    const nextMapping = Object.fromEntries(
+      groups.map(([groupKey]) => [
+        groupKey,
+        singleValue ? inputsByGroup[groupKey].value.trim() : parseLines(inputsByGroup[groupKey].value),
+      ]),
+    )
+    changeMapping(Object.values(nextMapping).some((groupValue: any) => groupValue.length) ? nextMapping : undefined)
+    updateValidation()
+    deps.refreshEditorPreview()
+    refreshReading()
+  }
+  for (const [groupKey, , fieldLabel] of groups) {
+    const fieldElement = deps.createElement('div', 'i3d-vehicle-state-field'),
+      labelElement = deps.createElement('label', '', fieldLabel)
+    let inputElement: HTMLInputElement | HTMLTextAreaElement
+    if (singleValue) {
+      const singleInputElement = deps.createElement('input')
+      singleInputElement.type = 'text'
+      singleInputElement.maxLength = 120
+      singleInputElement.value = typeof mapping?.[groupKey] === 'string' ? mapping[groupKey] : ''
+      inputElement = singleInputElement
+    } else {
+      const multiInputElement = deps.createElement('textarea')
+      multiInputElement.rows = 2
+      multiInputElement.value = (mapping?.[groupKey] || []).join('\n')
+      inputElement = multiInputElement
+    }
+    const inputId = 'i3d-vehicle-state-' + ++vehicleFieldSequence
+    inputElement.id = inputId
+    inputElement.name = 'i3d-' + deps.item.deviceKind + '-' + (deps.item.id || 'scene') + '-' + fieldLabel
+    labelElement.htmlFor = inputId
+    inputElement.addEventListener('input', commitMapping)
+    inputsByGroup[groupKey] = inputElement
+    const useCurrentButton = deps.createElement('button', 'i3d-vehicle-state-use-current', '用当前值')
+    useCurrentButton.type = 'button'
+    useCurrentButton.setAttribute(
+      'aria-label',
+      singleValue ? '将当前值填入' + fieldLabel : '把当前值加入' + groupKey,
+    )
+    useCurrentButton.addEventListener('click', () => {
+      const reading = read()
+      if (!canUseValue(reading, inputElement)) return
+      inputElement.value = singleValue ? reading.raw : [...parseLines(inputElement.value), reading.raw].join('\n')
+      commitMapping()
+    })
+    fieldElement.append(labelElement, inputElement, useCurrentButton)
+    fieldsElement.append(fieldElement)
+    inputButtons.push({ button: useCurrentButton, input: inputElement })
+  }
+  const canEdit = () => deps.isEditable?.() ?? true
+  function refreshReading() {
+    const reading = read(),
+      { raw, available, matched, display, automatic } = reading,
+      recognitionText =
+        matched === null
+          ? available
+            ? '未识别'
+            : '状态不可用'
+          : (automatic ? '自动识别为' : '') + (matched ? groups[0][1] : groups[1][1])
+    const setText = (target: HTMLElement, nextText: string) => {
+      target.textContent !== nextText && (target.textContent = nextText)
+    }
+    setText(recognitionElement, recognitionText)
+    setText(rawElement, raw || '暂无')
+    setText(displayElement, display || '')
+    ;(displayElement.parentElement as HTMLElement).hidden = !display
+    const editable = canEdit()
+    for (const { button, input } of inputButtons) button.disabled = !editable || !canUseValue(reading, input)
+  }
+  updateValidation()
+  refreshReading()
+  const refresh = () => {
+    updateValidation()
+    refreshReading()
+  }
+  deps.registerRefresh?.(refresh)
+  return { refresh }
 }
 
 /**
@@ -253,99 +371,42 @@ function createVehicleStateBlock(
  */
 export function renderCarPresenceBlock(deps: CarMotionSectionDeps): HTMLElement {
   const { item } = deps,
-    entityRow = deps.createConfigRow(
-      // 临时容器只是为了复用「一行一个控件」的排版；下面会被搬进 details body。
-      deps.createElement('div', 'i3d-vehicle-state-fields'),
-    ),
-    presenceEntityId = String(item.presenceEntityId || '')
-  deps.createSelectRow(
-    entityRow,
-    '在家 / 离家实体',
-    carEntityOptions(
+    bodyElement = createVehicleStateBlock(
       deps,
-      ['person', 'device_tracker', 'binary_sensor', 'input_select', 'input_text'],
-      presenceEntityId,
-    ),
-    presenceEntityId,
-    (pickedPresenceEntityId: unknown) => {
-      const nextEntityId = String(pickedPresenceEntityId || '')
-      item.presenceEntityId = nextEntityId
-      // 换实体 / 解绑：两组状态值都属于旧实体，必须一起清掉。
-      nextEntityId
-        ? item.presenceStates || (item.presenceStates = { home: [], away: [] })
-        : (delete item.presenceStates, delete item.presenceEntityId)
+      'presence',
+      '车辆在家 / 离家（可选）',
+      !!item.presenceEntityId,
+      !!item.presenceEntityId,
+    )
+  renderVehicleEntityField(bodyElement, deps, {
+    title: '选择车辆在家 / 离家实体',
+    entityLabel: '在家 / 离家实体',
+    entityId: item.presenceEntityId,
+    onChange: (nextEntityId) => {
+      nextEntityId ? (item.presenceEntityId = nextEntityId) : delete item.presenceEntityId
+      delete item.presenceStates
       deps.refreshEditorPreview()
       deps.renderPanel()
     },
-  )
-  const entityFieldElement = entityRow.firstElementChild as HTMLElement | null,
-    bodyChildren: HTMLElement[] = []
-  entityFieldElement && bodyChildren.push(entityFieldElement)
-
-  if (presenceEntityId) {
-    const stateGroups = (item.presenceStates ||= { home: [], away: [] }),
-      fieldsElement = deps.createElement('div', 'i3d-vehicle-state-fields')
-    for (const [groupKey, groupLabel] of [
-      ['home', '在家的状态值'],
-      ['away', '离家的状态值'],
-    ] as const) {
-      fieldsElement.append(
-        createStateValueField(deps, {
-          label: groupLabel,
-          stateList: stateGroups[groupKey],
-          entityId: presenceEntityId,
-          onCommit: (parsedStates) => {
-            stateGroups[groupKey] = parsedStates
-            // 两组都空时删对象：文档更小，且后端把「缺字段」当自动识别。
-            !stateGroups.home?.length && !stateGroups.away?.length
-              ? delete item.presenceStates
-              : (item.presenceStates = stateGroups)
-            deps.refreshEditorPreview()
-            // 读数框要跟着原始状态变，重绘是最省事且不会漏的一步。
-            deps.renderPanel()
-          },
-        }),
-      )
-    }
-    bodyChildren.push(fieldsElement)
-
-    const rawState = readRawState(deps, presenceEntityId),
-      matchedHome = !rawState
-        ? null
-        : ['在家', '在家里', 'home', 'at home'].includes(rawState.toLowerCase())
-          ? true
-          : ['离家', 'away', 'not home', 'not_home'].includes(rawState.toLowerCase())
-            ? false
-            : null
-    bodyChildren.push(
-      createReadingList(deps, [
-        ['HA 当前值：', rawState || '尚未取得'],
-        ['自动识别为', matchedHome === null ? '未识别' : matchedHome ? '在家' : '离家'],
-      ]),
-      deps.createElement(
-        'p',
-        'i3d-note',
-        carPresenceHint(item.presenceStates?.home, item.presenceStates?.away, rawState, matchedHome),
-      ),
-    )
-  } else {
-    bodyChildren.push(
-      deps.createElement(
-        'p',
-        'i3d-note',
-        '绑定一个能表示车在不在家的实体：位置跟踪、人体传感器或状态选择器都可以。留空则不启用驶离动画。',
-      ),
-    )
+  })
+  if (item.presenceEntityId) {
+    renderVehicleStateMapping(bodyElement, deps, {
+      mapping: item.presenceStates,
+      groups: [
+        ['home', '在家', '在家的状态值'],
+        ['away', '离家', '离家的状态值'],
+      ],
+      read: () => {
+        const reading = deps.readPresence?.() || { raw: '', available: false, matched: null, home: null }
+        return { ...reading, matched: reading.home }
+      },
+      validate: () => carPresenceMappingError(item),
+      changeMapping: (nextMapping) => {
+        nextMapping ? (item.presenceStates = nextMapping) : delete item.presenceStates
+      },
+    })
   }
-
-  return createVehicleStateBlock(
-    deps,
-    'presence',
-    '车辆在家 / 离家（可选）',
-    bodyChildren,
-    !!presenceEntityId,
-    presenceEntityId ? entityDisplayName(deps, presenceEntityId) || '已绑定实体' : '',
-  )
+  return bodyElement.parentElement as HTMLElement
 }
 
 /**
@@ -354,72 +415,51 @@ export function renderCarPresenceBlock(deps: CarMotionSectionDeps): HTMLElement 
  * 每条的 body 是「状态实体 + 预览打开 / 预览关闭」；预览只动模型、不发指令。
  */
 export function renderCarOpeningSection(deps: CarMotionSectionDeps): HTMLElement {
-  const sectionElement = deps.createConfigSection('车辆开合'),
-    openings = (deps.item.openings ||= {})
+  const sectionElement = deps.createConfigSection('车辆开合')
   sectionElement.append(deps.createElement('p', 'i3d-note', CAR_OPENING_EMPTY_NOTE))
   for (const [openingPartKey, openingPartLabel] of CAR_OPENING_PART_LABELS) {
-    const partConfig = (openings[openingPartKey] ||= {}),
-      partEntityId = String(partConfig.openingEntityId || ''),
-      entityRow = deps.createConfigRow(deps.createElement('div', 'i3d-vehicle-state-fields'))
-    deps.createSelectRow(
-      entityRow,
-      openingPartLabel + '状态实体',
-      carEntityOptions(deps, ['binary_sensor', 'sensor', 'input_select', 'input_boolean'], partEntityId),
-      partEntityId,
-      (pickedOpeningEntityId: unknown) => {
-        const nextEntityId = String(pickedOpeningEntityId || '')
-        nextEntityId
-          ? ((partConfig.openingEntityId = nextEntityId), (partConfig.states ||= { open: [], closed: [] }))
-          : // 解绑：整件删掉，避免留下「有 states 没实体」的非法配置（后端会 422）。
-            delete openings[openingPartKey]
-        Object.keys(openings).length ? (deps.item.openings = openings) : delete deps.item.openings
+    const partConfig = deps.item.openings?.[openingPartKey],
+      partEntityId = String(partConfig?.openingEntityId || ''),
+      bodyElement = createVehicleStateBlock(deps, openingPartKey, openingPartLabel, !!partEntityId, false)
+    renderVehicleEntityField(bodyElement, deps, {
+      title: '选择' + openingPartLabel + '状态实体',
+      entityLabel: openingPartLabel + '状态实体',
+      entityId: partEntityId,
+      onChange: (nextEntityId) => {
+        if (nextEntityId) (deps.item.openings ||= {})[openingPartKey] = { openingEntityId: nextEntityId }
+        else if (deps.item.openings) {
+          delete deps.item.openings[openingPartKey]
+          Object.keys(deps.item.openings).length || delete deps.item.openings
+        }
         deps.refreshEditorPreview()
         deps.renderPanel()
       },
-    )
-    const bodyChildren: HTMLElement[] = []
-    const entityFieldElement = entityRow.firstElementChild as HTMLElement | null,
-      partStates = partConfig.states
-    entityFieldElement && bodyChildren.push(entityFieldElement)
-
-    if (partEntityId && partStates) {
-      const fieldsElement = deps.createElement('div', 'i3d-vehicle-state-fields')
-      for (const [groupKey, groupLabel] of [
-        ['open', '打开的状态值'],
-        ['closed', '关闭的状态值'],
-      ] as const) {
-        fieldsElement.append(
-          createStateValueField(deps, {
-            label: groupLabel,
-            stateList: partStates[groupKey],
-            entityId: partEntityId,
-            onCommit: (parsedStates) => {
-              partStates[groupKey] = parsedStates
-              deps.refreshEditorPreview()
-              deps.renderPanel()
-            },
-          }),
-        )
-      }
-      bodyChildren.push(fieldsElement)
-      const rawState = readRawState(deps, partEntityId),
-        isOpen = !rawState
-          ? null
-          : ['打开', '已打开', '开启', '已开启', 'open', 'on'].includes(rawState.toLowerCase())
-            ? true
-            : ['关闭', '已关闭', 'close', 'closed', 'off'].includes(rawState.toLowerCase())
-              ? false
-              : null
-      bodyChildren.push(
-        createReadingList(deps, [
-          ['HA 当前值：', rawState || '尚未取得'],
-          ['自动识别为', isOpen === null ? '未识别' : isOpen ? '打开' : '关闭'],
-        ]),
-        deps.createElement('p', 'i3d-note', carOpeningHint(rawState, isOpen)),
-      )
+    })
+    if (partEntityId && partConfig) {
+      renderVehicleStateMapping(bodyElement, deps, {
+        mapping: partConfig.states,
+        groups: [
+          ['open', '打开', '打开的状态值'],
+          ['closed', '关闭', '关闭的状态值'],
+        ],
+        read: () => {
+          const reading = deps.readOpening?.(openingPartKey) || {
+            raw: '',
+            available: false,
+            matched: null,
+            open: null,
+          }
+          return { ...reading, matched: reading.open }
+        },
+        validate: () => carOpeningMappingError(deps.item.openings?.[openingPartKey]),
+        changeMapping: (nextMapping) => {
+          const currentPartConfig = deps.item.openings?.[openingPartKey]
+          if (!currentPartConfig) return
+          nextMapping ? (currentPartConfig.states = nextMapping) : delete currentPartConfig.states
+        },
+      })
     }
-
-    const previewRow = deps.createElement('div', 'i3d-config-row')
+    const previewRow = deps.createConfigRow(bodyElement)
     for (const [previewLabel, previewOpening] of [
       ['预览打开', true],
       ['预览关闭', false],
@@ -430,17 +470,7 @@ export function renderCarOpeningSection(deps: CarMotionSectionDeps): HTMLElement
       previewButton.addEventListener('click', () => deps.previewCarOpening?.(openingPartKey, previewOpening))
       previewRow.append(previewButton)
     }
-    bodyChildren.push(previewRow)
-    sectionElement.append(
-      createVehicleStateBlock(
-        deps,
-        openingPartKey,
-        openingPartLabel,
-        bodyChildren,
-        !!partEntityId,
-        partEntityId ? entityDisplayName(deps, partEntityId) || '已绑定实体' : '',
-      ),
-    )
+    sectionElement.append(bodyElement.parentElement as HTMLElement)
   }
   return sectionElement
 }

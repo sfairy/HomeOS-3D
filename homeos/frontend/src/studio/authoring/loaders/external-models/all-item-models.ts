@@ -76,12 +76,10 @@ export const ALL_ITEM_MODELS = Object.freeze({
     preserveOrigin: true,
   }),
   bookcase: createHomeAssetDescriptor('bookcase', {
-    url: modelAssetUrl('bookcase', 'lite'),
     scaleBasis: [1.2, 1.9, 0.32],
     preserveOrigin: true,
   }),
   aquarium: createHomeAssetDescriptor('aquarium', {
-    url: modelAssetUrl('aquarium', 'lite'),
     scaleBasis: [1.5, 1.4, 0.55],
     preserveOrigin: true,
   }),
@@ -106,7 +104,6 @@ export const ALL_ITEM_MODELS = Object.freeze({
     preserveOrigin: true,
   }),
   glasscabinet: createHomeAssetDescriptor('glasscabinet', {
-    url: modelAssetUrl('glasscabinet', 'lite'),
     scaleBasis: [1.2, 1.9, 0.4],
     preserveOrigin: true,
   }),
@@ -115,7 +112,6 @@ export const ALL_ITEM_MODELS = Object.freeze({
     preserveOrigin: true,
   }),
   wallcabinet: createHomeAssetDescriptor('wallcabinet', {
-    url: modelAssetUrl('wallcabinet', 'lite'),
     scaleBasis: [1.5, 0.82, 0.35],
     preserveOrigin: true,
   }),
@@ -231,23 +227,46 @@ export const ALL_ITEM_MODELS = Object.freeze({
     preserveOrigin: true,
   }),
   floorac: createApplianceAssetDescriptor('floorac', {
-    url: modelAssetUrl('floorac', 'lite'),
-    fallbackUrl: modelAssetUrl('floorac', 'full'),
     scaleBasis: [0.42, 1.75, 0.42],
     preserveOrigin: true,
   }),
   airpurifier: createApplianceAssetDescriptor('airpurifier', {
-    url: modelAssetUrl('airpurifier', 'lite'),
-    fallbackUrl: modelAssetUrl('airpurifier', 'full'),
     scaleBasis: [0.34, 0.7, 0.34],
     preserveOrigin: true,
   }),
   robotvacuum: createApplianceAssetDescriptor('robotvacuum', {
-    url: modelAssetUrl('robotvacuum', 'lite'),
-    fallbackUrl: modelAssetUrl('robotvacuum', 'full'),
     scaleBasis: [0.55, 0.85, 0.5],
     preserveOrigin: true,
   }),
+  'robotvacuum-slim': createApplianceAssetDescriptor(
+    'robotvacuum-slim',
+    {
+      scaleBasis: [0.55, 0.85, 0.5],
+      preserveOrigin: true,
+      optimized: true,
+    },
+    '20261216-models097-v1',
+  ),
+  'pet-fountain-pad': createApplianceAssetDescriptor(
+    'pet-fountain-pad',
+    {
+      scaleBasis: [0.224, 0.200819, 0.226],
+      preserveOrigin: true,
+      statusAnchor: [0, 0.07, 0.1145],
+      optimized: true,
+    },
+    '20261216-models097-v1',
+  ),
+  camera: createApplianceAssetDescriptor(
+    'camera',
+    {
+      scaleBasis: [0.12, 0.16, 0.12],
+      preserveOrigin: true,
+      cameraLensAnchor: [0, 0.1136, 0.06456],
+      optimized: true,
+    },
+    '20261216-models097-v1',
+  ),
   // 户外摄像头：按模型库惯例放在 `庭院/设施/户外摄像头.glb`，
   // URL 由 `modelAssetUrl` 拼（含 lite/full 两个变体），不写死路径。
   'outdoor-camera': createApplianceAssetDescriptor('outdoor-camera', {
@@ -310,38 +329,26 @@ export const ALL_ITEM_MODELS = Object.freeze({
     preserveOrigin: true,
   }),
   storagewaterheater: createApplianceAssetDescriptor('storagewaterheater', {
-    url: modelAssetUrl('storagewaterheater', 'lite'),
-    fallbackUrl: modelAssetUrl('storagewaterheater', 'full'),
     scaleBasis: [0.86, 0.48, 0.46],
     preserveOrigin: true,
   }),
   gaswaterheater: createApplianceAssetDescriptor('gaswaterheater', {
-    url: modelAssetUrl('gaswaterheater', 'lite'),
-    fallbackUrl: modelAssetUrl('gaswaterheater', 'full'),
     scaleBasis: [0.42, 0.72, 0.22],
     preserveOrigin: true,
   }),
   desktop: createApplianceAssetDescriptor('desktop', {
-    url: modelAssetUrl('desktop', 'lite'),
-    fallbackUrl: modelAssetUrl('desktop', 'full'),
     scaleBasis: [0.72, 0.5, 0.32],
     preserveOrigin: true,
   }),
   laptop: createApplianceAssetDescriptor('laptop', {
-    url: modelAssetUrl('laptop', 'lite'),
-    fallbackUrl: modelAssetUrl('laptop', 'full'),
     scaleBasis: [0.36, 0.22, 0.28],
     preserveOrigin: true,
   }),
   printer: createApplianceAssetDescriptor('printer', {
-    url: modelAssetUrl('printer', 'lite'),
-    fallbackUrl: modelAssetUrl('printer', 'full'),
     scaleBasis: [0.44, 0.3, 0.36],
     preserveOrigin: true,
   }),
   nas: createApplianceAssetDescriptor('nas', {
-    url: modelAssetUrl('nas', 'lite'),
-    fallbackUrl: modelAssetUrl('nas', 'full'),
     scaleBasis: [0.28, 0.205, 0.24],
     preserveOrigin: true,
   }),

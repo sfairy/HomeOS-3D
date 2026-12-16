@@ -187,10 +187,16 @@ export function createPopupLayoutPreview(hostElement: any, getLayout: any, onClo
     },
   }
 }
-function mountFocusPopupPreview(popupHostElement: HTMLElement, panelDocument: DashboardFontDocument) {
+function mountFocusPopupPreview(
+  popupHostElement: HTMLElement,
+  panelDocument: DashboardFontDocument,
+  isLayoutEditing = false,
+) {
   const popupOwnerDocument = popupHostElement.ownerDocument || document,
     previewRootElement = popupOwnerDocument.createElement('div')
-  ;(previewRootElement.className = 'i3d-focus-popup-preview'), (previewRootElement.inert = true)
+  ;(previewRootElement.className = 'i3d-focus-popup-preview'),
+    (previewRootElement.inert = !isLayoutEditing),
+    isLayoutEditing && previewRootElement.classList.add('is-card-editor')
   // 预览渲染器不走 render，仪表盘字体在外层容器上单独挂。
   const previewFonts = createDashboardFonts(previewRootElement)
   previewFonts.apply(panelDocument?.theme?.fonts)
@@ -208,6 +214,8 @@ export function createFocusDevicePopup(
   {
     kind: popupKind,
     item: item,
+    extras: extrasController,
+    layoutEditing: isLayoutEditing,
     getLayout: getPresentationLayout,
     getSettings: getSettings,
     getStates: getStates,
@@ -217,6 +225,7 @@ export function createFocusDevicePopup(
   const { previewRootElement, rendererHostElement, previewFonts } = mountFocusPopupPreview(
     popupHostElement,
     panelDocument,
+    isLayoutEditing,
   )
   let isDisposed = false,
     renderer: any,
@@ -231,6 +240,7 @@ export function createFocusDevicePopup(
       })),
         (renderer.document = panelDocument)
       const interaction3dOptions = {
+          extrasHost: extrasController?.host,
           root: rendererHostElement,
           getPresentationLayout: getPresentationLayout,
           getPopupLayout: getPopupLayout,
@@ -266,12 +276,27 @@ export function createFocusDevicePopup(
             ...interaction3dOptions,
             states: getStates(),
           })),
+        isLayoutEditing &&
+          (renderer.detailsDialog?.querySelectorAll?.(
+            '.hb-camera-preview-stage,.hb-camera-preview-heading,.hb-entity-details-heading,.hb-vacuum-details-layout,.hb-related-entity-extensions',
+          ) || []
+          ).forEach((inertNode: HTMLElement) => {
+            inertNode.inert = true
+          }),
         resizePreview()
     }),
     resize: resizePreview,
-    updateStates: () => panelHandle?.updateStates?.(getStates()),
+    refreshExtras: () => {
+      extrasController?.update?.()
+      resizePreview()
+    },
+    updateStates: () => {
+      extrasController?.update?.()
+      panelHandle?.updateStates?.(getStates())
+    },
     dispose() {
       ;(isDisposed = true),
+        extrasController?.dispose?.(),
         panelHandle?.close(),
         renderer?.destroy(),
         previewFonts.dispose(),

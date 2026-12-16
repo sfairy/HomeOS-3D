@@ -41,7 +41,7 @@ interface VacuumPositionResult {
 type PositionFetcher = (item: VacuumPositionTarget, signal: AbortSignal) => Promise<VacuumPositionResult | null>
 
 /** 同一实体是否被多个可见楼层同时使用（此时落点楼层不可判定）。 */
-function roborockFloorAmbiguous(item: VacuumPositionTarget, bindings: readonly VacuumPositionTarget[]): boolean {
+export function roborockFloorAmbiguous(item: VacuumPositionTarget, bindings: readonly VacuumPositionTarget[]): boolean {
   return bindings.some(
     (other) =>
       other.entityId === item.entityId &&
@@ -62,7 +62,7 @@ export function roborockPositionTargets(
   bindings: readonly VacuumPositionTarget[],
   bindingsByEntityId: Record<string, any>,
   activeItemIds: ReadonlySet<string>,
-  mapCapability: (item: VacuumPositionTarget, mapState: any) => { standard: boolean; ecovacs: boolean },
+  mapCapability: (item: VacuumPositionTarget, mapState: any) => { standard: boolean; ecovacs: boolean; moving: boolean },
 ): VacuumPositionTarget[] {
   return bindings.filter((item) => {
     if (!activeItemIds.has(item.id)) return false
@@ -75,7 +75,7 @@ export function roborockPositionTargets(
     const capability = mapCapability(item, mapState?.newState || mapState)
     // 有标定或厂商坐标系时，属性里的位置就够用。
     if (capability.standard || capability.ecovacs) return false
-    return ['cleaning', 'returning'].includes(String(state?.state || ''))
+    return capability.moving === true && ['cleaning', 'returning'].includes(String(state?.state || ''))
   })
 }
 

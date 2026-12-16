@@ -80,6 +80,7 @@ import {
   visiblePrecompileBudgetMs,
 } from './scene/shader-precompile'
 import { scheduleNearbyModelUpgradesAfterReady } from './persistence'
+import { beginViewportTransition, createPlanCrossfade } from '@/studio/shared/viewport-transition'
 
 // 背景底图族已切到 `scene/background.ts`；这里保留再导出以维持公共面不变。
 export { loadBackgroundImage, importBackgroundFile, backgroundSettings, refreshBackground } from './scene/background'
@@ -502,6 +503,7 @@ export function batchSharedMeshes(runtime: StudioAppRuntime, batchSceneRoot: any
           'speaker',
           'tv',
           'robotvacuum',
+          'solar-panel',
           'smallcar',
           'suv',
           'scooter',
@@ -740,6 +742,7 @@ export function buildLayerGroup(
             'speaker',
             'tv',
             'robotvacuum',
+            'solar-panel',
             'smallcar',
             'suv',
             'scooter',
@@ -1710,6 +1713,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
             'speaker',
             'tv',
             'robotvacuum',
+            'solar-panel',
             'smallcar',
             'suv',
             'scooter',
@@ -2167,6 +2171,11 @@ export function setPreviewFloor(
   previewFloorId: any,
   { persist: shouldPersistPreview = true } = {},
 ) {
+  const transitionEnd = beginViewportTransition(
+    runtime.selectElement?.('#preview-3d') as HTMLElement | null,
+    previewFloorId === 'all' ? '正在切换到全楼叠层预览…' : '正在切换楼层预览…',
+    { minVisibleMs: 260 },
+  )
   runtime.appCtx.studioProject &&
     ((runtime.appCtx.studioProject.previewFloorMode =
       previewFloorId === 'all' && runtime.appCtx.studioProject.floors.length > 1 ? 'all' : 'active'),
@@ -2181,6 +2190,7 @@ export function setPreviewFloor(
     // 切层 / 切「全楼」后刷新工作区提示（「全楼视图仅编辑当前楼层」）。
     runtime.refreshWorkspaceView?.(),
     shouldPersistPreview && runtime.markDocumentDirty())
+  transitionEnd()
 }
 
 export function rebuildFloorLayers(runtime: StudioAppRuntime, floorRebuildOptions: Record<string, any> = {}) {
@@ -2582,6 +2592,13 @@ export async function selectFloor(
     (floorLookup: any) => floorLookup.id === targetFloorIdSelection,
   )
   if (!targetFloor) return
+  const planCanvas = (globalThis.document.getElementById('plan-canvas') as HTMLCanvasElement | null) ?? null
+  const planCrossfadeEnd = createPlanCrossfade(planCanvas)
+  const transitionEnd = beginViewportTransition(
+    runtime.selectElement?.('#preview-3d') as HTMLElement | null,
+    `正在切换到「${String(targetFloor.name || '楼层')}」…`,
+    { minVisibleMs: 240 },
+  )
   const selectionRequestId = ++runtime.appCtx.floorSelectionRequestId,
     overviewCamera = runtime.getPreviewFloorMode() === 'all' ? runtime.captureOverviewCamera() : null
   runtime.appCtx.alignmentState?.floorId !== targetFloor.id && (runtime.appCtx.alignmentState = null),
@@ -2631,6 +2648,8 @@ export async function selectFloor(
         }
       }),
       didFloorChange && runtime.markDocumentDirty())
+  planCrossfadeEnd()
+  transitionEnd()
 }
 
 export async function copyFloor(runtime: StudioAppRuntime, sourceFloor: { id: string } | undefined) {

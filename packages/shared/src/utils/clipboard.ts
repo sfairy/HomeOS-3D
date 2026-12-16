@@ -26,6 +26,8 @@ async function fallbackCopyText(value: string): Promise<boolean> {
     ;(document.activeElement?.closest?.('dialog[open]') || document.body).appendChild(textarea)
     textarea.focus()
     textarea.select()
+    const selected = textarea.selectionStart === 0 && textarea.selectionEnd === textarea.value.length
+    if (!selected) return false
     return document.execCommand('copy')
   } catch {
     return false

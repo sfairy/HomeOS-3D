@@ -19,6 +19,7 @@ import { normalizeModelRemark } from '@/studio/shared/model-remarks'
 import { airerDimensions } from '../items/models'
 import { materialThemeController } from '../materials/material-theme'
 import { normalizePipelineDispenserStyle } from '../items/pipeline-dispenser'
+import { solarSettings } from '../items/solar-panel'
 import { fanDimensions } from '../items/models'
 import { normalizeMuralArtStyle, normalizeFeatureWallStyle } from '../materials/surface'
 import { normalizeCurtainTrack } from '@/studio/shared/scene/curtain-track'
@@ -803,6 +804,24 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
                   selectElement('#pipeline-dispenser-style'),
                   normalizePipelineDispenserStyle(selectedObject.pipelineDispenserStyle),
                 ),
+              (selectElement('#vacuum-dock-style-field').hidden = selectedObject.type !== 'robotvacuum'),
+              selectedObject.type === 'robotvacuum' &&
+                setControlValue(
+                  selectElement('#vacuum-dock-style'),
+                  selectedObject.vacuumDockStyle === 'slim' ? 'slim' : 'standard',
+                ),
+              (selectElement('#fountain-pad-field').hidden = selectedObject.type !== 'pet-fountain'),
+              selectedObject.type === 'pet-fountain' &&
+                setControlValue(selectElement('#fountain-pad'), selectedObject.fountainPad === true ? 'on' : 'off'),
+              (selectElement('#solar-fields').hidden = selectedObject.type !== 'solar-panel'),
+              selectedObject.type === 'solar-panel' &&
+                (() => {
+                  const solarPanelSettings = solarSettings(selectedObject)
+                  ;['solarColumns', 'solarRows', 'solarTilt', 'solarBase'].forEach((solarFieldKey) =>
+                    setControlValue(selectElement('#' + solarFieldKey), String((solarPanelSettings as any)[solarFieldKey])),
+                  )
+                  setControlValue(selectElement('#solarFinish'), solarPanelSettings.solarFinish)
+                })(),
               selectedObject.type === 'fridge')
             ) {
               for (const fridgeStyleInput of document.querySelectorAll<StudioControlElement>(

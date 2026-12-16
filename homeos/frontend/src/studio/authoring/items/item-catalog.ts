@@ -663,11 +663,11 @@ const furnitureCatalog = {
     height: 0.82,
     color: '#9a806c',
     /**
-     * 吊柜不落地：几何已重定基到 `y=0`，挂高由这里给默认值。
-     * 别把挂高烘进 GLB 几何：那样「离地」字段对它是**偏移量**而不是绝对高度
-     * （`elevation=0` 时柜子已经在 1.38m），与其余 34 个挂墙件的语义不一致。
+     * 与 0.9.7 资产一致：吊柜 GLB 已把安装高度 1.3775m 烘进几何
+     * （世界包围盒 `min.y = 1.3775`），目录不再额外给 `elevation` 默认值；
+     * 否则摆放时会再抬高一次。「离地」字段对它是相对原安装高度的偏移量
+     * （默认 0、允许负值，见 `itemMinimumElevation`）。
      */
-    elevation: 1.3775,
   },
   elevator: {
     name: '电梯',
@@ -733,6 +733,14 @@ const furnitureCatalog = {
     elevation: 2.6,
     verticalRotation: 25,
     color: '#5d6978',
+  },
+  'solar-panel': {
+    name: '光伏板',
+    glyph: '▦',
+    width: 3.3,
+    depth: 2.9445,
+    height: 2.05,
+    color: '#254469',
   },
   presence: {
     name: '人体传感器',

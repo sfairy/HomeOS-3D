@@ -156,6 +156,7 @@ export function renderComponent(
     renderNamespace: this.renderNamespace,
     editable: !!this.options.editable,
     editorWorkspace: this.options.editorWorkspace === true,
+    getSavedComponent: this.options.getSavedComponent,
     liveMedia: this.options.liveMedia !== false,
     previewState: this.componentPreviewStates.get(renderComponentRecord.id) || 'auto',
     prewarmStage: this.prewarmingStageId === renderComponentRecord.id,

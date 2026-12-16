@@ -35,4 +35,5 @@ export {
   renderCarMotionSections,
   renderCarOpeningSection,
   renderCarPresenceBlock,
+  renderVehicleStateMapping,
 } from './car-motion-section'

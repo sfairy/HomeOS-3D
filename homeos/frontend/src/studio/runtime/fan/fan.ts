@@ -2,6 +2,7 @@ import { createAnimationCadence } from '../core/animation-work'
 import { createExtractorAirflow } from '../environment/exhaust-airflow'
 import { exhaustFanState } from '../climate/climate'
 import { finiteNumberOrCoerced } from '@/studio/shared/util/number'
+import { isPrimaryExtra } from '@/studio/shared/extra-sources'
 import { buildBindingIndex } from '../shared/binding-index'
 
 const FAN_MODEL_TYPES = new Set(['fan', 'ceiling-fan', 'exhaust-fan']),
@@ -284,7 +285,7 @@ export function fanSourceAllowed(
   if (
     !deviceId ||
     entityDeviceId !== deviceId ||
-    !binding?.extraControls?.some((extra: any) => extra?.entityId === entityId) ||
+    !binding?.extraControls?.some((extra: any) => isPrimaryExtra(extra) && extra?.entityId === entityId) ||
     !isAvailableRecord(entity)
   ) {
     return false

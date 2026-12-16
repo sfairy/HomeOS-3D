@@ -147,7 +147,7 @@
     }
   }
   function redactSensitive(rawText: any, maxLength = 1000) {
-    return String(rawText ?? '')
+    let text = String(rawText ?? '')
       .replace(/\/embed\/[A-Za-z0-9_-]{43}(?=\/|$)/g, '/embed/[session]')
       .replace(
         /(\b(?:set-cookie|cookie)["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\r\n]+)/gi,
@@ -166,7 +166,24 @@
       .replace(/(\/api\/v1\/backups\/jobs\/)[A-Za-z0-9_-]+/g, '$1[inspection]')
       .replace(/([/\\]backup-work[/\\])[0-9a-f]{32}/g, '$1[inspection]')
       .replace(/(\/[^\s?"'<>]*)\?[^\s"'<>]*/g, '$1')
-      .slice(0, maxLength)
+      .replace(
+        /(?:file:\/\/)?(?:[a-z]:[\\/]|\/(?:Users|home|private|var|tmp|opt|app|data|mnt|volume\d*|srv|root|usr|workspace)[\\/])[^\r\n"'<>(),;，；]*/gi,
+        (matchedPath) => {
+          const normalized = matchedPath.trim().replace(/\\/g, '/')
+          const projectFile = normalized.match(
+            /\/((?:frontend\/(?:static|modules)|backend\/app)\/[\w./-]+\.(?:m?js|py)(?::\d+){0,2})$/,
+          )
+          if (projectFile && !projectFile[1].includes('..')) return projectFile[1]
+          if (/\/backup-work(?:\/|$)/.test(normalized)) return '[data]/backup-work'
+          return '[本机路径]'
+        },
+      )
+    if (text.length > maxLength && maxLength >= 512 && text.includes('\n')) {
+      const marker = '\n…【堆栈已截断，保留首尾】…\n'
+      const headLength = Math.floor((maxLength - marker.length) / 3)
+      return text.slice(0, headLength) + marker + text.slice(-(maxLength - marker.length - headLength))
+    }
+    return text.slice(0, maxLength)
   }
   function pickPayload(sourceFields: any) {
     const pickedPayload: Record<string, any> = {}

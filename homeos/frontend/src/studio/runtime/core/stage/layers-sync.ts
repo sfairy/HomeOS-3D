@@ -53,6 +53,7 @@ interface StageLayersSyncDeps {
   floorTabsElement: any
   toolbarElement: any
   lightPanelSection: any
+  combinationPanel?: any
   speakerPanel: any
   /** ⚠ 同 `StageControlsDeps.getComputedStyle`：必须是钉死接收者的包装，不能是裸全局
    * （`deps.getComputedStyle(el)` 的 `this` 是袋对象 → 裸全局转发会 `Illegal invocation`）。 */
@@ -81,6 +82,19 @@ interface StageLayersSyncDeps {
   canvasElement: any
   outgoingGhostAnimation: any
   lastInteractionMs: any
+}
+
+/** 弹窗布局是否带用户自定义参数（与 `popupPlacement` 内部的 `popupCustomEnabled` 同口径）。 */
+function popupSettingsCustomEnabled(settings: any): boolean {
+  if (!settings || typeof settings !== 'object') return false
+  if (typeof settings.custom === 'boolean') return settings.custom
+  const scale = typeof settings.scale === 'number' && Number.isFinite(settings.scale) ? settings.scale : 1
+  return (
+    scale !== 1 ||
+    Number.isFinite(settings.maxHeight) ||
+    Number.isFinite(settings.x) ||
+    Number.isFinite(settings.y)
+  )
 }
 
 /** 投影仪与音响的状态灯：与 NAS 浮层同一份快照，只是绑定集合不同。 */
@@ -399,22 +413,37 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     '--i3d-navigation-bottom',
     Math.max(12, navigationBottomOffset - 50 * categoryScaleFactor) + 'px',
   )
+  const generalPopupSettings = deps.options.popupLayout?.general,
+    isLightCombinationPanel = deps.lightPanelSection.classList.contains('is-light-combination'),
+    isDefaultLightCombination =
+      isLightCombinationPanel && !popupSettingsCustomEnabled(generalPopupSettings),
+    combinationPanelHeight = 506
+  if (isLightCombinationPanel)
+    deps.lightPanelSection.style.setProperty(
+      '--i3d-combination-height',
+      `${isDefaultLightCombination ? combinationPanelHeight : 460}px`,
+    )
   const popupPlacement = deps.computePopupPlacement({
     width: presentationWidth,
     height: presentationHeight,
     panelWidth: lightPanelWidth,
-    panelHeight: speakerPanelReservedHeight,
+    panelHeight: isDefaultLightCombination ? combinationPanelHeight : speakerPanelReservedHeight,
     defaultTop: popupDefaultTop,
     defaultScale: 2,
-    settings: deps.options.popupLayout?.general,
-    minContentHeight: deps.lightPanelSection.classList.contains('has-light-controls')
-      ? deps.lightPanelSection.scrollHeight
-      : 0,
+    settings: isDefaultLightCombination
+      ? { ...(generalPopupSettings || {}), custom: true, maxHeight: 92 }
+      : generalPopupSettings,
+    fitContent: isDefaultLightCombination,
+    minContentHeight:
+      !isLightCombinationPanel && deps.lightPanelSection.classList.contains('has-light-controls')
+        ? deps.lightPanelSection.scrollHeight
+        : 0,
   })
   deps.lightPanelSection.style.setProperty('--i3d-control-top', popupPlacement.top + 'px'),
     deps.lightPanelSection.style.setProperty('--i3d-control-scale', String(popupPlacement.scale)),
     deps.lightPanelSection.style.setProperty('--i3d-control-max-height', popupPlacement.maxHeight + 'px'),
     (deps.lightPanelSection.style.right = popupPlacement.right + 'px'),
+    deps.combinationPanel?.measure?.(),
     Object.assign(deps.presentationLayerElement.style, {
       width: presentationWidth + 'px',
       height: presentationHeight + 'px',

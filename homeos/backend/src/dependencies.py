@@ -17,8 +17,10 @@ from .platform.security.viewer_scope import (
 )
 
 
-def authenticated_user(request: Request, response: Response, database: DatabaseSession) -> User:
-    user = resolve_session_user(request, response, database)
+def authenticated_user(
+    request: Request, response: Response, database: DatabaseSession, *, read_only: bool = False
+) -> User:
+    user = resolve_session_user(request, response, database, refresh=not read_only, read_only=read_only)
     if user is None:
         cookie_name = str(getattr(request.app.state.settings, "cookie_name", "") or "homeos_session")
         if request.cookies.get(cookie_name):
@@ -33,20 +35,30 @@ def authenticated_user(request: Request, response: Response, database: DatabaseS
     return user
 
 
+def _short_lived_admin(request: Request, response: Response, *, read_only: bool = False) -> User:
+    with request.app.state.database.session_factory() as database:
+        user = authenticated_user(request, response, database, read_only=read_only)
+        if user in database:
+            database.expunge(user)
+        return user
+
+
 def authenticated_short_lived_user(request: Request, response: Response) -> User:
     """用独立短会话取一份脱离会话的用户快照。
 
     路由用 ``CurrentUser``（复用请求级会话，不为每个请求多开一条连接）；本函数只给
     需要在会话之外持有用户对象的调用点用 —— ``api/backups.py`` 在后台线程里跑导出任务。
     """
-    with request.app.state.database.session_factory() as database:
-        user = authenticated_user(request, response, database)
-        if user in database:
-            database.expunge(user)
-        return user
+    return _short_lived_admin(request, response, read_only=False)
+
+
+def read_only_admin(request: Request, response: Response) -> User:
+    """Do not renew or prune sessions while reading diagnostics."""
+    return _short_lived_admin(request, response, read_only=True)
 
 
 CurrentUser = Annotated[User, Depends(authenticated_user)]
+ReadOnlyAdmin = Annotated[User, Depends(read_only_admin)]
 
 
 #: 账号角色常量：与参考实现一致（``ADMIN`` / ``MEMBER``）。

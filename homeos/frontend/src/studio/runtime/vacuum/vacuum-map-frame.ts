@@ -1,234 +1,386 @@
 /**
- * 扫地机「轨迹帧」的解析与绘制（上游 `vacuum-map-frame.js`）。
+ * 扫地机地图帧的加载、SVG 解析与轨迹绘制（上游 `vacuum-map-frame.js`）。
  *
- * ## 背景
- *
- * 追觅 / 科沃斯的部分集成不提供位图地图，而是给一张 **SVG** 或一段 JSON，里面画着
- * 房间轮廓与**清扫轨迹**。上游把这类数据当「底图」用（`traceOnly` 时连位图都不取），
- * 3D 里就只剩轨迹本身 —— 比一张带家具的照片便宜，也更能看清走过哪里。
- *
- * ## 只实现真正需要的部分
- *
- * 上游还有厂商专用的 `dreameTracePaths` / `ecovacsTraceSvg` 格式适配。本仓库先做
- * **通用 SVG 路径解析**（`M/L/H/V/Z`，含相对坐标与 `m` 多子路径），它同时覆盖
- * 追觅与科沃斯的输出；厂商专用增量等真有实机样本再补，避免按猜测写死一套坐标。
+ * 位图 / SVG 底图、科沃斯矢量轨迹、追觅 JSON 轨迹都在这里处理成可直接贴到
+ * 3D 平面上的 `HTMLImageElement | HTMLCanvasElement`。
  */
 
-type VacuumTracePoint = { x: number; y: number }
+import { boundedVacuumMapPoint, vacuumPixelProjection } from './vacuum-coordinates'
 
-export interface VacuumTraceFrame {
-  /** 归一化后的折线（0..1，与地图贴片同一坐标系）。 */
-  polylines: VacuumTracePoint[][]
-  /** SVG/JSON 声明的原始尺寸（缺失时按 1:1 处理）。 */
-  size: { width: number; height: number }
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
+const XLINK_NAMESPACE = 'http://www.w3.org/1999/xlink'
+const MAX_FRAME_DIMENSION = 1536
+const MAX_MAP_IMAGE_BYTES = 12 * 1024 * 1024
+
+export interface VacuumFrameDimensions {
+  width: number
+  height: number
 }
 
-const SVG_VIEWBOX = /viewBox\s*=\s*["']([^"']+)["']/i
-const SVG_WIDTH = /\bwidth\s*=\s*["']([\d.]+)/i
-const SVG_HEIGHT = /\bheight\s*=\s*["']([\d.]+)/i
-const PATH_D = /\bd\s*=\s*["']([^"']+)["']/g
-const POLYLINE_POINTS = /\bpoints\s*=\s*["']([^"']+)["']/g
-
-/** 把 SVG 路径串拆成折线（只认绝对/相对的 M/L/H/V/Z，其余命令跳过其参数）。 */
-export function parseSvgPathData(data: string): VacuumTracePoint[][] {
-  const polylines: VacuumTracePoint[][] = []
-  const tokens = data.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) || []
-  let index = 0
-  let current: VacuumTracePoint[] | null = null
-  let x = 0
-  let y = 0
-  let startX = 0
-  let startY = 0
-  let command = ''
-
-  const take = () => {
-    const token = tokens[index]
-    if (token === undefined) return Number.NaN
-    index += 1
-    return Number(token)
-  }
-  const flush = () => {
-    if (current && current.length > 1) polylines.push(current)
-    current = null
-  }
-  const push = (nextX: number, nextY: number) => {
-    if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) return
-    if (!current) current = [{ x, y }]
-    current.push({ x: nextX, y: nextY })
-  }
-
-  while (index < tokens.length) {
-    const token = tokens[index]
-    if (/^[a-zA-Z]$/.test(token)) {
-      command = token
-      index += 1
-    } else if (!command) {
-      index += 1
-      continue
-    }
-    const relative = command === command.toLowerCase()
-    switch (command.toUpperCase()) {
-      case 'M': {
-        const nextX = take()
-        const nextY = take()
-        if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) break
-        flush()
-        x = relative ? x + nextX : nextX
-        y = relative ? y + nextY : nextY
-        startX = x
-        startY = y
-        current = [{ x, y }]
-        // 后续坐标对按 L 处理（SVG 规范）。
-        command = relative ? 'l' : 'L'
-        break
-      }
-      case 'L': {
-        const nextX = take()
-        const nextY = take()
-        if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) break
-        x = relative ? x + nextX : nextX
-        y = relative ? y + nextY : nextY
-        push(x, y)
-        break
-      }
-      case 'H': {
-        const nextX = take()
-        if (!Number.isFinite(nextX)) break
-        x = relative ? x + nextX : nextX
-        push(x, y)
-        break
-      }
-      case 'V': {
-        const nextY = take()
-        if (!Number.isFinite(nextY)) break
-        y = relative ? y + nextY : nextY
-        push(x, y)
-        break
-      }
-      case 'Z':
-        push(startX, startY)
-        flush()
-        index += 0
-        // `Z` 不带参数：继续读下一个命令，避免死循环。
-        command = ''
-        break
-      default:
-        // 其它命令（C/S/Q/T/A）参数个数不定：跳过到下一个字母为止。
-        index += 1
-        break
-    }
-    // 防御：命令不消耗 token 时强制前进。
-    if (index < tokens.length && !/^[a-zA-Z]$/.test(tokens[index]) && command === '') index += 1
-  }
-  flush()
-  return polylines
+export interface VacuumFrameSvgPoints {
+  robot: { x: number; y: number } | null
+  dock: { x: number; y: number } | null
 }
 
-/** SVG 文本 → 归一化轨迹帧。 */
-export function parseVacuumMapSvg(svgText: string): VacuumTraceFrame | null {
-  if (typeof svgText !== 'string' || !svgText.includes('<svg')) return null
-  const viewBox = SVG_VIEWBOX.exec(svgText)?.[1]
+export interface VacuumFrame {
+  image?: HTMLImageElement | HTMLCanvasElement | null
+  trace?: HTMLCanvasElement | null
+  dimensions: VacuumFrameDimensions
+  calibrationKey?: string
+  geometry?: string
+  svg?: VacuumFrameSvgPoints | null
+  unchanged?: boolean
+  svgInput?: string
+}
+
+export interface ParsedVacuumSvg {
+  root: Element
+  dimensions: VacuumFrameDimensions
+  viewBox: number[]
+  robot: { x: number; y: number } | null
+  dock: { x: number; y: number } | null
+  ecovacs: boolean
+  paths: string[]
+}
+
+const parseNumericAttribute = (element: Element, attributeName: string) => {
+  const value = element.getAttribute(attributeName)
+  return value?.trim() ? Number(value) : NaN
+}
+
+function fitFrameDimensions(width: number, height: number, preserveAspect = false): VacuumFrameDimensions {
+  const scale = preserveAspect
+    ? MAX_FRAME_DIMENSION / Math.max(width, height)
+    : Math.min(1, MAX_FRAME_DIMENSION / Math.max(width, height))
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  }
+}
+
+export function releaseImageSource(image: any) {
+  if (!image) return
+  if (image.getContext) {
+    image.width = 0
+    image.height = 0
+    return
+  }
+  image.onload = image.onerror = null
+  image.src = ''
+}
+
+/** 解析厂商 SVG 地图，抽出科沃斯路径与机器人/基站标记。 */
+export function parseVacuumMapSvg(svgText: string, parser: DOMParser = new DOMParser()): ParsedVacuumSvg | null {
+  const root = parser.parseFromString(svgText, 'image/svg+xml').documentElement
+  if (root.localName !== 'svg' || root.namespaceURI !== SVG_NAMESPACE) return null
+  const viewBox = root
+    .getAttribute('viewBox')
     ?.trim()
     .split(/[\s,]+/)
     .map(Number)
-  let originX = 0
-  let originY = 0
-  let width = Number(SVG_WIDTH.exec(svgText)?.[1])
-  let height = Number(SVG_HEIGHT.exec(svgText)?.[1])
-  if (viewBox && viewBox.length === 4 && viewBox.every((value) => Number.isFinite(value))) {
-    // viewBox = `minX minY width height`：**原点必须一起减**。
-    // 只除以宽高会让 `viewBox="100 200 400 300"` 这类完全合法的 SVG 整体偏移并越界出贴片
-    // （实测首点会从 0.0/0.0 变成 0.25/0.67，轨迹和房间对不上，且画在 mesh 上不报错）。
-    originX = viewBox[0]
-    originY = viewBox[1]
-    width = viewBox[2]
-    height = viewBox[3]
-  }
-  if (!(width > 0 && height > 0)) return null
-
-  const raw: VacuumTracePoint[][] = []
-  for (const match of svgText.matchAll(PATH_D)) raw.push(...parseSvgPathData(match[1]))
-  for (const match of svgText.matchAll(POLYLINE_POINTS)) {
-    const points = match[1]
-      .trim()
-      .split(/[\s,]+/)
-      .map(Number)
-    if (points.length < 4) continue
-    const polyline: VacuumTracePoint[] = []
-    for (let pointIndex = 0; pointIndex + 1 < points.length; pointIndex += 2) {
-      polyline.push({ x: points[pointIndex], y: points[pointIndex + 1] })
+  if (viewBox?.length !== 4 || !viewBox.every(Number.isFinite)) return null
+  const [originX, originY, viewWidth, viewHeight] = viewBox
+  if (!(viewWidth > 0 && viewHeight > 0)) return null
+  const dimensions = fitFrameDimensions(viewWidth, viewHeight, true)
+  let robot: { x: number; y: number } | null = null
+  let dock: { x: number; y: number } | null = null
+  let ecovacs = false
+  const paths: string[] = []
+  for (const child of Array.from(root.children)) {
+    if (child.namespaceURI !== SVG_NAMESPACE) continue
+    if (child.localName === 'use') {
+      const href = child.getAttribute('href') ?? child.getAttributeNS(XLINK_NAMESPACE, 'href')
+      if (href !== '#d' && href !== '#c') continue
+      ecovacs = true
+      const normalized = boundedVacuumMapPoint({
+        x: (parseNumericAttribute(child, 'x') - originX) / viewWidth,
+        y: (parseNumericAttribute(child, 'y') - originY) / viewHeight,
+      })
+      if (!normalized) continue
+      href === '#d' ? (robot = normalized) : (dock ||= normalized)
+    } else if (child.localName === 'path') {
+      const pathData = child.getAttribute('d') || '',
+        transform = child.getAttribute('transform') || ''
+      child.getAttribute('fill') === 'none' &&
+        /^scale\(\s*0\.2\s*,?\s*-0\.2\s*\)$/.test(transform) &&
+        /^[Mm][MmLlHhVvZz0-9.+,\s-]+$/.test(pathData) &&
+        (paths.push(pathData), (ecovacs = true))
     }
-    if (polyline.length > 1) raw.push(polyline)
   }
-  if (!raw.length) return null
-  return {
-    size: { width, height },
-    polylines: raw.map((polyline) =>
-      polyline.map((point) => ({ x: (point.x - originX) / width, y: (point.y - originY) / height })),
-    ),
-  }
+  root.setAttribute('width', String(dimensions.width))
+  root.setAttribute('height', String(dimensions.height))
+  return { root, dimensions, viewBox, robot, dock, ecovacs, paths }
 }
 
-/**
- * 追觅（Dreame）JSON 轨迹 → 归一化帧。
- *
- * 兼容两种常见形状：`{ trace: [[x,y], ...] }` 与 `{ path: [{x,y}] }`，
- * 坐标按 `size`（缺省 1000）归一化。
- */
-export function dreameTracePaths(payload: unknown): VacuumTraceFrame | null {
-  const record = payload as Record<string, unknown> | null
-  if (!record) return null
-  const sizeRecord = (record.size || {}) as Record<string, unknown>
-  const width = Number(sizeRecord.width) || Number(record.width) || 1000
-  const height = Number(sizeRecord.height) || Number(record.height) || 1000
-  if (!(width > 0 && height > 0)) return null
-  const raw = record.trace ?? record.path ?? record.points
-  if (!Array.isArray(raw) || raw.length < 2) return null
-  const polyline: VacuumTracePoint[] = []
-  for (const entry of raw) {
-    const point = Array.isArray(entry)
-      ? { x: Number(entry[0]), y: Number(entry[1]) }
-      : { x: Number((entry as any)?.x), y: Number((entry as any)?.y) }
-    if (Number.isFinite(point.x) && Number.isFinite(point.y)) polyline.push(point)
+/** 科沃斯矢量路径 → 独立轨迹 SVG 字符串。 */
+export function ecovacsTraceSvg({
+  dimensions,
+  viewBox,
+  paths,
+}: Pick<ParsedVacuumSvg, 'dimensions' | 'viewBox' | 'paths'>): string {
+  const { width, height } = dimensions,
+    strokeWidth = Math.max(viewBox[2], viewBox[3]) * 0.012,
+    pathMarkup = paths.map((pathData) => `<path d="${pathData}" transform="scale(0.2 -0.2)"/>`).join('')
+  return `<svg xmlns="${SVG_NAMESPACE}" width="${width}" height="${height}" viewBox="${viewBox.join(' ')}" fill="none" stroke="#c2edff" stroke-opacity=".9" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${pathMarkup}</svg>`
+}
+
+/** 追觅 JSON 轨迹：`size` 9 元组 + `path/paths` 段数组。 */
+export function dreameTracePaths(payload: any): number[][] | null {
+  const size = payload?.size
+  if (
+    !Array.isArray(size) ||
+    size.length < 9 ||
+    payload.empty_map === true ||
+    !size.slice(0, 8).every(Number.isFinite) ||
+    !(size[4] > 0 && size[5] > 0 && size[6] > 0) ||
+    size[7] % 90 !== 0 ||
+    !Array.isArray(size[8]) ||
+    size[8].length !== 4 ||
+    !size[8].every(Number.isFinite)
+  )
+    return null
+  const paths = payload.path ?? payload.paths
+  if (paths == null) return []
+  return Array.isArray(paths)
+    ? paths.filter(
+        (segment: any) =>
+          Array.isArray(segment) &&
+          segment.length >= 5 &&
+          segment.length % 2 === 1 &&
+          [1, 2, 3].includes(segment[0]) &&
+          segment.slice(1).every(Number.isFinite),
+      )
+    : null
+}
+
+const DREAME_TRACE_STYLES: Record<number, { color: string; width: number }> = {
+  1: { color: 'rgba(224,247,255,.96)', width: 2.1 },
+  2: { color: 'rgba(88,202,186,.85)', width: 3.4 },
+  3: { color: 'rgba(109,167,255,.67)', width: 4.5 },
+}
+
+/** 追觅轨迹段按三点标定投到画布（支持扫地/拖地/扫拖三种色宽）。 */
+export function drawDreameTrace(
+  paths: number[][] | null,
+  calibrationPoints: unknown,
+  mapSize: VacuumFrameDimensions | null | undefined,
+  createCanvas: () => HTMLCanvasElement = () => document.createElement('canvas'),
+): HTMLCanvasElement | null {
+  const project = vacuumPixelProjection(calibrationPoints)
+  if (paths === null || !project || !(mapSize?.width && mapSize?.width > 0) || !(mapSize?.height && mapSize?.height > 0))
+    return null
+  const { width, height } = fitFrameDimensions(mapSize.width, mapSize.height),
+    canvas = createCanvas()
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  if (!context) return null
+  const scaleX = width / mapSize.width,
+    scaleY = height / mapSize.height,
+    lineScale = Math.max(0.65, Math.max(width, height) / 640)
+  context.lineCap = 'round'
+  context.lineJoin = 'round'
+  for (const segment of paths) {
+    const style = DREAME_TRACE_STYLES[segment[0]]
+    context.strokeStyle = style.color
+    context.lineWidth = style.width * lineScale
+    context.beginPath()
+    for (let coordinateIndex = 1; coordinateIndex < segment.length; coordinateIndex += 2) {
+      const pixelPoint = project({ x: segment[coordinateIndex], y: segment[coordinateIndex + 1] })
+      coordinateIndex === 1
+        ? context.moveTo(pixelPoint.x * scaleX, pixelPoint.y * scaleY)
+        : context.lineTo(pixelPoint.x * scaleX, pixelPoint.y * scaleY)
+    }
+    context.stroke()
   }
-  if (polyline.length < 2) return null
-  return {
-    size: { width, height },
-    polylines: [polyline.map((point) => ({ x: point.x / width, y: point.y / height }))],
+  return canvas
+}
+
+export function disposeVacuumFrame(frame: VacuumFrame | null | undefined) {
+  if (!frame) return
+  for (const source of [frame.image, frame.trace]) if (source) releaseImageSource(source)
+}
+
+function fetchImageSource(
+  source: string,
+  signal: AbortSignal,
+  onLoad: (image: HTMLImageElement) => void,
+  onError: () => void,
+) {
+  if (signal.aborted) return
+  const image = new Image(),
+    cleanup = () => {
+      image.onload = image.onerror = null
+      signal.removeEventListener('abort', handleAbort)
+    },
+    handleAbort = () => {
+      cleanup()
+      releaseImageSource(image)
+    }
+  signal.addEventListener('abort', handleAbort, { once: true })
+  image.onload = () => {
+    cleanup()
+    if (!signal.aborted) onLoad(image)
   }
+  image.onerror = () => {
+    handleAbort()
+    if (!signal.aborted) onError()
+  }
+  image.src = source
 }
 
-/** 科沃斯（Ecovacs）以 SVG 形式给轨迹：直接复用通用解析。 */
-export function ecovacsTraceSvg(svgText: string): VacuumTraceFrame | null {
-  return parseVacuumMapSvg(svgText)
-}
-
-/** 拉取一帧轨迹（SVG 或 JSON）。失败返回 `null`，由调用方决定是否重试。 */
-
-interface VacuumTraceOutcome {
-  /** 该集成明确不支持地图数据（404）—— 调用方应退回位图/轨迹的通用解析。 */
-  unsupported: boolean
-  frame: VacuumTraceFrame | null
-}
-
-/**
- * 通过 `camera_map_data_proxy` 取扫地机轨迹帧（上游）。
- *
- * `404` 是正常答复：说明这个相机实体没有地图数据接口，不是故障，也不该重试。
- */
-export async function loadVacuumTraceFrame(
-  entityId: string,
-  { signal }: { signal?: AbortSignal } = {},
-): Promise<VacuumTraceOutcome> {
-  const response = await fetch('/api/camera_map_data_proxy/' + encodeURIComponent(entityId), {
-    credentials: 'same-origin',
-    cache: 'no-store',
-    signal,
+function loadBlobImage(blob: Blob, signal: AbortSignal): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(blob),
+      cleanup = () => {
+        URL.revokeObjectURL(objectUrl)
+        signal.removeEventListener('abort', handleAbort)
+      },
+      handleAbort = () => {
+        cleanup()
+        reject(signal.reason)
+      }
+    signal.addEventListener('abort', handleAbort, { once: true })
+    if (signal.aborted) {
+      handleAbort()
+      return
+    }
+    fetchImageSource(
+      objectUrl,
+      signal,
+      (image) => {
+        cleanup()
+        resolve(image)
+      },
+      () => {
+        cleanup()
+        reject(new Error('Invalid map image'))
+      },
+    )
   })
-  if (response.status === 404) return { unsupported: true, frame: null }
-  if (!response.ok) return { unsupported: false, frame: null }
-  const payload = await response.json().catch(() => null)
-  return { unsupported: false, frame: dreameTracePaths(payload) }
 }
 
-/** 释放帧缓存（当前实现不持有外部资源，保留入口让调用方语义完整）。 */
+async function readMapImageBlob(response: Response): Promise<Blob> {
+  const reader = response.body?.getReader()
+  if (!reader) throw new Error('Map image is empty')
+  const chunks: Uint8Array[] = []
+  let totalBytes = 0
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      totalBytes += value.byteLength
+      if (totalBytes > MAX_MAP_IMAGE_BYTES) throw new Error('Map image exceeds size limit')
+      chunks.push(value)
+    }
+  } catch (mapReadError) {
+    await reader.cancel().catch(() => {})
+    throw mapReadError
+  } finally {
+    reader.releaseLock()
+  }
+  return new Blob(chunks as BlobPart[], { type: response.headers.get('content-type') || '' })
+}
+
+async function drawSvgImage(
+  svgText: string,
+  dimensions: VacuumFrameDimensions,
+  signal: AbortSignal,
+): Promise<HTMLCanvasElement> {
+  const image = await loadBlobImage(new Blob([svgText], { type: 'image/svg+xml' }), signal)
+  try {
+    signal.throwIfAborted()
+    const canvas = document.createElement('canvas')
+    Object.assign(canvas, dimensions)
+    canvas.getContext('2d')!.drawImage(image, 0, 0, dimensions.width, dimensions.height)
+    return canvas
+  } finally {
+    releaseImageSource(image)
+  }
+}
+
+const imageDimensions = (image: HTMLImageElement): VacuumFrameDimensions => ({
+  width: image.naturalWidth,
+  height: image.naturalHeight,
+})
+
+const fetchOptions = (signal: AbortSignal): RequestInit => ({
+  cache: 'no-store',
+  credentials: 'same-origin',
+  signal,
+})
+
+interface LoadVacuumFrameOptions {
+  signal: AbortSignal
+  trace?: boolean
+  ecovacs?: boolean
+  overlay?: boolean
+  wantOriginal?: boolean
+  inspectImage?: boolean
+  previous?: VacuumFrame | null
+}
+
+async function loadAndInspectVacuumFrame(url: string, options: LoadVacuumFrameOptions): Promise<VacuumFrame> {
+  const { signal, trace, ecovacs, overlay, wantOriginal } = options,
+    response = await fetch(url, fetchOptions(signal))
+  if (!response.ok) throw new Error('Map image unavailable')
+  const blob = await readMapImageBlob(response)
+  if (blob.type.split(';')[0] !== 'image/svg+xml') {
+    if (!blob.type.startsWith('image/')) throw new Error('Unsupported map image')
+    const image = await loadBlobImage(blob, signal)
+    return { image, dimensions: imageDimensions(image) }
+  }
+  const svgText = await blob.text()
+  signal.throwIfAborted()
+  if (svgText && options.previous?.svgInput === svgText) return { unchanged: true, dimensions: { width: 0, height: 0 } }
+  const parsed = parseVacuumMapSvg(svgText)
+  if (!parsed) throw new Error('Invalid SVG map')
+  const frame: VacuumFrame = {
+    dimensions: parsed.dimensions,
+    svg: parsed.ecovacs || ecovacs ? { robot: parsed.robot, dock: parsed.dock } : null,
+  }
+  try {
+    svgText.length <= 131072 && !/<(?:[\w.-]+:)?(?:animate\w*|set|style)\b|animation\s*:/i.test(svgText) && (frame.svgInput = svgText)
+    const extractedTrace = trace && (parsed.ecovacs || ecovacs)
+    if (overlay && (!extractedTrace || wantOriginal))
+      frame.image = await drawSvgImage(new XMLSerializer().serializeToString(parsed.root), parsed.dimensions, signal)
+    if (extractedTrace) frame.trace = await drawSvgImage(ecovacsTraceSvg(parsed), parsed.dimensions, signal)
+    return frame
+  } catch (frameError) {
+    disposeVacuumFrame(frame)
+    throw frameError
+  }
+}
+
+export function loadVacuumFrame(
+  url: string,
+  options: LoadVacuumFrameOptions,
+  onLoad: (frame: VacuumFrame) => void,
+  onError: (error: any) => void,
+) {
+  const { signal, inspectImage } = options
+  inspectImage
+    ? loadAndInspectVacuumFrame(url, options).then(onLoad, onError)
+    : fetchImageSource(
+        url,
+        signal,
+        (image) => onLoad({ image, dimensions: imageDimensions(image) }),
+        () => onError(new Error('Map image unavailable')),
+      )
+}
+
+export async function loadDreameTrace(
+  entityId: string,
+  attributes: Record<string, any> | null | undefined,
+  signal: AbortSignal,
+): Promise<{ unsupported: boolean; paths: number[][] | null; geometry: string }> {
+  const response = await fetch(`/api/camera_map_data_proxy/${encodeURIComponent(entityId)}`, fetchOptions(signal))
+  if (!response.ok) return { unsupported: response.status === 404, paths: null, geometry: '' }
+  const payload = await response.json()
+  signal.throwIfAborted()
+  for (const attributeName of ['saved_map_id', 'map_id', 'map_index'])
+    if (attributes?.[attributeName] != null && payload?.[attributeName] != null) {
+      if (String(attributes[attributeName]) !== String(payload[attributeName])) return { unsupported: false, paths: null, geometry: '' }
+    }
+  return { unsupported: false, paths: dreameTracePaths(payload), geometry: JSON.stringify(payload?.size ?? null) }
+}

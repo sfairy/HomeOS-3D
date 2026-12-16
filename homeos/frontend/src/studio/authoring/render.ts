@@ -5753,6 +5753,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
           floors: overviewFloors,
           gap: overviewFloorGap,
           bounds: floorBoundsById,
+          cullMovingFloors: true,
           center: [
             overviewStackCenter[0],
             ((overviewFloors.length - 1) * overviewFloorGap) / 2,

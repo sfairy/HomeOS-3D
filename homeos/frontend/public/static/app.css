@@ -2133,6 +2133,30 @@ h2 {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;
 }
+.editor-paged-picker-card.is-multiple .editor-paged-picker-current-label {
+  margin-right: auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.editor-paged-picker-card.is-multiple
+  :is(.editor-paged-picker-search, .editor-paged-picker-selected, .editor-paged-picker-items) {
+  width: min(calc(100% - 28px), 876px);
+}
+.editor-paged-picker-card.is-multiple .editor-paged-picker-items.entity-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+.editor-paged-picker-card.is-multiple .editor-paged-picker-footer {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 14px;
+}
+.editor-paged-picker-card.is-multiple .editor-paged-picker-pagination {
+  margin-left: auto;
+}
+.editor-paged-picker-card.is-multiple .editor-paged-picker-heading-copy.has-subtitle {
+  display: grid;
+  gap: 4px;
+}
 .editor-paged-picker-card > * {
   min-width: 0;
 }

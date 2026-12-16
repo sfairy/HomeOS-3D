@@ -1,0 +1,342 @@
+/**
+ * 舞台灯光卡：主面板单灯控制与灯光组合面板的单灯卡片共用同一套 DOM 工厂。
+ *
+ * 上游 `light-card.js` 移植：标题/状态/灯光模式菜单、灯具电源按钮与灯泡绘制、
+ * 取色板、亮度/色温滑杆（输入时 3D 实时预览，提交时下发指令）、灯光预设与错误提示。
+ */
+import { createLightColorPicker, createLightModeMenu, hsToRgbColor } from './light'
+import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
+import { lightPresetEntries } from '../core/stage/stage-shared'
+
+export interface StageLightCardOptions {
+  /** 卡片所在容器：主面板是 `lightPanelSection`，组合面板是 `.i3d-combination-card`。 */
+  panel: HTMLElement
+  element: (tagName: string, className?: string, text?: string) => HTMLElement
+  current: () => any
+  control: (serviceName: string, serviceValue: unknown) => void
+  syncPanel: () => void
+  lightPanelState: (item: any) => any
+  lightPreview: {
+    set: (entityId: any, command: any, value: any, isCommitted?: boolean) => any
+    reject: (entityId: any, token: any) => void
+  }
+  wakeStage: () => void
+  syncLightStates: (options?: { preview?: boolean }) => void
+  renderedState: (item: any) => any
+  moveFocusOut: (controls: HTMLElement, panel: HTMLElement) => void
+  pending: Map<string, { entityId?: string }>
+  editing: () => boolean
+  source?: () => unknown
+}
+
+export function createStageLightCard({
+  panel,
+  element: create,
+  current,
+  control,
+  syncPanel,
+  lightPanelState,
+  lightPreview,
+  wakeStage,
+  syncLightStates,
+  renderedState,
+  moveFocusOut,
+  pending,
+  editing,
+  source = () => 0,
+}: StageLightCardOptions) {
+  let disposed = false
+  const heading = create('header'),
+    headingText = create('div', 'i3d-light-heading-text'),
+    title = create('strong', '', '灯光'),
+    status = create('p', 'i3d-device-status')
+  headingText.append(title, status)
+  const powerButton = create('button', 'i3d-power') as HTMLButtonElement
+  powerButton.type = 'button'
+  const lampDrawing = create('span', 'i3d-lamp-drawing')
+  lampDrawing.setAttribute('aria-hidden', 'true')
+  const lampAura = create('span', 'i3d-lamp-aura'),
+    lampBody = create('span', 'i3d-lamp-body')
+  for (const partName of ['cord', 'shade', 'bulb', 'filament'])
+    lampBody.append(create('i', 'i3d-lamp-' + partName))
+  lampDrawing.append(lampAura, lampBody)
+  powerButton.append(lampDrawing)
+  heading.append(headingText, powerButton)
+
+  const modeMenu = createLightModeMenu(() => {
+    if (!current()) return
+    colorPicker.cancel()
+    syncPanel()
+  })
+  headingText.append(modeMenu.root)
+
+  const controls = create('div', 'i3d-light-controls')
+  const colorPicker = createLightColorPicker({
+    onPreview(previewColor: any) {
+      const item = current()
+      if (!item || editing() || !lightPanelState(item).available) return null
+      const token = lightPreview.set(item.entityId, 'color', previewColor)
+      wakeStage()
+      syncLightStates({ preview: true })
+      updateLampButtonVisual(lightPanelState(item))
+      return token
+    },
+    onCommit(committedColor: any) {
+      void control('color', committedColor)
+    },
+    onCancel(cancelEntityId: any, cancelReason: any) {
+      lightPreview.reject(cancelEntityId, cancelReason)
+      if (!disposed) {
+        syncLightStates({ preview: true })
+        syncPanel()
+      }
+    },
+  })
+  controls.append(colorPicker.root)
+
+  function createSlider(
+    sliderLabel: string,
+    sliderKey: 'brightness' | 'temperature',
+    sliderMin: string,
+    sliderMax: string,
+  ) {
+    const field = create('label', `i3d-slider i3d-${sliderKey}`),
+      name = create('span', '', sliderLabel),
+      output = create('output') as HTMLOutputElement,
+      input = create('input') as HTMLInputElement
+    input.name = `i3d-light-${sliderKey}`
+    input.type = 'range'
+    input.min = sliderMin
+    input.max = sliderMax
+    input.step = sliderKey === 'temperature' ? '10' : '1'
+    input.classList.add('i3d-control-range')
+    input.setAttribute('aria-label', sliderLabel)
+    const syncProgress = () => {
+      const progress = syncHtmlRangeProgress(input)
+      if (sliderKey === 'brightness')
+        input.style.background = `linear-gradient(90deg, #d6ae65 0%, #d6ae65 ${progress}, #3a342c ${progress}, #3a342c 100%)`
+      else
+        input.style.background = `linear-gradient(90deg, transparent 0%, transparent ${progress}, #3a342c ${progress}, #3a342c 100%), linear-gradient(90deg, #eaa95b, #f1e1bf, #b8d6f4)`
+    }
+    const sliderHeading = create('div', 'i3d-slider-heading')
+    sliderHeading.append(name, output)
+    const legend = create('span', 'i3d-slider-legend')
+    legend.append(
+      create('small', '', sliderKey === 'temperature' ? '暖色' : '暗'),
+      create('small', '', sliderKey === 'temperature' ? '冷色' : '亮'),
+    )
+    field.append(sliderHeading, input, legend)
+    let previewSource = source()
+    const resolveServiceName = () =>
+      sliderKey === 'brightness' && modeMenu.value === 'white' ? 'white' : sliderKey
+    input.addEventListener('input', () => {
+      output.value = `${input.value}${sliderKey === 'temperature' ? ' K' : '%'}`
+      syncProgress()
+      const item = current()
+      if (!item || editing() || !lightPanelState(item).available) return
+      previewSource = source()
+      lightPreview.set(item.entityId, resolveServiceName(), Number(input.value))
+      wakeStage()
+      syncPanel()
+      syncLightStates({ preview: true })
+    })
+    input.addEventListener('change', () => {
+      if (previewSource !== source()) return
+      void control(resolveServiceName(), Number(input.value))
+    })
+    controls.append(field)
+    return { root: field, input, value: output, syncProgress }
+  }
+
+  // 与主面板一致的排列：色温在前、亮度在后；预设按钮组兜底非彩光/非双滑杆灯具。
+  const temperatureSlider = createSlider('色温', 'temperature', '2000', '6500'),
+    brightnessSlider = createSlider('亮度', 'brightness', '1', '100'),
+    presetsElement = create('div', 'i3d-light-presets')
+  presetsElement.setAttribute('role', 'group')
+  presetsElement.setAttribute('aria-label', '灯光预设')
+  const presetRecords = lightPresetEntries.map((presetEntry) => {
+    const presetButton = create('button', 'i3d-light-preset') as HTMLButtonElement
+    presetButton.type = 'button'
+    const presetDetail = create('small', '', `${presetEntry.brightness}%`)
+    presetButton.append(create('strong', '', presetEntry.label), presetDetail)
+    presetButton.addEventListener('click', () => void control('preset', presetEntry))
+    presetsElement.append(presetButton)
+    return { ...presetEntry, button: presetButton, detail: presetDetail }
+  })
+  controls.append(presetsElement)
+
+  const error = create('p', 'i3d-control-error')
+  error.setAttribute('role', 'status')
+
+  powerButton.addEventListener('click', () => {
+    const item = current()
+    if (item) void control('power', !renderedState(item).on)
+  })
+
+  function updateLampButtonVisual(lightState: any) {
+    const brightnessPercent = Math.max(
+        1,
+        Math.min(100, Number(lightState.brightness) || (lightState.brightnessSupported ? 1 : 100)),
+      ),
+      kelvinRatio = (Math.max(2000, Math.min(6500, Number(lightState.kelvin) || 3000)) - 2000) / 4500,
+      warmColor = [255, 132, 42],
+      coolColor = [172, 225, 255],
+      lampColor =
+        lightState.colorMode === 'white'
+          ? [255, 255, 255]
+          : lightState.colorSupported &&
+              !['color_temp', 'onoff', 'brightness', 'unknown'].includes(lightState.colorMode) &&
+              lightState.colorHs
+            ? lightState.colorRgb || hsToRgbColor(lightState.colorHs)
+            : warmColor.map((channel, index) =>
+                Math.round(channel + (coolColor[index] - channel) * kelvinRatio),
+              )
+    powerButton.classList.toggle('is-on', lightState.on)
+    powerButton.setAttribute('aria-pressed', String(lightState.on))
+    powerButton.setAttribute(
+      'aria-label',
+      `${current()?.label || lightState.name}${lightState.available ? (lightState.on ? '已开启，点击关闭' : '已关闭，点击开启') : '当前不可用'}`,
+    )
+    powerButton.style.setProperty('--i3d-lamp-color', `rgb(${lampColor.join(',')})`)
+    powerButton.style.setProperty(
+      '--i3d-lamp-opacity',
+      lightState.on && brightnessPercent > 0 ? String(0.08 + (brightnessPercent / 100) * 0.92) : '0',
+    )
+    powerButton.style.setProperty('--i3d-lamp-scale', String(0.62 + (brightnessPercent / 100) * 1.05))
+  }
+
+  function update() {
+    const item = current()
+    if (!item) return
+    const isEditing = editing(),
+      lightState = lightPanelState(item)
+    title.textContent = item.label || lightState.name
+    status.textContent = item.entityId
+      ? lightState.available
+        ? lightState.on
+          ? '已开启'
+          : '已关闭'
+        : '设备不可用'
+      : '尚未绑定设备'
+    title.title = title.textContent
+    error.title = error.textContent
+    updateLampButtonVisual(lightState)
+    status.classList.toggle('is-on', lightState.available && lightState.on)
+
+    const isCommandPending = [...pending.values()].some((entry) => entry.entityId === item.entityId)
+    panel.classList.toggle('is-command-pending', isCommandPending && lightState.available && !isEditing)
+    panel.setAttribute('aria-busy', String(isCommandPending))
+
+    const hasControls =
+        lightState.brightnessSupported || lightState.temperatureSupported || lightState.colorSupported,
+      modes = {
+        color: lightState.colorSupported,
+        temperature: lightState.temperatureSupported,
+        white: lightState.colorModes?.includes('white'),
+      },
+      computedMode =
+        lightState.colorMode === 'white' && modes.white
+          ? 'white'
+          : lightState.colorMode === 'color_temp' && modes.temperature
+            ? 'temperature'
+            : modes.color
+              ? 'color'
+              : modes.temperature
+                ? 'temperature'
+                : modes.white
+                  ? 'white'
+                  : '',
+      selectedMode =
+        modeMenu.update({
+          modes,
+          value: computedMode,
+          disabled: isEditing || !lightState.available,
+          entity: item.entityId,
+        }) || computedMode
+    colorPicker.update({
+      entityId: item.entityId,
+      hs: lightState.colorHs,
+      visible: lightState.colorSupported && selectedMode === 'color',
+      enabled: !isEditing && lightState.available,
+    })
+    panel.classList.toggle('has-light-controls', hasControls)
+    panel.classList.toggle('has-color-controls', lightState.colorSupported && selectedMode === 'color')
+    panel.classList.toggle('has-error', !!error.textContent)
+    if (isEditing || !lightState.available || !lightState.on) moveFocusOut(controls, panel)
+    if (hasControls) controls.removeAttribute('inert')
+    else {
+      moveFocusOut(controls, panel)
+      controls.setAttribute('inert', '')
+    }
+    controls.removeAttribute('aria-hidden')
+    powerButton.disabled = isEditing || !lightState.available
+    brightnessSlider.input.min = '1'
+    brightnessSlider.input.max = '100'
+    temperatureSlider.input.min = String(lightState.minimum)
+    temperatureSlider.input.max = String(lightState.maximum)
+    for (const [slider, isEnabled, sliderValue, unit] of [
+      [brightnessSlider, lightState.brightnessSupported, lightState.brightness, '%'],
+      [
+        temperatureSlider,
+        lightState.temperatureSupported && selectedMode === 'temperature',
+        lightState.kelvin,
+        ' K',
+      ],
+    ] as Array<[ReturnType<typeof createSlider>, boolean, number | null, string]>) {
+      slider.root.hidden = !isEnabled
+      slider.input.disabled = isEditing || !lightState.available
+      const nextValue = sliderValue ?? (slider === brightnessSlider ? 100 : lightState.minimum)
+      if (Number(slider.input.value) !== nextValue) slider.input.value = String(nextValue)
+      slider.value.value = sliderValue === null || sliderValue === undefined ? '—' : `${sliderValue}${unit}`
+      slider.syncProgress()
+    }
+    presetsElement.hidden =
+      (lightState.colorSupported && selectedMode !== 'temperature') ||
+      (!lightState.brightnessSupported && !lightState.temperatureSupported)
+    const controlRows = [
+      ...(colorPicker.root.hidden ? [] : ['136px']),
+      ...(temperatureSlider.root.hidden ? [] : ['minmax(56px,1fr)']),
+      ...(brightnessSlider.root.hidden ? [] : ['minmax(56px,1fr)']),
+      ...(presetsElement.hidden ? [] : ['auto']),
+    ]
+    controls.style.setProperty('--i3d-light-control-rows', controlRows.join(' ') || 'none')
+    const controlsHeight =
+      (colorPicker.root.hidden ? 0 : 144) +
+      (temperatureSlider.root.hidden ? 0 : 80) +
+      (brightnessSlider.root.hidden ? 0 : 80) +
+      (presetsElement.hidden ? 0 : 80)
+    panel.style.setProperty('--i3d-light-panel-height', `${160 + controlsHeight}px`)
+    for (const preset of presetRecords) {
+      const presetKelvin = Math.round(
+          lightState.minimum +
+            ((lightState.maximum - lightState.minimum) * preset.temperaturePercent) / 100,
+        ),
+        isPresetActive =
+          lightState.on &&
+          (!lightState.brightnessSupported || Math.abs(lightState.brightness - preset.brightness) <= 4) &&
+          (!lightState.temperatureSupported ||
+            Math.abs(lightState.kelvin - presetKelvin) <=
+              Math.max(50, (lightState.maximum - lightState.minimum) * 0.06))
+      preset.button.disabled = Boolean(isEditing || !lightState.available || presetsElement.hidden)
+      preset.button.classList.toggle('is-active', isPresetActive)
+      preset.button.setAttribute('aria-pressed', String(isPresetActive))
+      preset.detail.textContent = lightState.brightnessSupported ? `${preset.brightness}%` : '开启'
+    }
+  }
+
+  return {
+    heading,
+    controls,
+    error,
+    lightMode: modeMenu,
+    colorPicker,
+    brightness: brightnessSlider,
+    temperature: temperatureSlider,
+    update,
+    dispose() {
+      disposed = true
+      modeMenu.dispose()
+      colorPicker.dispose()
+    },
+  }
+}

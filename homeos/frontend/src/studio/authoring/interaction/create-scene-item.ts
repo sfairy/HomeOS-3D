@@ -147,6 +147,16 @@ export function createSceneItem(
             fridgeStyle: 'standard',
           }
         : {}),
+      ...(sceneItemType === 'robotvacuum'
+        ? {
+            vacuumDockStyle: 'standard',
+          }
+        : {}),
+      ...(sceneItemType === 'pet-fountain'
+        ? {
+            fountainPad: false,
+          }
+        : {}),
       ...(sceneItemType === 'pipelinewaterpurifier'
         ? {
             pipelineDispenserStyle: 'original',

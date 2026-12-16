@@ -35,8 +35,12 @@ export function apiErrorMessage(
   if (typeof detail === 'string' && detail.trim()) return userMessage(detail, fallbackMessage)
   if (Array.isArray(detail)) return validationErrorMessage(detail)
   if (detail && typeof detail === 'object') {
-    if (typeof detail.message === 'string' && detail.message.trim()) return userMessage(detail.message, fallbackMessage)
-    if (typeof detail.reason === 'string' && detail.reason.trim()) return userMessage(detail.reason, fallbackMessage)
+    for (const candidate of [detail.message, detail.reason]) {
+      if (typeof candidate !== 'string' || !candidate.trim()) continue
+      // 去掉后端附在文案末尾的「（HTTP 400）」后缀再交给 userMessage。
+      const simplified = userMessage(candidate.replace(/\s*[（(]HTTP\s+\d{3}[）)](?=[。.!！]?$)/i, ''), '')
+      if (simplified) return simplified
+    }
     if (Array.isArray(detail.errors)) return validationErrorMessage(detail.errors)
   }
   if (typeof payload?.message === 'string' && payload.message.trim())

@@ -66,6 +66,46 @@ ROLLBACK_KEEP = 1
 
 PRODUCT = "HomeOS"
 KIND = "homeos-full-backup"
+
+
+def _report_progress(progress: Callable[[str], None] | None, phase: str) -> None:
+    if progress is not None:
+        try:
+            progress(phase)
+        except Exception:
+            logger.debug("备份阶段进度回调失败", exc_info=True)
+
+
+def backup_busy_payload(state: str = "maintenance") -> dict[str, Any]:
+    """备份维护/恢复未完成时的结构化 503 载荷（同时保留 detail 字符串）。"""
+    if state == "recovery-required":
+        reason = "上次业务恢复未完成，已阻止新的备份操作以保护当前数据。"
+        message = "恢复回退尚未完成，请重启服务或联系管理员后再试备份操作。"
+        hint = "请重启服务完成启动期检查，并在启动后核对业务数据；若仍无法恢复，保留日志中的请求编号与备份文件。"  # noqa: E501
+        stage = "等待启动完成恢复"
+        persistence = "业务恢复未提交"
+    elif state == "startup-waiting":
+        reason = "程序启动期的恢复检查尚未完成。"
+        message = "正在等待启动完成恢复检查，请稍候再试。"
+        hint = "等待启动完成后重试；若持续停在此状态，请查看全局日志中的备份阶段诊断。"
+        stage = "等待启动完成恢复"
+        persistence = "启动后核对"
+    else:
+        reason = "正在恢复业务数据，恢复完成前已暂停其他业务操作。"
+        message = "正在恢复业务数据，请稍候…"
+        hint = "请等待当前恢复任务完成；若长时间无变化，请查看全局日志中的备份阶段诊断，确认数据是否已提交。"  # noqa: E501
+        stage = "等待业务恢复提交"
+        persistence = "业务恢复进行中"
+    return {
+        "code": "BACKUP_BUSY",
+        "message": message,
+        "detail": message,
+        "reason": reason,
+        "hint": hint,
+        "stage": stage,
+        "persistenceState": persistence,
+        "retryAfterSeconds": 5,
+    }
 FORMAT_VERSION = 2
 
 #: 恢复时需要重新校验的 HA 显示精度字段（与 ``domains/ha/display_precision`` 同源口径）。
@@ -440,16 +480,21 @@ def _data_files(settings: Any) -> list[tuple[Path, str]]:
     return collected
 
 
-def create_payload(settings: Any, directory: Path) -> Path:
+def create_payload(
+    settings: Any, directory: Path, *, progress: Callable[[str], None] | None = None
+) -> Path:
     """构建统一载荷 zip（``manifest.json`` + ``homeos.db`` + 数据文件），返回其路径。"""
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     # 先枚举文件清单，再快照数据库：反过来的话，快照之后被删除/改名的文件会从包里
     # 静默消失（清单不列它、``_verify_archive`` 也照样通过），恢复出来的库引用着一批
     # 不存在的资源。
+    _report_progress(progress, "backup-snapshot")
     entries = list(_data_files(settings))
     db_snapshot = directory / DB_NAME
     snapshot_database(settings, db_snapshot)
+    _report_progress(progress, "backup-prune")
     purged_tables = purge_excluded_tables(db_snapshot)
+    _report_progress(progress, "backup-pack")
     payload = directory / PAYLOAD_NAME
     files: dict[str, dict[str, Any]] = {}
     #: 已收集条目里最大的几项，仅用于超限时的报错（不参与判定）。
@@ -496,6 +541,7 @@ def create_payload(settings: Any, directory: Path) -> Path:
                 "hasSecrets": "secrets/ha_credentials.key" in files
                 or any(name.startswith("secrets/") for name in files),
             }
+            _report_progress(progress, "backup-manifest")
             encoded = json.dumps(manifest, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             if len(encoded) > MAX_JSON:
                 raise BackupError("备份清单过大。")
@@ -505,37 +551,55 @@ def create_payload(settings: Any, directory: Path) -> Path:
     return payload
 
 
-def create_archive(settings: Any, directory: Path, password: str) -> Path:
+def create_archive(
+    settings: Any,
+    directory: Path,
+    password: str,
+    *,
+    progress: Callable[[str], None] | None = None,
+) -> Path:
     """创建加密全量备份（``.habackup``），供手动下载。"""
     if not (8 <= len(password) <= 128):
         raise BackupError("备份密码长度须为 8–128 个字符。")
-    payload = create_payload(settings, directory)
+    payload = create_payload(settings, directory, progress=progress)
     if payload.stat().st_size > MAX_ARCHIVE - 64:
         raise BackupError("生成的备份超过 512 MB，请先清理不需要的业务素材。")
+    _report_progress(progress, "backup-encrypt")
     result = directory / "backup.habackup"
     encrypt_archive(payload, result, password)
     payload.unlink(missing_ok=True)
+    _report_progress(progress, "backup-finalize")
     return result
 
 
-def create_plain_archive(settings: Any, directory: Path, filename: str) -> Path:
+def create_plain_archive(
+    settings: Any, directory: Path, filename: str, *, progress: Callable[[str], None] | None = None
+) -> Path:
     """创建明文全量备份包（zip），供服务器本地自动备份落盘。"""
-    payload = create_payload(settings, directory)
+    payload = create_payload(settings, directory, progress=progress)
     target = directory / filename
     payload.replace(target)
     return target
 
 
 # 检查 / 预览
-def stage_payload(source: Path, directory: Path, password: str | None) -> Path:
+def stage_payload(
+    source: Path,
+    directory: Path,
+    password: str | None,
+    *,
+    progress: Callable[[str], None] | None = None,
+) -> Path:
     """把上传的加密包或明文 zip 统一落成 ``directory/payload.zip``。"""
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _report_progress(progress, "backup-open")
     payload = directory / PAYLOAD_NAME
     with source.open("rb") as reader:
         head = reader.read(len(MAGIC))
     if head.startswith(MAGIC):
         if not password:
             raise BackupError("该备份已加密，请提供备份密码。")
+        _report_progress(progress, "backup-decrypt")
         decrypt_archive(source, payload, password)
     elif head[:2] == b"PK":
         shutil.copyfile(source, payload)
@@ -674,7 +738,10 @@ def verify_latest_archive(settings: Any) -> dict[str, Any]:
     return {**result, "state": "ok", "message": "最近一份备份包校验通过"}
 
 
-def inspect_payload(settings: Any, directory: Path) -> dict[str, Any]:
+def inspect_payload(
+    settings: Any, directory: Path, *, progress: Callable[[str], None] | None = None
+) -> dict[str, Any]:
+    _report_progress(progress, "backup-inspect")
     payload = directory / PAYLOAD_NAME
     if not payload.is_file():
         raise BackupError("备份内容缺失。")
@@ -718,13 +785,20 @@ def inspect_payload(settings: Any, directory: Path) -> dict[str, Any]:
     }
 
 
-def inspect_archive(settings: Any, directory: Path, password: str) -> dict[str, Any]:
+def inspect_archive(
+    settings: Any,
+    directory: Path,
+    password: str,
+    *,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
     """解密并检查上传的 ``upload.habackup``，返回预览信息。"""
     upload = directory / "upload.habackup"
     if not upload.is_file():
         raise BackupError("请选择备份文件。")
-    stage_payload(upload, directory, password)
-    return inspect_payload(settings, directory)
+    _report_progress(progress, "backup-validate")
+    stage_payload(upload, directory, password, progress=progress)
+    return inspect_payload(settings, directory, progress=progress)
 
 
 def validate_full_backup(value: dict[str, Any]) -> None:
@@ -1210,7 +1284,9 @@ def restore_business(
     directory: Path,
     *,
     dispose: Callable[[], None] | None = None,
+    progress: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
+    _report_progress(progress, "backup-restore-check")
     _require_plain_data_dir(settings)
     payload = directory / PAYLOAD_NAME
     manifest = read_manifest(payload)
@@ -1236,16 +1312,19 @@ def restore_business(
         kept_revisions = _capture_restore_revisions(settings.database_path)
 
         # 1) 当前数据库回退快照
+        _report_progress(progress, "backup-rollback-copy")
         snapshot_database(settings, rollback_dir / DB_NAME)
         journal["phase"] = "files"
         _write_journal(rollback_dir, journal)
 
         # 2) 数据文件（不含数据库）替换
+        _report_progress(progress, "backup-restore-files")
         _restore_data_files(settings, payload, directory, rollback_dir, journal, manifest)
         journal["phase"] = "database"
         _write_journal(rollback_dir, journal)
 
         # 3) 数据库原子替换
+        _report_progress(progress, "backup-restore-write")
         restored_db = directory / "restored.db"
         restored_db.unlink(missing_ok=True)
         with (
@@ -1280,9 +1359,11 @@ def restore_business(
 
         prepare_schema(settings, metadata=schema_assembly.main_metadata(), log_metadata=schema_assembly.log_metadata())
 
+        _report_progress(progress, "backup-restore-commit")
         _bump_restore_revisions(settings.database_path, kept_revisions)
         _apply_local_license(settings.database_path, kept_license)
         _restore_auth_files(settings, kept_auth_files)
+        _report_progress(progress, "backup-reindex")
         _prune_restored_scenes(settings)
 
         journal["phase"] = "done"

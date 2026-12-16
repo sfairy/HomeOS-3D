@@ -30,7 +30,8 @@ import { createWindowOpenerResolver, windowContacts } from '../window/window'
 import { createSceneBackground } from './scene-background'
 import { floorNavigationChoices } from './floor-choices'
 import { createVacuumMotion, createVacuumFollowCamera, vacuumBirdCamera, vacuumFollowPose } from '../vacuum/vacuum'
-import { createVacuumMaps, vacuumStatusPresentation, vacuumBindingsForMap } from '../vacuum/vacuum'
+import { createVacuumMaps, vacuumStatusPresentation, vacuumBindingsForMap, vacuumMapCapability } from '../vacuum/vacuum'
+import type { VacuumFrame } from '../vacuum/vacuum-map-frame'
 import { createRoborockPositionPoller, roborockPositionTargets } from '../vacuum/vacuum-position'
 import { createTelevisionPanel } from '../television/television'
 import { createTelevisionScreens } from '../television/television'
@@ -45,7 +46,7 @@ import { createNasPanel } from '../nas/nas'
 import { createNasStatus } from '../nas/nas'
 import { createCameraStatus } from '../camera/camera'
 import { createCameraModelLookup, createCameraViews } from '../security/camera-view'
-import { coverState, coverIconIsOn, coverCanAdjustBlades } from '../cover/cover'
+import { coverState, coverIconIsOn, coverCanAdjustBlades, doorSwitchState, doorOpenerDomain } from '../cover/cover'
 import { createCoverFeedback } from '../cover/cover'
 import { createCoverPanel } from '../cover/cover'
 import { createCoverGroupPanel } from '../cover/cover'
@@ -63,6 +64,8 @@ import { createEnvironmentScene } from '../environment/environment-scene'
 import { startSceneSync } from './scene-sync'
 import { createStateUpdatePlanner, lightBindingsForUpdate } from './state-update-plan'
 import { createLightColorPicker, createLightModeMenu } from '../light/light'
+import { createStageLightCard } from '../light/light-card'
+import { createCombinationPanel, lightEntries } from '@/studio/shared/light-combinations'
 import { createLightPreview, createLightStateCache, lightRenderState } from '../light/light'
 import { createDampedCameraMotion } from '../camera/camera'
 import { carClickAction } from '../vehicle/vehicle'
@@ -723,17 +726,61 @@ export function mountStage(mountOptions: any) {
             ctx.activeModule !== (coverActionBinding?.airer ? 'devices' : 'environment') ||
             !coverActionBinding?.modelId ||
             !coverActionBinding.modelAvailable ||
-            !matchesSelectedFloor(coverActionBinding)
+            !matchesSelectedFloor(coverActionBinding) ||
+            (coverActionBinding.doorOpener && coverActionBinding.visible === false)
           ) {
             coverReject(
               new Error(
-                coverActionBinding?.windowOpener
-                  ? '当前开窗器不可控制。'
-                  : coverActionBinding?.airer
-                    ? '当前晾衣架不可控制。'
-                    : '当前窗帘不可控制。',
+                coverActionBinding?.doorOpener
+                  ? '当前开门器不可控制。'
+                  : coverActionBinding?.windowOpener
+                    ? '当前开窗器不可控制。'
+                    : coverActionBinding?.airer
+                      ? '当前晾衣架不可控制。'
+                      : '当前窗帘不可控制。',
               ),
             )
+            return
+          }
+          // 开关型门机单独走两步态通道：不挂窗帘位置反馈，也不允许并发重复触发。
+          if (coverActionBinding.doorOpener && doorOpenerDomain(coverActionBinding) === 'switch') {
+            const doorSwitchStatus = doorSwitchState(
+              coverActionBinding,
+              (ctx.deviceStates as any)?.[coverActionBinding.entityId],
+              null,
+            )
+            if (
+              coverControlRequest.domain !== 'switch' ||
+              !doorSwitchStatus.ready ||
+              [...coverControlRequestsByRequestId.values()].some(
+                (pendingRequestEntry: any) =>
+                  pendingRequestEntry.doorSwitch && pendingRequestEntry.entityId === coverActionBinding.entityId,
+              )
+            ) {
+              coverReject(new Error('门机开关暂不可用，请稍后重试。'))
+              return
+            }
+            const doorSwitchRequestId = 'door-switch-' + ++ctx.num,
+              doorSwitchTimeoutId = setTimeout(
+                () => failCoverRequest(doorSwitchRequestId, '请求超时，请检查设备状态。'),
+                interaction3dControlTimeout(coverControlRequest) + 2000,
+              )
+            coverControlRequestsByRequestId.set(doorSwitchRequestId, {
+              resolve: coverResolve,
+              reject: coverReject,
+              timeout: doorSwitchTimeoutId,
+              key: computeCoverKey(coverActionBinding),
+              entityId: coverActionBinding.entityId,
+              doorSwitch: true,
+              feedback: null,
+            })
+            postHostMessage({
+              type: 'control',
+              requestId: doorSwitchRequestId,
+              command: coverControlRequest,
+            })
+            syncMarkers()
+            wakeSceneBackground()
             return
           }
           if (coverActionBinding.airer) {
@@ -895,21 +942,26 @@ export function mountStage(mountOptions: any) {
         }),
     }),
     coverGroupPanel = createCoverGroupPanel(coverPanelOptions)
-  function failCoverRequest(coverFailedRequestId: any, coverFailedErrorMessage: any) {
+  function failCoverRequest(coverFailedRequestId: any, coverFailedErrorMessage: any, coverResult?: any) {
     const coverRequestEntry = coverControlRequestsByRequestId.get(coverFailedRequestId)
-    coverRequestEntry &&
-      (clearTimeout(coverRequestEntry.timeout),
-      coverControlRequestsByRequestId.delete(coverFailedRequestId),
+    if (!coverRequestEntry) return
+    clearTimeout(coverRequestEntry.timeout), coverControlRequestsByRequestId.delete(coverFailedRequestId)
+    if (coverRequestEntry.doorSwitch) {
       coverFailedErrorMessage
-        ? (tiltPreviewByCoverKey.get(coverRequestEntry.key)?.requestId === coverFailedRequestId &&
-            tiltPreviewByCoverKey.delete(coverRequestEntry.key),
-          dreamTiltFeedback.fail(coverRequestEntry.key, coverFailedRequestId, coverFailedErrorMessage),
-          coverRequestEntry.feedback.fail(coverRequestEntry.key, coverFailedRequestId, coverFailedErrorMessage),
-          syncCoverIconStates(),
-          updateDevicePanel(),
-          wakeSceneBackground(),
-          coverRequestEntry.reject(new Error(coverFailedErrorMessage)))
-        : coverRequestEntry.resolve())
+        ? coverRequestEntry.reject(new Error(coverFailedErrorMessage))
+        : coverRequestEntry.resolve(coverResult)
+      return
+    }
+    coverFailedErrorMessage
+      ? (tiltPreviewByCoverKey.get(coverRequestEntry.key)?.requestId === coverFailedRequestId &&
+          tiltPreviewByCoverKey.delete(coverRequestEntry.key),
+        dreamTiltFeedback.fail(coverRequestEntry.key, coverFailedRequestId, coverFailedErrorMessage),
+        coverRequestEntry.feedback.fail(coverRequestEntry.key, coverFailedRequestId, coverFailedErrorMessage),
+        syncCoverIconStates(),
+        updateDevicePanel(),
+        wakeSceneBackground(),
+        coverRequestEntry.reject(new Error(coverFailedErrorMessage)))
+      : coverRequestEntry.resolve(coverResult)
   }
   const mediaControlRequestsByRequestId = new Map(),
     controlMediaDevice = (mediaCommand: any = null, mediaTargetEntry = getFocusedEntry()) =>
@@ -1056,6 +1108,41 @@ export function mountStage(mountOptions: any) {
     devicePanel.root,
     lockPanel.root,
   )
+  const lightCombinationPanel = createCombinationPanel({
+    makeElement: (tagName: string, className?: string, text?: string) =>
+      createStageElement(tagName, className, text) as HTMLElement,
+    makeCard: (slotElement: HTMLElement, getItem: any, onControl: any) =>
+      createStageLightCard({
+        panel: slotElement,
+        element: (tagName: string, className?: string, text?: string) =>
+          createStageElement(tagName, className, text) as HTMLElement,
+        current: getItem,
+        control: onControl,
+        syncPanel: () => updateDevicePanel(),
+        lightPanelState: (lightItem: any) => resolveLightState(lightItem),
+        lightPreview: vector as any,
+        wakeStage: () => wakeSceneBackground(),
+        syncLightStates: (previewOptions?: { preview?: boolean }) => applyLightStates(previewOptions),
+        renderedState: (lightItem: any) => resolveLightState(lightItem),
+        moveFocusOut: (controlsElement: HTMLElement, panelElement: HTMLElement) =>
+          restoreFocusWithin(controlsElement, panelElement),
+        pending: lightGroupByKey as any,
+        editing: () => ctx.isEditing || !ctx.isControlReady,
+        source: () => 0,
+      }),
+    lightPanelState: (lightItem: any) => resolveLightState(lightItem),
+    control: (serviceName: any, serviceValue: any, commandItem: any) => {
+      void sendLightCommand(serviceName, serviceValue, commandItem)
+    },
+    pending: lightGroupByKey as any,
+    enabled: () =>
+      !ctx.isEditing &&
+      ctx.isControlReady &&
+      !ctx.isControlBusy &&
+      ctx.activeModule === 'light' &&
+      !isOverviewOrAllFloors(),
+  })
+  lightPanelSection.append(lightCombinationPanel.root)
   const curtainMotion = createCurtainMotion({
     THREE: three,
     requestRender: () => wakeBackgroundAnimation(),
@@ -1160,15 +1247,23 @@ export function mountStage(mountOptions: any) {
   const deviceStatusHistoryStates: Record<string, any> = {},
     deviceStatusReader = createDeviceStatusReader(),
     readDeviceStatus = (device: any, entityStates: any = {}) => deviceStatusReader(device, entityStates || {}),
-    /** 历史快照覆盖的设备集合：通用设备各类集合 + 热水器（`_0x8733de`）。 */
+    /** 历史快照覆盖的设备集合：排除计量表的通用设备集合 + 热水器。 */
     indicatorHistoryDevices = () => [
-      ...GENERIC_DEVICE_KINDS.flatMap(
+      ...GENERIC_DEVICE_KINDS.filter((indicatorDeviceKind: any) => !genericDeviceProfile(indicatorDeviceKind).meter).flatMap(
         (indicatorDeviceKind: any) => ctx.options.devices?.[genericDeviceProfile(indicatorDeviceKind).collection] || [],
       ),
       ...(ctx.options.environment?.waterHeaters || []),
     ],
+    switchStatusSource = (haSource: any) => {
+      typeof haSource === 'string' && deviceStatusReader.switchSource(haSource)
+    },
+    observeStatusHistory = (entityStates: any, changedStates: any = null) => {
+      deviceStatusReader.retain(indicatorHistoryDevices())
+      deviceStatusReader.observe(entityStates || {}, changedStates)
+    },
     /** 用历史快照推进 reader 的迟滞记忆；返回值无意义，纯副作用。 */
     seedStatusHistory = () => {
+      deviceStatusReader.retain(indicatorHistoryDevices())
       for (const indicatorDevice of indicatorHistoryDevices())
         deviceStatusReader(indicatorDevice, deviceStatusHistoryStates)
     },
@@ -1179,8 +1274,8 @@ export function mountStage(mountOptions: any) {
      * `status-history-invalidated`。旧记忆已经和服务器对不上，留着会让数值指示灯
      * 拿过期判断卡在「激活/恢复」某一侧；清掉后等下一帧真实状态重新判定。
      */
-    invalidateStatusHistory = (invalidatedEntityIds: any) => {
-      deviceStatusReader.forgetEntities(invalidatedEntityIds)
+    invalidateStatusHistory = (invalidatedEntityIds: any, scopeSource?: any) => {
+      deviceStatusReader.forgetEntities(invalidatedEntityIds, scopeSource)
     },
     nasStatus = createNasStatus({
       THREE: three,
@@ -1440,6 +1535,9 @@ export function mountStage(mountOptions: any) {
       },
       toolbarElement,
       lightPanelSection,
+      get combinationPanel() {
+        return lightCombinationPanel
+      },
       get speakerPanel() {
         return speakerPanel
       },
@@ -2241,17 +2339,53 @@ export function mountStage(mountOptions: any) {
       ['lock', 'nas', 'speaker', 'vacuum', 'presence', 'camera'].includes(panelDeviceEntry?.deviceKind) ||
       isMediaDeviceKind(panelDeviceEntry?.deviceKind) ||
       isGenericDeviceKind(panelDeviceEntry?.deviceKind),
-    vacuumMaps = createVacuumMaps(mountOptions, () => {
-      mountOptions.requestRender?.(), wakeBackgroundAnimation()
-    }),
-    vacuumMotion = createVacuumMotion(mountOptions, wakeSceneBackground),
-    // 石头位置轮询：结果只补状态副本里的 `hb_roborock_*`，不改事实源。
-    polledRoborockPositions = new Map<string, { x: number; y: number; heading?: number | null }>(),
+    vacuumTraceStatusByEntity = new Map<string, string>(),
+    polledRoborockPositions = new Map<string, { x: number; y: number; heading?: number | null }>()
+  let vacuumHaSession = ''
+  function updateVacuumHaSession(haSource: any, haEpoch?: any) {
+    if (typeof haSource !== 'string') return
+    const nextSession = JSON.stringify([haSource, haEpoch ?? null])
+    if (nextSession === vacuumHaSession) return
+    vacuumHaSession = nextSession
+    polledRoborockPositions.clear()
+    vacuumTraceStatusByEntity.clear()
+    ctx.vacuumSyncSignature = null
+    ctx.vacuumMapSignature = null
+  }
+  const vacuumMaps = createVacuumMaps(
+      mountOptions,
+      () => {
+        mountOptions.requestRender?.(), wakeBackgroundAnimation()
+      },
+      (entityId: string, frame: VacuumFrame | null) => {
+        syncVacuumMotion(true)
+        if (
+          ctx.isEditing &&
+          ctx.options.devices?.vacuums?.some(
+            (vacuumBindingItem: any) =>
+              vacuumBindingItem.map?.entityId === entityId && vacuumBindingItem.map.traceOnly === true,
+          )
+        ) {
+          const available = !!frame?.trace,
+            configId = stageHandlersHost?.lastAppliedConfigId || '',
+            traceStatusKey = JSON.stringify([configId, vacuumHaSession, available])
+          if (vacuumTraceStatusByEntity.get(entityId) !== traceStatusKey) {
+            vacuumTraceStatusByEntity.set(entityId, traceStatusKey)
+            postHostMessage({
+              type: 'vacuum-trace-status',
+              entityId,
+              available,
+              configId,
+            })
+          }
+        }
+      },
+    ),
+    vacuumMotion = createVacuumMotion(mountOptions, wakeSceneBackground, (binding: any) => vacuumMaps.frameFor(binding)),
+    // 石头位置轮询：结果放在独立映射里，不改状态事实源。
     roborockPoller = createRoborockPositionPoller((item: any, result: any) => {
-      polledRoborockPositions.set(item.entityId, result)
-      ctx.vacuumSyncSignature = null
-      syncVacuumMotion()
-      mountOptions.requestRender?.()
+      polledRoborockPositions.set(item.id, result)
+      syncVacuumMotion(true)
     }),
     presenceScene = createPresenceScene(mountOptions, wakeSceneBackground, undefined),
     presenceWaves = createPresenceWaves(mountOptions, wakeBackgroundAnimation)
@@ -2335,35 +2469,49 @@ export function mountStage(mountOptions: any) {
         ctx.activeModule,
       ))
   }
-  function syncVacuumMotion() {
+  function isVacuumTrackingActive() {
+    return (
+      ctx.startupProgress > 0 &&
+      ctx.isStagePresented &&
+      !ctx.isEditing &&
+      !ctx.isAwaitingFloorViewAdjust &&
+      !ctx.isRangeEditorOpen &&
+      ctx.isPresentedVisible &&
+      !document.hidden &&
+      !mountOptions.floorTransitionActive &&
+      ctx.cameraMotionSnapshot?.owner !== 'floor'
+    )
+  }
+  function syncVacuumMotion(force = false) {
     if (ctx.startupProgress === 0) return
-    const isVacuumSyncEnabled =
-        ctx.isStagePresented &&
-        !ctx.isEditing &&
-        !ctx.isAwaitingFloorViewAdjust &&
-        ctx.isPresentedVisible &&
-        !document.hidden,
-      vacuumSyncSignatureParts = [ctx.options, ctx.deviceStates, mountOptions.sceneRevision, isVacuumSyncEnabled]
-    ;(ctx.vacuumSyncSignature &&
+    const isVacuumSyncEnabled = isVacuumTrackingActive(),
+      vacuumSyncSignatureParts = [
+        ctx.options,
+        ctx.deviceStates,
+        mountOptions.sceneRevision,
+        mountOptions.environmentRevision,
+        mountOptions.modelRoot,
+        mountOptions.document,
+        isVacuumSyncEnabled,
+        vacuumHaSession,
+      ]
+    ;(!force &&
+      ctx.vacuumSyncSignature &&
       vacuumSyncSignatureParts.every(
         (vacuumSignatureValue, vacuumSignatureIndex) =>
           vacuumSignatureValue === ctx.vacuumSyncSignature[vacuumSignatureIndex],
       )) ||
       ((ctx.vacuumSyncSignature = vacuumSyncSignatureParts),
       syncRoborockPolling(isVacuumSyncEnabled),
-      vacuumMotion.sync(
-        vacuumBindingsForMap(ctx.options.devices?.vacuums || [], ctx.deviceStates),
-        vacuumStatesWithPolledPositions(),
-        isVacuumSyncEnabled,
-      ))
+      (() => {
+        const bindings = vacuumBindingsForMap(ctx.options.devices?.vacuums || [], ctx.deviceStates)
+        for (const binding of bindings)
+          vacuumStatusPresentation(binding, ctx.deviceStates).docked && polledRoborockPositions.delete(binding.id)
+        vacuumMotion.sync(bindings, ctx.deviceStates, isVacuumSyncEnabled, Object.fromEntries(polledRoborockPositions), vacuumHaSession)
+      })())
   }
 
-  /**
-   * 石头位置轮询：只对「开了轮询、没有三点标定、正在清扫/回充」的绑定取数。
-   *
-   * 取回的位置写进**状态副本**（`hb_roborock_position`），由 `vacuumTelemetry` 优先使用；
-   * 不改 `ctx.deviceStates` 本体 —— 那是 HA 推送的事实源，轮询只是补一个属性缺口。
-   */
+  /** 石头位置轮询：只对「开了轮询、没有三点标定、正在清扫/回充」的绑定取数。 */
   function syncRoborockPolling(isEnabled: boolean) {
     if (!isEnabled) {
       roborockPoller.sync('stage', [])
@@ -2374,39 +2522,20 @@ export function mountStage(mountOptions: any) {
       bindings as any,
       ctx.deviceStates as any,
       new Set(bindings.map((binding: any) => binding.id)),
-      (_item, mapState) => {
+      (item, mapState) => {
         const calibration = mapState?.attributes?.calibration_points
         const standard = Array.isArray(calibration) && calibration.length >= 3
-        const platform = String(mapState?.attributes?.vacuum_platform || '')
-        return { standard, ecovacs: platform === 'ecovacs' }
+        const capability = vacuumMapCapability(item, mapState)
+        return {
+          standard,
+          ecovacs: capability.ecovacs,
+          moving: vacuumStatusPresentation(item, ctx.deviceStates).moving,
+        }
       },
     )
     roborockPoller.sync('stage', targets as any)
   }
 
-  /** 把轮询到的石头位置合进状态副本（只补 `hb_roborock_*`，不动原属性）。 */
-  function vacuumStatesWithPolledPositions() {
-    if (!polledRoborockPositions.size) return ctx.deviceStates
-    const merged: Record<string, any> = { ...ctx.deviceStates }
-    for (const binding of ctx.options.devices?.vacuums || []) {
-      const polled = polledRoborockPositions.get(binding.entityId)
-      const mapEntityId = binding.map?.entityId
-      if (!polled || !mapEntityId) continue
-      const stateEntry = merged[mapEntityId]
-      const state = stateEntry?.newState || stateEntry
-      if (!state?.attributes) continue
-      const polledAttributes = {
-        ...state.attributes,
-        hb_roborock_position: { x: polled.x, y: polled.y, a: polled.heading ?? undefined },
-      }
-      // 状态条目可能有两种形状：扁平的 `{attributes}` 或包一层 `{newState:{attributes}}`。
-      // 两种都要写，否则 `newState` 那条路径读到的还是旧属性（轮询等于没生效）。
-      merged[mapEntityId] = stateEntry?.newState
-        ? { ...stateEntry, newState: { ...stateEntry.newState, attributes: polledAttributes } }
-        : { ...stateEntry, attributes: polledAttributes }
-    }
-    return merged
-  }
   const vacuumOverlayByKey = new Map()
   function syncVacuumMap() {
     const isVacuumMapVisible =
@@ -2417,12 +2546,18 @@ export function mountStage(mountOptions: any) {
         ctx.cameraMotionSnapshot?.owner !== 'floor' &&
         ctx.isPresentedVisible &&
         !document.hidden,
+      isVacuumTrackingEnabled = isVacuumTrackingActive(),
       vacuumMapSignatureParts = [
         ctx.options,
         ctx.deviceStates,
         mountOptions.sceneRevision,
+        mountOptions.environmentRevision,
+        mountOptions.modelRoot,
+        mountOptions.document,
         ctx.selectedFloorId,
         isVacuumMapVisible,
+        isVacuumTrackingEnabled,
+        vacuumHaSession,
       ]
     ;(ctx.vacuumMapSignature &&
       vacuumMapSignatureParts.every(
@@ -2435,7 +2570,9 @@ export function mountStage(mountOptions: any) {
         isVacuumMapVisible,
         ctx.selectedFloorId,
         ctx.deviceStates,
-      ))
+        { tracking: isVacuumTrackingEnabled, session: vacuumHaSession },
+      ),
+      syncVacuumMotion())
   }
   document.addEventListener('visibilitychange', syncVacuumMap)
   function collectVacuumBindings() {
@@ -2558,6 +2695,13 @@ export function mountStage(mountOptions: any) {
         })),
     )
   }
+  const currentLightEntries = () =>
+    ctx.options.lightCombinations?.length
+      ? (lightEntries({
+          lights: ctx.options.lights || [],
+          lightCombinations: ctx.options.lightCombinations || [],
+        }) as any[])
+      : ctx.options.lights || []
   const currentModuleBindings = () =>
     (ctx.activeModule === 'security'
       ? collectSecurityBindings()
@@ -2566,7 +2710,7 @@ export function mountStage(mountOptions: any) {
         : ctx.activeModule === 'door-opener'
           ? collectDoorOpenerBindings()
           : ctx.activeModule === 'light'
-            ? ctx.options.lights || []
+            ? currentLightEntries()
             : [
                 ...collectModuleBindings(),
                 ...(ctx.activeModule === 'vacuum' && !ctx.isEditing ? collectVacuumShortcuts() : []),
@@ -3561,6 +3705,7 @@ export function mountStage(mountOptions: any) {
       get lightColorPicker() {
         return lightColorPicker
       },
+      combinationPanel: lightCombinationPanel,
       get coverPanel() {
         return coverPanel
       },
@@ -4022,6 +4167,9 @@ export function mountStage(mountOptions: any) {
       get updateDevicePanel() {
         return updateDevicePanel
       },
+      get combinationPanel() {
+        return lightCombinationPanel
+      },
     }
   }
 
@@ -4121,8 +4269,11 @@ export function mountStage(mountOptions: any) {
         ? dispatchControlCommand(next.command, next.previewToken)
         : next && vector.reject(settledEntry.entityId, next.previewToken),
       getFocusedEntry()?.entityId === settledEntry.entityId &&
-        (controlErrorElement.textContent = available ? '' : errorMessage),
-      syncMarkers()
+        (controlErrorElement.textContent = available ? '' : errorMessage)
+    const combinationFeedbackHandled = lightCombinationPanel.feedback(settledEntry.entityId, errorMessage || '')
+    combinationFeedbackHandled && updateDevicePanel()
+    ctx.isControlBusy || lightCombinationPanel.resume()
+    syncMarkers()
   }
   function screenPointToFloor(floorPointerEvent: any, floorMarkerItem: any) {
     const worldPoint = mountOptions.worldPoint(floorMarkerItem.floorId, 0, 0, floorMarkerItem.height)
@@ -4513,6 +4664,8 @@ export function mountStage(mountOptions: any) {
     /** 用当前历史快照预热迟滞记忆（在收到历史消息后对每个指示灯设备调一次 reader）。 */
     seedStatusHistory,
     invalidateStatusHistory,
+    switchStatusSource,
+    observeStatusHistory,
     /** 带迟滞记忆的指示灯判定（舞台侧的 reader 实例）；面板直接复用，避免与 3D 标记口径不一致。 */
     readDeviceStatus,
     deviceStatusElement,
@@ -4694,6 +4847,7 @@ export function mountStage(mountOptions: any) {
     },
     layoutPresenceHitBoxes,
     lightColorPicker,
+    combinationPanel: lightCombinationPanel,
     lightControlsElement,
     get lightEditPreview() {
       return ctx.lightEditPreview
@@ -4859,6 +5013,7 @@ export function mountStage(mountOptions: any) {
     toolbarElement,
     transformFloorCamera,
     updateLampButton,
+    updateVacuumHaSession,
     vacuumMaps,
     vacuumMotion,
     vacuumOverlayByKey,
@@ -5009,6 +5164,7 @@ export function mountStage(mountOptions: any) {
         { label: 'markerHold', run: () => markerHold.dispose() },
         { label: 'lightModeMenu', run: () => lightModeMenu.dispose() },
         { label: 'lightColorPicker', run: () => lightColorPicker.dispose() },
+        { label: 'lightCombinationPanel', run: () => lightCombinationPanel.dispose() },
         { label: 'lightStateCache', run: () => lightStateCache.flush() },
         { label: 'sceneSync', run: () => sceneSync() },
         { label: 'weatherGround', run: () => weatherGround.dispose() },

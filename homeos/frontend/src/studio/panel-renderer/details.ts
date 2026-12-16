@@ -2686,6 +2686,7 @@ export function showVacuumDetails(
   ;(vacuumWarningNote.className = 'hb-vacuum-details-warning'),
     vacuumControlsSection.append(vacuumWarningNote),
     vacuumPopupBody.append(vacuumOverviewSection, vacuumControlsSection),
+    interaction3dInstance?.extrasHost && vacuumPopupBody.append(interaction3dInstance.extrasHost),
     vacuumLayout.append(vacuumPopupBody),
     vacuumCard.append(vacuumHeading, vacuumLayout),
     vacuumExtensionControls &&

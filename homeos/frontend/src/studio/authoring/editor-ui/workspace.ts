@@ -6,6 +6,7 @@ import { cancelEditor3D } from './editor-3d'
 import { dismissOverlapPicker } from './overlap-and-preview'
 import { registerOverlayObstacles } from './overlay-obstacles'
 import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
+import { captureCanvasSnapshot, viewportTransition } from '@/studio/shared/viewport-transition'
 
 export function getPanelRatioLimits(runtime: StudioAppRuntime) {
   const detailsPanelRect = runtime.detailsPanelElement.getBoundingClientRect(),
@@ -331,12 +332,40 @@ function layoutWorkspace(state: WorkspaceState): void {
 
 /** 切换：先让调用方收拾现场，再布局、持久化，最后等一帧量尺寸并整幅适应平面。 */
 function switchWorkspace(state: WorkspaceState, options: WorkspaceViewOptions, nextMode: WorkspaceMode): void {
-  const { runtime } = state
+  const { runtime, dom } = state
   const previous = state.mode
+  if (previous === nextMode) return
+  const documentNode = globalThis.document
+  const sourceCanvas = documentNode.querySelector<HTMLCanvasElement>(
+    previous === 'three' ? '#preview-3d > canvas' : '#plan-canvas',
+  )
+  const snapshot = captureCanvasSnapshot(sourceCanvas)
   options.beforeChange?.(nextMode)
   state.mode = nextMode
   layoutWorkspace(state)
   persistMode(state.mode)
+  // 切换态类名：抑制面板/资源卡闪动，等布局与渲染稳定后再撤。
+  dom.shell.classList.add('is-workspace-switching')
+  const switchingTargets = [
+    documentNode.getElementById('editor-canvas'),
+    documentNode.querySelector<HTMLElement>('.custom-popup-editor'),
+  ].filter((target): target is HTMLElement => !!target)
+  const switchingViews = [
+    documentNode.querySelector<HTMLElement>('.editor-primary-view'),
+    documentNode.querySelector<HTMLElement>('.editor-secondary-view'),
+  ].filter((target): target is HTMLElement => !!target)
+  for (const switchingView of switchingViews) switchingView.classList.add('is-workspace-switching')
+  for (const switchingTarget of switchingTargets) switchingTarget.classList.add('is-mode-switching')
+  const transitionHost = barHostFor(dom, nextMode)
+  const transitionEnd = viewportTransition.begin({
+    host: transitionHost,
+    snapshot,
+    indicator: true,
+    label: nextMode === 'three' ? '正在切换到 3D 视图…' : '正在切换到平面视图…',
+    tone: 'dark',
+    durationMs: 220,
+    minVisibleMs: 240,
+  })
   if (state.frameId) cancelAnimationFrame(state.frameId)
   // 等一帧让布局落定再量尺寸：否则渲染器拿到的还是旧容器宽高。
   state.frameId = requestAnimationFrame(() => {
@@ -346,6 +375,12 @@ function switchWorkspace(state: WorkspaceState, options: WorkspaceViewOptions, n
     fitPlanToCanvas(runtime)
     window.dispatchEvent(new Event('resize'))
     options.afterChange?.(previous)
+    transitionEnd()
+    window.setTimeout(() => {
+      dom.shell.classList.remove('is-workspace-switching')
+      for (const switchingView of switchingViews) switchingView.classList.remove('is-workspace-switching')
+      for (const switchingTarget of switchingTargets) switchingTarget.classList.remove('is-mode-switching')
+    }, 220)
   })
 }
 

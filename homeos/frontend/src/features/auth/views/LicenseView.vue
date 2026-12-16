@@ -336,7 +336,10 @@ async function onAccountAction(): Promise<void> {
     window.location.assign(loginHref)
     return
   }
-  await authStore.logout()
+  if (!(await authStore.logout())) {
+    errorMessage.value = '退出未确认，当前可能仍处于登录状态，请重试。'
+    return
+  }
   window.location.replace(loginHref)
 }
 

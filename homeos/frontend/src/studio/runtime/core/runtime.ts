@@ -1,6 +1,7 @@
 import { createPopupLayoutPreview, createFocusDevicePopup, popupHeightDraft } from './popup-preview'
 import { createGraphicsRecovery } from './graphics-recovery'
 import { createLightStream } from '../light/light'
+import { createPopupExtras } from '../panels/popup-extras'
 import { createCoverMemoryClient } from '../cover/cover'
 import { interaction3dControlTimeout } from '@/studio/shared/util/control-timeout'
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../device/device'
@@ -29,6 +30,7 @@ import { stageFontParams } from '@/studio/shared/dashboard-fonts'
 import { describeStageFailure } from '@/studio/shared/util/stage-failure-message'
 import { loadDiagnosticText } from '@/studio/shared/util/load-diagnostics'
 import { controlErrorText } from '@/studio/shared/util/control-error'
+import { hasControlBinding } from './control-bindings'
 
 type HostLogger = HomeOSLog & {
   report?: (level: string, category?: string, message?: string, details?: unknown, detailsText?: string) => void
@@ -41,6 +43,7 @@ type RuntimeContextBag = {
   entityMetadata?: Map<string, Record<string, any>>
   states?: Map<string, any>
   registerRuntimeStateHandler?: (entityId: string, handler: (...args: any[]) => void) => void
+  getSavedComponent?: (componentId: string) => any
   openCameraPreview?: (...args: any[]) => any
   openVacuumDetails?: (...args: any[]) => any
   runVacuumRoom?: (...args: any[]) => Promise<any>
@@ -230,6 +233,7 @@ export function mountInteraction3d(
     // 当前加载失败短码（`3D-D01` 等）：屏上提示与 `getLoadIssue` 都读它。
     currentLoadCode = '',
     loadingTimeoutId: any,
+    handoffRevealTimeoutId: any = null,
     componentMetadata: any,
     isPageHidden = false
   const canPrewarmStage = () =>
@@ -243,6 +247,105 @@ export function mountInteraction3d(
     (componentProperties.devices?.vacuums || []).map((vacuumEntry: any) =>
       vacuumStatusBinding(vacuumEntry, runtimeContext.entityMetadata),
     )
+  /**
+   * 摄像头 / 扫地机弹窗里的附加卡片宿主（上游 `jt`）。
+   * 只在条目配置了 `extraControls` 时创建；控制请求直发 `/control`，不走舞台帧。
+   */
+  function createDeviceExtrasController(kind: 'camera' | 'vacuum', itemTarget: any, editing: boolean) {
+    if (!itemTarget?.extraControls?.length) return null
+    const controllerDocument = hostElement.ownerDocument || document,
+      extrasHostElement = controllerDocument.createElement('div')
+    extrasHostElement.className = 'i3d-attached-cards'
+    const generation = reloadGeneration
+    const findCurrentItem = () =>
+      (kind === 'camera' ? componentProperties.security?.cameras : collectVacuumEntries())?.find(
+        (candidate: any) => candidate.id === itemTarget.id,
+      )
+    const extras = createPopupExtras({
+      host: extrasHostElement,
+      parentStage: true,
+      onLayout(layoutItem: any, layout: unknown) {
+        if (
+          !isDisposed &&
+          isEditing &&
+          isAuthorized &&
+          (selectedId === layoutItem.id || selectedId === kind + ':' + layoutItem.id)
+        )
+          notifyEditSubscribers({
+            action: 'device-layout',
+            id: layoutItem.id,
+            extraControls: layout,
+          })
+      },
+      async onControl(extraCommand: any) {
+        const currentItem = findCurrentItem(),
+          boundExtraCommand = currentItem
+            ? {
+                ...extraCommand,
+                bindingId: currentItem.id,
+                bindingFloorId: currentItem.floorId,
+                bindingModelId: currentItem.modelId,
+              }
+            : extraCommand
+        if (
+          editing ||
+          isDisposed ||
+          isEditing ||
+          runtimeContext.editable ||
+          !isAuthorized ||
+          generation !== reloadGeneration ||
+          currentItem?.id !== itemTarget.id ||
+          !currentItem?.extraControls?.some((entry: any) => entry.entityId === extraCommand.entityId) ||
+          !hasControlBinding(componentProperties, boundExtraCommand)
+        )
+          throw new Error('此附加功能已不可用，请重新打开弹窗。')
+        const entityState = getCurrentStates()[extraCommand.entityId],
+          expectedHaSource = entityState?.newState?.haSource ?? entityState?.haSource ?? '',
+          controlResponse = await fetch(INTERACTION3D_API_BASE + '/control', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'content-type': 'application/json',
+            },
+            body: JSON.stringify({
+              ...boundExtraCommand,
+              expectedHaSource: expectedHaSource,
+              projectId: hostProjectId,
+              componentId: componentDescriptor.id || '',
+            }),
+          }),
+          controlResult = await controlResponse.json().catch(() => ({}))
+        if (!controlResponse.ok)
+          throw new Error(
+            typeof controlResult.detail == 'string'
+              ? controlResult.detail
+              : controlResult.detail?.message || '设备操作失败。',
+          )
+        return controlResult.result
+      },
+    })
+    const update = () => {
+      if (isDisposed) return
+      const currentItem = findCurrentItem()
+      if (!currentItem) return
+      extras.update({
+        item: { ...currentItem, deviceKind: kind },
+        states: getCurrentStates(),
+        editing: editing,
+        theme: hostElement.dataset.sceneStyle,
+        numberFormats: entityNumberFormats(
+          (currentItem.extraControls || []).map((controlEntry: any) => controlEntry.entityId),
+          runtimeContext.entityMetadata,
+        ),
+      })
+    }
+    update()
+    return {
+      host: extrasHostElement,
+      update,
+      dispose: () => extras.dispose(),
+    }
+  }
   function openFocusDevicePopup(popupTargetId: any) {
     disposeFocusDevicePopup()
     const focusDeviceKind = popupTargetId?.startsWith('camera:')
@@ -259,17 +362,23 @@ export function mountInteraction3d(
             : []
       )?.find((deviceCandidate: any) => deviceCandidate.id === focusDeviceId)
     if (!focusDeviceItem) return
-    const createdFocusPopup = createFocusDevicePopup(hostElement, {
-      kind: focusDeviceKind,
-      item: focusDeviceItem,
-      getLayout: () => presentationLayout,
-      getSettings: () => ({
-        ...componentProperties.popupLayout,
-        opacity: componentProperties.popupOpacity,
-      }),
-      getStates: getCurrentStates,
-      panelDocument: runtimeContext.document,
-    })
+    const focusDeviceExtras =
+        focusDeviceKind === 'camera' || focusDeviceKind === 'vacuum'
+          ? createDeviceExtrasController(focusDeviceKind, focusDeviceItem, true)
+          : null,
+      createdFocusPopup = createFocusDevicePopup(hostElement, {
+        kind: focusDeviceKind,
+        item: focusDeviceItem,
+        extras: focusDeviceExtras,
+        layoutEditing: true,
+        getLayout: () => presentationLayout,
+        getSettings: () => ({
+          ...componentProperties.popupLayout,
+          opacity: componentProperties.popupOpacity,
+        }),
+        getStates: getCurrentStates,
+        panelDocument: runtimeContext.document,
+      })
     ;(focusDevicePopup = createdFocusPopup),
       createdFocusPopup.ready.catch((popupReadyError) => {
         focusDevicePopup === createdFocusPopup && (disposeFocusDevicePopup(), onLoadError(popupReadyError))
@@ -512,9 +621,10 @@ export function mountInteraction3d(
       isOtherPreviewOpen ||
         (!isScenePresented && componentProperties.sceneId && !hasLoadFailed && scheduleLoadTimeout(),
         isStageReady && publishStates(),
-        lightStream && onStatesUpdate?.(getCurrentStates()),
+        lightStream && onStatesUpdate?.(getCurrentStates(), currentHaSource),
         focusDevicePopup?.updateStates?.(),
         vacuumPopup?.updateStates?.(getCurrentStates()),
+        refreshDevicePopupExtras(),
         sendConfigUpdate()),
       refreshActivityState())
   }
@@ -695,11 +805,13 @@ export function mountInteraction3d(
     projectId: runtimeContext.document?.projectId || '',
     componentId: componentDescriptor?.id || '',
   })
+  let currentHaSource = ''
   const lightStream =
     typeof window.WebSocket == 'function'
       ? createLightStream({
-          onStates(incomingStates) {
-            ;(latestStatesByEntityId = incomingStates),
+          onStates(incomingStates, haSource) {
+            ;(typeof haSource === 'string' && (currentHaSource = haSource)),
+              (latestStatesByEntityId = incomingStates),
               stateRevision.bump(),
               coverMemoryClient.observe(incomingStates),
               fetchClimateCapabilities()
@@ -710,7 +822,8 @@ export function mountInteraction3d(
             }
             focusDevicePopup?.updateStates?.(),
               vacuumPopup?.updateStates?.(incomingStates),
-              onStatesUpdate?.(incomingStates),
+              refreshDevicePopupExtras(),
+              onStatesUpdate?.(incomingStates, haSource),
               isStageReady && publishStates()
           },
           onPatch(statePatch) {
@@ -725,7 +838,8 @@ export function mountInteraction3d(
             }
             focusDevicePopup?.updateStates?.(),
               vacuumPopup?.updateStates?.(latestStatesByEntityId),
-              onStatesUpdate?.(latestStatesByEntityId),
+              refreshDevicePopupExtras(),
+              onStatesUpdate?.(latestStatesByEntityId, currentHaSource),
               isStageReady && publishStates(statePatch)
           },
           onInvalidate(invalidatedEntityIds) {
@@ -737,6 +851,7 @@ export function mountInteraction3d(
               postToStageFrame({
                 type: 'status-history-invalidated',
                 entityIds: invalidatedEntityIds,
+                haSource: currentHaSource,
               })
           },
           onCoverMemory(entityId) {
@@ -937,6 +1052,7 @@ export function mountInteraction3d(
     collectEnvironmentExtraEntities = () =>
       [
         ...(componentProperties.environment?.airConditioners || []),
+        ...(componentProperties.environment?.heatingBoilers || []),
         ...(componentProperties.environment?.airers || []),
         ...(componentProperties.environment?.fans || []),
         ...(componentProperties.environment?.airPurifiers || []),
@@ -1280,6 +1396,7 @@ export function mountInteraction3d(
     if (!lightStream || !isStageReady || isDisposed || !incomingStates) return
     postToStageFrame({
       type: 'status-history-states',
+      haSource: currentHaSource,
       states: coverMemoryClient.hydrate(incomingStates, { fillMissing: !isPatch }),
       ...(isPatch
         ? {
@@ -1308,6 +1425,7 @@ export function mountInteraction3d(
     countStateSend(outgoingStates ? Object.keys(outgoingStates).length : 0, !shouldSendPatch)
     postToStageFrame({
       type: 'states',
+      haSource: currentHaSource,
       states: outgoingStates,
       ...(shouldSendPatch
         ? {
@@ -1316,7 +1434,7 @@ export function mountInteraction3d(
         : {}),
     }),
       stateRevision.markPublished(),
-      lightStream || (focusDevicePopup?.updateStates?.(), onStatesUpdate?.(currentStates))
+      lightStream || (focusDevicePopup?.updateStates?.(), refreshDevicePopupExtras(), onStatesUpdate?.(currentStates, currentHaSource))
     return true
   }
   let pendingStatePatch: any = null,
@@ -1521,7 +1639,10 @@ export function mountInteraction3d(
     activeCameraSelectionId = ''
   const closeCameraPreview = () => {
     const previousCameraPreview = cameraPreview
-    ;(cameraPreview = null), (openCameraPreviewId = ''), previousCameraPreview?.close?.()
+    ;(cameraPreview = null),
+      (openCameraPreviewId = ''),
+      previousCameraPreview?.extras?.dispose?.(),
+      previousCameraPreview?.close?.()
   }
   let vacuumPopup: any = null,
     openVacuumPopupId = '',
@@ -1529,7 +1650,14 @@ export function mountInteraction3d(
     isVacuumPopupOpen = false
   const closeVacuumPopup = () => {
     const previousVacuumPopup = vacuumPopup
-    ;(vacuumPopup = null), (openVacuumPopupId = ''), previousVacuumPopup?.close?.()
+    ;(vacuumPopup = null),
+      (openVacuumPopupId = ''),
+      previousVacuumPopup?.extras?.dispose?.(),
+      previousVacuumPopup?.close?.()
+  }
+  const refreshDevicePopupExtras = () => {
+    cameraPreview?.extras?.update?.(),
+      vacuumPopup?.extras?.update?.()
   }
   function handleDocumentClickAway(clickEvent: any) {
     cameraPreview?.contains?.(clickEvent.target) ||
@@ -1749,29 +1877,40 @@ export function mountInteraction3d(
           // go2rtc 来源不需要 HA 实体，判据换成「来源是否配置完整」。
           cameraSourceConfigured(cameraCandidate),
       )
-      cameraConfig &&
+      if (
+        cameraConfig &&
         runtimeContext.openCameraPreview &&
-        openCameraPreviewId !== stageMessage.id &&
-        (closeCameraPreview(),
-        closeVacuumPopup(),
-        (openCameraPreviewId = stageMessage.id),
-        (cameraPreview = runtimeContext.openCameraPreview(
-          cameraConfig,
-          () => {
-            ;(cameraPreview = null), (openCameraPreviewId = ''), dismissFocus()
-          },
-          {
-            root: hostElement,
-            frame: stageFrameElement,
-            // go2rtc 的权威地址只从服务端保存的文档里取，这里必须把「哪个组件里的哪颗摄像头」
-            // 一起传下去（componentId = interaction3d 组件，cameraId = 标记 id）。
-            projectId: hostProjectId,
-            componentId: componentDescriptor.id || '',
-            popupOpacity: componentProperties.popupOpacity,
-            getPresentationLayout: () => presentationLayout,
-            getPopupLayout: () => componentProperties.popupLayout?.camera,
-          },
-        )))
+        openCameraPreviewId !== stageMessage.id
+      ) {
+        closeCameraPreview(), closeVacuumPopup(), (openCameraPreviewId = stageMessage.id)
+        const cameraExtras = createDeviceExtrasController('camera', cameraConfig, false)
+        try {
+          const openedCameraPreview = runtimeContext.openCameraPreview(
+            cameraConfig,
+            () => {
+              cameraExtras?.dispose(), (cameraPreview = null), (openCameraPreviewId = ''), dismissFocus()
+            },
+            {
+              extrasHost: cameraExtras?.host,
+              root: hostElement,
+              frame: stageFrameElement,
+              // go2rtc 的权威地址只从服务端保存的文档里取，这里必须把「哪个组件里的哪颗摄像头」
+              // 一起传下去（componentId = interaction3d 组件，cameraId = 标记 id）。
+              projectId: hostProjectId,
+              componentId: componentDescriptor.id || '',
+              popupOpacity: componentProperties.popupOpacity,
+              getPresentationLayout: () => presentationLayout,
+              getPopupLayout: () => componentProperties.popupLayout?.camera,
+            },
+          )
+          if (openedCameraPreview && cameraExtras) openedCameraPreview.extras = cameraExtras
+          else cameraExtras?.dispose()
+          cameraPreview = openedCameraPreview
+        } catch (cameraPreviewError) {
+          cameraExtras?.dispose(), (openCameraPreviewId = '')
+          throw cameraPreviewError
+        }
+      }
     }
     if (
       stageMessage.type === 'vacuum-popup' &&
@@ -1788,25 +1927,37 @@ export function mountInteraction3d(
           vacuumCandidate.visible !== false &&
           vacuumCandidate.entityId,
       )
-      vacuumPopupConfig &&
+      if (
+        vacuumPopupConfig &&
         runtimeContext.openVacuumDetails &&
-        openVacuumPopupId !== stageMessage.id &&
-        (closeVacuumPopup(),
-        (openVacuumPopupId = stageMessage.id),
-        (vacuumPopup = runtimeContext.openVacuumDetails(
-          vacuumPopupConfig,
-          () => {
-            ;(vacuumPopup = null), (openVacuumPopupId = ''), dismissFocus()
-          },
-          {
-            states: getCurrentStates(),
-            root: hostElement,
-            frame: stageFrameElement,
-            popupOpacity: componentProperties.popupOpacity,
-            getPresentationLayout: () => presentationLayout,
-            getPopupLayout: () => componentProperties.popupLayout?.general,
-          },
-        )))
+        openVacuumPopupId !== stageMessage.id
+      ) {
+        closeVacuumPopup(), (openVacuumPopupId = stageMessage.id)
+        const vacuumExtras = createDeviceExtrasController('vacuum', vacuumPopupConfig, false)
+        try {
+          const openedVacuumPopup = runtimeContext.openVacuumDetails(
+            vacuumPopupConfig,
+            () => {
+              vacuumExtras?.dispose(), (vacuumPopup = null), (openVacuumPopupId = ''), dismissFocus()
+            },
+            {
+              states: getCurrentStates(),
+              extrasHost: vacuumExtras?.host,
+              root: hostElement,
+              frame: stageFrameElement,
+              popupOpacity: componentProperties.popupOpacity,
+              getPresentationLayout: () => presentationLayout,
+              getPopupLayout: () => componentProperties.popupLayout?.general,
+            },
+          )
+          if (openedVacuumPopup && vacuumExtras) openedVacuumPopup.extras = vacuumExtras
+          else vacuumExtras?.dispose()
+          vacuumPopup = openedVacuumPopup
+        } catch (vacuumPreviewError) {
+          vacuumExtras?.dispose(), (openVacuumPopupId = '')
+          throw vacuumPreviewError
+        }
+      }
     }
     if (
       stageMessage.type === 'vacuum-room' &&
@@ -1898,7 +2049,12 @@ export function mountInteraction3d(
           clearTimeout(loadingTimeoutId),
           (loadingElement.textContent = ''),
           hostElement.classList.remove('is-loading', 'is-load-error'),
-          hostElement.classList.add('is-ready'),
+          hostElement.classList.add('is-ready', 'is-handoff-reveal'),
+          clearTimeout(handoffRevealTimeoutId),
+          (handoffRevealTimeoutId = setTimeout(() => {
+            handoffRevealTimeoutId = null
+            hostElement.classList.remove('is-handoff-reveal')
+          }, 260)),
           hostElement.setAttribute('aria-busy', 'false'),
           publishWeatherAtmosphere(true),
           onPresented()),
@@ -1974,17 +2130,38 @@ export function mountInteraction3d(
     ) {
       notifyEditSubscribers(stageMessage)
     }
+    if (
+      stageMessage.type === 'vacuum-trace-status' &&
+      runtimeContext.editable &&
+      isAuthorized &&
+      isScenePresented
+    ) {
+      notifyEditSubscribers(stageMessage)
+    }
     if (stageMessage.type === 'control' && isAuthorized && isScenePresented && !isEditing && !runtimeContext.editable) {
-      const controlEntityId = stageMessage.command?.entityId
+      const controlEntityId = stageMessage.command?.entityId,
+        stageControlCommand = stageMessage.command || {},
+        isBoundDoorOpener =
+          stageControlCommand.deviceKind === 'door-opener'
+            ? (componentProperties.environment?.doorOpeners || []).some(
+                (doorOpenerEntry: any) =>
+                  doorOpenerEntry.entityId === controlEntityId &&
+                  doorOpenerEntry.id === stageControlCommand.bindingId &&
+                  doorOpenerEntry.floorId === stageControlCommand.bindingFloorId &&
+                  doorOpenerEntry.modelId === stageControlCommand.bindingModelId,
+              )
+            : true
       if (
         typeof controlEntityId != 'string' ||
         !controlEntityId.trim() ||
+        !isBoundDoorOpener ||
         ![
           ...(componentProperties.security?.locks || []),
           ...collectDeviceExtraEntities(),
           ...collectEnvironmentExtraEntities(),
           ...(componentProperties.lights || []),
           ...(componentProperties.environment?.airConditioners || []),
+          ...(componentProperties.environment?.heatingBoilers || []),
           ...(componentProperties.environment?.airers || []),
           ...(componentProperties.environment?.fans || []),
           ...(componentProperties.environment?.airPurifiers || []),
@@ -2035,6 +2212,11 @@ export function mountInteraction3d(
         interaction3dControlTimeout(stageMessage.command),
       )
       try {
+        stageMessage.command?.domain === 'cover' &&
+          postFrameMessage({
+            type: 'control-dispatched',
+            requestId: stageMessage.requestId,
+          })
         const controlResponse = await fetch(INTERACTION3D_API_BASE + '/control', {
             method: 'POST',
             credentials: 'same-origin',
@@ -2074,15 +2256,24 @@ export function mountInteraction3d(
             signal: controlAbortController.signal,
           }),
           controlResult = await controlResponse.json().catch(() => ({}))
-        if (!controlResponse.ok)
-          throw new Error(
-            typeof controlResult.detail == 'string'
-              ? controlResult.detail
-              : controlResult.detail?.message || '设备操作失败。',
+        if (!controlResponse.ok) {
+          const controlErrorDetail = controlResult.detail
+          throw Object.assign(
+            new Error(
+              typeof controlErrorDetail == 'string'
+                ? controlErrorDetail
+                : controlErrorDetail?.message || '设备操作失败。',
+            ),
+            typeof controlErrorDetail == 'object' && controlErrorDetail
+              ? { code: controlErrorDetail.code, detail: controlErrorDetail }
+              : {},
           )
+        }
         postFrameMessage({
           type: 'control-result',
           requestId: stageMessage.requestId,
+          ...(controlResult.result === undefined ? {} : { result: controlResult.result }),
+          ...(controlResult.momentarySwitchId ? { momentarySwitchId: controlResult.momentarySwitchId } : {}),
         })
       } catch (controlError: any) {
         const abortReason = controlAbortController.signal.reason,
@@ -2097,13 +2288,26 @@ export function mountInteraction3d(
          */
         if (!isSilentAbort) {
           const isAbort = controlError.name === 'AbortError'
-          const errorMessage = !isAbort
+          let errorMessage = !isAbort
             ? controlError.message
             : abortReason === 'stale' || abortReason === 'scene-failed'
               ? abortReason === 'scene-failed'
                 ? '户型画面已关闭，请重新打开后再操作。'
                 : controlErrorText({ controlsAvailable: isAuthorized && isScenePresented })
               : '请求超时，请检查设备状态。'
+          if (
+            controlError.code === 'INTERACTION3D_BINDING_NOT_FOUND' &&
+            typeof runtimeContext.getSavedComponent === 'function'
+          ) {
+            const savedComponent = runtimeContext.getSavedComponent(componentDescriptor.id),
+              deviceLabel = controlError.detail?.deviceLabel
+            if (
+              deviceLabel &&
+              (savedComponent?.type !== 'interaction3d' ||
+                !hasControlBinding(savedComponent.properties, stageControlCommand))
+            )
+              errorMessage = `此${deviceLabel}配置尚未保存，请先保存仪表盘后再操作。`
+          }
           postFrameMessage({
             type: 'control-result',
             requestId: stageMessage.requestId,

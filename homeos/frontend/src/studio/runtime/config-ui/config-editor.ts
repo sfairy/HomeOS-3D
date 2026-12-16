@@ -329,7 +329,10 @@ export async function openInteraction3dEditor({
     bathEffectEditorHandle = () => {},
     redrawBathEffects = () => {},
     refreshAirflowStatus = () => {},
+    refreshSolarStatus = () => {},
+    refreshVacuumMapStatus = () => {},
     refreshExtraControlStates = () => {},
+    lastVacuumStatusSource: any = undefined,
     renderAirflowSection = () => {}
   const map = new Map(),
     findVacuumModel = () =>
@@ -375,6 +378,17 @@ export async function openInteraction3dEditor({
     getCurtainGroupList = () => draftProperties.environment?.curtainGroups || [],
     findCurtainGroupOf = (curtainId: any) =>
       getCurtainGroupList().find((curtainGroupEntry: any) => curtainGroupEntry.memberIds.includes(curtainId)),
+    getLightCombinationList = () => draftProperties.lightCombinations || [],
+    findLightCombinationOf = (lightId: any) =>
+      getLightCombinationList().find((lightCombinationEntry: any) =>
+        lightCombinationEntry.memberIds?.includes(lightId),
+      ),
+    describeLightGroupFieldValue = () => {
+      const matchedCombo = getLightCombinationList().find(
+        (lightCombinationEntry: any) => lightCombinationEntry.id === text,
+      )
+      return matchedCombo?.id || text
+    },
     describeGroupFieldValue = () => {
       const selectedCurtainGroup = selectedCurtainGroupId && findCurtainGroupOf(selectedCurtainGroupId)
       return selectedCurtainGroup
@@ -383,6 +397,7 @@ export async function openInteraction3dEditor({
           isCoverMode && findCurtainGroupOf(text) ? curtainGroupEntryId(findCurtainGroupOf(text)) : text)
     }
   const __editorHost: any = {}
+  __editorHost.vacuumTraceStatusByEntity = new Map()
   const __linkEditorHost = () => {
     Object.assign(__editorHost, {
       applyKindFlags,
@@ -411,6 +426,9 @@ export async function openInteraction3dEditor({
       getCurtainGroupList,
       findCurtainGroupOf,
       describeGroupFieldValue,
+      getLightCombinationList,
+      findLightCombinationOf,
+      describeLightGroupFieldValue,
       component,
       documentApi,
       entities,
@@ -849,8 +867,14 @@ export async function openInteraction3dEditor({
             ? getCurtainGroupList().find(
                 (groupCandidate: any) => curtainGroupEntryId(groupCandidate) === nextSelectedId,
               )
+            : null,
+        matchedLightCombination =
+          !matchedItem && !matchedCoverGroup && deviceKind === 'light'
+            ? getLightCombinationList().find(
+                (combinationCandidate: any) => combinationCandidate.id === nextSelectedId,
+              )
             : null
-      if (!matchedItem && !matchedCoverGroup) return
+      if (!matchedItem && !matchedCoverGroup && !matchedLightCombination) return
       matchedCoverGroup && (selectedCurtainGroupId = '')
     }
     isVacuumMode && (vacuumId = resolvedSelectedId), (text = resolvedSelectedId), renderPanel(), refreshEditorPreview()
@@ -877,15 +901,22 @@ export async function openInteraction3dEditor({
             : isAirerMode || isClimateMode || isTemperatureHumidityMode
               ? deviceKind
               : 'light',
-        onStates(statusListItem: any) {
+        onStates(statusListItem: any, statusSource?: any) {
           isDisposed ||
             ((latestStates = statusListItem),
+            statusSource !== lastVacuumStatusSource &&
+              (__editorHost.vacuumTraceStatusByEntity instanceof Map
+                ? __editorHost.vacuumTraceStatusByEntity.clear()
+                : (__editorHost.vacuumTraceStatusByEntity = new Map())),
+            (lastVacuumStatusSource = statusSource),
+            refreshVacuumMapStatus(),
             subEditorHandle?.syncMap?.(),
             // `refreshStates`：附加实体的状态行随实时状态刷新。
             refreshExtraControlStates(),
             refreshEffectSettings(),
             bathEffectEditorHandle(),
-            refreshAirflowStatus())
+            refreshAirflowStatus(),
+            refreshSolarStatus())
         },
         onReady(sceneMetadataPayload: any = undefined) {
           num++,
@@ -901,6 +932,13 @@ export async function openInteraction3dEditor({
         },
         onEdit(editEvent: any) {
           if (!(isDisposed || !isAccessAllowed || addDialogState || __editorHost.auxDialogElement)) {
+            if (editEvent.action === 'vacuum-trace-status') {
+              __editorHost.vacuumTraceStatusByEntity instanceof Map
+                ? __editorHost.vacuumTraceStatusByEntity.set(editEvent.entityId, editEvent.available)
+                : (__editorHost.vacuumTraceStatusByEntity = new Map([[editEvent.entityId, editEvent.available]]))
+              refreshVacuumMapStatus()
+              return
+            }
             if (editEvent.action === 'select' && editEvent.previewReference === true) {
               selectPreviewReferenceItem(editEvent)
               return
@@ -918,7 +956,11 @@ export async function openInteraction3dEditor({
             }
             if (
               ['purifier-layout', 'device-layout'].includes(editEvent.action) &&
-              (['climate', 'airer', 'fan', 'purifier', 'water-heater'].includes(deviceKind) || isGenericDeviceMode)
+              (['climate', 'airer', 'fan', 'purifier', 'water-heater'].includes(deviceKind) ||
+                isGenericDeviceMode ||
+                isMediaDeviceMode ||
+                isSpeakerMode ||
+                isVacuumMode)
             ) {
               const matchedItem = getItemList().find(
                   (editMatchedItemProbe: any) => editMatchedItemProbe.id === editEvent.id,
@@ -944,6 +986,7 @@ export async function openInteraction3dEditor({
               )
                 return
               ;(matchedItem.extraControls = editEvent.extraControls.map((incomingExtraControl: any) => ({
+                ...(controlByEntityId.get(incomingExtraControl.entityId) || {}),
                 entityId: incomingExtraControl.entityId,
                 type: extraTypes(incomingExtraControl.entityId)[0],
                 columns: incomingExtraControl.columns,

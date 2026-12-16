@@ -107,6 +107,9 @@ export function createLightColorPicker({ onPreview: onPreview, onCommit: onCommi
       root: pickerElement,
       cancel: cancelPicker,
       dispose: cancelPicker,
+      refreshPosition() {
+        syncPickerVisual()
+      },
       update(pickerState: any) {
         ;(pickerEntityId !== pickerState.entityId || !pickerState.enabled || !pickerState.visible) && cancelPicker(),
           (pickerEntityId = pickerState.entityId),

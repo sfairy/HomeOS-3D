@@ -4717,3 +4717,176 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 .interaction3d-stage .i3d-floor-tabs:has(button[data-floor="all"][aria-pressed="true"]) {
   will-change: transform;
 }
+
+/* ── 灯光同层组合面板（上游 light-combinations / light-card 移植） ── */
+.interaction3d-stage .i3d-light-panel .i3d-light-controls {
+  grid-template-rows: var(--i3d-light-control-rows, repeat(2, minmax(56px, 1fr)) auto);
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex-shrink: 1;
+}
+.interaction3d-stage .i3d-light-panel.is-light-combination {
+  height: var(--i3d-combination-height, 460px);
+  padding: 12px;
+  overflow: hidden;
+}
+.interaction3d-stage .i3d-light-panel.is-light-combination > :is(header, .i3d-light-controls, .i3d-control-error) {
+  display: none;
+}
+.interaction3d-stage .i3d-light-panel.is-light-combination.has-light-controls {
+  height: var(--i3d-combination-height, 460px);
+  overflow: hidden;
+}
+.interaction3d-stage .i3d-combination:not([hidden]) {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+.i3d-combination-layout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% / var(--i3d-page-scale, 1));
+  height: calc(100% / var(--i3d-page-scale, 1));
+  transform: scale(var(--i3d-page-scale, 1));
+  transform-origin: top left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.i3d-combination-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  flex: none;
+}
+.i3d-combination-bar > div {
+  flex: 1;
+  min-width: 0;
+}
+.i3d-combination-bar :is(strong, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.i3d-combination-bar small {
+  opacity: 0.78;
+  font-size: 11px;
+}
+.i3d-combination-bar button {
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  background: transparent;
+  padding: 8px;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.i3d-combination-bar button:disabled {
+  opacity: 0.5;
+}
+.i3d-combination-bar button:hover:not(:disabled) {
+  background: #9898982e;
+}
+.i3d-combination-list {
+  position: relative;
+  overflow: clip;
+  touch-action: none;
+  overscroll-behavior: contain;
+  min-height: 0;
+  flex: 1;
+  border-radius: 16px;
+  background: #92969e1a;
+}
+.i3d-combination-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 10px 12px;
+}
+.i3d-combination-card[hidden] {
+  display: none;
+}
+.interaction3d-stage .i3d-light-panel .i3d-combination-card .i3d-light-controls {
+  overflow: visible;
+  flex: none;
+}
+.interaction3d-stage .i3d-light-panel .i3d-combination-card .i3d-light-controls {
+  grid-template-rows: var(--i3d-light-control-rows, none);
+}
+.interaction3d-stage .i3d-combination-card:not(.has-light-controls) .i3d-light-controls {
+  display: none;
+}
+.interaction3d-stage .i3d-combination-card .i3d-power {
+  right: -4px;
+  width: 132px;
+}
+.interaction3d-stage .i3d-combination-card .i3d-lamp-drawing {
+  transform: translate(-55%, -50%) scale(0.56);
+}
+.interaction3d-stage .i3d-combination.is-short .i3d-combination-card.has-light-controls {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: center;
+}
+.interaction3d-stage .i3d-combination.is-short .i3d-combination-card.has-light-controls header {
+  padding: 0 0 114px;
+}
+.interaction3d-stage .i3d-combination.is-short .i3d-combination-card.has-light-controls .i3d-power {
+  top: auto;
+  bottom: 0;
+  right: 0;
+  height: 106px;
+}
+.interaction3d-stage .i3d-combination.is-short .i3d-control-error {
+  grid-column: 1 / -1;
+}
+.i3d-combination-pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 4px;
+  gap: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.i3d-combination-pager button {
+  min-width: 76px;
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 0;
+  background: #91919124;
+  color: inherit;
+  border-radius: 10px;
+  font: inherit;
+  cursor: pointer;
+}
+.i3d-combination-pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.i3d-combination-pager button:hover:not(:disabled) {
+  background: #91919147;
+}
+.i3d-combination-list[data-direction] .i3d-combination-card:not([hidden]) {
+  animation: i3d-light-turn 0.18s ease-out;
+}
+.i3d-combination-list[data-direction='previous'] {
+  --i3d-turn-start: -14%;
+}
+@keyframes i3d-light-turn {
+  0% {
+    opacity: 0.2;
+    transform: translateY(var(--i3d-turn-start, 14%));
+  }
+}

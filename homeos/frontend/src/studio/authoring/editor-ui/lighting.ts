@@ -1,6 +1,7 @@
 import { lampItemTypeSet } from '../items/item-catalog'
 import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../app-runtime/contract'
+import { beginViewportTransition } from '@/studio/shared/viewport-transition'
 
 export function lightSignatureOf(lightList: any) {
   let lightListSpotLightCount = 0,
@@ -357,13 +358,20 @@ export function installLightingRow(runtime: StudioAppRuntime): void {
     paintLightingModeButtons(requested)
     runAfterPaint(() => {
       delete row.dataset.lightingPending
+      const transitionEnd = beginViewportTransition(
+        runtime.selectElement?.('#preview-3d') as HTMLElement | null,
+        requested === 'region' ? '正在切换到轻量柔光…' : '正在切换到标准光影…',
+        { minVisibleMs: 300 },
+      )
       try {
         applyPreviewLightingMode(runtime, requested)
       } catch (switchError) {
         // `applyPreviewLightingMode` 内部已回滚管线与草稿；这里只补按钮的最终态。
         syncLightingRow(runtime)
+        transitionEnd()
         throw switchError
       }
+      transitionEnd()
     })
   })
   syncLightingRow(runtime)

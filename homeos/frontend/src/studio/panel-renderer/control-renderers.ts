@@ -48,6 +48,7 @@ import { positionScaledPopupMenu } from '../shared/util/editor-floating-layout'
 import { domElement, uiButton } from '@/studio/shared/util/dom'
 import { createUiIcon, createUiIconSlot } from '../shared/ui'
 import { randomUUID } from '@/kernel/core/random-uuid'
+import { motionPosition, railCorrection } from '@/studio/runtime/core/reported-motion'
 import {
   airerDevicePosition as airerDevicePositionImpl,
   airerPresentationPositionForState,
@@ -2029,6 +2030,7 @@ export function createCoverDetailsControls(
     displayCoverPosition = resolvedCoverPosition,
     isCoverMotionActive = false,
     coverHandleIndex = 0,
+    coverCorrectionTimeout: number | null = null,
     coverMotionState: any = null,
     airerHoldPosition: any = null,
     airerHoldExpiryMs = 0,
@@ -2039,8 +2041,12 @@ export function createCoverDetailsControls(
     appliedCoverActionPhase = '',
     lastCoverTiltEndpoints: any = undefined
   const clearCoverMotionTimers = () => {
-      window.cancelAnimationFrame(coverHandleIndex), (coverHandleIndex = 0)
+      window.cancelAnimationFrame(coverHandleIndex),
+        (coverHandleIndex = 0),
+        coverCorrectionTimeout !== null && window.clearTimeout(coverCorrectionTimeout),
+        (coverCorrectionTimeout = null)
     },
+    coverStateTimestamp = (state: any) => Date.parse(state?.updatedAt ?? state?.last_updated ?? ''),
     // 按钮 is-active 只取决于动作相位（opening / closing），与位置无关。
     // 开合动画期间 updateCoverPosition 每帧调一次，改前每帧都要对三个按钮各做一遍 classList.toggle。
     syncCoverActionActivePhase = (coverMotionPhase: string) => {
@@ -2114,21 +2120,33 @@ export function createCoverDetailsControls(
         target: motionTargetPosition,
         state: coverMotionPhaseName,
         initialPosition: motionStartPosition,
+        initialTime: coverStateTimestamp(primaryCoverState),
         lastServerPosition: motionStartPosition,
         sawMotorRunning: false,
+        observedTravel: false,
+        completed: false,
+        correction: null,
         ignoreStaleUntil: Date.now() + 4000,
         expiresAt: Date.now() + (isAirer ? 120000 : 10000),
       }
-      const motionStartTimeMs = performance.now(),
+      const motionStateRecord = coverMotionState,
+        motionStartTimeMs = performance.now(),
         motionDurationMs = Math.max(900, Math.abs(motionTargetPosition - motionStartPosition) * 28),
         motionFrame = (motionTimestamp: any) => {
+          if (coverMotionState !== motionStateRecord) return
           const motionProgress = Math.min(1, (motionTimestamp - motionStartTimeMs) / motionDurationMs),
             motionEasing = 1 - (1 - motionProgress) ** 3
           updateCoverPosition(
             motionStartPosition + (motionTargetPosition - motionStartPosition) * motionEasing,
             coverMotionPhaseName,
           ),
-            motionProgress < 1 ? (coverHandleIndex = window.requestAnimationFrame(motionFrame)) : (coverHandleIndex = 0)
+          motionProgress < 1
+            ? (coverHandleIndex = window.requestAnimationFrame(motionFrame))
+            : ((coverHandleIndex = 0),
+              !isAirer &&
+                !isTilt &&
+                motionStartPosition !== motionTargetPosition &&
+                ((motionStateRecord.completed = true), (coverPositionOutputElement.textContent = '未确认')))
         }
       updateCoverPosition(motionStartPosition, coverMotionPhaseName),
         (coverHandleIndex = window.requestAnimationFrame(motionFrame))
@@ -2155,13 +2173,69 @@ export function createCoverDetailsControls(
         target: holdTargetPosition,
         state: holdMotionPhase,
         initialPosition: holdInitialPosition,
+        initialTime: coverStateTimestamp(primaryCoverState),
         lastServerPosition: holdInitialPosition,
         sawMotorRunning: false,
+        observedTravel: false,
+        completed: true,
+        correction: null,
         ignoreStaleUntil: Date.now() + 4000,
         expiresAt: Date.now() + (isAirer ? 120000 : 10000),
       }),
         updateCoverPosition(holdTargetPosition, holdMotionPhase)
     })
+  /**
+   * 窗帘轨道极值回弹校正：乐观动画已结束但设备仍报初始/反向极值开度时，
+   * 延后执行 railCorrection 曲线并覆盖旧的位置反馈。
+   */
+  const handleCoverCorrection = (motionState: any, serverPosition: number | null, serverPhase: string) => {
+    if (
+      !motionState.completed ||
+      serverPosition === null ||
+      coverPositionReachedTarget(serverPosition, motionState.target, motionState.direction) ||
+      serverPhase === (motionState.direction > 0 ? 'closing' : 'opening')
+    )
+      return false
+    const atEndpoint = serverPhase === 'open' || serverPhase === 'closed',
+      unchangedSinceCommand =
+        serverPosition === motionState.initialPosition && !(coverStateTimestamp(primaryCoverState) > motionState.initialTime)
+    if (!atEndpoint || unchangedSinceCommand || primaryCoverState?.attributes?.assumed_state === true) {
+      if (motionState.correction) {
+        clearCoverMotionTimers()
+        motionState.correction = null
+        updateCoverPosition(motionState.target, motionState.state)
+      }
+      coverPositionOutputElement.textContent = '未确认'
+      return true
+    }
+    const nowMs = Date.now(),
+      nextCorrection = railCorrection(
+        motionState.correction,
+        displayCoverPosition ?? motionState.target,
+        serverPosition,
+        motionState.initialPosition,
+        nowMs,
+        motionState.expiresAt,
+      )
+    if (motionState.correction === nextCorrection) return true
+    clearCoverMotionTimers()
+    motionState.correction = nextCorrection
+    coverCorrectionTimeout = window.setTimeout(() => {
+      coverCorrectionTimeout = null
+      if (coverMotionState !== motionState || motionState.correction !== nextCorrection) return
+      const curve = { ...nextCorrection, start: performance.now() },
+        correctionFrame = (timestamp: number) => {
+          if (coverMotionState !== motionState || motionState.correction !== nextCorrection) return
+          updateCoverPosition(motionPosition(curve, timestamp), serverPhase)
+          if (timestamp < curve.start + curve.duration)
+            coverHandleIndex = window.requestAnimationFrame(correctionFrame)
+          else coverControlsPanel.cancelCoverMotion?.()
+        }
+      coverHandleIndex = window.requestAnimationFrame(correctionFrame)
+    }, Math.max(0, nextCorrection.start - nowMs))
+    return true
+  }
+
   const syncCoverDetails = (primaryStateSource: any, { primary: shouldUpdatePrimary = false } = {}) => {
     shouldUpdatePrimary &&
       ((primaryCoverState = primaryStateSource || primaryCoverState),
@@ -2252,6 +2326,7 @@ export function createCoverDetailsControls(
     }
     if (!isCoverMotionActive) {
       if (coverMotionState) {
+        if (handleCoverCorrection(coverMotionState, currentServerPosition, serverStateText)) return
         const motionNowMs = Date.now(),
           { direction: motionDirection, target: motionTarget, state: motionPhase } = coverMotionState,
           hasReachedTarget = coverPositionReachedTarget(currentServerPosition, motionTarget, motionDirection),
@@ -2263,7 +2338,20 @@ export function createCoverDetailsControls(
             isAirer &&
             coverMotionState.sawMotorRunning &&
             Number.isFinite(motorNumericState) &&
-            Math.abs(motorNumericState) < 0.5
+            Math.abs(motorNumericState) < 0.5,
+          oppositePhase = motionDirection > 0 ? 'closing' : 'opening'
+        if (
+          !isAirer &&
+          !isTilt &&
+          (serverStateText === oppositePhase ||
+            ((serverStateText === 'open' || serverStateText === 'closed') && coverMotionState.observedTravel) ||
+            motionNowMs >= coverMotionState.expiresAt)
+        ) {
+          clearCoverMotionTimers(),
+            (coverMotionState = null),
+            updateCoverPosition(currentServerPosition, serverStateText)
+          return
+        }
         if (
           isAirer
             ? isAtBoundary || (finite7 && hasReachedTarget)
@@ -2280,6 +2368,7 @@ export function createCoverDetailsControls(
             ? currentServerPosition < coverMotionState.lastServerPosition - 0.5 || serverStateText === 'closing'
             : currentServerPosition > coverMotionState.lastServerPosition + 0.5 || serverStateText === 'opening'
         ) {
+          coverMotionState.observedTravel = true
           coverMotionState.lastServerPosition =
             motionDirection < 0
               ? Math.min(coverMotionState.lastServerPosition, currentServerPosition)
@@ -3477,6 +3566,9 @@ export function showCameraPreview(
       ...(cameraInteractionConfig ? [] : [cameraDeviceVisualSection]),
       cameraPreviewStage,
     ),
+    cameraInteractionConfig?.extrasHost &&
+      (cameraPreviewCard.classList.add('has-3d-extras'),
+      cameraPreviewCard.append(cameraInteractionConfig.extrasHost)),
     cameraPreviewDialog.append(cameraPreviewCard)
   const cameraPreviewOverlay = document.createElement('div')
   if (
@@ -3532,28 +3624,45 @@ export function showCameraPreview(
       ;(cameraPreviewDialog.style.width = cameraPopupLayout.panelWidth + 'px'),
         (cameraPopupLayout = cameraPopupLayoutImpl(sourceWidth, sourceHeight, cameraMediaRatio, measureCameraPopup()))
       const { panelWidth: popupPanelWidth, mediaHeight: popupMediaHeight, top: popupTopOffset } = cameraPopupLayout,
+        cameraBasePanelHeight = popupMediaHeight + measureCameraPopup() + 26,
+        cameraExtrasHost = cameraInteractionConfig.extrasHost,
         cameraPopupPlacement = popupPlacement({
           width: sourceWidth,
           height: sourceHeight,
           panelWidth: popupPanelWidth,
-          panelHeight: popupMediaHeight + measureCameraPopup() + 26,
+          panelHeight: cameraBasePanelHeight + (cameraExtrasHost?.firstElementChild?.offsetHeight || 0),
+          minContentHeight: cameraBasePanelHeight,
           defaultScale: 2,
           defaultTop: hasFixedUiLayout ? cameraPopupLayout.top : popupTopOffset,
           settings: cameraInteractionConfig.getPopupLayout?.(),
+          fitContent: true,
         }),
         popupTopPx = cameraPopupPlacement.top * layoutScaleY
       ;(cameraPreviewDialog.style.width = popupPanelWidth + 'px'),
-        (cameraPreviewStage.style.height = popupMediaHeight + 'px'),
-        (cameraPreviewDialog.style.top = popupTopPx + 'px'),
+        (cameraPreviewStage.style.height = popupMediaHeight + 'px')
+      if (cameraExtrasHost) {
+        const extrasMaxHeight = cameraPopupPlacement.maxHeight - cameraBasePanelHeight,
+          scrollWholeCard = extrasMaxHeight < 56
+        cameraPreviewCard.classList.toggle('scroll-whole-card', scrollWholeCard)
+        cameraPreviewCard.style.maxHeight = Math.max(1, cameraPopupPlacement.maxHeight - 26) + 'px'
+        cameraExtrasHost.style.maxHeight = scrollWholeCard ? 'none' : extrasMaxHeight + 'px'
+      }
+      ;(cameraPreviewDialog.style.top = popupTopPx + 'px'),
         (cameraPreviewDialog.style.right = cameraPopupPlacement.right * layoutScaleX + 'px'),
         (cameraPreviewDialog.style.transform =
-          'scale(' + cameraPopupPlacement.scale * layoutScaleX + ',' + cameraPopupPlacement.scale * layoutScaleY + ')'),
-        (cameraPreviewDialog.style.maxHeight = 'none')
+          'scale(' + cameraPopupPlacement.scale * layoutScaleX + ',' + cameraPopupPlacement.scale * layoutScaleY + ')')
+      const containerRect = container.getBoundingClientRect?.(),
+        runtimeScaleRatio = containerRect?.width > 0 && container.clientWidth > 0 ? containerRect.width / container.clientWidth : 1,
+        controlScale = cameraPopupPlacement.scale * layoutScaleX * runtimeScaleRatio
+      cameraPreviewDialog.style.setProperty('--hb-camera-control-scale', String(controlScale > 0 ? controlScale : 1)),
+        (cameraPreviewDialog.style.maxHeight = cameraPopupPlacement.maxHeight + 'px')
     }
     cameraPreviewDialog.resizeInteraction3d = resizeCameraPreview
     const resizeObserver = new ResizeObserver(resizeCameraPreview)
     resizeObserver.observe(container),
       resizeObserver.observe(cameraPreviewHeading),
+      cameraInteractionConfig.extrasHost?.firstElementChild &&
+        resizeObserver.observe(cameraInteractionConfig.extrasHost.firstElementChild),
       cameraCleanupCallbacks.push(() => resizeObserver.disconnect()),
       resizeCameraPreview()
   } else self.registerRuntimeDialogScale(cameraPreviewOverlay, cameraPreviewDialog, 760, 680)

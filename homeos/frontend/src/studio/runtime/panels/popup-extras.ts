@@ -1,0 +1,89 @@
+/**
+ * 弹窗「附加功能」宿主（上游 `popup-extras.js`）。
+ *
+ * 把 `createPurifierExtras` 装进弹窗里的 `.i3d-popup-extras.i3d-climate-panel`，
+ * 负责按实体跟踪在途请求（`press` 服务 / `scene` 域），避免连点重复下发；
+ * 其余排序、缩放、渲染仍由 `createPurifierExtras` 完成。
+ */
+import { createPurifierExtras } from '../climate/climate'
+import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
+
+export interface PopupExtrasOptions {
+  host: HTMLElement
+  /** `true` 时把宿主标成舞台容器（摄像头/扫地机的附加卡片宿主）。 */
+  parentStage?: boolean
+  onControl: (command: Record<string, any>, item: Record<string, any>) => Promise<any>
+  onLayout?: (item: Record<string, any>, layout: unknown) => void
+  scrollContainer?: HTMLElement | null
+}
+
+export interface PopupExtrasViewModel {
+  item: Record<string, any> | null
+  states?: unknown
+  editing?: boolean
+  theme?: string
+  numberFormats?: Record<string, number>
+  [key: string]: unknown
+}
+
+export function createPopupExtras({
+  host: hostElement,
+  parentStage = false,
+  onControl,
+  onLayout,
+  scrollContainer = null,
+}: PopupExtrasOptions) {
+  const doc = hostElement.ownerDocument || globalThis.document,
+    rootElement = doc.createElement('div'),
+    groupsElement = doc.createElement('div')
+  rootElement.className = 'i3d-popup-extras i3d-climate-panel'
+  if (parentStage) hostElement.classList.add('interaction3d-stage')
+  groupsElement.className = 'i3d-climate-groups i3d-extra-grid'
+  rootElement.append(groupsElement)
+  hostElement.append(rootElement)
+  const feedbackSlot = createPopupFeedback({ element: rootElement })
+  let viewModel: PopupExtrasViewModel | null = null,
+    isDisposed = false
+  const busyEntityIds = new Set<string>()
+  const extras = createPurifierExtras({
+    element: groupsElement,
+    feedbackSlot,
+    scrollContainer,
+    actionBusy: (control: { entityId?: string }) => busyEntityIds.has(String(control.entityId || '')),
+    onLayout(layoutItem: Record<string, any>, layout: unknown) {
+      if (!isDisposed && viewModel?.editing) onLayout?.(layoutItem, layout)
+    },
+    async onControl(control: Record<string, any>) {
+      const { item, editing } = viewModel || {}
+      if (isDisposed || editing || !item || !item.extraControls?.some((entry: any) => entry.entityId === control.entityId))
+        throw new Error('附加功能不可用，请重新打开弹窗。')
+      const tracksBusy = control.service === 'press' || control.domain === 'scene'
+      if (tracksBusy && busyEntityIds.has(control.entityId)) return undefined
+      if (tracksBusy) busyEntityIds.add(control.entityId)
+      try {
+        return await onControl({ ...control, deviceKind: `${item.deviceKind}-extra` }, item)
+      } finally {
+        if (tracksBusy) {
+          busyEntityIds.delete(control.entityId)
+          if (!isDisposed && viewModel) extras.update(viewModel)
+        }
+      }
+    },
+  })
+  return {
+    root: rootElement,
+    update(nextViewModel: PopupExtrasViewModel) {
+      if (isDisposed) return
+      viewModel = nextViewModel
+      if (parentStage) hostElement.dataset.sceneStyle = nextViewModel.theme || ''
+      extras.update(nextViewModel)
+    },
+    dispose() {
+      if (isDisposed) return
+      isDisposed = true
+      extras.dispose()
+      feedbackSlot.dispose()
+      rootElement.remove()
+    },
+  }
+}

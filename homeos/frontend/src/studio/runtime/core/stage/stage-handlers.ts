@@ -13,7 +13,6 @@ import { vacuumQuip, vacuumBirdCamera } from '../../vacuum/vacuum'
 import { vacuumStatusPresentation } from '../../vacuum/vacuum'
 import { televisionState } from '../../television/television'
 import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
-import { deviceStatus } from '../../device/device'
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from '../../device/device'
 import { nasDeviceState } from '../../nas/nas'
 import { coverState as coverStateImpl, coverIconIsOn } from '../../cover/cover'
@@ -57,17 +56,70 @@ import {
 import { DEFAULT_BUTTON_SIZE as defaultButtonSize } from '@/studio/bridge/presets'
 import { applyLabelConfigPatch, labelPatchAffects } from '../state-update-plan'
 import { isWarmSceneStyle, normalizeSceneStyle } from '@/studio/shared/scene-styles'
+import { createPopupExtras } from '../../panels/popup-extras'
+import { documentIdOf } from './entry-id'
 
 export interface StageHandlersHost {
   [key: string]: any
 }
 
 export function createUpdateDevicePanel(host: StageHandlersHost) {
+  let panelExtras: ReturnType<typeof createPopupExtras> | null = null,
+    panelExtrasBody: HTMLElement | null = null
+  function syncPanelExtras(panelItem: any, bodyElement: HTMLElement | null) {
+    if (panelExtrasBody !== bodyElement || !panelItem?.extraControls?.length) {
+      panelExtras?.dispose?.()
+      ;(panelExtras = null), (panelExtrasBody = null)
+    }
+    if (!bodyElement || !panelItem?.extraControls?.length) return
+    panelExtrasBody = bodyElement
+    panelExtras ||= createPopupExtras({
+      host: bodyElement,
+      onLayout(layoutItem: any, layout: unknown) {
+        host.isEditing &&
+          host.getFocusedEntry()?.id === layoutItem.id &&
+          host.activeModule === layoutItem.deviceKind &&
+          postHostMessage({
+            type: 'edit',
+            action: 'device-layout',
+            id: documentIdOf(layoutItem),
+            extraControls: layout,
+          })
+      },
+      onControl: (command: any, controlItem: any) =>
+        new Promise((resolve, reject) => {
+          const focusedItem = host.getFocusedEntry()
+          if (
+            !host.isControlReady ||
+            host.isEditing ||
+            host.isControlBusy ||
+            focusedItem?.id !== controlItem.id ||
+            !focusedItem.modelAvailable ||
+            !host.lightPanelSection.classList.contains('is-open') ||
+            !focusedItem.extraControls?.some((entry: any) => entry.entityId === command.entityId)
+          ) {
+            reject(new Error('当前附加功能不可控制。'))
+            return
+          }
+          Promise.resolve(host.controlMediaDevice(command, focusedItem)).then(resolve, reject)
+        }),
+    })
+    panelExtras.update({
+      item: panelItem,
+      states: host.deviceStates,
+      numberFormats: host.numberFormats,
+      editing: host.isEditing || !host.isControlReady,
+    })
+  }
   return function updateDevicePanel() {
     host.lightPanelSection.classList.toggle('is-airer-panel', !!host.getFocusedEntry()?.airer)
-    const panelItem = host.getFocusedEntry()
+    const panelItem = host.getFocusedEntry(),
+      isLightCombinationPanel = !!panelItem?.isLightCombination
+    host.lightPanelSection.classList.toggle('is-light-combination', isLightCombinationPanel)
+    if (!isLightCombinationPanel) host.combinationPanel?.clear?.()
     if (!(panelItem?.deviceKind === 'lock')) host.lockPanel.hide()
     else {
+      syncPanelExtras(null, null)
       host.lockPanel.root.hidden = false
       for (const panelRootElement of [
         host.lightPanelHeader,
@@ -121,6 +173,11 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
     const isNasDevice = panelItem?.deviceKind === 'nas',
       isTelevisionDevice = isMediaDeviceKind(panelItem?.deviceKind),
       mediaLabel = mediaDeviceProfile(panelItem?.deviceKind)?.label || '电视'
+    isSpeakerDevice || isTelevisionDevice
+      ? host.lightPanelSection.classList.contains('is-open')
+        ? syncPanelExtras(panelItem, isSpeakerDevice ? host.speakerPanel.body : host.televisionPanel.body)
+        : syncPanelExtras(null, null)
+      : syncPanelExtras(null, null)
     if (
       (!isTelevisionDevice || !host.lightPanelSection.classList.contains('is-open')
         ? host.televisionPanel.hide()
@@ -251,6 +308,17 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
               ]),
             ),
           })
+      } else if (panelItem.doorOpener && String(panelItem.entityId || '').startsWith('switch.')) {
+        host.coverPanel.update({
+          item: panelItem,
+          state: (host.deviceStates as any)[panelItem.entityId] ?? null,
+          states: host.deviceStates,
+          presentation: null,
+          editing: host.isEditing || !host.isControlReady,
+          error: panelItem.modelAvailable ? '' : '关联门模型已移除，请重新配置。',
+          windowNotice: '',
+          numberFormats: host.numberFormats,
+        })
       } else {
         const coverState = coverStateImpl(panelItem.entityId, (host.deviceStates as any)[panelItem.entityId], panelItem)
         panelItem.modelAvailable || (coverState.available = false)
@@ -263,9 +331,11 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
           editing: host.isEditing || !host.isControlReady,
           error: panelItem.modelAvailable
             ? coverPresentation.error || ''
-            : panelItem.windowOpener
-              ? '关联窗扇已移除，请重新配置。'
-              : '窗帘模型已移除，请重新配置。',
+            : panelItem.doorOpener
+              ? '关联门模型已移除，请重新配置。'
+              : panelItem.windowOpener
+                ? '关联窗扇已移除，请重新配置。'
+                : '窗帘模型已移除，请重新配置。',
           // 开窗器的提示单独一行：模型还在但窗扇/行程信息不全时也要说清楚。
           windowNotice: panelItem.windowOpener ? (panelItem.modelAvailable ? '' : '关联窗扇已移除，请重新配置。') : '',
           numberFormats: host.numberFormats,
@@ -285,6 +355,15 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
           error: panelItem.modelAvailable ? '' : '设备模型已移除，请重新配置。',
           numberFormats: host.numberFormats,
         })
+      return
+    }
+    if (isLightCombinationPanel) {
+      host.lightPanelHeader.hidden = host.lightControlsElement.hidden = host.controlErrorElement.hidden = true
+      host.lightPanelSection.classList.remove('has-error', 'is-command-pending')
+      host.lightPanelSection.classList.add('has-light-controls')
+      host.lightPanelSection.setAttribute('aria-label', panelItem.label || '灯光组合')
+      host.lightPanelSection.setAttribute('aria-busy', 'false')
+      host.combinationPanel.update(panelItem)
       return
     }
     const panelLightState = host.resolveLightState(panelItem)
@@ -721,7 +800,14 @@ export function createSyncMarkers(host: StageHandlersHost) {
           } else syncMarkerElement.innerHTML = lampIconSvgMarkup
         }
       }
-      const markerPresentationState = syncMarkerItem.isCurtainGroup
+      const markerPresentationState = syncMarkerItem.isLightCombination
+          ? {
+              available: syncMarkerItem.memberItems.some(
+                (member: any) => host.readLightState(member.entityId).available,
+              ),
+              on: syncMarkerItem.memberItems.some((member: any) => host.readLightState(member.entityId).on),
+            }
+          : syncMarkerItem.isCurtainGroup
           ? {
               available: syncMarkerItem.memberItems.some(
                 (coverAvailabilityMember: any) =>
@@ -775,7 +861,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
                     : syncMarkerItem.deviceKind === 'smallcar'
                       ? carState(syncMarkerItem, host.deviceStates)
                       : isGenericDeviceKind(syncMarkerItem.deviceKind)
-                        ? deviceStatus(syncMarkerItem, host.deviceStates)
+                        ? host.readDeviceStatus(syncMarkerItem, host.deviceStates)
                         : syncMarkerItem.deviceKind === 'nas'
                           ? nasDeviceState(syncMarkerItem, host.deviceStates)
                           : syncMarkerItem.deviceKind === 'cover'
@@ -786,7 +872,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
                               )
                             : syncMarkerItem.modelId
                               ? syncMarkerItem.waterHeater && !syncMarkerItem.entityId
-                                ? deviceStatus(syncMarkerItem, host.deviceStates)
+                                ? host.readDeviceStatus(syncMarkerItem, host.deviceStates)
                                 : syncMarkerItem.airPurifier
                                   ? purifierState(syncMarkerItem, host.deviceStates)
                                   : syncMarkerItem.climateType === 'bath-heater'
@@ -1652,6 +1738,8 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                       })
                   else {
                     if (data.type === 'states') {
+                      host.switchStatusSource?.(data.haSource)
+                      host.updateVacuumHaSession?.(data.haSource, data.haEpoch)
                       const stateUpdatePlan =
                           data.patch === true ? host.stateUpdatePlanner.plan(host.options, data.states) : null,
                         snapshotLightState = (patchedEntityId: any) =>
@@ -1673,6 +1761,10 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                             }
                           : data.states || {}),
                         host.syncAirConditionerHistory(stateUpdatePlan)
+                      host.observeStatusHistory?.(
+                        host.deviceStates,
+                        data.patch === true ? data.states || {} : null,
+                      )
                       for (const patchedLightItem of host.options.lights || [])
                         (data.patch !== true || Object.hasOwn(data.states || {}, patchedLightItem.entityId)) &&
                           host.vector.reconcile(
@@ -1691,6 +1783,8 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                       } else if (data.type === 'status-history-states') {
                         // 同款：只把整份历史快照存下来并预热迟滞记忆，
                         // 不改渲染结果、不主动重算（渲染仍读 `states`）。
+                        host.switchStatusSource?.(data.haSource)
+                        host.updateVacuumHaSession?.(data.haSource, data.haEpoch)
                         host.statusHistoryStates =
                           data.patch === true
                             ? { ...(host.statusHistoryStates || host.deviceStates), ...(data.states || {}) }
@@ -1698,15 +1792,33 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                         host.seedStatusHistory()
                       } else if (data.type === 'status-history-invalidated') {
                         // 同款：直接转给 reader 清记忆，不立刻重算。
-                        host.invalidateStatusHistory(data.entityIds)
-                      } else if (data.type === 'control-result')
+                        host.invalidateStatusHistory(data.entityIds, data.haSource)
+                      } else if (data.type === 'control-result') {
+                        const controlResultError =
+                          data.cancelled === true ? '当前页面不可操作，指令已取消。' : data.error
                         host.mediaControlRequestsByRequestId.has(data.requestId)
-                          ? host.settleMediaRequest(data.requestId, data.error)
+                          ? host.settleMediaRequest(data.requestId, controlResultError)
                           : host.coverControlRequestsByRequestId.has(data.requestId)
-                            ? host.failCoverRequest(data.requestId, data.error)
+                            ? host.failCoverRequest(
+                                data.requestId,
+                                controlResultError,
+                                data.momentarySwitchId ?? data.result,
+                              )
                             : host.pendingControlRequestsByRequestId.has(data.requestId)
-                              ? host.settleClimateRequest(data.requestId, data.error)
-                              : host.settleControlCommand(data.requestId, data.error || '', data.timedOut === true)
+                              ? host.settleClimateRequest(data.requestId, controlResultError)
+                              : host.settleControlCommand(
+                                  data.requestId,
+                                  controlResultError || '',
+                                  data.timedOut === true,
+                                )
+                      } else if (data.type === 'control-dispatched') {
+                        const coverDispatchEntry = host.coverControlRequestsByRequestId.get(data.requestId),
+                          coverDispatchCallback = coverDispatchEntry?.onDispatch
+                        coverDispatchCallback &&
+                          ((coverDispatchEntry.onDispatch = null),
+                          (coverDispatchEntry.dispatched = true),
+                          coverDispatchCallback())
+                      }
                       else {
                         if (data.type === 'editor-command' && host.isEditing)
                           try {
@@ -2083,16 +2195,18 @@ export function createRunFrame(host: StageHandlersHost) {
         host.environmentAirflow.nextDelay(),
         host.deviceMist?.nextDelay() ?? Infinity,
         host.rangehoodAirflow?.nextDelay() ?? Infinity,
-        host.nasStatus.nextDelay(),
-        host.projectorStatus.nextDelay(),
+        host.nasStatus.nextDelay(frameTimestamp),
+        host.projectorStatus.nextDelay(frameTimestamp),
         host.cameraViews.nextDelay(frameTimestamp),
-        ...Object.values<{ nextDelay: () => number }>(host.speakerStatusByModelType).map((speakerTickerForDelay) =>
-          speakerTickerForDelay.nextDelay(),
+        ...Object.values<{ nextDelay: (nowMs?: number) => number }>(host.speakerStatusByModelType).map(
+          (speakerTickerForDelay) => speakerTickerForDelay.nextDelay(frameTimestamp),
         ),
         ...(Object.values(host.waterHeaterStatusByModelType) as any[]).map((stateTickerForDelay) =>
-          stateTickerForDelay.nextDelay(),
+          stateTickerForDelay.nextDelay(frameTimestamp),
         ),
-        ...(Object.values(host.entries) as any[]).map((genericTickerForDelay) => genericTickerForDelay.nextDelay()),
+        ...(Object.values(host.entries) as any[]).map((genericTickerForDelay) =>
+          genericTickerForDelay.nextDelay(frameTimestamp),
+        ),
         host.idleFocusExitControl.nextDelay(frameTimestamp),
         host.idleRotationControl.nextDelay(frameTimestamp),
         host.idleIconVisibilityControl.nextDelay(frameTimestamp),

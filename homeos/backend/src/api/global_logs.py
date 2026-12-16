@@ -14,9 +14,22 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from ..dependencies import CurrentUser, CurrentViewer, DatabaseSession, OwnerOnlyUser, authenticated_viewer
-from ..domains.logs.global_log import event_context, format_log_context, safe_context
-from ..domains.logs.log_dictionary import DICTIONARY, LEVEL_LABELS, SOURCE_NAMES
+from ..dependencies import (
+    CurrentUser,
+    CurrentViewer,
+    DatabaseSession,
+    OwnerOnlyUser,
+    ReadOnlyAdmin,
+    authenticated_viewer,
+)
+from ..domains.logs.global_log import (
+    event_context,
+    format_log_context,
+    request_sample_matches,
+    safe_context,
+)
+from ..domains.logs.log_diagnosis import diagnosis_text
+from ..domains.logs.log_dictionary import DICTIONARY, LEVEL_LABELS, SOURCE_NAMES, is_abnormal
 from ..platform.core.http.frontend_resources import read_resource_revision
 from ..platform.core.runtime.client_metrics import record_client_metric
 from ..platform.security.client_address import resolve_client_address_from_request
@@ -108,14 +121,7 @@ def _matches_request_id(item: dict, request_id: str) -> bool:
     context = item.get('context')
     if not isinstance(context, dict):
         return False
-    if request_id in {str(context.get(key) or '') for key in ('requestId', 'firstRequestId', 'lastRequestId')}:
-        return True
-    recent = context.get('requestIds')
-    if isinstance(recent, list):
-        # 本仓库早期版本写的是数组；保留这条分支，历史记录才不会失去关联能力。
-        return request_id in {str(value) for value in recent if value}
-    # 上游存法：逗号拼接的字符串。
-    return request_id in str(recent or '').split(',')
+    return request_sample_matches(context, request_id)
 
 
 def _matches_correlation(item: dict, correlation_id: str) -> bool:
@@ -140,12 +146,18 @@ def event_filter(
     page_session: str | None = None,
     request_id: str | None = None,
     correlation_id: str | None = None,
+    abnormal_only: bool = False,
 ):
-    """组合查询谓词：事件类型 / 来源 / 时间窗 / 页面会话 / 请求与关联编号。"""
+    """组合查询谓词：异常分类 / 事件类型 / 来源 / 时间窗 / 页面会话 / 请求与关联编号。"""
     cutoff = datetime.now(UTC) - timedelta(hours=hours) if hours else None
     canonical_source = SOURCE_NAMES.get(source, source) if source else None
 
     def matches(item: dict) -> bool:
+        if abnormal_only:
+            if not is_abnormal(item):
+                return False
+        elif is_abnormal(item):
+            return False
         if kind and item.get('eventType') != kind:
             return False
         if canonical_source and item.get('source') != canonical_source:
@@ -169,7 +181,7 @@ def event_filter(
             return _is_related(item, request_id, correlation_id)
         return True
 
-    return matches if any((kind, source, hours, page_session, request_id, correlation_id)) else None
+    return matches if any((kind, source, hours, page_session, request_id, correlation_id, abnormal_only)) else None
 
 
 def _export_heading(store, *, version: str, revision: str | None, count: int) -> str:
@@ -264,10 +276,40 @@ def _append_client_event(payload: ClientLogEvent, request: Request, viewer=None)
         event_context.reset(token)
 
 
+@router.get('/diagnosis')
+def get_log_diagnosis(
+    request: Request,
+    _user: ReadOnlyAdmin,
+    eventId: str = Query(..., max_length=128),
+    requestId: str | None = Query(None, max_length=128),
+) -> dict:
+    """可分享的脱敏故障摘要：仅异常事件可生成，不返回整条事件与异常正文。"""
+    store = request.app.state.global_log
+    selected = store.list_events(limit=1, request_id=requestId, related=lambda row: row.get('id') == eventId)
+    if not selected or is_abnormal(selected[0]):
+        raise HTTPException(404, detail='故障记录已不可用，请刷新日志。')
+    anchor = selected[0]
+    context = anchor.get('context') or {}
+    if requestId and context.get('requestId') != requestId:
+        raise HTTPException(404, detail='本次请求的记录已不可用，请刷新日志。')
+    rid = context.get('requestId')
+    group = context.get('correlationId') or anchor['id']
+    linked = (
+        store.list_events(
+            limit=48,
+            request_id=rid,
+            related=lambda item: item.get('id') == group or bool(rid and _matches_request_id(item, rid)),
+        )
+        if rid or group != eventId
+        else []
+    )
+    return {'eventId': eventId, 'text': diagnosis_text(anchor, linked, store.storage_status())}
+
+
 @router.get('/export', response_class=PlainTextResponse)
 def export_global_logs(
     request: Request,
-    _user: CurrentUser,
+    _user: ReadOnlyAdmin,
     level: str | None = Query(None, pattern='^(info|success|warning|error)$'),
     category: str | None = Query(None, max_length=64),
     search: str | None = Query(None, max_length=128),
@@ -278,17 +320,8 @@ def export_global_logs(
     hours: int | None = Query(None, ge=1, le=168),
     pageSessionId: str | None = Query(None, max_length=128),
     format: str = Query('txt', pattern='^(txt|jsonl)$'),
+    abnormalOnly: bool = Query(False),
 ) -> PlainTextResponse:
-    items = list(
-        reversed(
-            request.app.state.global_log.list_events(
-                limit=None,
-                level=level,
-                category=category,
-                search=search,
-            )
-        )
-    )
     matches = event_filter(
         kind=eventType,
         source=source,
@@ -296,9 +329,20 @@ def export_global_logs(
         page_session=pageSessionId,
         request_id=requestId,
         correlation_id=correlationId,
+        abnormal_only=abnormalOnly,
     )
-    if matches:
-        items = [item for item in items if matches(item)]
+    items = list(
+        reversed(
+            request.app.state.global_log.list_events(
+                limit=None,
+                level=level,
+                category=category,
+                search=search,
+                request_id=requestId,
+                related=matches,
+            )
+        )
+    )
     if format == 'jsonl':
         return PlainTextResponse(
             ''.join(json.dumps(item, ensure_ascii=False, separators=(',', ':')) + '\n' for item in items),
@@ -350,7 +394,7 @@ def _frontend_revision(settings) -> str | None:
 @router.get('')
 def list_global_logs(
     request: Request,
-    _user: CurrentUser,
+    _user: ReadOnlyAdmin,
     level: str | None = Query(None, pattern='^(info|success|warning|error)$'),
     category: str | None = Query(None, max_length=64),
     search: str | None = Query(None, max_length=128),
@@ -362,6 +406,7 @@ def list_global_logs(
     source: str | None = Query(None, max_length=64),
     hours: int | None = Query(None, ge=1, le=168),
     pageSessionId: str | None = Query(None, max_length=128),
+    abnormalOnly: bool = Query(False),
 ) -> dict:
     store = request.app.state.global_log
     items, total, categories = store.event_page(
@@ -370,20 +415,24 @@ def list_global_logs(
         search=search,
         limit=limit,
         offset=offset,
-        predicate=event_filter(
+        related=event_filter(
             kind=eventType,
             source=source,
             hours=hours,
             page_session=pageSessionId,
             request_id=requestId,
             correlation_id=correlationId,
+            abnormal_only=abnormalOnly,
         ),
+        request_id=requestId,
     )
     return {
         'items': items,
         'categories': categories,
-        'dictionary': DICTIONARY,
         'retentionDays': store.retention_days,
+        'diagnosisVersion': 1,
+        'abnormalIds': [item['id'] for item in items if item.get('id') and is_abnormal(item)],
+        'dictionary': DICTIONARY,
         'total': total,
         'offset': offset,
         'hasMore': offset + len(items) < total,

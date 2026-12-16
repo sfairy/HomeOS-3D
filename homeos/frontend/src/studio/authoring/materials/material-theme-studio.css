@@ -23,6 +23,41 @@
 }
 
 .material-theme-studio[open] {
+  animation: mts-dialog-enter 0.2s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.material-theme-studio[open]::backdrop {
+  animation: mts-backdrop-enter 0.2s ease-out both;
+}
+
+@keyframes mts-dialog-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.985) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes mts-backdrop-enter {
+  0% {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .material-theme-studio[open],
+  .material-theme-studio[open]::backdrop {
+    animation: none;
+  }
+}
+
+.material-theme-studio[open] {
   display: grid;
   /* 头部 + 整块工作区。 */
   grid-template-rows: auto 1fr;

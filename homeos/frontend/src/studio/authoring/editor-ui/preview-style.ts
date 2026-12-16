@@ -8,6 +8,7 @@ import { createNaturalWoodEnvironment } from '../materials/natural-wood/environm
 import { reportDegradation } from '../../shared/degradation'
 import { setActiveNaturalWoodLibrary } from '../materials/natural-wood/model-theme'
 import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
+import { beginViewportTransition } from '@/studio/shared/viewport-transition'
 
 /**
  * 预览风格（`#editor-scene-style`）的读写与应用。
@@ -87,6 +88,11 @@ function applyPreviewStyle(runtime: StudioAppRuntime, requested: unknown): void 
   const style = normalizeSceneStyle(requested)
   const appCtx = runtime.appCtx
   if (style === normalizeSceneStyle(appCtx.sceneStyle)) return
+  const transitionHost = runtime.selectElement?.('#preview-3d') as HTMLElement | null
+  const transitionEnd = beginViewportTransition(transitionHost, `正在切换到${sceneStyleLabel(style)}…`, {
+    tone: style === 'default' ? 'dark' : 'light',
+    minVisibleMs: 280,
+  })
   const heldCamera = holdCamera(runtime)
   appCtx.sceneStyle = style
   // 回写草稿：之前风格只存在本机 localStorage，导出的文档里 `sceneStyle` 永远是旧值，
@@ -109,6 +115,7 @@ function applyPreviewStyle(runtime: StudioAppRuntime, requested: unknown): void 
   // 自然木语：预载贴图并开关 PMREM 环境（背景主题决定白天/傍晚档）。
   runtime.naturalWoodSync?.(style, runtime.backgroundSettings?.()?.warmBackgroundTheme)
   syncExportSceneStyleLabel(runtime, style)
+  transitionEnd()
 }
 
 /** 导出面板标题里的「当前风格」。 */

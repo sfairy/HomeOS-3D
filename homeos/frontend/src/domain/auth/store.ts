@@ -147,13 +147,14 @@ export const useAuthStore = defineStore('auth', () => {
 
   /**
    * 登出当前用户并清理本地状态
-   * 副作用：调用后端 logout 接口（失败忽略）、停止会话刷新、清除用户信息
+   * 副作用：调用后端 logout 接口、停止会话刷新、清除用户信息。
+   * 返回 `false` 表示后端未确认退出，调用方应保留当前会话并提示重试。
    */
-  async function logout(): Promise<void> {
+  async function logout(): Promise<boolean> {
     try {
       await apiLogout()
     } catch {
-      /* 忽略后端登出错误，仍然清理本地态 */
+      return false
     }
     bumpAuthGeneration()
     setUser(null)
@@ -167,6 +168,7 @@ export const useAuthStore = defineStore('auth', () => {
     // 断开旧用户的实体 WS 订阅并清空实体缓存：
     // reconnectForAuthChange 内部 connect() 在未认证时直接跳过，此处仅执行断开 + 清空
     reconnectEntitiesAfterAuthChange()
+    return true
   }
 
   /**

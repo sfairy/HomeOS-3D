@@ -477,7 +477,10 @@ async function handleLogout() {
   discardGlobalLayoutChanges()
   skipLeaveGuard = true
   try {
-    await authStore.logout()
+    if (!(await authStore.logout())) {
+      chrome.notify('退出未确认，当前可能仍处于登录状态，请重试。', 'error')
+      return
+    }
     await router.replace('/login')
   } finally {
     skipLeaveGuard = false

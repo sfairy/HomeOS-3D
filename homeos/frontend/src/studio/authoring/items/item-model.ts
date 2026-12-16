@@ -24,6 +24,7 @@ import { createCourtyardDrawingModel } from '../plan/courtyard-model'
 import { createFanModel } from './models'
 import { createFeaturewallModel } from '../materials/feature-wall'
 import { createMuralModel } from '../materials/mural'
+import { buildSolarPanel } from './solar-panel'
 import { createSpeakerModel } from './models'
 import { isCourtyardDrawing } from '../loaders/normalization'
 import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
@@ -124,6 +125,17 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
     furnitureSoft = modelItem.type === 'sofa' ? (backgroundSettingsSnapshot.sofaFabric ?? backgroundSettingsSnapshot.furnitureSoft) : backgroundSettingsSnapshot.furnitureSoft,
     furnitureLight = backgroundSettingsSnapshot.furnitureLight,
     furnitureDark = backgroundSettingsSnapshot.furnitureDark
+  if (modelItem.type === 'solar-panel')
+    return (
+      buildSolarPanel(itemModelNode, modelItem, {
+        appliance,
+        furnitureLight,
+        warmWood: backgroundSettingsSnapshot.warmWood === true,
+        naturalWood: backgroundSettingsSnapshot.naturalWood === true,
+      }),
+      applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
+      itemModelNode
+    )
   if (modelItem.type === 'airer')
     return (
       itemModelNode.add(createAirerModel(THREE, modelItem, backgroundSettingsSnapshot)),

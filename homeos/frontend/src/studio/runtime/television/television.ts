@@ -311,6 +311,7 @@ export function createTelevisionPanel({
   }
   return {
     root: rootElement,
+    body: bodyElement,
     update(nextViewModel: any) {
       viewModel?.item.id !== nextViewModel.item.id &&
         (instanceId++, (isBusy = false), (pendingMedia = null), clearPendingPower(), (errorElement.textContent = '')),

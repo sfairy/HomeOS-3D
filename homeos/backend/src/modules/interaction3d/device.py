@@ -56,6 +56,11 @@ DEVICE_PROFILES: dict[str, dict[str, Any]] = {
         "label": "汽车",
     },
     "fridge": {"collection": "fridges", "model_type": "fridge", "label": "冰箱"},
+    "solar-panel": {
+        "collection": "solarPanels",
+        "model_type": "solar-panel",
+        "label": "光伏板",
+    },
     "printer": {"collection": "printers", "model_type": "printer", "label": "打印机"},
     "water-purifier": {
         "collection": "waterPurifiers",
@@ -270,6 +275,12 @@ PIPELINE_DISPENSER_EXTRA_FIELDS = frozenset({"pipelineDispenserStyle"})
 PIPELINE_DISPENSER_STYLES = frozenset({"original", "rectangular"})
 #: 吸风动画（油烟机）与喷雾动画（加湿器 / 香氛机）。
 ANIMATION_EXTRA_FIELDS = frozenset({"animationEntityId", "animationEnabled"})
+#: 光伏板专有字段。
+SOLAR_PANEL_EXTRA_FIELDS = frozenset(
+    {"solarColor", "solarLabel", "solarThreshold", "animationEnabled", "animationEntityId"}
+)
+#: 光伏板颜色：``#RRGGBB``。
+SOLAR_COLOR_PATTERN = re.compile(r"#[0-9a-fA-F]{6}")
 #: 不显示状态指示灯的型号：床与沙发（沙发档案 ``statusIndicator: false``）。
 STATUS_INDICATOR_DISABLED_MODELS = frozenset({"bed", "sofa"})
 #: 只有这些型号允许挂 ``animationEntityId``。
@@ -291,6 +302,8 @@ for _model_type in DEVICE_PROFILES:
         _fields |= COMPUTER_EXTRA_FIELDS
     if _model_type == "pipelinewaterpurifier":
         _fields |= PIPELINE_DISPENSER_EXTRA_FIELDS
+    if _model_type == "solar-panel":
+        _fields |= SOLAR_PANEL_EXTRA_FIELDS
     if _model_type in ANIMATION_MODEL_TYPES:
         _fields |= ANIMATION_EXTRA_FIELDS
     DEVICE_FIELDS_BY_MODEL[_model_type] = frozenset(_fields)
@@ -358,7 +371,9 @@ INVERSE_OPERATOR = {
 }
 #: 一组状态值最多 64 条（前端 textarea 同口径）。
 STATUS_STATE_GROUP_LIMIT = 64
-EXTRA_CONTROL_FIELDS = frozenset({"rows", "type", "label", "columns", "entityId", "sourceDeviceId"})
+EXTRA_CONTROL_FIELDS = frozenset(
+    {"rows", "type", "label", "columns", "entityId", "independent", "sourceDeviceId"}
+)
 #: 附加控制网格档位（列 / 行）。
 GRID_SPANS: dict[str, tuple[int, ...]] = {"columns": (1, 2, 3, 4), "rows": (1, 2)}
 #: 附加控制里「整块面板 / 画面」两种展示类型；它们仍然绑定一个实体。
@@ -812,6 +827,29 @@ def _validate_device_extras(ctx: ValidationContext, item: dict, fail, model_type
     # 避免前端删掉 statusIndicator 后仍残留一份「看起来生效、实际不渲染」的规则。
     if model_type in STATUS_INDICATOR_DISABLED_MODELS and status_rules:
         fail()
+    if model_type == "solar-panel":
+        source = item.get("animationEntityId", "")
+        threshold = item.get("solarThreshold", 10)
+        color = item.get("solarColor", "#55caff")
+        if (
+            not isinstance(source, str)
+            or (
+                source
+                and (
+                    not source.startswith(("sensor.", "binary_sensor."))
+                    or source not in selected_entity_ids
+                )
+            )
+            or any(
+                key in item and not isinstance(item[key], bool)
+                for key in ("animationEnabled", "solarLabel")
+            )
+            or type(threshold) not in (int, float)
+            or not (0 <= threshold < math.inf)
+            or not isinstance(color, str)
+            or SOLAR_COLOR_PATTERN.fullmatch(color) is None
+        ):
+            fail()
 
 
 def require_device_model(binding: dict, scene: dict, model_type: str = "fridge") -> None:

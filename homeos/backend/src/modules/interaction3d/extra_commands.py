@@ -1102,33 +1102,40 @@ def _validate_extra_sources(item: dict, fail: Callable[[], NoReturn]) -> set[str
 
 
 def _foreign_entities(item: dict, ids: set[str], fail: Callable[[], NoReturn]) -> set[str]:
-    """``extraControls`` 里被来源设备占用的实体 id 集合。"""
+    """``extraControls`` 里被独立实体或来源设备占用的实体 id 集合。"""
     foreign_entities: set[str] = set()
     for extra in item.get('extraControls', []) or []:
         if not isinstance(extra, dict):
             fail()
-        source = extra.get('sourceDeviceId')
-        if source is None:
+        if 'independent' in extra:
+            if extra['independent'] is not True or 'sourceDeviceId' in extra:
+                fail()
+            foreign_entities.add(extra.get('entityId'))
             continue
+        if 'sourceDeviceId' not in extra:
+            continue
+        source = extra['sourceDeviceId']
         if not isinstance(source, str) or source not in ids:
             fail()
-        entity_id = extra.get('entityId')
-        if isinstance(entity_id, str) and entity_id:
-            foreign_entities.add(entity_id)
+        foreign_entities.add(extra.get('entityId'))
     return foreign_entities
 
 
 def _contains_foreign_source(value: Any, foreign_entities: set[str]) -> bool:
-    """递归查找「已被某个来源设备占用的实体」是否又出现在主实体位置上。"""
+    """递归查找「已被独立实体 / 来源设备占用的实体」是否又出现在主实体位置上。"""
     if isinstance(value, dict):
-        for key, nested in value.items():
-            if key in ('entityId', 'mainEntityId', 'primaryEntityId') and nested in foreign_entities:
+        for key, child in value.items():
+            if (
+                (key.endswith('EntityId') or key == 'entityId')
+                and isinstance(child, str)
+                and child in foreign_entities
+            ):
                 return True
-            if _contains_foreign_source(nested, foreign_entities):
+            if _contains_foreign_source(child, foreign_entities):
                 return True
         return False
     if isinstance(value, list):
-        return any(_contains_foreign_source(entry, foreign_entities) for entry in value)
+        return any(_contains_foreign_source(child, foreign_entities) for child in value)
     return False
 
 

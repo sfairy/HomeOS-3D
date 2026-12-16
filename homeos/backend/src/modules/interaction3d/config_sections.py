@@ -19,7 +19,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from .config_ctx import ValidationContext
+from .config_ctx import ValidationContext, validate_panel_extras
 
 #: 可分页的六个页面键。
 PAGE_KEYS = frozenset({'light', 'vacuum', 'devices', 'overview', 'security', 'environment'})
@@ -423,6 +423,7 @@ def validate_core_sections(ctx: ValidationContext, properties: dict) -> None:
         'warmBackgroundTheme',
         'baseLightingByTheme',
         'lightRegionOverrides',
+        'lightCombinations',
         'uniformOverviewStack',
         'focusVignetteStrength',
         'hideIconsWhileRotating',
@@ -526,6 +527,7 @@ TELEVISION_FIELDS = frozenset(
         *WIDGET_COMMON_FIELDS,
         'powerEntityId',
         'extraDevices',
+        'extraControls',
         'screenImage',
     }
 )
@@ -548,6 +550,7 @@ SPEAKER_FIELDS = frozenset(
     {
         *WIDGET_COMMON_FIELDS,
         'extraDevices',
+        'extraControls',
     }
 )
 SPEAKER_RULES = WidgetRules(
@@ -572,6 +575,7 @@ VACUUM_FIELDS = frozenset(
         'followCamera',
         'motionEnabled',
         'extraDevices',
+        'extraControls',
         'relatedEntityIds',
         'backgroundOpacity',
         # 扫地机厂商适配：地图跟随 / 石头位置轮询。
@@ -753,6 +757,7 @@ def _validate_media_device(ctx: ValidationContext, media_device: Any, profile: d
         ctx.fail()
     if 'screenImage' in media_device:
         _validate_screen_image(ctx, media_device['screenImage'], profile)
+    validate_panel_extras(ctx, media_device)
     validate_layout_widget(ctx, media_device, TELEVISION_RULES)
 
 
@@ -769,6 +774,7 @@ def _validate_screen_image(ctx: ValidationContext, screen_image: Any, profile: d
 def _validate_speakers(ctx: ValidationContext, devices: dict) -> None:
     spec = _CollectionSpec(devices, 'speakers', SPEAKER_FIELDS)
     for speaker in _unique_layout_widgets(ctx, spec):
+        validate_panel_extras(ctx, speaker)
         if not ctx.require_text(speaker, (*WIDGET_TEXT_FIELDS, 'entityId')):
             ctx.fail()
         if not ctx.require_value(speaker, IDENTITY_FIELDS):
@@ -785,6 +791,7 @@ def _validate_vacuums(ctx: ValidationContext, devices: dict) -> None:
 
 
 def _validate_vacuum(ctx: ValidationContext, vacuum: Any) -> None:
+    validate_panel_extras(ctx, vacuum)
     if not ctx.require_text(vacuum, (*WIDGET_TEXT_FIELDS, 'entityId', 'deviceId', 'deviceName')):
         ctx.fail()
     if not ctx.require_value(vacuum, IDENTITY_FIELDS):
@@ -1781,6 +1788,7 @@ class LightsSectionValidator:
         ctx.require_sequence(lights)
         for light in lights:
             self._validate_light(light)
+        validate_light_combinations(ctx, properties)
 
     def _validate_light(self, light: Any) -> None:
         ctx = self._ctx
@@ -1843,6 +1851,108 @@ class LightsSectionValidator:
             maximum = effect_range[maximum_key]
             if not ctx.number(minimum, low, high) or not ctx.number(maximum, low, high) or minimum > maximum:
                 ctx.fail()
+
+
+#: 灯光组合字段白名单。
+LIGHT_COMBINATION_FIELDS = frozenset(
+    {
+        'x',
+        'y',
+        'id',
+        'icon',
+        'size',
+        'label',
+        'height',
+        'floorId',
+        'hitSize',
+        'iconSize',
+        'memberIds',
+        'clickAction',
+        'focusCamera',
+        'buttonHidden',
+        'hiddenClickable',
+    }
+)
+#: 灯光组合 id：``light-combo:`` + 允许字符。
+LIGHT_COMBO_ID_PATTERN = re.compile(r'light-combo:[a-zA-Z0-9_-]+')
+#: 灯光组合点击动作。
+LIGHT_COMBINATION_CLICK_ACTIONS = ('focus', 'panel')
+
+
+def validate_light_combinations(ctx: ValidationContext, properties: dict) -> None:
+    """校验顶层 ``lightCombinations``：标识、同层成员、唯一归属与布局数值。"""
+    combinations = properties.get('lightCombinations', [])
+    if not isinstance(combinations, list):
+        ctx.fail()
+    lights = properties.get('lights', [])
+    floors: dict[str, Any] = {}
+    if isinstance(lights, list):
+        for light in lights:
+            if isinstance(light, dict) and isinstance(light.get('id'), str):
+                floors[light['id']] = light.get('floorId')
+    entries: set[str] = set()
+    used: set[str] = set()
+    for group in combinations:
+        if not isinstance(group, dict) or set(group) - LIGHT_COMBINATION_FIELDS:
+            ctx.fail()
+        combo_id = group.get('id')
+        floor = group.get('floorId')
+        members = group.get('memberIds')
+        if (
+            not ctx.text(combo_id)
+            or LIGHT_COMBO_ID_PATTERN.fullmatch(combo_id) is None
+            or combo_id in entries
+        ):
+            ctx.fail('灯光组合标识无效或重复。')
+        if (
+            not ctx.text(floor)
+            or not floor
+            or floor == 'all'
+            or not ctx.text(group.get('label', ''))
+        ):
+            ctx.fail()
+        if (
+            not isinstance(members, list)
+            or len(members) < 2
+            or any(
+                not isinstance(member, str)
+                or not member
+                or floors.get(member) != floor
+                or member in used
+                for member in members
+            )
+            or len(set(members)) != len(members)
+        ):
+            ctx.fail('请选择至少两盏同楼层且未重复组合的灯。')
+        if any(
+            not ctx.number(group.get(axis), low, high)
+            for axis, low, high in (
+                ('x', -1_000_000, 1_000_000),
+                ('y', -1_000_000, 1_000_000),
+                ('height', 0, 20),
+            )
+        ):
+            ctx.fail()
+        if any(
+            not ctx.positive_number(group.get(field))
+            for field in ('size', 'iconSize', 'hitSize')
+        ):
+            ctx.fail()
+        if group.get('clickAction', 'focus') not in LIGHT_COMBINATION_CLICK_ACTIONS:
+            ctx.fail()
+        if any(
+            field in group and type(group[field]) is not bool
+            for field in ('buttonHidden', 'hiddenClickable')
+        ):
+            ctx.fail()
+        if 'icon' in group and (
+            not isinstance(group.get('icon'), str)
+            or MDI_ICON_PATTERN.fullmatch(group['icon']) is None
+        ):
+            ctx.fail()
+        ctx.validate_camera(group.get('focusCamera'))
+        entries.add(combo_id)
+        used.update(members)
 
 
 def validate_lights_section(ctx: ValidationContext, properties: dict) -> None:
@@ -1970,6 +2080,8 @@ CAMERA_FIELDS = frozenset(
         'viewAngle',
         'viewDistance',
         'viewTransparency',
+        'extraDevices',
+        'extraControls',
     }
 )
 #: 摄像头身份字段：必须存在、非空、且是长度受限文本。
@@ -2139,6 +2251,7 @@ class SecuritySectionValidator:
         ctx = self._ctx
         if not ctx.has_only(camera, CAMERA_FIELDS):
             ctx.fail()
+        validate_panel_extras(ctx, camera)
         if not ctx.require_value(camera, CAMERA_IDENTITY_FIELDS) or not ctx.require_text(
             camera, CAMERA_IDENTITY_FIELDS
         ):

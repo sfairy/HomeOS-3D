@@ -46,38 +46,114 @@ interface LogResponse {
   hasMore?: boolean
   nextOffset?: number
   storage?: Record<string, any>
-  related?: boolean
+  diagnosisVersion?: number
+  abnormalIds?: string[]
 }
 
-interface QueryState {
-  level: string
-  category: string
-  type: string
-  source: string
-  time: string
-  search: string
-  pageSessionId: string
-  requestId: string
-  correlationId: string
+interface ScopeQuery {
+  pageSessionId?: string
+  requestId?: string
+  correlationId?: string
+}
+
+interface LogScope {
+  label: string
+  query: ScopeQuery
+  anchor?: string
+}
+
+interface CopyOperation {
+  cancel: () => void
+  current: () => boolean
+  run: <T>(task: (signal: AbortSignal) => Promise<T>) => Promise<T>
+}
+
+interface RenderRestore {
+  top?: number
+  open?: Set<string>
+  anchor?: string
+  count?: number
 }
 
 const EMPTY_DICTIONARY: LogDictionary = { phases: {}, context: {}, types: {}, levels: {}, sources: [] }
 
+const timeFormatter = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  fractionalSecondDigits: 3,
+  hour12: false,
+  timeZoneName: 'short',
+} as Intl.DateTimeFormatOptions)
+
 function formatTimestamp(timestamp: unknown): string {
   const parsed = new Date(String(timestamp || ''))
   if (Number.isNaN(parsed.getTime())) return '时间未知'
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    fractionalSecondDigits: 3,
-    hour12: false,
-  })
-    .format(parsed)
-    .replace(/\//g, '-')
+  return timeFormatter.format(parsed).replace(/\//g, '-')
+}
+
+function createElement<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  text = '',
+  className = '',
+): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag)
+  if (className) element.className = className
+  if (text) element.textContent = text
+  return element
+}
+
+function createButton(label: string, onClick: () => void, className = '') {
+  const button = createElement('button', label, className)
+  button.type = 'button'
+  button.addEventListener('click', onClick)
+  return button
+}
+
+/** 15 秒超时的操作上下文；新操作开始会取消旧操作。 */
+function beginOperation(): CopyOperation & { cancel: () => void } {
+  const controller = new AbortController()
+  let timedOut = false
+  const timer = window.setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, 15000)
+  const aborted = new Promise<never>((_, reject) =>
+    controller.signal.addEventListener(
+      'abort',
+      () => {
+        reject(new Error(timedOut ? '读取日志超时，请重试。' : '已取消。'))
+      },
+      { once: true },
+    ),
+  )
+  return {
+    cancel: () => controller.abort(),
+    current: () => !controller.signal.aborted,
+    run: (task) => Promise.race([aborted, task(controller.signal)]).finally(() => window.clearTimeout(timer)),
+  }
+}
+
+function eventTimeText(entry: LogEntry): string {
+  if (entry.context?.requestTimestamp) return '所选请求 ' + formatTimestamp(entry.context.requestTimestamp)
+  const last = entry.lastClientTimestamp || entry.clientTimestamp || entry.lastTimestamp || entry.timestamp
+  return (Number(entry.repeatCount || 1) > 1 ? '最近发生 ' : '') + formatTimestamp(last)
+}
+
+function eventTimestamps(entry: LogEntry): string[] {
+  return (
+    [
+      ['首次接收', entry.timestamp],
+      ['最近接收', entry.lastTimestamp],
+      ['客户端发生', entry.clientTimestamp],
+      ['客户端最近发生', entry.lastClientTimestamp],
+    ] as const
+  )
+    .filter(([, value]) => value)
+    .map(([label, value]) => label + '：' + formatTimestamp(value))
 }
 
 function formatContextEntry(dictionary: LogDictionary, key: string, value: unknown): string {
@@ -88,10 +164,22 @@ function formatContextEntry(dictionary: LogDictionary, key: string, value: unkno
 }
 
 /** 读取筛选结果文本（用于复制，不带格式参数，沿用导出接口的筛选口径）。 */
-async function fetchFilteredLogText(query: string, signal?: AbortSignal): Promise<string> {
+async function fetchLogExport(
+  query: URLSearchParams,
+  signal: AbortSignal | undefined,
+  asBlob = false,
+): Promise<string | Blob> {
   const response = await fetch(`/api/v1/logs/export?${query}`, { cache: 'no-store', signal })
-  if (!response.ok) throw new Error('读取筛选日志失败。')
-  return response.text()
+  if (response.status === 401) throw new Error('登录状态已失效，请重新登录。')
+  if (!response.ok) throw new Error('读取筛选日志失败，请重试。')
+  const contentType = response.headers?.get('content-type') || ''
+  const jsonl = query.get('format') === 'jsonl'
+  if (contentType && !(jsonl ? contentType.includes('application/x-ndjson') : contentType.includes('text/plain')))
+    throw new Error('导出内容格式异常，请重试。')
+  if (asBlob) return response.blob()
+  const text = await response.text()
+  if (!text.trim()) throw new Error('筛选结果为空。')
+  return text
 }
 
 export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
@@ -100,535 +188,713 @@ export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
   if (!openButton || !dialog || openButton.dataset.globalLogReady === 'true') return null
   openButton.dataset.globalLogReady = 'true'
   const logDialog: HTMLDialogElement = dialog
+  const byId = <T extends HTMLElement = HTMLElement>(id: string) =>
+    dialog.querySelector<T>(`#global-log-${id}`) as T
 
-  const closeButton = dialog.querySelector<HTMLButtonElement>('#global-log-close')!
-  const closeFooterButton = dialog.querySelector<HTMLButtonElement>('#global-log-close-footer')!
-  const refreshButton = dialog.querySelector<HTMLButtonElement>('#global-log-refresh')!
-  const exportButton = dialog.querySelector<HTMLButtonElement>('#global-log-export')!
-  const clearButton = dialog.querySelector<HTMLButtonElement>('#global-log-clear')!
-  const moreButton = dialog.querySelector<HTMLButtonElement>('#global-log-more')!
-  const levelSelect = dialog.querySelector<HTMLSelectElement>('#global-log-level')!
-  const categorySelect = dialog.querySelector<HTMLSelectElement>('#global-log-category')!
-  const searchInput = dialog.querySelector<HTMLInputElement>('#global-log-search')!
-  const listElement = dialog.querySelector<HTMLElement>('#global-log-list')!
-  const statusElement = dialog.querySelector<HTMLElement>('#global-log-status')!
-  const typeSelect = dialog.querySelector<HTMLSelectElement>('#global-log-type')!
-  const sourceSelect = dialog.querySelector<HTMLSelectElement>('#global-log-source')!
-  const timeSelect = dialog.querySelector<HTMLSelectElement>('#global-log-time')!
-  const faultsButton = dialog.querySelector<HTMLButtonElement>('#global-log-faults')!
-  const formatSelect = dialog.querySelector<HTMLSelectElement>('#global-log-format')!
-  const copyButton = dialog.querySelector<HTMLButtonElement>('#global-log-copy')!
-  const copyButtonLabel = copyButton.textContent || '复制筛选结果'
+  const listElement = byId('list')
+  const scrollElement = byId('scroll')
+  const statusElement = byId('status')
+  const searchInput = byId<HTMLInputElement>('search')
+  const toggleButton = byId<HTMLButtonElement>('toggle')
+  const filtersElement = byId('filters')
+  const allButton = byId<HTMLButtonElement>('all')
+  const faultsButton = byId<HTMLButtonElement>('faults')
+  const filters = {
+    level: byId<HTMLSelectElement>('level'),
+    category: byId<HTMLSelectElement>('category'),
+    eventType: byId<HTMLSelectElement>('type'),
+    source: byId<HTMLSelectElement>('source'),
+    hours: byId<HTMLSelectElement>('time'),
+  }
+  const bannerElement = byId('banner')
+  const scopeElement = byId('scope')
+  const autoElement = byId('auto')
+  const moreButton = byId<HTMLButtonElement>('more')
+  const refreshButton = byId<HTMLButtonElement>('refresh')
+  const copyButton = byId<HTMLButtonElement>('copy')
+  const exportButton = byId<HTMLButtonElement>('export')
+  const formatSelect = byId<HTMLSelectElement>('format')
+  const clearButton = byId<HTMLButtonElement>('clear')
+  const manualElement = byId('manual')
+  const manualText = byId<HTMLTextAreaElement>('text')
+  const closeButton = byId<HTMLButtonElement>('close')
+  const returnButton = byId<HTMLButtonElement>('return')
+  const dismissButton = byId<HTMLButtonElement>('dismiss')
+  const PAGE_SIZE = 200
 
   let dictionary: LogDictionary = EMPTY_DICTIONARY
-  let preparedCopy: { key: string; text: string } | null = null
-  let preparingCopy: { key: string; controller: AbortController } | null = null
-  let pageSessionId = ''
-  let lastListInteraction = 0
-  let renderedListKey = ''
+  let scope: LogScope | null = null
+  let previousSnapshot: { query: URLSearchParams; expanded: boolean; top: number; anchor?: string; open: Set<string>; count: number } | null = null
+  let abnormalOnly = false
+  let diagnosisSupported = false
+  let entryOperation: CopyOperation & { cancel: () => void } | null = null
+  let dataKey = ''
   let entries: LogEntry[] = []
-  let refreshTimer: number | null = null
-  let entryRequest: AbortController | null = null
-  let searchTimer: number | null = null
+  let abnormalIds: Set<string> | null = null
+  let lastScrollInteraction = 0
+  let lastRefreshTime = ''
   let activeQueryKey: string | null = null
   let nextOffset: number | null = null
-  let pendingRefresh = false
-  let requestId = ''
-  let correlationId = ''
-  const PAGE_SIZE = 200
-  const backToAllButton = document.createElement('button')
-  backToAllButton.type = 'button'
-  backToAllButton.className = 'global-log-related'
-  backToAllButton.textContent = '返回全部日志'
-  backToAllButton.addEventListener('click', () => {
-    pageSessionId = ''
-    requestId = ''
-    correlationId = ''
-    void loadEntries()
-  })
-
-  function createRelatedButton(label: string, onClick: () => void): HTMLButtonElement {
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.className = 'global-log-related'
-    button.textContent = label
-    button.addEventListener('click', onClick)
-    return button
-  }
-
-  async function copyLogText(text: string | Promise<string>): Promise<boolean> {
-    try {
-      const ok = await copyTextToClipboard(text)
-      if (!ok) throw new Error('复制失败。')
-      appNotify('日志已复制。', 'success')
-      return true
-    } catch (error) {
-      appNotify(userMessage(error, '复制失败，请检查剪贴板权限。'), 'error')
-      return false
-    }
-  }
-
-  function renderEntries(entryList: LogEntry[]) {
-    const scrollTop = listElement.scrollTop
-    const openEventIds = new Set(
-      [...listElement.querySelectorAll('details[open]')].map((element) => element.closest('article')?.dataset.eventId),
-    )
-    listElement.replaceChildren()
-    if (!entryList.length) {
-      const emptyElement = document.createElement('div')
-      emptyElement.className = 'global-log-empty'
-      emptyElement.textContent = '当前筛选条件下没有日志。'
-      listElement.append(emptyElement)
-      return
-    }
-
-    const fragment = document.createDocumentFragment()
-    for (const entry of entryList) {
-      const itemElement = document.createElement('article')
-      itemElement.dataset.eventId = entry.id
-      itemElement.className = `global-log-item ${entry.level || 'info'}`
-      const levelIcon = document.createElement('i')
-      levelIcon.setAttribute('aria-hidden', 'true')
-      const bodyElement = document.createElement('div')
-      const messageElement = document.createElement('strong')
-      messageElement.textContent = entry.message || '未提供说明'
-      const metaElement = document.createElement('span')
-      const timeText = entry.clientTimestamp
-        ? `客户端发生 ${formatTimestamp(entry.clientTimestamp)} · 接收 ${formatTimestamp(entry.timestamp)}`
-        : formatTimestamp(entry.timestamp)
-      const typeText = entry.eventType
-        ? ` · ${dictionary.types[entry.eventType] || entry.eventType}`
-        : entry.context?.eventType
-          ? ` · ${entry.context.eventType}`
-          : ''
-      metaElement.textContent = `${timeText} · ${entry.source || '系统后台'} · ${entry.category || '系统'}${typeText}`
-      bodyElement.append(messageElement, metaElement)
-
-      const context = entry.context || {}
-      if (
-        context.projectName ||
-        context.displayName ||
-        context.entityId ||
-        context.componentId ||
-        context.componentIds ||
-        context.modelType
-      ) {
-        const explanationElement = document.createElement('p')
-        explanationElement.className = 'global-log-explanation'
-        explanationElement.textContent = [
-          context.projectName && `仪表盘：${context.projectName}`,
-          context.displayName && `显示设备：${context.displayName}`,
-          context.entityId &&
-            `实体：${context.entityName ? context.entityName + '（' + context.entityId + '）' : context.entityId}`,
-          (context.componentName || context.componentIds || context.componentId) &&
-            `控件：${context.componentName || context.componentIds || context.componentId}`,
-          context.modelType && `模型类型：${context.modelType}`,
-        ]
-          .filter(Boolean)
-          .join(' · ')
-        bodyElement.append(explanationElement)
-      }
-      for (const [key, label] of [
-        ['reason', '失败原因'],
-        ['hint', '建议检查'],
-      ] as const) {
-        if (!context[key]) continue
-        const explanationElement = document.createElement('p')
-        explanationElement.className = 'global-log-explanation'
-        const prefix = key === 'reason' && context.eventType && context.eventType !== '运行故障' ? '说明' : label
-        explanationElement.textContent = `${prefix}：${context[key]}`
-        bodyElement.append(explanationElement)
-      }
-      if (entry.details || Object.keys(entry.context || {}).length) {
-        const detailsElement = document.createElement('details')
-        const summaryElement = document.createElement('summary')
-        summaryElement.textContent = '查看详情'
-        const detailsPreElement = document.createElement('pre')
-        detailsPreElement.textContent = [
-          ...Object.entries(entry.context || {})
-            .filter(
-              ([key, value]) =>
-                key !== 'reason' && key !== 'hint' && value !== null && value !== undefined && value !== '',
-            )
-            .map(([key, value]) => formatContextEntry(dictionary, key, value)),
-          entry.details || '',
-        ]
-          .filter(Boolean)
-          .join('\n')
-        detailsElement.open = openEventIds.has(entry.id)
-        detailsElement.append(summaryElement, detailsPreElement)
-        bodyElement.append(detailsElement)
-      }
-      const relatedRequestId = context.lastRequestId || context.requestId
-      if (relatedRequestId || context.correlationId) {
-        bodyElement.append(
-          createRelatedButton('查看关联日志', () => {
-            requestId = String(relatedRequestId || '')
-            correlationId = String(context.correlationId || '')
-            pageSessionId = ''
-            for (const control of [levelSelect, categorySelect, typeSelect, sourceSelect, timeSelect, searchInput])
-              control.value = ''
-            return loadEntries()
-          }),
-        )
-      }
-      if (Number(entry.repeatCount || 1) > 1) {
-        const repeatElement = document.createElement('span')
-        repeatElement.textContent = `重复 ${entry.repeatCount} 次 · 最近${entry.lastClientTimestamp ? '发生' : '接收'} ${formatTimestamp(entry.lastClientTimestamp || entry.lastTimestamp || entry.timestamp)}`
-        bodyElement.append(repeatElement)
-      }
-      const rowActions = document.createElement('div')
-      rowActions.className = 'global-log-row-actions'
-      rowActions.append(
-        createRelatedButton('复制本条', () =>
-          copyLogText(
-            [
-              `${formatTimestamp(entry.timestamp)} · ${entry.source}`,
-              entry.message,
-              ...Object.entries(context).map(([key, value]) => formatContextEntry(dictionary, key, value)),
-              entry.details,
-            ]
-              .filter(Boolean)
-              .join('\n'),
-          ),
-        ),
-      )
-      if (context.pageSessionId) {
-        rowActions.append(
-          createRelatedButton('查看本次页面', () => {
-            pageSessionId = String(context.pageSessionId)
-            requestId = ''
-            correlationId = ''
-            for (const control of [levelSelect, categorySelect, typeSelect, sourceSelect, timeSelect, searchInput])
-              control.value = ''
-            return loadEntries()
-          }),
-        )
-      }
-      bodyElement.append(rowActions)
-
-      const levelBadge = document.createElement('b')
-      levelBadge.textContent = dictionary.levels[entry.level || ''] || '信息'
-      itemElement.append(levelIcon, bodyElement, levelBadge)
-      fragment.append(itemElement)
-    }
-    listElement.append(fragment)
-    listElement.scrollTop = scrollTop
-  }
-
-  function syncCategoryOptions(categories: string[]) {
-    const current = categorySelect.value
-    categorySelect.replaceChildren(new Option('全部分类', ''))
-    for (const category of categories || []) categorySelect.add(new Option(category, category))
-    categorySelect.value = [...categorySelect.options].some((option) => option.value === current) ? current : ''
-  }
-
-  function queryState(): QueryState {
-    return {
-      level: levelSelect.value,
-      category: categorySelect.value,
-      type: typeSelect.value,
-      source: sourceSelect.value,
-      time: timeSelect.value,
-      search: searchInput.value.trim(),
-      pageSessionId,
-      requestId,
-      correlationId,
-    }
-  }
+  let copyOperation: (CopyOperation & { cancel: () => void }) | null = null
+  let preparedCopy: { text: string; key: string; version: string } | null = null
+  let searchTimer: number | null = null
+  let autoRefreshTimer: number | null = null
+  let pauseHintTimer: number | null = null
+  let clearOperation: object | null = null
+  let restoringControls = false
+  const viewportMeta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
+  let previousViewportContent: string | null = null
 
   function buildQueryParams(): URLSearchParams {
     const params = new URLSearchParams()
-    const state = queryState()
-    if (state.level) params.set('level', state.level)
-    if (state.category) params.set('category', state.category)
-    if (state.search) params.set('search', state.search)
-    if (state.type) params.set('eventType', state.type)
-    if (state.source) params.set('source', state.source)
-    if (state.time) params.set('hours', state.time)
-    if (state.pageSessionId) params.set('pageSessionId', state.pageSessionId)
-    if (state.requestId) params.set('requestId', state.requestId)
-    if (state.correlationId) params.set('correlationId', state.correlationId)
+    for (const [key, control] of Object.entries(filters)) {
+      if (control.value) params.set(key, control.value)
+    }
+    if (searchInput.value.trim()) params.set('search', searchInput.value.trim())
+    if (abnormalOnly) params.set('abnormalOnly', 'true')
+    if (scope) {
+      for (const [key, value] of Object.entries(scope.query)) {
+        if (value) params.set(key, value)
+      }
+    }
     return params
   }
 
-  function cancelPreparedCopy() {
-    preparingCopy?.controller.abort()
-    preparingCopy = null
-    preparedCopy = null
-    copyButton.textContent = copyButtonLabel
-    copyButton.disabled = false
+  function updateFilterButtons() {
+    const activeCount = Object.values(filters).filter((control) => control.value).length
+    toggleButton.textContent = activeCount ? `更多筛选 (${activeCount})` : '更多筛选'
+    toggleButton.classList.toggle('has-filters', activeCount > 0)
+    toggleButton.setAttribute('aria-expanded', String(!filtersElement.hidden))
+    allButton.setAttribute('aria-pressed', String(!abnormalOnly))
+    faultsButton.setAttribute('aria-pressed', String(abnormalOnly))
   }
 
-  function invalidatePreparedCopyIfFilterChanged() {
-    const active = preparingCopy ?? preparedCopy
-    if (active && active.key !== buildQueryParams().toString()) cancelPreparedCopy()
-  }
-
-  async function copyFilteredLogs() {
-    invalidatePreparedCopyIfFilterChanged()
-    const query = buildQueryParams().toString()
-    if (canWriteClipboardItem()) return copyLogText(fetchFilteredLogText(query))
-    if (preparedCopy) {
-      const pending = preparedCopy
-      await copyLogText(pending.text)
-      if (preparedCopy === pending) cancelPreparedCopy()
-      return
-    }
-    if (preparingCopy) return
-    const pending = { key: query, controller: new AbortController() }
-    preparingCopy = pending
-    copyButton.disabled = true
-    copyButton.textContent = '正在准备筛选日志…'
+  function restoreControls(state: { query: URLSearchParams; expanded: boolean } | null) {
+    restoringControls = true
     try {
-      const text = await fetchFilteredLogText(query, pending.controller.signal)
-      if (preparingCopy !== pending) return
-      if (!logDialog.open || query !== buildQueryParams().toString()) {
-        cancelPreparedCopy()
-        return
+      for (const [key, control] of Object.entries(filters)) {
+        const next = state?.query.get(key) || ''
+        if (next !== control.value) control.value = next
       }
-      preparedCopy = { key: query, text }
-      preparingCopy = null
-      copyButton.textContent = '复制已准备的日志'
-      copyButton.disabled = false
-    } catch (error) {
-      if (preparingCopy !== pending) return
-      cancelPreparedCopy()
-      appNotify(userMessage(error, '读取筛选日志失败。'), 'error')
+    } finally {
+      restoringControls = false
     }
+    searchInput.value = state?.query.get('search') || ''
+    abnormalOnly = state?.query.has('abnormalOnly') || false
+    filtersElement.hidden = !state?.expanded
+    updateFilterButtons()
   }
 
-  function shouldPauseAutomaticRefresh(): boolean {
-    const selection = window.getSelection?.()
-    return (
-      Date.now() - lastListInteraction < 1800 ||
-      Boolean(listElement.querySelector('details[open]')) ||
-      Boolean(
-        selection &&
-          !selection.isCollapsed &&
-          (listElement.contains(selection.anchorNode) || listElement.contains(selection.focusNode)),
-      )
+  function updateBanner(countText: string) {
+    bannerElement.hidden = !scope
+    scopeElement.textContent = scope ? `${scope.label} · ${countText}` : ''
+  }
+
+  function clearSearchTimer() {
+    if (searchTimer !== null) window.clearTimeout(searchTimer)
+    searchTimer = null
+  }
+
+  function openScope(entry: LogEntry, pageSession = false) {
+    const context = entry.context || {}
+    previousSnapshot ??= {
+      query: buildQueryParams(),
+      expanded: !filtersElement.hidden,
+      top: scrollElement.scrollTop,
+      anchor: entry.id,
+      open: currentOpenIds(),
+      count: entries.length,
+    }
+    scope = pageSession
+      ? { label: '本次页面', query: { pageSessionId: context.pageSessionId } }
+      : {
+          label: context.correlationId ? '关联日志 · 故障组与所选请求' : '关联日志 · 同一请求',
+          query: { requestId: context.requestId, correlationId: context.correlationId },
+        }
+    scope.anchor = entry.id
+    restoreControls(null)
+    clearSearchTimer()
+    updateBanner('正在读取…')
+    scrollElement.scrollTop = 0
+    const bodyElement = dialog?.querySelector<HTMLElement>('.global-log-body')
+    if (bodyElement) bodyElement.scrollTop = 0
+    bannerElement.focus({ preventScroll: true })
+    void loadEntries()
+  }
+
+  function returnToAll() {
+    const snapshot = previousSnapshot
+    previousSnapshot = null
+    scope = null
+    updateBanner('')
+    if (snapshot) restoreControls({ query: snapshot.query, expanded: snapshot.expanded })
+    clearSearchTimer()
+    void loadEntries({ restore: snapshot })
+  }
+
+  function currentOpenIds(): Set<string> {
+    return new Set(
+      [...listElement.querySelectorAll('details[open]')].map(
+        (element) => (element.closest('article') as HTMLElement | null)?.dataset.eventId || '',
+      ),
     )
   }
 
-  listElement.addEventListener(
-    'scroll',
-    () => {
-      lastListInteraction = Date.now()
-    },
-    { passive: true },
-  )
-
-  function resetEntriesState(key: string | null) {
-    entryRequest?.abort()
-    entryRequest = null
-    pendingRefresh = false
-    activeQueryKey = key
-    entries = []
-    renderedListKey = ''
-    nextOffset = null
-    moreButton.hidden = true
-    refreshButton.disabled = false
-    listElement.replaceChildren()
-    statusElement.textContent = '正在读取全局日志…'
+  function isAbnormal(entry: LogEntry): boolean {
+    if (abnormalIds) return abnormalIds.has(entry.id)
+    return (
+      entry.level === 'error' ||
+      (entry.level !== 'success' &&
+        (entry.eventType === 'fault' || entry.context?.eventType === '运行故障'))
+    )
   }
 
-  async function loadEntries({ append = false, automatic = false }: { append?: boolean; automatic?: boolean } = {}) {
-    invalidatePreparedCopyIfFilterChanged()
-    const params = buildQueryParams()
-    const key = params.toString()
-    if (activeQueryKey !== key) resetEntriesState(key)
-    if (append && nextOffset == null) return
-    if (entryRequest) {
-      if (!append && !automatic) pendingRefresh = true
-      return
-    }
-    const controller = (entryRequest = new AbortController())
-    refreshButton.disabled = true
-    moreButton.disabled = true
-    if (!automatic && !append) statusElement.textContent = '正在读取全局日志…'
-    try {
-      params.set('limit', String(PAGE_SIZE))
-      params.set('offset', String((append && nextOffset) || 0))
-      const response = (await apiRequest(`/logs?${params}`, { signal: controller.signal })) as LogResponse
-      if (
-        controller !== entryRequest ||
-        key !== buildQueryParams().toString() ||
-        (automatic && shouldPauseAutomaticRefresh())
+  function entryCopyText(entry: LogEntry): string {
+    return [
+      eventTimeText(entry) + ' · ' + entry.source,
+      entry.message,
+      '事件编号：' + entry.id,
+      ...eventTimestamps(entry),
+      '次数：' + (entry.repeatCount || 1),
+      ...Object.entries(entry.context || {}).map(([key, value]) => formatContextEntry(dictionary, key, value)),
+      entry.details,
+    ]
+      .filter(Boolean)
+      .join('\n')
+  }
+
+  function renderEntries(entryList: LogEntry[], restore?: RenderRestore) {
+    const nextTop = restore?.top ?? scrollElement.scrollTop
+    const openIds = restore?.open ?? currentOpenIds()
+    const fragment = document.createDocumentFragment()
+    if (!entryList.length)
+      fragment.append(createElement('div', '当前筛选条件下没有日志。', 'global-log-empty'))
+    let anchorButton: HTMLButtonElement | null = null
+    for (const entry of entryList) {
+      const context = entry.context || {}
+      const abnormal = isAbnormal(entry)
+      const itemElement = createElement('article', '', `global-log-item ${entry.level || 'info'}`)
+      itemElement.dataset.eventId = entry.id
+      itemElement.dataset.abnormal = String(abnormal)
+
+      const titleElement = createElement('div', '', 'global-log-title')
+      const strongElement = createElement('strong')
+      const operationMessage =
+        abnormal && context.operation && /^接口(?:运行异常|返回错误)：/.test(entry.message || '')
+      strongElement.textContent = operationMessage
+        ? `${context.operation}失败`
+        : entry.message || '未提供说明'
+      titleElement.append(
+        createElement('b', dictionary.levels[entry.level || ''] || '信息'),
+        strongElement,
       )
-        return
-      if (response?.dictionary) {
-        dictionary = response.dictionary
-        if (typeSelect.options.length <= 1) {
-          for (const [value, label] of Object.entries(dictionary.types || {})) typeSelect.add(new Option(label, value))
-          for (const value of dictionary.sources || []) sourceSelect.add(new Option(value, value))
-        }
+      if (Number(entry.repeatCount || 1) > 1)
+        titleElement.append(createElement('span', `重复 ${entry.repeatCount} 次`))
+
+      const bodyElement = createElement('div')
+      const originText = [
+        eventTimeText(entry),
+        entry.source,
+        entry.category,
+        dictionary.types[entry.eventType || ''],
+      ].filter(Boolean)
+      if (operationMessage && context.status) originText.push('HTTP ' + context.status)
+      if (scope?.query.requestId)
+        originText.push(context.requestId === scope.query.requestId ? '本次请求' : '仅同组线索')
+      bodyElement.append(createElement('div', originText.join(' · '), 'global-log-origin'))
+
+      const targets = [
+        context.projectName,
+        context.displayName,
+        context.entityName || context.entityId,
+        context.componentName || context.componentIds || context.componentId,
+        context.modelType,
+      ].filter(Boolean)
+      if (targets.length) bodyElement.append(createElement('p', targets.join(' · '), 'global-log-target'))
+
+      const causeText = context.causeReason || context.reason
+      for (const [key, label, value] of [
+        ['reason', abnormal ? '失败原因' : '说明', causeText],
+        ['hint', '建议检查', context.hint],
+      ] as const) {
+        if (!value) continue
+        const explanation = createElement('div', '', 'global-log-explanation ' + key)
+        explanation.append(createElement('span', label + '：'), createElement('div', String(value)))
+        bodyElement.append(explanation)
       }
-      const items = response?.items || []
-      entries = append ? [...new Map([...entries, ...items].map((item) => [item.id, item])).values()] : items
-      nextOffset = response?.hasMore ? (response.nextOffset ?? null) : null
-      const categories = response?.categories || []
-      if (
-        JSON.stringify([...categorySelect.options].slice(1).map((option) => option.value)) !==
-        JSON.stringify(categories)
+
+      const detailsElement = document.createElement('details')
+      detailsElement.open = openIds.has(entry.id)
+      const detailLines = ['事件编号：' + entry.id, ...eventTimestamps(entry)]
+      if (operationMessage) detailLines.push(entry.message || '')
+      for (const [key, value] of Object.entries(context)) {
+        if (key === 'hint') continue
+        if ((key === 'reason' || key === 'causeReason') && value === causeText) continue
+        detailLines.push(formatContextEntry(dictionary, key, value))
+      }
+      if (entry.details) detailLines.push(entry.details)
+      detailsElement.append(
+        createElement('summary', '技术详情'),
+        createElement('pre', detailLines.join('\n')),
       )
-        syncCategoryOptions(categories)
-      const listKey = JSON.stringify([key, entries.map((item) => [item.id, item.lastTimestamp, item.repeatCount])])
-      if (!automatic || renderedListKey !== listKey) renderEntries(entries)
-      renderedListKey = listKey
-      faultsButton.setAttribute('aria-pressed', String(typeSelect.value === 'fault'))
-      const storage = response?.storage || {}
-      const sizeLimitText = storage.maxBytes ? ` / ${(storage.maxBytes / 1024 / 1024).toFixed(0)} MB 上限` : ''
-      const autoRefreshNote = entries.length > PAGE_SIZE ? ' · 查看历史时暂停自动刷新' : ''
-      const storageErrorText =
-        storage.healthy === false
-          ? ` · 日志存储异常：${storage.lastError || '写入失败'}（待写 ${storage.pendingEvents || 0}，丢弃 ${storage.droppedEvents || 0}）`
-          : ''
-      const writeFailureText =
-        storage.healthy !== false && (storage.writeFailures > 0 || storage.droppedEvents > 0)
-          ? ` · 历史写入失败 ${storage.writeFailures || 0} 次，丢弃 ${storage.droppedEvents || 0} 条`
-          : ''
-      const scopePrefix = pageSessionId
-        ? '正在查看本次页面的记录 · '
-        : correlationId
-          ? '正在查看同类故障及所选请求的关联日志 · '
-          : requestId
-            ? '正在查看同一请求的关联日志 · '
-            : ''
-      statusElement.textContent = `${scopePrefix}已显示 ${entries.length} / ${response?.total ?? entries.length} 条 · 自动保留最近 ${storage.retentionDays || response?.retentionDays || 7} 天${sizeLimitText}${autoRefreshNote}${storageErrorText}${writeFailureText}`
-      if (pageSessionId || requestId || correlationId) statusElement.append(backToAllButton)
-      moreButton.hidden = nextOffset == null
-    } catch (error) {
-      if (controller !== entryRequest || key !== buildQueryParams().toString()) return
-      statusElement.textContent = userMessage(error, '日志读取失败。')
-      if (!append && !automatic) {
-        renderedListKey = ''
-        entries = []
-        nextOffset = null
-        moreButton.hidden = true
-        renderEntries([])
+
+      const rowActions = createElement('div', '', 'global-log-row-actions')
+      if (abnormal) {
+        const diagnosisButton = createButton(
+          '复制故障诊断',
+          async () => {
+            diagnosisButton.disabled = true
+            diagnosisButton.textContent = '正在生成…'
+            try {
+              await copyDiagnosis(entry)
+            } finally {
+              diagnosisButton.disabled = false
+              diagnosisButton.textContent = '复制故障诊断'
+            }
+          },
+          'primary',
+        )
+        rowActions.append(diagnosisButton)
+      }
+      if (abnormal && (context.requestId || context.correlationId)) {
+        const relatedButton = createButton('查看关联日志', () => openScope(entry))
+        if (restore?.anchor === entry.id) anchorButton = relatedButton
+        rowActions.append(relatedButton)
+      }
+      rowActions.append(createButton('复制本条', () => copyWithFallback(() => entryCopyText(entry))))
+      if (abnormal && context.pageSessionId) {
+        const pageButton = createButton('查看本次页面', () => openScope(entry, true))
+        if (!anchorButton && restore?.anchor === entry.id) anchorButton = pageButton
+        rowActions.append(pageButton)
+      }
+      bodyElement.append(detailsElement, rowActions)
+      itemElement.append(titleElement, bodyElement)
+      fragment.append(itemElement)
+    }
+    listElement.replaceChildren(fragment)
+    scrollElement.scrollTop = nextTop
+    if (restore) (anchorButton || searchInput).focus({ preventScroll: true })
+  }
+
+  function resetCopyState() {
+    copyOperation?.cancel()
+    copyOperation = preparedCopy = null
+    copyButton.textContent = '复制筛选结果'
+    copyButton.disabled = exportButton.disabled = false
+    manualElement.hidden = true
+    manualText.value = ''
+    updateAutoRefreshHint()
+  }
+
+  function showManualCopy(text: string) {
+    manualElement.hidden = false
+    manualText.value = text
+    manualText.focus()
+    manualText.select()
+    manualElement.scrollIntoView({ block: 'nearest' })
+  }
+
+  function beginCopyOperation() {
+    resetCopyState()
+    const base = beginOperation()
+    const queryKey = buildQueryParams().toString()
+    const operation: CopyOperation & { cancel: () => void } = {
+      cancel: () => base.cancel(),
+      current: () => operation === copyOperation && logDialog.open && queryKey === buildQueryParams().toString(),
+      run: (task) => base.run(task),
+    }
+    copyOperation = operation
+    updateAutoRefreshHint()
+    return operation
+  }
+
+  function finishCopyOperation(operation: CopyOperation & { cancel: () => void }) {
+    if (copyOperation === operation) {
+      copyOperation = null
+      copyButton.disabled = false
+      if (!preparedCopy) copyButton.textContent = '复制筛选结果'
+      updateAutoRefreshHint()
+    }
+  }
+
+  async function copyWithFallback<T extends string | Promise<string>>(
+    producer: (signal: AbortSignal) => T,
+    { filtered = false }: { filtered?: boolean } = {},
+  ) {
+    const operation = beginCopyOperation()
+    const taskResult = operation.run(async (signal) => {
+      const value = producer(signal)
+      if (!operation.current()) throw new Error('复制已取消。')
+      return value
+    })
+    if (filtered) {
+      copyButton.disabled = true
+      copyButton.textContent = '正在准备…'
+    }
+    try {
+      if (filtered && !canWriteClipboardItem()) {
+        const text = await taskResult
+        if (!operation.current()) return
+        preparedCopy = { text, key: buildQueryParams().toString(), version: dataKey }
+        copyButton.textContent = '复制已准备的日志'
+        return
+      }
+      const result = await taskResult
+      const ok = await copyTextToClipboard(canWriteClipboardItem() ? result : await result)
+      if (!ok) throw new Error('复制失败。')
+      if (operation.current()) appNotify('日志已复制。', 'success')
+    } catch {
+      if (!operation.current()) return
+      try {
+        const text = await taskResult
+        if (operation.current()) showManualCopy(String(text))
+      } catch (error) {
+        if (operation.current()) appNotify(userMessage(error, '日志读取失败，请重试。'), 'error')
       }
     } finally {
-      if (controller === entryRequest) {
-        entryRequest = null
-        refreshButton.disabled = false
-        moreButton.disabled = false
-        if (pendingRefresh) {
-          pendingRefresh = false
-          void loadEntries()
-        }
+      finishCopyOperation(operation)
+    }
+  }
+
+  function copyDiagnosis(entry: LogEntry) {
+    const context = entry.context || {}
+    return copyWithFallback(async (signal) => {
+      if (!diagnosisSupported || !entry.id) {
+        const code = /^[A-Z][A-Z0-9_]{1,80}$/.test(context.code || '') ? context.code : '未记录'
+        return [
+          'HomeOS · 仅有本条记录，当前服务不支持关联诊断。',
+          eventTimeText(entry),
+          '诊断代码：' + code,
+          '未取得后台详情，请核对服务版本。',
+        ].join('\n')
       }
-    }
-  }
-
-  function stopAutoRefresh() {
-    if (refreshTimer !== null) window.clearInterval(refreshTimer)
-    refreshTimer = null
-  }
-
-  async function openDialog() {
-    if (!logDialog.open) logDialog.showModal()
-    await loadEntries()
-    stopAutoRefresh()
-    if (logDialog.open) {
-      refreshTimer = window.setInterval(() => {
-        if (entries.length <= PAGE_SIZE && !shouldPauseAutomaticRefresh()) void loadEntries({ automatic: true })
-      }, 10000)
-    }
-  }
-
-  function closeDialog() {
-    stopAutoRefresh()
-    if (logDialog.open) logDialog.close()
-  }
-
-  openButton.addEventListener('click', openDialog)
-  closeButton.addEventListener('click', closeDialog)
-  closeFooterButton.addEventListener('click', closeDialog)
-  refreshButton.addEventListener('click', () => loadEntries())
-  moreButton.addEventListener('click', () => loadEntries({ append: true }))
-  for (const control of [levelSelect, categorySelect, typeSelect, sourceSelect, timeSelect]) {
-    control.addEventListener('change', () => {
-      requestId = ''
-      correlationId = ''
-      pageSessionId = ''
-      void loadEntries()
+      const params = new URLSearchParams({ eventId: entry.id })
+      if (context.requestId) params.set('requestId', context.requestId)
+      const result = (await apiRequest(`/logs/diagnosis?${params}`, { signal })) as any
+      if (result?.eventId !== entry.id || typeof result.text !== 'string' || !result.text.trim())
+        throw new Error('未取得当前故障诊断，请刷新后重试。')
+      return result.text
     })
   }
-  faultsButton.addEventListener('click', () => {
-    typeSelect.value = typeSelect.value === 'fault' ? '' : 'fault'
-    requestId = ''
-    correlationId = ''
-    pageSessionId = ''
-    void loadEntries()
-  })
-  copyButton.addEventListener('click', copyFilteredLogs)
-  searchInput.addEventListener('input', () => {
-    requestId = ''
-    correlationId = ''
-    pageSessionId = ''
-    invalidatePreparedCopyIfFilterChanged()
-    const nextKey = buildQueryParams().toString()
-    if (activeQueryKey !== nextKey) resetEntriesState(nextKey)
-    if (searchTimer !== null) window.clearTimeout(searchTimer)
-    searchTimer = window.setTimeout(() => loadEntries(), 250)
-  })
-  logDialog.addEventListener('close', () => {
-    if (logDialog.open) return
-    if (searchTimer !== null) window.clearTimeout(searchTimer)
-    searchTimer = null
-    stopAutoRefresh()
-    cancelPreparedCopy()
-    resetEntriesState(null)
-  })
-  exportButton.addEventListener('click', async () => {
+
+  async function copyFilteredLogs() {
+    const params = buildQueryParams()
+    if (preparedCopy && preparedCopy.key === params.toString() && preparedCopy.version === dataKey) {
+      const cached = preparedCopy.text
+      const base = beginOperation()
+      copyOperation = {
+        cancel: () => base.cancel(),
+        current: () => copyOperation !== null && logDialog.open,
+        run: (task) => base.run(task),
+      }
+      const operation = copyOperation
+      try {
+        const ok = await operation.run(async () => copyTextToClipboard(cached))
+        if (!ok) throw new Error('复制失败。')
+        if (operation.current()) appNotify('日志已复制。', 'success')
+      } catch {
+        if (operation.current()) showManualCopy(cached)
+      } finally {
+        finishCopyOperation(operation)
+      }
+      return
+    }
+    return copyWithFallback((signal) => fetchLogExport(params, signal) as Promise<string>, { filtered: true })
+  }
+
+  async function exportLogs() {
+    const operation = beginCopyOperation()
+    const params = buildQueryParams()
+    const format = formatSelect.value || 'txt'
+    params.set('format', format)
     exportButton.disabled = true
     try {
-      const params = buildQueryParams()
-      const format = formatSelect.value || 'txt'
-      params.set('format', format)
-      const response = await fetch(`/api/v1/logs/export?${params}`, { cache: 'no-store' })
-      if (!response.ok) throw new Error('日志导出失败，请稍后重试。')
-      const url = URL.createObjectURL(await response.blob())
+      const blob = (await operation.run((signal) => fetchLogExport(params, signal, true))) as Blob
+      if (!operation.current()) return
       const link = document.createElement('a')
-      link.href = url
+      link.href = URL.createObjectURL(blob)
       link.download = `homeos-global-log-${new Date().toISOString().slice(0, 10)}.${format}`
       document.body.append(link)
       link.click()
       link.remove()
-      window.setTimeout(() => URL.revokeObjectURL(url), 60000)
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 60000)
       appNotify('日志文件已生成。', 'success')
     } catch (error) {
-      appNotify(userMessage(error, '日志导出失败，请稍后重试。'), 'error')
+      if (operation.current()) appNotify(userMessage(error, '日志导出失败，请重试。'), 'error')
     } finally {
-      exportButton.disabled = false
+      if (copyOperation === operation) {
+        copyOperation = null
+        exportButton.disabled = false
+        updateAutoRefreshHint()
+      }
     }
+  }
+
+  function pauseReason(): string {
+    if (entries.length > PAGE_SIZE) return '查看历史'
+    if (copyOperation || !manualElement.hidden) return '正在复制或导出'
+    if (listElement.querySelector('details[open]')) return '详情已展开'
+    const selection = window.getSelection?.()
+    if (
+      selection &&
+      !selection.isCollapsed &&
+      (listElement.contains(selection.anchorNode) || listElement.contains(selection.focusNode))
+    )
+      return '正在选文'
+    if (Date.now() - lastScrollInteraction < 1800) return '正在滚动'
+    return ''
+  }
+
+  function updateAutoRefreshHint(): boolean {
+    const reason = pauseReason()
+    autoElement.textContent = [lastRefreshTime && '最近刷新 ' + lastRefreshTime, reason ? reason + '，暂停自动刷新' : '每 10 秒刷新']
+      .filter(Boolean)
+      .join(' · ')
+    return Boolean(reason)
+  }
+
+  function resetEntriesState(key: string | null) {
+    entryOperation?.cancel()
+    entryOperation = null
+    resetCopyState()
+    activeQueryKey = key
+    entries = []
+    dataKey = lastRefreshTime = ''
+    nextOffset = null
+    moreButton.hidden = true
+    refreshButton.disabled = false
+    listElement.replaceChildren()
+    scrollElement.scrollTop = 0
+    statusElement.textContent = '正在读取全局日志…'
+    statusElement.dataset.alert = 'false'
+    updateBanner('正在读取…')
+    updateAutoRefreshHint()
+  }
+
+  function syncDictionaryAndOptions(response: LogResponse) {
+    if (response.dictionary && response.dictionary !== dictionary) dictionary = response.dictionary
+    if (!response.dictionary && !dictionary.types) return
+    if (filters.eventType.options.length <= 1) {
+      for (const [value, label] of Object.entries(dictionary.types || {})) filters.eventType.add(new Option(label, value))
+      for (const source of dictionary.sources || []) filters.source.add(new Option(source, source))
+    }
+    const current = filters.category.value
+    const categories = [...new Set([...(response.categories || []), ...(current ? [current] : [])])]
+    if (JSON.stringify([...filters.category.options].slice(1).map((option) => option.value)) !== JSON.stringify(categories)) {
+      filters.category.replaceChildren(new Option('全部分类', ''))
+      for (const category of categories) filters.category.add(new Option(category, category))
+      filters.category.value = current
+    }
+  }
+
+  function updateStatus(response: LogResponse) {
+    const storage = response.storage || {}
+    const sizeLimitText = storage.maxBytes ? ` / ${(storage.maxBytes / 1024 / 1024).toFixed(0)} MB 上限` : ''
+    const storageIssue =
+      storage.healthy === false
+        ? ` · 日志存储异常：${storage.lastError || '写入失败'}（待写 ${storage.pendingEvents || 0}，丢弃 ${storage.droppedEvents || 0}）`
+        : storage.writeFailures || storage.droppedEvents
+          ? ` · 历史写入失败 ${storage.writeFailures || 0} 次，丢弃 ${storage.droppedEvents || 0} 条`
+          : ''
+    const total = response.total ?? entries.length
+    statusElement.dataset.alert = String(Boolean(storageIssue))
+    statusElement.textContent = `已显示 ${entries.length} / ${total} 条 · 保留 ${storage.retentionDays || response.retentionDays || 7} 天${sizeLimitText}${storageIssue}`
+    const singleRelated = total === 1 && entries[0]?.id === scope?.anchor
+    updateBanner(total + ' 条' + (singleRelated ? ' · 未找到其他关联记录' : ''))
+    lastRefreshTime = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+  }
+
+  async function loadEntries(
+    { append = false, automatic = false, restore }: { append?: boolean; automatic?: boolean; restore?: RenderRestore | null } = {},
+  ) {
+    if (!logDialog.open) return
+    if (!automatic && !append) clearSearchTimer()
+    const params = buildQueryParams()
+    const queryKey = params.toString()
+    updateFilterButtons()
+    if (activeQueryKey !== queryKey) resetEntriesState(queryKey)
+    if ((append && nextOffset == null) || (entryOperation && (automatic || append))) return
+    entryOperation?.cancel()
+
+    const operation = beginOperation()
+    entryOperation = operation
+    if (abnormalOnly && !diagnosisSupported) copyButton.disabled = exportButton.disabled = true
+    refreshButton.disabled = moreButton.disabled = true
+    if (!automatic && !append) statusElement.textContent = '正在读取全局日志…'
+    const isCurrent = () =>
+      entryOperation === operation && logDialog.open && queryKey === buildQueryParams().toString()
+    try {
+      params.set('limit', String(restore ? Math.min(2000, Math.max(PAGE_SIZE, restore.count || 0)) : PAGE_SIZE))
+      params.set('offset', String(append ? nextOffset : 0))
+      const response = (await operation.run((signal) => apiRequest(`/logs?${params}`, { signal }))) as LogResponse
+      if (!isCurrent() || (automatic && updateAutoRefreshHint())) return
+      if (!Array.isArray(response?.items)) throw new Error('日志内容格式异常，请刷新重试。')
+      syncDictionaryAndOptions(response)
+      diagnosisSupported = Number(response.diagnosisVersion || 0) >= 1
+      if (abnormalOnly && !diagnosisSupported) throw new Error('当前服务不支持异常筛选，请切回全部。')
+      abnormalIds = Array.isArray(response.abnormalIds)
+        ? new Set([...(append && abnormalIds ? abnormalIds : []), ...response.abnormalIds])
+        : null
+      entries = append
+        ? [...new Map([...entries, ...response.items!].map((item) => [item.id, item])).values()]
+        : response.items
+      nextOffset = response.hasMore ? (response.nextOffset ?? null) : null
+      if (scope && !scope.query.pageSessionId) {
+        const rank = (entry: LogEntry) => {
+          if (!scope?.query.requestId || entry.context?.requestId === scope.query.requestId) {
+            if (entry.id === scope?.query.correlationId || (!entry.clientTimestamp && isAbnormal(entry))) return 0
+            return isAbnormal(entry) ? 1 : 2
+          }
+          return 3
+        }
+        entries.sort((a, b) => rank(a) - rank(b))
+      }
+      const nextDataKey = JSON.stringify([queryKey, response.total, response.storage, entries, [...(abnormalIds || [])]])
+      if (dataKey !== nextDataKey) resetCopyState()
+      if (!automatic || dataKey !== nextDataKey) renderEntries(entries, restore || undefined)
+      dataKey = nextDataKey
+      moreButton.hidden = nextOffset == null
+      updateStatus(response)
+    } catch (error) {
+      if (!isCurrent()) return
+      if (!append && !automatic) {
+        resetEntriesState(queryKey)
+        renderEntries([])
+        if (abnormalOnly && !diagnosisSupported) copyButton.disabled = exportButton.disabled = true
+      }
+      statusElement.dataset.alert = 'true'
+      statusElement.textContent = userMessage(error, '日志读取失败，请重试。')
+      updateBanner('读取失败，可刷新重试')
+    } finally {
+      if (entryOperation === operation) {
+        entryOperation = null
+        refreshButton.disabled = moreButton.disabled = false
+        updateAutoRefreshHint()
+      }
+    }
+  }
+
+  function closeDialog() {
+    if (logDialog.open) logDialog.close()
+  }
+
+  function teardownDialog() {
+    clearOperation = null
+    clearButton.disabled = false
+    if (autoRefreshTimer !== null) window.clearInterval(autoRefreshTimer)
+    autoRefreshTimer = null
+    clearSearchTimer()
+    if (pauseHintTimer !== null) window.clearTimeout(pauseHintTimer)
+    pauseHintTimer = null
+    previousSnapshot = scope = null
+    lastScrollInteraction = 0
+    restoreControls(null)
+    resetEntriesState(null)
+    if (previousViewportContent !== null && viewportMeta) {
+      viewportMeta.setAttribute('content', previousViewportContent)
+      previousViewportContent = null
+    }
+  }
+
+  async function openDialog() {
+    if (!logDialog.open) {
+      if (autoRefreshTimer !== null) teardownDialog()
+      if (viewportMeta && window.screen?.width < 740) {
+        previousViewportContent = viewportMeta.getAttribute('content')
+        viewportMeta.setAttribute('content', 'width=device-width, initial-scale=1, user-scalable=yes')
+      }
+      logDialog.showModal()
+      autoRefreshTimer = window.setInterval(() => {
+        if (!updateAutoRefreshHint() && searchTimer === null) void loadEntries({ automatic: true })
+      }, 10000)
+    }
+    await loadEntries()
+  }
+
+  function setAbnormalOnly(value: boolean) {
+    abnormalOnly = value
+    updateFilterButtons()
+    return loadEntries()
+  }
+
+  openButton.addEventListener('click', openDialog)
+  closeButton.addEventListener('click', closeDialog)
+  logDialog.addEventListener('close', () => {
+    if (!logDialog.open && autoRefreshTimer !== null) teardownDialog()
   })
+  returnButton.addEventListener('click', returnToAll)
+  toggleButton.addEventListener('click', () => {
+    filtersElement.hidden = !filtersElement.hidden
+    updateFilterButtons()
+  })
+  allButton.addEventListener('click', () => void setAbnormalOnly(false))
+  faultsButton.addEventListener('click', () => void setAbnormalOnly(true))
+  refreshButton.addEventListener('click', () => void loadEntries())
+  moreButton.addEventListener('click', () => void loadEntries({ append: true }))
+  for (const control of Object.values(filters)) {
+    control.addEventListener('change', () => {
+      if (!restoringControls) void loadEntries()
+    })
+  }
+  searchInput.addEventListener('input', () => {
+    clearSearchTimer()
+    const queryKey = buildQueryParams().toString()
+    if (activeQueryKey !== queryKey) resetEntriesState(queryKey)
+    searchTimer = window.setTimeout(() => {
+      searchTimer = null
+      void loadEntries()
+    }, 250)
+  })
+  scrollElement.addEventListener(
+    'scroll',
+    () => {
+      lastScrollInteraction = Date.now()
+      updateAutoRefreshHint()
+      if (pauseHintTimer !== null) window.clearTimeout(pauseHintTimer)
+      pauseHintTimer = window.setTimeout(updateAutoRefreshHint, 1850)
+    },
+    { passive: true },
+  )
+  listElement.addEventListener('toggle', updateAutoRefreshHint, true)
+  document.addEventListener('selectionchange', () => {
+    if (logDialog.open) updateAutoRefreshHint()
+  })
+  dismissButton.addEventListener('click', resetCopyState)
+  copyButton.addEventListener('click', () => void copyFilteredLogs())
+  formatSelect.addEventListener('change', resetCopyState)
+  exportButton.addEventListener('click', () => void exportLogs())
   clearButton.addEventListener('click', async () => {
     const { shellConfirm } = await import('@/studio/platform/shell-chrome')
     if (
       !(await shellConfirm({
         title: '清空全局日志',
-        message: '确定清空当前全局日志吗？清空后无法恢复。',
-        confirmLabel: '清空',
+        message: '确定清空全部日志吗？包括未显示的记录，清空后无法恢复。',
+        confirmLabel: '清空全部',
         cancelLabel: '取消',
         tone: 'danger',
       }))
     )
       return
     clearButton.disabled = true
+    const operation = (clearOperation = {})
+    resetCopyState()
     try {
       await apiRequest('/logs', { method: 'DELETE' })
-      cancelPreparedCopy()
+      if (!logDialog.open || clearOperation !== operation) return
+      previousSnapshot = scope = null
       resetEntriesState(null)
       appNotify('日志已清空。', 'success')
-      if (!logDialog.open) return
       await loadEntries()
     } catch (error) {
+      if (!logDialog.open || clearOperation !== operation) return
+      statusElement.dataset.alert = 'true'
       statusElement.textContent = userMessage(error, '日志清空失败。')
       appNotify(userMessage(error, '日志清空失败。'), 'error')
     } finally {
-      clearButton.disabled = false
+      if (clearOperation === operation) {
+        clearOperation = null
+        clearButton.disabled = false
+      }
     }
   })
 

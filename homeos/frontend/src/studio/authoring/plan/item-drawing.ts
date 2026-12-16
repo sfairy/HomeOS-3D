@@ -21,6 +21,7 @@ import {
   tracePillarPlanPath,
 } from '../items/item-posture'
 import { itemTypeCatalog, lampItemTypeSet, roundTableTypeSet, stairItemTypeSet } from '../items/item-catalog'
+import { solarSettings } from '../items/solar-panel'
 import { applySuspendedItemStyle, drawStripLightPlanGlyph, type PlanSuspendStyleDeps } from './item-overlays'
 import { planLabelThemeColors } from '../scene/payload/scene-payload'
 import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
@@ -1114,7 +1115,21 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                                             planCanvasRenderer.fill(),
                                             planCanvasRenderer.stroke()
                                         else {
-                                          if (planItem.type === 'storagewaterheater')
+                                          if (planItem.type === 'solar-panel') {
+                                            const { solarColumns, solarRows, solarFinish } = solarSettings(planItem)
+                                            planCanvasRenderer.fillStyle = solarFinish === 'black' ? '#1b242e' : '#254469'
+                                            planCanvasRenderer.strokeStyle = '#adbdcc'
+                                            planCanvasRenderer.lineWidth = 1
+                                            for (let solarColumn = 0; solarColumn < solarColumns; ++solarColumn)
+                                              for (let solarRow = 0; solarRow < solarRows; ++solarRow) {
+                                                const solarX = itemPixelWidth * (solarColumn / solarColumns - 0.5),
+                                                  solarY = itemPixelDepth * (solarRow / solarRows - 0.5),
+                                                  solarWidth = itemPixelWidth / solarColumns,
+                                                  solarHeight = itemPixelDepth / solarRows
+                                                planCanvasRenderer.fillRect(solarX, solarY, solarWidth, solarHeight)
+                                                planCanvasRenderer.strokeRect(solarX, solarY, solarWidth, solarHeight)
+                                              }
+                                          } else if (planItem.type === 'storagewaterheater')
                                             planCanvasRenderer.beginPath(),
                                               planCanvasRenderer.ellipse(
                                                 0,

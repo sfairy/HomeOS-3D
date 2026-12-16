@@ -2055,6 +2055,7 @@ export class PanelRenderer {
     onDialogClose: any,
     arg?: {
       states?: ComponentPayload
+      extrasHost?: HTMLElement
       root?: any
       frame?: any
       popupOpacity?: number
