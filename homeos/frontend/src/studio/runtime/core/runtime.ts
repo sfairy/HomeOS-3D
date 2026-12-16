@@ -2106,8 +2106,9 @@ export function mountInteraction3d(
           pendingEditsByRequestId.delete(stageMessage.requestId),
           stageMessage.error
             ? respondedEditEntry.reject(new Error(stageMessage.error))
-            : (['edit-light-camera', 'preview-light-camera'].includes(respondedEditEntry.command) &&
-                openFocusDevicePopup(respondedEditEntry.id),
+            : (['edit-light-camera', 'preview-light-camera', 'preview-device-panel'].includes(
+                respondedEditEntry.command,
+              ) && openFocusDevicePopup(respondedEditEntry.id),
               ['save-light-camera', 'cancel-light-camera', 'edit-follow-camera'].includes(respondedEditEntry.command) &&
                 disposeFocusDevicePopup(),
               respondedEditEntry.resolve(stageMessage)))
@@ -2569,6 +2570,7 @@ export function mountInteraction3d(
         syncBackgroundHidden(),
         cameraPreview?.updateLayout?.(),
         vacuumPopup?.updateLayout?.(),
+        focusDevicePopup?.refreshExtras?.(),
         cameraPreview &&
           (previousFloorSelection !== componentProperties.floorSelection ||
             previousCameraPreviewJson !==

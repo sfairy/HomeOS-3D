@@ -2529,6 +2529,283 @@ h2 {
   min-height: 40px;
   font-size: 11px;
 }
+/* 添加独立实体：多选卡片式列表（避免实体名/ID 因 nowrap 溢出压到相邻列）。 */
+.editor-paged-picker-dialog.editor-extra-entity-picker {
+  border-color: rgba(126, 141, 153, 0.24);
+  background: #131a1f;
+  box-shadow: 0 32px 90px #000000b8, 0 0 0 1px #ffffff08 inset;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-heading {
+  padding: 18px 22px 15px;
+  background: linear-gradient(180deg, #ffffff05, transparent);
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-heading strong {
+  color: #f2f6f8;
+  font-size: 16px;
+  letter-spacing: 0.01em;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-heading-copy.has-subtitle {
+  display: grid;
+  gap: 5px;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-heading-copy.has-subtitle span {
+  color: #7b8890;
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: normal;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-close {
+  flex-basis: 32px;
+  width: 32px;
+  height: 32px;
+  border-color: rgba(126, 141, 153, 0.22);
+  border-radius: 10px;
+  color: #96a2aa;
+  background: #ffffff07;
+  font-size: 18px;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-close:hover {
+  border-color: rgba(151, 163, 171, 0.42);
+  color: #f1f5f7;
+  background: #ffffff12;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-toolbar {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 14px 22px 0;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-search {
+  width: 100%;
+  padding: 0;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-search input {
+  height: 40px;
+  padding: 0 14px 0 38px;
+  border-color: rgba(112, 133, 146, 0.26);
+  border-radius: 10px;
+  background-color: #0d1317;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%237b8a94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.6-3.6'/%3E%3C/svg%3E");
+  background-position: 14px 50%;
+  background-repeat: no-repeat;
+  color: #e3e9ec;
+  font-size: 12.5px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-search input::placeholder {
+  color: #66727b;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-search input:focus {
+  border-color: #f2a20d99;
+  background-color: #0f161a;
+  box-shadow: 0 0 0 3px #f2a20d1f;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-items {
+  /* 列表自身是滚动容器，与搜索框/标题/底栏统一 22px 水平留白（macOS 滚动条为悬浮式，不占布局宽度）。 */
+  margin: 14px 22px 10px 20px;
+  padding: 2px 0 2px 2px;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-items.entity-list {
+  width: auto;
+  max-width: none;
+  margin: 14px 22px 10px 20px;
+  padding: 2px 0 2px 2px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr));
+  align-content: start;
+  gap: 10px;
+  overflow-y: auto;
+  scrollbar-gutter: auto;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-items.entity-list::-webkit-scrollbar {
+  width: 8px;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-items.entity-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-items.entity-list::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: #36434c;
+  background-clip: padding-box;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-items.entity-list::-webkit-scrollbar-thumb:hover {
+  background: #4b5a65;
+  background-clip: padding-box;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 13px;
+  border: 1px solid rgba(126, 141, 153, 0.14);
+  border-radius: 10px;
+  background: #ffffff05;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row:hover {
+  border-color: rgba(151, 163, 171, 0.4);
+  background: #ffffff0b;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row:has(input:checked) {
+  border-color: #f2a20d9e;
+  background: linear-gradient(180deg, #f2a20d1c, #f2a20d0d);
+  box-shadow: 0 0 0 1px #f2a20d2e inset;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row:has(input:focus-visible) {
+  outline: 2px solid #f2a20dcc;
+  outline-offset: 1px;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: grid;
+  place-content: center;
+  width: 17px;
+  min-width: 17px;
+  height: 17px;
+  min-height: 17px;
+  padding: 0;
+  margin: 0;
+  border: 1.5px solid #49575f;
+  border-radius: 5px;
+  background: #0c1216;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row:hover input[type="checkbox"] {
+  border-color: #6d7d88;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row input[type="checkbox"]::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: no-repeat center / contain
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231c1403' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 8.4l3.1 3.1 6.5-7.2'/%3E%3C/svg%3E");
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row input[type="checkbox"]:checked {
+  border-color: var(--hos-color-accent, #f2a20d);
+  background: var(--hos-color-accent, #f2a20d);
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row input[type="checkbox"]:checked::after {
+  opacity: 1;
+  transform: scale(1);
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row input[type="checkbox"]:active {
+  transform: scale(0.92);
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row strong,
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row small {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row strong {
+  color: #e9eef1;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row small {
+  color: #7c8a93;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row:has(input:checked) strong {
+  color: #fff3da;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .i3d-extra-entity-row:has(input:checked) small {
+  color: #b39a6d;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-items .i3d-note {
+  grid-column: 1 / -1;
+  padding: 36px 10px;
+  color: #77838b;
+  font-size: 11.5px;
+  text-align: center;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-footer {
+  gap: 12px;
+  padding: 12px 22px 15px;
+  background: #0f1519;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-status {
+  color: #8a97a0;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-pagination {
+  gap: 8px;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-pagination button {
+  min-width: 76px;
+  height: 35px;
+  padding: 0 16px;
+  border-color: #3a464e;
+  border-radius: 9px;
+  color: #b6c0c6;
+  background: #ffffff06;
+  font-size: 11.5px;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker
+  .editor-paged-picker-pagination
+  button:not(:last-child):not(:disabled):hover {
+  border-color: #55636d;
+  color: #eef2f4;
+  background: #ffffff0f;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-pagination button:last-child {
+  border-color: #f2a20d;
+  color: #1c1403;
+  background: #f2a20d;
+  font-weight: 650;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker
+  .editor-paged-picker-pagination
+  button:last-child:not(:disabled):hover {
+  border-color: #ffc457;
+  color: #1c1403;
+  background: #ffb738;
+}
+.editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-pagination button:last-child:disabled {
+  border-color: #333e45;
+  color: #68757d;
+  background: #ffffff08;
+  font-weight: 500;
+}
+@media (max-width: 720px) {
+  .editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-heading {
+    padding: 14px 16px 12px;
+  }
+  .editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-toolbar {
+    padding: 12px 16px 0;
+  }
+  .editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-items,
+  .editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-items.entity-list {
+    margin: 12px 16px 8px 14px;
+    padding: 2px 0 2px 2px;
+  }
+  .editor-paged-picker-dialog.editor-extra-entity-picker .editor-paged-picker-footer {
+    padding: 10px 16px 13px;
+  }
+}
 .editor-paged-picker-items.icon-grid {
   display: grid;
   width: min(100%, 876px);
