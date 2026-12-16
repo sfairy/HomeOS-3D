@@ -907,6 +907,11 @@ def _restore_data_files(
         if _overlaps_backups_dir(settings, target):
             logger.warning("备份包内含备份目录条目，已跳过：%s", top)
             continue
+        # 挂载点（容器只读卷 / bind mount）无法整体移动：rename 会 EBUSY，回退 rmtree 会 EROFS。
+        # 即使旧备份包里带着这类条目，也跳过而不是让整个恢复失败。
+        if _is_mount_point(target):
+            logger.warning("恢复目标 %s 是挂载点目录，无法整体替换，已跳过", top)
+            continue
         # 先落盘「回退意图」再动文件：即使中途崩溃，启动期回滚也能据此还原。
         if target.exists() or target.is_symlink():
             stored = aside / top
@@ -1023,6 +1028,33 @@ def _remove_path(path: Path) -> None:
         path.unlink(missing_ok=True)
 
 
+def _is_mount_point(path: Path) -> bool:
+    """路径是否为挂载点（容器卷 / bind mount）。
+
+    ``os.path.ismount`` 只看 st_dev 与父目录是否不同，同文件系统的 bind mount
+    （容器里 ``/data/client-keys`` 就是这种）会被漏判；Linux 上再查
+    ``/proc/self/mountinfo`` 兜底。挂载点不能整体 rename/rmtree，否则 EBUSY/EROFS。
+    """
+    try:
+        if path.exists() and os.path.ismount(path):
+            return True
+    except OSError:
+        pass
+    try:
+        resolved = os.path.realpath(path)
+    except OSError:
+        resolved = str(path)
+    try:
+        with open("/proc/self/mountinfo", encoding="utf-8") as mountinfo:
+            for line in mountinfo:
+                fields = line.split()
+                if len(fields) > 4 and fields[4] == resolved:
+                    return True
+    except OSError:
+        pass
+    return False
+
+
 def _rollback_restore(
     settings: Any,
     rollback_dir: Path,
@@ -1037,6 +1069,11 @@ def _rollback_restore(
         if not stored_path.exists():
             continue
         target = settings.data_dir / top
+        # 挂载点从未也无法被整体移走（rename EBUSY），旧日志里可能仍记着它；
+        # 直接跳过，避免回滚把 aside 副本搬进 target/top 形成嵌套目录或 EROFS。
+        if _is_mount_point(target):
+            logger.warning("回滚跳过挂载点目录（无法整体移动）：%s", top)
+            continue
         _remove_path(target)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(stored_path), str(target))

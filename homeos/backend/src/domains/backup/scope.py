@@ -52,7 +52,12 @@ MAX_FILES = 50_000
 #: 「用户配置的备份包目录」：源码态默认的 ``homeos/backups`` 根本不在 data_dir 里，
 #: 于是 ``data/backups`` 被判成业务数据。这里改为**无条件排除**；恢复侧也用同一份清单
 #: 兜底（旧版本的包里可能带着它）。
-EXCLUDED_TOP_DIRS = frozenset({"cache", "logs", "backup-work", "backup-recovery", "backups"})
+#:
+#: ``client-keys`` 也必须排除：容器部署下它是只读挂载卷（``homeos-client-keys:/data/client-keys:ro``，
+#: 由商店写入公钥），属于可重建的运行时镜像而非业务数据。若把它收进备份，恢复时
+#: ``_restore_data_files`` 会试图整体移走这个挂载点 —— rename 报 EBUSY、回退 copytree+rmtree 又报 EROFS，
+#: 整个恢复在「移走旧目录」阶段失败并触发回滚失败（见 2026-12-17 线上恢复事故）。
+EXCLUDED_TOP_DIRS = frozenset({"cache", "logs", "backup-work", "backup-recovery", "backups", "client-keys"})
 #: 需要整体排除的相对路径前缀。
 #:
 #: - ``render-cache``：渲染缓存，可按需重算，体积随户型增长；

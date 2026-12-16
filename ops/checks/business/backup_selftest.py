@@ -45,10 +45,12 @@ def _backup() -> None:
 
     ensure_repo_on_path()
 
+    from homeos.backend.src.domains.backup import business_backup
     from homeos.backend.src.domains.backup.business_backup import (
         _apply_local_license,
         _capture_local_license,
         _data_files,
+        _restore_data_files,
     )
     from homeos.backend.src.domains.backup.scope import (
         AUTH_EXCLUDED_FILES,
@@ -79,7 +81,7 @@ def _backup() -> None:
 
 
     def test_exclusions() -> None:
-        for name in ("backups", "cache", "logs", "backup-work", "backup-recovery"):
+        for name in ("backups", "cache", "logs", "backup-work", "backup-recovery", "client-keys"):
             check(f"排除项含 {name}", name in EXCLUDED_TOP_DIRS)
             check(f"排除判断 {name}/x", is_excluded(f"{name}/x"))
         check("不误排 secrets", not is_excluded("secrets/ha_credentials.key"))
@@ -151,6 +153,62 @@ def _backup() -> None:
             check("不收集兜底硬件标识", "hardware-fallback-id" not in collected, str(collected))
             check("仍收集 HA 密钥", "secrets/ha_credentials.key" in collected, str(collected))
             check("仍收集业务文件", "studio3d/scene.json" in collected, str(collected))
+
+
+    def test_restore_skips_protected_top_dirs() -> None:
+        """旧备份包里的排除目录 / 挂载点目录不能把整次恢复拖垮。
+
+        线上回归：容器把 ``/data/client-keys`` 只读挂载，恢复试图 ``shutil.move``
+        这个挂载点 —— rename EBUSY、回退 rmtree EROFS，最终恢复失败且回滚也失败。
+        """
+        from zipfile import ZipFile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = root / "data"
+            payload = root / "payload.zip"
+            work = root / "work"
+            rollback = root / "rollback"
+            for directory in (data, work, rollback):
+                directory.mkdir(parents=True, exist_ok=True)
+            write(data / "client-keys" / "license-public.pem", 11)
+            write(data / "client-keys" / "keep.txt", 7)
+            write(data / "mounted" / "keep.txt", 9)
+            write(data / "studio3d" / "old.json", 3)
+            with ZipFile(payload, "w") as archive:
+                archive.writestr("client-keys/license-public.pem", b"backup-key")
+                archive.writestr("mounted/keep.txt", b"backup-mounted")
+                archive.writestr("studio3d/new.json", b"new-scene")
+
+            settings = FakeSettings(data, root / "backups")
+            original_is_mount = business_backup._is_mount_point
+            business_backup._is_mount_point = lambda path: Path(path).name == "mounted"
+            try:
+                manifest = {
+                    "files": {
+                        "client-keys/license-public.pem": {},
+                        "mounted/keep.txt": {},
+                        "studio3d/new.json": {},
+                    }
+                }
+                journal: dict[str, object] = {"moved": {}, "created": []}
+                _restore_data_files(settings, payload, work, rollback, journal, manifest)
+            finally:
+                business_backup._is_mount_point = original_is_mount
+
+            check(
+                "排除目录 client-keys 保持原样",
+                (data / "client-keys" / "license-public.pem").read_bytes() == b"\0" * 11,
+            )
+            check("挂载点目录保持原样", (data / "mounted" / "keep.txt").read_bytes() == b"\0" * 9)
+            check("正常业务目录被替换", (data / "studio3d" / "new.json").read_bytes() == b"new-scene")
+            check("旧业务目录已移入回滚区", (rollback / "aside" / "studio3d" / "old.json").is_file())
+            moved = journal.get("moved") or {}
+            check(
+                "排除/挂载点未写入回滚记录",
+                "client-keys" not in moved and "mounted" not in moved,
+                str(moved),
+            )
 
 
     def _make_license_db(path: Path, instance: str, status: str) -> None:
@@ -231,6 +289,7 @@ def _backup() -> None:
         test_exclusions()
         test_data_files_skip_backups()
         test_auth_files_not_collected()
+        test_restore_skips_protected_top_dirs()
         test_license_state_preserved()
         testoversize_message()
         test_prune_by_budget()
