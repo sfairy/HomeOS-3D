@@ -23,6 +23,8 @@ const outDir = isWatchBuild ? finalOutDir : `${finalOutDir}.building`
  * 来源：
  *   - 后端 stage.html 显式加载 core/stage.{js,css}（api.py delivery.versioned_runtime_url）
  *   - 主应用 bridge.ts 动态 import core/runtime.js
+ *   - 主应用 bridge/editor.ts 动态 import editor/configuration-floor.js、
+ *     config-ui/config-editor.js、security/security-editor.js（挂 `@/kernel` 之前按绝对 URL 取）
  *   - 主应用 panel-renderer 静态 import reported-motion / cover-position-controls / dream-blades
  *   - 主应用 bridge/device-entity-verify 静态 import light
  * runtime 内部 dynamic import（panels → climate/cover 等）不由这里处理 —— Rolldown 自动拆分。
@@ -34,6 +36,9 @@ const RUNTIME_PUBLIC_ENTRY_KEYS = [
   'cover/cover-position-controls',
   'cover/dream-blades',
   'light/light',
+  'editor/configuration-floor',
+  'config-ui/config-editor',
+  'security/security-editor',
 ] as const
 
 function discoverRuntimeEntries(): Record<string, string> {
