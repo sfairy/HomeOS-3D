@@ -129,11 +129,18 @@ function uniqueChunkBaseName(chunk: { name?: string; facadeModuleId?: string | n
  */
 function publishRuntimeDir(from: string, to: string): void {
   const swap = `${to}.prev`
-  const rm = (p: string) => { try { fs.rmSync(p, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }) } catch { /* 删不掉 */ } }
+  const rm = (p: string) => {
+    try {
+      fs.rmSync(p, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 })
+    } catch {
+      /* 删不掉 */
+    }
+  }
   rm(swap)
   if (fs.existsSync(to)) {
-    try { fs.renameSync(to, swap) }
-    catch {
+    try {
+      fs.renameSync(to, swap)
+    } catch {
       rm(to)
       if (fs.existsSync(to)) throw new Error(`无法发布 runtime：旧目录被占用 (${to})`)
     }
