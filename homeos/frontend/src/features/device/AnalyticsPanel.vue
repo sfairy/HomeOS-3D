@@ -151,7 +151,7 @@ import {
   MERGE_CHART_OPTION,
   formatDualMetricTooltip,
   formatHourlyBucketTooltip,
-} from '@/kernel/chart'
+} from '@/kernel/chart-primitives'
 import {
   deviceChartBase,
   deviceChartGrid,
@@ -161,8 +161,8 @@ import {
   deviceChartLegend,
   DEVICE_CHART_COLORS,
   chartVerticalGradient,
-} from '@/kernel/chart'
-import { ensureDeviceChartOnElement } from '@/kernel/chart'
+} from '@/kernel/chart-primitives'
+import { ensureDeviceChartOnElement } from '@/kernel/chart-loader'
 import { createFetchSequence } from '@/kernel/core/browser'
 
 /** 图表实例类型：来自按需加载 echarts 入口模块的 init 返回值 */

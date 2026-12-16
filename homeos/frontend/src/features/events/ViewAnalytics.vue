@@ -65,7 +65,7 @@ import {
   pieEmptyData,
   pieSeries,
   rankCategoryAxis,
-} from '@/kernel/chart'
+} from '@/kernel/chart-primitives'
 import {
   buildDomainBuckets,
   buildEntityBuckets,

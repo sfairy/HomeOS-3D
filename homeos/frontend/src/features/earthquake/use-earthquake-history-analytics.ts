@@ -9,7 +9,7 @@ import {
   createChartTooltip,
   pieSeries,
   rankCategoryAxis,
-} from '@/kernel/chart'
+} from '@/kernel/chart-primitives'
 import {
   buildDepthBuckets,
   buildDistanceBuckets,

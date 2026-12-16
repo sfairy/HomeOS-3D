@@ -3297,4 +3297,26 @@ export const WOOD_FURNITURE_STYLES: readonly MaterialStylePreset[] = Object.free
       metal: { surface: 'metal', color: 0x2e2e30 },
     }),
   ),
+  definePreset(
+    'wood-white-marble',
+    '白色大理石',
+    'marble',
+    {
+      countertop: 0xf2f1ed,
+      wood: 0x3a2a1e,
+      woodLight: 0x4e3a2a,
+      woodDark: 0x2a1d14,
+      furniture: 0xf5f3ef,
+      furnitureSoft: 0xfbfaf8,
+      furnitureDark: 0x2a1d14,
+    },
+    woodCombo({
+      top: STONE_SLAB_ON_WHITE,
+      leg: { surface: 'wood', color: 0x3a2a1e },
+      body: { surface: 'lacquer', color: 0xf5f3ef },
+      drawer: { surface: 'lacquer', color: 0xfbfaf8 },
+      trim: { surface: 'wood', color: 0x3a2a1e },
+      metal: { surface: 'metal', color: 0x2e2e30 },
+    }),
+  ),
 ])

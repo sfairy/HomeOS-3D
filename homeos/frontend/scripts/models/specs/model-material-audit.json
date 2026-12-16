@@ -9104,13 +9104,13 @@
         {
           "index": 0,
           "name": "desk-material-0",
-          "role": "metal",
+          "role": "top",
           "roleSource": "name",
           "naming": {
             "semantics": "indexed",
             "action": "keep"
           },
-          "surface": "metal",
+          "surface": "wood",
           "used": true,
           "primitiveCount": 1,
           "alphaMode": "OPAQUE",
@@ -9133,7 +9133,7 @@
         {
           "index": 1,
           "name": "desk-material-1",
-          "role": "top",
+          "role": "drawer",
           "roleSource": "name",
           "naming": {
             "semantics": "indexed",

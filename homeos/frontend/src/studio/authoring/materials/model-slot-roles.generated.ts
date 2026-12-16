@@ -45,8 +45,8 @@ export const GENERATED_MODEL_SLOT_ROLES: Readonly<Record<string, Readonly<Record
     metal: 'metal',
   },
   desk: {
+    drawer: 'drawer',
     frame: 'frame',
-    metal: 'metal',
     top: 'top',
   },
   'electric-valve': {
@@ -410,10 +410,11 @@ export const GENERATED_MATERIAL_ROLE_OVERRIDES: Readonly<Record<string, Readonly
       'decorative-plate-candidate-dark': 'base',
     },
     desk: {
-      'desk-metal': 'metal',
-      'desk-material-0': 'metal',
       'desk-top': 'top',
-      'desk-material-1': 'top',
+      'desk-material-0': 'top',
+      'desk-metal': 'top',
+      'desk-drawer': 'drawer',
+      'desk-material-1': 'drawer',
       'desk-frame': 'frame',
       'desk-material-2': 'frame',
     },

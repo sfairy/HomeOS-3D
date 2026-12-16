@@ -21,10 +21,10 @@ import {
   deviceChartXAxis,
   deviceChartYAxis,
   devicePieTooltip,
-  ensureDeviceChartOnElement,
   formatDualMetricTooltip,
   formatHeatmapTooltip,
-} from '@/kernel/chart'
+} from '@/kernel/chart-primitives'
+import { ensureDeviceChartOnElement } from '@/kernel/chart-loader'
 import type { EChartsCoreOption } from 'echarts/core'
 import { computed, nextTick, ref, type ComputedRef, type Ref } from 'vue'
 

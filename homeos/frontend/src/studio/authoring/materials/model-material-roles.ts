@@ -851,7 +851,7 @@ export const MODEL_SLOT_ROLES: Readonly<Record<string, readonly (string | null)[
   curtain_right: ['metal', 'fabric', 'fabric', 'metal', 'fabric', 'fabric'],
   curtain_split: ['metal', 'fabric', 'fabric', 'metal', 'fabric', 'fabric'],
 
-  desk: ['metal', 'top', 'frame'],
+  desk: ['top', 'drawer', 'frame'],
   dishwasher: ['body', 'door', 'panel', 'handle', 'base', 'screen'],
 
   dryer: ['body', 'panel', 'door', 'glass', 'metal', 'handle'],

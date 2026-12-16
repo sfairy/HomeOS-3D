@@ -8,7 +8,7 @@ import {
   hubPieTooltip,
   HUB_CHART_COLORS,
   hubAccentColor,
-} from '@/kernel/chart'
+} from '@/kernel/chart-primitives'
 import { getKioskAnimationOptions } from '@/domain/layout/kiosk-animation'
 import { HOME_MODE_LOG_SOURCE_LABELS, type HomeModeTriggerLogAnalytics } from '@homeos/shared'
 

@@ -145,7 +145,7 @@ import { useDeviceUsageStats } from '@/features/device/model/device'
 import ChartHeader from './ChartHeader.vue'
 import { formatLocaleDate } from '@/kernel/format/text'
 import { formatDurationMsZhCoarse as formatDurationMs } from '@homeos/shared/format/duration'
-import { DEVICE_CHART_COPY, MERGE_CHART_OPTION, formatDualMetricTooltip } from '@/kernel/chart'
+import { DEVICE_CHART_COPY, MERGE_CHART_OPTION, formatDualMetricTooltip } from '@/kernel/chart-primitives'
 import {
   deviceChartBase,
   deviceChartGrid,
@@ -155,7 +155,7 @@ import {
   deviceChartLegend,
   DEVICE_CHART_COLORS,
   chartVerticalGradient,
-} from '@/kernel/chart'
+} from '@/kernel/chart-primitives'
 
 /** 图表实例类型：来自按需加载 echarts 入口模块的 init 返回值 */
 type EchartsModule = typeof EchartsModuleNS

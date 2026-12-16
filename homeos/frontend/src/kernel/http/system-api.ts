@@ -13,11 +13,6 @@ export function updateSystemConfig(body: Record<string, unknown>, config?: Axios
   return apiPut('/system/config', body, config)
 }
 
-/** 获取未登录可见的公开系统配置。 */
-export function fetchPublicSystemConfig<T = unknown>(config?: AxiosRequestConfig) {
-  return apiGet<T>('/system/config/public', config)
-}
-
 /** 导出系统配置为可下载内容。 */
 export function exportSystemConfig(config?: AxiosRequestConfig) {
   return apiGet('/system/config/export', config)

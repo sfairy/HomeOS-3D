@@ -24,10 +24,10 @@ function loadEchartsModule(): Promise<EchartsModule> {
 let kioskAnimationOptions: KioskAnimationOptions | null = null
 
 /** 共享主题常量（统一定义于 chart-primitives，此处 re-export 保持既有调用方引用不变） */
-export { axisLineStyle, splitLineStyle } from '@/kernel/chart'
+export { axisLineStyle, splitLineStyle } from '@/kernel/chart-primitives'
 
 /** Y 轴最大值：至少为 1，避免全 0 时图表塌缩（实现单点化在 chart-primitives） */
-export { countYMax as yMax } from '@/kernel/chart'
+export { countYMax as yMax } from '@/kernel/chart-primitives'
 
 /**
  * 判断图表 DOM 是否已就绪（宽高均大于 0）。

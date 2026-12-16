@@ -93,11 +93,16 @@ import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import type { EChartsCoreOption } from 'echarts/core'
 import type * as EchartsModuleNS from '@/kernel/chart'
 
-import { DEVICE_CHART_COLORS, MERGE_CHART_OPTION, deviceSidebarPieTooltip, deviceChartBase } from '@/kernel/chart'
+import {
+  DEVICE_CHART_COLORS,
+  MERGE_CHART_OPTION,
+  deviceSidebarPieTooltip,
+  deviceChartBase,
+} from '@/kernel/chart-primitives'
 import { getDomainLabel } from '@/domain/device/labels'
 import { countOfflineDevices } from '@/domain/entity/device-group-model'
 import { entityDomainColor } from '@/kernel/index'
-import { ensureDeviceChartOnElement } from '@/kernel/chart'
+import { ensureDeviceChartOnElement } from '@/kernel/chart-loader'
 
 /** 图表实例类型：来自按需加载 echarts 入口模块的 init 返回值 */
 type EchartsModule = typeof EchartsModuleNS
