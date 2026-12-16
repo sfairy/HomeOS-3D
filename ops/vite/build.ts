@@ -202,7 +202,7 @@ function pruneStale(liveRoot: string, buildRoot: string): void {
   }
 }
 
-function walkFiles(root: string): string[] {
+export function walkFiles(root: string): string[] {
   const out: string[] = []
   if (!fs.existsSync(root)) return out
   const stack = [root]

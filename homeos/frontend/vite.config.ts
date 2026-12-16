@@ -5,13 +5,19 @@ import { defineConfig, createLogger, type Plugin, type UserConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
-import crypto from 'node:crypto'
 import { resolve } from 'path'
 import { fileURLToPath } from 'url'
 import devServerPlugin from './vite-plugin-dev-server.ts'
 import { ensureLockParent, pidAlive, withFileLock } from './vite-file-lock.ts'
-import { SPA_ENTRY, assertSpaShellPresent, stripCssComments } from '../../ops/vite/build.ts'
-import { publishFrontendEntries } from '../../ops/vite/build.ts'
+import {
+  SPA_ENTRY,
+  assertSpaShellPresent,
+  publishFrontendEntries,
+  stripCssComments,
+  walkFiles,
+} from '../../ops/vite/build.ts'
+import { updatePublicStaticManifest } from '../../ops/vite/public-static-manifest.ts'
+import { writeResourceVersion } from '../../ops/vite/resource-version.ts'
 import {
   CLASSIC_IIFE_OUTPUTS,
   THREE_VENDOR,
@@ -33,21 +39,6 @@ const __dirname = fileURLToPath(new URL('.', import.meta.url))
  */
 const finalOutDir = resolve(__dirname, '../../dist/homeos/frontend')
 const outDir = `${finalOutDir}.building.${process.pid}`
-
-function walkFiles(root: string): string[] {
-  const out: string[] = []
-  if (!fs.existsSync(root)) return out
-  const stack = [root]
-  while (stack.length) {
-    const dir = stack.pop()!
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = resolve(dir, entry.name)
-      if (entry.isDirectory()) stack.push(full)
-      else if (entry.isFile()) out.push(full)
-    }
-  }
-  return out
-}
 
 /** 清掉崩溃残留的旁路目录 / 发布锁（超过 30 分钟）；不动其他仍在跑的 pid 旁路。 */
 function cleanStaleStagingDirs(): void {
@@ -140,82 +131,11 @@ function stripStagingCssComments(): void {
   }
 }
 
-/**
- * 构建期资源版本清单（resource-version.json，16 位十六进制内容哈希）。
- * 后端据此给稳定 URL 补 ?v=<revision>，sw.js 缓存名随之变化，避免中间层缓存混用新旧资源。
- * 哈希口径：路径 + 文本类文件内容 + 其它文件尺寸；二进制（如 GLB 60MB+）只取尺寸，
- * 逐字节哈希代价过高且换内容几乎必然换尺寸。
- */
-const RESOURCE_VERSION_FILE = 'resource-version.json'
-/** 构建输入里按**内容**参与哈希的扩展名（稳定 URL 的 CSS/JS 尺寸不变也要换 revision）。 */
-const RESOURCE_VERSION_TEXT_EXTENSIONS = /\.(?:js|css|html|json)$/
-/** 不参与哈希、也不参与改写的产物（本函数自己写的、体积分析报告、Vite 内部清单）。 */
-const RESOURCE_VERSION_SKIP = new Set([RESOURCE_VERSION_FILE, 'bundle-stats.html'])
-/** `sw.js` 里被替换的版本占位符。开发态原样保留，命名退化为固定值、不影响功能。 */
-const RESOURCE_VERSION_TOKEN = '__HOMEOS_RESOURCE_REVISION__'
-
-function computeResourceRevision(): string {
-  const hash = crypto.createHash('sha256')
-  const relatives = walkFiles(outDir)
-    .map((file) => file.slice(outDir.length + 1).replace(/\\/g, '/'))
-    .filter((rel) => !RESOURCE_VERSION_SKIP.has(rel) && !rel.startsWith('.vite/'))
-    .sort()
-  for (const rel of relatives) {
-    hash.update(rel)
-    hash.update('\0')
-    if (RESOURCE_VERSION_TEXT_EXTENSIONS.test(rel)) {
-      hash.update(fs.readFileSync(resolve(outDir, rel)))
-    } else {
-      hash.update(String(fs.statSync(resolve(outDir, rel)).size))
-    }
-    hash.update('\n')
-  }
-  return hash.digest('hex').slice(0, 16)
-}
-
-/**
- * 给外壳 HTML 里的稳定 URL 补 ?v=。只改非哈希引用：
- * /static/assets/**（Vite chunk 自带内容哈希）与 /static/vendor/**（带库版本）保持原样，
- * 字体也保持原样（CSS 相对引用与外壳 preload 必须逐字一致，否则不会被复用）。
- */
-function stampShellResourceUrls(html: string, revision: string): string {
-  return html.replace(
-    /(src|href)=(["'])(\/static\/[^"'?]+)(\?[^"']*)?(["'])/g,
-    (match: string, attr: string, open: string, path: string, _query: string, close: string) => {
-      if (path.startsWith('/static/assets/') || path.startsWith('/static/vendor/')) return match
-      if (/\.(?:woff2?|ttf|otf)$/i.test(path)) return match
-      return `${attr}=${open}${path}?v=${revision}${close}`
-    },
-  )
-}
-
-function writeResourceVersion(): void {
-  const revision = computeResourceRevision()
-  fs.mkdirSync(outDir, { recursive: true })
-  fs.writeFileSync(
-    resolve(outDir, RESOURCE_VERSION_FILE),
-    `${JSON.stringify({ revision, note: '构建期内容哈希：后端据此给稳定 URL 补 ?v=，SW 缓存名随之变化。' }, null, 2)}\n`,
-    'utf8',
-  )
-  const htmlPath = resolve(outDir, SPA_ENTRY)
-  if (fs.existsSync(htmlPath)) {
-    const html = fs.readFileSync(htmlPath, 'utf8')
-    const stamped = stampShellResourceUrls(html, revision)
-    if (stamped !== html) fs.writeFileSync(htmlPath, stamped, 'utf8')
-  }
-  const swPath = resolve(outDir, 'sw.js')
-  if (fs.existsSync(swPath)) {
-    const source = fs.readFileSync(swPath, 'utf8')
-    // 缺占位符就别「静默跳过」：缓存名会退化成固定值，升级后旧壳缓存不会作废 ——
-    // 这正是本机制要消灭的病，所以让构建直接失败，而不是把问题留到线上。
-    if (!source.includes(RESOURCE_VERSION_TOKEN)) {
-      throw new Error(`sw.js 缺少资源版本占位符 ${RESOURCE_VERSION_TOKEN}：SW 缓存名将退化为固定值，升级后会混用旧缓存`)
-    }
-    fs.writeFileSync(swPath, source.split(RESOURCE_VERSION_TOKEN).join(revision), 'utf8')
-  }
-}
-
 const isProduction = process.env.NODE_ENV === 'production'
+
+// 外置运行时库目录：内容随构建产物一起发布，且被构建产物以根绝对 URL 引用。
+// 新增外置库（并在 vite-studio.ts 里产出绝对 URL）时把目录加进这里。
+const ANONYMOUS_VENDOR_DIRS = ['static/vendor/three'] as const
 /** 开发代理目标：127.0.0.1 避免 Windows 下 localhost → IPv6 导致 ECONNREFUSED */
 const backendDevTarget = 'http://127.0.0.1:8801'
 
@@ -492,10 +412,15 @@ function finalizeBuildPlugin(): Plugin {
     pruneOverPreloadedChunks(resolve(outDir, SPA_ENTRY))
     pruneRuntimeOnlyCss(resolve(outDir, SPA_ENTRY))
     await writeClassicIifeBundles(outDir)
-    updatePublicStaticManifest()
-    // 资源版本必须在白名单之后：`public-static.json` 也要参与哈希，revision 才是「整个
-    // 产物」的指纹。它写进 staging，随后随 publish 一起上线。
-    writeResourceVersion()
+    updatePublicStaticManifest({
+      outDir,
+      spaEntry: SPA_ENTRY,
+      seedPath: resolve(__dirname, 'public-static.seed.json'),
+      classicIifeOutputs: CLASSIC_IIFE_OUTPUTS,
+      anonymousVendorDirs: ANONYMOUS_VENDOR_DIRS,
+    })
+    // 资源版本必须在白名单之后：public-static.json 也要参与哈希。
+    writeResourceVersion({ outDir, spaEntry: SPA_ENTRY })
     await publishStagingToLive()
   }
 
@@ -545,143 +470,6 @@ function finalizeBuildPlugin(): Plugin {
       }
     },
   }
-}
-
-/** 外置运行时库目录：内容随构建产物一起发布，且被构建产物以根绝对 URL 引用。
- *
- * 用**目录**而不是单文件登记：three 的 addon 之间还有内部 import
- * （``three.module.min.js`` → ``three.core.min.js``），只补一半等于没补。
- * 新增外置库（并在 ``vite-studio.ts`` 里产出绝对 URL）时把目录加进这里。
- */
-const ANONYMOUS_VENDOR_DIRS = ['static/vendor/three'] as const
-
-/**
- * 生成 `/static` 匿名白名单（`dist/homeos/frontend/public-static.json`）。
- *
- * 后端用它判定「未登录也必须能加载」的静态资源：白名单**之外**的 `/static/**` 一律要求
- * 已登录会话（见 backend/src/bootstrap/studio_shell.py）。种子清单是 `public-static.seed.json`。
- */
-function updatePublicStaticManifest(): void {
-  const seedPath = resolve(__dirname, 'public-static.seed.json')
-  const manifestPath = resolve(outDir, 'public-static.json')
-  const seed = fs.existsSync(seedPath) ? seedPath : manifestPath
-  if (!fs.existsSync(seed)) return
-  let payload: {
-    _comment?: unknown
-    files: Array<string | { path: string; why?: string }>
-    alwaysRevalidate?: Array<string | { path: string; why?: string }>
-  }
-  try {
-    payload = JSON.parse(fs.readFileSync(seed, 'utf8'))
-  } catch {
-    return
-  }
-  const discovered = new Set<string>()
-  // SPA 入口是未登录唯一会下发的 HTML：它引用的 `/static/**`（入口 chunk、其
-  // modulepreload 依赖、外壳样式、经典启动脚本）就是未登录也必须可加载的全集。
-  // 认证后视图是懒加载 chunk，不出现在这里，因此继续受登录门禁保护。
-  const htmlPath = resolve(outDir, SPA_ENTRY)
-  if (fs.existsSync(htmlPath)) {
-    const html = fs.readFileSync(htmlPath, 'utf8')
-    for (const match of html.matchAll(/(?:src|href)=["'](\/static\/[^"']+)["']/g)) {
-      discovered.add(match[1])
-    }
-  }
-  for (const stable of [
-    '/static/logging/client-log.js',
-    '/static/auth/scene/scene-depth.js',
-    ...CLASSIC_IIFE_OUTPUTS,
-    // 认证页样式表由 App.vue 在运行时插入 <head>，不在 SPA 入口里，需显式登记。
-    '/static/auth/scene/fonts.css',
-    '/static/auth/scene/page.css',
-    '/static/auth/scene/scene.css',
-    '/static/auth/scene/panel.css',
-    '/static/appearance.css',
-  ]) {
-    discovered.add(stable)
-  }
-  const kept: Array<{ path: string; why: string }> = []
-  const seen = new Set<string>()
-  const pruned: string[] = []
-  for (const item of payload.files || []) {
-    const p = typeof item === 'string' ? item : item.path
-    if (!p?.startsWith('/static/')) continue
-    if (seen.has(p)) continue
-    // 种子清单记的是逻辑路径，而产物可能带内容哈希或按域归入子目录，因此按产物
-    // 实际存在与否筛一遍，只保留真正落盘的路径。
-    // 注意：被剪掉的条目**不占用 seen** —— 否则「种子缺条目 → 剪掉 → 又被 HTML
-    // 发现」的同一路径会被 seen 挡在补回分支之外，最终静默 401（见下方 discovered 循环）。
-    if (!fs.existsSync(resolve(outDir, p.replace(/^\//, '')))) {
-      pruned.push(p)
-      continue
-    }
-    seen.add(p)
-    kept.push({ path: p, why: typeof item === 'object' && item.why ? item.why : '' })
-  }
-  // index.html 与登记清单引用的静态资源是**硬要求**：产物缺失就是每个页面稳定 404
-  // （静态处理回 JSON 错误信封，浏览器还会再报一次「MIME 类型不可执行」）。
-  // 这类缺口不能只 warn：``vite-studio.ts`` 的入口指向不存在的文件时**不报错、只是不产出**，
-  // 白名单照样登记 → 登录页首帧前 404、``hos-touch`` 手持档全失效。
-  const missing: string[] = []
-  for (const p of [...discovered].sort()) {
-    if (!fs.existsSync(resolve(outDir, p.replace(/^\//, '')))) {
-      missing.push(p)
-      continue
-    }
-    if (seen.has(p)) continue
-    seen.add(p)
-    kept.push({ path: p, why: 'SPA 入口引用的匿名静态资源，必须匿名可加载。' })
-  }
-  if (missing.length > 0) {
-    throw new Error(
-      `以下匿名静态资源被 index.html 或登记清单引用，但构建产物里不存在（线上会稳定 404）：\n  ${missing.join('\n  ')}\n` +
-        '常见原因：① 源文件缺失（vite 入口指向不存在的文件时不会报错、只是不产出）；' +
-        '② 并发构建清空了旁路 dist（应已由 frontend.building.<pid> 隔离）。请补齐源文件或重跑构建。',
-    )
-  }
-  const buildOutputRoot = resolve(outDir, 'static/assets')
-  for (const file of walkFiles(buildOutputRoot)) {
-    const urlPath = `/${file.slice(outDir.length + 1).replace(/\\/g, '/')}`
-    if (seen.has(urlPath)) continue
-    seen.add(urlPath)
-    kept.push({ path: urlPath, why: '构建产物哈希 chunk，未登录的公开页也要加载。' })
-  }
-  // 外置运行时库（``/static/vendor/**``）与上面的哈希 chunk 是同一类东西：构建产物的
-  // 一部分，只是没有内容哈希。studio chunk 用**根绝对 URL** 静态 import 它们
-  // （见 vite-studio.ts：three 的 addon 全部走 ``/static/vendor/three/<版本>/``），
-  // 因此漏登记的症状和漏登记的哈希 chunk 一模一样 —— 只是更难认：
-  //
-  //   GET /static/vendor/three/0.187.0/OrbitControls.js  401（或门禁变体回 404）
-  //   ☠ Failed to fetch dynamically imported module: shared-xxxx.js
-  //
-  // 浏览器只会指到那个 lazy chunk，而真正缺的是它的静态依赖；StudioView 直接进
-  // ErrorBoundary，整页白屏。``three.core.min.js`` 是 ``three.module.min.js`` 的内部
-  // import，也必须一起登记，否则补了一半仍然失败。
-  for (const vendorDir of ANONYMOUS_VENDOR_DIRS) {
-    const root = resolve(outDir, vendorDir)
-    for (const file of walkFiles(root)) {
-      const urlPath = `/${file.slice(outDir.length + 1).replace(/\\/g, '/')}`
-      if (seen.has(urlPath)) continue
-      seen.add(urlPath)
-      kept.push({ path: urlPath, why: '外置运行时库，构建产物的一部分，匿名页也要加载。' })
-    }
-  }
-  payload.files = kept
-  // 记录被筛掉的种子条目，方便核对「是不是真有资源漏了」而不是被静默吞掉。
-  ;(payload as Record<string, unknown>)._prunedStaleSeed = pruned.sort()
-  if (pruned.length > 0) {
-    console.warn(`[homeos] 匿名白名单筛掉 ${pruned.length} 条不存在的种子条目：\n  ${pruned.join('\n  ')}`)
-  }
-  const revalidate = new Set<string>()
-  for (const p of discovered) {
-    if (p.endsWith('.js') || p.endsWith('.css')) revalidate.add(p)
-  }
-  payload.alwaysRevalidate = [...revalidate].sort().map((p) => ({
-    path: p,
-    why: '入口页构建产物，内容变化即换 URL/必须回源。',
-  }))
-  fs.mkdirSync(outDir, { recursive: true })
-  fs.writeFileSync(manifestPath, JSON.stringify(payload, null, 2) + '\n', 'utf8')
 }
 
 export default defineConfig(async ({ mode }): Promise<UserConfig> => {
@@ -1051,30 +839,12 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
               },
               {
                 // entriesAware 兜底组：把「被多个入口共享」的模块合进 shared-* chunk。
-                // 这个阈值是**首屏 preload 与懒加载边界的悬崖开关**，不是体积微调。
                 //
-                // 背景：视图归位后，`features/device/*.vue` 的页面直接 import 子件
-                // （不再经过域 barrel），跨入口共享集合的粒度随之变细。48_000 时这些
-                // 模块被合进 46 个 shared-* chunk，且全部落进首屏预载闭包 —— 实测
-                // 首屏 preload 717,912B → 1,983,179B、首屏 CSS 303,106B → 1,119,243B
-                // （静态分析显示这些 chunk 里含 settings/security/earthquake 的页面
-                // 模块，即首屏把半个应用拉了下来）；CI 的 bundle budget 因此变红。
-                //
-                // 实测（同一份源码只改本值）：
-                // | 阈值 | 首屏 preload | 首屏 CSS | JS chunk | /devices 是否连带下载详情页 |
-                // | 48k  | 1,983,179    | 1,119,243| 69       | 否 |
-                // | 30k  |   720,454    |   303,106| 92       | 是（详情 chunk 82,092B） |
-                // | 28k  |   720,832    |   303,106| 96       | 否 |
-                // | 20k  |   721,057    |   303,106| 140      | 否 |
-                // Vite 8.4.3（rolldown 1.4）下 28_000 会把入口集不同的 chunk 合并：
-                // `studio-startup`（index 也静态引用）与仅属于 StudioView/lifecycle 的
-                // 3D 编辑模块被并进同一个 365KB `shared~index~StudioView~lifecycle`，
-                // 入口被迫整份加载，首屏 raw 从 ~720KB 涨到 984KB（dist-budget 失败）。
-                // 降到 1_000 等价于关闭跨入口集合并，首屏 raw 回到 560KB；chunk 变多
-                // 但只影响懒加载边界，devices 详情页仍不被首屏连带下载。
-                //
-                // 改这个值必须重跑 `bun run gate:build`（结构断言会经 chunk 图核对顶层常量顺序），并抽查
-                // devices 路由的 chunk 是否又 import 了 DetailPage 所在的 chunk。
+                // 阈值是**首屏 preload 与懒加载边界的悬崖开关**。Vite 8.4.3 下默认值 48_000
+                // 会把 settings/security/earthquake 等懒加载模块合进 46 个 shared-* chunk，
+                // 全部落进首屏预载闭包（preload 717KB → 1.98MB，CSS 303KB → 1.12MB）。
+                // 降到 1_000 关闭跨入口集合并，首屏 raw 回到 ~560KB；chunk 数增加但只影响
+                // 懒加载边界。改这个值必须重跑 gate:build + 抽查 devices 路由的 chunk 图。
                 name: 'shared',
                 // Vite 8.4.3 起，入口 chunk 若只剩纯 import/export 会被内联并从产物中删掉
                 // （index-*.js / index-*.css 随之消失，HTML 还会把所有依赖改写成
