@@ -1,7 +1,7 @@
 {
   "name": "homeos-monorepo",
   "private": true,
-  "version": "0.9.7",
+  "version": "0.9.8",
   "type": "module",
   "packageManager": "bun@1.4.5",
   "scripts": {
@@ -95,9 +95,9 @@
   ],
   "overrides": {
     "form-data": "4.0.7",
-    "ws": "8.23.2",
+    "ws": "8.23.3",
     "body-parser": "2.4.0",
-    "brace-expansion": "5.1.4",
+    "brace-expansion": "5.1.6",
     "js-yaml": "5.6.0",
     "valibot": "1.6.0",
     "find-my-way": "9.10.2",
@@ -111,9 +111,9 @@
     "pg": "8.23.1",
     "postcss": "8.5.35",
     "typescript": "6.0.3",
-    "pinia": "4.1.0",
-    "vue-router": "5.7.1",
-    "vite": "8.4.3"
+    "pinia": "4.1.1",
+    "vue-router": "5.7.2",
+    "vite": "8.4.4"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -124,11 +124,11 @@
     "draco3dgltf": "^1.5.9",
     "esbuild": "^0.28.2",
     "lightningcss": "^1.33.0",
-    "pinia": "^4.1.0",
+    "pinia": "^4.1.1",
     "sharp": "^0.35.6",
     "three": "0.187.0",
     "typescript": "^6.0.3",
-    "vite": "8.4.3",
-    "vue-tsc": "^3.4.1"
+    "vite": "8.4.4",
+    "vue-tsc": "^3.4.3"
   }
 }

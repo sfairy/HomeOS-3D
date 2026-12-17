@@ -9,8 +9,8 @@
 # 无需额外驱动。本地开发 `pip install -r requirements.txt`。
 # 版本下限已于 2026-12 对齐 PyPI 最新稳定版（与 homeos-store 的区间取齐）。
 
-fastapi>=0.168.0
-uvicorn[standard]>=0.57.0
+fastapi>=0.168.1
+uvicorn[standard]>=0.58.0
 python-socketio>=5.20.0
 msgpack>=1.2.4
 pydantic>=2.14.4
@@ -19,7 +19,7 @@ pydantic>=2.14.4
 # 一致（见 ops/bench/bench_json.py 的确定性断言）。规范哈希（ETag / syncKey）仍用标准库
 # 的 sort_keys —— orjson 没有该选项。
 orjson>=3.13.0
-python-multipart>=0.0.34
+python-multipart>=0.0.36
 sqlalchemy>=2.1.10
 httpx>=0.29.0
 # HA 实时订阅需要较新的 websockets API。
@@ -28,9 +28,9 @@ PyJWT>=2.15.1
 argon2-cffi>=25.1.0
 pyotp>=2.12.5
 cryptography>=51.0.1
-prometheus-client>=0.26.0
+prometheus-client>=0.27.0
 APScheduler>=3.11.3
-qrcode>=8.2
+qrcode>=8.3.1
 python-dotenv>=1.2.4
 # HA 走 SOCKS 代理时 websockets 必需（websockets 17 不再提供 extras，只能单独装）。
 # 3.x 已发布稳定版：websockets 的 SOCKS 探测用的是同一套 asyncio 接口。

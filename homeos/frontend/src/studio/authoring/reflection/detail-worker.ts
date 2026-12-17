@@ -1,4 +1,4 @@
-import { MeshoptSimplifier } from '/static/vendor/meshoptimizer/0.25/meshopt_simplifier.module.js'
+import { MeshoptSimplifier } from '/static/vendor/meshoptimizer/1.3.0/meshopt_simplifier.js'
 
 type ReflectionWorkerScope = {
   onmessage: ((event: { data: any }) => void) | null

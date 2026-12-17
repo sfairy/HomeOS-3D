@@ -60,7 +60,7 @@
       "/static/vendor/three/0.187.0/RectAreaLightUniformsLib.js": [
         "./src/studio/shims/vendor-three-addons.ts"
       ],
-      "/static/vendor/meshoptimizer/0.25/meshopt_simplifier.module.js": [
+      "/static/vendor/meshoptimizer/1.3.0/meshopt_simplifier.js": [
         "./src/studio/shims/meshopt.ts"
       ],
 

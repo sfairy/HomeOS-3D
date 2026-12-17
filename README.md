@@ -81,7 +81,7 @@ HomeOS/
 │   │   ├── scripts/models/        # 模型库工具：重建、目录归位、契约与名字索引
 │   │   ├── vite.config.ts         # 主应用构建（含资源版本戳、发布到 dist）
 │   │   ├── vite.runtime.config.ts # 第二条构建：runtime/** 每个 .ts 一个入口
-│   │   └── public/static/3d-studio/models/   # 336 个 id / 672 个 GLB（29 MB）
+│   │   └── public/static/3d-studio/models/   # 347 个 id / 694 个 GLB（25 MB）
 │   ├── assets-default/            # 随镜像烘焙的默认 UI 素材（容器内 /app/assets-default）
 │   ├── data/                      # 源码态运行时数据（不入库；容器内 /data）
 │   └── scripts/run.mjs            # TS 侧 prep / typecheck / build 编排
@@ -327,12 +327,16 @@ bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `fr
 
 `studio/runtime/**` 是第二条构建：每个 `.ts` 是入口，按 `/api/v1/modules/interaction3d/<相对路径>.js` 投放，**URL 即公网路径**。
 
+摄像头双画面（`studio/platform/camera/camera-pages.ts` + 面板配置 `secondSource`）：`secondSource` 需与主画面同构（`entityId` / `go2rtcUrl` / `cameraSource`），双画面分页圆点与垂直手势只连接当前活动画面，切页时释放上一路连接；镜组取址由 `lens` 参数经代理生成。
+
 ### 4.1 几条不轻易改的语义
 
 | 位置 | 语义 | 为什么 |
 | --- | --- | --- |
 | `domains/proxy/command_proxy.py` | 所有下发走唯一下发出口；`policy` 默认 `"http"`（白名单 + 字段校验），已校验的管家通道显式传 `"agent"` | 新增通道不会静默漏校验 |
 | `domains/ha/integration/live_events.py` | 状态事件先合批再落库 / 广播（默认 16ms 窗口，按实体取最后一条） | 场景切换一次推上百条，逐条事务 + 逐条广播会写放大成卡顿 |
+| `domains/ha/integration/service_sync.py` | 重连 / 目录同步按增量合并：目录抓取用 `missing_only`；`IncompleteStateSnapshot` 只修复已观察到的状态，不清空目录也不触发全量清扫 | 不完整快照不能当全量真相，否则会把在线实体误判为消失并引发全量重建 |
+| `studio/platform/camera/camera-pages.ts` | 摄像头双画面分页只初始化 / 连接当前活动画面，切页销毁上一路并取消未完成清理 | 同时拉起两路流会白占带宽与解码资源 |
 | `domains/device_profile/` | 空调 / 热水器 kind **恒为 unknown 直到人工确认**；确认即真相，规则不再覆盖；`available`（在线）与 `usable`（可自动选中）分开 | 猜错形态会把 `hvac_mode` 发给地暖；把「待确认」当「不可用」会让面板误导 |
 | `domains/device_profile/` 别名 | 只匹配**已确认**画像，且优先限定在用户提到的房间内 | 「卧室冷气」不能命中客厅的同名别名 |
 | `domains/logs/` 显示行与能耗记账 | 两条路径**各自独立容错**：显示行提交后，能耗失败只损失记账，绝不能让整批回灌 | 回灌会重写已提交的行（11-18→11-21 的 1200 万行重复就是这么来的） |
@@ -375,13 +379,13 @@ bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `fr
 
 ### 模型库
 
-`homeos/frontend/public/static/3d-studio/models/`：3 个一级分区、32 个二级目录、340 个 id、680 个 GLB（30 MB）。
+`homeos/frontend/public/static/3d-studio/models/`：3 个一级分区、32 个二级目录、347 个 id、694 个 GLB（25 MB）。
 
 - 每 id 两文件：`<中文名>-lite.glb`（首选）、`<中文名>.glb`（兜底）。
 - 磁盘中文名、代码英文 id；映射在 `loaders/external-models/model-asset-folders.ts` + `model-file-names.generated.ts`。
 - `MODEL-NAMES.md` 由 `bun run index:model-names` 生成。
 - 物品模型 16 族 / 64 类型分支（`items/builders.ts` 的 `ITEM_MODEL_FAMILIES` + `items/*.ts`），族序即命中优先级，重排前先确认没有交叠条件。
-- vendor：three 0.187.0、hls.js 1.7.5、meshoptimizer 0.25、mdi 7.4.47、meteocons。
+- vendor：three 0.187.0、hls.js 1.7.5、meshoptimizer 1.3.0、mdi 7.4.47、meteocons。
 
 新增模型：`model-asset-folders.ts` 登记 id → 放两个 GLB → `StudioView.vue` 加 `data-library-name` 卡片 → `index:model-names`。
 
@@ -399,6 +403,13 @@ GLB 审计门禁与 `audit_glb_*` 工具已随 2026-11-28 瘦身移除；`build:
 审计快照已从 `docs/model-audit/`（在 `.gitignore` 里）**挪到 `specs/` 入库**：干净检出时 `build:slot-contracts` 永远报「缺少审计快照」，所以两个生成器的输出都是确定性的（`generatedAt` 默认沿用已有快照），可以用 `bun run check:model-artifacts` 在 CI 里比对。材质角色 / 主题槽 / 面板分组的一致性由 `bun run check:material-coverage` 把关（覆盖率、零覆盖模型、错配进 `wall` 的槽、面板「其它部件」角色、主题槽的调色板键）。
 
 **已退役的资产**登记在 `model-asset-folders.ts` 的 `RETIRED_MODEL_ASSET_IDS`（目前只有 `floor-lamp`）。用显式清单而不是「注册表里没有就跳过」，让**漏登记**仍然报错。
+
+### 地面分区与高差（0.9.8）
+
+- 地面分区（`floorRegions`）支持 `levelCm` 高差，由 `plan/levels-trial.ts` 计算台阶 / 门洞 / 楼板衔接并校核落地物件的跨区与支撑。
+- 铺装盖板由 `sceneFloorFinishLayers` 按房间、洞口与庭院裁切；存在盖板时楼板几何走 `floorSlabWithoutTop({ stripTop: true })` 去掉顶面，避免与盖板 z-fighting 叠面。
+- 高差 / 墙体高度 / 厚度 / 标定等候选改动经 `validateLevelsScene` 与基线场景作差校验（`head:*` / `swing:*` / `support:*` / `boundary:*`），只拦截新增错误；地面与阴影随楼层基准同步下沉。
+- 取暖壁挂炉 / 热水器配置新增 `floorHeating` 动画跟随来源（从已添加附加功能中选择；旧 `underfloorHeating` 仍兼容），`runtime/config-ui/config-editor/rendering/floor-heating-section.ts` 负责渲染与保存前清理。
 
 ### 模型工具
 
@@ -471,7 +482,7 @@ GLB 审计门禁与 `audit_glb_*` 工具已随 2026-11-28 瘦身移除；`build:
 | `MODEL-NAMES.md` | 模型中文名索引（生成，`index:model-names`） |
 | `STRUCTURE-DECISIONS.md` | 结构治理的「不改清单」与判据（URL 契约区、刻意保留的形态、已做的合并） |
 | `docs/engineering/` | 命名与分层约定、桶名扫尾台账、Vue 改名映射（本地，不入库） |
-| [`meshoptimizer LICENSE`](homeos/frontend/public/static/vendor/meshoptimizer/0.25/LICENSE.md) | 第三方许可（勿改） |
+| [`meshoptimizer LICENSE`](homeos/frontend/public/static/vendor/meshoptimizer/1.3.0/LICENSE.md) | 第三方许可（勿改） |
 | `.env.example` | 全部环境变量 |
 
 **入库**的 `.md` 只有四个：本文件、`STRUCTURE-DECISIONS.md`、`MODEL-NAMES.md`（生成）、`meshoptimizer LICENSE.md`（第三方）。不另维护文档副本：约定写在门禁脚本，部署信息写在 compose 与 `.env.example`。`docs/` 被 gitignore 忽略，只放可重跑产物与本地分析笔记。
