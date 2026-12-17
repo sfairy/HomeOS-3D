@@ -32,8 +32,6 @@ declare module '*.vue' {
 interface Scheduler {
   /** 让出主线程给浏览器处理其他工作后恢复。 */
   yield(): Promise<void>
-  /** 提交一个带优先级的任务（暂未用到，留空）。 */
-  // postTask?(callback: () => void, options?: { priority?: Priority }): Task
 }
 
 /* ------------------------------------------------------------------ *
@@ -47,7 +45,7 @@ interface Window {
   SpeechRecognition?: new () => SpeechRecognition
   /** Web Speech API 语音识别构造器（WebKit 前缀，Safari/旧 Chrome 兼容） */
   webkitSpeechRecognition?: new () => SpeechRecognition
-  /** Prioritized Task Scheduling API，用于主线程让出与任务优先级调度。 */
+  /** Prioritized Task Scheduling API（浏览器实验性），用于主线程让出与任务优先级调度。 */
   scheduler?: Scheduler
 }
 

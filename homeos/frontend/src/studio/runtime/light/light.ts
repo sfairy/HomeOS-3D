@@ -886,11 +886,11 @@ interface StreamSlot {
   /**
    * 本槽的分片连接（一槽可能有多条 socket，见 `MAX_SUBSCRIBE_ENTITIES`）。
    *
-   * 预留可变：订阅变更走 `update_subscription` 时只改这里每个分片的 `ids`，
-   * 不重建连接 —— 否则同一批实体会被新旧两条连接各快照一遍。
+   * 订阅变更走 `update_subscription` 时只改每个分片的 `ids`，不重建连接
+   * —— 否则同一批实体会被新旧两条连接各快照一遍。
    */
   chunks: StreamChunk[]
-  /** 刷新心跳计时（建槽时注入）：增量订阅后连接仍然健康，要重新计时。 */
+  /** 刷新心跳计时：增量订阅后连接仍然健康，要重新计时 */
   touchHeartbeat?: () => void
   /** 触发整槽失败（建槽时注入）。 */
   fail?: () => void
@@ -1023,7 +1023,7 @@ export function createLightStream({
       const entityPatch: Record<string, any> = {}
       for (const patchedEntityId of patchedEntityIds)
         entityPatch[patchedEntityId] = structuredClone(stateFor(patchedEntityId) || unavailableState(patchedEntityId))
-      // 空 patch 不能下发：下游会把它当成「无变化」而回落到整表重发。
+      // 空 patch 不能下发：下游会把它当成无变化而回落到整表重发
       if (Object.keys(entityPatch).length) onPatch(entityPatch)
       return
     }
@@ -1053,7 +1053,7 @@ export function createLightStream({
   /** 只关 socket、保留状态：bfcache 冻结 / 交接期需要「旧值继续供数」。 */
   function parkSlot(parkedSlot: StreamSlot | null) {
     if (!parkedSlot) return
-    // 冻结前必须强制关闭：握手期的连接等 `open` 再关是等不到的（见 closeSocket 注释）。
+    // 冻结前必须强制关闭：握手期的连接等 open 再关是等不到的
     parkedSlot.closeSocket(true)
     parkedSlot.closed = true
   }
@@ -1075,16 +1075,11 @@ export function createLightStream({
   }
 
   /**
-   * 在**已 ready 的活跃槽**上做增量订阅，返回是否成功。
+   * 在已 ready 的活跃槽上做增量订阅（`update_subscription`），返回是否成功。
    *
-   * 为什么不是一切换就重建连接：两槽交接虽然消灭了空窗，但订阅一变就并行建一条新连接，
-   * 同一批实体（尤其是大户型几百个灯）会被新旧两条连接重复快照 —— 服务端要重复取数、
-   * 重复序列化，墙屏每改一次统计/弹窗就付一次这个代价。
-   *
-   * 后端 `/ws/runtime` 支持 `update_subscription`：换订阅集合 + 补一份新集合的快照，
-   * 连接与授权上下文都保留，旧值在补快照到达前继续供数，空窗同样不存在。
-   *
-   * 分片数变化（实体数跨过 1000 的边界）时不走这条路：分片边界得重建，交给两槽交接。
+   * 订阅变更不重建连接：两槽交接虽能消灭空窗，但订阅一变就并行建新连接会导致
+   * 同一批实体被旧新两条连接重复快照。后端支持原地换订阅集合 + 补快照，空窗一样不存在。
+   * 分片数变化（实体跨过 MAX_SUBSCRIBE_ENTITIES 边界）时不走这条路。
    */
   function tryUpdateActiveSubscription(nextEntityIds: string[]): boolean {
     const slot = activeSlot
@@ -1109,11 +1104,10 @@ export function createLightStream({
     slot.ids = [...nextEntityIds]
     wantedEntityIds = nextEntityIds
     wantedEntityIdSet = new Set(nextEntityIds)
-    // 已经不在订阅集合里的实体不能继续留在槽里：否则 emitStates 之外的地方（如
-    // emitPatch / 历史缓存）仍会读到早已退订的旧值。
+    // 不在订阅集合里的实体要清掉，否则 emitPatch / 历史缓存仍会读到早已退订的旧值
     for (const staleEntityId of [...slot.stateById.keys()])
       wantedEntityIdSet.has(staleEntityId) || slot.stateById.delete(staleEntityId)
-    // 增量订阅后连接仍然健康：重新计心跳，别沿用旧的首帧超时。
+    // 增量订阅后连接仍然健康：重新计心跳
     slot.touchHeartbeat?.()
     emitStates()
     return true
@@ -1140,8 +1134,7 @@ export function createLightStream({
       chunks: [],
     }
     pendingSlot = slot
-    // 每个槽只管自己的心跳；重连退避是全流共享的（`reconnectTimerId`），
-    // 否则两个槽各退避一份，交接期会出现两倍频率的重连。
+    // 每个槽只管自己的心跳；重连退避全流共享，否则交接期两倍频率重连
     let slotHeartbeatTimerId: any = null,
       readyChunkCount = 0
     const chunkListenerCleanups: Array<() => void> = []
@@ -1154,10 +1147,8 @@ export function createLightStream({
       for (const cleanupChunkListeners of chunkListenerCleanups) cleanupChunkListeners()
       for (const chunk of slot.chunks)
         try {
-          // 正常退役（订阅切换 / 重连交班）时，握手期（CONNECTING）直接 close() 会被浏览器
-          // 报「WebSocket is closed before the connection is established」：等握手完成再关。
-          // 但 bfcache 冻结前必须强制关：冻结期间 `open` 永远不会来，连接只会被浏览器掐断，
-          // 既留下一条 `Page entered Back-Forward Cache`，服务端也要等心跳才发现这条死连接。
+          // 正常退役时，握手期 close() 会被浏览器报 "open before established"：等 open 再关。
+          // 但 bfcache 冻结前必须强制关：open 永远不会来，连接只会被浏览器掐断。
           chunk.socket.readyState === 0 && !force
             ? chunk.socket.addEventListener('open', () => chunk.socket.close(), { once: true })
             : chunk.socket.close()
@@ -1285,8 +1276,7 @@ export function createLightStream({
             return
           }
           if (messagePayload.type === 'state_changed_batch' && Array.isArray(messagePayload.events)) {
-            // 批量帧：逐条落地后**一次**增量通知，避免 N 条事件触发 N 次重绘，
-            // 也不再为了 2 个实体的变化去克隆整张状态表。
+            // 批量帧：逐条落地后一次增量通知，避免 N 条事件触发 N 次重绘
             const batchChangedIds = applyBatchEvents(slot, messagePayload.events)
             if (batchChangedIds) {
               scheduleHeartbeatTimeout(HEARTBEAT_TIMEOUT_MS)
@@ -1315,7 +1305,7 @@ export function createLightStream({
     }
 
     if (chunkEntityIds.some((chunkIds) => !connectChunk(chunkIds))) {
-      // 有一条分片连不上：整槽不能用（凑不齐 snapshot 会一直卡住），直接按失败处理。
+      // 有一条分片连不上：整槽不能用（凑不齐 snapshot 会卡住），直接按失败处理
       slotFailed()
       return
     }
@@ -1371,29 +1361,13 @@ export function createLightStream({
         (reconnectAttempt = 0),
         isStreamActive ? openPendingSlot() : (disposeAllSlots(), emitStates()))
     },
-    /**
-     * 进入 bfcache 前主动断开。
-     *
-     * 与 `setActive(false)` 的差别是**保留**订阅列表与已收到的状态：页面只是被冻结，
-     * 既没有换页也没有改订阅，回来时应当先按旧值渲染再被新快照覆盖。
-     *
-     * 这里用 `parkSlot`（只关 socket、留状态）而不是退役：`activeSlot.ready` 仍是 true，
-     * `emitStates()` 继续吐出冻结前的最后一批值，所以后退回来不会闪一遍空数据。
-     */
+    /** 进入 bfcache 前主动断开（保留订阅列表与已收到的状态，回来时先按旧值渲染再被新快照覆盖） */
     suspend() {
       if (isDisposed) return
       wasActiveBeforePageCache = wasActiveBeforePageCache || isStreamActive
       cancelReconnect(), parkSlot(pendingSlot), (pendingSlot = null), parkSlot(activeSlot)
     },
-    /**
-     * 从 bfcache 恢复后立刻重连。
-     *
-     * 不能只依赖心跳超时：那意味着最长 65s 的旧值。这里先把退避计数清零再开连，
-     * 避免沿用冻结前攒下的失败次数而多等几轮。
-     *
-     * 冻结期间 `visibilitychange` 可能已经把流 `setActive(false)` 掉，所以按
-     * `wasActiveBeforePageCache` 恢复激活态，而不是只看此刻的 `isStreamActive`。
-     */
+    /** 从 bfcache 恢复后立刻重连（不能等心跳超时——那是最长 65s 旧值；清零退避计数避免多等） */
     resume() {
       if (isDisposed) return
       const shouldRestore = wasActiveBeforePageCache
@@ -1454,15 +1428,7 @@ function applySingleEvent(
   return false
 }
 
-/**
- * 把一批状态事件写进分片槽；返回**真正被写入的实体 id 集合**（无写入时返回 null）。
- *
- * 只写本槽订阅的实体（``slot.ids``），并过滤掉没有 ``state`` 的畸形帧 ——
- * 批量帧来自服务端聚合，个别条目损坏不应该让整帧作废。
- *
- * 返回值必须是集合而不是布尔：调用方要靠它构造增量下发，并让舞台侧按变更集合
- * 只重绘受影响的 marker（返回布尔时下游只能整表重发 + 全量重写）。
- */
+/** 把一批状态事件写进分片槽；返回真正被写入的实体 id 集合（无写入时返回 null）。只写本槽订阅的实体，过滤畸形帧（个别损坏不应让整帧作废）；返回集合适用于构造增量下发 */
 function applyBatchEvents(
   slot: { ids: string[]; stateById: Map<string, unknown> },
   events: unknown[],

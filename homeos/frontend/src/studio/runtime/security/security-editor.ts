@@ -27,7 +27,7 @@ const SECURITY_CATEGORY_CHOICES: ReadonlyArray<readonly [string, string]> = [
   ['camera', '摄像头'],
   ['presence', '人体传感器'],
   ['lock', '门'],
-  // 窗户作为独立安防类别（窗磁检测 + 开度显示），不再只能从开窗器侧配置。
+  // 窗户作为独立安防类别（窗磁 + 开度），不再只能从开窗器侧配置
   ['window', '窗户'],
   ['moisture', '水浸'],
   ['smoke', '烟雾'],
@@ -112,11 +112,7 @@ export async function openSecurityEditor({
       const buttonElement = createElement('button', '', buttonLabel)
       return ((buttonElement.type = 'button'), buttonElement.addEventListener('click', onClick), buttonElement)
     },
-    /**
-     * 删除出口（「绑定管理」「卡片管理」这类只有一颗按钮、不渲染标题的分区）。
-     * 统一挂 `i3d-remove-light`，否则会退化成默认幽灵描边按钮 —— 与灯光 / 环境标签 /
-     * 快捷按钮的删除档不是同一套配色。
-     */
+    /** 创建删除按钮，统一挂 `i3d-remove-light` 以保持与灯光/环境等删除档配色一致 */
     createRemoveButton = (buttonLabel: any, onClick: any) => {
       const buttonElement = createButton(buttonLabel, onClick)
       return ((buttonElement.className = 'i3d-remove-light'), buttonElement)
@@ -131,13 +127,7 @@ export async function openSecurityEditor({
     viewElement = createElement('div', 'i3d-editor-view'),
     panelElement = createElement('aside')
   let currentContainerElement = panelElement
-  /**
-   * 「按功能分类折叠」当前展开的分区序号（同一时刻最多一个分区展开）。
-   *
-   * 面板整体重绘（换楼层 / 换安防类别 / 换条目）会重建 DOM，折叠状态必须留在闭包里，
-   * 否则点一下旁边的控件，展开的分区又会被收起。序号按本次渲染的创建顺序分配。
-   * `undefined` = 还没选过（首次打开，全部收起），`0` = 当前没有任何分区展开。
-   */
+  /** 当前展开的功能分区序号（DOM 重建时留在闭包里避免被收起；undefined=未选过，0=无分区展开） */
   let openSectionKey: number | undefined
   let sectionSerial = 0
   const aspectBoxElement = createElement('div', 'i3d-editor-aspect'),
@@ -173,7 +163,7 @@ export async function openSecurityEditor({
     editingShowAllLabels = false,
     pendingCameraDraft: any = null,
     cameraCommandQueue = Promise.resolve()
-  // 借用入口视图时直接复用它的户型元数据；选中的楼层必须在其中，否则回落到首层。
+  // 借用入口视图时复用它的户型元数据；选中楼层必须在其中，否则回落到首层
   initialEditorView &&
     editingFloorId &&
     !(sceneMetadata?.floors || []).some((floorEntry: any) => floorEntry.id === editingFloorId) &&
@@ -654,8 +644,7 @@ export async function openSecurityEditor({
           options: floorModelList.map((floorModel) => {
             const floorModelId = getCandidateModelId(floorModel),
               isBound = boundModelIdSet.has(floorModelId),
-              // 同一扇窗可能在另一侧（环境 → 开窗器）已经配过：这里必须提示，
-              // 否则会再选一次，得到两条抢同一扇窗的配置。
+              // 同一扇窗可能在另一侧（环境/开窗器）已经配过：必须提示避免重复选择
               oppositeSideHint =
                 securityKind === 'window'
                   ? windowBindingHint(floorModel as WindowModelEntry, selectedFloorId, 'window', draftProperties)
@@ -1596,7 +1585,7 @@ export async function openSecurityEditor({
       const alarmProfile = SECURITY_ALARM_TYPES[securityKind] || SECURITY_ALARM_TYPES.smoke
       const previewButton = createButton(alarmPreviewOverlay ? '结束预览' : '预览报警', () => {
         const wasRunning = previewButton.dataset.running === 'true'
-        // 每次点击先 dispose 再建，避免关闭提示后状态残留。
+        // 每次点击先 dispose 再建，避免关闭提示后状态残留
         alarmPreviewOverlay?.dispose()
         alarmPreviewOverlay = createSecurityAlarmOverlay(stageHostElement, {
           onDismiss() {
@@ -1835,7 +1824,7 @@ export async function openSecurityEditor({
                   battery2EntityId: '干电池（可选）',
                 }
           ) as Record<string, string>,
-          // 选择器标题去掉「（可选）」后缀，避免出现「选择干电池（可选）实体」这种别扭文案。
+          // 选择器标题去掉「（可选）」后缀，避免出现"选择干电池（可选）实体"这种别扭文案
           entityFieldPickerTitles = (
             isWindowBinding
               ? { doorEntityId: '选择开关窗检测实体', batteryEntityId: '选择电量实体' }
@@ -2005,8 +1994,7 @@ export async function openSecurityEditor({
             },
             0.1,
           )
-        // 门扇动作的「预览开门 / 预览关门」按钮对。
-        // 只驱动场景里的门扇动画，不调用任何锁服务，所以文案必须说清楚。
+        // 门扇动作的预览开门/关门按钮对：只驱动动画，不调用任何锁服务
         if (isHingeDoor || isDoubleDoor || isSlidingDoor || doorType === 'roller-shutter') {
           const previewGridElement = createElement('div', 'i3d-security-grid i3d-lock-motion-grid')
           for (const [previewButtonLabel, previewOpen] of [
@@ -2240,8 +2228,7 @@ export async function openSecurityEditor({
             pickers.presenceEntities?.(selectedItem.deviceId) ||
             []
           ).map((detectionEntity: any) => [detectionEntity.entityId, detectionEntity.name || '未命名实体'])
-          // 已绑定但不在设备目录里（换设备 / 实体被禁用）：仍要能看见当前绑定。
-          // 文案只印实体名，别把 `event.xxx` 这种 ID 摊到下拉选项上。
+          // 已绑定但不在设备目录里（换设备/实体被禁用）：仍要显示当前绑定；文案只印实体名，不摊 event.xxx 这种 ID
           selectedItem.entityId &&
             !entityOptionList.some(([optionEntityId]: any) => optionEntityId === selectedItem.entityId) &&
             entityOptionList.unshift([
@@ -2933,7 +2920,7 @@ export async function openSecurityEditor({
               const separatorIndex = editEvent.id.indexOf(':')
               const nextKind = editEvent.id.slice(0, separatorIndex)
               const nextItemId = editEvent.id.slice(separatorIndex + 1)
-              // 「显示本类全部标签」的预览引用：必须仍开着开关、同楼层、同安防子类。
+              // 「显示本类全部标签」的预览引用：必须同楼层、同安防子类、开关仍开
               if (
                 editEvent.previewReference === true &&
                 (!editingShowAllLabels ||
@@ -2968,7 +2955,7 @@ export async function openSecurityEditor({
     document.head.append(styleSheetLinkElement),
     document.body.append(editorDialogElement),
     editorDialogElement.showModal(),
-    // 订阅必须先于首次渲染与运行时挂载，否则第一帧就是在「不知道有没有权限」时画出来的。
+    // 订阅必须先于首次渲染与运行时挂载，否则第一帧在不知道权限时就画出来了
     (unsubscribeAccessChange = subscribeInteraction3dAccess(handleAccessState)),
     renderPanel(),
     updatePreviewSize(),

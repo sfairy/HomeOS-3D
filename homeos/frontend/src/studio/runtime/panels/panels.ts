@@ -614,7 +614,7 @@ function createCompoundExtraPanel({
     const requestGeneration = generation
     try {
       const data = dataOverride ?? (action.form ? collectDraftData(action.keys) : {})
-      // 密码类字段只对本次操作有效，发出后立刻清空，避免留在 DOM 里。
+      // 密码类字段只对本次操作有效，发出后立刻清空，避免留在 DOM
       for (const { input, field } of fieldInputs.values()) {
         if (field.type === 'password') input.value = ''
       }
@@ -826,12 +826,7 @@ function createCompoundExtraPanel({
   }
 }
 
-/**
- * 只读信息面板：空气质量 / 定位 / 事件 / 地理围栏。
- *
- * 这类实体没有可下发的服务，弹窗里只展示"当前值 + 关键属性"。
- * 属性白名单按域给出，避免把 token / 密码之类字段渲染到界面上。
- */
+/** 只读信息面板：空气质量 / 定位 / 事件 / 地理围栏。这类实体无可下发服务，只展示当前值 + 关键属性；白名单避免把 token/密码渲染到界面 */
 
 const ATTRIBUTE_LABELS: Record<string, string> = {
   air_quality_index: '空气质量指数',
@@ -1027,7 +1022,7 @@ export function createExtendedExtraPanel({
   let viewModel: ExtraPanelViewModel | null = null
   let disposed = false
 
-  // 气候主面板带实时动画与图表，滚出视口时停掉，避免弹窗缩略时仍跑 requestAnimationFrame。
+  // 气候主面板带实时动画与图表，滚出视口时停掉，避免弹窗缩略时仍跑 requestAnimationFrame
   const view = ownerDocument.defaultView
   const Observer = view?.IntersectionObserver || (globalThis as any).IntersectionObserver
   let active = !Observer
@@ -1064,12 +1059,7 @@ export function createExtendedExtraPanel({
   }
 }
 
-/**
- * 图片实体面板：经 HA 图片代理取图，滚到可见区才加载。
- *
- * 图片走 `/api/image_proxy/<entity_id>`，带实体状态做缓存键；编辑态只显示占位，
- * 避免编辑器里反复拉流。取图失败给"重新加载图片"入口，而不是反复自动重试。
- */
+/** 图片实体面板：经 HA 图片代理取图，滚到可见区才加载；编辑态不反复拉流，失败给重试入口 */
 
 type ImageExtraPanelOptions = {
   element: any
@@ -1210,12 +1200,7 @@ function createImageExtraPanel({
   }
 }
 
-/**
- * 文本 / 日期 / 时间 / 日期时间输入面板。
- *
- * 校验全部在 `inputCommand` 里完成（长度范围、格式转换、空值），面板只负责
- * "编辑中不写回"：用户正在输入时，状态刷新不能把光标位置冲掉。
- */
+/** 文本/日期/时间等输入面板。校验在 `inputCommand` 里，面板只负责"编辑中不写回"：用户输入时状态刷新不能冲掉光标 */
 
 const inputDomains = new Set(['text', 'date', 'time', 'datetime'])
 
@@ -1897,13 +1882,7 @@ function createLightExtraPanel({
   }
 }
 
-/**
- * 列表型实体面板：日程 / 待办 / 天气 / 固件更新。
- *
- * 共同点：状态只能表达"有/无"，真正的数据要按需调用 `list_events`、`get_items`、
- * `get_forecasts` 等带返回值的服务。所以这里全部按需拉取（滚到可见区 + 空闲时），
- * 并把写操作做成"二次点击确认"，避免误删日程 / 待办。
- */
+/** 列表型实体面板（日程/待办/天气/固件更新）。按需拉取 `list_events`/`get_items`/`get_forecasts` 等带返回值的服务；写操作二次点击确认避免误删 */
 
 /** 服务返回值可能是 `{ service_response: {...} }`，也可能直接是结果体。 */
 function unwrapExtraResponse(response: any, entityId: string) {
@@ -2566,13 +2545,7 @@ function createListExtraPanel({
   }
 }
 
-/**
- * 原生附加面板分发器。
- *
- * 3D 弹窗里每类 HA 实体都可能有"额外功能"：灯的颜色/特效、门锁密码、日历列表……
- * 这里按实体域挑一个面板实现。面板在首次渲染时异步加载，加载完成后只做状态刷新；
- * 实体切换或能力结构变化时销毁重建，避免每次轮询都重建 DOM。
- */
+/** 原生附加面板分发器：按实体域挑面板实现。首次渲染异步加载，之后只做状态刷新；实体切换或能力结构变化时销毁重建 */
 
 /** 只读展示型域：没有可下发的服务，仅展示状态与属性。 */
 const DISPLAY_DOMAINS = ['air_quality', 'device_tracker', 'event', 'geo_location']
@@ -2731,8 +2704,7 @@ export function createNativeExtraPanel({
     return onControl({ ...command, deviceKind: 'purifier-extra' })
   }
 
-  // 三个面板（本模块 / 空调 / 窗帘）互相引用只发生在函数体里，用函数声明避免模块初始化期取值；
-  // 不再使用 dynamic import，否则同一模块同时被静态与动态引入时 Rolldown 会拆出只含 re-export 的入口 chunk。
+  // 三个面板互相引用只在函数体里，用函数声明避免初始化期取值；不再用 dynamic import 以免 Rolldown 拆 re-export chunk
   async function makePanel(): Promise<MountedPanel> {
     const options = {
       element: hostElement,
@@ -2850,7 +2822,7 @@ function attachFeedback(feedbackSlot: FeedbackSlot | undefined, node: any, optio
 
 /** 读取实体实时状态（兼容 `state.newState` 包装）。 */
 
-/** 实体属性（统一走 entity-capabilities，避免各处重复判空）。 */
+/** 实体属性：统一走 entity-capabilities，避免各处重复判空 */
 
 /** 面板是否处于"可交互"态：未编辑、模型可用、实体可用、未在提交。 */
 
@@ -2910,14 +2882,7 @@ const EXTRA_STATE_LABELS: Record<string, string> = {
   responding: '正在回复',
 }
 
-/**
- * 服务型实体面板：通知 / 对话 / AI 任务 / 语音助手 / 遥控 / TTS / 图像识别 /
- * 播放器扩展 / 语音识别 / 唤醒词 / 射频。
- *
- * 这些实体"状态"几乎没有意义（`unknown` 才是正常态），真正的交互是一组
- * 带参数的 service。表单按 supported_features 动态裁剪；需要返回值的服务
- * （AI 生图、搜索媒体、引擎能力）在下发后把结果渲染到响应区。
- */
+/** 服务型实体面板（通知/对话/AI 任务/语音助手/遥控/TTS/图像识别/播放器扩展/语音识别/唤醒词/射频）。真正交互是带参数的 service；表单按 supported_features 动态裁剪，需返回值的服务在响应区展示结果 */
 
 type ServiceField = {
   key: string

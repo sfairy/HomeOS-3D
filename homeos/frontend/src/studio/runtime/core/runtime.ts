@@ -25,6 +25,7 @@ import { applyStageGpuHint, createStageFrameLazyMountGate, scheduleSlowLoadHint 
 import { hostLoadTiming } from '@/studio/bridge/scene/load-timing'
 import { forwardedStageFlags } from '@/studio/bridge/scene/stage-flags'
 import { vacuumStatusBinding } from '@/studio/shared/device'
+import { normalizeInteraction3dLightingMode } from '@/studio/bridge/definition'
 import { entityNumberFormats, temperatureHumidityEntities } from '@/studio/bridge/temperature-humidity'
 import { stageFontParams } from '@/studio/shared/dashboard-fonts'
 import { describeStageFailure } from '@/studio/shared/util/stage-failure-message'
@@ -49,7 +50,7 @@ type RuntimeContextBag = {
   runVacuumRoom?: (...args: any[]) => Promise<any>
 }
 const INTERACTION3D_API_BASE = '/api/v1/modules/interaction3d',
-  // 配置里出现的实体 id（`entityId` / `*EntityId` / 数组元素）；用于生成 `number-formats` 映射。
+  // 配置里出现的实体 id；用于生成 `number-formats` 映射
   ENTITY_ID_VALUE_PATTERN = /^[a-z_]+\.[a-z0-9_]+$/,
   referencedEntityIds = (value: any, collected = new Set<string>()): Set<string> => {
     if (typeof value == 'string') {
@@ -416,9 +417,7 @@ export function mountInteraction3d(
     stageFrameRetryTimeoutId: any = null
   const pendingEditsByRequestId = new Map(),
     pendingRangeRequestsByRequestId = new Map(),
-    editSubscribersSet = new Set<(editState: unknown) => void>(),
-    normalizeLightingMode = (lightingMode: any, lightingModeVersion?: any) =>
-      lightingMode === 'standard' && lightingModeVersion === 2 ? 'standard' : 'region'
+    editSubscribersSet = new Set<(editState: unknown) => void>()
   const STAGE_FRAME_RETRY_DELAYS_MS = [500, 1500, 3000, 5000, 8000]
   /**
    * 判断 iframe 里真正落地的是什么文档。
@@ -478,7 +477,7 @@ export function mountInteraction3d(
     stageFrameRetryTimeoutId = setTimeout(() => {
       stageFrameRetryTimeoutId = null
       if (isDisposed || hasLoadFailed || isStageReady || !stageFrameUrl) return
-      // 重试是「一次全新的装载」：45s 加载超时要从这一发重新起算，否则退避时间会算进预算。
+      // 重试是一次全新的装载：加载超时从这一发重新起算
       clearTimeout(loadingTimeoutId)
       isPreviewSuspended || scheduleLoadTimeout()
       // 追加重试序号：既是这一发的区分键，也方便在 Network 面板里认出这几发重试。
@@ -511,8 +510,7 @@ export function mountInteraction3d(
           // 不做处理就会一直停在白底文本上，直到用户手动刷新。
           const stageFrameOutcome = readStageFrameOutcome(frameElement)
           stageFrameOutcome.kind === 'ok'
-            ? // 舞台外壳已落地：立刻收掉重试预算，并清掉「正在重新连接…」的文案，
-              // 否则 .is-ready 之后这句已经过时的话仍留在 DOM 里（CSS 隐形但不该留）。
+            ? // 舞台已落地：收掉重试预算，清掉"重新连接"文案
               (resetStageFrameRetry(), (loadingElement.textContent = ''))
             : stageFrameOutcome.kind === 'failed' &&
               isTransientStageFailure(stageFrameOutcome.detail) &&
@@ -594,13 +592,7 @@ export function mountInteraction3d(
     wasStageVisible: any,
     isPageFrozen = false,
     lastActivityAtMs = -Infinity,
-    /**
-     * 上一次「页面离开前台」的时刻。用于判断回前台时要不要**重发场景载荷**。
-     *
-     * iOS 加到主屏后回前台，`pageshow` 可能不带 `persisted`，舞台里的模型与控制点位
-     * 会停在旧值（WebGL 上下文被系统回收过）。离开超过阈值就整帧重载一次，成本远低于
-     * 「用户点了半天发现灯不亮」。
-     */
+    /** 上一次页面离开前台的时刻；用于判断回前台时要不要重发场景载荷（WebGL 上下文可能被回收） */
     pageHiddenAtMs = -Infinity
   const heldPointerIdsSet = new Set(),
     heldKeyCodesSet = new Set(),
@@ -725,12 +717,7 @@ export function mountInteraction3d(
           held: hasHeldInput(),
         }))
   }
-  /**
-   * 松开所有「按住的输入」并通知舞台。
-   *
-   * 窗口失焦（切标签页 / 点别的应用）和关闭配置窗口都会走到这里：这两种情况下用户都不可能
-   * 还在按着鼠标或键，状态得先清干净，否则舞台会一直以为有人在拖拽 / 长按。
-   */
+  /** 松开所有按住的输入并通知舞台（窗口失焦 / 关闭配置窗口时调用，避免舞台误以为仍在拖拽） */
   function releaseHeldInput() {
     if (isDisposed) return
     const hadHeldInput = hasHeldInput()
@@ -827,8 +814,7 @@ export function mountInteraction3d(
               isStageReady && publishStates()
           },
           onPatch(statePatch) {
-            // 定点写入而非整表展开：后者每条增量都复制全表（墙屏数百实体 = 每帧 O(N)）。
-            // 原地写入不改引用，必须 bump 才能让 `publishStatesNow` 察觉。
+            // 定点写入而非整表展开（后者每帧 O(N)）；原地写入不改引用，必须 bump 才能让 publishStatesNow 察觉
             for (const entityId of Object.keys(statePatch)) latestStatesByEntityId[entityId] = statePatch[entityId]
             stateRevision.bump()
             coverMemoryClient.observe(statePatch, { patch: true })
@@ -843,8 +829,7 @@ export function mountInteraction3d(
               isStageReady && publishStates(statePatch)
           },
           onInvalidate(invalidatedEntityIds) {
-            // 订阅态被重置：让舞台清掉这些实体的迟滞记忆，
-            // 避免重连后拿旧判断和新的状态快照拼出错误的指示灯结果。
+            // 订阅态被重置：让舞台清掉迟滞记忆，避免重连后拼出错误指示灯
             !isStageReady ||
               isDisposed ||
               !invalidatedEntityIds.length ||
@@ -1160,8 +1145,7 @@ export function mountInteraction3d(
           doorOpenerEntry.batteryEntityId && { entityId: doorOpenerEntry.batteryEntityId },
         ].filter(Boolean),
       ),
-      // 安防门窗的检测实体（``security.windows[].doorEntityId``）：不订阅的话
-      // 窗磁变化不会驱动 3D 窗扇动画。
+      // 安防门窗的检测实体（``security.windows[].doorEntityId``）：不订阅窗磁变化不会驱动 3D 窗扇
       ...(componentProperties.security?.windows || [])
         .filter((securityWindowEntry: any) => securityWindowEntry.doorEntityId)
         .map((securityWindowEntry: any) => ({ entityId: securityWindowEntry.doorEntityId })),
@@ -1364,13 +1348,12 @@ export function mountInteraction3d(
       return
     }
     const isActive = weatherEffectsActive()
-    // 不可见**不结束预览**：这条路径会被每次可见性重算命中（滚动、切页、其它弹窗盖上来），
-    // 在这里顺手取消预览会让「点预览按钮」在不可见的那一帧自我了断——按钮已高亮、
-    // 画面却什么都没发生。预览的收尾只交给 12 秒超时与 `setEditable` / dispose。
+    // 不可见不结束预览：这条路径每次可见性重算都会命中，这里取消会让预览自我了断；
+    // 预览收尾只交给超时与 setEditable / dispose
     if (!weatherEffects && isActive && (weatherTargetId || weatherPreview.condition))
       (weatherEffects = createWeatherEffects(hostElement, postToStageFrame)),
         weatherEffects.setGround?.(weatherGroundQuad)
-    // 风格必须先下发：浅底图（自然木语）要换一组降水色，否则雨雪肉眼不可见。
+    // 风格先下发：浅底图要换一组降水色，否则雨雪肉眼不可见
     weatherEffects?.setSceneStyle?.(normalizeSceneStyle(componentProperties.sceneStyle))
     weatherEffects?.update(
       weatherPreview.condition
@@ -1378,14 +1361,10 @@ export function mountInteraction3d(
         : weatherEntityState(states ?? getCurrentStates(), weatherTargetId),
       isActive,
     )
-    // 2D 效果与 3D 光照必须同时跟随：雨在下、房间却是晴天，是最容易穿帮的组合。
+    // 2D 效果与 3D 光照同步：雨在下房间却是晴天会穿帮
     publishWeatherAtmosphere()
   }
-  /**
-   * 按 HA 显示精度生成 `entityId -> precision` 映射；只在变化时下发。
-   *
-   * 舞台侧据此格式化温湿度、NAS、附加面板的数值，避免与主界面显示不一致。
-   */
+  /** 按 HA 显示精度生成 `entityId -> precision` 映射，只在变化时下发 */
   const publishNumberFormats = () => {
     if (!isStageReady || isDisposed || isPreviewSuspended) return
     const numberFormats = entityNumberFormats(
@@ -1429,7 +1408,7 @@ export function mountInteraction3d(
     const shouldSendPatch = !!lightStream && supportsStatePatches && incomingPatch !== null
     const outgoingStates = coverMemoryClient.hydrate(
       mergeMotorReverseStates(currentStates, shouldSendPatch ? incomingPatch : null),
-      // patch 是子集：不能给「本轮没变」的窗帘补 unavailable 占位，否则会盖掉真实状态。
+      // patch 是子集：不能给本轮没变的窗帘补 unavailable 占位，否则会盖掉真实状态
       { fillMissing: !shouldSendPatch },
     )
     // 常驻计数：整表下发 vs 增量下发。整表下发次数一旦随批量帧增长，就是
@@ -1487,7 +1466,7 @@ export function mountInteraction3d(
       publishStatesNow(incomingPatch)
       return
     }
-    // 整份状态覆盖掉还没发出的 patch，避免同一批变化下发两遍。
+    // 整份状态覆盖掉还没发出的 patch，避免同一批变化下发两遍
     pendingStatePatch = null
     publishStatesNow(null)
   }
@@ -1559,7 +1538,7 @@ export function mountInteraction3d(
             ...componentProperties.devices,
             vacuums: collectVacuumEntries(),
           },
-          lightingMode: normalizeLightingMode(
+          lightingMode: normalizeInteraction3dLightingMode(
             componentProperties.lightingMode,
             componentProperties.lightingModeVersion,
           ),
@@ -1622,9 +1601,7 @@ export function mountInteraction3d(
   }
   function syncBackgroundHidden() {
     hostElement.classList.toggle('is-background-hidden', componentProperties.backgroundVisible === false),
-      // CSS 侧 177 条规则写的是 `[data-scene-style="warm-wood"]` 且用**字面量颜色**，
-      // 不是变量，所以这里必须折成两值：自然木语与暖阳原木同属浅色主题，共用这批规则。
-      // 需要区分三档的逻辑（天气配色、区域光预设）直接吃 normalizeSceneStyle，不走 dataset。
+      // CSS 侧 177 条规则用字面量颜色（非变量），自然木语与暖阳原木同属浅色主题，共用 warm-wood
       (hostElement.dataset.sceneStyle = isWarmSceneStyle(componentProperties.sceneStyle) ? 'warm-wood' : 'default')
   }
   function setFocusActive(nextFocusActive: any) {
@@ -1779,7 +1756,7 @@ export function mountInteraction3d(
         .split(',')
         .filter((wallTrialMode) => ['shader', 'single', 'depth', 'merge'].includes(wallTrialMode))
         .join(','),
-      stageLightingMode = normalizeLightingMode(
+      stageLightingMode = normalizeInteraction3dLightingMode(
         componentProperties.lightingMode,
         componentProperties.lightingModeVersion,
       ),
@@ -1808,7 +1785,7 @@ export function mountInteraction3d(
       loadingElement,
       () => isDisposed || hasLoadFailed || isScenePresented,
       () => {
-        // 舞台一直没出图：已经响应过就报 `3D-T02`（画面仍在准备），否则 `3D-T01`（没响应）。
+        // 舞台没出图：报 3D-T02（有响应但画面未准备好）或 3D-T01（完全无响应）
         currentLoadCode = hasPresentedStage ? '3D-T02' : '3D-T01'
       },
     )
@@ -1907,8 +1884,7 @@ export function mountInteraction3d(
               extrasHost: cameraExtras?.host,
               root: hostElement,
               frame: stageFrameElement,
-              // go2rtc 的权威地址只从服务端保存的文档里取，这里必须把「哪个组件里的哪颗摄像头」
-              // 一起传下去（componentId = interaction3d 组件，cameraId = 标记 id）。
+              // go2rtc 地址从服务端取；把 componentId + cameraId 一起传下去定位摄像头
               projectId: hostProjectId,
               componentId: componentDescriptor.id || '',
               popupOpacity: componentProperties.popupOpacity,
@@ -2078,7 +2054,7 @@ export function mountInteraction3d(
       isAuthorized &&
       isScenePresented &&
       (isEditing || runtimeContext.editable) &&
-      normalizeLightingMode(componentProperties.lightingMode, componentProperties.lightingModeVersion) === 'region'
+      normalizeInteraction3dLightingMode(componentProperties.lightingMode, componentProperties.lightingModeVersion) === 'region'
     if (stageMessage.type === 'range-editor-state' && isRangeEditorAvailable) {
       const pendingRangeRequestEntry = pendingRangeRequestsByRequestId.get(stageMessage.requestId)
       if (stageMessage.requestId && !pendingRangeRequestEntry) return
@@ -2320,7 +2296,7 @@ export function mountInteraction3d(
             type: 'control-result',
             requestId: stageMessage.requestId,
             error: errorMessage,
-            // `stale` 不是超时：别让舞台的分支误判成「设备没响应」。
+            // `stale` 不是超时：别让舞台误判成设备没响应
             timedOut: isAbort && abortReason !== 'stale' && abortReason !== 'scene-failed',
           })
         }
@@ -2329,15 +2305,12 @@ export function mountInteraction3d(
       }
     }
   }
-  /**
-   * `weather-ground` 是相机每帧都可能发的消息，单独在监听层拦掉：
-   * `handleStageMessage` 的分支链已经到复杂度上限，不能再往里加判断。
-   */
+  /** weather-ground 每帧都可能发，单独拦截：handleStageMessage 分支链已到复杂度上限 */
   function onStageMessage(messageEvent: any) {
     const stageMessage = messageEvent?.data
     if (stageMessage?.channel !== 'hb-i3d-v1' || stageMessage.type !== 'weather-ground')
       return handleStageMessage(messageEvent)
-    // 与 `handleStageMessage` 同一套来源校验：不能只凭 channel 就信这个四边形。
+    // 与 handleStageMessage 同一套来源校验，不能只凭 channel 信任
     if (
       isDisposed ||
       messageEvent.origin !== location.origin ||
@@ -2403,9 +2376,7 @@ export function mountInteraction3d(
         mutationObserver?.observe(observedAncestor, {
           attributes: true,
           childList: true,
-          // `data-screensaver-idle` 必须在内：屏保把内容区设为 `visibility:hidden`
-          // 时只改这个属性，不触发 hidden/inert —— 漏掉它，舞台在屏保期间会继续
-          // 全速渲染（墙屏 24/7 约 500 万帧/天，全部不可见）。
+          // `data-screensaver-idle` 必须在内：屏保只改这个属性，漏掉它舞台在屏保期间继续全速渲染
           attributeFilter: ['hidden', 'inert', 'aria-hidden', 'style', 'class', 'data-screensaver-idle'],
         })
     }
@@ -2567,7 +2538,7 @@ export function mountInteraction3d(
           disposeFocusDevicePopup()
       const previousSceneId = componentProperties.sceneId,
         previousCameraJson = JSON.stringify(componentProperties.camera),
-        previousLightingMode = normalizeLightingMode(
+        previousLightingMode = normalizeInteraction3dLightingMode(
           componentProperties.lightingMode,
           componentProperties.lightingModeVersion,
         ),
@@ -2610,7 +2581,7 @@ export function mountInteraction3d(
         isViewEditing &&
           (previousSceneId !== componentProperties.sceneId ||
             previousLightingMode !==
-              normalizeLightingMode(componentProperties.lightingMode, componentProperties.lightingModeVersion) ||
+              normalizeInteraction3dLightingMode(componentProperties.lightingMode, componentProperties.lightingModeVersion) ||
             previousCameraJson !== JSON.stringify(componentProperties.camera)) &&
           ((isViewEditing = false),
           (activeCamera =
@@ -2622,10 +2593,10 @@ export function mountInteraction3d(
         isNavigationEditing && previousSceneId !== componentProperties.sceneId && setNavigationEditingState(false),
         previousSceneId !== componentProperties.sceneId ||
         previousLightingMode !==
-          normalizeLightingMode(componentProperties.lightingMode, componentProperties.lightingModeVersion)
+          normalizeInteraction3dLightingMode(componentProperties.lightingMode, componentProperties.lightingModeVersion)
           ? reloadStageFrame(previousSceneId !== componentProperties.sceneId ? 'load-scene-change' : 'load-mode-change')
           : sendConfigUpdate(),
-        // 天气绑定变了要立刻重建/更新特效层，不能等到下一次 HA 状态推送或可见性变化。
+        // 天气绑定变了立刻重建/更新特效层，不等下一次 HA 状态推送或可见性变化
         syncWeatherEffects()
     }),
     (runtimeHandle.previewLockMotion = (lockEntityId: any, shouldOpen = true) =>
@@ -2661,15 +2632,7 @@ export function mountInteraction3d(
         refreshActivityState(true),
         isPageHidden || (updatePresentationLayout(), lightStream || publishStates()))
     }),
-    /**
-     * 关闭配置窗口时的收尾：不销毁运行时，只把这次编辑留下的临时状态全部撤销。
-     *
-     * 配置入口每次进出都复用同一个运行时，所以「退出」必须自己
-     * 把界面恢复干净：隐藏页面、关掉照射范围编辑、拒掉在途编辑请求、松开按住的输入、退出
-     * 视角编辑。最后置 `pendingResetPreviewSession` 并清掉 `lastConfigJson` —— 前者让下一次
-     * `config` 带上 `resetPreviewSession`，舞台侧据此把取景与选中态整屏重置一次；后者保证
-     * 「属性没变就不重发 config」的去重不会把这个标志吞掉。
-     */
+    /** 关闭配置窗口收尾：不销毁运行时，只撤销本次编辑留下的临时状态（隐藏页面、关编辑器、拒请求、松开输入、重置取景） */
     (runtimeHandle.resetPreviewSession = () => {
       runtimeHandle.setPageVisible(false),
         runtimeHandle.closeRangeEditor(),
@@ -2765,8 +2728,7 @@ export function mountInteraction3d(
         (onLoadError = previewOptions.onLoadError || (() => {})),
         (onFocusChange = previewOptions.onFocusChange || (() => {})),
         configureStateSubscriptions(),
-        // 借画面预览会换一套组件属性：天气实体可能完全没绑 / 绑的是别的实体，
-        // 不重新同步的话，上一层天气会一直挂在借用画面上直到下一条 HA 状态到达。
+        // 借画面预览会换一套组件属性，天气实体可能完全没绑 / 绑的是别的实体；必须重新同步
         syncWeatherEffects(),
         syncBackgroundHidden(),
         (lastConfigJson = ''),
@@ -2877,7 +2839,7 @@ export function mountInteraction3d(
       if ((closePopupLayoutPreview(), isDisposed || !isAuthorized || !(isEditing || runtimeContext.editable)))
         return Promise.reject(new Error('请在已授权的控件编辑器中调整照射范围。'))
       if (!isScenePresented) return Promise.reject(new Error('户型还在加载，请稍候再调整照射范围。'))
-      if (normalizeLightingMode(componentProperties.lightingMode, componentProperties.lightingModeVersion) !== 'region')
+      if (normalizeInteraction3dLightingMode(componentProperties.lightingMode, componentProperties.lightingModeVersion) !== 'region')
         return Promise.reject(new Error('请先选择轻量柔光模式。'))
       if (isRangeEditing) return Promise.resolve()
       const existingRangeRequest = pendingRangeRequestsByRequestId.values().next().value
