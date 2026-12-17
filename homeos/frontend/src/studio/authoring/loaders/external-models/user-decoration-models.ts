@@ -1,13 +1,4 @@
-/**
- * 用户装饰模型的**动态注册表**（「自定义」的渲染侧）。
- *
- * 为什么需要这一层：外部模型管理器（`studio-external-models.ts`）只会按**类型名**去
- * `ALL_ITEM_MODELS` 里查静态描述符 —— 那是随包发布的固定清单。用户上传的 GLB
- * 既不在里面、也不可能在构建期知道，所以必须有一条「按 assetId 现注册 URL」的通道。
- *
- * 键的形状取 `model:<assetId>`：与类型名（`sofa` / `wallac`）天然不冲突，
- * 也一眼能看出「这条是用户资产」，排查时不必再去翻静态清单。
- */
+/** 用户装饰模型的**动态注册表**（「自定义」的渲染侧）。用户上传的 GLB 既不在里面、也不可能在构建期知道，所以必须有一条「按 assetId 现注册 URL」的通道。 */
 
 /** 用户装饰模型的键前缀。 */
 const USER_DECORATION_MODEL_PREFIX = 'model:'
@@ -15,15 +6,7 @@ const USER_DECORATION_MODEL_PREFIX = 'model:'
 /** 编辑器预览用的下载路径（只判登录）。 */
 const EDITOR_MODEL_PATH = '/api/v1/studio3d/models/'
 
-/**
- * 嵌入舞台（仪表盘 3D 控件）用的下载路径（**要求该模型被这个场景引用**）。
- *
- * 两条路径不能混：
- * - `/studio3d/models/{id}` 只判登录 —— `assetId` 是可枚举的 hex 空间，
- *   「知道 id」不该等于「有权取」；
- * - `/modules/interaction3d/scenes/{scene}/models/{id}` 额外校验引用，
- *   仪表盘只该看到「这份户型真的用到的」模型。
- */
+/** 嵌入舞台（仪表盘 3D 控件）用的下载路径（**要求该模型被这个场景引用**）。两条路径不能混。 */
 const STAGE_MODEL_PATH = '/api/v1/modules/interaction3d/scenes/'
 
 /** 合法 assetId（32 位小写 hex），与后端 `uuid4().hex` 同形。 */
@@ -42,16 +25,7 @@ type UserDecorationModelDefinition = {
 
 const definitionsByKey = new Map<string, UserDecorationModelDefinition>()
 
-/**
- * assetId → 展示名。
- *
- * 为什么需要单独一张表：拖拽的**唯一**载荷是 assetId（上游 MIME 契约如此），
- * 而放置时要写入 `name`（属性面板标题、物件列表都靠它）。没有这张表，
- * 拖拽放置只能写死一个 `'我的装饰'` —— 于是画布上点开任何一件装饰，
- * 标题都是「我的装饰」，用户无法确认自己选的是哪一个。
- *
- * 名字在「库加载完成」时批量登记；改名/上传后重新加载会覆盖，无需手动清理。
- */
+/** assetId → 展示名。为什么需要单独一张表：拖拽的**唯一**载荷是 assetId（上游 MIME 契约如此），而放置时要写入 `name`（属性面板标题、物件列表都靠它）。 */
 const nameByAssetId = new Map<string, string>()
 
 /** 批量登记模型名（库加载后调用）。 */
@@ -74,13 +48,7 @@ export function forgetDecorationModelName(assetId: string): void {
   nameByAssetId.delete(assetId)
 }
 
-/**
- * 舞台上下文（嵌入舞台时由 boot 设置一次）。
- *
- * 有值时所有用户装饰的 URL 都走**场景内**路径；为空时走编辑器路径。
- * 放在模块级而不是每条描述符上：同一个 assetId 在两个宿主里指的是同一份字节，
- * 变的是「谁有权取」，那是全局上下文而不是描述符属性。
- */
+/** 舞台上下文（嵌入舞台时由 boot 设置一次）。 */
 const stageContext: { sceneId: string; projectId: string } = { sceneId: '', projectId: '' }
 
 /** 设置舞台上下文（传空串退回编辑器路径）。 */
@@ -108,15 +76,7 @@ function userDecorationModelKey(assetId: string): string {
   return USER_DECORATION_MODEL_PREFIX + assetId
 }
 
-/**
- * 注册（或刷新）一条用户装饰模型。
- *
- * 幂等：同一个 assetId 重复注册只覆盖 URL —— 用户重传同名模型后，
- * 缓存里的旧 URL 必须跟着变，否则会一直画旧字节。
- *
- * `size` 是新建物品时的占位尺寸（米）。真实包围盒由加载后的模型写回，
- * 这里只保证「摆放的瞬间有个不自相矛盾的尺寸」。
- */
+/** 注册（或刷新）一条用户装饰模型。幂等：同一个 assetId 重复注册只覆盖 URL —— 用户重传同名模型后，缓存里的旧 URL 必须跟着变，否则会一直画旧字节。 */
 export function registerUserDecorationModel(
   assetId: string,
   size: { width: number; height: number; depth: number },
@@ -146,12 +106,7 @@ export function userDecorationModelDefinition(key: unknown): UserDecorationModel
   return typeof key === 'string' ? definitionsByKey.get(key) : undefined
 }
 
-/**
- * 让一个物品记录可被渲染：`user-decoration` 物品在这里就地注册并返回模型键。
- *
- * 渲染链路会在**每次**建场景时调用它，因此必须幂等且不能抛错
- * （一条坏 assetId 不该让整层地面消失）。
- */
+/** 让一个物品记录可被渲染：`user-decoration` 物品在这里就地注册并返回模型键。渲染链路会在**每次**建场景时调用它，因此必须幂等且不能抛错（一条坏 assetId 不该让整层地面消失）。 */
 export function modelKeyForDecorationItem(item: {
   type?: string
   assetId?: unknown

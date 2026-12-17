@@ -1,15 +1,4 @@
-<!--
-  初始化向导第三步「能源绑定」表单页。
-
-  四个槽位各自对应一种**角色**，不能互相替代：
-  - 主电表：累计电量（kWh/Wh），必须声明清零口径（终身/年/月/日累计），
-    它决定日/月/年哪一档曲线能直接读表；
-  - 日/月累计：同一块表的其它口径，作为对应粒度的佐证，不参与聚合（避免重复计费）；
-  - 总功率：W/kW 瞬时功率，用来回答「现在用多少电」并驱动功率异常告警。
-
-  注意事项：主电表选到功率传感器必然把趋势算成负数或 0，保存时前端会拦下；
-  口径与实体名不符（例如选了「日电量」却声明年累计）只提示不阻断。
--->
+<!-- 初始化向导第三步「能源绑定」表单页。日/月累计：同一块表的其它口径，作为对应粒度的佐证，不参与聚合（避免重复计费）； -->
 <script setup>
 import { computed, watch } from 'vue'
 import { Gauge, GitBranch, Zap, CalendarDays, CalendarRange, AlertTriangle, Info } from '@lucide/vue'
@@ -72,10 +61,7 @@ const dayFeedback = computed(() => slotFeedback(dayMeterEntityId.value, 'energy'
 /** 口径选项与当前口径的说明 */
 const scopeOption = computed(() => resolveEnergyScopeOption(props.meterScope))
 
-/**
- * 口径与实体名的冲突提示：实体名像「日电量」却声明为月/年累计时，
- * 算出来的月/年曲线会成倍偏小 —— 只提示，不阻断（名字可能不规范）。
- */
+/** 口径与实体名的冲突提示：实体名像「日电量」却声明为月/年累计时，算出来的月/年曲线会成倍偏小 —— 只提示，不阻断（名字可能不规范）。 */
 const scopeConflict = computed(() => {
   const eid = meterEntityId.value.trim()
   const suggested = entityInfo(eid)?.suggestedScope
@@ -83,13 +69,7 @@ const scopeConflict = computed(() => {
   return `该实体名更像「${resolveEnergyScopeOption(suggested).label}」，当前声明为「${scopeOption.value.label}」`
 })
 
-/**
- * 粒度覆盖：直接读表 / 差分 —— 让「为什么年曲线没有数」当场有答案。
- *
- * 规则只有一份（energy-scope.options.ts 的 directGrains），页面不再按 scope 分支判断：
- * 终身累计表任何粒度都要做差，把它标成「年直接读表」会和后端
- * `_SCOPE_DIRECT_GRAINS[total] = ()` 以及单测互相矛盾。
- */
+/** 粒度覆盖：直接读表 / 差分 —— 让「为什么年曲线没有数」当场有答案。规则只有一份（energy-scope.options.ts 的 directGrains），页面不再按 scope 分支判断：终身累计表任何粒度都要做差，把它标成「年直接读表」会和后端`_SCOPE_DIRECT_GRAINS[total] = ()` 以及单测互相矛盾。 */
 const grainRows = computed(() => {
   const direct = new Set(scopeOption.value.directGrains)
   if (monthMeterEntityId.value.trim()) direct.add('month')

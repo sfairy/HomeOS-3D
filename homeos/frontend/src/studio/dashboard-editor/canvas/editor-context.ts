@@ -1,17 +1,4 @@
-/**
- * EditorContext —— 编辑器单体（原 `home.ts`，现 `boot/lifecycle.ts`）的 `arrow@217` 宿主闭包里可变状态的显式上下文。
- *
- * 由已删除的 `ops/studio/studio_state_context.mjs --emit-ctx` 依宿主 `let` 声明生成（生成器已不存在，现为手写维护）：
- * 字段顺序 / 类型 / 初值一一对应。**纯字面量初值**已搬进工厂；**初值依赖宿主作用域**的字段
- * 只放占位值（`undefined` / `false` / `0` / `""`），由宿主在**原 `let` 位置**写回真值，
- * 因此不会出现「先读到占位值」的窗口。
- *
- * 显式字段类型（禁止 `{[key:string]: any}` 开放袋子）。类型按「能精确就精确」推导：
- * 38/102 个字段是精确类型（原注解 / `ReturnType<typeof f>` / `InstanceType<typeof X>` / 字面量）；
- * 其余 64 个退 `any`：宿主里本就不自足（原文件自己的 `: any` 注解，或本地私有类型）。
- * **不要**把退化成 `any` 的 receiver 当小事 —— 宿主里 `ctx.x.items.map(cb)` 一旦 receiver 是 `any`，
- * `cb` 就退化成隐式 `any`（`TS7006`），精确类型的价值正是在这里。
- */
+/** EditorContext —— 编辑器单体（原 `home.ts`，现 `boot/lifecycle.ts`）的 `arrow@217` 宿主闭包里可变状态的显式上下文。显式字段类型（禁止 `{[key:string]: any}` 开放袋子）。 */
 import type { normalizeBaseLighting } from '../../authoring/loaders/normalization'
 import type { DashboardFontSettings } from '../dashboard'
 
@@ -58,12 +45,7 @@ export interface EditorContext {
   entities: any
   devices: any
   deviceNamesByDeviceId: any
-  /**
-   * 本会话实体目录来自哪台 HA（`haSource`）。
-   *
-   * 保存时随请求体回传：切换 HA 之后，旧标签页里的实体 id 在新机器上可能同名但
-   * 含义不同，服务端据这个字段 409 拒绝，避免把旧来源的绑定写进新机器。
-   */
+  /** 本会话实体目录来自哪台 HA（`haSource`）。保存时随请求体回传：切换 HA 之后，旧标签页里的实体 id 在新机器上可能同名但含义不同，服务端据这个字段 409 拒绝，避免把旧来源的绑定写进新机器。 */
   haSource: string
   entityResourcesByDeviceId: Record<string, any>
   entitiesLoadPromise: any

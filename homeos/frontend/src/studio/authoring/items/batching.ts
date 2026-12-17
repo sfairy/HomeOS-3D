@@ -10,11 +10,7 @@ import { nextBatchItemTypeSet } from './item-catalog'
 import { finite } from '../loaders/normalization'
 import { isCourtyardGate } from '../../shared/courtyard-gates'
 
-/** 家具 / 设备模型共用的网格原语（`addBoxMesh`）与柜体拼装（`addFurnitureAssembly`）。
- *
- * 从 `../studio-app.ts` 的巨型闭包抽出（P4 拆单体）：两者都是纯函数（入参 → 新网格），无闭包捕获、
- * 无对外部状态读写。`addBoxMesh` 在单体里被 270+ 处调用，回引**保持同名**，所以调用点零改写。
- */
+/** 家具 / 设备模型共用的网格原语（`addBoxMesh`）与柜体拼装（`addFurnitureAssembly`）。 */
 
 export function addBoxMesh(
   boxParent: any,
@@ -551,11 +547,7 @@ export function createFurnitureBatchCache(threeApi: any, { geometryCache: geomet
             : exactMaterialKey
         for (let ancestorNode = childMesh; ancestorNode; ancestorNode = ancestorNode.parent) {
           if (!ancestorNode.visible) return
-          /**
-           * 动态部件守卫：吊扇 / 排气扇的转子子树打了 `interactionDynamicPart`，
-           * 它们必须留在模型树里逐帧旋转。合批会把源网格 `removeFromParent()` 后挂到
-           * 模型根上（下面的 `batchDescriptors` 落位），叶片一旦被摘走就再也不转了。
-           */
+          /** 动态部件守卫：吊扇 / 排气扇的转子子树打了 `interactionDynamicPart`，它们必须留在模型树里逐帧旋转。合批会把源网格 `removeFromParent()` 后挂到模型根上（下面的 `batchDescriptors` 落位），叶片一旦被摘走就再也不转了。 */
           if (ancestorNode.userData?.interactionDynamicPart) return
         }
         !exactMaterialKey ||
@@ -793,12 +785,7 @@ export function batchFurnitureMeshes(batchRoot: any, batchItemType: any) {
   }
 }
 
-/**
- * 共享网格批处理记录采集 —— 从 studio-app.ts 单体切出。
- *
- * 判据：一组网格能否整体批处理 —— 全部 mesh 共享几何、非透明、非蒙皮、无变形目标，
- * 且材质签名一致；任一条件被打破即整组放弃（返回 null）。纯函数，无闭包捕获。
- */
+/** 共享网格批处理记录采集 —— 从 studio-app.ts 单体切出。 */
 
 export function buildMaterialSignature(signatureMesh: any) {
   const signatureMaterial = signatureMesh.material
@@ -873,17 +860,7 @@ export function collectSharedMeshRecords(modelRootGroup: any) {
   )
 }
 
-/**
- * 静态物品网格合批（`mergeStaticItemMeshes`）—— 从 studio-app.ts 单体整体切出（P4）。
- *
- * 做的事：把「材质键 + 几何签名」一致、且各自都不可实例化的物品网格压成一个合批网格，
- * 顺手回收被吃掉的几何与材质，最后把批次数 / 省下的 draw call 写进渲染器 dataset。
- *
- * 依赖面只有 4 项、且全是**只读**读取（切片区间内无一处重新赋值）：
- * - `appCtx` 按引用传入（本文件只读它的 `threeRenderer`：3 处 dataset 统计写入）；
- * - `isEmbeddedStage` / `instanceTestTypeSet` / `createSelectionRef` 是宿主闭包里的常量与两个判定句柄。
- * 除函数名加了 `Core` 后缀、正文首行解构 deps 之外，函数体与迁出前**逐字一致**。
- */
+/** 静态物品网格合批（`mergeStaticItemMeshes`）—— 从 studio-app.ts 单体整体切出（P4）。依赖面只有 4 项、且全是**只读**读取（切片区间内无一处重新赋值）。 */
 
 /** 静态合批需要的外部句柄（全部只读；`appCtx` 只用到 `threeRenderer`）。 */
 export interface StudioStaticItemMeshesDeps {

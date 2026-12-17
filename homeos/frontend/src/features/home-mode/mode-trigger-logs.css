@@ -1,7 +1,5 @@
 /* 从 ModeTriggerLogsView.vue 抽出 */
-/* 注：主色派生色 派生变量、--set-* 语义色、--set-transition-* 已移至
-   app-premium-tokens.css 的 :root 全局共享。本组件通过 :style 注入
-   --hos-color-accent / -rgb 后，全局派生变量由 :where 块自动跟随。 */
+/* 注：主色派生色 派生变量、--set-* 语义色、--set-transition-* 已移至app-premium-tokens.css 的 :root 全局共享。本组件通过 :style 注入--hos-color-accent / -rgb 后，全局派生变量由 :where 块自动跟随。 */
 .mode-logs-view :focus-visible {
   outline: 2px solid var(--hos-color-accent);
   outline-offset: 2px;

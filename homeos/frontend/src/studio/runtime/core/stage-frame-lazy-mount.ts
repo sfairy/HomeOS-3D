@@ -1,17 +1,6 @@
-/**
- * 舞台 iframe 懒挂载闸门（B11）。
- *
- * 宿主（编辑器 / 展示页）里 3D 舞台 iframe 一直是首屏同步挂载：runtime 初始化完就赋
- * src → stage.html、three、模型全压进首屏关键路径。这里把「第一次赋 src」推迟到宿主
- * 真正可见且浏览器空闲之后：看不见的控件不做任何加载，看得见的控件也让出首屏长任务。
- * iframe 元素本身仍留在 DOM（透明占位）。
- *
- * 语义保持：45s 加载超时、预览挂起（isPreviewSuspended）、失败重试退避都仍然只在
- * 「真正赋 src 之后」生效；未挂载前的 reload 只更新待加载 URL。
- */
+/** 舞台 iframe 懒挂载闸门（B11）。语义保持：45s 加载超时、预览挂起（isPreviewSuspended）、失败重试退避都仍然只在「真正赋 src 之后」生效；未挂载前的 reload 只更新待加载 URL。 */
 
-// idle 回调在主线程空闲时会立即触发，这里只是「一直不空闲」时的上限；舞台加载本身
-// 在 iframe 里另起事件循环，等太久只会把可见的 3D 白白推迟。
+// idle 回调在主线程空闲时会立即触发，这里只是「一直不空闲」时的上限；舞台加载本身在 iframe 里另起事件循环，等太久只会把可见的 3D 白白推迟。
 const LAZY_MOUNT_IDLE_TIMEOUT_MS = 250
 
 type IdleCapableGlobal = typeof globalThis & {
@@ -45,10 +34,7 @@ type StageFrameVisibilityWatcher = {
   stop: () => void
 }
 
-/**
- * 等宿主真正可见：IntersectionObserver 首次相交 / visibilitychange / bfcache pageshow。
- * 与闸门状态解耦，便于把 createStageFrameLazyMountGate 控制在文件规模与复杂度阈值内。
- */
+/** 等宿主真正可见：IntersectionObserver 首次相交 / visibilitychange / bfcache pageshow。与闸门状态解耦，便于把 createStageFrameLazyMountGate 控制在文件规模与复杂度阈值内。 */
 function createStageFrameVisibilityWatcher({
   hostElement,
   isHostVisible,
@@ -170,12 +156,7 @@ export function createStageFrameLazyMountGate({
   return { begin, dispose }
 }
 
-/**
- * 舞台 GPU 上下文丢失 / 恢复时更新宿主 loading 占位提示（B22）。
- *
- * 舞台内部（authoring 的 bindFrameDriver）已经负责上下文恢复本身，这里只补宿主的可见提示：
- * lost 时把 loading 文案换成「正在自动恢复」，restored 时收起，避免用户以为页面卡死。
- */
+/** 舞台 GPU 上下文丢失 / 恢复时更新宿主 loading 占位提示（B22）。舞台内部（authoring 的 bindFrameDriver）已经负责上下文恢复本身，这里只补宿主的可见提示：lost 时把 loading 文案换成「正在自动恢复」，restored 时收起，避免用户以为页面卡死。 */
 export function applyStageGpuHint(loadingElement: HTMLElement, eventCode: string): void {
   if (eventCode === 'gpu-lost') {
     loadingElement.hidden = false
@@ -185,10 +166,7 @@ export function applyStageGpuHint(loadingElement: HTMLElement, eventCode: string
   }
 }
 
-/**
- * 45s 还没出图只显示提示，不能走 failSceneLoad：那会清掉 isReloadPending，
- * 之后迟到的 presented 被丢弃，画面永远卡在提示上。
- */
+/** 45s 还没出图只显示提示，不能走 failSceneLoad：那会清掉 isReloadPending，之后迟到的 presented 被丢弃，画面永远卡在提示上。 */
 export function scheduleSlowLoadHint(loadingElement: HTMLElement, isSettled: () => boolean, onSlow?: () => void) {
   return setTimeout(() => {
     if (isSettled()) return

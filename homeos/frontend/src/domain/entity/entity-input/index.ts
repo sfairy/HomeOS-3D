@@ -6,7 +6,6 @@ import { useClickOutside } from '@/kernel/ui/use-click-outside'
 import { useEntityPickerSession } from '@/domain/entity/entity'
 import { inferSuggestDeviceClassFromPlaceholder } from '@/domain/entity/suggest-device-class'
 
-/* ── 原 entity-input.internals.ts 的实现 ── */
 /** EntityInput：分组构建 / placeholder 推断 device_class（纯函数） */
 
 export interface EntityInputItem {
@@ -71,11 +70,7 @@ function buildEntityInputGroups(options: BuildEntityInputGroupsOptions): EntityI
   return result
 }
 
-/** 从 placeholder 文案推断建议 device_class（无显式 suggest 时）。
- *
- * 实现已收敛到 `@/shared/entity/utils/suggest-device-class.util`：此前这里与
- * `useEntityMultiSelect` 各写了一份判据，两处不一致时同一个 placeholder 会给出不同的建议。
- */
+/** 从 placeholder 文案推断建议 device_class（无显式 suggest 时）。实现已收敛到 `@/shared/entity/utils/suggest-device-class.util`：此前这里与`useEntityMultiSelect` 各写了一份判据，两处不一致时同一个 placeholder 会给出不同的建议。 */
 export { inferSuggestDeviceClassFromPlaceholder } from '@/domain/entity/suggest-device-class'
 
 interface UseEntityInputProps {

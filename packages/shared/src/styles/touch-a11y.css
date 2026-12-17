@@ -1,17 +1,4 @@
-/* ══ 1. 焦点可见性 ═════════════════════════════════════════════
-   旧样式（main.css:1171/1201、motion.css:53）用 .focus-ring / .icon-btn 的
-   outline:none 关掉了焦点环。
-
-   这里必须用「压不掉」的写法，原因：原实现是 `:where(...)`，特异性 0 —— 任何组件里
-   一句 `.x:focus { outline: none }`（特异性 0,1,0）都能逐个击穿它。实测
-   `homeos/frontend/src` 内有 60+ 处这样的声明，逐点补 aria 根本治不了根。
-
-   做法：
-   1) 用 `:is()` 换成真实选择器列表，`[role='button']` / `[tabindex]` 参与特异性计算；
-   2) 把 `:focus-visible` 写两遍 —— 重复伪类合法，且让特异性翻倍到 (0,2,0)，
-      足以压过 `.a .b:focus { outline:none }` 这类两级选择器；
-   3) 加 !important 兜底，保证焦点环永远不会因为某处新增的 outline:none 而消失。
-   焦点环是无障碍的底线，值得用 !important 锁死。 */
+/* ══ 1. 这里必须用「压不掉」的写法，原因：原实现是 `:where(...)`，特异性 0 —— 任何组件里一句 `.x:focus { outline: none }`（特异性 0,1,0）都能逐个击穿它。 */
 :is(a, button, [role="button"], summary, [tabindex], input, select, textarea):focus-visible:focus-visible {
   outline: var(--hos-focus-outline) !important;
   outline-offset: var(--hos-focus-offset) !important;
@@ -33,17 +20,9 @@
   outline: none;
 }
 
-/* ══ 2. 触控目标 ═══════════════════════════════════════════════
-   只在指针粗粒度（平板 / 触屏）下放大；鼠标端保持信息密度。
-   强制 44px 只作用于「独立可点控件」，不含行内文字链接与表格行内链接。 */
+/* ══ 2. */
 @media (pointer: coarse) {
-  /* 白名单从 5 个类扩到「所有独立可点控件」：审计实测 .list-page__tab（32px）、
-     .device-filter__checkbox（15px）、.mode-logs-empty__btn（31px）都在 44px 以下。
-     逐个补类总会有漏网，这里按角色统一兜住；行内文字链接与表格行内链接仍然排除。
-
-     刻意不用 :where()：那会把特异性压到 0，组件里一句
-     `.list-page__tab { min-height: 32px }` 就能盖掉它。用平铺选择器列表把特异性
-     提到 0,1,0，并靠本文件最后加载赢下同特异性冲突。 */
+  /* 白名单从 5 个类扩到「所有独立可点控件」：审计实测 .list-page__tab（32px）、.device-filter__checkbox（15px）、.mode-logs-empty__btn（31px）都在 44px 以下。 */
   .icon-btn,
   .hos-btn,
   .tab-bar__tab,
@@ -63,8 +42,7 @@
     min-inline-size: var(--hos-touch-min);
   }
 
-  /* 复选框/单选框本体常被写成 15px。替换元素不支持 ::after 伪元素，
-     所以只能直接抬盒子尺寸（视觉略大但可点），并保持与文字的基线对齐。 */
+  /* 复选框/单选框本体常被写成 15px。替换元素不支持 ::after 伪元素，所以只能直接抬盒子尺寸（视觉略大但可点），并保持与文字的基线对齐。 */
   input[type="checkbox"],
   input[type="radio"] {
     min-block-size: var(--hos-touch-min);
@@ -73,9 +51,7 @@
     vertical-align: middle;
   }
 
-  /* 控件高度令牌在粗指针下统一抬到 44px 地板：xs=28 / sm=32 / md=36 全都不够，
-     lg 本来就是 44 无需改。这不只是"变大"，是为了让 --hos-control-h-* 的消费方
-     （输入框、工具栏、分段控件）不用各自再写一遍触控补偿。 */
+  /* 控件高度令牌在粗指针下统一抬到 44px 地板：xs=28 / sm=32 / md=36 全都不够，lg 本来就是 44 无需改。这不只是"变大"，是为了让 --hos-control-h-* 的消费方（输入框、工具栏、分段控件）不用各自再写一遍触控补偿。 */
   :root {
     --hos-control-h-xs: var(--hos-touch-min);
     --hos-control-h-sm: var(--hos-touch-min);
@@ -107,9 +83,7 @@
   min-inline-size: var(--hos-touch-min);
 }
 
-/* ══ 3. 粗粒度指针的几何修正 ═══════════════════════════════════
-   触控/窄屏下：发丝边抬到 1px、去掉顶沿 inset 高光、关闭彩色外发光与重阴影。
-   这一层必须排在所有样式之后，否则会被 :root 的 canonical 声明盖掉。 */
+/* ══ 3. 这一层必须排在所有样式之后，否则会被 :root 的 canonical 声明盖掉。 */
 @media (pointer: coarse), (hover: none), (max-width: 900px) {
   :root {
     --hos-hairline: 1px;

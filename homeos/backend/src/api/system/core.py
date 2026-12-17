@@ -71,8 +71,7 @@ class _BoundedLogQueue:
         self._dropped = 0
 
     def _push(self, entry: dict[str, Any]) -> None:
-        # 满了先丢最旧的一条，再写新的；`contextlib.suppress` 比 `except ...: pass`
-        # 更适合这种「预期内的竞态」，也通过了 silent-except 门禁的口径。
+        # 满了先丢最旧的一条，再写新的；`contextlib.suppress` 比 `except ...: pass`更适合这种「预期内的竞态」，也通过了 silent-except 门禁的口径。
         if self._queue.full():
             with contextlib.suppress(asyncio.QueueEmpty):
                 self._queue.get_nowait()
@@ -233,12 +232,6 @@ async def get_diagnostics(request: Request, user: dict[str, Any] = Depends(requi
     retention_days = retention.resolve_retention_days()
     entity_count = state_store.get_count()
     # 只有 SQLite 那一步进线程池。
-    #
-    # `_load_drift_repair_last_run` 会开一次同步会话（可能触到磁盘），是最该让出事件循环的
-    # 一步；而 `get_memory_diagnostics` / `get_availability_summary` 都是**遍历 `_states`
-    # 字典**，写入发生在事件循环线程（WS 摄取）上。把它们丢进线程池会在遍历期间遇到
-    # `dictionary changed size during iteration` —— 这是并发正确性问题，不是性能取舍。
-    # 两处遍历本身只有 20 条抽样 + ~700 次时间戳解析，留在循环上代价可以接受。
     drift_repair_last_run = await asyncio.to_thread(_load_drift_repair_last_run, request)
     stale_info = state_store.get_stale_info()
     memory_detail = state_store.get_memory_diagnostics()
@@ -287,8 +280,7 @@ async def get_diagnostics(request: Request, user: dict[str, Any] = Depends(requi
             "count": entity_count,
             "stale": stale_info.get("stale"),
             "syncedAt": stale_info.get("syncedAt"),
-            # 连接级 stale 之外再给逐实体派生口径：HA 连着但个别实体早已停更时，
-            # 只看 ``stale`` 会把它们当成在线。
+            # 连接级 stale 之外再给逐实体派生口径：HA 连着但个别实体早已停更时，只看 ``stale`` 会把它们当成在线。
             "availability": availability,
         },
         "websocket": {"clients": gateway.client_count()},

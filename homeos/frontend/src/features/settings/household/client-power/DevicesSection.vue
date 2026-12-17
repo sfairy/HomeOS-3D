@@ -1,8 +1,4 @@
-<!--
-  充放电策略区段。展示已配置终端列表，每台终端含设备类型/在线状态/电量条/规格 chip、
-  充电器 Switch 实体绑定、低/高/应急电量阈值、峰谷错峰与人来亮屏开关，并提供保存。
-  本机 ID 与已配置终端不一致时，人来亮屏旁提示单机回退或请从待配对添加。
--->
+<!-- 充放电策略区段。 -->
 <script setup>
 import { Loader2, Monitor, Plus, PlugZap, Save, Smartphone, Tablet, Trash2 } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'

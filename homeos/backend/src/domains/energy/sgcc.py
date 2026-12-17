@@ -55,11 +55,7 @@ logger = logging.getLogger("homeos.energy_sgcc")
 #: 记录陈旧阈值：最新一天比今天早超过这个天数，就把「账户列表停更」记进日志。
 STALE_DAYS = 2
 
-#: 账户家族的已知字段后缀：把同一户的多个实体归成一个账户。
-#:
-#: 前两条来自集成原始的列表实体命名（``sensor.ele_8107_recent_30_daily_ele_list``），
-#: 其余与前端 conventionSuffix 同源。两者都要收：实测装机里同一户同时存在
-#: ``_recent_30_daily_ele_list`` 与 ``_daily_ele_num``，不归族就会被当成两个账户。
+#: 账户家族的已知字段后缀：把同一户的多个实体归成一个账户。两者都要收：实测装机里同一户同时存在``_recent_30_daily_ele_list`` 与 ``_daily_ele_num``，不归族就会被当成两个账户。
 ACCOUNT_FIELD_SUFFIXES = (
     DAILY_SUFFIX,
     MONTHLY_SUFFIX,
@@ -142,13 +138,7 @@ def account_leaf(entity_id: str | None) -> str:
     return key.rsplit("_", 1)[-1] if "_" in key else key
 
 
-#: 家族内选谁当「账户代表」：日表 > 月表 > 年表 > 余额。
-#:
-#: 日表的日行就是「当天用了多少」，不依赖差分；月/年表在实时链路里只能靠读数差分，
-#: 更容易被首次读数跳变污染。报表未绑主表时按这个顺序只取一个成员，避免同一度电
-#: 在 daily/month/year 三个实体上各算一遍。集成原始的列表实体同样按「日 > 月」排序，
-#: 否则 ``_recent_12_monthly_ele_list`` 会因为字典序更小而成为代表，落库实体名会
-#: 变成「月列表」—— 排查时非常反直觉。
+#: 家族内选谁当「账户代表」：日表 > 月表 > 年表 > 余额。集成原始的列表实体同样按「日 > 月」排序，否则 ``_recent_12_monthly_ele_list`` 会因为字典序更小而成为代表，落库实体名会变成「月列表」—— 排查时非常反直觉。
 _MEMBER_PREFERENCE = (
     "_daily_ele_num",
     DAILY_SUFFIX,
@@ -468,9 +458,7 @@ class UtilitySeries:
     today_days: dict[str, dict[str, float]]
     #: 历史月（< 本月）：账单级权威值，双向覆盖月行。
     authoritative_months: dict[str, dict[str, float]]
-    #: **本月**：国网给的是月内累计（通常只到昨天）。它是账单口径但**不完整**，
-    #: 实时链路已经写入了含今天的月行 —— 直接覆盖会把今天的用量抹掉，
-    #: 所以单列一档，落库时只做「只增不减」（max）合并。
+    #: 本月**：国网给的是月内累计（通常只到昨天）。它是账单口径但**不完整**，实时链路已经写入了含今天的月行 —— 直接覆盖会把今天的用量抹掉，所以单列一档，落库时只做「只增不减」（max）合并。
     current_months: dict[str, dict[str, float]] = field(default_factory=dict)
     #: 参与聚合的账户数（日志用）。
     accounts: int = 0
@@ -495,8 +483,7 @@ def collect_utility_series(
     target_accounts: dict[str, list[str]] = {}
     units: dict[str, str] = {}
     for account in accounts.values():
-        # 同一户可能同时以 state_grid 列表和约定命名的 daylist 出现（用户换过集成）。
-        # 两份数据完全相同时按一份算：否则 daily 会相加成双倍。
+        # 同一户可能同时以 state_grid 列表和约定命名的 daylist 出现（用户换过集成）。两份数据完全相同时按一份算：否则 daily 会相加成双倍。
         fingerprint = (
             tuple(sorted(account.daily.items())),
             tuple(sorted(account.monthly.items())),
@@ -527,15 +514,13 @@ def collect_utility_series(
             value = _month_value(account, month, today_date)
             if value is None or value <= 0:
                 continue
-            # 本月是「月内累计」：实时链路已经写了含今天的月行，直接覆盖会把今天的
-            # 用电量抹掉。单列一档，落库时按 max 合并（见 UtilitySeries.current_months）。
+            # 本月是「月内累计」：实时链路已经写了含今天的月行，直接覆盖会把今天的用电量抹掉。单列一档，落库时按 max 合并（见 UtilitySeries.current_months）。
             bucket = current_months if month == current_month else auth_months
             per_month = bucket.setdefault(target, {})
             per_month[month] = per_month.get(month, 0.0) + value
     for target, keys in target_accounts.items():
         if len(keys) > 1:
-            # 多个账户归到同一实体时按天相加（多户号合计才是这块表的总量）。
-            # 但如果它们其实是同一户的两套命名，相加就会翻倍 —— 值得人工确认一次。
+            # 多个账户归到同一实体时按天相加（多户号合计才是这块表的总量）。但如果它们其实是同一户的两套命名，相加就会翻倍 —— 值得人工确认一次。
             logger.info("目标实体 %s 合并了 %s 个电费账户：%s", target, len(keys), ", ".join(keys))
     return UtilitySeries(
         authoritative_days=auth_days,

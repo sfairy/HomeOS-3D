@@ -20,7 +20,7 @@ from ...platform.core.runtime.app_config import load_raw_config
 logger = logging.getLogger("homeos.security")
 
 
-# ── 项目布局 ────────────────────────────────────────────────────────────
+# ── 项目布局
 
 
 def _read_json_object(raw: Any) -> dict[str, Any]:
@@ -67,7 +67,7 @@ def load_active_project_layout(session_factory) -> tuple[str, dict[str, Any]]:
     return project_id, layout
 
 
-# ── 危险传感器布局绑定 ──────────────────────────────────────────────────
+# ── 危险传感器布局绑定
 
 
 @dataclass
@@ -79,9 +79,7 @@ class HazardLayoutBindings:
     gas_valve_entity_id: str = ""
     water_valve_entity_id: str = ""
     exhaust_fan_entity_ids: list[str] = field(default_factory=list)
-    #: 数值型危险实体的显式触发阈值（``entity_id → 阈值``）。
-    #: 未列入的数值实体一律不参与危险判定：燃气表累计用量、水流量这类表计
-    #: 任意 >0 的读数都不是泄漏，误判会直接关阀并触发紧急场景。
+    #: 数值型危险实体的显式触发阈值（``entity_id → 阈值``）。未列入的数值实体一律不参与危险判定：燃气表累计用量、水流量这类表计任意 >0 的读数都不是泄漏，误判会直接关阀并触发紧急场景。
     numeric_thresholds: dict[str, float] = field(default_factory=dict)
     hazard_drill_mode: bool = False
 
@@ -160,11 +158,9 @@ def resolve_numeric_hazard_threshold(entity_id: str, bindings: HazardLayoutBindi
     return bindings.numeric_thresholds.get(str(entity_id or "").strip())
 
 
-# ── 危险自动动作（关阀 / 排风） ─────────────────────────────────────────
+# ── 危险自动动作（关阀 / 排风）
 
-#: 各域「关闭」动作对应的 HA 服务。``valve`` / ``cover`` **没有** ``turn_off``：
-#: 发 ``valve.turn_off`` 会被 HA 直接拒绝（Service not found），于是真实燃气/水泄漏时
-#: 阀门保持全开，只在日志里留下一条失败。白名单也拦不住 —— 这条路径直接走 REST。
+#: 各域「关闭」动作对应的 HA 服务。``valve`` / ``cover`` **没有** ``turn_off``：发 ``valve.turn_off`` 会被 HA 直接拒绝（Service not found），于是真实燃气/水泄漏时阀门保持全开，只在日志里留下一条失败。
 _CLOSE_SERVICE_BY_DOMAIN: dict[str, str] = {
     "valve": "close_valve",
     "cover": "close_cover",
@@ -197,8 +193,7 @@ async def run_hazard_auto_actions(
     results: list[dict[str, Any]] = []
 
     async def call_with_retry(domain: str, service: str, entity_id: str, retries: int = 1) -> bool:
-        # 这条路径直接走 REST，不经过命令代理的 service 白名单。危险动作发错服务名时
-        # HA 只会回 400，而调用方会把「阀门没关」当成一次普通失败 —— 所以在本地先挡。
+        # 这条路径直接走 REST，不经过命令代理的 service 白名单。危险动作发错服务名时HA 只会回 400，而调用方会把「阀门没关」当成一次普通失败 —— 所以在本地先挡。
         if not service_allowed(domain, service):
             logger.error("危险告警自动动作使用了未登记的服务，已拦截：%s.%s → %s", domain, service, entity_id)
             return False
@@ -248,7 +243,7 @@ async def run_hazard_auto_actions(
     return results
 
 
-# ── SecurityEvent 异步审计写入 ──────────────────────────────────────────
+# ── SecurityEvent 异步审计写入
 
 
 def persist_security_event(

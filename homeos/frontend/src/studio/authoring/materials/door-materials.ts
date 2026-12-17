@@ -82,24 +82,13 @@ export function describeDoorMaterials(backgroundSettings: () => any, doorRecord:
   })
 }
 
-/**
- * 门的部件在材质主题里「跟哪个槽」。
- *
- * 只有门框 / 门扇 / 收边跟随门窗槽：玻璃有自己的透明配方，五金 / 卷帘 / 帘片
- * 分别由 `metal` / `rollerCurtain` / `rollerSlat` 调色板键与档位配方决定，
- * 强行跟着门色会把把手和帘片一起刷成门板色。
- */
+/** 门的部件在材质主题里「跟哪个槽」。只有门框 / 门扇 / 收边跟随门窗槽：玻璃有自己的透明配方，五金 / 卷帘 / 帘片分别由 `metal` / `rollerCurtain` / `rollerSlat` 调色板键与档位配方决定，强行跟着门色会把把手和帘片一起刷成门板色。 */
 const DOOR_ROLES_FOLLOWING_THEME_SLOT: ReadonlySet<string> = new Set(['frame', 'door', 'trim'])
 
 export function doorPartThemeColor(doorType: string, role: string, palette: any) {
   /** 入户门与入户子母门共用一套深色门扇 + 浅色五金。 */
   const isEntryDoor = doorType === 'entry' || doorType === 'entry-child-mother'
-  /**
-   * 材质主题优先于调色板键：用户在工作台里给「室内门与门套 / 入户门」选的颜色
-   * 必须真的落到门上。门的几何是程序化拼出来的、不走 GLB 材质流水线，
-   * 主题的 `applyToMaterial` 永远不会碰到它 —— 只能在这里取一次。
-   * 逐门档位（`DOOR_STYLES`）在调用方更靠前，仍会盖住这里（主题 < 单件档位）。
-   */
+  /** 材质主题优先于调色板键：用户在工作台里给「室内门与门套 / 入户门」选的颜色必须真的落到门上。 */
   if (DOOR_ROLES_FOLLOWING_THEME_SLOT.has(role)) {
     const doorSlotId = isEntryDoor ? 'entryDoor' : 'interiorDoor'
     const themeController = materialThemeController()
@@ -128,8 +117,7 @@ export function doorPartThemeColor(doorType: string, role: string, palette: any)
     const colorValue = palette?.[themeKey]
     if (typeof colorValue === 'number') return colorValue
   }
-  // 主题槽兜底：调色板里没有门的专属键时，用材质主题的 `interiorDoor` / `entryDoor`
-  // 基底色，而不是笼统的家具色 —— 否则门窗永远不跟材质主题走。
+  // 主题槽兜底：调色板里没有门的专属键时，用材质主题的 `interiorDoor` / `entryDoor` 基底色，而不是笼统的家具色 —— 否则门窗永远不跟材质主题走。
   return (
     materialThemeDoorColor(isEntryDoor ? 'entryDoor' : 'interiorDoor') ??
     resolveMaterialPaletteColor(palette, themeKeys[themeKeys.length - 1])

@@ -1,7 +1,4 @@
-<!--
-  家庭模式编辑器「自动触发器」分区。管理触发器列表（定时/门锁/状态变化/日历外出），
-  支持启用禁用、紧凑态主从导航、聚焦定位与触发推荐洞察展示。
--->
+<!-- 家庭模式编辑器「自动触发器」分区。管理触发器列表（定时/门锁/状态变化/日历外出），支持启用禁用、紧凑态主从导航、聚焦定位与触发推荐洞察展示。 -->
 <template>
   <div
     :class="[
@@ -317,8 +314,7 @@ function triggerTabLabel(tr) {
   return props.triggerTypeOptions.find((o) => o.id === tr.type)?.label || tr.type || '触发器'
 }
 
-// 取触发器在导航中的副标题（时间/日出日落/实体/状态迁移）：纯函数在 utils 里，
-// 组件只做转发 —— 每加一种触发器类型都不该抬高这里的圈复杂度。
+// 取触发器在导航中的副标题（时间/日出日落/实体/状态迁移）：纯函数在 utils 里，组件只做转发 —— 每加一种触发器类型都不该抬高这里的圈复杂度。
 function triggerTabSubtitle(tr) {
   return describeTriggerSubtitle(tr)
 }

@@ -104,8 +104,7 @@ def endpoint_failure_reason(error: BaseException | str) -> str:
     """
     text = str(error or '').strip()
     if not text:
-        # httpx 的超时/连接异常常常没有消息体（如 httpx.ReadTimeout()），直接 str() 只会得到空串，
-        # 日志里就剩一个光秃秃的「连接失败」。这里按异常类型补一句人话。
+        # httpx 的超时/连接异常常常没有消息体（如 httpx.ReadTimeout()），直接 str() 只会得到空串，日志里就剩一个光秃秃的「连接失败」。这里按异常类型补一句人话。
         name = type(error).__name__.casefold() if isinstance(error, BaseException) else ''
         if 'timeout' in name:
             return '连接超时'
@@ -135,9 +134,7 @@ def endpoint_failure_reason(error: BaseException | str) -> str:
     return text[:60] or '连接失败'
 
 
-# ── 诊断增强（0.9.7）─────────────────────────────────────────────────────────
-# 统一的故障字段：阶段、错误码、上游 HTTP 状态、可执行建议与超时结果未知提示。
-# 路由层只负责传入阶段/操作名，文案与脱敏提取集中在这里，避免不同入口漂移。
+# ── 诊断增强统一的故障字段：阶段、错误码、上游 HTTP 状态、可执行建议与超时结果未知提示。路由层只负责传入阶段/操作名，文案与脱敏提取集中在这里，避免不同入口漂移。
 
 import re as _re
 

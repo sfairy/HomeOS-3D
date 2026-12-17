@@ -1,4 +1,3 @@
-/* ── 原 useHomeModeSwitcher.ts 的实现 ── */
 import { ref, computed, onMounted, watch } from 'vue'
 import { Home } from '@lucide/vue'
 import { useHomeModes } from '@/features/home-mode/use-home-modes'
@@ -121,8 +120,7 @@ export function useHomeModeSwitcher() {
   const { modes, activeMode, activeModes, loading, acting, activeLoadError, activate, deactivate, restorePending } =
     useHomeModes()
 
-  // 现实模型：家只有一个「状态」（回家 / 离家 / 睡眠），活动（用餐 / 影音）叠加其上。
-  // overlay 组不计入「状态」，header 用「状态 · 活动」表达，而不是「主模式 +N」。
+  // 现实模型：家只有一个「状态」（回家 / 离家 / 睡眠），活动（用餐 / 影音）叠加其上。overlay 组不计入「状态」，header 用「状态 · 活动」表达，而不是「主模式 +N」。
   const OVERLAY_GROUP = 'overlay'
   const isOverlayMode = (mode: { exclusiveGroup?: unknown } | null | undefined): boolean =>
     String(mode?.exclusiveGroup ?? '')
@@ -225,12 +223,7 @@ export function useHomeModeSwitcher() {
     loadModeContext()
   }
 
-  /**
-   * 停用失败（HA 离线 / 设备恢复失败）时给一次「强制退出」的机会。
-   *
-   * 没有这个入口，HA 断连期间模式会永久卡在激活态：设备恢复不了、组标记清不掉、
-   * 连模式本身都删不掉。强制退出保留快照，用户可以在 HA 恢复后手动还原。
-   */
+  /** 停用失败（HA 离线 / 设备恢复失败）时给一次「强制退出」的机会。 */
   async function deactivateWithForcePrompt(targetId: string, modeName: string) {
     const result = (await deactivate(targetId)) as {
       success?: boolean
@@ -267,8 +260,7 @@ export function useHomeModeSwitcher() {
 
   /** 条件不满足是**正常的跳过**（后端 success=true），但必须告诉用户为什么没执行。 */
   function notifySkippedActivation(result: { unmetConditions?: number[]; message?: string }, modeName: string): void {
-    // 后端给了具体原因（例如「离家模式生效，家里没人」）就直接用它，
-    // 比统一说「条件不满足」更能解释用户看到的现象。
+    // 后端给了具体原因（例如「离家模式生效，家里没人」）就直接用它，比统一说「条件不满足」更能解释用户看到的现象。
     if (result.message) {
       useChromeStore().notify(result.message, 'warning')
       return
@@ -295,9 +287,7 @@ export function useHomeModeSwitcher() {
     loadModeContext()
   }
 
-  /**
-   * 选择模式：未激活 → 激活；已激活 → 退出它（勾选 = 开关，不动其它互斥组）。
-   */
+  /** 选择模式：未激活 → 激活；已激活 → 退出它（勾选 = 开关，不动其它互斥组）。 */
   async function selectMode(mode: { id: string | number; name?: string }) {
     const targetId = String(mode.id)
     const modeName = mode.name || targetId
@@ -348,8 +338,7 @@ export function useHomeModeSwitcher() {
   useClickOutside(() => [rootRef.value, menuRef.value].filter((el): el is HTMLElement => !!el), onDocClick)
 
   onMounted(() => {
-    // 模式列表与激活态由 useHomeModes() 的 onMounted 拉取（首个订阅者负责）。
-    // 这里再拉一遍等于每次挂载双倍请求，且两个响应乱序时旧响应会覆盖新状态。
+    // 模式列表与激活态由 useHomeModes() 的 onMounted 拉取（首个订阅者负责）。这里再拉一遍等于每次挂载双倍请求，且两个响应乱序时旧响应会覆盖新状态。
     loadPresenceHome()
     loadModeContext()
   })

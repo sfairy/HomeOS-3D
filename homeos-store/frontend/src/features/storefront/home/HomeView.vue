@@ -27,14 +27,7 @@ watch(
 </script>
 
 <template>
-  <!--
-    首页只做组合：每个区块自己取 `useHomeView()` 的视图模型，文案在 `content/home.ts`。
-    真正的数据加载在 StoreLayout（商品目录 / 站点配置 / 会话），这里不重复请求。
-
-    幕序按**购买决策**排：先给价格，再给能力与模块证据，最后是部署与保障。
-    锚点 `#home-tiers` / `#home-capability` / `#home-modules` / `#home-journey` /
-    `#home-assurance` 是 StoreLayout 导航与页脚链接的契约，改名要同步改那边。
-  -->
+  <!-- 首页只做组合：每个区块自己取 `useHomeView()` 的视图模型，文案在 `content/home.ts`。 -->
   <main class="hb-store-main hb-store-main--flush" data-store-page="home">
     <HomeHero />
     <HomePricing />

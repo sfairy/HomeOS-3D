@@ -1,12 +1,4 @@
-/**
- * 厨房下柜 / 台面共享构件：`kitchensink`（水盆柜）与 `kitchencooktop`（燃气灶柜）共用。
- *
- * 2026-10-24 形态重建：两款原件是「三个叠起来的盒子」——柜体是一整块实心箱、正脸只有
- * 一块 1.15m 宽的假门板 + 一根 768mm 通长拉手，台面上的水盆 / 灶具都是**摆在台面上方**
- * 的薄片（水盆 = 两块叠起来的板，灶具 = 一块黑盒子 + 两层圆环）。
- * 这里把柜体拆成真实的板件结构（侧板 / 背板 / 底板 / 层板 / 两扇门 / 竖向拉手），
- * 台面按「灶台 / 水槽开孔」分四条边带生成，让台上的器具能真正落进开孔里。
- */
+/** 厨房下柜 / 台面共享构件：`kitchensink`（水盆柜）与 `kitchencooktop`（燃气灶柜）共用。 */
 import { box, cylinder, merge, transform } from './primitive-kit.mjs'
 
 /** 柜体深度（不含门板与拉手外凸）；台面深 0.648，前缘留出 35mm 出挑。 */
@@ -123,13 +115,9 @@ export function baseCabinet({
 }
 
 /**
- * 台面：绕一个矩形开孔生成四条边带（前 / 后 / 左 / 右）。
- *
- * 用四条边带而不是「整块板 + 布尔挖孔」，是因为精修件的几何校验要求逐壳闭合、
- * 无边界边；四条闭合边带既能保证拓扑干净，又不依赖布尔运算。
- *
+ * 台面：绕一个矩形开孔生成四条边带（前 / 后 / 左 / 右）。用四条边带而不是「整块板 + 布尔挖孔」，是因为精修件的几何校验要求逐壳闭合、无边界边；四条闭合边带既能保证拓扑干净，又不依赖布尔运算。
  * @param {{width:number, depth:number, topY:number, thickness?:number,
- *   openingWidth:number, openingDepth:number, openingCenterZ?:number}} options
+ * openingWidth:number, openingDepth:number, openingCenterZ?:number}} options
  */
 export function counterWithOpening({
   width,
@@ -159,8 +147,7 @@ export function counterWithOpening({
     depth: backDepth,
     center: [0, centerY, openingBack - backDepth / 2],
   })
-  // 侧边带在前后方向各多压 1mm 进前后边带：避免两端顶面/侧面在拐角处共边，
-  // 焊接后会出现非流形边。多出的 1mm 与前/后边带同材质、同高度，肉眼无差。
+  // 侧边带在前后方向各多压 1mm 进前后边带：避免两端顶面/侧面在拐角处共边，焊接后会出现非流形边。多出的 1mm 与前/后边带同材质、同高度，肉眼无差。
   const sides = merge(
     [-1, 1].map((side) =>
       box({
@@ -176,23 +163,9 @@ export function counterWithOpening({
 
 /**
  * 台下盆盆胆：一个**闭合单壳**的矩形盆（外壁 + 外底 + 内底 + 内壁 + 藏在台面下的盆沿）。
- *
- * 为什么不用「四块斜板 + 一块底板」拼：斜板之间的贴合边一旦落到相邻板的表面上，焊接后
- * 就是非流形边（>2 面共边）。这里按「杯子的剖面」一次成形，每条边恰好两个面：
- *
- * ```
- *        台面底下      B(内沿) ← 盆沿 → A(外沿)
- *                 内壁 ╱              ╲ 外壁
- *                    D(内底)          C(外底)
- * ```
- *
- * 尺寸口径（`rimInner` 比台面开孔大 1–2mm、`rimOuter` 再向外 18–20mm）：
- * 站在台面上往下看，只能看到开孔与**盆壁**，看不到任何盆沿 —— 这才是台下盆。
- * 盆壁向内收（`bottomOuter` < `rimOuter`）给出真实的拔模斜度，俯视时一眼能看到深度。
- *
  * @param {{rimOuter:number[], rimInner:number[], bottomOuter:number[], bottomInner:number[],
- *   rimY:number, innerFloorY:number, outerFloorY:number, uvScale?:number}} options
- *   四个 `[宽, 深]` 依次是盆沿外/内、盆底外/内。
+ * rimY:number, innerFloorY:number, outerFloorY:number, uvScale?:number}} options
+ * 四个 `[宽, 深]` 依次是盆沿外/内、盆底外/内。
  */
 export function rectBowlShell({
   rimOuter,
@@ -263,9 +236,7 @@ export function rectBowlShell({
 }
 
 /**
- * 水龙头「鹅颈」弯管：从 `(baseY, baseZ)` 竖直向上起弯，翻过 180° 落回同一高度、
- * 朝前伸出 `2 × radius`。逐段小圆柱沿圆弧拼接，段与段之间少量重叠，避免露出缝。
- *
+ * 水龙头「鹅颈」弯管：从 `(baseY, baseZ)` 竖直向上起弯，翻过 180° 落回同一高度、朝前伸出 `2 × radius`。逐段小圆柱沿圆弧拼接，段与段之间少量重叠，避免露出缝。
  * @param {{baseY:number, baseZ:number, radius:number, tubeRadius:number, segments?:number}} options
  */
 export function gooseneckArc({ baseY, baseZ, radius, tubeRadius, segments = 10 }) {

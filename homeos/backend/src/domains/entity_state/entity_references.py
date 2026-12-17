@@ -72,10 +72,7 @@ class EntityReferencesDeps(AlertWatchIndexDeps):
 
     app_config: AppConfigPort
     ui_config: UiConfigPort
-    #: 同步写库回调（``HomeModeService.update_sync``）。**故意不是 Awaitable**：
-    #: 解绑跑在 executor 线程里，若这里传进来 async 版本，调用只会得到一条没人 await
-    #: 的协程 —— 模式看着「更新成功」，库里其实一个字没写。构造点用
-    #: ``inspect.iscoroutinefunction`` 显式拒绝协程函数，调用点再兜一次 awaitable。
+    #: 同步写库回调（``HomeModeService.update_sync``）。
     update_home_mode: NotRequired[Callable[[str, dict[str, Any]], object] | None]
     load_layout: Callable[[], dict[str, Any]]
     save_layout: Callable[[dict[str, Any]], None]
@@ -84,9 +81,7 @@ class EntityReferencesDeps(AlertWatchIndexDeps):
 #: JSON 树节点（倒排扫描 / 解绑递归用；容器值仍放宽为 Any 以免递归 TypedDict 过深）
 JsonValue = dict[str, Any] | list[Any] | str | int | float | bool | None
 
-#: 路径语义判定：出现 ``trigger`` 视为触发侧，出现 ``action`` / ``service`` / ``call`` 视为动作侧。
-#: 这两条在倒排扫描里对每条命中路径都要跑一次，预编译避免每次调用重新编译（``re`` 的隐式
-#: 缓存也要走一次查表 + 参数拼装）。
+#: 路径语义判定：出现 ``trigger`` 视为触发侧，出现 ``action`` / ``service`` / ``call`` 视为动作侧。这两条在倒排扫描里对每条命中路径都要跑一次，预编译避免每次调用重新编译（``re`` 的隐式缓存也要走一次查表 + 参数拼装）。
 _TRIGGER_PATH_PATTERN = re.compile(r"trigger", re.IGNORECASE)
 _ACTION_PATH_PATTERN = re.compile(r"action|service|call", re.IGNORECASE)
 
@@ -204,8 +199,7 @@ def path_looks_like_action(path: str) -> bool:
 #: 实体承载字段名集合：对象中出现这些 key 且值匹配 entityId 时，视为以实体为主键。
 _ENTITY_FIELD_KEYS = ("entity_id", "entityId", "entityIds", "entity_ids", "id", "target")
 
-#: 摘引用时整条删除的「主键字段」。**绝不写空串**：空串在下游会被当成通配符，
-#: 会让「删掉前门锁之后，任意一把锁解锁都激活回家模式」。
+#: 摘引用时整条删除的「主键字段」。**绝不写空串**：空串在下游会被当成通配符，会让「删掉前门锁之后，任意一把锁解锁都激活回家模式」。
 _ENTITY_PRIMARY_KEY_FIELDS = ("entity_id", "entityId", "id")
 
 
@@ -576,9 +570,7 @@ def _scan_layout_panel_widgets(
         )
 
 
-# 布局里"字段命中即产出一条固定引用"的落点：(layoutKey, kind, 引用 id, 名称, role, 跳转)
-# 页脚 / 全屋关闭与「紧急配置 / 离家模拟灯池 / 统计传感器 / 移动端房间统计」是同一件事，
-# 合并成一张表 + 一个循环，避免两处各写一遍相同的取路径/判空/组装引用骨架。
+# 布局里"字段命中即产出一条固定引用"的落点：(layoutKey, kind, 引用 id, 名称, role, 跳转)页脚 / 全屋关闭与「紧急配置 / 离家模拟灯池 / 统计传感器 / 移动端房间统计」是同一件事，合并成一张表 + 一个循环，避免两处各写一遍相同的取路径/判空/组装引用骨架。
 _LAYOUT_FIELD_REFERENCES = (
     ("securityEmergency", "security_mode", "securityEmergency", "紧急配置", "config", "/settings?tab=security-modes"),
     ("awaySimulationLightPool", "binding", "awaySimulationLightPool", "离家模拟灯池", "config", "/settings?tab=params"),
@@ -642,8 +634,7 @@ def _scan_layout_security_modes(
         )
 
 
-# 布局里的"单字段引用"：紧急配置 / 离家模拟灯池 / 统计传感器 / 移动端房间统计
-# （页脚与全屋关闭同属这张表，见 _LAYOUT_FIELD_REFERENCES）
+# 布局里的"单字段引用"：紧急配置 / 离家模拟灯池 / 统计传感器 / 移动端房间统计（页脚与全屋关闭同属这张表，见 _LAYOUT_FIELD_REFERENCES）
 
 
 def _scan_layout_security_zones(
@@ -758,9 +749,7 @@ def _scan_ha_bindings(entity_id: str, ha_config: dict[str, Any], items: list[Ent
 def _scan_env_sensor_map(
     app_config_raw: dict[str, Any], entity_id: str, items: list[EntityReference], seen: set[str]
 ) -> None:
-    # 配置可能被历史数据/手工编辑写成非 dict：这里抛 AttributeError 会中断
-    # scan_layout_and_system 里整个 app_config 扫描分支，导致其余系统配置引用
-    # （人员/TTS/媒体/充电桩/能耗回路）全部从索引里消失，解绑时找不到引用。
+    # 配置可能被历史数据/手工编辑写成非 dict：这里抛 AttributeError 会中断scan_layout_and_system 里整个 app_config 扫描分支，导致其余系统配置引用（人员/TTS/媒体/充电桩/能耗回路）全部从索引里消失，解绑时找不到引用。
     raw_map = app_config_raw.get("envSensorMap")
     if not isinstance(raw_map, dict):
         return
@@ -947,15 +936,13 @@ def _unlink_home_mode(deps: EntityReferencesDeps, mode_id: str, entity_id: str) 
     if not config_changed and not triggers_changed:
         return _fail("家庭模式中未找到该实体")
 
-    # 走服务层写库：那边会跑 normalize 校验并刷新触发器绑定。这里处于 executor 线程，
-    # 所以注入的是**同步**版本（`update_sync`）；刷新绑定由调用方在事件循环里补。
+    # 走服务层写库：那边会跑 normalize 校验并刷新触发器绑定。这里处于 executor 线程，所以注入的是**同步**版本（`update_sync`）；刷新绑定由调用方在事件循环里补。
     update_home_mode = deps.get("update_home_mode")
     if update_home_mode is not None:
         try:
             outcome = update_home_mode(mode_id, {"config": config_next, "triggers": triggers_next})
             if inspect.isawaitable(outcome):
-                # 兜底：即便构造点没拦住（比如传了 functools.partial(update)），
-                # 也不能让协程无声消失 —— 关掉它并明确报错。
+                # 兜底：即便构造点没拦住（比如传了 functools.partial(update)），也不能让协程无声消失 —— 关掉它并明确报错。
                 close = getattr(outcome, "close", None)
                 if callable(close):
                     close()
@@ -1170,8 +1157,7 @@ def _layout_field_unlinker(layout_key: str) -> Callable[[dict[str, Any], str, st
     return lambda layout, _item_id, entity_id: _unlink_layout_single_field(layout, layout_key, entity_id)
 
 
-# kind → 布局解绑器。表驱动取代 6 段形状相同的 ``elif kind == ...``（那种写法也正好是
-# 重复块棘轮最容易涨的地方）。
+# kind → 布局解绑器。表驱动取代 6 段形状相同的 ``elif kind == ...``（那种写法也正好是重复块棘轮最容易涨的地方）。
 _LAYOUT_UNLINK_HANDLERS: dict[str, Callable[[dict[str, Any], str, str], bool]] = {
     "widget": _unlink_layout_widgets,
     "binding": _unlink_layout_binding,
@@ -1198,8 +1184,7 @@ class _UnsupportedReferenceError(Exception):
     """解绑时遇到当前不支持的引用类型 / 找不到目标（消息直接回给前端）。"""
 
 
-# system_config 的"单字段绑定"移除：命中即把该字段清空。
-# 与**扫描**共用 `APP_CONFIG_FIELD_BINDINGS`（同一份 section/字段名，两边不会漂移）。
+# system_config 的"单字段绑定"移除：命中即把该字段清空。与**扫描**共用 `APP_CONFIG_FIELD_BINDINGS`（同一份 section/字段名，两边不会漂移）。
 _SYSTEM_CONFIG_CLEAR_FIELDS: dict[str, tuple[str, str]] = {
     binding_id: (section_key, field_key)
     for section_key, field_key, binding_id, _name, _path in APP_CONFIG_FIELD_BINDINGS
@@ -1359,8 +1344,7 @@ class EntityReferencesService:
 
     REF_CACHE_TTL_MS = 60_000
     INDEX_TTL_MS = 60_000
-    #: 引用结果缓存条目上限。缓存按实体 id 无界增长，实体多/扫描页面多时是常驻泄漏；
-    #: 超限按 LRU 淘汰最久未用的条目（60s TTL 内语义不变）。
+    #: 引用结果缓存条目上限。缓存按实体 id 无界增长，实体多/扫描页面多时是常驻泄漏；超限按 LRU 淘汰最久未用的条目（60s TTL 内语义不变）。
     REF_CACHE_MAX_ENTRIES = 1024
 
     def __init__(
@@ -1389,8 +1373,7 @@ class EntityReferencesService:
         self._delete_alert_rule = delete_alert_rule
         # 解绑在 executor 线程里写库，触发器绑定必须在事件循环里刷新。
         self._reload_home_mode_triggers = reload_home_mode_triggers
-        #: 删规则后同步刷新**求值侧**的缓存与索引。只刷新本地这个 watch_index 不够：
-        #: 真正决定「要不要处理这条实体」的是通知服务持有的那一份（见 P0-3）。
+        #: 删规则后同步刷新**求值侧**的缓存与索引。只刷新本地这个 watch_index 不够：真正决定「要不要处理这条实体」的是通知服务持有的那一份（见 P0-3）。
         self._refresh_alert_rules = refresh_alert_rules
         self._ref_cache: OrderedDict[str, dict[str, Any]] = OrderedDict()
         self._inverted_index: dict[str, list[EntityReference]] | None = None

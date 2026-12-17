@@ -41,8 +41,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-# `python3 ops/ci/image_imports.py` 时 sys.path[0] 是 ops/ci，下面按仓库根导入 ops.*
-# （不是延迟导入：纯粹要等上一行把仓库根挂进 sys.path；E402 在本仓 ruff 里本就关着）。
+# `python3 ops/ci/image_imports.py` 时 sys.path[0] 是 ops/ci，下面按仓库根导入 ops.*（不是延迟导入：纯粹要等上一行把仓库根挂进 sys.path；E402 在本仓 ruff 里本就关着）。
 sys.path.insert(0, str(REPO_ROOT))
 
 from ops.build import PROJECTS

@@ -1,23 +1,5 @@
 #!/usr/bin/env node
-/**
- * `scene-depth` 兜底副本与真源的**判据漂移**守卫。
- *
- * ## 为什么需要它
- *
- * `/static/auth/scene/scene-depth.js` 必须在首帧前同步跑完，因此是 `public/` 下的
- * **未打包**阻塞脚本 —— 它不能 `import`，只能把 `@homeos/shared/scene/touch-profile`
- * 的判据手抄一份 IIFE。两份文件的注释都写着「改判据必须同步这里」，
- * 但「必须人肉同步」这类约定没有执行者就一定漂移：判据一漂，同一台设备在
- * 开发态（手抄件）与线上（构建产物）会落到不同动效档位，表现为入户页闪烁。
- *
- * 本检查只比对**判据信号面**（媒体查询串 / 平板宽度阈值 / 档位名与次序 /
- * 多触点判定 / class 与属性名），不比对实现细节 —— 两份文件本来就该一个用
- * ESM、一个用 IIFE。
- *
- * 不一致 → 退出码 1 并打印两处路径与差异项；一致 → 退出码 0。
- *
- * 用法：`bun run check:scene-depth-drift`
- */
+/** `scene-depth` 兜底副本与真源的**判据漂移**守卫。为什么需要它：`/static/auth/scene/scene-depth.js` 必须在首帧前同步跑完，因此是 `public/` 下的**未打包**阻塞脚本 —— 它不能 `import`，只能把 `@homeos/shared/scene/touch-profile` 的判据手抄一份 IIFE。 */
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -28,8 +10,7 @@ const FALLBACK = 'homeos/frontend/public/static/auth/scene/scene-depth.js'
 
 /** 判据信号面：从文本里抽出的可比对事实。 */
 function extractSignals(rawText) {
-  // 阈值在真源里是模板串插值、在兜底件里是字符串拼接：先归一到同一个记号再比对，
-  // 否则「写法不同」会被误报成「判据漂移」。
+  // 阈值在真源里是模板串插值、在兜底件里是字符串拼接：先归一到同一个记号再比对，否则「写法不同」会被误报成「判据漂移」。
   const text = rawText
     .replace(/\$\{TABLET_MIN_WIDTH\}/g, 'TABLET_MIN_WIDTH')
     .replace(/'\s*\+\s*TABLET_MIN_WIDTH\s*\+\s*'/g, 'TABLET_MIN_WIDTH')

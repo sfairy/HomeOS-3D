@@ -17,15 +17,7 @@ SAMPLE_PER_DOMAIN = 1
 #: 唯一算「离线」的状态。``unknown`` 不算：它是「还没有状态」，不是「联系不上」。
 OFFLINE_STATES: frozenset[str] = frozenset({"unavailable"})
 
-#: 计入「全屋状态」的设备域白名单。
-#:
-#: **必须与前端 `kernel/device-group.ts` 的 `DOMAIN_LIST` 逐项相同** —— 它是常用设备
-#: 快捷组、离线弹窗、首页角标共用的范围。两边一旦不一致，同一份状态数据就会给出两个
-#: 数（实测发生过：快捷组角标写「离线 7」，智能管家说「16 台设备离线」，差值来自这里的
-#: `device_tracker` 与噪声传感器）。
-#:
-#: 刻意**不含** `device_tracker`：手机 / 人离开家时它本来就会 unavailable，那是正常状态，
-#: 不是设备故障，计进「离线」只会让数字虚高。
+#: 计入「全屋状态」的设备域白名单。必须与前端 `kernel/device-group.ts` 的 `DOMAIN_LIST` 逐项相同** —— 它是常用设备快捷组、离线弹窗、首页角标共用的范围。
 STATUS_DOMAINS: frozenset[str] = frozenset(
     {
         "light",
@@ -43,11 +35,7 @@ STATUS_DOMAINS: frozenset[str] = frozenset(
     }
 )
 
-#: 「监控类噪声实体」的 ID 片段，与前端 `MONITORED_ENTITY_IDS` 同表。
-#:
-#: 这些是设备自身的诊断读数（耗电、运行时长、CPU、内存、版本、IP、计数），它们的
-#: unavailable 通常与设备是否可操作无关（例如某台路由器不再上报 `_uptime`），
-#: 计进「离线设备」会把一台好设备标成离线。
+#: 「监控类噪声实体」的 ID 片段，与前端 `MONITORED_ENTITY_IDS` 同表。这些是设备自身的诊断读数（耗电、运行时长、CPU、内存、版本、IP、计数），它们的unavailable 通常与设备是否可操作无关（例如某台路由器不再上报 `_uptime`），计进「离线设备」会把一台好设备标成离线。
 MONITORED_ENTITY_FRAGMENTS: tuple[str, ...] = (
     "_consumption",
     "_uptime",
@@ -103,11 +91,7 @@ def is_offline_entity(entity_id: str, state: Any) -> bool:
     return not is_monitored_noise(entity_id)
 
 
-#: 逻辑实体：没有「在线 / 离线」语义，不参与设备健康统计。
-#:
-#: 判据是「这个东西有没有物理对应或网络连接」。``STATUS_DOMAINS`` 是白名单，
-#: 本集合里的域天然不在其中；保留它是因为前端同一份表也用于电池 / 设备分组的过滤，
-#: 而这里需要把「为什么这些域被排除」写清楚。
+#: 逻辑实体：没有「在线 / 离线」语义，不参与设备健康统计。``STATUS_DOMAINS`` 是白名单，本集合里的域天然不在其中；保留它是因为前端同一份表也用于电池 / 设备分组的过滤，而这里需要把「为什么这些域被排除」写清楚。
 NON_DEVICE_DOMAINS: frozenset[str] = frozenset(
     {
         "scene",
@@ -200,8 +184,7 @@ class DeviceHealthService:
         offline_by_device: dict[str, list[dict[str, str]]] = {}
         offline_by_domain: Counter[str] = Counter()
         update_candidates: list[dict[str, str]] = []
-        #: 参与统计的实体总数：面板用它做分母（「9 台离线 / 1084 个实体」比光一个 9 有用得多）。
-        #: 只数有 entity_id 的，与下面两个分支的判定口径一致。
+        #: 参与统计的实体总数：面板用它做分母（「9 台离线 / 1084 个实体」比光一个 9 有用得多）。只数有 entity_id 的，与下面两个分支的判定口径一致。
         total_entities = 0
 
         for entity in entities:
@@ -215,8 +198,7 @@ class DeviceHealthService:
             name = str(attributes.get("friendly_name") or entity_id)
             state = entity.get("state")
 
-            # 判据统一走 `is_offline_entity`：与智能管家的状态概览共用一套口径，
-            # 避免「面板 9 台离线 / 管家说 118 台」这种同一份数据两个答案。
+            # 判据统一走 `is_offline_entity`：与智能管家的状态概览共用一套口径，避免「面板 9 台离线 / 管家说 118 台」这种同一份数据两个答案。
             if is_offline_entity(entity_id, state):
                 offline_by_device.setdefault(device_key(entity_id, attributes), []).append(
                     {"entityId": entity_id, "name": name, "domain": domain}
@@ -235,8 +217,7 @@ class DeviceHealthService:
                 members[0],
             )
             offline_candidates.append(representative)
-            # 域分解按**设备**计：一台设备只给它的代表实体所在的域记一次，
-            # 否则「传感器 88」会把同一台设备的电量与信号各算一遍。
+            # 域分解按**设备**计：一台设备只给它的代表实体所在的域记一次，否则「传感器 88」会把同一台设备的电量与信号各算一遍。
             offline_by_domain[representative["domain"]] += 1
 
         offline_candidates.sort(key=lambda item: item["entityId"])

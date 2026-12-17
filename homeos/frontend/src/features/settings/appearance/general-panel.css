@@ -39,7 +39,7 @@
   border: var(--hos-hairline) solid rgba(var(--module-accent-admin-sub-rgb), 0.2);
 }
 
-/* ── 站点品牌 · accent 顶光（单层，不叠底壳） ── */
+/* 站点品牌 · accent 顶光（单层，不叠底壳） */
 .general-brand-card {
   background:
     var(--set-card-accent-glow), linear-gradient(168deg, rgba(255, 255, 255, 0.04) 0%, rgba(8, 10, 18, 0.5) 100%);
@@ -205,7 +205,7 @@
   --flow-glow-b: rgba(var(--set-info-rgb), var(--flow-glow-alpha-b));
 }
 
-/* ── 大屏背景（开灯 / 关灯背景图） ── */
+/* 大屏背景（开灯 / 关灯背景图） */
 .general-backdrop-icon--warn {
   color: var(--set-warn);
 }
@@ -235,8 +235,7 @@
 
 .general-backdrop {
   display: grid;
-  /* minmax(0, …) 不能省：裸 1fr 的最小尺寸是 auto，槽位里的长文件名 / 长路径
-     会把列撑过容器宽度，在面板里表现为静默裁切或整页横滚。 */
+  /* minmax(0, …) 不能省：裸 1fr 的最小尺寸是 auto，槽位里的长文件名 / 长路径会把列撑过容器宽度，在面板里表现为静默裁切或整页横滚。 */
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-top: 14px;

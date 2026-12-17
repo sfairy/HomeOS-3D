@@ -1,12 +1,5 @@
 #!/usr/bin/env node
-/**
- * 领域事件 / WS 事件契约门禁：发出去的事件必须真的有人接。
- *
- * 这条门禁防的是「事件发了没人接」：安防「进入延时」实现了 `security.entryPending`
- * 事件与 `status()`，但 WS 桥接表里没有它、前端也没有监听 —— 布防后开门进屋，
- * 用户看不到任何倒计时，告警却突然响。类型检查、自检、构建门禁全绿，因为
- * **没有任何一方违约**：事件发了、没人接，编译器看不见。
- */
+/** 领域事件 / WS 事件契约门禁：发出去的事件必须真的有人接。 */
 
 import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -46,13 +39,7 @@ const frontendFiles = [
   ...walkFiles(join(ROOT, 'packages/shared/src'), { exts: ['.ts'] }),
 ]
 
-/**
- * 模块级事件名常量表（``APP_CONFIG_UPDATED = "appConfig.updated"``）。
- *
- * 只认全大写标识符：小写名字在多个模块里语义不同，跨文件解析会制造假命中。
- * 别名（``APP_CONFIG_UPDATED = CONFIG_UPDATED``）需要二次展开 —— 只扫字面量会把
- * 这类「常量指向常量」的调用点当成解析不出来，进而误报或漏检。
- */
+/** 模块级事件名常量表（``APP_CONFIG_UPDATED = "appConfig.updated"``）。 */
 const EVENT_CONSTANTS = new Map()
 const EVENT_CONSTANT_ALIASES = new Map()
 for (const file of backendFiles) {
@@ -80,14 +67,7 @@ for (let depth = 0; depth < 4; depth += 1) {
   if (!changed) break
 }
 
-/**
- * 逐行收集 emit 站点：字面量、可解析常量、以及「动态但已声明」的转发点。
- *
- * 只匹配字面量首参会漏掉 `emit(APP_CONFIG_UPDATED, …)` /
- * `emit_soon(COOLDOWN_SET_EVENT, …)` / `sio.emit(event, …)` 这些**真实调用点** ——
- * 门禁打印「全部有消费者」只是因为它们根本不在名单里。
- * 这正是「事件发了没人接」最容易复发的地方。
- */
+/** 逐行收集 emit 站点：字面量、可解析常量、以及「动态但已声明」的转发点。 */
 function collectEmits(files) {
   const names = new Set()
   const hits = []
@@ -120,9 +100,7 @@ function collectEmits(files) {
           hits.push({ name: resolved, file: relative(ROOT, file) })
           continue
         }
-        // 动态名：要求附近（本行或向上 4 行内）有 `# event-contract: forward <原因>`，
-        // 否则视为「未经声明的动态发出」直接失败 —— 否则门禁永远查不到这些路径。
-        // 允许向上 4 行是因为注释通常写在 `try:` / `for` 之前，而不是紧贴调用行。
+        // 动态名：要求附近（本行或向上 4 行内）有 `# event-contract: forward <原因>`，否则视为「未经声明的动态发出」直接失败 —— 否则门禁永远查不到这些路径。允许向上 4 行是因为注释通常写在 `try:` / `for` 之前，而不是紧贴调用行。
         const nearLines = lines.slice(Math.max(0, index - 4), index + 1).join('\n')
         const annotated = /#\s*event-contract:\s*(dynamic|forward)/.test(nearLines)
         if (annotated) {
@@ -150,13 +128,7 @@ function eventNameFromConstant(identifier) {
   return EVENT_CONSTANTS.get(identifier) ?? ''
 }
 
-/**
- * 收集订阅点：字面量 ``.on("x.y", …)`` 与常量 ``.on(EVENT_CONST, …)``。
- *
- * 只认字面量会把「用常量订阅」的消费者判成不存在 —— 例如
- * ``bus.on(AWAY_SIM_SYNC_EVENT, …)`` 与 ``bus.on(COOLDOWN_SET_EVENT, …)``，
- * 于是两条**已接好**的事件被误报成「发了没人接」。
- */
+/** 收集订阅点：字面量 ``.on("x.y", …)`` 与常量 ``.on(EVENT_CONST, …)``。只认字面量会把「用常量订阅」的消费者判成不存在 —— 例如``bus.on(AWAY_SIM_SYNC_EVENT, …)`` 与 ``bus.on(COOLDOWN_SET_EVENT, …)``，于是两条**已接好**的事件被误报成「发了没人接」。 */
 function collectHandlers(files) {
   const names = new Set()
   for (const file of files) {

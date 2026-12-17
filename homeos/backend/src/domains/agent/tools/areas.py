@@ -48,8 +48,7 @@ class HomeToolsAreasMixin(HomeToolsHost):
         try:
             area = await self._area_service.find_one(area_id_or_name)
         except Exception as exc:
-            # 不能把「读取失败」当成「房间不存在」：否则磁盘 / 锁错误会被 Agent 讲成
-            # 「你房间名写错了」，并给出一份误导性的可用房间列表。
+            # 不能把「读取失败」当成「房间不存在」：否则磁盘 / 锁错误会被 Agent 讲成「你房间名写错了」，并给出一份误导性的可用房间列表。
             logger.warning("按 id 解析房间失败，回退名称匹配: %s (%s)", area_id_or_name, _error_message(exc))
             area = None
         # 精确 / 模糊名称匹配兜底
@@ -360,8 +359,7 @@ class HomeToolsAreasMixin(HomeToolsHost):
                 },
                 policy="agent",
             )
-            # 逐实体带三态结论：只回 ``success`` 会让「HA 收下了但实体被跳过 / 离线」
-            # 也算进 affected，整房控制因此可以报「全部成功」而实际没动。
+            # 逐实体带三态结论：只回 ``success`` 会让「HA 收下了但实体被跳过 / 离线」也算进 affected，整房控制因此可以报「全部成功」而实际没动。
             outcome = outcome_from_tool_result(response)
             entry: dict[str, Any] = {
                 "entity_id": entity_id,
@@ -417,8 +415,7 @@ class HomeToolsAreasMixin(HomeToolsHost):
         ]
 
         ok_count = len([entry for entry in results if entry.get("ok")])
-        # 三态汇总：affected 只数「已确认生效」的；queued / unverified 单独计数，
-        # 让调用方能区分「全部到位」「排队中」「发了但没确认」。
+        # 三态汇总：affected 只数「已确认生效」的；queued / unverified 单独计数，让调用方能区分「全部到位」「排队中」「发了但没确认」。
         queued_count = len([entry for entry in results if entry.get("queued")])
         unverified_count = len([entry for entry in results if entry.get("verified") is None and not entry.get("ok")])
         return {

@@ -36,8 +36,7 @@ class ServiceCallPayload(Protocol):
     service: str
     entity_id: str
     data: dict[str, Any]
-    #: 同一手势的幂等键（可选）。只有带键的调用才会被 ``CommandProxyService`` 去重，
-    #: 这样「连按两次」仍会执行两次，而「同一请求被重发」只执行一次。
+    #: 同一手势的幂等键（可选）。只有带键的调用才会被 ``CommandProxyService`` 去重，这样「连按两次」仍会执行两次，而「同一请求被重发」只执行一次。
     idempotency_key: str | None
 
 
@@ -304,9 +303,7 @@ async def execute_service_call(
             **_parameter_field_context(payload.data),
         },
     )
-    # 响应形状与 ``/services/call`` 保持一致：``ok`` 由统一判据算出（不是恒 True），
-    # 并保留 ``result``（HA 原始响应）与三态字段。``ok=True`` 恒定的旧行为会把
-    # 「幂等键命中仍在 inflight」当成成功，前端因此不再重试。
+    # 响应形状与 ``/services/call`` 保持一致：``ok`` 由统一判据算出（不是恒 True），并保留 ``result``（HA 原始响应）与三态字段。``ok=True`` 恒定的旧行为会把「幂等键命中仍在 inflight」当成成功，前端因此不再重试。
     normalized = build_control_result(envelope if isinstance(envelope, dict) else {})
     forwarded = {
         key: normalized[key]

@@ -1301,8 +1301,7 @@ function mountRangeFormControls(editorRootElement: any) {
         ? anchorRect.bottom + 4
         : Math.max(8, anchorRect.top - menuContentHeightPx - 4)
     const viewportLeft = Math.max(8, Math.min(formWindow.innerWidth - anchorRect.width - 8, anchorRect.left))
-    // 菜单是 fixed，但 `.plan2-range-editor` 带 container-type（供容器查询）——
-    // 包含块是编辑器而不是视口，直接写视口坐标会让菜单整体偏移。换算后再写。
+    // 菜单是 fixed，但 `.plan2-range-editor` 带 container-type（供容器查询）—— 包含块是编辑器而不是视口，直接写视口坐标会让菜单整体偏移。换算后再写。
     const origin = fixedContainingBlockOrigin(menuElement)
     Object.assign(menuElement.style, {
       width: anchorRect.width / origin.scale + 'px',

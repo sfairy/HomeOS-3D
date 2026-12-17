@@ -34,9 +34,7 @@ def _event_log() -> None:
     from homeos.backend.src.platform.core.db.models import EventLog
     from homeos.backend.src.schema_assembly import create_all_schemas
 
-    # 时间点必须**相对当前时刻**算：查询窗口上限是保留天数（默认 7 天），
-    # 写死某一天会让这条自检在几天后无声变成「窗口内 0 条」—— 2026-11-18 的常量
-    # 就是这样在 11-26 起持续失败（产品代码没问题，是夹具过期）。
+    # 时间点必须**相对当前时刻**算：查询窗口上限是保留天数（默认 7 天），写死某一天会让这条自检在几天后无声变成「窗口内 0 条」—— 2026-11-18 的常量就是这样在 11-26 起持续失败（产品代码没问题，是夹具过期）。
     _AT_BASE = datetime.now(UTC).replace(minute=2, second=38, microsecond=72132)
     AT_A = _AT_BASE - timedelta(hours=2)
     AT_B = AT_A + timedelta(seconds=1)
@@ -255,8 +253,7 @@ def _event_log() -> None:
         rows = count_rows(factory)
         check("批内重复折叠为 1 条", rows == 1, f"实际 {rows} 行")
 
-        # 同实体同变化但不同时刻 = 真实的不同事件，不能折叠。
-        # （同一条 ``row`` 已在上一批写过，库级唯一索引会忽略它 —— 所以新增的是 1 行。）
+        # 同实体同变化但不同时刻 = 真实的不同事件，不能折叠。（同一条 ``row`` 已在上一批写过，库级唯一索引会忽略它 —— 所以新增的是 1 行。）
         later_row = dict(row, created_at=AT_B)
         service._write_batch([row, later_row], service._clear_epoch)
         check("不同时刻不算重复", count_rows(factory) == 2, f"实际 {count_rows(factory)} 行")
@@ -482,8 +479,7 @@ def _global_log() -> None:
         # 直接制造一份超限文件，再显式裁剪。
         oversized_dir = tmp / "low-water"
         oversized = _store(oversized_dir, max_bytes=65536)
-        # 时间戳必须相对「现在」：`_prune_if_needed` 会先按保留期（默认 7 天）淘汰过期事件，
-        # 写死日期会让这条自检在几天后必然失败（裁剪后文件为空），与实现无关。
+        # 时间戳必须相对「现在」：`_prune_if_needed` 会先按保留期（默认 7 天）淘汰过期事件，写死日期会让这条自检在几天后必然失败（裁剪后文件为空），与实现无关。
         now = _utc_now()
         events = [
             {
@@ -633,8 +629,7 @@ def _log_database() -> None:
         check("备份不误伤普通文件", not is_excluded("assets/logo.png"))
 
 
-    #: 老库里的 ``event_logs`` 结构（用 SQL 直建，模拟「升级上来的库」，
-    #: 不依赖 ORM 表对象 —— 这张表已经不在 ``Base.metadata`` 里了）。
+    #: 老库里的 ``event_logs`` 结构（用 SQL 直建，模拟「升级上来的库」，不依赖 ORM 表对象 —— 这张表已经不在 ``Base.metadata`` 里了）。
     _LEGACY_EVENT_LOGS_SQL = """
     CREATE TABLE event_logs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,

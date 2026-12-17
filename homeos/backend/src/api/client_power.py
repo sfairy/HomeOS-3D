@@ -202,9 +202,7 @@ async def report(
     try:
         result = await _service(request).report(merged)
     except Exception:
-        # 这是每 10 秒一次的遥测通道：内部异常不该变成 500 —— 前端会把每种失败当成
-        # 「上报失败」刷控制台，5xx 指标也会被它占满，真正的故障反而看不见。
-        # 按「未接受」应答，同时用 ERROR + 堆栈把根因留在日志里（仍需修，不能靠这里兜）。
+        # 这是每 10 秒一次的遥测通道：内部异常不该变成 500 —— 前端会把每种失败当成「上报失败」刷控制台，5xx 指标也会被它占满，真正的故障反而看不见。按「未接受」应答，同时用 ERROR + 堆栈把根因留在日志里（仍需修，不能靠这里兜）。
         logger.exception("客户端系统信息上报失败 clientId=%s", merged["clientId"])
         return {
             "accepted": False,

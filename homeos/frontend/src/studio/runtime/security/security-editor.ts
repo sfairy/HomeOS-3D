@@ -74,25 +74,18 @@ export async function openSecurityEditor({
   const initialAccess = await requestInteraction3dAccess()
   const initialAccessAllowed = initialAccess?.allowed === true
   const draftProperties = normalizeSecurityDraftProperties(component.properties)
-  /**
-   * 安防配置面板里的实体展示名。
-   *
-   * **实体自身名称优先**：同一台设备的多个实体（烟雾 / 工作状态 / 电量）如果都印设备名，
-   * 三个按钮会长得一模一样、无法区分。所以顺序是「实体名 → 设备名」，并且**不回落实体 ID**
-   * （`binary_sensor.xxx` 对用户没有语义）。ID 只进 `title`，悬停排障时仍拿得到。
-   */
+  /** 安防配置面板里的实体展示名。 */
   const entityLabelOf = (entityId: any): string => {
     const entityKey = String(entityId || '')
     if (!entityKey) return ''
     const entityRecord = entities.find(
       (candidateEntity: any) => (candidateEntity.entityId || candidateEntity.entity_id) === entityKey,
     )
-    // 1. 实时 `friendly_name`（HA 里改名立即生效）：同一设备的烟雾 / 电量 / 工作状态
-    //    在 HA 里通常就叫「烟感卫士 电量」这种实体级名字，这是最准的一档。
+    // 实时 `friendly_name`（HA 里改名立即生效）：同一设备的烟雾 / 电量 / 工作状态在 HA 里通常就叫「烟感卫士 电量」这种实体级名字，这是最准的一档。
     const liveState = pickers?.entityState?.(entityKey),
       liveFriendlyName = String((liveState?.newState || liveState)?.attributes?.friendly_name || '').trim()
     if (liveFriendlyName && liveFriendlyName !== entityKey) return liveFriendlyName
-    // 2. 实体自己的名字：目录 `name` / `original_name`，或实体级 `attributes.friendly_name`。
+    // 实体自己的名字：目录 `name` / `original_name`，或实体级 `attributes.friendly_name`。
     const ownName = String(
       entityRecord?.attributes?.friendly_name ||
         entityRecord?.name ||
@@ -101,7 +94,7 @@ export async function openSecurityEditor({
         '',
     ).trim()
     if (ownName && ownName !== entityKey) return ownName
-    // 3. 实体自身没名字（HA 的 `has_entity_name` 实体）才退到设备名。
+    // 实体自身没名字（HA 的 `has_entity_name` 实体）才退到设备名。
     const resolvedLabel = String(pickers?.entityLabel?.(entityRecord) || '').trim()
     if (resolvedLabel && resolvedLabel !== entityKey) return resolvedLabel
     return ''
@@ -154,8 +147,7 @@ export async function openSecurityEditor({
     selectedItemId = '',
     editorRuntime: any = null,
     isDisposed = false,
-    // fail-closed：首个 access 事件（或上面那次请求）到达前一律按「无权限」渲染。
-    // 旧值是 ``true``，于是首帧即放行。
+    // fail-closed：首个 access 事件（或上面那次请求）到达前一律按「无权限」渲染。旧值是 ``true``，于是首帧即放行。
     isAccessAllowed = initialAccessAllowed,
     isSaving = false,
     isCameraEditing = false,
@@ -237,10 +229,7 @@ export async function openSecurityEditor({
     alarmPreviewOverlay?.dispose()
     alarmPreviewOverlay = null
   }
-  /**
-   * 摄像头主来源变更（来源切 go2rtc / 重选 HA 实体）：主来源真的变化且挂着
-   * 原主设备的附加卡片时先弹确认框，确认后清理旧主设备卡片并保留关联设备 / 独立实体。
-   */
+  /** 摄像头主来源变更（来源切 go2rtc / 重选 HA 实体）：主来源真的变化且挂着原主设备的附加卡片时先弹确认框，确认后清理旧主设备卡片并保留关联设备 / 独立实体。 */
   function changeCameraPrimary(cameraItem: any, patch: Record<string, any>, catalogOverride?: any[]) {
     const catalog = catalogOverride || securityEntityCatalog()
     changePopupPrimary(
@@ -411,10 +400,7 @@ export async function openSecurityEditor({
     })
     windowMergeHandle = mergeHandle
   }
-  /**
-   * 两段式分段控件。复用 `.i3d-focus-actions` 的双列栅格与
-   * `button[aria-pressed="true"]` 高亮，不新增样式。
-   */
+  /** 两段式分段控件。复用 `.i3d-focus-actions` 的双列栅格与`button[aria-pressed="true"]` 高亮，不新增样式。 */
   function createSegmentedField(labelText: any, optionEntries: any[], selectedValue: any, onValueChange: any) {
     const groupElement = createElement('div', 'i3d-focus-actions'),
       optionButtonByValue = new Map(),
@@ -507,9 +493,7 @@ export async function openSecurityEditor({
                 (alarmItem) => (alarmItem.kind || 'smoke') === targetKind,
               )
   }
-  /**
-   * 安防类别选择器（上游 `v287`）：每类带当前楼层的配置进度，报警类只显示已配置卡片数。
-   */
+  /** 安防类别选择器（上游 `v287`）：每类带当前楼层的配置进度，报警类只显示已配置卡片数。 */
   function openSecurityCategoryPicker() {
     const categoryPickerGeneration = ++pickerGeneration,
       categoryChoices = SECURITY_CATEGORY_CHOICES.map(([categoryKind, categoryLabel]) => ({
@@ -619,10 +603,7 @@ export async function openSecurityEditor({
       ? itemPickerHandle.close()
       : (activePickerHandle = itemPickerHandle)
   }
-  /**
-   * 待添加模型选择器（上游 `v475('add')`）：已配置的模型留在列表里禁用；
-   * 新增项按 `kind` 初始化（门 / 摄像头 / 人体传感器的字段集不同）。
-   */
+  /** 待添加模型选择器（上游 `v475('add')`）：已配置的模型留在列表里禁用；新增项按 `kind` 初始化（门 / 摄像头 / 人体传感器的字段集不同）。 */
   function openSecurityAddPicker() {
     const addPickerGeneration = ++pickerGeneration,
       floorModelList = getFloorModelList() as ReadonlyArray<SecurityChoiceRecord>,
@@ -702,8 +683,7 @@ export async function openSecurityEditor({
                 }
               : securityKind === 'window'
                 ? {
-                    // 窗磁只报 open/closed，开度按 `openPercent` 换算成开合动画；
-                    // 有开窗器时 `motionSource` 决定用哪一路驱动。
+                    // 窗磁只报 open/closed，开度按 `openPercent` 换算成开合动画；有开窗器时 `motionSource` 决定用哪一路驱动。
                     doorEntityId: '',
                     openPercent: 100,
                     motionSource: 'auto',
@@ -796,8 +776,7 @@ export async function openSecurityEditor({
     if (!(isSaving || !isAccessAllowed || isCameraEditing || isPresenceEditorOpen)) {
       ;(isSaving = true), renderPanel()
       try {
-        // 保存前先跑一遍 go2rtc 地址校验：地址输入框不需要先失焦，点「保存配置」就能拿到
-        // 最新值并给出准确提示（权威校验仍在后端 normalize_go2rtc_target）。
+        // 保存前先跑一遍 go2rtc 地址校验：地址输入框不需要先失焦，点「保存配置」就能拿到最新值并给出准确提示（权威校验仍在后端 normalize_go2rtc_target）。
         for (const cameraItem of draftProperties.security?.cameras || []) {
           for (const cameraSource of [cameraItem, cameraItem?.secondSource]) {
             if (!cameraSource) continue
@@ -974,12 +953,7 @@ export async function openSecurityEditor({
       }
     }
   }
-  /**
-   * 分区标题（功能分类）。默认是「菜单式」折叠分区：标题可点、带箭头，同一面板最多一个展开，
-   * 首次打开时全部收起。`{ collapsible: false }` 给「配置范围」与「绑定管理」用 ——
-   * 前者是换楼层 / 换类别的入口，后者是唯一的删除出口，常驻展开、不参与折叠；
-   * 再加 `{ hideTitle: true }` 连标题也不渲染（只有一个删除按钮的分区不需要标题）。
-   */
+  /** 分区标题（功能分类）。 */
   function createSectionHeading(sectionTitle: any, sectionOptions: any = {}) {
     const sectionElement = createElement('section', 'i3d-focus-settings i3d-security-settings')
     if (sectionOptions.collapsible === false) {
@@ -1918,10 +1892,7 @@ export async function openSecurityEditor({
           ),
           motionGridElement = createElement('div', 'i3d-security-grid i3d-lock-motion-grid')
         motionSectionElement.append(motionGridElement), (currentContainerElement = motionGridElement)
-        /*
-         * 这扇门已经在「环境 → 开门器」里配了门机时，门磁面板要明确分工 ——
-         * 门磁只管「确认」，开关门在开门器那边。不提示的话用户会在这里找开关门按钮。
-         */
+        /* 这扇门已经在「环境 → 开门器」里配了门机时，门磁面板要明确分工 —— 门磁只管「确认」，开关门在开门器那边。不提示的话用户会在这里找开关门按钮。 */
         if (!isWindowBinding) {
           const doorOpenerEntry = ((draftProperties.environment?.doorOpeners as any[]) || []).find(
             (openerProbe: any) =>
@@ -2279,8 +2250,7 @@ export async function openSecurityEditor({
         currentContainerElement = previousContainerElement
       }
       const entityPickerButtonElement = createButton(
-        // 与实体选择器一致：优先显示实体所属设备名，避免只显示与区域同名的实体名。
-        // 名字解析不到时给占位文案，不把实体 ID 印在按钮上（ID 见 `title`）。
+        // 与实体选择器一致：优先显示实体所属设备名，避免只显示与区域同名的实体名。名字解析不到时给占位文案，不把实体 ID 印在按钮上（ID 见 `title`）。
         entityLabelOf(selectedItem.entityId) ||
           (selectedItem.entityId ? '已绑定实体' : '选择' + getKindLabel() + '实体'),
         async () => {
@@ -2421,8 +2391,7 @@ export async function openSecurityEditor({
             createElement('p', 'i3d-note', '配置时点击标签选择传感器；正式页面仅展示模型和感应效果。'),
           )
       } else if (securityKind === 'camera') {
-        // 与原版一致：名称、关联模型之后，来源 / 实体（或地址）/ 画面比例依次排在
-        // 「基础绑定」里，不额外拆「视频来源」分区。
+        // 与原版一致：名称、关联模型之后，来源 / 实体（或地址）/ 画面比例依次排在「基础绑定」里，不额外拆「视频来源」分区。
         currentContainerElement = bindingSectionElement
         const createSecondEntityPicker = (secondSource: any) => {
           const secondPickerButton = createButton(
@@ -2613,8 +2582,7 @@ export async function openSecurityEditor({
           viewSectionElement.append(createElement('p', 'i3d-note', '视野跟随模型朝向，仅示意覆盖范围。'))
           currentContainerElement = viewSectionElement
         }
-        // 摄像头弹窗附加卡片（关联设备 / 独立实体）：与上游一致挂在视野范围之后、
-        // 标签设置之前，支持在配置阶段实时预览弹窗并拖拽卡片布局。
+        // 摄像头弹窗附加卡片（关联设备 / 独立实体）：与上游一致挂在视野范围之后、标签设置之前，支持在配置阶段实时预览弹窗并拖拽卡片布局。
         createExtraSourcesSection({
           editorHost: extraEditorHost,
           createConfigSection: (sectionTitle: string) => createSectionHeading(sectionTitle),

@@ -1,6 +1,4 @@
-/**
- * 素材库与文件夹的管理动作：新建/删除/复制、弹窗模块、会话注销、全局取色器。
- */
+/** 素材库与文件夹的管理动作：新建/删除/复制、弹窗模块、会话注销、全局取色器。 */
 import { EDITOR_PICKER_PAGE_SIZES } from '@/studio/shared/picker/editor-picker-pagination'
 import { EditorContext } from '../canvas/editor-context'
 import { UserImageUploader } from '../../shared/user-image-upload'
@@ -84,10 +82,7 @@ export interface AssetManagementDeps {
   userImageUploader: UserImageUploader
 }
 
-/**
- * 实体选择器的分页过滤：按空白拆词，每个词都要在 matchText 给出的文案里命中（都不区分大小写），
- * 再按页切片。两处选择器（流水线数值实体、百分比实体）原本逐行同构，差别只有参与匹配的文案。
- */
+/** 实体选择器的分页过滤：按空白拆词，每个词都要在 matchText 给出的文案里命中（都不区分大小写），再按页切片。两处选择器（流水线数值实体、百分比实体）原本逐行同构，差别只有参与匹配的文案。 */
 function storeQueryPage(items: any[], { query, page, pageSize }: any, matchText: (item: any) => string) {
   const searchTerms = String(query || '')
     .toLowerCase()

@@ -4,22 +4,12 @@ import { dirname } from 'node:path'
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-/**
- * 锁文件的父目录可能还不存在：``dist/`` 被 gitignore，干净检出（CI、全新 clone）里没有
- * ``dist/homeos/``，此时 ``openSync(lock, 'wx')`` 抛的是 **ENOENT** 而不是 **EEXIST**，
- * 两个锁函数都把它当「意外错误」重新抛出，构建直接失败。
- *
- * 这个坑只在干净检出上出现（本地通常已有历史 ``dist/`` 兜着），所以是「本地绿、CI 红」：
- * 2026-10-10 的 Docker #14 就栽在这里，且因为 ``dist/`` 是首次构建，四个架构全挂。
- */
+/** 锁文件的父目录可能还不存在：``dist/`` 被 gitignore，干净检出（CI、全新 clone）里没有``dist/homeos/``，此时 ``openSync(lock, 'wx')`` 抛的是 **ENOENT** 而不是 **EEXIST**，两个锁函数都把它当「意外错误」重新抛出，构建直接失败。 */
 export function ensureLockParent(lockPath: string): void {
   fs.mkdirSync(dirname(lockPath), { recursive: true })
 }
 
-/**
- * 持有者被 kill（watch-build 重启、Ctrl-C）时 finally 不会跑，锁文件会永久残留。
- * 锁里记 pid：持有者已死即可回收；空文件（旧格式或刚 open 还没写 pid）超过 10s 也回收。
- */
+/** 持有者被 kill（watch-build 重启、Ctrl-C）时 finally 不会跑，锁文件会永久残留。锁里记 pid：持有者已死即可回收；空文件（旧格式或刚 open 还没写 pid）超过 10s 也回收。 */
 function reclaimDeadLock(lockPath: string): void {
   try {
     const raw = fs.readFileSync(lockPath, 'utf8').trim()

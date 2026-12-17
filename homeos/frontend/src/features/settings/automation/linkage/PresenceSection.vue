@@ -1,21 +1,6 @@
-<!--
- * 组件：PresenceSection.vue
- *
- * 所属模块：frontend / src / features / settings / automate / linkage
- * 职责：全屋联动「人员在线判定」面板。展示人员在家汇总与模式提示，内嵌
- *      PresenceEntitiesSection 编辑人员列表，并提供刷新/保存操作。
- * 关键依赖：
- *  - SectionHead / PresenceEntitiesSection
- *  - usePresenceEntitiesDisplay：派生汇总文案与在家样式
- * 数据来源：父级透传的 presencePersons（双向）/ 状态 + composable 派生
--->
+<!-- 组件：PresenceSection.vue -->
 <script setup lang="ts">
-/**
- * 所属模块：frontend/features/settings/automate/linkage
- * 职责：渲染全屋联动人员判定面板，整合子组件与业务数据。
- * 关键依赖：SectionHead / PresenceEntitiesSection / presence composable。
- * 约定：数据读写与保存动作经 emit 上抛，不在视图层内直接写业务逻辑。
- */
+/** 所属模块：frontend/features/settings/automate/linkage 职责：渲染全屋联动人员判定面板，整合子组件与业务数据。 */
 import { Users } from '@lucide/vue'
 import SectionHead from '@/features/settings/shared/layout/SectionHead.vue'
 import PresenceEntitiesSection from '@/features/settings/automation/PresenceEntitiesSection.vue'

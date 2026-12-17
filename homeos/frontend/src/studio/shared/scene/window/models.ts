@@ -1,17 +1,4 @@
-/**
- * 窗扇「模型」列表：给开窗器 / 窗磁的选择器提供可选窗扇。
- *
- * 一扇自定义窗可能同时是：
- * - 一个推拉组（整组一起滑）→ **一条**模型，身份是组 id；
- * - 若干个平开 / 上悬 / 下悬窗格 → 每格一条模型；
- * - 固定扇 → 不产生模型（选了也动不了）。
- *
- * 推拉组只暴露组模型：`panelIds` 是几何分片，不是可绑定的身份。按扇各存一条配置是
- * 旧做法（整组滑动却只有一个面板会动），新系统从场景树现算的绑定一律落在组 id 上。
- *
- * `x` / `y` 是**平面图坐标**（厘米），`height` 是窗格中心离地高度（米），
- * 用于在 3D 配置面板里把控件摆到对应窗格上。
- */
+/** 窗扇「模型」列表：给开窗器 / 窗磁的选择器提供可选窗扇。 */
 
 import { normalizeModelRemark } from '@/studio/shared/model-remarks'
 
@@ -76,25 +63,14 @@ function bindingOccupiesWindow(
   binding: WindowBindingRecord,
   floorId: string,
   modelIdSet: Set<string>,
-  /**
-   * 对面那侧绑的是哪个字段：开窗器用 `entityId`，安防窗磁用 `doorEntityId`。
-   * 传「当前侧」时这里要反过来取 —— 当前是开窗器，对面就是窗磁。
-   */
+  /** 对面那侧绑的是哪个字段：开窗器用 `entityId`，安防窗磁用 `doorEntityId`。传「当前侧」时这里要反过来取 —— 当前是开窗器，对面就是窗磁。 */
   oppositeIsOpener: boolean,
 ): boolean {
   const boundEntity = oppositeIsOpener ? binding.entityId : binding.doorEntityId
   return binding.floorId === floorId && !!boundEntity && modelIdSet.has(String(binding.modelId || ''))
 }
 
-/**
- * 这条窗扇模型在**另一侧**已经配了什么（`windowBindingHint`）。
- *
- * 同一扇窗可能在**安防**里配了窗磁、又在**环境**里配了开窗器；选择器必须提示「对面配过了」，
- * 否则用户会在这里再选一次，得到两条抢同一扇窗的配置。
- *
- * - `window-opener` 侧 → `已配安防窗户传感器`；
- * - `window`（安防窗磁）侧 → `已配开窗器`。
- */
+/** 这条窗扇模型在**另一侧**已经配了什么（`windowBindingHint`）。同一扇窗可能在**安防**里配了窗磁、又在**环境**里配了开窗器；选择器必须提示「对面配过了」，否则用户会在这里再选一次，得到两条抢同一扇窗的配置。 */
 export function windowBindingHint(
   windowModel: Parameters<typeof windowModelIdSet>[0] | null,
   floorId: string,

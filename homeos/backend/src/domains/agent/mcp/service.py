@@ -22,8 +22,7 @@ from ....platform.core.db.json_field import read_json_object
 from ....platform.core.db.models import User
 from ....platform.security.auth_context import resolve_restrictions
 
-#: 审计结论 → (日志级别, 中文状态)。与 ``AgentService`` 的映射同口径，
-#: 但放在本模块避免为一个字典把 runtime.service 整条依赖链拉进来。
+#: 审计结论 → (日志级别, 中文状态)。与 ``AgentService`` 的映射同口径，但放在本模块避免为一个字典把 runtime.service 整条依赖链拉进来。
 _MCP_AUDIT_STATUS: dict[str, tuple[str, str]] = {
     "success": ("success", "成功"),
     "unverified": ("warning", "已下发未确认"),
@@ -75,9 +74,7 @@ MAX_CLIENT_ID_LENGTH = 64
 MAX_TRACKED_CLIENTS = 4096
 #: 共享状态命名空间（MCP 客户端限流）
 CLIENT_RATE_NAMESPACE = "agent.mcp.rate"
-#: 每多少次限流检查做一次容量剪枝。
-#: 每请求都数一遍 4096 行不划算（要反序列化全部记录），所以按固定间隔剪；
-#: 代价是峰值会短暂超出上限 RATE_PRUNE_INTERVAL 条，量级仍是有界的。
+#: 每多少次限流检查做一次容量剪枝。每请求都数一遍 4096 行不划算（要反序列化全部记录），所以按固定间隔剪；代价是峰值会短暂超出上限 RATE_PRUNE_INTERVAL 条，量级仍是有界的。
 RATE_PRUNE_INTERVAL = 64
 
 
@@ -118,8 +115,7 @@ class McpGatewayService:
         self._env = env
         #: 全局操作日志：细粒度控制工具经 MCP 直调时也必须留痕（与 AgentService 同口径）。
         self._audit_log = audit_log
-        #: 生产标记：优先用应用装配注入的 ``settings.is_production``（唯一真源）；
-        #: 未注入时按同一口径从 env 映射推导，避免这里再写一份「NODE_ENV == production」。
+        #: 生产标记：优先用应用装配注入的 ``settings.is_production``（唯一真源）；未注入时按同一口径从 env 映射推导，避免这里再写一份「NODE_ENV == production」。
         self._is_production = (
             is_production
             if is_production is not None
@@ -164,8 +160,7 @@ class McpGatewayService:
         取不到客户端 IP（代理没透传）时按同一口径处理：生产 fail-closed，非生产放行并告警。
         """
         allow = self._resolve_ip_allowlist()
-        # 只有显式 development/dev/test/local 才允许空白名单 fail-open。
-        # APP_ENVIRONMENT 空或未知时按生产 fail-closed，堵住「类生产未设 env」的历史脚枪。
+        # 只有显式 development/dev/test/local 才允许空白名单 fail-open。APP_ENVIRONMENT 空或未知时按生产 fail-closed，堵住「类生产未设 env」的历史脚枪。
         explicit_env = self._env_get("APP_ENVIRONMENT").strip().lower()
         known_non_prod = explicit_env in {"development", "dev", "test", "local"}
         fail_closed = self._is_production or not known_non_prod
@@ -182,8 +177,7 @@ class McpGatewayService:
         normalized = (ip or "").strip()
         normalized = normalized.removeprefix("::ffff:")
         if not normalized:
-            # 白名单已配置但取不到客户端 IP：判据不明。
-            # 生产 / 未识别环境 fail-closed；仅已知非生产与「白名单为空」分支同口径。
+            # 白名单已配置但取不到客户端 IP：判据不明。生产 / 未识别环境 fail-closed；仅已知非生产与「白名单为空」分支同口径。
             if fail_closed:
                 raise _forbidden("无法解析 MCP 网关客户端 IP，拒绝访问")
             if not self._unknown_ip_warning_logged:
@@ -452,9 +446,7 @@ class McpGatewayService:
         async def call_fine_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             if scopes is not None and "control" not in scopes and name in AGENT_CONTROL_TOOLS:
                 raise _forbidden(f"MCP 客户端 {resolved_client} 只有只读作用域，禁止调用控制工具 {name}")
-            # 与 ``AgentService.chat`` 同口径：叠加「设置 → 设备范围」白名单。
-            # 少了这一步，MCP 客户端能直接控制白名单之外的设备，而该开关在界面上
-            # 声称覆盖「所有下发工具的入口」。
+            # 与 ``AgentService.chat`` 同口径：叠加「设置 → 设备范围」白名单。少了这一步，MCP 客户端能直接控制白名单之外的设备，而该开关在界面上声称覆盖「所有下发工具的入口」。
             actor = await apply_device_allowlist(self._agent_config, await self.resolve_mcp_actor())
             tool_result = await self._tools.execute(name, args, actor)
             self._audit_mcp_control(resolved_client, ip, name, args, tool_result, actor)

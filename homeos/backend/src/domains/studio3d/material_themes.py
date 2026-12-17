@@ -83,10 +83,6 @@ MATERIAL_THEME_SLOTS: frozenset[str] = frozenset(
 )
 
 #: 槽位能力（与前端 `MATERIAL_THEME_SLOTS` 的 `texture` / `rotate` / `mirror` 逐项一致）。
-#:
-#: 为什么后端也要这份：前端 `resolveSlot` 对「槽位不支持的能力」是**静默忽略**的，
-#: 用户在工作台里存了 `wallTop.textureId` 之后「保存成功、画面没变」，只剩一行 404 级别的
-#: 疑惑。这里把不支持的能力直接判为非法，写入口就给出可读的错误。
 SLOT_FLAGS: dict[str, dict[str, bool]] = {
     "floorWood": {"texture": True, "rotate": True, "mirror": True},
     "floorTile": {"texture": True, "rotate": True, "mirror": True},
@@ -300,7 +296,7 @@ class MaterialThemeStore:
     def theme_path(self, hex_id: str) -> Path:
         return self.root / f"{hex_id}.json"
 
-    # ── 读 ──────────────────────────────────────────────────────────────
+    # ── 读
     def _read(self, hex_id: str) -> MaterialTheme | None:
         try:
             payload = json.loads(self.theme_path(hex_id).read_text(encoding="utf-8"))
@@ -362,7 +358,7 @@ class MaterialThemeStore:
             parts.append(f"{theme_id}:{theme.revision}")
         return ",".join(parts)
 
-    # ── 写 ──────────────────────────────────────────────────────────────
+    # ── 写
     def _write(self, theme: MaterialTheme) -> MaterialTheme:
         self.ensure_dirs()
         hex_id = theme.theme_id[7:]
@@ -480,7 +476,6 @@ def validate_restored_themes(root: Path, materials: MaterialStore) -> list[str]:
             continue
         missing = [texture for texture in texture_ids(payload) if not materials.exists(texture)]
         if missing:
-            # 贴图丢了就保留主题（降级为「该槽回落到基底」），不删整条主题：
-            # 删主题会让引用它的仪表盘直接丢配置，比少一层贴图严重得多。
+            # 贴图丢了就保留主题（降级为「该槽回落到基底」），不删整条主题：删主题会让引用它的仪表盘直接丢配置，比少一层贴图严重得多。
             logger.warning("主题 %s 引用了缺失的贴图：%s", entry.stem, "、".join(sorted(missing)))
     return removed

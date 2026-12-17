@@ -80,8 +80,7 @@
 .i3d-cover-panel .hb-cover-details-position input {
   grid-column: 2;
   grid-row: 1;
-  /* 端点内缩由 `range-control.css` 的 `margin-inline` 提供，所以宽度要扣掉左右内缩：
-     写 `width: 100%` 会连同 margin 一起把轨道撑出面板右缘（同色相滑轨的处理）。 */
+  /* 端点内缩由 `range-control.css` 的 `margin-inline` 提供，所以宽度要扣掉左右内缩：写 `width: 100%` 会连同 margin 一起把轨道撑出面板右缘（同色相滑轨的处理）。 */
   width: calc(100% - var(--hb-rail-inset) * 2);
   align-self: end;
 }
@@ -347,7 +346,7 @@
   margin-right: 0;
 }
 
-/* ---- 选择器级补丁 ---- */
+/* 选择器级补丁 */
 .i3d-cover-panel:is(.is-control-only-airer, .is-control-only-window) .i3d-cover-controls-slot {
   height: 60px;
 }
@@ -368,23 +367,14 @@
   height: auto;
 }
 
-/*
- 3D 窗帘位置滑条的组件级几何：拇指 37px、轨道 12px，
- 比 2D 详情的 43px 拇指略小 —— 舞台上这组控件还要再缩放到 ~5。
- 配色走令牌（`--hos-color-cover-*`），避免在舞台样式里新增硬编码颜色。
- */
+/* 3D 窗帘位置滑条的组件级几何：拇指 37px、轨道 12px，比 2D 详情的 43px 拇指略小 —— 舞台上这组控件还要再缩放到 ~5。配色走令牌（`--hos-color-cover-*`），避免在舞台样式里新增硬编码颜色。 */
 .i3d-cover-panel .hb-cover-details-position {
   --hb-rail-thumb-size: 37px;
   --hb-rail-thumb-border: 4px;
   --hb-rail-thumb-background: var(--hos-color-cover-thumb-grad) padding-box;
   --hb-rail-thumb-filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
   --hb-rail-track-height: 12px;
-  /*
-   本项目的滑轨形态是「轨道画在 `input` 自身」（见 `range-control.css` 头注释），
-   input 的背景就是可见轨道 —— 所以高度必须等于轨道高度。
-   写 43px（里给拇指留的盒高）会直接画成一根 43px 粗的胶囊，
-   顺带把开合度滑条顶出面板、挤出滚动条。拇指比轨道大，超出部分是正常溢出。
-   */
+  /* 本项目的滑轨形态是「轨道画在 `input` 自身」（见 `range-control.css` 头注释），input 的背景就是可见轨道 —— 所以高度必须等于轨道高度。 */
   --hb-rail-input-height: 12px;
   --hb-rail-border-width: 4px;
   --hb-rail-border-color: var(--hos-color-cover-rail-border);

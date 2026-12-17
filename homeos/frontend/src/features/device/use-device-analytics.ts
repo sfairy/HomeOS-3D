@@ -28,7 +28,7 @@ import { ensureDeviceChartOnElement } from '@/kernel/chart-loader'
 import type { EChartsCoreOption } from 'echarts/core'
 import { computed, nextTick, ref, type ComputedRef, type Ref } from 'vue'
 
-/* ── 原 frontend\src\composables\device\useDeviceAnalyticsCharts.ts 的实现 ── */
+/* 原 frontend\src\composables\device\useDeviceAnalyticsCharts.ts 的实现 */
 /**
  * 设备分析图表组合式函数模块
  * - 提供设备分析仪表盘中各类图表的渲染和管理能力

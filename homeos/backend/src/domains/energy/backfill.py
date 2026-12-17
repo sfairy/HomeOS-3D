@@ -60,8 +60,7 @@ MAX_BACKFILL_ENTITIES = 64
 MIN_RUN_INTERVAL_SECONDS = 1800
 #: HA 尚未连上 / 本轮异常时的重试间隔（秒），免得把「还没准备好」当成「已完成」。
 RETRY_INTERVAL_SECONDS = 120
-#: 没有长期统计时，退回历史状态差分的窗口上限（天）。原始状态流比统计大两三个数量级，
-#: 窗口太长会把 HA 与内存都拖垮 —— 实时链路从本次修复起已经能自己累积。
+#: 没有长期统计时，退回历史状态差分的窗口上限（天）。原始状态流比统计大两三个数量级，窗口太长会把 HA 与内存都拖垮 —— 实时链路从本次修复起已经能自己累积。
 HISTORY_FALLBACK_DAYS = 3
 
 
@@ -126,8 +125,7 @@ def discover_energy_entities(
         attributes = entity.get("attributes")
         attrs = attributes if isinstance(attributes, dict) else {}
         if is_utility_account_entity(entity_id, attrs):
-            # 电费账户列表（state_grid 或 daylist/monthlist 属性）里虽然有 kWh 数据，
-            # state 却不是累计读数：交给账户解析链路，不能当累计表做历史差分。
+            # 电费账户列表（state_grid 或 daylist/monthlist 属性）里虽然有 kWh 数据，state 却不是累计读数：交给账户解析链路，不能当累计表做历史差分。
             continue
         if attrs:
             if not is_cumulative_energy_meter(attrs):
@@ -304,8 +302,7 @@ class EnergyBackfillService:
                     self._allow_retry()
                 else:
                     totals = await self._collect(connection, candidates, timezone_name)
-            # 账户列表是成品数据：不经 HA 历史。归到主表名下（未绑定时用账户实体），
-            # 历史日/月按账单口径覆盖，今天只取最大（避免与实时增量叠加）。
+            # 账户列表是成品数据：不经 HA 历史。归到主表名下（未绑定时用账户实体），历史日/月按账单口径覆盖，今天只取最大（避免与实时增量叠加）。
             primary_entities = await asyncio.to_thread(self._event_log.energy_primary_entities)
             series = collect_utility_series(accounts, primary_entities, today=today)
             self._log_account_freshness(accounts, today)

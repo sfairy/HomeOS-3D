@@ -1,19 +1,10 @@
-/**
- * 温控控制核心（无 Vue）：HVAC / 风扇 / 预设标签与展示文案。
- * 栈 A ClimateControlPopup 与未来栈 C·D 共用。
- */
+/** 温控控制核心（无 Vue）：HVAC / 风扇 / 预设标签与展示文案。栈 A ClimateControlPopup 与未来栈 C·D 共用。 */
 
 import { HVAC_MODE_LABELS, FAN_MODE_LABELS, PRESET_MODE_LABELS } from '@/kernel/index'
 
 export { HVAC_MODE_LABELS }
 
-/**
- * 开关态 / 运行态判据的**唯一实现**在 `@/shared/device/climate-power`。
- *
- * 这里再导出一层是给 Vue 侧（弹窗、仪表盘卡片）用的固定入口：它们与 3D 面板共用
- * 同一份判据，不必各自写 `state === 'off'`。别在本文件里重新实现这几个函数 ——
- * 浴霸「主开关关着但仍在换气」这类语义只有一处能改对。
- */
+/** 开关态 / 运行态判据的**唯一实现**在 `@/shared/device/climate-power`。 */
 export {
   bathHeaterModeUsesAirflow,
   bathHeaterPresentationMode,

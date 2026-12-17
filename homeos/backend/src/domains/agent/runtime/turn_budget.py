@@ -123,8 +123,7 @@ def _trim_messages(messages: list[LlmMessage], budget: int) -> list[LlmMessage]:
         kept.append(message)
     kept.reverse()
 
-    # 清理失去归属的 tool 回填消息：其 assistant(tool_calls) 已被裁掉时，
-    # tool_call_id 无法在上游关联，会直接 400。
+    # 清理失去归属的 tool 回填消息：其 assistant(tool_calls) 已被裁掉时，tool_call_id 无法在上游关联，会直接 400。
     dropped = body[: len(body) - len(kept)]
     dropped_call_ids = {call.id for message in dropped if message.tool_calls for call in message.tool_calls}
     while kept and kept[0].role == "tool" and kept[0].tool_call_id in dropped_call_ids:
@@ -195,8 +194,7 @@ class AgentChatOptions:
     on_progress: Callable[[dict[str, Any]], None] | None = None
     #: 音箱授权 id：`send_notification` 的「发到手机」未点名时按该音箱的默认接收人推送
     voice_grant_id: str | None = None
-    #: 语音上下文（``protocolVersion`` / ``gatewayId`` / ``speakerId`` / ``conversationId`` /
-    #: ``turnId`` / ``capabilities``）；仅语音通道携带，web 对话恒为空
+    #: 语音上下文（``protocolVersion`` / ``gatewayId`` / ``speakerId`` / ``conversationId`` / ``turnId`` / ``capabilities``）；仅语音通道携带，web 对话恒为空
     voice_context: dict[str, Any] | None = None
 
 

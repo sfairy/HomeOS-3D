@@ -37,12 +37,7 @@ export const SMOKE_ENUM_STATES: Record<string, string> = {
 /** HA event.* 烟雾事件类型 */
 export const SMOKE_EVENT_TYPE = '检测到高浓度烟雾'
 
-/**
- * 小米气感 / 烟感的 ``select`` 选项值（**集成下发的数据，不是界面文案**）。
- *
- * 这些字符串来自 HA 集成的 option 列表，前端改不了本地化：只能按值匹配。集中在这里是为了
- * 一眼看出「这些不是可以直接改的提示语」；集成换词时必须同步本表与 `GAS/SMOKE_ENUM_STATES`。
- */
+/** 小米气感 / 烟感的 ``select`` 选项值（**集成下发的数据，不是界面文案**）。集中在这里是为了一眼看出「这些不是可以直接改的提示语」；集成换词时必须同步本表与 `GAS/SMOKE_ENUM_STATES`。 */
 const ENUM_OPTION_NORMAL = '监测正常'
 const ENUM_OPTION_SMOKE_ALARM = '烟雾告警'
 const ENUM_OPTION_GAS_ALARM = '天然气泄漏报警'

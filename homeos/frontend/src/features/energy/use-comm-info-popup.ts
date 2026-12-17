@@ -1,4 +1,3 @@
-/* ── 原 useCommInfoPopup.ts 的实现 ── */
 import { ref, computed, watch } from 'vue'
 import { Wifi, Phone, MessageSquare } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
@@ -78,10 +77,7 @@ function hasVal(value: string) {
   return value !== '--' && value !== ''
 }
 
-/**
- * 通信账户详情弹窗 composable。
- * 字段对齐 china_comm CT/CU 综合余额 attributes + 单项实体后缀。
- */
+/** 通信账户详情弹窗 composable。字段对齐 china_comm CT/CU 综合余额 attributes + 单项实体后缀。 */
 export function useCommInfoPopup(props: { entityId?: string }) {
   const entitiesStore = useEntitiesStore()
   const layout = useLayoutStore()

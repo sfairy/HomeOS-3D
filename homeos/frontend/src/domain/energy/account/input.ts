@@ -1,4 +1,4 @@
-/** - 规范化户号输入（全角逗号转半角）。 */
+/** 规范化户号输入（全角逗号转半角）。 */
 import type { EnergyAccountEntry } from '@/domain/energy/account/types'
 
 /** 账户号码分隔符正则：匹配半角 `,` 与全角 `，` */

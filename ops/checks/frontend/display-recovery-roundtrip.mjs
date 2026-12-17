@@ -1,23 +1,5 @@
 #!/usr/bin/env node
-/**
- * 展示页「原页恢复」与 3D 授权监视器的状态机检查（上游）。
- *
- * ## 为什么需要
- *
- * 两条修复都是**行为契约**，类型检查与 lint 完全看不见：
- *
- * 1. 展示页：一次网络抖动不能判成「连接已中断」（横幅 + 暂停设备控制），
- * 连续两次才算；恢复成功后计数必须归零。
- * 2. 3D 授权：授权仍在有效期内时，一次校验失败不能把状态打成 `unavailable`
- * （会遮挡已加载的户型），而且重试间隔要按 3s / 5s / 10s / 15s 递进。
- *
- * 这两处只要退回旧写法（`refreshNow` 直接刷新并在失败时 `lost`；固定 30s 重试），
- * 单测之外没有任何信号 —— 所以钉在这里。
- *
- * 用法：
- * bun ops/checks/frontend/display-recovery-roundtrip.mjs
- * 退出码：0 通过，1 有不一致。
- */
+/** 展示页「原页恢复」与 3D 授权监视器的状态机检查（上游）。3D 授权：授权仍在有效期内时，一次校验失败不能把状态打成 `unavailable`（会遮挡已加载的户型），而且重试间隔要按 3s / 5s / 10s / 15s 递进。 */
 import path from 'node:path'
 
 import { REPO_ROOT } from '../../lib/repo.mjs'
@@ -79,7 +61,7 @@ async function flush() {
 const temporaryError = () => Object.assign(new Error('boom'), { status: 502 })
 const httpError = (status) => Object.assign(new Error('denied'), { status })
 
-// --- 1. 展示页：一次抖动不中断，连续两次才中断 -------------------------------
+// 展示页：一次抖动不中断，连续两次才中断
 {
   const clock = makeClock()
   const notifications = []
@@ -132,7 +114,7 @@ const httpError = (status) => Object.assign(new Error('denied'), { status })
   check('未阻塞确定性错误', blocked === null)
 }
 
-// --- 2. 展示页：首屏加载阶段的失败仍然要中断 --------------------------------
+// 展示页：首屏加载阶段的失败仍然要中断
 {
   const clock = makeClock()
   const recovery = createDisplayRecovery({
@@ -149,7 +131,7 @@ const httpError = (status) => Object.assign(new Error('denied'), { status })
   check('首屏加载失败：控制不可用', recovery.controlsAvailable === false)
 }
 
-// --- 3. 展示页：确定性错误不重试 -------------------------------------------
+// 展示页：确定性错误不重试
 {
   const clock = makeClock()
   let blocked = null
@@ -171,7 +153,7 @@ const httpError = (status) => Object.assign(new Error('denied'), { status })
   check('确定性错误不再重试', recovery.stopped === true && attempts === 1, String(attempts))
 }
 
-// --- 4. 3D 授权：有效期内的临时失败不改状态，重试按 3/5/10/15s 递进 ---------
+// 3D 授权：有效期内的临时失败不改状态，重试按 3/5/10/15s 递进
 {
   const clock = makeClock()
   const states = []
@@ -216,7 +198,7 @@ const httpError = (status) => Object.assign(new Error('denied'), { status })
   unsubscribe()
 }
 
-// --- 5. 3D 授权：确定性拒绝立即落 denied / unavailable ---------------------
+// 3D 授权：确定性拒绝立即落 denied / unavailable
 {
   for (const [mode, expected, code] of [
     ['denied', 'denied', '3D-A02'],
@@ -242,7 +224,7 @@ const httpError = (status) => Object.assign(new Error('denied'), { status })
   }
 }
 
-// --- 6. 3D 授权：授权过期后的失败必须发布 unavailable ----------------------
+// 3D 授权：授权过期后的失败必须发布 unavailable
 {
   const clock = makeClock()
   const states = []
@@ -283,7 +265,7 @@ const httpError = (status) => Object.assign(new Error('denied'), { status })
   unsubscribe()
 }
 
-// --- 汇总 -------------------------------------------------------------------
+// 汇总
 if (failures.length) {
   console.error(`展示页恢复 / 3D 授权检查失败：${failures.length} 项`)
   for (const failure of failures) console.error(`  - ${failure}`)

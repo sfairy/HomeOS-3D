@@ -1,15 +1,6 @@
 # 刻意不写 `# syntax=docker/dockerfile:1`：会额外出网拉前端镜像，且本文件未用到超出内置的语法。
 
-# ═══════════════════════════════════════════════════════════════════════
-# 镜像与工具链版本：**全部按 digest / 精确版本钉死**，禁止浮动引用
-# ───────────────────────────────────────────────────────────────────────
-# 基础镜像钉 manifest list digest（不是 tag）：同源码不同时间构建产物可复现，
-# 上游重推 tag 不影响已有构建。换版本必须同步改 tag + digest（真源 ops/docker-pins.json）。
-# trixie (glibc 2.41) 是因为 orjson cp315 轮子要求 manylinux_2_39 (glibc ≥ 2.39)，
-# bookworm (glibc 2.36) 不够，会静默退回 sdist + Rust 编译而构建失败。
-# apt 包不逐个钉版本：digest 已将 apt 索引锁定在同一 Debian 快照。
-# pip/setuptools/cython 单独钉：来自 PyPI，基础镜像 digest 管不到，裸包名会随上游滚动。
-# ═══════════════════════════════════════════════════════════════════════
+# ═══════════════════════════════════════════════════════════════════════镜像与工具链版本：**全部按 digest / 精确版本钉死**，禁止浮动引用。换版本必须同步改 tag + digest（真源 ops/docker-pins.json）。
 
 ARG PYTHON_IMAGE=python:3.15-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 ARG CADDY_IMAGE=caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
@@ -17,7 +8,7 @@ ARG CYTHON_VERSION=3.3.2
 ARG PIP_VERSION=26.3.1
 ARG SETUPTOOLS_VERSION=84.2.1
 
-# ─── caddy 静态二进制（只 app 运行镜像用，商店不需要） ───
+# caddy 静态二进制（只 app 运行镜像用，商店不需要）
 FROM ${CADDY_IMAGE} AS caddy-bin
 
 FROM ${PYTHON_IMAGE} AS base
@@ -38,15 +29,12 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# 运行期依赖：仓库根 requirements.lock（精确版本 + sha256 哈希），
-# 由两个后端 requirements.txt 合并生成，**不进镜像**。
-# 合并成一份是因为两个后端共用同一层，公共依赖各钉一个版本会产生解析冲突。
+# 运行期依赖：仓库根 requirements.lock（精确版本 + sha256 哈希），由两个后端 requirements.txt 合并生成，**不进镜像**。合并成一份是因为两个后端共用同一层，公共依赖各钉一个版本会产生解析冲突。
 COPY requirements.lock /tmp/requirements.lock
 ARG PIP_INDEX_URL=""
 ARG PIP_VERSION
 
-# --require-hashes: 锁中每一项哈希不匹配直接失败，拒绝锁外传递依赖
-# --only-binary=:all: 强制只用轮子，避免 sdist 退回 Rust/C 编译
+# --require-hashes: 锁中每一项哈希不匹配直接失败，拒绝锁外传递依赖--only-binary=:all: 强制只用轮子，避免 sdist 退回 Rust/C 编译
 RUN pip install --upgrade --no-cache-dir "pip==${PIP_VERSION}" ${PIP_INDEX_URL:+--index-url $PIP_INDEX_URL} \
     && pip install --no-cache-dir ${PIP_INDEX_URL:+--index-url $PIP_INDEX_URL} --require-hashes --only-binary=:all: \
         -r /tmp/requirements.lock \
@@ -59,9 +47,7 @@ RUN if [ -n "$APT_MIRROR" ]; then \
     fi
 
 
-# ─── Cython 编译后端（主应用与商店共用） ───
-# PROJECT 必传（homeos / homeos-store），决定复制哪个后端源码。
-# 编译产物是纯 .so，.py 源码会被删除（加密）。
+# Cython 编译后端（主应用与商店共用）PROJECT 必传（homeos / homeos-store），决定复制哪个后端源码。编译产物是纯 .so，.py 源码会被删除（加密）。
 FROM base AS backend-build
 ARG PROJECT
 ARG CYTHON_VERSION
@@ -134,13 +120,11 @@ FROM scratch AS backend-export
 COPY --from=backend-build /app/ /
 
 
-# ─── 运行镜像 ───
-# 运行阶段不编译源码，只组装 dist/ 里已构建好的加密后端 + 前端产物。
+# 运行镜像运行阶段不编译源码，只组装 dist/ 里已构建好的加密后端 + 前端产物。
 
 FROM base AS app
 
-# APP_ENVIRONMENT=production 启用授权门禁/5xx 脱敏/MCP fail-closed
-# HOMEOS_ASSETS_DIR 与 entrypoint 读同一个环境变量，避免两边漂移
+# APP_ENVIRONMENT=production 启用授权门禁/5xx 脱敏/MCP fail-closed HOMEOS_ASSETS_DIR 与 entrypoint 读同一个环境变量，避免两边漂移
 ENV APP_ENVIRONMENT=production \
     HOMEOS_DATA_DIR=/data \
     HOMEOS_BACKUPS_DIR=/data/backups \
@@ -161,8 +145,7 @@ RUN mkdir -p /data /data/backups /data/client-keys /run/secrets \
 COPY --chown=homeos:homeos dist/homeos/backend/${BACKEND_PLATFORM} /app
 COPY --chown=homeos:homeos dist/homeos/frontend /app/dist
 
-# 内置素材：/app/assets-default 是镜像种子（只读），首次启动由 entrypoint 复制到
-# /app/assets（运行期实例目录，compose bind mount 宿主机 ./assets 到这里可覆盖）
+# 内置素材：/app/assets-default 是镜像种子（只读），首次启动由 entrypoint 复制到/app/assets（运行期实例目录，compose bind mount 宿主机 ./assets 到这里可覆盖）
 COPY --chown=homeos:homeos homeos/assets-default /app/assets-default
 RUN mkdir -p /app/assets && chown homeos:homeos /app/assets \
     && test -f /app/assets-default/logo/logo.svg \

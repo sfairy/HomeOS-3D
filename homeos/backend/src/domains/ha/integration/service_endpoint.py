@@ -114,8 +114,7 @@ class HAEndpointMixin(HAConnectorHost):
                 await asyncio.gather(*pending, return_exceptions = True)
         if reachable:
             return min(reachable, key = lambda endpoint: order[endpoint]), { }
-        # 失败原因按端点返回原始异常文本：调用方要用 :func:`endpoint_failure_reason` 压成短句，
-        # 多个端点拼在同一行日志里才读得动。
+        # 失败原因按端点返回原始异常文本：调用方要用 :func:`endpoint_failure_reason` 压成短句，多个端点拼在同一行日志里才读得动。
         return None, failures
 
     async def active_endpoint(self, connection: HAConnection) -> HAEndpoint:
@@ -178,10 +177,7 @@ class HAEndpointMixin(HAConnectorHost):
             max_misses = max(int(connector.get('wsHeartbeatMaxMisses') or 2), 1)
         except (TypeError, ValueError):
             ping_interval, pong_timeout_ms, max_misses = 15.0, 10_000, 2
-        # websockets 只暴露「单次 pong 等待窗口」，无法直接表达「连续 N 次未响应才断开」；
-        # 用 wsPongTimeoutMs × wsHeartbeatMaxMisses 近似「容忍 N 次心跳未响应」的总窗口，
-        # 但不允许低于下限：一次丢包就拆连接会付出一次全量同步，而 HA 的瞬时卡顿往往
-        # 几秒内就恢复（见 WS_PONG_TIMEOUT_FLOOR_SECONDS 的实测说明）。
+        # websockets 只暴露「单次 pong 等待窗口」，无法直接表达「连续 N 次未响应才断开」；用 wsPongTimeoutMs × wsHeartbeatMaxMisses 近似「容忍 N 次心跳未响应」的总窗口，但不允许低于下限：一次丢包就拆连接会付出一次全量同步，而 HA 的瞬时卡顿往往几秒内就恢复（见 WS_PONG_TIMEOUT_FLOOR_SECONDS 的实测说明）。
         ping_timeout = max(
             (pong_timeout_ms * max_misses) / 1000.0,
             WS_PONG_TIMEOUT_FLOOR_SECONDS,
@@ -220,8 +216,7 @@ class HAEndpointMixin(HAConnectorHost):
         try:
             token = self.cipher.decrypt(connection.encrypted_access_token)
         except CredentialCipherError:
-            # 令牌解不开时视为「没有可用配置」：控制请求会拿到连接不可用的错误，
-            # 而不是在池里留下一条永远不可能建成的租约。
+            # 令牌解不开时视为「没有可用配置」：控制请求会拿到连接不可用的错误，而不是在池里留下一条永远不可能建成的租约。
             return None
         endpoint = self._endpoint
         base_url = endpoint.base_url if endpoint is not None else connection.base_url

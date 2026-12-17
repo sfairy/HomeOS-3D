@@ -117,9 +117,7 @@ class ServerBackupService:
         if options.get("confirm") is not True:
             bad_request(api_error("BACKUP_CONFIRM_REQUIRED"))
         full = self.resolve_file_path(raw_name)
-        # 恢复工作目录必须落在 data_dir **之外**：恢复过程会把数据目录里的顶层条目逐个
-        # 挪到一边，工作目录若在 data_dir 内会把自己也挪走，后续步骤随即失败。
-        # 系统临时目录不属于任何被替换的路径。
+        # 恢复工作目录必须落在 data_dir **之外**：恢复过程会把数据目录里的顶层条目逐个挪到一边，工作目录若在 data_dir 内会把自己也挪走，后续步骤随即失败。系统临时目录不属于任何被替换的路径。
         work = Path(tempfile.mkdtemp(prefix="homeos-restore-"))
         try:
             stage_payload(full, work, None)
@@ -151,8 +149,7 @@ class ServerBackupService:
         return name
 
     def _resolve_backup_dir(self) -> Path:
-        # 目录口径收口在 settings.backups_dir（唯一权威），避免「备份排除项」与「实际写入
-        # 目录」各算一套。
+        # 目录口径收口在 settings.backups_dir（唯一权威），避免「备份排除项」与「实际写入目录」各算一套。
         return Path(self._settings.backups_dir)
 
 

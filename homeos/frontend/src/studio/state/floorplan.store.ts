@@ -1,6 +1,4 @@
-/**
- * 3D 户型绘制壳层状态。
- */
+/** 3D 户型绘制壳层状态。 */
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
@@ -79,10 +77,7 @@ export const useStudioFloorplanStore = defineStore('studioFloorplan', () => {
     command({ type: 'setPlanFocus', focus: planFocus.value })
   }
 
-  /**
-   * 「平面聚焦」把右栏收成 0 宽；切到「3D 为主」前要先退出，否则两块视图抢同一列。
-   * 供 `bootStudio` 的工作区切换器在 `beforeChange` 里调用。
-   */
+  /** 「平面聚焦」把右栏收成 0 宽；切到「3D 为主」前要先退出，否则两块视图抢同一列。供 `bootStudio` 的工作区切换器在 `beforeChange` 里调用。 */
   function leavePlanFocus() {
     if (!planFocus.value) return
     planFocus.value = false

@@ -1,10 +1,4 @@
-/**
- * `car`（2190 × 1430 × 5010 mm 中型 SUV）参数化重建。
- *
- * 槽位：0 车身（车漆，单槽位模型：所有构件共用一套材质）。
- * 原模型是「一整块车形灰模」，没有轮拱、轮胎、车窗与后视镜；车身与玻璃靠运行时着色
- * 分支区分，这里保持单槽位不变，只把比例与体量做对。
- */
+/** `car`（2190 × 1430 × 5010 mm 中型 SUV）参数化重建。 */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
 import { b } from '../lib/furniture-parts.mjs'
 

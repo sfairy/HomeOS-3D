@@ -1,16 +1,6 @@
 name: Dependency Audit
 
-# 依赖漏洞审计（P1-07）。
-#
-# 为什么不塞进 Checks：bun audit / pip-audit 都要访问 registry 与 OSV，结果受上游数据更新
-# 影响；把它放进每次 push 的门禁会让「今天没改代码却突然红」变成常态，最后大家学会忽略红灯。
-# 这里改成**定时 + 手动**，失败仍然发红（GitHub 会通知默认分支），但不阻塞日常合并。
-#
-# 覆盖范围：
-# - JS：bun audit --production，只看会进产物的依赖；
-# - Python：pip-audit 扫 requirements.lock（镜像真正安装的 48 个精确 pin）。
-#
-# 结果以 JSON 制品保留，便于对比「这周新增了哪条 CVE」。
+# 依赖漏洞审计（P1-07）。这里改成**定时 + 手动**，失败仍然发红（GitHub 会通知默认分支），但不阻塞日常合并。
 
 on:
   schedule:

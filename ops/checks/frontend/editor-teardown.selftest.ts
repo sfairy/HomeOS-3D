@@ -1,16 +1,4 @@
-/**
- * `runEditorTeardown` 的契约自检（bun 直接执行 TS）。
- *
- * 这段回收原本内联在 `bootEditor()` 的返回闭包里，6000 行里的一小段 —— 抽成模块后
- * 才有可能验证它。钉住四条：
- *
- * 1. 顺序：先注销命令通道，再释放托管的 `resources`，最后销毁渲染器 / 断开画布观察器；
- * 2. 单条失败不阻断其余回收（渲染器可能已随上下文丢失而不可用）；
- * 3. 幂等：`resources.dispose()` 可重复调用，渲染器引用置空后不再重复销毁；
- * 4. `documentElement` 上的定尺类名与 CSS 变量被摘除（无 DOM 时可省略）。
- *
- * 运行：`bun ops/checks/frontend/editor-teardown.selftest.ts`
- */
+/** `runEditorTeardown` 的契约自检（bun 直接执行 TS）。幂等：`resources.dispose()` 可重复调用，渲染器引用置空后不再重复销毁； */
 import { createEditorResources } from '../../../homeos/frontend/src/studio/platform/editor-resources'
 import {
   EDITOR_DOCUMENT_ELEMENT_CLASSES,
@@ -72,7 +60,7 @@ function makeHandles(
   return { handles, calls, resources, removedClasses, removedProperties, getRenderer: () => renderer }
 }
 
-// ── 1 + 3. 顺序与幂等 ────────────────────────────────────────────────
+// ── 1 + 3. 顺序与幂等
 {
   const { handles, calls, resources, removedClasses, removedProperties, getRenderer } = makeHandles()
   runEditorTeardown(handles)
@@ -105,7 +93,7 @@ function makeHandles(
   check('重复调用不重复销毁渲染器', calls.filter((c) => c === 'renderer').length === 1)
 }
 
-// ── 2. 单条失败不阻断其余回收 ────────────────────────────────────────
+// ── 2. 单条失败不阻断其余回收
 {
   const { handles, calls } = makeHandles({
     rendererDestroy: () => {
@@ -117,7 +105,7 @@ function makeHandles(
   check('渲染器销毁失败后仍断开画布观察器', calls.includes('workspaceResizeObserver'))
 }
 
-// ── 4. 无 DOM 环境可省略 documentElement ─────────────────────────────
+// ── 4. 无 DOM 环境可省略 documentElement
 {
   const { handles } = makeHandles({ documentElement: null })
   runEditorTeardown(handles)

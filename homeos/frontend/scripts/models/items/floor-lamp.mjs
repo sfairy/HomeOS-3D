@@ -1,10 +1,4 @@
-/**
- * `floor-lamp`（1600 × 2000 × 450 mm 弧形落地灯）参数化重建。
- *
- * 槽位：0 灯罩内发光面 / 1 金属（灯杆、弧臂、开关）/ 2 灯罩外壳 / 3 饰环 / 4 灯泡 / 5 底座。
- * 原模型槽位名是 SimLab 原始名（`frosted-white`、`*5`、`[color_008]1`），且宽度 2.04m
- * 明显偏大；按「底座 450、弧臂到 1600、总高 2000」重建。
- */
+/** `floor-lamp`（1600 × 2000 × 450 mm 弧形落地灯）参数化重建。 */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
 import { b } from '../lib/furniture-parts.mjs'
 

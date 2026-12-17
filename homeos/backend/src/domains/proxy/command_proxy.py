@@ -40,30 +40,16 @@ DEFAULT_COMMAND_PROXY = {"idempotencyTtlMs": 3000, "idempotencyCleanupIntervalMs
 _IDEMPOTENCY_MAX_ENTRIES = 512
 #: 「已完成」结果的保留时长：网络重试往往在几秒后才到达，只记 3s 会重复执行。
 _IDEMPOTENCY_RESULT_TTL_MS = 30_000
-#: 「下发中」条目的最短保留时长。
-#:
-#: 必须明显大于慢服务超时（``SLOW_SERVICE_TIMEOUT = 115s``：AI 生成 / 语音提问 / 固件安装）。
-#: 旧实现对 inflight 也套用 ``idempotencyTtlMs``（默认 3s），于是首次请求还在跑、条目已被
-#: 剪枝，同键重试会重新认领并**再下发一次** —— 幂等键在最需要它的慢路径上完全失效。
+#: 「下发中」条目的最短保留时长。必须明显大于慢服务超时（``SLOW_SERVICE_TIMEOUT = 115s``：AI 生成 / 语音提问 / 固件安装）。
 _IDEMPOTENCY_INFLIGHT_TTL_MS = 180_000
 #: 按实体串行锁的数量上限（LRU 淘汰空闲锁，避免大户型把锁表撑大）。
 _ENTITY_LOCK_MAX_ENTRIES = 512
 
-#: 离线待下发队列：条目上限 / 有效期 / 可安全重放的域。
-#:
-#: 只收「幂等且用户意图明确」的控制命令：灯、开关、风扇、窗帘、空调模式、媒体暂停。
-#: 同一实体反复操作只保留**最后一条意图**（「开→关→开」最终就是开），所以队列长度
-#: 与设备数同阶而不是与点击次数同阶。
+#: 离线待下发队列：条目上限 / 有效期 / 可安全重放的域。只收「幂等且用户意图明确」的控制命令：灯、开关、风扇、窗帘、空调模式、媒体暂停。
 _OFFLINE_MAX_ENTRIES = 200
 _OFFLINE_TTL_SECONDS = 600.0
 _OFFLINE_REPLAY_DOMAINS = frozenset({"light", "switch", "fan", "cover", "climate", "media_player", "humidifier"})
-#: 需要**服务端隐式幂等**的服务：相对动作没有绝对目标态，客户端连点 / 重试
-#: 会让设备反向（``toggle`` 两次等于没变，``next_track`` 跳两首）。
-#:
-#: 这些服务的请求方常常不带 ``idempotency_key``（3D 面板、语音、MCP 都可能不带），
-#: 于是服务端完全没有去重。这里按「实体 + 服务 + 3 秒窗口」合成一个隐式键：
-#: 3 秒内的重复请求复用首次结果，超过 3 秒视为用户的新意图。
-#: 与 HA 侧的「toggle 绝不重试」保护对齐 —— 两侧对「同一次点击」的口径必须一致。
+#: 需要**服务端隐式幂等**的服务：相对动作没有绝对目标态，客户端连点 / 重试会让设备反向（``toggle`` 两次等于没变，``next_track`` 跳两首）。与 HA 侧的「toggle 绝不重试」保护对齐 —— 两侧对「同一次点击」的口径必须一致。
 _IMPLICIT_IDEMPOTENCY_SERVICES = frozenset(
     {
         "toggle",
@@ -78,10 +64,7 @@ _IMPLICIT_IDEMPOTENCY_SERVICES = frozenset(
 #: 隐式幂等窗口（秒）。
 _IMPLICIT_IDEMPOTENCY_WINDOW_SECONDS = 3
 
-#: 即使域在可重放名单里，这些 service 也不排队（非幂等 / 有一次性副作用）。
-#:
-#: 相对动作（暂停 / 停止 / 音量增减）必须排除：断连期间按下的「暂停」在重连后重放，
-#: 作用的是**那时的**播放状态，用户看到的是一首歌被莫名暂停。
+#: 即使域在可重放名单里，这些 service 也不排队（非幂等 / 有一次性副作用）。相对动作（暂停 / 停止 / 音量增减）必须排除：断连期间按下的「暂停」在重连后重放，作用的是**那时的**播放状态，用户看到的是一首歌被莫名暂停。
 _OFFLINE_REPLAY_EXCLUDED_SERVICES = frozenset(
     {
         "toggle",
@@ -172,15 +155,13 @@ class CommandProxyService:
     ) -> None:
         self._session_factory = session_factory
         self._connector = connector
-        #: 事件总线（可选）：离线队列丢命令时要发 ``automation.dropped``，否则用户
-        #: 按下的「关灯」会**无声消失** —— 界面显示成功，灯一直亮着。
+        #: 事件总线（可选）：离线队列丢命令时要发 ``automation.dropped``，否则用户按下的「关灯」会**无声消失** —— 界面显示成功，灯一直亮着。
         self._event_bus = event_bus
         #: 授权服务（可选）：唯一出口自己校验 ``ha.control``，不依赖各入口是否记得加门禁。
         self._license_service = license_service
         self._idempotency: dict[str, _IdempotencyEntry] = {}
         self._idempotency_pruned_at = 0.0
-        #: 幂等请求 TTL 的内存副本：启动时用默认值，之后由 ``refresh_idempotency_ttl``
-        #: 在线程池里从配置刷新（剪枝路径绝不读库）。
+        #: 幂等请求 TTL 的内存副本：启动时用默认值，之后由 ``refresh_idempotency_ttl``在线程池里从配置刷新（剪枝路径绝不读库）。
         self._idempotency_ttl_cache = float(DEFAULT_COMMAND_PROXY["idempotencyTtlMs"])
         self._idempotency_ttl_refreshed_at = 0.0
         self._command_proxy_cfg = DEFAULT_COMMAND_PROXY
@@ -300,9 +281,7 @@ class CommandProxyService:
                 self._offline_queue.pop(entity_id, None)
                 continue
             try:
-                # 入队时把「已排队」结果写成了 done 幂等项；补发若沿用同一个 key，会命中
-                # 自己那份缓存直接返回 replayed，命令从头到尾没有下发过。补发是一次真实的
-                # 重新下发，必须绕开幂等缓存（按实体去重的队列已保证不会重复补发）。
+                # 入队时把「已排队」结果写成了 done 幂等项；补发若沿用同一个 key，会命中自己那份缓存直接返回 replayed，命令从头到尾没有下发过。补发是一次真实的重新下发，必须绕开幂等缓存（按实体去重的队列已保证不会重复补发）。
                 replay_dto = dict(dto)
                 replay_dto.pop("idempotency_key", None)
                 envelope = await self.call_service(replay_dto, policy="agent")
@@ -319,9 +298,7 @@ class CommandProxyService:
                 logger.warning("补发失败，丢弃该条：%s", entity_id, exc_info=True)
                 self._offline_queue.pop(entity_id, None)
                 continue
-            # 关键：内层 ``call_service`` 在 HA 再次掉线时**不抛异常**，而是返回
-            # ``queued=True`` 的「已排队」结果（重新入队）。若这里无条件出队，
-            # 这条命令既不在队列也没下发 —— HA 抖动一次就整队静默丢失。
+            # 关键：内层 ``call_service`` 在 HA 再次掉线时**不抛异常**，而是返回``queued=True`` 的「已排队」结果（重新入队）。若这里无条件出队，这条命令既不在队列也没下发 —— HA 抖动一次就整队静默丢失。
             if outcome_from_envelope(envelope).queued:
                 logger.info("补发中断（HA 再次不可用），剩余 %s 条待下发", len(self._offline_queue))
                 break
@@ -348,8 +325,7 @@ class CommandProxyService:
         try:
             allowed = await asyncio.to_thread(service.allows, feature_codes.FEATURE_HA_CONTROL)
             if not allowed:
-                # 租约刚过期（宽限窗口内）：设备控制是「本机中控」的核心用途，继续放行；
-                # 超出窗口或关闭开关时 ``expired_grace_active`` 恒 False，行为回到全量拦截。
+                # 租约刚过期（宽限窗口内）：设备控制是「本机中控」的核心用途，继续放行；超出窗口或关闭开关时 ``expired_grace_active`` 恒 False，行为回到全量拦截。
                 allowed = await asyncio.to_thread(service.expired_grace_active)
         except Exception:
             # 校验本身炸掉时按「不允许」处理：宁可拒绝一次控制，也不静默放行。
@@ -403,8 +379,7 @@ class CommandProxyService:
             return
         request_ttl = self._idempotency_ttl_ms()
         result_ttl = max(request_ttl, float(_IDEMPOTENCY_RESULT_TTL_MS))
-        # inflight 条目不能按请求 TTL 剪枝：慢服务（AI 生成 / 固件安装）要跑上百秒，
-        # 期间条目一旦被剪掉，同键重试会被当成首次请求再下发一次。
+        # inflight 条目不能按请求 TTL 剪枝：慢服务（AI 生成 / 固件安装）要跑上百秒，期间条目一旦被剪掉，同键重试会被当成首次请求再下发一次。
         inflight_ttl = max(request_ttl, float(_IDEMPOTENCY_INFLIGHT_TTL_MS))
         self._idempotency = {
             key: entry
@@ -545,12 +520,9 @@ class CommandProxyService:
                     # 复用首次的真实结果：重试拿到的是「真做过什么」，不是一句成功。
                     logger.debug("幂等键命中，复用首次结果: %s", idempotency_key)
                     return {**existing.result, "replayed": True}
-                # 首次请求还在下发中：如实返回 pending，让调用方稍后再查，而不是伪造成功。
-                # success=False 是契约的一部分：这条命令没有执行完成，调用方不能按成功处理。
+                # 首次请求还在下发中：如实返回 pending，让调用方稍后再查，而不是伪造成功。success=False 是契约的一部分：这条命令没有执行完成，调用方不能按成功处理。
                 logger.debug("幂等键命中，首次命令仍在下发: %s", idempotency_key)
-                # 注意：``skipped`` 必须为 False。pending 的语义是「首次请求还在下发」，
-                # 这条命令并没有被跳过。早期这里填 True，前端（与批量执行器）据
-                # ``skipped`` 回滚乐观态，于是「连点两次」会先恢复再跳变。
+                # 注意：``skipped`` 必须为 False。
                 return {
                     "success": False,
                     "pending": True,
@@ -576,8 +548,7 @@ class CommandProxyService:
             logger.debug(
                 "[命令] %s.%s → %s | id: %s%s", domain, service, entity_id, message_id, " | queued" if queued else ""
             )
-            # 后置校验：HA 对「实体被跳过」也返回 200，只看状态码会把没执行当成功。
-            # 这里把请求目标与响应里的实际状态比对，三态上报（true / false / null=未知）。
+            # 后置校验：HA 对「实体被跳过」也返回 200，只看状态码会把没执行当成功。这里把请求目标与响应里的实际状态比对，三态上报（true / false / null=未知）。
             verification = describe_service_verification(domain, service, entity_id, service_data, data)
             logger.debug(
                 "[命令校验] entity=%s service=%s.%s supported=%s verified=%s reason=%s "
@@ -620,9 +591,7 @@ class CommandProxyService:
             logger.error("[命令错误] %s.%s → %s 失败: %s", domain, service, entity_id, message)
             raise BusinessException(ErrorCode.EXTERNAL_ERROR, api_error("PROXY_HA_SERVICE_FAILED", message)) from exc
         except BaseException:
-            # ``CancelledError`` 是 BaseException，不会被上面的 ``except Exception`` 接住。
-            # 客户端断开后条目会停在 inflight（最长 180s），期间同 key 的重试全部返回
-            # pending 且**从未下发** —— 必须在这里释放。
+            # ``CancelledError`` 是 BaseException，不会被上面的 ``except Exception`` 接住。客户端断开后条目会停在 inflight（最长 180s），期间同 key 的重试全部返回pending 且**从未下发** —— 必须在这里释放。
             if scope:
                 self._finish_idempotency(scope, None)
             raise

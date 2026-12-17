@@ -89,10 +89,7 @@ def parse_state_diff(state_diff: str | None) -> ParsedStateDiff:
     return {"state": state_diff, "oldState": "", "attrText": None}
 
 
-#: 历史列表只读这四列。列裁剪不是微优化：``oldState`` / ``newState`` 是 Text，
-#: 单行几十到几百字节，200 行/页白读几十 KB，还会多触一次页访问。
-#: 用列元组而不是 ``load_only``：后者在访问未加载列时会触发**逐行**延迟加载（N+1）。
-#: 使用方必须只读这四个属性 —— 需要全文时走 ``include_full_state`` 那条分支。
+#: 历史列表只读这四列。使用方必须只读这四个属性 —— 需要全文时走 ``include_full_state`` 那条分支。
 HISTORY_COLUMNS = (
     EventLog.id,
     EventLog.entity_id,
@@ -274,18 +271,14 @@ def _restriction_conditions(restrictions: list[str] | None) -> list[Any]:
 class EventLogReportMixin:
     """报表层：依赖宿主注入的 ``_database`` / ``_log_database`` 与 ``_ops``。"""
 
-    # 宿主装配期注入：类体给 ``None`` 默认值，满足 ``reportUninitializedInstanceVariable``；
-    # ``EventLogService.__init__`` 覆写。
+    # 宿主装配期注入：类体给 ``None`` 默认值，满足 ``reportUninitializedInstanceVariable``；``EventLogService.__init__`` 覆写。
     _database: Any = None
-    #: **日志库**，与主库分开（日志量大时 ``EventLogService`` 会拿到独立 sqlite）。
-    #: 报表读小时汇总表走的是它，不是 ``_database``：两张表不在同一个库里。
+    #: 日志库**，与主库分开（日志量大时 ``EventLogService`` 会拿到独立 sqlite）。报表读小时汇总表走的是它，不是 ``_database``：两张表不在同一个库里。
     _log_database: Any = None
     _ops: Any = None
 
     if TYPE_CHECKING:
-        # 由 ``EnergyReportExtraMixin``（``domains/energy/report.py``）提供，本类在
-        # ``EventLogService`` 里与它并列混入。不能在此处运行期导入那个模块：
-        # 它反过来要 import 本模块的 ``normalize_energy_range``，会形成循环。
+        # 由 ``EnergyReportExtraMixin``（``domains/energy/report.py``）提供，本类在``EventLogService`` 里与它并列混入。不能在此处运行期导入那个模块：它反过来要 import 本模块的 ``normalize_energy_range``，会形成循环。
         def _with_cost(
             self, payload: dict[str, Any], ids: list[str], *, monthly: bool | None = None
         ) -> dict[str, Any]: ...
@@ -308,10 +301,7 @@ class EventLogReportMixin:
         return self._build_events_report(periods, granularity, entity_ids, restrictions)
 
     def _build_events_report(self, periods, granularity, entity_ids, restrictions) -> dict[str, Any]:
-        # 报表读**小时汇总表**（与 /events/stats 同源）：原始行上的 GROUP BY 要把整个
-        # 窗口物化再排序，且分桶键被 datetime() 包住时用不上索引（实测 227 万行 0.4–0.6s，
-        # 12M 行时是秒级）。汇总表的 bucketKey 是写入时按家庭时区算好的墙钟文本，
-        # 顺带解决了「单一固定偏移跨夏令时算错日期」的问题（F-14）。
+        # 报表读**小时汇总表**（与 /events/stats 同源）：原始行上的 GROUP BY 要把整个窗口物化再排序，且分桶键被 datetime() 包住时用不上索引（实测 227 万行 0.4–0.6s，12M 行时是秒级）。汇总表的 bucketKey 是写入时按家庭时区算好的墙钟文本，顺带解决了「单一固定偏移跨夏令时算错日期」的问题（F-14）。
         ensure_backfilled(
             self._log_database.session_factory,
             resolve_business_timezone(resolve_ops_timezone_name(self._ops)),
@@ -376,8 +366,7 @@ class EventLogReportMixin:
 
     def _resolve_energy_entity_ids(self, session, entity_ids, restrictions) -> list[str]:
         ids = [eid for (eid,) in session.execute(select(EnergyCandidateEntity.entity_id)).all()]
-        # 未显式指定时只取主电表（全量求和会重复计费）；未绑定则按账户家族兜底，
-        # 账单快照实体一律剔除（见 :func:`select_energy_candidates`）。
+        # 未显式指定时只取主电表（全量求和会重复计费）；未绑定则按账户家族兜底，账单快照实体一律剔除（见 :func:`select_energy_candidates`）。
         primary = getattr(self, "_resolve_energy_primary_entities", set)()
         ids = select_energy_candidates(ids, keep=set(entity_ids) if entity_ids else primary)
         if restrictions is not None:
@@ -434,8 +423,7 @@ class EventLogReportMixin:
         except Exception:  # 配置读取失败按累计口径处理（最保守）
             logger.debug("能耗绑定读取失败，按累计口径处理", exc_info=True)
             return set()
-        # ``resolver`` 来自 ``getattr``（类型降级为 object），这里把形状收敛成字典：
-        # 拿到别的东西就按「没有日口径表」处理，而不是在 ``.get`` 上抛 AttributeError。
+        # ``resolver`` 来自 ``getattr``（类型降级为 object），这里把形状收敛成字典：拿到别的东西就按「没有日口径表」处理，而不是在 ``.get`` 上抛 AttributeError。
         if not isinstance(raw_bindings, dict):
             return set()
         bindings: dict[str, Any] = raw_bindings
@@ -476,8 +464,7 @@ class EventLogReportMixin:
                 value = float(new_part)
             except (TypeError, ValueError):  # fmt: skip
                 continue
-            # Wh / MWh 口径统一折算成 kWh：否则 Wh 电表在图表里会大 1000 倍，
-            # 与 agent（读 EnergyUsageDaily，已折算）对不上。
+            # Wh / MWh 口径统一折算成 kWh：否则 Wh 电表在图表里会大 1000 倍，与 agent（读 EnergyUsageDaily，已折算）对不上。
             value = reading_to_kwh(value, _state_attributes(new_state))
             day = str(day_expr_value(created_at, timezone_name))[:10]
             last_by_day[(entity_id, day)] = value
@@ -500,9 +487,7 @@ class EventLogReportMixin:
                     previous = value
                     day_deltas.append({"entityId": entity_id, "date": day, "delta": 0.0})
                     continue
-                # 负跳变按表底重置处理：把重置后的读数作为本段用量（与
-                # ``compute_meter_delta`` 同口径）。记成 0 会静默吞掉一段真实用电，
-                # 而且月口径表在每月 1 日必然负跳变，那一天永远是 0。
+                # 负跳变按表底重置处理：把重置后的读数作为本段用量（与``compute_meter_delta`` 同口径）。记成 0 会静默吞掉一段真实用电，而且月口径表在每月 1 日必然负跳变，那一天永远是 0。
                 delta = value - previous if value >= previous else max(0.0, value)
                 day_deltas.append({"entityId": entity_id, "date": day, "delta": delta})
                 previous = value
@@ -639,7 +624,7 @@ class EventLogReportMixin:
         ).all()
         return [(bucket_key, float(total or 0)) for bucket_key, total in rows]
 
-    # ---- 响应组装 ----
+    # 响应组装
     def _assemble_response(
         self, metric, granularity, field, unit, periods, cur_series, prev_series, by_entity
     ) -> dict[str, Any]:

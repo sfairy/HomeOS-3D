@@ -67,8 +67,7 @@ def access_grant(request: Request) -> dict:
         'feature': FEATURE,
         'phase': 'authorization-shell',
         'validForSeconds': lifetime,
-        # HA 连接身份。前端把它写进后续写请求的 `X-HABridge-HA-Source`，
-        # 换 HA 后旧页面里的操作会被 409（而不是打到新机器的同名实体上）。
+        # HA 连接身份。前端把它写进后续写请求的 `X-HABridge-HA-Source`，换 HA 后旧页面里的操作会被 409（而不是打到新机器的同名实体上）。
         **ha_connection_facts(request),
     }
 

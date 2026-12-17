@@ -78,11 +78,7 @@ def decode_draft_document(draft: ProjectDraft | None) -> dict | None:
 
 def current_scene_payload(request: Request, database, scene_id: str, reference: dict, *, since: str = "") -> dict:
     """当前草稿的场景负载；没有草稿时回落 `reference`（保存快照）。"""
-    # 延迟导入：`studio_draft_scene` 依赖数据库装配，模块级导入会拖慢冷启动。
-    #
-    # 模块路径必须是 `.studio_draft_scene`：写错的导入会让每次
-    # `GET /scenes/{id}/current` 都抛 ImportError（500），表现为「3D 控件一直是空白」，
-    # 而错误只出现在服务端栈里，前端看不到。
+    # 延迟导入：`studio_draft_scene` 依赖数据库装配，模块级导入会拖慢冷启动。模块路径必须是 `.studio_draft_scene`：写错的导入会让每次`GET /scenes/{id}/current` 都抛 ImportError（500），表现为「3D 控件一直是空白」，而错误只出现在服务端栈里，前端看不到。
     from .studio_draft_scene import read_current_studio_draft
 
     payload = read_current_studio_draft(database)
@@ -115,8 +111,7 @@ def scene_model_ids(document: Any) -> set[str]:
     floors = root.get("floors")
     scenes: list[dict] = []
     if isinstance(floors, list):
-        # 用显式循环而不是推导式：``floor.get("scene")`` 的静态类型是 ``Any``，
-        # 推导式里再收窄成 dict 后仍会把 ``None`` 带进列表类型。
+        # 用显式循环而不是推导式：``floor.get("scene")`` 的静态类型是 ``Any``，推导式里再收窄成 dict 后仍会把 ``None`` 带进列表类型。
         for floor in floors:
             if not isinstance(floor, dict):
                 continue

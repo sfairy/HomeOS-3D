@@ -1,9 +1,4 @@
-<!--
-  修改本机管理员密码弹窗。
-
-  三个字段（当前密码 / 新密码 / 确认新密码）+ 显隐切换。后端在成功响应里会轮换会话
-  Cookie，所以成功后这里只提示并关闭，不需要前端手动处理 Cookie。
--->
+<!-- 修改本机管理员密码弹窗。 -->
 <template>
   <Teleport :to="teleportTarget" :disabled="teleportDisabled">
     <dialog ref="dialogRef" class="change-password" :aria-labelledby="titleId" @cancel="onCancel" @close="onClose">
@@ -98,13 +93,7 @@ const teleportDisabled = shellTeleportPending
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
 
-/**
- * 标题 id 必须**每个实例唯一**。
- *
- * 审计实测 `/settings` 的 DOM 里同时存在 2 个 `id="change-password-title"`：`<Teleport>`
- * 的内容在 keep-alive 失活的组件里不会被卸载，页面来回切换就会留下上一份"影子 dialog"。
- * 固定 id 在那时会指向错误的标题 —— 用 `useId()` 让每份实例各带各的 id。
- */
+/** 标题 id 必须**每个实例唯一**。审计实测 `/settings` 的 DOM 里同时存在 2 个 `id="change-password-title"`：`<Teleport>` 的内容在 keep-alive 失活的组件里不会被卸载，页面来回切换就会留下上一份"影子 dialog"。 */
 const titleId = useId()
 
 const currentPassword = ref('')

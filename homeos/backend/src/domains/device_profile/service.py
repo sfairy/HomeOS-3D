@@ -97,8 +97,7 @@ class DeviceProfileService(AppleTvMixin):
         self._command_proxy = command_proxy
         #: 实体注册表来源（Apple TV 遥控定位）：``() -> list[dict]`` / awaitable。
         self._entity_registry = entity_registry
-        #: 刷新串行锁：面板「重建」与列表读路径的自愈刷新可能并发，两个线程各建一遍
-        #: 同 entityId 会撞 UNIQUE 约束，把一次 GET 变成 500。
+        #: 刷新串行锁：面板「重建」与列表读路径的自愈刷新可能并发，两个线程各建一遍同 entityId 会撞 UNIQUE 约束，把一次 GET 变成 500。
         self._refresh_lock = threading.Lock()
         #: 画像索引缓存（``entity_id -> (domain, kind, aliases, confirmed)``），写入后立即失效
         self._index_cache: dict[str, tuple[str, str, list[str], bool]] | None = None
@@ -108,7 +107,7 @@ class DeviceProfileService(AppleTvMixin):
         self._sync_lock = threading.Lock()
         self._sync_worker: threading.Thread | None = None
 
-    # ------------------------------------------------------------------ 事件
+    # 事件
     def bind_events(self, bus: Any = None) -> None:
         """订阅 HA 状态变更：媒体 / 空调实体变化后按防抖窗口增量刷新画像。
 
@@ -152,7 +151,7 @@ class DeviceProfileService(AppleTvMixin):
                 self._sync_worker = None
                 return
 
-    # ------------------------------------------------------------------ 同步
+    # 同步
     def refresh(self) -> dict[str, int]:
         """按当前实体快照增量刷新画像（保留用户确认与别名）。"""
         with self._refresh_lock:
@@ -230,7 +229,7 @@ class DeviceProfileService(AppleTvMixin):
                 items.extend(item for item in loaded if isinstance(item, dict))
         return items
 
-    # ------------------------------------------------------------------ 读取
+    # 读取
     def list(
         self,
         area_id: str | None = None,
@@ -276,8 +275,7 @@ class DeviceProfileService(AppleTvMixin):
                     "source": row.source,
                     "aliases": aliases,
                     "evidence": _load_list(row.evidence_json),
-                    #: 在线状态按当前快照现算：HA 把设备标成 unavailable 时，面板要立刻看到，
-                    #: 而不是等下一次写库刷新。列里的值只用于「快照里已消失」的判断。
+                    #: 在线状态按当前快照现算：HA 把设备标成 unavailable 时，面板要立刻看到，而不是等下一次写库刷新。列里的值只用于「快照里已消失」的判断。
                     "available": is_reachable(entity),
                     #: 能否自动选它：在线 + 已确认 / 置信达标（与「在线」分开，面板别把待确认标成不可用）
                     "usable": is_usable_profile(
@@ -397,7 +395,7 @@ class DeviceProfileService(AppleTvMixin):
             payload.append(item)
         return payload
 
-    # ------------------------------------------------------------------ 写入
+    # 写入
     def confirm(self, entity_id: str, kind: str, aliases: Any = None, *, actor: str = "") -> dict[str, Any]:
         """人工确认设备类型。``unknown`` 不在这里落库：那等于「未确认」，应走撤销确认。"""
         domain = _text(entity_id).split(".", 1)[0]

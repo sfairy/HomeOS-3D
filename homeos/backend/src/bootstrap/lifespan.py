@@ -171,8 +171,7 @@ def _make_state_bus_handlers(app: FastAPI, gateway: Any, store: Any) -> dict[str
     """构造 HA 事件总线处理器。"""
 
     async def _handle_state_changed_batch(payload: Any) -> None:
-        # 逐条副作用与广播的编排整体下沉到 ``ha_state_effects``：这里只留事件名绑定，
-        # 避免 ``lifespan`` 继续膨胀（它的文件规模被棘轮锁住）。
+        # 逐条副作用与广播的编排整体下沉到 ``ha_state_effects``：这里只留事件名绑定，避免 ``lifespan`` 继续膨胀（它的文件规模被棘轮锁住）。
         await apply_state_changed_batch(app, gateway, store, payload)
 
     async def _handle_resync_suggested(payload: Any) -> None:
@@ -232,8 +231,7 @@ class _StartupContext:
     metadata_provider: Callable[[], Any]
     log_metadata_provider: Callable[[], Any]
     recovery_required: bool
-    #: 贯穿整个运行期的进程锁（同一数据目录只允许一个 HomeOS 实例）。
-    #: 由 lifespan 在迁移**之前**获取、停机末尾释放；授权服务只借用不拥有。
+    #: 贯穿整个运行期的进程锁（同一数据目录只允许一个 HomeOS 实例）。由 lifespan 在迁移**之前**获取、停机末尾释放；授权服务只借用不拥有。
     process_lock: LicenseProcessLock = _pending()
     app_config: AppConfigService = _pending()
     license_service: LicenseService = _pending()
@@ -258,12 +256,9 @@ class _StartupContext:
     ui_config: UiConfigService = _pending()
     external_api: ExternalApiService = _pending()
     auto_backup: AutoBackupService = _pending()
-    #: 启动前的备份包校验结论（``{"state": "ok"|"failed"|"empty", ...}``）。
-    #: 不阻断启动，只供日志与系统诊断读取。
+    #: 启动前的备份包校验结论（``{"state": "ok"|"failed"|"empty", ...}``）。不阻断启动，只供日志与系统诊断读取。
     backup_verification: dict[str, Any] = _pending()
-    #: 全局日志「延迟写入」队列的退出栈。作用域是**整个 lifespan**（而不是某个服务），
-    #: 因为退出时它要 ``await queue.join()`` 把队列排空；放在某个服务的 stop() 里
-    #: 会把「还没跑完的写任务」留在已关闭的写线程之后。
+    #: 全局日志「延迟写入」队列的退出栈。作用域是**整个 lifespan**（而不是某个服务），因为退出时它要 ``await queue.join()`` 把队列排空；放在某个服务的 stop() 里会把「还没跑完的写任务」留在已关闭的写线程之后。
     log_deferred_stack: AsyncExitStack = _pending()
     home_mode: HomeModeService = _pending()
     agent_service: AgentService = _pending()
@@ -324,8 +319,7 @@ async def _prepare_database_schema(app: FastAPI, startup: _StartupContext) -> No
     app_settings.data_dir.mkdir(parents=True, exist_ok=True)
     # 必须早于建库：先回滚中断的还原，避免在半还原的结构上继续建表。
     startup.recovery_required = await asyncio.to_thread(recover_interrupted_restore, app_settings)
-    # 目录级发布（导图 / 用户素材）的崩溃收尾：改名死在两次 os.replace 之间时，日志文件
-    # 还在磁盘上。必须早于建库（数据库可能引用这些目录）与素材目录扫描。
+    # 目录级发布（导图 / 用户素材）的崩溃收尾：改名死在两次 os.replace 之间时，日志文件还在磁盘上。必须早于建库（数据库可能引用这些目录）与素材目录扫描。
     await asyncio.to_thread(recover_resource_publications, app_settings)
     await asyncio.to_thread(
         schema.prepare_schema,
@@ -366,15 +360,13 @@ async def _init_core_services(app: FastAPI, startup: _StartupContext) -> None:
     # 应用配置（运行参数）：内存缓存 + DB 持久化 + 脱敏 + 审计
     app_config = AppConfigService(app.state.database.session_factory)
     app_config.start()
-    # 能源绑定的实体角色（累计电量 vs 瞬时功率）只能在服务端拦：前端向导之外
-    # 还有设置页 / API / 配置文件多条写入路径。
+    # 能源绑定的实体角色（累计电量 vs 瞬时功率）只能在服务端拦：前端向导之外还有设置页 / API / 配置文件多条写入路径。
     app_config.set_energy_attrs_provider(make_energy_attrs_provider(lambda: startup.state_store))
     app.state.app_config = app_config
     app.state.app_config_backup = AppConfigBackupService(app_config)
     startup.app_config = app_config
 
-    # 授权服务：构造期即做公钥自检，指纹不符直接启动失败。
-    # 进程锁由 lifespan 传入（它已持有），因此本服务不负责释放它。
+    # 授权服务：构造期即做公钥自检，指纹不符直接启动失败。进程锁由 lifespan 传入（它已持有），因此本服务不负责释放它。
     license_service = LicenseService(
         app_settings, app.state.database, transport=None, process_lock=startup.process_lock
     )
@@ -382,13 +374,10 @@ async def _init_core_services(app: FastAPI, startup: _StartupContext) -> None:
     app.state.license_service = license_service
     startup.license_service = license_service
 
-    # 3D Studio 后端平面：必须早于下方 HA 块，以把 ``app.state.ha_connector``
-    # 指向 3D HA 连接器本身。
+    # 3D Studio 后端平面：必须早于下方 HA 块，以把 ``app.state.ha_connector``指向 3D HA 连接器本身。
     await studio3d_plane.install(app, app_settings, app.state.database)
 
-    # 全局日志的延迟写入队列：中间件摘要、慢请求提示、长连接状态这些热路径
-    # 只入队，落盘由单个 asyncio 任务顺序执行 —— 日志文件贴着容量上限、prune 持锁
-    # 重写时，事件循环不再被写盘卡住。
+    # 全局日志的延迟写入队列：中间件摘要、慢请求提示、长连接状态这些热路径只入队，落盘由单个 asyncio 任务顺序执行 —— 日志文件贴着容量上限、prune 持锁重写时，事件循环不再被写盘卡住。
     log_deferred_stack = AsyncExitStack()
     await log_deferred_stack.enter_async_context(app.state.global_log.deferred_writes())
     startup.log_deferred_stack = log_deferred_stack
@@ -399,9 +388,7 @@ async def _init_core_services(app: FastAPI, startup: _StartupContext) -> None:
         app_config,
         jobs=app.state.jobs,
         log_session_factory=app.state.log_database.session_factory,
-        # 装饰模型墓碑：`remove()` 只改名不删除，好让「删了但草稿还没保存」的场景能给出
-        # 可操作提示。但墓碑既不计入配额也不出现在任何列表里，不回收就是无界增长
-        # （单模型最多 12 MiB），而设备常年不重启 —— 挂到保留清理的周期上。
+        # 装饰模型墓碑：`remove()` 只改名不删除，好让「删了但草稿还没保存」的场景能给出可操作提示。但墓碑既不计入配额也不出现在任何列表里，不回收就是无界增长（单模型最多 12 MiB），而设备常年不重启 —— 挂到保留清理的周期上。
         maintenance_hooks=(app.state.studio_models.purge_retired,),
     )
     # 内嵌独立源配置自洽性：配错不会抛异常，只会让内嵌页白屏（见 embed_origin_problem）。
@@ -421,9 +408,7 @@ async def _init_core_services(app: FastAPI, startup: _StartupContext) -> None:
     distributed_lock = DistributedLockService()
     app.state.distributed_lock = distributed_lock
     database_retention.lock = distributed_lock
-    # 事件日志：订阅 HA 冷批状态变更，内存缓冲后批量落库。
-    # 能耗聚合只认「绑定的主电表」：HA 里同一块物理表常同时暴露日/月/年累计 +
-    # 若干分路电量，全部聚合会把今日用电重复计费；没有绑定时才回退到全量识别。
+    # 事件日志：订阅 HA 冷批状态变更，内存缓冲后批量落库。能耗聚合只认「绑定的主电表」：HA 里同一块物理表常同时暴露日/月/年累计 +若干分路电量，全部聚合会把今日用电重复计费；没有绑定时才回退到全量识别。
     event_log_service = EventLogService(
         app.state.database,
         log_database=app.state.log_database,
@@ -461,8 +446,7 @@ def _install_realtime_state_pipeline(app: FastAPI, startup: _StartupContext) -> 
     app.state.entity_area = EntityAreaEnrichmentService(
         ha_connector, state_store, session_factory=app.state.database.session_factory
     )
-    # 区域索引必须尽早就绪：设备时序的写入路径不会等它，索引为空时 areaId / peerSnapshot
-    # 会整列写空且不报错（实测 areaId 非空率 0.005%、peerSnapshot 全空 = 因果复盘失效）。
+    # 区域索引必须尽早就绪：设备时序的写入路径不会等它，索引为空时 areaId / peerSnapshot会整列写空且不报错（实测 areaId 非空率 0.005%、peerSnapshot 全空 = 因果复盘失效）。
     warm_area_index(app.state.entity_area)
     ha_connector.attach_sync_filter(
         entity_sync_filter,
@@ -546,8 +530,7 @@ def _register_ha_event_handlers(app: FastAPI, startup: _StartupContext) -> None:
     }.items():
         security_bus.on(event, handler)
 
-    # 连接器是唯一 HA 连接，其生命周期即 ``ha_connected`` 与 ha.connected / disconnected /
-    # reconnecting 的唯一事实源。必须晚于上面的处理器注册，事件发出时订阅方已在位。
+    # 连接器是唯一 HA 连接，其生命周期即 ``ha_connected`` 与 ha.connected / disconnected / reconnecting 的唯一事实源。必须晚于上面的处理器注册，事件发出时订阅方已在位。
     studio_connector = getattr(app.state, "studio_ha", None)
     if studio_connector is not None:
 
@@ -577,8 +560,7 @@ def _build_security_services(app: FastAPI, startup: _StartupContext) -> None:
 
     security_config = SecurityConfigProvider(app.state.database.session_factory)
     startup.security_config = security_config
-    # 冷却持久化到 ``runtime_kv``：不带 session_factory 时进程重启会清空冷却，
-    # 崩溃循环就会变成「每重启一次重发一轮告警」。
+    # 冷却持久化到 ``runtime_kv``：不带 session_factory 时进程重启会清空冷却，崩溃循环就会变成「每重启一次重发一轮告警」。
     cooldown = NotificationCooldownService(security_bus, app.state.database.session_factory)
     startup.cooldown = cooldown
     startup.database_retention.cooldown = cooldown
@@ -660,9 +642,6 @@ async def _build_ui_and_system_services(app: FastAPI, startup: _StartupContext) 
     app.state.device_profiles.bind_events(startup.security_bus)
 
     # 智能音箱域：配对授权 + 唤醒词网关 + 语音端「添加唤醒词」确认流。
-    # 三者共用一份 session_factory / app_config；/agent/voice-devices 与 /agent/voice-chat
-    # 都从这里取（见 api/voice_device.py）。网关未配置时只影响唤醒词读写，
-    # 配对与语音对话照常可用。
     from ..domains.voice_device import VoiceDeviceService, WakeWordGateway
     from ..domains.voice_device.wake_word_flow import VoiceWakeWordFlow
 
@@ -708,10 +687,7 @@ async def _build_ui_and_system_services(app: FastAPI, startup: _StartupContext) 
     auto_backup = AutoBackupService(app_config, server_backup, business_backup)
     app.state.server_backup = server_backup
     app.state.auto_backup = auto_backup
-    # 启动前校验最新备份包（公告「强化启动前数据库自动备份校验」）。
-    # 放在建库/迁移之前：这是「升级前那份备份到底还能不能恢复」的最后一次问询机会。
-    # 结论只记日志并挂到 `startup.backup_verification`，**不阻断启动** ——
-    # 备份盘坏了就锁住服务，比带着警告继续跑更糟。
+    # 启动前校验最新备份包（公告「强化启动前数据库自动备份校验」）。放在建库/迁移之前：这是「升级前那份备份到底还能不能恢复」的最后一次问询机会。
     from ..domains.backup.business_backup import verify_latest_archive
 
     try:
@@ -735,8 +711,7 @@ async def _build_ui_and_system_services(app: FastAPI, startup: _StartupContext) 
     auto_backup.start()
     startup.auto_backup = auto_backup
 
-    # 上次恢复中断时这里可能要复制/替换数据库并清理回退目录；放到线程池，
-    # 避免启动阶段卡住事件循环（启动耗时与日志时间线都受影响）。
+    # 上次恢复中断时这里可能要复制/替换数据库并清理回退目录；放到线程池，避免启动阶段卡住事件循环（启动耗时与日志时间线都受影响）。
     await asyncio.to_thread(business_backup.cleanup_startup)
     if startup.recovery_required:
         business_backup.recovery_required = True
@@ -847,9 +822,7 @@ async def _home_mode_set_security_mode(app: FastAPI, mode: str, source: str) -> 
         return False
     panel = getattr(app.state, "security_panel", None)
     if panel is None:
-        # 面板未挂载时安防动作**没有发生**：此前返回 True 会让家庭模式把「安防已切换」
-        # 记成成功，实际警报状态一动不动。宁可如实报失败（安防服务总是随启动发布，
-        # 这条分支只在安防域被裁掉时才会走到）。
+        # 面板未挂载时安防动作**没有发生**：此前返回 True 会让家庭模式把「安防已切换」记成成功，实际警报状态一动不动。宁可如实报失败（安防服务总是随启动发布，这条分支只在安防域被裁掉时才会走到）。
         logger.warning("家庭模式请求切换安防，但安防面板未启动：mode=%s", mode)
         return False
     # set_mode 是 async，必须 await：bool(coroutine) 恒为 True，会让安防动作看似成功。
@@ -905,9 +878,7 @@ async def _build_home_mode(app: FastAPI, startup: _StartupContext) -> None:
     await home_mode.start()
     app.state.home_mode = home_mode
     startup.home_mode = home_mode
-    # 配置热更新：homeMode / security / ops 三段都影响家庭模式（定时触发器要用
-    # ``ops.homeTimezone``，联动去重要用 ``security``）。不订阅的话这些值只在
-    # ``start()`` 读一次，改完时区 / 开关必须重启才生效。
+    # 配置热更新：homeMode / security / ops 三段都影响家庭模式（定时触发器要用``ops.homeTimezone``，联动去重要用 ``security``）。不订阅的话这些值只在``start()`` 读一次，改完时区 / 开关必须重启才生效。
     security_bus.on("app.config.updated", home_mode.on_config_updated)
     # presence 的成员跟踪同样吃 ``security`` 段（person 实体、阈值），一并订阅。
     security_bus.on("app.config.updated", startup.presence.on_config_updated)
@@ -932,8 +903,7 @@ async def _build_home_mode(app: FastAPI, startup: _StartupContext) -> None:
 
 async def _build_agent_domain(app: FastAPI, startup: _StartupContext) -> None:
     """构造智能管家域：LLM 工具调用 / 快路径 / 命令缓存 / 会话记忆 + MCP 网关。"""
-    # 智能管家域的服务模块在此按需导入：它们是启动期最重的一串 import，
-    # 放在阶段内导入可让 `import src.app` 只付「应用骨架」的钱。
+    # 智能管家域的服务模块在此按需导入：它们是启动期最重的一串 import，放在阶段内导入可让 `import src.app` 只付「应用骨架」的钱。
     from ..domains.agent.mcp.service import McpGatewayService
     from ..domains.agent.memory.command_cache import CommandCacheService
     from ..domains.agent.runtime.area_service import AgentAreaService
@@ -975,8 +945,7 @@ async def _build_agent_domain(app: FastAPI, startup: _StartupContext) -> None:
     )
     app.state.home_tools = home_tools
 
-    # 自动化族（时序 / 诊断 / 家规 / 联网搜索 / 计划任务 / 看门狗）单独装配：
-    # 服务多、依赖交叉，拆出去避免把本函数撑成「什么都装」的长函数。
+    # 自动化族（时序 / 诊断 / 家规 / 联网搜索 / 计划任务 / 看门狗）单独装配：服务多、依赖交叉，拆出去避免把本函数撑成「什么都装」的长函数。
     env_context = _build_agent_automation(app, startup, app_config, agent_config, home_tools)
     # 草案过期清理循环：与看门狗/计划任务同属自动化族，但服务是同步构造的，启动放在这里。
     automation_drafts = getattr(app.state, "automation_drafts", None)
@@ -1015,8 +984,7 @@ async def _build_agent_domain(app: FastAPI, startup: _StartupContext) -> None:
     app.state.agent_habits = habit_candidates
     app.state.agent_negative = negative_experience
 
-    # 跨进程状态 / 记忆 / 预算 / LLM / TTS 单独装配：服务多且互相依赖，
-    # 拆出去避免把本函数撑成「什么都装」的长函数。
+    # 跨进程状态 / 记忆 / 预算 / LLM / TTS 单独装配：服务多且互相依赖，拆出去避免把本函数撑成「什么都装」的长函数。
     agent_memory, llm_provider, agent_tts, agent_state_store = await build_agent_shared_state(
         app, startup, agent_config, home_tools
     )
@@ -1042,8 +1010,7 @@ async def _build_agent_domain(app: FastAPI, startup: _StartupContext) -> None:
     app.state.agent_service = agent_service
     startup.agent_service = agent_service
     agent_service.bind_learning(learning_store, negative_experience, habit_candidates)
-    # 点歌候选槽必须在这里绑：候选槽在 `_build_agent_automation`（更早）里建好，
-    # 但那时 AgentService 还不存在。绑定之后「播放第 N 个版本」才真正可达。
+    # 点歌候选槽必须在这里绑：候选槽在 `_build_agent_automation`（更早）里建好，但那时 AgentService 还不存在。绑定之后「播放第 N 个版本」才真正可达。
     agent_service.bind_media(
         getattr(app.state, "media_service", None),
         getattr(app.state, "media_choices", None),
@@ -1176,12 +1143,7 @@ def _build_agent_automation(
         getattr(app.state, "media_service", None),
         getattr(app.state, "device_profiles", None),
     )
-    # 点歌候选槽：多版本同名时「播放第二个版本」的落点。与短时记忆共用状态库，
-    # 多 worker 下同一段对话落到哪个进程都读得到。
-    #
-    # 注意：这里**只能**建槽，不能顺手绑定到 AgentService —— 本函数在
-    # `app.state.agent_service` 赋值之前执行（同一条启动链的前半段），此时取到的永远是
-    # None，绑了个寂寞。真正的 bind 在 agent_service 构造之后。
+    # 点歌候选槽：多版本同名时「播放第二个版本」的落点。注意：这里**只能**建槽，不能顺手绑定到 AgentService —— 本函数在`app.state.agent_service` 赋值之前执行（同一条启动链的前半段），此时取到的永远是None，绑了个寂寞。
     from ..domains.media.choices import MediaChoiceSlot
 
     app.state.media_choices = MediaChoiceSlot(getattr(app.state, "agent_state_store", None))
@@ -1288,8 +1250,7 @@ async def _build_channels_and_notification(app: FastAPI, startup: _StartupContex
         if presence_service is not None:
             home_tools.bind_presence(presence_service)
 
-    # 主动管家：定时巡检 + 简报（只读工具 → 通知中心；默认关闭，配置见 agentConfig.proactive）
-    # 冷却窗口落在共享状态库：重启后不会重新推一遍，多 worker 也不会各推一次。
+    # 主动管家：定时巡检 + 简报（只读工具 → 通知中心；默认关闭，配置见 agentConfig.proactive）冷却窗口落在共享状态库：重启后不会重新推一遍，多 worker 也不会各推一次。
     shared_state = getattr(app.state, "agent_state_store", None)
     proactive = AgentProactiveService(
         app.state.home_tools,
@@ -1428,8 +1389,7 @@ async def _build_weather_and_earthquake(app: FastAPI, startup: _StartupContext) 
     app.state.eew_leader = eew_leader
     startup.eew_leader = eew_leader
 
-    # 两个叶子服务不互相依赖；earthquake/eew_poll/catalog_notify 依赖 eew_leader 已就绪，
-    # 因此仍放在下一批串行启动。
+    # 两个叶子服务不互相依赖；earthquake/eew_poll/catalog_notify 依赖 eew_leader 已就绪，因此仍放在下一批串行启动。
     await _start_services(weather_watch.start(), eew_leader.start())
 
     earthquake = EarthquakeService(
@@ -1472,15 +1432,13 @@ async def _start_ha_and_license(app: FastAPI, startup: _StartupContext) -> None:
 
     endpoints = _endpoint_loader(app)
     app.state.ha_configured = bool(endpoints.ha_url_primary and endpoints.token)
-    # 连接器在 studio3d_plane.install 阶段已启动：这里必须沿用它的真实状态，否则会把
-    # 可能已经置上的「已连接」按回 False（socket.io 首推快照与 /metrics 都读该字段）。
+    # 连接器在 studio3d_plane.install 阶段已启动：这里必须沿用它的真实状态，否则会把可能已经置上的「已连接」按回 False（socket.io 首推快照与 /metrics 都读该字段）。
     app.state.ha_connected = bool(getattr(startup.ha_connector, "connected", False))
     if not hasattr(app.state, "ha_version"):
         app.state.ha_version = None
     if app.state.ha_configured:
         try:
-            # 同步方法（见 domains/ha/integration/service.py 的 ``def start``）；连接器自身做幂等，
-            # 平面已启动过时再调一次是安全的。
+            # 同步方法（见 domains/ha/integration/service.py 的 ``def start``）；连接器自身做幂等，平面已启动过时再调一次是安全的。
             startup.ha_connector.start()
         except Exception as exc:
             logger.warning("HA 连接器启动失败：%s", exc)
@@ -1491,9 +1449,7 @@ async def _start_ha_and_license(app: FastAPI, startup: _StartupContext) -> None:
     # 商业授权：门禁自举（公钥取回 / 状态恢复 / 续租循环）。
     await startup.license_service.start()
 
-    # 商店对外地址的解析器（登录页的「忘记密码 / 商店」链接要用）。**启动时不联网** ——
-    # 真正取回发生在登录页请求 /public/config 时；这里只把状态挂上（见 domains/store/
-    # discovery.py）。显式 APP_STORE_URL 时它一次网络请求都不会发。
+    # 商店对外地址的解析器（登录页的「忘记密码 / 商店」链接要用）。
     app.state.store_base_url_resolver = StoreBaseUrlResolver(app_settings)
 
 
@@ -1509,8 +1465,7 @@ async def _build_business_monitors(app: FastAPI, startup: _StartupContext) -> No
     starts = [service.start() for service in monitors.values()]
     device_timer = getattr(app.state, "device_timer", None)
     if device_timer is not None:
-        # 倒计时是「用户已经离开，指望它自己关」的场景，必须在启动阶段就把落库的计时器
-        # 续上（过期项会立即补发一次）。
+        # 倒计时是「用户已经离开，指望它自己关」的场景，必须在启动阶段就把落库的计时器续上（过期项会立即补发一次）。
         starts.append(device_timer.start())
     if starts:
         await _start_services(*starts)
@@ -1530,8 +1485,7 @@ async def _startup_phase(app: FastAPI, name: str):
         phases.append((name, round((time.perf_counter() - started) * 1000.0, 2)))
 
 
-# 启动阶段在**给人看的摘要**里的中文名。英文原名仍然是 ``/metrics`` 的 ``phase`` 标签与
-# ``app.state.startup_phases`` 的内容（抓取端与面板按英文名对齐），这里只换展示形态。
+# 启动阶段在**给人看的摘要**里的中文名。英文原名仍然是 ``/metrics`` 的 ``phase`` 标签与``app.state.startup_phases`` 的内容（抓取端与面板按英文名对齐），这里只换展示形态。
 _STARTUP_PHASE_LABELS: dict[str, str] = {
     "schema": "数据库结构",
     "core_services": "核心服务",
@@ -1649,9 +1603,7 @@ def create_lifespan(
             metadata_provider=metadata_provider,
             log_metadata_provider=log_metadata_provider,
         )
-        # 进程锁必须在**迁移与装配之前**拿到：两个进程同时对同一个数据目录跑建表 /
-        # 回滚中断的还原，损坏的是用户的真实数据，而不是「第二个实例启动失败」这么轻。
-        # 顺序即约束：数据目录检查 → acquire → 装配与运行 → release。
+        # 进程锁必须在**迁移与装配之前**拿到：两个进程同时对同一个数据目录跑建表 /回滚中断的还原，损坏的是用户的真实数据，而不是「第二个实例启动失败」这么轻。顺序即约束：数据目录检查 → acquire → 装配与运行 → release。
         process_lock = LicenseProcessLock(app_settings.data_dir)
         process_lock.acquire()
         startup.process_lock = process_lock

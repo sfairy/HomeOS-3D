@@ -120,8 +120,7 @@ export function renderComponent(
     // `zoom` 得浏览器真支持才敢用；不支持时 helper 会退回 `transform: scale()` 的老路径。
     supportsCssZoom = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('zoom', '1')
   Object.assign(componentHostElement.style, {
-    // 放大组件（标题 / 统计 / 天气）改由 CSS `zoom` 承担，文字才不会被位图拉伸糊掉；
-    // 宿主自身的 zIndex 仍走 componentHostZIndex，与几何无关。
+    // 放大组件（标题 / 统计 / 天气）改由 CSS `zoom` 承担，文字才不会被位图拉伸糊掉；宿主自身的 zIndex 仍走 componentHostZIndex，与几何无关。
     ...componentHostGeometry(renderComponentRecord, componentLayout, {
       editable: this.options.editable === true,
       layoutIsFill: isFillLayoutMode,
@@ -469,8 +468,7 @@ export function renderComponent(
       ;['title-button', 'device-button', 'light-statistics'].includes(renderComponentRecord.type) &&
         ((runtimeActionHitboxElement = document.createElement('span')),
         (runtimeActionHitboxElement.className = 'hb-runtime-action-hitbox'),
-        // A3：热区是可点击控件，必须能被键盘聚焦并激活；aria-hidden 元素不可聚焦，
-        // 也会把可聚焦控件从无障碍树里隐藏，所以改用 role=button + tabIndex=0 + aria-label。
+        // A3：热区是可点击控件，必须能被键盘聚焦并激活；aria-hidden 元素不可聚焦，也会把可聚焦控件从无障碍树里隐藏，所以改用 role=button + tabIndex=0 + aria-label。
         runtimeActionHitboxElement.setAttribute('role', 'button'),
         (runtimeActionHitboxElement.tabIndex = 0),
         runtimeActionHitboxElement.setAttribute(

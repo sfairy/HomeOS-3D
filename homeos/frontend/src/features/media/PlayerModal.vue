@@ -100,19 +100,8 @@
 </template>
 
 <script setup lang="ts">
-/**
- * PlayerModal - 媒体播放器模态框组件
- * 功能特性：
- * - 全屏媒体播放控制
- * - 播放/暂停、音量、曲目切换
- * - 显示专辑封面和曲目信息
- * - 进度条和播放时间
- * - 模态对话框形式
- */
-/**
- * 媒体播放器弹窗 — 侧栏迷你控制器入口
- * 横向分栏：左侧封面/歌词，右侧播控（参考 HomeOS 玻璃态风格）
- */
+/** PlayerModal - 媒体播放器模态框组件功能特性 */
+/** 媒体播放器弹窗 — 侧栏迷你控制器入口横向分栏：左侧封面/歌词，右侧播控（参考 HomeOS 玻璃态风格） */
 import { ref, computed, watch } from 'vue'
 import ModalArt from '@/features/media/player/ModalArt.vue'
 import ModalHeader from '@/features/media/player/ModalHeader.vue'

@@ -1,15 +1,4 @@
-/**
- * 配置编辑器「面板弹窗」：新增条目（`openAddDialog`，含可新增模型清单与种类切换）、
- * 吸尘器房间选择器（`openVacuumRoomPicker`）、幕布分组（`openCurtainGroupDialog`）。
- *
- * 从 panel-rendering.ts 单体切出（P4 6d-2 / 6d-3）。正文逐字复制，只依赖上下文对象 `e` 与
- * 若干兄弟函数，经 `PanelDialogsDeps` 显式传入。
- *
- * 6d-3 新增的三条（`openMetricsDialog` / `openCurtainGroupBatchApplyDialog` /
- * `openLabelBatchApplyDialog`）原本带 `auxDialogElement` / `baselineItemsById` 可变捕获，现按：
- * `auxDialogElement` 改写为 `e.auxDialogElement`（宿主尾部本就有同名访问器，`config-editor.ts`
- * 已在读它 → 零新增 deps）；`baselineItemsById` 收进 `editorSession` 单元。
- */
+/** 配置编辑器「面板弹窗」：新增条目（`openAddDialog`，含可新增模型清单与种类切换）、吸尘器房间选择器（`openVacuumRoomPicker`）、幕布分组（`openCurtainGroupDialog`）。 */
 
 import { CARD_TEXT_SIZE_PX } from '@/studio/bridge/presets'
 import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
@@ -27,12 +16,7 @@ import { copyBatchFields, openBatchApply } from '../../batch-apply'
 import { nasGroups } from '../../../nas/nas'
 import { requestInteraction3dAccess } from '@/studio/bridge/bridge'
 
-/**
- * 面板弹窗需要的外部句柄（**只读**，无 `let` 捕获、无重赋值）。
- *
- * `e` 是 `attachEditorPanelRendering(e)` 的入参；另 7 项是宿主里的兄弟函数，同时挂在宿主末尾
- * `Object.assign(e, {...})` 的公开面上 —— 按 deps 注入与闭包捕获等价。
- */
+/** 面板弹窗需要的外部句柄（**只读**，无 `let` 捕获、无重赋值）。`e` 是 `attachEditorPanelRendering(e)` 的入参；另 7 项是宿主里的兄弟函数，同时挂在宿主末尾`Object.assign(e, {...})` 的公开面上 —— 按 deps 注入与闭包捕获等价。 */
 interface PanelDialogsDeps {
   /** 配置编辑器上下文对象（`editorHost.panelElement` / `editorHost.createElement` 等）。 */
   editorHost: any
@@ -50,16 +34,9 @@ interface PanelDialogsDeps {
   switchEditorKind: (...args: any[]) => any
   /** 行控件工厂（标签 + 控件 → 一行元素）。 */
   createSettingRow: (rowContainer: any, rowLabel: any, rowControl: any) => any
-  /**
-   * 关闭「辅助弹窗」（宿主里那个 3 行小函数：`close` + `remove` + 置空）。
-   * **故意留在宿主**：它既被当函数调用、也被当回调直接传（`e.createButton("取消", closeAuxDialog)`），
-   * 带参化会把点击事件当成 deps，所以按依赖注入而不是一起搬走。
-   */
+  /** 关闭「辅助弹窗」（宿主里那个 3 行小函数：`close` + `remove` + 置空）。**故意留在宿主**：它既被当函数调用、也被当回调直接传（`e.createButton("取消", closeAuxDialog)`），带参化会把点击事件当成 deps，所以按依赖注入而不是一起搬走。 */
   closeAuxDialog: () => any
-  /**
-   * 编辑会话基线（**可变单元**）：字段清单 + 条目基线快照。必须是宿主那同一个对象引用
-   * （`switchEditorKind` 会重建整份、`renderVacuumShortcutPanel` 会清空）。
-   */
+  /** 编辑会话基线（**可变单元**）：字段清单 + 条目基线快照。必须是宿主那同一个对象引用（`switchEditorKind` 会重建整份、`renderVacuumShortcutPanel` 会清空）。 */
   editorSession: { fieldDefs: any[][]; baselineItemsById: Map<any, any> }
   /** 「保存中… / 已保存」状态元素（宿主建面板 chrome 时一次性创建，只读快照等价）。 */
   saveStatusElement: any
@@ -91,11 +68,7 @@ interface AddDialogProgressHost {
   getItemList: () => ReadonlyArray<Record<string, unknown>>
 }
 
-/**
- * 当前分类 / 当前楼层的配置进度。
- * 模型库取自场景元数据（按当前楼层收口），已配置取自编辑中的条目列表；
- * 灯组等场景项不需要选模型，只统计「已配置」。
- */
+/** 当前分类 / 当前楼层的配置进度。模型库取自场景元数据（按当前楼层收口），已配置取自编辑中的条目列表；灯组等场景项不需要选模型，只统计「已配置」。 */
 function currentConfigurationProgress(editorHost: AddDialogProgressHost) {
   const floorRecords = editorHost.sceneMetadata?.floors ?? [],
     floorSelection = editorHost.floorSelection,
@@ -116,22 +89,7 @@ function currentConfigurationProgress(editorHost: AddDialogProgressHost) {
   })
 }
 
-/**
- * 扫地机的「添加」弹窗（`ADD BUTTON` 分支）。
- *
- * 与通用的「模型选择」（`MODEL SELECTION`）**不是同一个弹窗**，实测差异：
- *
- * | | 通用（灯光等） | 扫地机（本函数） |
- * |---|---|---|
- * | kicker | `MODEL SELECTION` | `ADD BUTTON` |
- * | 标题 | `添加灯光` | `添加扫地机按钮` |
- * | 模型行 | 一组选项卡（每个模型一张卡） | 一个 `关联扫地机模型` 下拉 |
- * | 说明 | `…最后点击“保存配置”应用修改。` | `添加后可继续设置` + 换行 + `扫地机按钮，最后点击“保存配置”完成保存。` |
- * | 确认 | 点卡片即加 | `确定添加` 按钮 |
- *
- * 扫地机的模型必须落到 `devices.vacuums`（带 floorId/modelId），所以这里只问「关联哪台」，
- * 实体（清扫指令）留给面板的「指令实体」行 —— 与一致。
- */
+/** 扫地机的「添加」弹窗（`ADD BUTTON` 分支）。 */
 function openVacuumModelAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any = undefined) {
   const { editorHost, createSelectRow, refreshEditorPreview, renderPanel, listAddableModels } = deps
   const addableModels = listAddableModels() as ReadonlyArray<{ key: string; floor: { id: string }; group: any }>
@@ -239,14 +197,7 @@ function openVacuumModelAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent:
   confirmButtonElement.focus()
 }
 
-/**
- * 新增条目选择器（上游 `v475('add')`）：不再是自建 `i3d-add-dialog`，
- * 改用统一的 `openConfigurationPicker`；已配置的模型留在列表里但禁用，
- * 失败的文案写回弹窗而不是关窗。
- *
- * 例外：**扫地机**仍走自建 `i3d-add-dialog`（`ADD BUTTON` 分支），
- * 因为它的模型要落到 `devices.vacuums` 且只问「关联哪台」，见 `openVacuumModelAddDialog`。
- */
+/** 新增条目选择器（上游 `v475('add')`）：不再是自建 `i3d-add-dialog`，改用统一的 `openConfigurationPicker`；已配置的模型留在列表里但禁用，失败的文案写回弹窗而不是关窗。例外：**扫地机**仍走自建 `i3d-add-dialog`（`ADD BUTTON` 分支），因为它的模型要落到 `devices.vacuums` 且只问「关联哪台」，见 `openVacuumModelAddDialog`。 */
 export function openAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any = undefined) {
   // 只解构本函数用到的子集（解构全集会被 no-unused-vars 判红）。
   const { editorHost, createSettingRow, refreshEditorPreview, renderPanel, listAddableModels, switchEditorKind } = deps
@@ -284,8 +235,7 @@ export function openAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any
         JSON.stringify([configuredItemProbe.floorId, configuredItemProbe[editorHost.modelIdKey as string]]),
       ),
     )
-  // 「设备类型」不再放在新增弹窗里：浴霸是独立环境类别，
-  // 在那一类里新增的条目固定写 `climateType: 'bath-heater'`；这里只处理空调模型。
+  // 「设备类型」不再放在新增弹窗里：浴霸是独立环境类别，在那一类里新增的条目固定写 `climateType: 'bath-heater'`；这里只处理空调模型。
   const pickerControlsElement = editorHost.createElement('div'),
     createPickerRow = bindPickerRow(editorHost, createSettingRow)
   editorHost.isDeviceKind &&
@@ -339,8 +289,7 @@ export function openAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any
     summary: currentConfigurationProgress(editorHost),
     controls: pickerControlsElement,
     emptyMessage: '本层没有' + pickerUnit + '，请先在 3D 户型图中添加。',
-    // 卡片上写着「点击选择」，点下去就添加并关窗 —— 不再要求「选中 → 确定添加」两步。
-    // 要连着加第二件就再点一次「添加」，面板会重算已配置列表。
+    // 卡片上写着「点击选择」，点下去就添加并关窗 —— 不再要求「选中 → 确定添加」两步。要连着加第二件就再点一次「添加」，面板会重算已配置列表。
     sections: [{ options: pickerChoices }],
     async onSelect(chosenModelKey: string) {
       if (
@@ -422,8 +371,7 @@ export async function openVacuumRoomPicker(deps: PanelDialogsDeps, roomPickerTri
   const { editorHost, refreshEditorPreview, renderPanel } = deps
   const vacuumModelRecord = editorHost.findVacuumModel()
   if (!vacuumModelRecord) {
-    // 别再静默 return：宿主 `vacuumId` 与模型对不上时（例如切到「快捷指令」后没同步），
-    // 之前的表现就是「点了添加快捷指令完全没反应」。
+    // 别再静默 return：宿主 `vacuumId` 与模型对不上时（例如切到「快捷指令」后没同步），之前的表现就是「点了添加快捷指令完全没反应」。
     editorHost.errorMessageElement.textContent = '未找到所属扫地机，请先回到「配置内容 - 设备与地图」添加并绑定扫地机。'
     return
   }
@@ -559,8 +507,7 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
           statusBodyElement.value,
           randomUUID(),
         )
-        // 弹窗打开期间对方窗帘可能已被删除/改绑：`createCurtainGroup` 会抛错，
-        // 但「找不到那扇窗帘」要单独给一句明确的文案（原文）。
+        // 弹窗打开期间对方窗帘可能已被删除/改绑：`createCurtainGroup` 会抛错，但「找不到那扇窗帘」要单独给一句明确的文案（原文）。
         if (!trimmedStatusValues) throw new Error('该窗帘已变更，请重新选择。')
         ;(trimmedStatusValues.label = statusEntityInputElement.value.trim() || '双层窗帘'),
           (editorHost.draftProperties.environment.curtainGroups = [

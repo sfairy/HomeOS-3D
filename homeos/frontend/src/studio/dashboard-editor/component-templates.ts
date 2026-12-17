@@ -10,11 +10,7 @@ import { FLOW_LINE_DEFAULTS } from '../shared/flow-line-model'
 import { onNavigationStyleApplyDialogCloseValue } from './metadata/editor-navigation-style-metadata'
 import { interaction3dTemplate } from '../bridge/definition'
 
-/**
- * 控件模板共享默认值：`scene-mode` 的默认外观（被模板定义与检查器共用）。
- *
- * 从 `component-templates.ts` 拆出（纯数据）。
- */
+/** 控件模板共享默认值：`scene-mode` 的默认外观（被模板定义与检查器共用）。从 `component-templates.ts` 拆出（纯数据）。 */
 const sceneModeDefaults = {
   icon: 'mdi:home-import-outline',
   iconActiveOpacity: 0.9,
@@ -48,13 +44,7 @@ const sceneModeDefaults = {
   popupEnabled: false,
 }
 
-/**
- * 控件模板定义 · layout 组（1 个）。
- *
- * 从 `component-templates.ts` 拆出的纯数据分片：数组元素就是模板对象（`id / name /
- * scopes / create`），不含注册逻辑。注册点只有一处（`component-templates.ts` 遍历
- * 全部组），因此新增模板只需在这里加一项。
- */
+/** 控件模板定义 · layout 组（1 个）。 */
 
 const layoutTemplates = [
   {
@@ -114,9 +104,7 @@ const layoutTemplates = [
       }
     },
   },
-  // 页面背景：整页背景层。组件 `position` 是自由布局时的实际盒（px），
-  // `layoutMode=fill` 时渲染器按画布铺满；`properties` 里没有 position。
-  // 缩略图是 6 张预设拼的 3×2 网格，见 `template-preview.ts`。
+  // 页面背景：整页背景层。
   {
     id: PAGE_BACKGROUND_TYPE,
     name: '页面背景',
@@ -163,13 +151,7 @@ const layoutTemplates = [
   },
 ]
 
-/**
- * 控件模板定义 · display 组（6 个）。
- *
- * 从 `component-templates.ts` 拆出的纯数据分片：数组元素就是模板对象（`id / name /
- * scopes / create`），不含注册逻辑。注册点只有一处（`component-templates.ts` 遍历
- * 全部组），因此新增模板只需在这里加一项。
- */
+/** 控件模板定义 · display 组（6 个）。 */
 
 const displayTemplates = [
   {
@@ -373,8 +355,7 @@ const displayTemplates = [
           : {},
         properties: {
           instanceName: lineChartInstanceName,
-          // 与 metadata 的 navigationVisibilityComponentState 相比这里刻意**不含**
-          // statePrecision（折线图不给该键，值由渲染侧按 auto 兜底），故保持显式列出。
+          // 与 metadata 的 navigationVisibilityComponentState 相比这里刻意**不含** statePrecision（折线图不给该键，值由渲染侧按 auto 兜底），故保持显式列出。
           valueVisible: true,
           valueScale: 100,
           valueColor: '#dce1e5',
@@ -527,13 +508,7 @@ const displayTemplates = [
   },
 ]
 
-/**
- * 控件模板定义 · control 组（6 个）。
- *
- * 从 `component-templates.ts` 拆出的纯数据分片：数组元素就是模板对象（`id / name /
- * scopes / create`），不含注册逻辑。注册点只有一处（`component-templates.ts` 遍历
- * 全部组），因此新增模板只需在这里加一项。
- */
+/** 控件模板定义 · control 组（6 个）。 */
 
 const controlTemplates = [
   {
@@ -890,13 +865,7 @@ const controlTemplates = [
   },
 ]
 
-/**
- * 控件模板定义 · button 组（5 个）。
- *
- * 从 `component-templates.ts` 拆出的纯数据分片：数组元素就是模板对象（`id / name /
- * scopes / create`），不含注册逻辑。注册点只有一处（`component-templates.ts` 遍历
- * 全部组），因此新增模板只需在这里加一项。
- */
+/** 控件模板定义 · button 组（5 个）。 */
 
 const buttonTemplates = [
   {
@@ -1286,13 +1255,7 @@ const buttonTemplates = [
   },
 ]
 
-/**
- * 控件模板定义 · media 组（3 个）。
- *
- * 从 `component-templates.ts` 拆出的纯数据分片：数组元素就是模板对象（`id / name /
- * scopes / create`），不含注册逻辑。注册点只有一处（`component-templates.ts` 遍历
- * 全部组），因此新增模板只需在这里加一项。
- */
+/** 控件模板定义 · media 组（3 个）。 */
 const mediaTemplates = [
   {
     id: 'image',

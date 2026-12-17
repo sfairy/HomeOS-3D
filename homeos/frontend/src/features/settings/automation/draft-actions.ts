@@ -1,19 +1,10 @@
-/**
- * 自动化草案的判定与动作（单一真源）。
- *
- * 这些规则只被设置页的 `DraftsPanel.vue` 使用；单独成文件是为了
- * 让「能否落地 / 冲突计数 / 确认文案」这套判定可以脱离 700 行的面板单独审阅与替换，
- * 而不是散落在模板与事件处理之间。
- *
- * 约定：本模块只做判定与「一次动作」，不持有任何 UI 状态；`confirm` / `notify`
- * 由调用方注入，这样调用方可以自己决定弹窗样式与刷新策略。
- */
+/** 自动化草案的判定与动作（单一真源）。 */
 import type { AutomationDraft, AutomationDraftConflict, AutomationDraftTarget } from '@/domain/api/automation'
 
 /** 当前能落成本机计划任务的触发类型（与后端 `landing.build_task_payload` 同口径）。 */
 const LANDABLE_TRIGGERS = new Set(['time', 'cron'])
 
-// ── 纯判定（无副作用） ────────────────────────────────────────────────
+// ── 纯判定（无副作用）
 
 export function draftTitle(draft: AutomationDraft): string {
   return draft.preview?.intentSummary || draft.rawPrompt || '未命名草案'
@@ -80,12 +71,7 @@ export function targetDomain(draft: AutomationDraft): string {
   return service.includes('.') ? service.split('.', 1)[0] : 'other'
 }
 
-/**
- * 这份草案**不能**落成本机计划任务的原因；空串表示可以。
- *
- * 优先用后端在预览里给出的 `landing` 结论（那是唯一真源）；老数据没有该字段时
- * 才回退到本地判断，顺序与后端保持一致。
- */
+/** 这份草案**不能**落成本机计划任务的原因；空串表示可以。优先用后端在预览里给出的 `landing` 结论（那是唯一真源）；老数据没有该字段时才回退到本地判断，顺序与后端保持一致。 */
 export function landingReason(draft: AutomationDraft): string {
   const landing = draft.preview?.landing
   if (landing && typeof landing.available === 'boolean') {
@@ -141,4 +127,4 @@ export function applyConfirmMessage(draft: AutomationDraft): string {
   return parts.filter(Boolean).join('；')
 }
 
-// ── 动作（每次调用只做一件事，返回是否真的执行成功） ────────────────
+// ── 动作（每次调用只做一件事，返回是否真的执行成功）

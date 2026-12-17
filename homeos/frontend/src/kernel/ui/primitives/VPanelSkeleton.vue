@@ -1,4 +1,3 @@
-/** 由多个 VSkeleton 组合而成，提供与最终布局一致的加载态视觉。 */
 <template>
   <div class="v-panel-skeleton" role="status" :aria-label="ariaLabel || '加载中…'">
     <VSkeleton variant="title" width="42%" />
@@ -9,6 +8,7 @@
 </template>
 
 <script setup lang="ts">
+/** 由多个 VSkeleton 组合而成，提供与最终布局一致的加载态视觉。 */
 import VSkeleton from './VSkeleton.vue'
 defineProps({
   /** 主体卡片高度（数字按像素，字符串原样使用） */

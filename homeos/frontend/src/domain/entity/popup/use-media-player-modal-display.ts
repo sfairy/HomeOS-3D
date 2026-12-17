@@ -1,4 +1,3 @@
-/* ── 原 useMediaPlayerModalDisplay.ts 的实现 ── */
 import { computed, type Ref } from 'vue'
 import { useTtsSpeak } from '@/domain/voice/use-tts-speak'
 import { notifyError } from '@/kernel/ui/toast'

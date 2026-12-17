@@ -23,12 +23,7 @@ import { tagMaterialThemeSlot } from '../materials/material-theme-batches'
 import { beamCapGeometry, beamSideGeometry, pillarBeamJoint } from '../plan/structure-geometry'
 import { activeNaturalWoodLibrary } from '../materials/natural-wood/model-theme'
 
-/**
- * 物品模型分派族：bath。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
- */
+/** 物品模型分派族：bath。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
 function buildBath(scope: ItemModelScope): boolean {
   const {
@@ -325,20 +320,7 @@ function buildBath(scope: ItemModelScope): boolean {
   return false
 }
 
-/**
- * 物品模型分派族：boiler（取暖壁挂炉，）。
- *
- * 为什么**程序化建模**而不是加 GLB：壁挂炉没有引入新资产
- * （`approved-models.js` 里查不到 `heating-boiler`），而这台设备的可见差异只在
- * 「挂墙方箱 + 顶部烟管 + 底部两根水管 + 一个小显示屏」；为它引入一个 GLB 会让
- * 三份模型生成物会一起变，收益不成比例。
- *
- * 尺寸口径**只认模型库目录**（`item-catalog.ts` 的 `heating-boiler`）：
- * 卡片文案、悬停预览、放置默认值与这里的几何读同一份，避免「卡片写一套、模型是另一套」。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中返回 true，否则 false。
- */
+/** 物品模型分派族：boiler（取暖壁挂炉，）。尺寸口径**只认模型库目录**（`item-catalog.ts` 的 `heating-boiler`）：卡片文案、悬停预览、放置默认值与这里的几何读同一份，避免「卡片写一套、模型是另一套」。 */
 
 function buildBoiler(scope: ItemModelScope): boolean {
   const { itemModelNode, modelItem, furnitureSoft, furnitureLight, furnitureDark } = scope
@@ -395,24 +377,10 @@ function buildBoiler(scope: ItemModelScope): boolean {
   return true
 }
 
-/**
- * 浴霸的默认尺寸（米）：宽 × 深 × 机身厚。卡片文案与几何都读这一份，
- * 避免「卡片写一套、模型是另一套」。
- *
- * 原点 = **顶部安装面**（与 `item-catalog` 的 `elevation` 口径一致），
- * 所有构件沿 -Y 向下堆叠：外壳 → 接缝 → 面板边框 → 灯面 / 送风口 / 回风口 → 百叶。
- */
+/** 浴霸的默认尺寸（米）：宽 × 深 × 机身厚。卡片文案与几何都读这一份，避免「卡片写一套、模型是另一套」。 */
 const BATH_HEATER_SIZE = Object.freeze({ width: 0.6, depth: 0.3, height: 0.1 })
 
-/**
- * 物品模型分派族：bath-heater（`pb` 移植）。
- *
- * 为什么程序化建模而不是 GLB：浴霸的可识别特征只有「吊顶方盒 + 发光灯面 + 两组百叶」，
- * 与壁挂炉同理，为它引入资产会让三份模型生成物一起变。
- *
- * 出风元数据（`bathHeaterOutlet` / `bathHeaterDiffuser`）保留上游字段名，
- * 供气流特效按安装面定位，当前没有消费方也不产生额外开销。
- */
+/** 物品模型分派族：bath-heater（`pb` 移植）。 */
 function buildBathHeater(scope: ItemModelScope): boolean {
   const { itemModelNode, modelItem, backgroundSettingsSnapshot } = scope
   if (modelItem.type !== 'bath-heater') return false
@@ -508,12 +476,7 @@ function buildBathHeater(scope: ItemModelScope): boolean {
   return true
 }
 
-/**
- * 物品模型分派族：climate-security。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
- */
+/** 物品模型分派族：climate-security。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
 function buildClimateSecurity(scope: ItemModelScope): boolean {
   const {
@@ -757,12 +720,7 @@ function buildClimateSecurity(scope: ItemModelScope): boolean {
   return false
 }
 
-/**
- * 物品模型分派族：decor。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
- */
+/** 物品模型分派族：decor。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
 function buildDecor(scope: ItemModelScope): boolean {
   const {
@@ -1011,12 +969,7 @@ export const ITEM_MODEL_FAMILIES: ReadonlyArray<ItemModelFamily> = [
   buildDecor,
 ]
 
-/**
- * 物品模型分派族：kitchen。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
- */
+/** 物品模型分派族：kitchen。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
 function buildKitchen(scope: ItemModelScope): boolean {
   const {
@@ -1357,12 +1310,7 @@ function buildKitchen(scope: ItemModelScope): boolean {
   return false
 }
 
-/**
- * 物品模型分派族：laundry。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
- */
+/** 物品模型分派族：laundry。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
 function buildLaundry(scope: ItemModelScope): boolean {
   const {
@@ -1766,12 +1714,7 @@ function buildLaundry(scope: ItemModelScope): boolean {
   return false
 }
 
-/**
- * 物品模型分派族：lighting-glass。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
- */
+/** 物品模型分派族：lighting-glass。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
 function buildLightingGlass(scope: ItemModelScope): boolean {
   const {
@@ -1919,12 +1862,7 @@ function buildLightingGlass(scope: ItemModelScope): boolean {
   return false
 }
 
-/**
- * 物品模型分派族：living。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
- */
+/** 物品模型分派族：living。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
 function buildLiving(scope: ItemModelScope): boolean {
   const {
@@ -2507,12 +2445,7 @@ function buildLiving(scope: ItemModelScope): boolean {
   return false
 }
 
-/**
- * 物品模型分派族：media-bath。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
- */
+/** 物品模型分派族：media-bath。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
 function buildMediaBath(scope: ItemModelScope): boolean {
   const {
@@ -2529,9 +2462,7 @@ function buildMediaBath(scope: ItemModelScope): boolean {
   } = scope
 
   if (modelItem.type === 'tv') {
-    // 四脚落地支架。它有自己的机身/中心比例（`bodyRatio 0.6 / centerRatio `），
-    // 且屏幕占比更大、面板更薄 —— 不能套用下面「宽度定屏幕」的等比轴，否则 1.48m 高的
-    // 支架会被撑成一张矮扁的板。四条腿按 `tvFloorStandLegs` 的顶/脚坐标摆位。
+    // 四脚落地支架。它有自己的机身/中心比例（`bodyRatio 0.6 / centerRatio `），且屏幕占比更大、面板更薄 —— 不能套用下面「宽度定屏幕」的等比轴，否则 1.48m 高的支架会被撑成一张矮扁的板。
     if (modelItem.tvMountStyle === TV_FLOOR_STAND) {
       const layout = tvScreenLayout({ tvMountStyle: TV_FLOOR_STAND, width: itemWidth, height: itemHeight, depth }),
         { radius: legRadius, legs } = tvFloorStandLegs(itemWidth, itemHeight, depth),
@@ -2745,12 +2676,7 @@ function buildMediaBath(scope: ItemModelScope): boolean {
   return false
 }
 
-/**
- * 物品模型分派族：misc。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
- */
+/** 物品模型分派族：misc。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
 function buildMisc(scope: ItemModelScope): boolean {
   const {
@@ -2985,12 +2911,7 @@ function buildMisc(scope: ItemModelScope): boolean {
   return false
 }
 
-/**
- * 物品模型分派族：shower-basin。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
- */
+/** 物品模型分派族：shower-basin。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
 function buildShowerBasin(scope: ItemModelScope): boolean {
   const {
@@ -3193,12 +3114,7 @@ function buildShowerBasin(scope: ItemModelScope): boolean {
   return false
 }
 
-/**
- * 物品模型分派族：storage-lower。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
- */
+/** 物品模型分派族：storage-lower。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
 function buildStorageLower(scope: ItemModelScope): boolean {
   const {
@@ -3750,12 +3666,7 @@ function buildStorageLower(scope: ItemModelScope): boolean {
   return false
 }
 
-/**
- * 物品模型分派族：storage-upper。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
- */
+/** 物品模型分派族：storage-upper。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
 function buildStorageUpper(scope: ItemModelScope): boolean {
   const {
@@ -4109,9 +4020,7 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
     }
     return true
   } else if (modelItem.type === 'beam') {
-    // 横梁：与柱子同一套墙体材质（配墙）。默认是闭合盒体；
-    // 当调用方提供了 `structurePillars`（同层柱子）时，用结构布尔把梁切成柱外段，
-    // 避免梁端插进柱体内部产生暗线（上游 `pillarBeamJoint`）。
+    // 横梁：与柱子同一套墙体材质（配墙）。默认是闭合盒体；当调用方提供了 `structurePillars`（同层柱子）时，用结构布尔把梁切成柱外段，避免梁端插进柱体内部产生暗线（上游 `pillarBeamJoint`）。
     const beamWallOpacity = backgroundSettingsSnapshot.wallOpacity,
       beamSide = createWallSideMaterial(backgroundSettingsSnapshot.wall, beamWallOpacity, {
         depthWrite: false,
@@ -4125,8 +4034,7 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
         Array.isArray(modelItem.structurePillars) && modelItem.structurePillars.length
           ? pillarBeamJoint(
               {
-                // x/y 是平面像素（与 item 同口径），宽/深/高已经是米：
-                // `pillarBeamJoint` 内部只把 x/y 除以 pixelsPerMeter。
+                // x/y 是平面像素（与 item 同口径），宽/深/高已经是米：`pillarBeamJoint` 内部只把 x/y 除以 pixelsPerMeter。
                 x: Number(modelItem.x) || 0,
                 y: Number(modelItem.y) || 0,
                 width: itemWidth,
@@ -4173,15 +4081,7 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
       itemModelNode.add(beamMesh)
     return true
   } else if (modelItem.type === 'pillar') {
-    /**
-     * 方柱是**闭合盒子**、`createWallSideMaterial` 又是 `DoubleSide` + `depthWrite: false`：
-     * 同一个像素会先后叠到近面与远面两层，所以每层直接用 `wallOpacity`，
-     * 叠出来的浓度正好等于墙面的膜厚（`1 - (1 - wallOpacity)²`，与 `wallFilmOpacity` 同值）。
-     *
-     * 旧值 `min(wallOpacity * 1.75, 0.55)` 是「把盒子当成单层面片」估出来的：两层叠完是
-     * 0.80，比墙（0.59）浓一大截，配墙后柱体成了画面里最实的一块。
-     * 异形柱（GLB）是单面实体，那一侧取 `wallFilmOpacity`，两条路径因此落到同一个浓度。
-     */
+    /** 方柱是**闭合盒子**、`createWallSideMaterial` 又是 `DoubleSide` + `depthWrite: false`：同一个像素会先后叠到近面与远面两层，所以每层直接用 `wallOpacity`，叠出来的浓度正好等于墙面的膜厚（`1 - (1 - wallOpacity)²`，与 `wallFilmOpacity` 同值）。 */
     const pillarWallOpacity = backgroundSettingsSnapshot.wallOpacity,
       wallSideMaterial = createWallSideMaterial(backgroundSettingsSnapshot.wall, pillarWallOpacity, {
         depthWrite: false,
@@ -4291,13 +4191,7 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
   return false
 }
 
-/**
- * 物品模型总装的显式依赖与共享局部量。
- *
- * `StudioItemModelDeps` 全部为只读句柄；`ItemModelLocals` 是分派前
- * 由 `buildItemModel` 计算出的局部量。两者合并为 `ItemModelScope`，
- * 供 `items/item-model/*` 的各族构建函数共享。
- */
+/** 物品模型总装的显式依赖与共享局部量。`StudioItemModelDeps` 全部为只读句柄；`ItemModelLocals` 是分派前由 `buildItemModel` 计算出的局部量。 */
 
 export interface StudioItemModelDeps {
   /** 圆柱网格构件（宿主兄弟函数，切片内 69 处调用）。 */
@@ -4382,19 +4276,9 @@ export type ItemModelScope = StudioItemModelDeps & ItemModelLocals
 /** 单个物品族的分派函数：命中返回 true，未命中返回 false。 */
 type ItemModelFamily = (scope: ItemModelScope) => boolean
 
-/**
- * 物品模型分派族：water-tea。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
- */
+/** 物品模型分派族：water-tea。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
-/**
- * 管线机（含「矩形双出水」外观变体）共用的机身形体族。
- *
- * 物品类型在切换款式后仍是 `pipelinewaterpurifier`，变体只通过模型类型体现；
- * 这里把变体类型一并纳入，保证按模型类型分派的路径也落在同一族里。
- */
+/** 管线机（含「矩形双出水」外观变体）共用的机身形体族。物品类型在切换款式后仍是 `pipelinewaterpurifier`，变体只通过模型类型体现；这里把变体类型一并纳入，保证按模型类型分派的路径也落在同一族里。 */
 const PIPELINE_DISPENSER_MODEL_TYPES: ReadonlySet<string> = new Set([
   'pipelinewaterpurifier',
   'rectangular-pipeline-dispenser',
@@ -4608,12 +4492,7 @@ function buildWaterTea(scope: ItemModelScope): boolean {
   return false
 }
 
-/**
- * 物品模型分派族：workspace。
- *
- * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
- * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
- */
+/** 物品模型分派族：workspace。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
 function buildWorkspace(scope: ItemModelScope): boolean {
   const {

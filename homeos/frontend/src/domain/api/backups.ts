@@ -1,7 +1,4 @@
-/**
- * 加密业务备份 API（设置页 / 顶栏弹窗）
- * POST /backups/export · POST /backups/inspect · DELETE /backups/jobs/{ticket} · POST /backups/restore
- */
+/** 加密业务备份 API（设置页 / 顶栏弹窗）POST /backups/export · POST /backups/inspect · DELETE /backups/jobs/{ticket} · POST /backups/restore */
 import type { AxiosRequestConfig } from 'axios'
 import { apiDelete, apiGet, apiPost } from '../../kernel/http/index'
 

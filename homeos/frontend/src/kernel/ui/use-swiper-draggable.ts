@@ -1,4 +1,4 @@
-/** - vue（ref/onMounted/onUnmounted/Ref 类型） */
+/** vue（ref/onMounted/onUnmounted/Ref 类型） */
 import { ref, onMounted, onUnmounted, type Ref } from 'vue'
 
 /** Swiper 拖拽选项 */

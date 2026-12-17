@@ -24,13 +24,7 @@ HIGH_RISK_RULES: tuple[HighRiskRule, ...] = (
         services=("alarm_disarm", "alarm_trigger"),
         reason="安防撤防 / 紧急触发",
     ),
-    # scene / script / automation 内部动作无法静态审计（可能包含撤防、开阀、开门等危险联动），
-    # 语音 / LLM 链路一律拦截，引导用户在 App 二次确认。
-    #
-    # 注意：这三条必须用「空 services」按**整个域**拦截，不能只列 turn_on / activate / run。
-    # 否则同域的其它服务会绕过闸门：例如 script.toggle（脚本关闭时 toggle 即执行）、
-    # script.turn_off、script.reload、scene.apply，实测全部返回 blocked=false，
-    # 等于把「默认全禁」的白名单策略打穿。
+    # scene / script / automation 内部动作无法静态审计（可能包含撤防、开阀、开门等危险联动），语音 / LLM 链路一律拦截，引导用户在 App 二次确认。注意：这三条必须用「空 services」按**整个域**拦截，不能只列 turn_on / activate / run。
     HighRiskRule(domain="scene", services=(), reason="场景触发（可能含任意联动动作）"),
     HighRiskRule(domain="script", services=(), reason="脚本执行（可能含任意联动动作）"),
     HighRiskRule(domain="automation", services=(), reason="自动化触发（可能含任意联动动作）"),
@@ -118,15 +112,14 @@ def is_high_risk(
     返回 ``{"blocked": bool, "reason"?: str}``。
     """
     ident = str(entity_id or "").lower()
-    # 1) 命中域 + 服务规则（如 lock 全禁、alarm_control_panel.alarm_disarm/alarm_trigger）
+    # 命中域 + 服务规则（如 lock 全禁、alarm_control_panel.alarm_disarm/alarm_trigger）
     for rule in HIGH_RISK_RULES:
         if rule.domain == domain and (not rule.services or service in rule.services):
             # scene / script：仅在用户白名单内放行；automation 一律拦截
             if is_scene_voice_allowed(domain, entity_id, scene_voice):
                 continue
             return {"blocked": True, "reason": rule.reason}
-    # 2) cover 域开门/开到位服务 + 实体名疑似车库门/大门
-    #    set_cover_position 的 position≈100 等效开门，也须拦截
+    # cover 域开门/开到位服务 + 实体名疑似车库门/大门set_cover_position 的 position≈100 等效开门，也须拦截
     try:
         position = float((service_data or {}).get("position"))  # pyright: ignore[reportArgumentType]
     except (TypeError, ValueError):  # fmt: skip
@@ -135,7 +128,7 @@ def is_high_risk(
     if domain == "cover" and cover_opens_fully:
         if any(hint.lower() in ident for hint in GARAGE_GATE_HINTS):
             return {"blocked": True, "reason": "车库门/大门开启"}
-    # 3) 实体 ID 含燃气/阀门/总闸等高危关键词
+    # 实体 ID 含燃气/阀门/总闸等高危关键词
     if any(hint.lower() in ident for hint in HIGH_RISK_ENTITY_HINTS):
         return {"blocked": True, "reason": "疑似燃气阀/总闸等高危设备"}
     return {"blocked": False}

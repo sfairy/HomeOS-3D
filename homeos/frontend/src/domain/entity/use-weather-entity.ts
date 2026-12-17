@@ -4,9 +4,7 @@ import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { domainIndexToArray } from '@/domain/entity/derived'
 
-/**
- * 解析天气实体：widget 覆盖 > 集成绑定（与 circadian 双向同步）> 首个 weather.*
- */
+/** 解析天气实体：widget 覆盖 > 集成绑定（与 circadian 双向同步）> 首个 weather.* */
 export function useWeatherEntity(entityIdOverride?: MaybeRef<string | undefined>) {
   const entitiesStore = useEntitiesStore()
   const layoutStore = useLayoutStore()
@@ -16,8 +14,7 @@ export function useWeatherEntity(entityIdOverride?: MaybeRef<string | undefined>
 
   const resolvedEid = computed(() => {
     if (boundEid.value && entitiesStore.entities[boundEid.value]) return boundEid.value
-    // domainEntityIndex 是普通 Map（非响应式），附带读取域版本号建立响应式依赖：
-    // weather 派生索引重建时该 computed 才会重算
+    // domainEntityIndex 是普通 Map（非响应式），附带读取域版本号建立响应式依赖：weather 派生索引重建时该 computed 才会重算
     void entitiesStore.getDomainEpoch('weather')
     const weatherIds = domainIndexToArray(entitiesStore.domainEntityIndex.get('weather'))
     if (weatherIds.length) return weatherIds[0]

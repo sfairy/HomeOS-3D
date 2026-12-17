@@ -63,9 +63,7 @@ def build_entity_area_index(
         }
         if device_id:
             row["device_id"] = device_id
-        # 集成名（`xiaomi_home` / `miwifi_router` / `generic` …）：设备掉线时这是唯一
-        # 可操作的线索 —— 它回答「去 HA 里看哪个集成」。不带它，界面上只能写「离线」，
-        # 用户得自己逐条去 HA 里翻实体找归属。
+        # 集成名（`xiaomi_home` / `miwifi_router` / `generic` …）：设备掉线时这是唯一可操作的线索 —— 它回答「去 HA 里看哪个集成」。不带它，界面上只能写「离线」，用户得自己逐条去 HA 里翻实体找归属。
         platform = str(entry.get("platform") or "").strip()
         if platform:
             row["platform"] = platform
@@ -154,9 +152,7 @@ class EntityAreaEnrichmentService:
         self._index = {}
         self._index_at = 0.0
         self._load_gen += 1
-        # 不丢弃在途任务：_load_index 发现 generation 变化会原地重拉，
-        # 这样既不会出现「invalidate 后立刻再起一份全量拉取」，也不会让调用方
-        # 拿到被取消的 shield。
+        # 不丢弃在途任务：_load_index 发现 generation 变化会原地重拉，这样既不会出现「invalidate 后立刻再起一份全量拉取」，也不会让调用方拿到被取消的 shield。
 
     # 事件处理器（对齐 Nest @OnEvent(HA_ENTITY_REGISTRY_UPDATED / INITIAL_STATES)）
     def on_entity_registry_updated(self, _payload: Any = None) -> None:
@@ -231,8 +227,7 @@ class EntityAreaEnrichmentService:
                     self._inflight = None
 
             task.add_done_callback(_clear)
-        # shield：调用方 ``wait_for`` 超时或请求取消时，不能连带掐断共享的注册表拉取
-        # （否则 HA WebSocket ``recv`` 会冒 ``CancelledError`` 并打成 ASGI 500）。
+        # shield：调用方 ``wait_for`` 超时或请求取消时，不能连带掐断共享的注册表拉取（否则 HA WebSocket ``recv`` 会冒 ``CancelledError`` 并打成 ASGI 500）。
         return await asyncio.shield(task)
 
     def get_cached_ha_areas(self) -> list[dict[str, str]]:
@@ -457,10 +452,7 @@ class EntityAreaEnrichmentService:
             before_name = str(current_attrs.get("area_name") or "").strip()
             after_id = str(enriched_attrs.get("area_id") or "").strip()
             after_name = str(enriched_attrs.get("area_name") or "").strip()
-            # `device_id` 必须一起比：实体注册表通常在状态快照**之后**才加载，那时
-            # 快照里的实体还没有设备归属。只比 area 会让「补上 device_id」这件事
-            # 永远不被判定为变化，于是前端在整个进程生命周期里都拿不到设备归属 ——
-            # 「离线按设备统计」就退化成按实体（一台路由器被数成三台）。
+            # `device_id` 必须一起比：实体注册表通常在状态快照**之后**才加载，那时快照里的实体还没有设备归属。只比 area 会让「补上 device_id」这件事永远不被判定为变化，于是前端在整个进程生命周期里都拿不到设备归属 ——「离线按设备统计」就退化成按实体（一台路由器被数成三台）。
             before_device = str(current_attrs.get("device_id") or "").strip()
             after_device = str(enriched_attrs.get("device_id") or "").strip()
             before_platform = str(current_attrs.get("platform") or "").strip()

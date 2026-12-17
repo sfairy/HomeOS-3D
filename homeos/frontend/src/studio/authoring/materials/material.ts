@@ -347,7 +347,7 @@ function toCustomPreset(record: MaterialStyleCustomRecord): MaterialStylePreset 
   })
 }
 
-/** 装载个人预设（由 studio-app 从 localStorage 读出后调用； */
+/** 装载个人预设（由 studio-app 从 localStorage 读出后调用）。 */
 export function registerCustomMaterialStyles(records: unknown): MaterialStyleCustomRecord[] {
   customPresetsByGroup.clear()
   const acceptedRecords: MaterialStyleCustomRecord[] = []

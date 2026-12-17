@@ -79,8 +79,7 @@ def _move_table(
     if not _has_table(connection, "main", table):
         return 0
     if not _has_table(connection, "logs", table):
-        # 日志库还没建出这张表（理论上 ensure_schema 已建）：跳过而不是报错，
-        # 让启动继续；下一次重启会再试。
+        # 日志库还没建出这张表（理论上 ensure_schema 已建）：跳过而不是报错，让启动继续；下一次重启会再试。
         logger.warning("日志库缺少表 %s，本次跳过搬运", table)
         return 0
     log_columns = set(_table_columns(connection, "logs", table))

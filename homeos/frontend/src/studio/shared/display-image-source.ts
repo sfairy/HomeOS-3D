@@ -1,25 +1,4 @@
-/**
- * 按实际显示尺寸请求图片（`display-images.js`）—— 纯计算部分。
- *
- * 放在 `studio/shared` 的原因：`studio/runtime` 只允许依赖 studio 的**叶子层**
- * （`studio/shared` / `studio/bridge` / `platform`），不允许依赖 `panel-renderer`。
- * 视频屏/电脑屏的取图在 runtime 里，所以 URL/尺寸/绘制这些纯函数必须落在叶子层；
- * `studio/panel-renderer/controls/display-images.ts` 再把它转出去给 2D 渲染侧使用
- * （那边额外带着 ResizeObserver + rAF 的挂载逻辑）。
- *
- * 解决的问题：一块 200×120 的控件去下 4000×3000 的原图，浏览器解出来的位图约 48 MB，
- * 而屏幕上只用其中 1/1600。这里把元素的**实际像素尺寸**（含 DPR）折算成
- * `displaySize=WxH`，交给后端出副本（见 `platform/core/http/display_images.py`）。
- *
- * 三条必须保持的口径：
- *
- * 1. **只对可派生的 URL 加参数**：内置素材与用户素材 / 导图。其它地址（外链、data:、
- * SVG）一律原样返回 —— 加了参数反而会 404 或破坏缓存键。
- * 2. **尺寸取整到 64 的倍数、上限 4096**：同尺寸族命中同一份后端缓存。不取整会让
- * 「窗口拖动 1px」也变成一次新派生。
- * 3. **居中裁切用分带表达**（`displayCropBand`）：前端只知道容器宽高比的
- * `floor(log2(aspect) * 16)`，量化后相邻容器落进同一档 —— 这正是不让缓存爆炸的关键。
- */
+/** 按实际显示尺寸请求图片（`display-images.js`）—— 纯计算部分。放在 `studio/shared` 的原因：`studio/runtime` 只允许依赖 studio 的**叶子层**（`studio/shared` / `studio/bridge` / `platform`），不允许依赖 `panel-renderer`。 */
 
 /** 可派生副本的 URL 前缀（与后端 `_served_image` 的接入点一一对应）。 */
 const DERIVABLE_URL = /^\/(?:assets\/builtin\/|api\/v1\/assets\/(?:user|studio3d-export)\/)/
@@ -57,12 +36,7 @@ export function isDerivableImageUrl(url: string): boolean {
   return DERIVABLE_URL.test(path)
 }
 
-/**
- * 把元素尺寸折算成取整后的目标像素。
- *
- * `devicePixelRatio` 必须参与：200 CSS px 在 2× 屏上是 400 物理像素，按 200 请求
- * 会明显发虚。取整后再夹到 `[MIN, MAX]`，保证「同族尺寸命中同一份缓存」。
- */
+/** 把元素尺寸折算成取整后的目标像素。`devicePixelRatio` 必须参与：200 CSS px 在 2× 屏上是 400 物理像素，按 200 请求会明显发虚。 */
 export function quantizeDisplaySize(
   cssWidth: number,
   cssHeight: number,
@@ -75,19 +49,13 @@ export function quantizeDisplaySize(
   const quantize = (value: number) =>
     Math.min(
       DISPLAY_IMAGE_MAX_EDGE,
-      // 下限取一个粒度单位：既保证结果是 64 的整数倍（同族命中同一份后端缓存），
-      // 也避免极小元素算出 0（0 宽高在后端会被当成非法参数而回落整张原图）。
+      // 下限取一个粒度单位：既保证结果是 64 的整数倍（同族命中同一份后端缓存），也避免极小元素算出 0（0 宽高在后端会被当成非法参数而回落整张原图）。
       Math.max(DISPLAY_IMAGE_ROUND, Math.round(value / DISPLAY_IMAGE_ROUND) * DISPLAY_IMAGE_ROUND),
     )
   return { width: quantize(rawWidth), height: quantize(rawHeight) }
 }
 
-/**
- * 宽高比 → 裁切分带（`floor(log2(aspect) * 16)`）。
- *
- * 之所以要分带而不是直接传宽高比：分带后相邻容器的宽高比落在同一整数档，
- * 后端只需按档出图，缓存键空间从「连续值」收敛成「几十个整数」。
- */
+/** 宽高比 → 裁切分带（`floor(log2(aspect) * 16)`）。之所以要分带而不是直接传宽高比：分带后相邻容器的宽高比落在同一整数档，后端只需按档出图，缓存键空间从「连续值」收敛成「几十个整数」。 */
 export function displayImageCropBand(width: number, height: number): number | null {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null
   const band = Math.floor(Math.log2(width / height) * DISPLAY_IMAGE_CROP_BANDS_PER_OCTAVE)
@@ -115,13 +83,7 @@ function sizingQuery(sizing: DisplayImageSizing): URLSearchParams {
   return params
 }
 
-/**
- * 生成最终的图片地址。
- *
- * - 不可派生的 URL 原样返回；
- * - 已带 `displaySize` 的地址**替换**而不是追加（否则会拼出两个参数）；
- * - `still` 只用于 3D 屏幕贴图这类「只要一帧」的位置。
- */
+/** 生成最终的图片地址。已带 `displaySize` 的地址**替换**而不是追加（否则会拼出两个参数）； */
 export function displayImageSource(url: string, sizing: DisplayImageSizing): string {
   if (!isDerivableImageUrl(url)) return url
   const { width, height } = sizing
@@ -134,16 +96,7 @@ export function displayImageSource(url: string, sizing: DisplayImageSizing): str
   return `${path}?${merged.toString()}${hash ? `#${hash}` : ''}`
 }
 
-/**
- * 3D 屏幕贴图按**画布像素**取图（`screenUploadSource`）。
- *
- * 与网页里的 `<img>` 不同，屏幕贴图的尺寸由模型屏幕面决定，且画布本身就是纹理像素
- * （已经乘过倍率），所以这里 `devicePixelRatio` 固定为 1，避免二次放大。
- *
- * - `fit: 'cover'` 用于电视与电脑屏（画面铺满，宁可裁边也不留黑边）；
- * - `fit: 'contain'` 仅用于仍需完整显示整张图的场景；
- * - `still: true` 让后端只出静帧 —— 纹理每帧重传一张动图既没意义也浪费带宽。
- */
+/** 3D 屏幕贴图按**画布像素**取图（`screenUploadSource`）。与网页里的 `<img>` 不同，屏幕贴图的尺寸由模型屏幕面决定，且画布本身就是纹理像素（已经乘过倍率），所以这里 `devicePixelRatio` 固定为 1，避免二次放大。 */
 export function screenUploadSource(
   url: string,
   canvasWidth: number,

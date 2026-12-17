@@ -16,13 +16,7 @@ import { resolveSceneControlMode } from '../panel-renderer/scene-mode'
 import { randomUUID } from '@/kernel/core/random-uuid'
 import { createUiIcon } from '../shared/ui'
 
-/**
- * 导航「套用到其它控件」弹窗的目标选项 —— 从编辑器单体切出。
- *
- * 选项行是纯 DOM 构件（零依赖）；`applyNavigationStyleToTargets` 把目标按页面分组渲染进
- * 「应用到同类型控件」列表，需要宿主的表单元素引用，按 ctx 注入（唯一外部依赖）。
- * 调用点零改写（同名回引 + 宿主侧薄绑定）。
- */
+/** 导航「套用到其它控件」弹窗的目标选项 —— 从编辑器单体切出。选项行是纯 DOM 构件（零依赖）；`applyNavigationStyleToTargets` 把目标按页面分组渲染进「应用到同类型控件」列表，需要宿主的表单元素引用，按 ctx 注入（唯一外部依赖）。 */
 
 export function createNavigationStyleApplyOption({
   value: optionValue,
@@ -177,13 +171,9 @@ export function renderNavigationStyleApplyTargets(
     navigationStyleApplyTargetsElement.replaceChildren(...onDeleteAssetFolderCloseButtonClickById.values())
 }
 
-// 从编辑器单体迁出（P4 studio 拆分，声明级切片）。
-// 选中组件的方向键微调（nudge）。
+// 从编辑器单体迁出（P4 studio 拆分，声明级切片）。选中组件的方向键微调（nudge）。
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
- * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
- * 薄转发器，调用点零改写（函数声明保持提升语义）。族内互调留在模块内，不进依赖袋。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名薄转发器，调用点零改写（函数声明保持提升语义）。 */
 interface NudgeDeps {
   removalPageEntry: any
   selectedComponentIdsSet: any
@@ -298,13 +288,7 @@ export function nudgeDeltaXCore(deps: NudgeDeps, nudgeDeltaY: any, nudgedCompone
     })
 }
 
-/**
- * 检查器数字输入增强（± 步进器）—— 从编辑器单体切出。
- *
- * 语义提示：`formatLastSeen` 实为「给 inspector 数字输入套上 ± 步进器」（名字沿用历史），
- * `runRecord` 是单步加减的计算（纯函数、零依赖）。`enhancedNumberInputsSet` 是「已增强过」的
- * 去重 WeakSet，宿主按引用注入（切片只 `.has()` / `.add()`，不重新绑定）。
- */
+/** 检查器数字输入增强（± 步进器）—— 从编辑器单体切出。 */
 
 function stepNumberInput(changedPagePathElement: any, stepDelta: any) {
   if (!changedPagePathElement || !changedPagePathElement.isConnected) return false
@@ -448,18 +432,12 @@ export function formatLastSeen(deps: NumberStepperDeps, lastSeenTimestamp: Docum
   }
 }
 
-/**
- * studio 编辑器请求面：`requestJson`（超时 / 中止 / CSRF / 401-403 跳转）+ 认证跳转闩。
- * P4 从编辑器单体切出（6e）。
- */
+/** studio 编辑器请求面：`requestJson`（超时 / 中止 / CSRF / 401-403 跳转）+ 认证跳转闩。P4 从编辑器单体切出（6e）。 */
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 20000
 
 interface RequestJsonDeps {
-  /**
-   * 「认证跳转只做一次」闩。由宿主 `bootEditor` 每实例创建一份（teardown → boot 会重置），
-   * 所以**不能**提到模块作用域 —— 那会变成跨实例共享，与原地闭包语义不等价。
-   */
+  /** 「认证跳转只做一次」闩。由宿主 `bootEditor` 每实例创建一份（teardown → boot 会重置），所以**不能**提到模块作用域 —— 那会变成跨实例共享，与原地闭包语义不等价。 */
   authRedirectState: { started: boolean }
 }
 
@@ -551,13 +529,9 @@ export async function requestJson(deps: RequestJsonDeps, requestPath: any, reque
   return responseBody
 }
 
-// 从编辑器单体迁出（P4 studio 拆分，声明级切片）。
-// 备份/复制对话框装配与执行。
+// 从编辑器单体迁出（P4 studio 拆分，声明级切片）。备份/复制对话框装配与执行。
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
- * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
- * 薄转发器，调用点零改写（函数声明保持提升语义）。族内互调留在模块内，不进依赖袋。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名薄转发器，调用点零改写（函数声明保持提升语义）。 */
 interface RunCopyBackupDeps {
   closePopupRenameDialog: any
   closeOtherPickerMenus: any
@@ -871,15 +845,7 @@ export function renderPagedPickerDialog(
   )
 }
 
-/**
- * 情景弹窗编辑器（`scene-popup-editor`）。
- *
- * 一个 `scene-mode` 控件开启「弹窗模式」后，用它编辑 `properties.popupItems`：
- * 左侧情景列表（增删、上下移动）、中间实时预览、右侧属性面板。
- *
- * 与上游一致，本模块只负责 DOM 与交互，所有写操作都通过宿主 `change` 回到文档，
- * 因此撤销/重做与保存沿用编辑器既有的历史栈（不另建一份状态）。
- */
+/** 情景弹窗编辑器（`scene-popup-editor`）。 */
 
 /** 可编辑属性：`[键, 标签, 控件类型, min?, max?, step?]`。 */
 const SCENE_PROPERTY_FIELDS: ReadonlyArray<readonly [string, string, string, number?, number?, number?]> = [
@@ -1372,19 +1338,14 @@ export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHos
         )
     },
     setPreviewing(isPreviewing: boolean) {
-      // 只隐藏编辑器本体。宿主是 `<main class="editor-shell">`，预览弹窗挂在它的子节点
-      // （`#editor-canvas` 的 dialog layer）里，跟着一起 `hidden` 会把弹窗本身也藏掉——
-      // `setPreviewing` 同样只切编辑器根节点。
+      // 只隐藏编辑器本体。宿主是 `<main class="editor-shell">`，预览弹窗挂在它的子节点（`#editor-canvas` 的 dialog layer）里，跟着一起 `hidden` 会把弹窗本身也藏掉—— `setPreviewing` 同样只切编辑器根节点。
       isClosed ||
         ((editorRoot.hidden = isPreviewing), isPreviewing || findActionButton('preview').focus({ preventScroll: true }))
     },
   }
 }
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
- * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
- * 薄转发器，调用点零改写（函数声明保持提升语义）。族内互调留在模块内，不进依赖袋。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名薄转发器，调用点零改写（函数声明保持提升语义）。 */
 interface TitleButtonMenuDeps {
   customSelectsBySelectElement: any
   imageAssetFolderSelectElement: any

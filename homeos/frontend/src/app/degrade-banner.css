@@ -1,6 +1,4 @@
-/**
- * 全站降级/警告 Banner（与 settings-deploy-note--amber 视觉对齐）
- */
+/* 全站降级/警告 Banner（与 settings-deploy-note--amber 视觉对齐） */
 .hos-degrade-banner {
   display: flex;
   align-items: flex-start;
@@ -73,12 +71,7 @@
   box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.35);
 }
 
-/* ── inline 变体：并入已有工具栏的单行状态胶囊 ──
- * 不新增布局行：整颗胶囊约 38px 高，落在工具栏既有的 44px 行高之内，
- * 文案单行省略、完整内容走 title 提示，因此降级出现/消失都不会把页面撑高或压低。
- * flex 取 0 0 auto：按内容宽度自撑，不再和 Tab 平分剩余空间 ——
- * 之前 `0 1 auto` + 48% 上限会把「1 路监控不可用」这类短摘要也压到省略号。
- */
+/* ── inline 变体：并入已有工具栏的单行状态胶囊 ── 不新增布局行：整颗胶囊约 38px 高，落在工具栏既有的 44px 行高之内，文案单行省略、完整内容走 title 提示，因此降级出现/消失都不会把页面撑高或压低。flex 取 0 0 auto：按内容宽度自撑，不再和 Tab 平分剩余空间 —— 之前 `0 1 auto` + 48% 上限会把「1 路监控不可用」这类短摘要也压到省略号。 */
 .hos-degrade-banner--inline {
   flex: 0 0 auto;
   align-items: center;
@@ -133,8 +126,7 @@
   white-space: nowrap;
 }
 
-/* 触控设备：重试按钮先放大到 32px；若全站 touch-a11y 再把它抬到 44px，
- * 胶囊会随工具栏一起长高，这是触控可点性优先于「零位移」的刻意取舍。 */
+/* 触控设备：重试按钮先放大到 32px；若全站 touch-a11y 再把它抬到 44px，胶囊会随工具栏一起长高，这是触控可点性优先于「零位移」的刻意取舍。 */
 @media (pointer: coarse), (hover: none) {
   .hos-degrade-banner--inline .hos-degrade-banner__retry {
     min-height: 32px;

@@ -234,15 +234,13 @@ class AgentWatchdogService:
         actions: list[dict[str, Any]] = []
         allow_close = cfg.auto_close_enabled if auto_close is None else bool(auto_close)
         if allow_close and actor is None:
-            # 后台循环没有登录用户：用固定系统身份执行，否则「自动关停」永远被下面的
-            # actor 判定截断，配置了也不会生效。
+            # 后台循环没有登录用户：用固定系统身份执行，否则「自动关停」永远被下面的actor 判定截断，配置了也不会生效。
             actor = WATCHDOG_ACTOR
         # 系统身份同样要受「设置 → 设备范围」约束：白名单之外的设备不允许自动关停。
         actor = await apply_device_allowlist(self._agent_config, actor)
         allow_close = allow_close and actor is not None
         for area in unoccupied:
-            # 「房间里有没有人」未知（既无毫米波也无运动传感器）时只提醒，绝不自动关停：
-            # 这种房间多半是没装传感器，人可能正坐在里面，按常开时长关灯/风扇是误操作。
+            # 「房间里有没有人」未知（既无毫米波也无运动传感器）时只提醒，绝不自动关停：这种房间多半是没装传感器，人可能正坐在里面，按常开时长关灯/风扇是误操作。
             area_allow_close = allow_close and area.get("source") != "unknown"
             signal, closed = await self._patrol_area(area, cfg, moment, area_allow_close, actor, len(actions))
             if signal:
@@ -400,8 +398,7 @@ class AgentWatchdogService:
                 continue
             idle_minutes = self._idle_minutes_from_sensors(area, moment)
             if idle_minutes is None:
-                # 房间没有占用信息：不能判定「无人」，但仍按参考实现的兜底口径
-                # 检查长时间开启的开关类设备（阈值见 ``idle_switch_minutes``）。
+                # 房间没有占用信息：不能判定「无人」，但仍按参考实现的兜底口径检查长时间开启的开关类设备（阈值见 ``idle_switch_minutes``）。
                 result.append({**area, "idleMinutes": None, "source": "unknown"})
                 continue
             if idle_minutes < cfg.motion_idle_minutes:
@@ -449,9 +446,7 @@ class AgentWatchdogService:
     ) -> list[dict[str, Any]]:
         if self._state_store is None:
             return []
-        # 有占用判定：设备开启超过 idleDeviceMinutes 即空转；
-        # 没有占用判定（无毫米波也无运动传感器）：只有长时间常开的设备才算，
-        # 阈值放宽到 idleSwitchMinutes，避免把「其实有人」的房间误关。
+        # 有占用判定：设备开启超过 idleDeviceMinutes 即空转；没有占用判定（无毫米波也无运动传感器）：只有长时间常开的设备才算，阈值放宽到 idleSwitchMinutes，避免把「其实有人」的房间误关。
         threshold = cfg.idle_device_minutes if idle_minutes is not None else cfg.idle_switch_minutes
         candidates: list[dict[str, Any]] = []
         entity_ids: list[str] = []
@@ -549,8 +544,7 @@ class AgentWatchdogService:
         return "【管家提醒】" + "；".join(signals[:3]) + "。"
 
     async def _notify(self, message: str, cfg: AgentProactiveConfig, action_prompt: str | None = None) -> bool:
-        # 与主动管家同一份免打扰时段口径（支持 22 → 7 跨夜）：时段内只留信号不推送。
-        # 时区必须取家庭当地：容器默认 UTC 时 ``datetime.now()`` 会让 23:30–07:00 落到白天。
+        # 与主动管家同一份免打扰时段口径（支持 22 → 7 跨夜）：时段内只留信号不推送。时区必须取家庭当地：容器默认 UTC 时 ``datetime.now()`` 会让 23:30–07:00 落到白天。
         if in_quiet_hours(cfg, home_now(self._timezone_provider)):
             logger.debug("看门狗提醒处于免打扰时段，已跳过推送")
             return False

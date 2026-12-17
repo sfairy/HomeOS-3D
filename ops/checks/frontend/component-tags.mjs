@@ -1,18 +1,4 @@
-/**
- * 模板标签可达性守卫。
- *
- * 为什么需要它：Vue 对**未解析的 PascalCase 标签**只在运行期打一条 warning，
- * 既不进 `typecheck` 也不进 biome —— 改名漏改模板标签时，组件会静默渲染成空。
- * 本仓库刚把 180 个组件名去掉冗余前缀（见 `docs/engineering/vue-rename-map.md`），
- * 这类回归必须由门禁兜住。
- *
- * 判定：用 `@vue/compiler-sfc` 解析模板 AST，取 `tagType === 1`（COMPONENT）的元素，
- * 其标签必须能在本文件 `<script setup>` 找到绑定（import / const / function / class），
- * 或属于下表放行集合。带 `-` 的标签视为自定义元素（`hb-*`，另有
- * `contract-guards vue-custom-elements` 校验编译器放行）。
- *
- * 只扫 `src`，不含 `node_modules`／测试夹具。
- */
+/** 模板标签可达性守卫。本仓库刚把 180 个组件名去掉冗余前缀（见 `docs/engineering/vue-rename-map.md`），这类回归必须由门禁兜住。 */
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parse } from '@vue/compiler-sfc'

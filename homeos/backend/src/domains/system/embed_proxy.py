@@ -174,8 +174,7 @@ class EmbedProxyService:
     def resolve_embed_configured_url(self, embed_id: str) -> EmbedTarget:
         """解析内嵌目标配置 URL（含路径），供反代取 origin 与 base 路径使用。"""
         layout = self.load_layout()
-        # 先绑定再判类型：重复 `layout.get(...)` 时收窄不会传递到第二次读取，推导结果里始终带
-        # None（下面的列表推导因此被判成「可能遍历 None」）。
+        # 先绑定再判类型：重复 `layout.get(...)` 时收窄不会传递到第二次读取，推导结果里始终带None（下面的列表推导因此被判成「可能遍历 None」）。
         embeds_source = layout.get("customEmbeds")
         raw_embeds = embeds_source if isinstance(embeds_source, list) else []
         custom_embeds = [
@@ -237,8 +236,7 @@ class EmbedProxyService:
 
         mime = STATIC_MIME.get(local_path.suffix.lower(), "application/octet-stream")
         headers: dict[str, str] = {}
-        # 产物是内容哈希文件名，但仍回源校验（与 studio_shell 的口径一致）：让
-        # 「外壳引用了已删除 chunk」得到明确 404，而不是从 HTTP 缓存取到陈旧副本。
+        # 产物是内容哈希文件名，但仍回源校验（与 studio_shell 的口径一致）：让「外壳引用了已删除 chunk」得到明确 404，而不是从 HTTP 缓存取到陈旧副本。
         if "/static/assets/" in str(local_path):
             headers["Cache-Control"] = "private, no-cache"
         if is_embed_rewriteable_content_type(mime):
@@ -265,8 +263,7 @@ class EmbedProxyService:
         logger.warning("内嵌代理上游不可达 %s: %s", upstream_url, raw)
         html = (
             '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>内嵌页不可达</title>'
-            # 样式必须外链：本路径受外壳页 CSP 的 `style-src 'self'` 约束，行内 <style>
-            # 会被浏览器拦下（见 frontend/public/static/embed-offline.css 的说明）。
+            # 样式必须外链：本路径受外壳页 CSP 的 `style-src 'self'` 约束，行内 <style>会被浏览器拦下（见 frontend/public/static/embed-offline.css 的说明）。
             f'<link rel="stylesheet" href="{self._offline_stylesheet_url()}">'
             f"</head><body><main><h1>内嵌页无法连接</h1><p>{safe_msg}</p></main></body></html>"
         )
@@ -342,10 +339,7 @@ class EmbedProxyService:
             raw_body if request.method.upper() not in ("GET", "HEAD") else None,
         )
 
-        # 内嵌反代目标已限定为局域网地址（validate_embed_target_url），其 HTTPS 站点
-        # 常用自签证书。但「局域网 + 自签」不等于「可以不校验」：能 MITM 局域网的人
-        # （ARP/DNS 投毒、被控 AP 或恶意容器）可以冒充内嵌站点并读改中继流量。
-        # 因此只在目标被显式列入 ``HOMEOS_INSECURE_TLS_HOSTS`` 时才关闭校验。
+        # 内嵌反代目标已限定为局域网地址（validate_embed_target_url），其 HTTPS 站点常用自签证书。
         verify = not is_insecure_tls_target(upstream_url)
         headers = self.filter_request_headers(dict(request.headers), embed_base, proxy_prefix)
 

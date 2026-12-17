@@ -1,7 +1,4 @@
-/**
- * 光伏板实体绑定辅助：从设备附加实体里筛选出发电状态/功率，并写入 `animationEntityId`。
- * 只有主附加源（非 `independent`、非 `sourceDeviceId` 关联设备）会驱动 3D 发电效果。
- */
+/** 光伏板实体绑定辅助：从设备附加实体里筛选出发电状态/功率，并写入 `animationEntityId`。只有主附加源（非 `independent`、非 `sourceDeviceId` 关联设备）会驱动 3D 发电效果。 */
 export interface SolarCandidateEntity {
   entityId: string
   deviceId?: string

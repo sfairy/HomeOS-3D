@@ -1,11 +1,4 @@
-/**
- * 天气粒子池：雨按**三档景深**分开存（远 / 中 / 近），雪分远近两档，地面水花单独一段。
- *
- * 为什么要分档：同一种天气里，远处的雨是细密低透明的，近处的雨少而粗，还会带柔焦。
- * 混在一个池里就只能画成一张「雨帘贴纸」，这正是之前效果不够电影感的主因。
- *
- * 位置全部用 0~1 归一化，尺寸/速度用 `z`（0 远 ~ 1 近）拉开层次。
- */
+/** 天气粒子池：雨按**三档景深**分开存（远 / 中 / 近），雪分远近两档，地面水花单独一段。 */
 
 export type WeatherParticle = {
   x: number
@@ -15,13 +8,7 @@ export type WeatherParticle = {
   size: number
 }
 
-/**
- * 一次落地水花。
- *
- * `u/v` 是**地面四边形上的归一化参数**，不是屏幕坐标：每帧绘制前用当前
- * `frame.ground` 重新插值一次，转视角时水花才会跟着地板走而不是冻在屏幕上。
- * `depth` 是屏幕纵向的远近系数（0 远 ~ 1 近）。
- */
+/** 一次落地水花。 */
 export type SplashEvent = {
   active: boolean
   u: number
@@ -84,8 +71,7 @@ export function createParticlePool(): WeatherParticlePool {
   // 星点只在画面上部：落到底部就会像屏幕上的脏点，也会盖住户型。
   for (const star of stars) star.y *= STAR_FIELD_HEIGHT
   return {
-    // 三档景深各占一段 `z`：远雨慢而小、近雨快而大。共用同一段随机区间时
-    // 三档速度分布完全重合，景深只剩透明度差异，看起来是一层雨帘。
+    // 三档景深各占一段 `z`：远雨慢而小、近雨快而大。共用同一段随机区间时三档速度分布完全重合，景深只剩透明度差异，看起来是一层雨帘。
     rainFar: createParticles(RAIN_FAR_PARTICLES, 0.4, 1.2, 0.1, 0.4),
     rainMid: createParticles(RAIN_MID_PARTICLES, 0.6, 2.1, 0.35, 0.7),
     rainNear: createParticles(RAIN_NEAR_PARTICLES, 1, 3.1, 0.65, 1),

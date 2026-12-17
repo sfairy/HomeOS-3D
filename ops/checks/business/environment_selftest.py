@@ -814,8 +814,7 @@ def _hazard_auto_action() -> None:
         check("cover 型阀门改发 close_cover", calls[0][:2] == ("cover", "close_cover"), str(calls))
         check("cover 关阀结果成功", results[0]["ok"] is True)
 
-        # turn_off 对 valve 不在白名单：直接调用 run_hazard_auto_actions 时无法构造，
-        # 这里退而验证「映射永远落在白名单内」这一不变量（见 test_close_service_mapping）。
+        # turn_off 对 valve 不在白名单：直接调用 run_hazard_auto_actions 时无法构造，这里退而验证「映射永远落在白名单内」这一不变量（见 test_close_service_mapping）。
 
 
     def main() -> int:

@@ -27,10 +27,7 @@ dialog.hb-interaction3d-runtime:not(.is-borrowed-editor) {
 .hb-interaction3d-runtime.is-borrowed-editor:not([open]) {
   display: none;
 }
-/* 借用时这个对话框要顶满视口：运行时画面（`.i3d-frame`）绝对定位铺在底层，
-   header / 面板走正常流叠在上层，画面区域透明可点。
-   `config-editor` 会在这个宿主上补 `.i3d-editor`（表头 flex、右栏网格、控件外观都靠它），
-   所以这里要把那套「有框弹窗」的圆角与投影压掉，否则全屏时四角会被切出白边。 */
+/* 借用时这个对话框要顶满视口：运行时画面（`.i3d-frame`）绝对定位铺在底层，header / 面板走正常流叠在上层，画面区域透明可点。`config-editor` 会在这个宿主上补 `.i3d-editor`（表头 flex、右栏网格、控件外观都靠它），所以这里要把那套「有框弹窗」的圆角与投影压掉，否则全屏时四角会被切出白边。 */
 dialog.hb-interaction3d-runtime.is-borrowed-editor {
   position: fixed;
   inset: 0;
@@ -135,9 +132,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   place-items: center;
   background: transparent;
   color: #a8afb7;
-  /* 与 bridge.css 的 .i3d-access-pending 同源：组件预览在画布里是整体缩放的，固定
-     14px 会被一起缩到几像素，载入失败时这一行唯一的提示就读不出来。先按宿主尺寸取
-     12–18px 屏幕字号，再乘 --i3d-visual-scale 反算回设计字号。 */
+  /* 与 bridge.css 的 .i3d-access-pending 同源：组件预览在画布里是整体缩放的，固定14px 会被一起缩到几像素，载入失败时这一行唯一的提示就读不出来。先按宿主尺寸取12–18px 屏幕字号，再乘 --i3d-visual-scale 反算回设计字号。 */
   font-family: system-ui, sans-serif;
   font-size: calc(clamp(12px, min(2.2cqw, 5.5cqh), 18px) * var(--i3d-visual-scale, 1));
   line-height: 1.8;
@@ -198,21 +193,10 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   /* 固定金色强调色，避免继承 HA 主题 --accent（蓝）导致滑条/勾选变色 */
   --accent-bright: #f5bd53;
   --accent-soft: #f2a20d18;
-  /*
-   右侧配置面板的公共尺寸（灯光 / 环境 / 设备 / 扫地机 / 安防五个大类共用）：
-   · 面板宽度随窗口伸缩：宽屏给足双列行的横向空间，窄屏由 720px 媒体查询兜底；
-   · 控件高度统一 32px：输入框、下拉、触发器、分区级按钮排在同一基线上。
-   */
+  /* 右侧配置面板的公共尺寸（灯光 / 环境 / 设备 / 扫地机 / 安防五个大类共用） */
   --i3d-panel-width: clamp(272px, calc(20 * var(--hos-screen-w, 100vw) / 100), 332px);
   --i3d-control-height: 32px;
-  /*
-   破坏性操作（删除 / 移除）的配色：常态 / 悬停 / 按下三档 + 图标。
-   几何与同面板的实心主按钮一致（40px 高、8px 圆角、13px/700、居中）。
-
-   红比琥珀按钮更深一档：白字压在 #bf4326 上对比度 4.9:1（悬停 4.6:1、按下 6.0:1，
-   均过 AA）；原来的近黑字压在 #d5543c 上只有 4.6:1，白字压在同一个红上更差（4.1:1），
-   所以两个方向都不成立 —— 只能把红压深。
-   */
+  /* 破坏性操作（删除 / 移除）的配色：常态 / 悬停 / 按下三档 + 图标。 */
   --i3d-danger: #bf4326;
   --i3d-danger-bright: #c54528;
   --i3d-danger-deep: #a8391f;
@@ -281,13 +265,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 .i3d-editor * {
   box-sizing: border-box;
 }
-/*
- 发布包不带 Tailwind preflight，弹窗里的标题走 UA bold（计算值 700）。
- 本项目全局 preflight 有 `h1..h6{font-weight:inherit}`，会把没显式写 font-weight 的
- 标题压成 400（`aside h4` / `.i3d-nas-fields h4` 等整体细一档）。
- 用 `:where` 把特异性压到 0：只做兜底，任何带类名的显式声明（如
- `.i3d-appearance-body h4{font-weight:600}`）仍然胜出。
- */
+/* 发布包不带 Tailwind preflight，弹窗里的标题走 UA bold（计算值 700）。 */
 .i3d-editor :where(h1, h2, h3, h4, h5, h6) {
   font-weight: 700;
 }
@@ -461,12 +439,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   overflow-wrap: anywhere;
 }
 .i3d-editor aside {
-  /*
-   右栏只纵向滚动：
-   · 横向 overflow 一律裁掉 —— 某一行偶尔比栏宽多 1~2px 时不该长出横向滚动条；
-   · `scrollbar-gutter: stable` 让支持该属性的浏览器在长 / 短面板之间保持内容宽度稳定；
-   · 用细窄的暗色滚动条替换系统默认样式（Windows / Linux 上默认条会吃掉 15px 并压住内容）。
-   */
+  /* 右栏只纵向滚动：用细窄的暗色滚动条替换系统默认样式（Windows / Linux 上默认条会吃掉 15px 并压住内容）。 */
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -524,9 +497,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   color: var(--muted, #89949d);
   font-size: 11px;
 }
-/* range/checkbox 不走字段框样式，避免滑条被包进深色输入底。
-   圆角 5px 与 app.css 的 `button`（5px）对齐：字段框和按钮同宽同高同圆角，
-   面板里就不会出现「输入框比按钮更方」的观感。 */
+/* range/checkbox 不走字段框样式，避免滑条被包进深色输入底。圆角 5px 与 app.css 的 `button`（5px）对齐：字段框和按钮同宽同高同圆角，面板里就不会出现「输入框比按钮更方」的观感。 */
 .i3d-editor input:not([type="checkbox"]):not([type="range"]):not([type="radio"]),
 .i3d-editor select {
   width: 100%;
@@ -560,14 +531,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 .i3d-editor .inspector-number-stepper:first-child {
   border-bottom: 1px solid #343e46;
 }
-/* 自绘下拉（`config-ui/select-controls.ts`）：原生 <select> 仍是值真源，这里只管外观。
-   原生 select 展开的是系统菜单（macOS 深色圆角 + 系统蓝高亮），既不跟主题色、
-   长灯组列表也没法筛选；这一套与光照范围编辑器（`.plan2-range-editor`）同一视觉语言。
-   作用域有两套：
-   · `.i3d-editor …`：主配置弹窗与光照范围弹窗（后者把菜单挂在 dialog 根节点上）。
-   · `.i3d-select …`：外壳自己的标记类，管得到挂在 `document.body` 上的子弹窗
-     （`dialog.i3d-add-dialog` 等不在 `.i3d-editor` 里）。
-   主应用 app.css 里也有同名 `.custom-select*`，两套作用域同时把尺寸互相隔开。 */
+/* 自绘下拉（`config-ui/select-controls.ts`）：原生 <select> 仍是值真源，这里只管外观。 */
 .i3d-editor .custom-select,
 .i3d-select {
   position: relative;
@@ -729,8 +693,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   align-items: center;
   min-height: 26px;
 }
-/* 背景不透明度滑条（label-appearance.ts）：金色胶囊轨道 + 金色圆点，
-   进度由 --progress-pct 裁切；已从 main.css 全局 range 选择器排除，避免白点拇指。 */
+/* 背景不透明度滑条（label-appearance.ts）：金色胶囊轨道 + 金色圆点，进度由 --progress-pct 裁切；已从 main.css 全局 range 选择器排除，避免白点拇指。 */
 .i3d-editor input[type="range"].i3d-opacity-range {
   appearance: none;
   -webkit-appearance: none;
@@ -793,8 +756,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   font-size: 11px;
   line-height: 1.6;
 }
-/* 分区里最后一项不再额外留白：收起 / 展开切换时，相邻分区标题之间的间距只由标题自己的
-   `margin` 决定，不会出现「说明文字 + 分区底边」叠出的双份空隙。 */
+/* 分区里最后一项不再额外留白：收起 / 展开切换时，相邻分区标题之间的间距只由标题自己的`margin` 决定，不会出现「说明文字 + 分区底边」叠出的双份空隙。 */
 .i3d-editor .i3d-config-section > :last-child,
 .i3d-editor .i3d-security-settings > :last-child {
   margin-bottom: 0;
@@ -822,29 +784,16 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   color: var(--text, #e8ecef);
   /* 分区标题比字段标签（11px）大一档：菜单式面板里它是唯一的结构性锚点。 */
   font-size: 12px;
-  /*
-   弹窗内的分区标题走 UA bold（计算值 700）。本项目的 Tailwind preflight
-   `h1..h6{font-weight:inherit}` 把它压成 400，所有分区标题会比上游细一档。
-   */
+  /* 弹窗内的分区标题走 UA bold（计算值 700）。本项目的 Tailwind preflight `h1..h6{font-weight:inherit}` 把它压成 400，所有分区标题会比上游细一档。 */
   font-weight: 700;
 }
-/*
- 无标题分区（如「绑定管理」）：它只有一个删除按钮，标题纯属噪声。
- 分隔线与上间距原本由 `aside h4` 撑，改由容器自己承担，视觉节奏和带标题的分区一致。
- */
+/* 无标题分区（如「绑定管理」）：它只有一个删除按钮，标题纯属噪声。分隔线与上间距原本由 `aside h4` 撑，改由容器自己承担，视觉节奏和带标题的分区一致。 */
 .i3d-editor .i3d-untitled-section {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--line, #303840);
 }
-/*
- 右侧配置面板「按功能分类」折叠分区（设备配置的 5 个大类共用同一套）。
- - 标题整行可点，右端箭头指示展开态；
- - 同一面板**最多一个**分区展开，首次打开时全部收起，收起时只藏内容、保留标题；
- - 「配置范围」（含列表 / 范围分区）、「绑定管理」与「聚焦视角 / 跟随视角」不带
-   `i3d-collapsible-section`，保持静态标题样式：前两者是选目标 / 删除出口，聚焦视角是
-   相机操作常驻入口，均常驻展开、不参与折叠。
- */
+/* 右侧配置面板「按功能分类」折叠分区（设备配置的 5 个大类共用同一套）。 */
 .i3d-editor .i3d-collapsible-section-toggle {
   display: flex;
   align-items: center;
@@ -889,14 +838,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
     transition: none;
   }
 }
-/*
- 收起态：只留标题，其余直接子元素不参与渲染。
- `!important` 不是偷懒 —— `controls.css` 里的开关行是
- `:is(#interaction3d-inspector, .i3d-editor, …) label.i3d-setting-toggle { display: flex }`，
- `:is()` 取最具体的参数（`#interaction3d-inspector` 是个 ID），特异性 (1,1,1) 高于本条
- 规则的 (0,4,0)。少了 `!important`，`createSettingRow` 直接挂在分区上的开关行
- （「长按打开弹窗」「自定义 3D 光效」…）会在分区收起后仍然留在面板里，看着像「没进分类」。
- */
+/* 收起态：只留标题，其余直接子元素不参与渲染。 */
 .i3d-editor .i3d-collapsible-section.is-collapsed > :not(.i3d-collapsible-section-toggle) {
   display: none !important;
 }
@@ -1037,25 +979,14 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   -webkit-mask-position: center;
   -webkit-mask-repeat: no-repeat;
 }
-/*
- 破坏性操作（删除灯光 / 删除环境标签 / 删除快捷按钮 / 移除绑定 / 删除报警卡片…）。
-
- 形态对齐同面板里的实心主按钮（`.i3d-alarm-add-card`）：实心色底 + 8px 圆角 +
- 40px 高 + 13px/700 居中。删除是低频动作，但一旦出现就是个"决定"，用实心块比
- 描边行更明确地告诉用户「按下去会真的删掉」；同时两者几何一致，面板里的按钮不再
- 各是各的比例。
-
- 配色仍是红：琥珀是「添加」的语气，删除必须能被一眼区分开，所以保留红色的语义，
- 只借用琥珀按钮的体积、圆角、字重与居中排版。
- */
+/* 破坏性操作（删除灯光 / 删除环境标签 / 删除快捷按钮 / 移除绑定 / 删除报警卡片…）。配色仍是红：琥珀是「添加」的语气，删除必须能被一眼区分开，所以保留红色的语义，只借用琥珀按钮的体积、圆角、字重与居中排版。 */
 .i3d-editor .i3d-remove-light,
 .i3d-editor .i3d-destructive {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  /* 高度与实心主按钮一致；分区级按钮规则会把 min-height 压回 32px，
-     真正的取值在下方 `.i3d-config-section > .i3d-remove-light` 那条提权规则里。 */
+  /* 高度与实心主按钮一致；分区级按钮规则会把 min-height 压回 32px，真正的取值在下方 `.i3d-config-section > .i3d-remove-light` 那条提权规则里。 */
   min-height: 40px;
   padding: 10px 12px;
   border: 1px solid var(--i3d-danger, #bf4326);
@@ -1087,11 +1018,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   width: 100%;
   margin: 0;
 }
-/*
- 高度提权：`.i3d-unified-settings .i3d-config-section > button` 与
- `.i3d-security-settings > button` 都把分区级按钮压到 32px（特异性 0,3,0），
- 会盖掉上面的 40px。这里用同等的 (0,3,0) 并排在后面，保证删除按钮与实心主按钮同高。
- */
+/* 高度提权：`.i3d-unified-settings .i3d-config-section > button` 与`.i3d-security-settings > button` 都把分区级按钮压到 32px（特异性 0,3,0），会盖掉上面的 40px。这里用同等的 (0,3,0) 并排在后面，保证删除按钮与实心主按钮同高。 */
 .i3d-unified-settings .i3d-config-section > .i3d-remove-light,
 .i3d-unified-settings .i3d-config-section > .i3d-destructive,
 .i3d-security-settings > .i3d-remove-light,
@@ -1118,8 +1045,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   opacity: 0.45;
   cursor: default;
 }
-/* 确认档（行内二次确认的「确认移除」）：与上面的实心删除按钮同一套配色，
-   尺寸仍按同排「取消」的 32px —— 它俩并排，高度必须一致。 */
+/* 确认档（行内二次确认的「确认移除」）：与上面的实心删除按钮同一套配色，尺寸仍按同排「取消」的 32px —— 它俩并排，高度必须一致。 */
 .i3d-editor .i3d-destructive-solid {
   display: inline-flex;
   align-items: center;
@@ -1462,8 +1388,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 }
 @media (max-width: 600px) {
   .i3d-range-dialog {
-    /* 手机档整屏：用画布单位（缩放态下 100vw 是物理窗口，会和画布对不齐）。
-       未注入 --hos-screen-* 时回退到原语义。 */
+    /* 手机档整屏：用画布单位（缩放态下 100vw 是物理窗口，会和画布对不齐）。未注入 --hos-screen-* 时回退到原语义。 */
     width: var(--hos-screen-w, 100vw);
     max-width: var(--hos-screen-w, 100vw);
     height: var(--hos-screen-h, 100dvh);
@@ -1542,9 +1467,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   /* 与主配置面板的字段框同高（32px），从弹窗跳回面板不会有 2px 的错位感。 */
   height: 32px;
 }
-/* 多行输入（指示灯条件等）：与单行输入同一套字段外观，只把高度交给内容。
-   注意必须显式写出来：宿主页的全局重置会把 textarea 的 UA 边框 / 底色清掉，
-   看上去就像「没有输入框」。 */
+/* 多行输入（指示灯条件等）：与单行输入同一套字段外观，只把高度交给内容。注意必须显式写出来：宿主页的全局重置会把 textarea 的 UA 边框 / 底色清掉，看上去就像「没有输入框」。 */
 .i3d-add-dialog textarea {
   height: auto;
   min-height: 78px;
@@ -1703,16 +1626,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   line-height: 1.6;
   color: #b8c6da;
 }
-/*
- * `.i3d-vacuum-room-list` 是地图编辑器侧栏的「房间列表」（逐房间改名 + 清扫）。
- *
- * 本项目没有这份列表：扫地机的房间操作是独立的「快捷按钮」段（`i3d-config-list-row` +
- * `i3d-vacuum-plan` 上的快捷点），地图编辑器（`openVacuumMapEditor`）只做底图对齐
- * （位置 / 宽高 / 旋转 / 显示强度）。所以这里**刻意不保留** 4 条
- * `.i3d-vacuum-room-list` 规则 —— 留着就是没有消费者的死样式，会让「半边接线」检查
- * 永远报一条假阳性。真要加房间列表时，从
- * `modules/interaction3d/runtime.css` 原样取回这 4 条即可。
- */
+/* `.i3d-vacuum-room-list` 是地图编辑器侧栏的「房间列表」（逐房间改名 + 清扫）。 */
 @media (max-width: 640px) {
   .i3d-vacuum-map-editor > header span {
     display: none;
@@ -1965,9 +1879,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   grid-column: 1 / -1;
   margin-bottom: 0;
 }
-/* 安防「模型列表」与全局列表进度行同一套口径：网格里必须独占一行。
-   它的上一行是选择器 label（`margin:0`，网格也没有 row-gap），所以这里要自己留出
-   上间距，否则计数会贴在 picker 边框上。 */
+/* 安防「模型列表」与全局列表进度行同一套口径：网格里必须独占一行。它的上一行是选择器 label（`margin:0`，网格也没有 row-gap），所以这里要自己留出上间距，否则计数会贴在 picker 边框上。 */
 .i3d-editor .i3d-security-model-list > .i3d-configuration-counts {
   grid-column: 1 / -1;
   min-width: 0;
@@ -2067,8 +1979,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   /* 列表区是 `align-items: end` 的网格：沿用全局 note 的 8/12 会把它顶得离上一行太远。 */
   margin: 0 0 6px;
 }
-/* 灯光列表顶部的「灯组 N · 已配置 X · 未配置 Y」：独占一行，否则它会撑宽首列（auto）
-   把右侧「当前灯光 / 添加灯光」挤成一条窄缝。上下留白与「灯组/列表行」拉开一档。 */
+/* 灯光列表顶部的「灯组 N · 已配置 X · 未配置 Y」：独占一行，否则它会撑宽首列（auto）把右侧「当前灯光 / 添加灯光」挤成一条窄缝。上下留白与「灯组/列表行」拉开一档。 */
 .i3d-unified-settings .i3d-compact-list > .i3d-configuration-counts {
   grid-column: 1 / -1;
   min-width: 0;
@@ -2625,10 +2536,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   outline-color: #a13f2c;
 }
 
-/*
- ── 附加面板 ────────────────────────────────────────────────────────────
- 控件区统一用 --i3d-control-max-height 收口，反馈条用 --i3d-feedback-top 贴顶。
- */
+/* ── 附加面板控件区统一用 --i3d-control-max-height 收口，反馈条用 --i3d-feedback-top 贴顶。 */
 .i3d-climate-panel {
   --i3d-control-max-height: calc(var(--hos-screen-h, 100vh) * 0.62);
   --i3d-feedback-top: 0px;
@@ -2666,12 +2574,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   display: none;
 }
 
-/*
- ── 弹窗反馈聚合区（`popup-feedback`） ─────────────────────────────────
- 四个原生面板（空调 / 窗帘 / 音箱 / 通用设备）把各自的 error / status 节点
- 交给这里托管：同源重复只留一条、成功 2 秒收起、HA 原始报错译成人话。
- 反馈条绝对定位在标题下方（--i3d-feedback-top 由脚本按标题高度写入）。
- */
+/* ── 弹窗反馈聚合区（`popup-feedback`）四个原生面板（空调 / 窗帘 / 音箱 / 通用设备）把各自的 error / status 节点交给这里托管：同源重复只留一条、成功 2 秒收起、HA 原始报错译成人话。反馈条绝对定位在标题下方（--i3d-feedback-top 由脚本按标题高度写入）。 */
 .i3d-feedback-owner {
   position: relative;
 }
@@ -2757,7 +2660,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   color: #554632;
 }
 
-/* ── 暖木主题下的附加开关（stage.css 新增 20 条中的 4 条） ────────────── */
+/* ── 暖木主题下的附加开关（stage.css 新增 20 条中的 4 条） */
 .interaction3d-stage[data-scene-style="warm-wood"]
   :is(.i3d-climate-panel .i3d-extra-card, .i3d-extra-light)
   button[role="switch"] {
@@ -2803,13 +2706,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   display: none;
 }
 
-/*
- ------------------------------------------------------------------ *
- 设备类别弹窗：图标网格 + 分组标题，替代原生 <select>。
- 对齐「模型选择」稿：标题区左对齐、选项 4 列大卡片、
- 「已配置」用绿色、「未配置」用强调色；窄屏逐级降到 3 / 2 / 1 列。
- ------------------------------------------------------------------
- */
+/* 设备类别弹窗：图标网格 + 分组标题，替代原生 <select>。对齐「模型选择」稿：标题区左对齐、选项 4 列大卡片、「已配置」用绿色、「未配置」用强调色；窄屏逐级降到 3 / 2 / 1 列。 */
 .i3d-device-category-dialog {
   width: min(1024px, calc(var(--hos-screen-w, 100vw) - 32px));
   max-height: calc(var(--hos-screen-h, 100dvh) - 32px);
@@ -2830,9 +2727,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   flex-direction: column;
   align-items: flex-start;
 }
-/* 标题区小标（MODEL SELECTION）：金色，与 app.css 的基础口径一致。
-   选择器带上 `.settings-dialog` 是为了压过 native-dialogs.css 里
-   `.settings-dialog .dialog-heading > div > span:first-child` 的灰色小标口径。 */
+/* 标题区小标（MODEL SELECTION）：金色，与 app.css 的基础口径一致。选择器带上 `.settings-dialog` 是为了压过 native-dialogs.css 里`.settings-dialog .dialog-heading > div > span:first-child` 的灰色小标口径。 */
 .settings-dialog.i3d-device-category-dialog .dialog-heading .i3d-picker-kicker {
   display: block;
   margin: 0 0 6px;
@@ -2856,9 +2751,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   font-size: 11px;
   line-height: 1.65;
 }
-/* 配置进度行：必须压过 app.css / native-dialogs.css 里
-   `.dialog-heading span` 的「小标」口径（block + 字距 + 大写 + 9/10px），
-   否则「模型 · 已配置 · 未配置」会被拆成多行、分隔点单独占一行。 */
+/* 配置进度行：必须压过 app.css / native-dialogs.css 里`.dialog-heading span` 的「小标」口径（block + 字距 + 大写 + 9/10px），否则「模型 · 已配置 · 未配置」会被拆成多行、分隔点单独占一行。 */
 .i3d-device-category-dialog .dialog-heading .i3d-configuration-counts {
   display: flex;
   flex-wrap: wrap;
@@ -3010,14 +2903,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   }
 }
 
-/*
- ------------------------------------------------------------------ *
- 配置进度与统一选择器：
- 选项上排是图标 + 名称（`.i3d-device-category-option-top`），第二行是
- 「模型 12 · 已配置 8 · 未配置 4」计数，第三行是明细。计数用等宽数字，
- 零值压暗，其余按状态配色（已配置 = 绿色，缺失 = 告警色，未配置 = 强调色）。
- ------------------------------------------------------------------
- */
+/* 配置进度与统一选择器：选项上排是图标 + 名称（`.i3d-device-category-option-top`），第二行是「模型 12 · 已配置 8 · 未配置 4」计数，第三行是明细。计数用等宽数字，零值压暗，其余按状态配色（已配置 = 绿色，缺失 = 告警色，未配置 = 强调色）。 */
 .i3d-configuration-counts {
   display: flex;
   flex-wrap: wrap;
@@ -3027,15 +2913,13 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   font-size: 11px;
   line-height: 1.6;
 }
-/* 分隔点必须靠 padding 撑开：flex 项会把 `' · '` 两端的空格吃掉，只剩间距 0 的 `·`，
-   整行就变成「模型 2·已配置 2·未配置 0」，读起来糊成一团。 */
+/* 分隔点必须靠 padding 撑开：flex 项会把 `' · '` 两端的空格吃掉，只剩间距 0 的 `·`，整行就变成「模型 2·已配置 2·未配置 0」，读起来糊成一团。 */
 .i3d-configuration-counts > .i3d-configuration-separator {
   padding: 0 5px;
   color: var(--muted);
   opacity: 0.8;
 }
-/* 直接挂在分区里的列表（环境标签 / 快捷指令 / 报警卡片）也给一档上下留白，
-   否则计数行会贴着上一行的按钮或输入框。 */
+/* 直接挂在分区里的列表（环境标签 / 快捷指令 / 报警卡片）也给一档上下留白，否则计数行会贴着上一行的按钮或输入框。 */
 .i3d-config-section > .i3d-configuration-counts {
   margin: 6px 0 8px;
 }
@@ -3144,9 +3028,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   opacity: 0.6;
 }
 
-/* 弹窗顶部的分段选择（如「设备类型：空调 / 浴霸」）：
-   与 `app.css` 的 `.navigation-segmented-options` 同一套视觉，但弹窗挂在
-   `document.body` 上、`.i3d-editor` 作用域够不到，故独立成 `.i3d-picker-*`。 */
+/* 弹窗顶部的分段选择（如「设备类型：空调 / 浴霸」）：与 `app.css` 的 `.navigation-segmented-options` 同一套视觉，但弹窗挂在`document.body` 上、`.i3d-editor` 作用域够不到，故独立成 `.i3d-picker-*`。 */
 .i3d-picker-field {
   display: grid;
   min-width: 0;
@@ -3222,10 +3104,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   color: var(--accent-bright, #f5bd53);
 }
 
-/*
- 指示灯条件编辑（F3.3）：状态匹配 / 数值比较两套字段与数值摘要。
- 数值摘要放在规则行末尾，`grid-column: 1/-1` 让它横跨实体选择、条件、删除三列。
- */
+/* 指示灯条件编辑（F3.3）：状态匹配 / 数值比较两套字段与数值摘要。数值摘要放在规则行末尾，`grid-column: 1/-1` 让它横跨实体选择、条件、删除三列。 */
 .i3d-status-rule-summary {
   grid-column: 1 / -1;
   margin: 0;
@@ -3395,7 +3274,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   color: var(--muted, #9da8b1);
 }
 
-/* ---- 选择器级补丁 ---- */
+/* 选择器级补丁 */
 .i3d-editor aside .i3d-lock-motion-grid > label {
   grid-template-rows: minmax(0, 1fr) auto;
 }
@@ -3481,11 +3360,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   overflow-wrap: anywhere;
 }
 
-/*
- 3D 图形中断恢复层（`.i3d-graphics-recovery`）。
- 缺失时 GPU 进程崩掉只会让画面定格，用户既看不出发生了什么也没有重试入口。
- 覆盖层与运行时同级、盖住画布但保留可访问焦点（按钮是唯一出口）。
- */
+/* 3D 图形中断恢复层（`.i3d-graphics-recovery`）。 */
 .hb-interaction3d-runtime .i3d-graphics-recovery {
   position: absolute;
   z-index: 2;
@@ -3521,7 +3396,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   cursor: pointer;
 }
 
-/* ── 灯光同层组合配置（上游 light-combinations / light-chooser 移植） ── */
+/* 灯光同层组合配置（上游 light-combinations / light-chooser 移植） */
 .i3d-unified-settings .i3d-group-member-actions {
   display: grid;
   gap: 8px;

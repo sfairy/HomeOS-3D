@@ -1,11 +1,6 @@
-/*
- * 面板配色只在 .acp-root 定义一次，其余规则全部走 var()，
- * 既让字面量只出现在这一处，也方便整体换肤。
- * 取值逐条对齐源码 HomeOSSidebarAgentPanel 的 conic 光边与状态色。
- */
+/* 面板配色只在 .acp-root 定义一次，其余规则全部走 var()，既让字面量只出现在这一处，也方便整体换肤。取值逐条对齐源码 HomeOSSidebarAgentPanel 的 conic 光边与状态色。 */
 .acp-root {
-  /* 七彩光边沿用全站 premium 强调色：面板换肤时与设置页 / 列表页同源，
-     不再各自维护一套 Google 色，也让面板内只出现 var() 引用。 */
+  /* 七彩光边沿用全站 premium 强调色：面板换肤时与设置页 / 列表页同源，不再各自维护一套 Google 色，也让面板内只出现 var() 引用。 */
   --acp-blue: var(--premium-accent-blue);
   --acp-violet: var(--premium-accent-violet);
   --acp-red: var(--premium-accent-red);
@@ -147,7 +142,7 @@
   z-index: 3;
 }
 
-/* ---------------------------------------------------------------- 顶栏 */
+/* 顶栏 */
 
 .acp-head {
   display: flex;
@@ -201,8 +196,7 @@
   color: rgba(255, 255, 255, 0.5);
 }
 
-/* 模型名长度由用户在设置里决定（`ep-20260101-abc` 这种也合法），超宽自己省略，
-   不给顶栏撑出横向滚动条。省略号必须挂在文本元素上，flex 容器的文本节点不生效。 */
+/* 模型名长度由用户在设置里决定（`ep-20260101-abc` 这种也合法），超宽自己省略，不给顶栏撑出横向滚动条。省略号必须挂在文本元素上，flex 容器的文本节点不生效。 */
 .acp-head__status-text {
   min-width: 0;
   overflow: hidden;
@@ -327,7 +321,7 @@
   color: var(--hos-color-accent);
 }
 
-/* ---------------------------------------------------------------- 消息区 */
+/* 消息区 */
 
 .acp-body {
   display: flex;
@@ -555,7 +549,7 @@
   animation-delay: calc(var(--hos-dur-base) * -1.6);
 }
 
-/* ---------------------------------------------------------------- 快捷指令 / 输入区 */
+/* 快捷指令 / 输入区 */
 
 .acp-chips {
   display: flex;
@@ -621,10 +615,7 @@
   min-width: 0;
 }
 
-/**
- * 键盘 / 麦克风切换：图标表示「切过去会变成什么」——
- * 语音模式下显示键盘，键盘模式下显示麦克风（与源码 switchToKeyboard 同语义）。
- */
+/* 键盘 / 麦克风切换：图标表示「切过去会变成什么」—— 语音模式下显示键盘，键盘模式下显示麦克风（与源码 switchToKeyboard 同语义）。 */
 .acp-mode {
   display: flex;
   flex: none;

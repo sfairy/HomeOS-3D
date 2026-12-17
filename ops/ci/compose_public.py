@@ -58,8 +58,7 @@ def render(source: str) -> tuple[str, int]:
 
     block: list[str] = []
     for line in lines[begin:end]:
-        # 只去掉注释标记，**保留缩进**：这段是 services: 下的一个兄弟服务，缩进掉了
-        # 就变成顶层键，正是本脚本要喂给 compose 去抓的那类错。
+        # 只去掉注释标记，**保留缩进**：这段是 services: 下的一个兄弟服务，缩进掉了就变成顶层键，正是本脚本要喂给 compose 去抓的那类错。
         body = re.sub(r'^(\s*)#\s?', r'\1', line)
         # 保留服务块本身的键与列表项，丢掉面向人的说明文字（注释行）。
         if re.match(r'^\s*(caddy-public:|[A-Za-z][A-Za-z_-]*:|- )', body):
@@ -82,16 +81,13 @@ def render(source: str) -> tuple[str, int]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    # 默认路径由调用方（ops/gates.mjs）显式给出；这里只做兜底，且走 tempfile.gettempdir()
-    # 而不是硬编码 /tmp（Windows 没有 /tmp，ruff 的 S108 也会把硬编码临时路径判为不安全）。
+    # 默认路径由调用方（ops/gates.mjs）显式给出；这里只做兜底，且走 tempfile.gettempdir()而不是硬编码 /tmp（Windows 没有 /tmp，ruff 的 S108 也会把硬编码临时路径判为不安全）。
     parser.add_argument('--out', default=None)
     options = parser.parse_args()
 
     out = options.out or str(pathlib.Path(tempfile.gettempdir()) / 'compose-public.yml')
     text, block_lines = render(COMPOSE.read_text(encoding='utf-8'))
-    # 原子落盘：后续 `docker compose config` 会直接读这个文件。直接 write_text 是
-    # 「先截断再写」，中途失败会留下一份半截 YAML —— 下一步解析失败会被当成
-    # 「compose 配置有语法错误」，把真正的原因（本步失败）藏起来。
+    # 原子落盘：后续 `docker compose config` 会直接读这个文件。直接 write_text 是「先截断再写」，中途失败会留下一份半截 YAML —— 下一步解析失败会被当成「compose 配置有语法错误」，把真正的原因（本步失败）藏起来。
     target = pathlib.Path(out)
     staging = target.with_name(f'{target.name}.tmp-{os.getpid()}')
     try:

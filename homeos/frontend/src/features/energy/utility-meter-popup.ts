@@ -682,7 +682,7 @@ function createUtilityMeterLists(opts: {
   }
 }
 
-/* ── 原 useUtilityMeterPopup.ts 的实现 ── */
+/* 原 useUtilityMeterPopup.ts 的实现 */
 
 /** 有服务端日/月聚合的账户类型（后端按实体推导单位，电 kWh / 燃气、水 m³）。 */
 const SERVER_AGGREGATE_SOURCES = new Set(['grid', 'gas', 'water'])

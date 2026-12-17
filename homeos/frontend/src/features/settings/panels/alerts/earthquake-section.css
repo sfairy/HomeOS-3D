@@ -1,10 +1,5 @@
 @import "alert-rules.css";
-/* ── Tailwind 颜色类替换：引用语义令牌 ──
- *
- * 这些类同时也由 features/earthquake/earthquake.css 定义（全屏告警层）。设置页不一定
- * 加载那张表，所以这里必须**保留**定义；但取值要与它逐字一致（都走 `--hos-color-*`），
- * 否则同一个图标在告警层是金黄、在设置面板是橙色 —— 取决于谁先挂载。
- */
+/* ── Tailwind 颜色类替换：引用语义令牌 ──。设置页不一定加载那张表，所以这里必须**保留**定义；但取值要与它逐字一致（都走 `--hos-color-*`），否则同一个图标在告警层是金黄、在设置面板是橙色 —— 取决于谁先挂载。 */
 .eew-c-warn-soft {
   color: var(--hos-color-warning-text);
   opacity: 0.6;

@@ -1,7 +1,4 @@
-/**
- * 栈 D 设备弹窗右上角 CSS 交互动态图工厂。
- * 与灯光 `i3d-lamp-*` 同定位语义；各面板注入 onActivate 承接开关等主操作。
- */
+/** 栈 D 设备弹窗右上角 CSS 交互动态图工厂。与灯光 `i3d-lamp-*` 同定位语义；各面板注入 onActivate 承接开关等主操作。 */
 type StageDeviceVisualKind =
   | 'climate'
   | 'water-heater'
@@ -47,10 +44,7 @@ type StageDeviceVisualState = {
   coverDirection?: 'left' | 'right' | 'split' | string
   displayText?: string
   hidden?: boolean
-  /**
-   * 冰箱图形各开口的开合态（true = 打开）：left/right 为上冷藏室对开门，top/bottom 为下冷冻室两层抽屉。
-   * 缺省或未绑定门磁时全部按闭合渲染。
-   */
+  /** 冰箱图形各开口的开合态（true = 打开）：left/right 为上冷藏室对开门，top/bottom 为下冷冻室两层抽屉。缺省或未绑定门磁时全部按闭合渲染。 */
   fridgeOpenings?: {
     left?: boolean
     right?: boolean
@@ -128,10 +122,7 @@ function buildClimateDrawing(doc: Document, kind: StageDeviceVisualKind) {
   return { drawing, display }
 }
 
-/**
- * 梦幻帘完全收拢时相邻叶片的堆叠步距（px）：取略小于叶片间距的值，
- * 让收拢后的叶片互相压住而不是完全重合成一条线。
- */
+/** 梦幻帘完全收拢时相邻叶片的堆叠步距（px）：取略小于叶片间距的值，让收拢后的叶片互相压住而不是完全重合成一条线。 */
 const SLAT_GATHER_STEP_PX = 6.5
 
 function buildCoverDrawing(doc: Document, kind: StageDeviceVisualKind) {
@@ -205,10 +196,7 @@ function buildNasDrawing(doc: Document) {
   return { drawing }
 }
 
-/**
- * 冰箱图形：对齐场景里的对开门冰箱模型 —— 上冷藏室左右对开门，下冷冻室两层抽屉。
- * 各开口的开合由 `fridgeOpenings` 驱动，门磁变化时随时重绘。
- */
+/** 冰箱图形：对齐场景里的对开门冰箱模型 —— 上冷藏室左右对开门，下冷冻室两层抽屉。各开口的开合由 `fridgeOpenings` 驱动，门磁变化时随时重绘。 */
 function buildFridgeDrawing(doc: Document) {
   const drawing = el(doc, 'span', 'i3d-device-drawing i3d-device-drawing--fridge')
   const body = el(doc, 'span', 'i3d-device-fridge-body')
@@ -332,8 +320,7 @@ export function createStageDeviceVisual({
     const accent = state.accent || '#c9a26d'
 
     const nextVisualMode = String(state.visualMode || (isOn ? 'on' : 'off'))
-    // 门锁图形只认这几档语义；缺失或无法识别时一律当「未知」，绝不默认成「已解锁」。
-    // 否则「没绑定锁实体 / 状态 unknown / 设备不可用」的卡片会摆出开锁图，和实际不符。
+    // 门锁图形只认这几档语义；缺失或无法识别时一律当「未知」，绝不默认成「已解锁」。否则「没绑定锁实体 / 状态 unknown / 设备不可用」的卡片会摆出开锁图，和实际不符。
     const lockVisualState =
       kind === 'lock'
         ? LOCK_VISUAL_STATES.has(String(state.lockState))

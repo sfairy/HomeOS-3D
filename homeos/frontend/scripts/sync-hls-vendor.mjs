@@ -287,7 +287,7 @@ if (checkOnly) {
   process.exit(0)
 }
 
-// ── 写模式 ───────────────────────────────────────────────────────────────────
+// ── 写模式
 fs.mkdirSync(targetDir, { recursive: true })
 const written = []
 for (const artifact of ARTIFACTS) {

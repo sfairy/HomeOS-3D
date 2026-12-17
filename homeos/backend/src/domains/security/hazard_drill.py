@@ -48,8 +48,7 @@ class HazardDrillService:
             else bindings.leak_entity_ids
         )
         if not bound_ids:
-            # 先校验绑定再消费冷却：顺序反了的话，一次「未绑定」的失败点击会白白吃掉
-            # 冷却窗口，用户配好绑定后立刻重试仍被 5 秒冷却挡回。
+            # 先校验绑定再消费冷却：顺序反了的话，一次「未绑定」的失败点击会白白吃掉冷却窗口，用户配好绑定后立刻重试仍被 5 秒冷却挡回。
             return {
                 "success": False,
                 "drillMode": True,

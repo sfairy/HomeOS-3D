@@ -58,14 +58,7 @@ const rendered = computed<{ tile: DeckTile; text: string }[]>(() =>
   tiles.value.length ? tiles.value.map((tile) => ({ tile, text: renderTile(tile) })) : PLACEHOLDER_TILES,
 );
 
-/**
- * 按页面记住上一批读数。
- *
- * 为什么需要：甲板会随宿主面板**重挂载**——商店的登录 / 注册 / 找回密码共用一块坞体，
- * 切换时靠 `:panel-key` 重建（为了重放入场动画）。组件一重建，`tiles` 就回到空数组，
- * `.is-pending` 让甲板隐形一拍再显形。有了缓存，重建后的第一帧直接是可用的读数，
- * 随后那次刷新只改文本。
- */
+/** 按页面记住上一批读数。 */
 const deckCache = new Map<string, DeckTile[]>();
 
 async function load() {
@@ -105,8 +98,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- 容器常驻（不再 `v-if="tiles.length"`）：数据未到时用四格同构占位把高度占住，
-       数据到了只换文本、不动布局。见 script 里 PLACEHOLDER_TILES 的说明。 -->
+  <!-- 容器常驻（不再 `v-if="tiles.length"`）：数据未到时用四格同构占位把高度占住，数据到了只换文本、不动布局。见 script 里 PLACEHOLDER_TILES 的说明。 -->
   <div
     class="hos-deck"
     :class="{ 'is-pending': !tiles.length }"

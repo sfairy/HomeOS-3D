@@ -222,10 +222,7 @@ export function restorePlacementScene(targetScene: any, sourceScene: any) {
 }
 export function validatePlacementChange(savedScene: any, draftScene: any, changePpm = 100) {
   syncCourtyardGates(draftScene.items || [], changePpm)
-  /**
-   * 自定义窗型的窗格必须还落在墙体洞口里：改墙高 / 墙长 / 窗宽高时如果越界，
-   * 画面上会漏出窗框穿墙，所以和「洞口重叠」一样按一次失败处理并整体回滚。
-   */
+  /** 自定义窗型的窗格必须还落在墙体洞口里：改墙高 / 墙长 / 窗宽高时如果越界，画面上会漏出窗框穿墙，所以和「洞口重叠」一样按一次失败处理并整体回滚。 */
   const windowLayoutError = windowTopologyError(savedScene, draftScene, changePpm)
   if (windowLayoutError) {
     restorePlacementScene(draftScene, savedScene)

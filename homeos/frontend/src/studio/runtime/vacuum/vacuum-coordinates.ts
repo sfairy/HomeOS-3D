@@ -1,12 +1,4 @@
-/**
- * 扫地机坐标换算（上游 `vacuum-coordinates.js`）。
- *
- * 一条链路：机器坐标 → 标定三点重心插值 → 地图像素 → 楼层局部米坐标 → 地图贴片变换。
- * 抽出来的理由：追觅 / 科沃斯 / 石头都走同一套「三点标定 + 像素」，只有
- * 「没有标定时用什么替代」不同（石头用 `(x-25500)/1000` 与 y 轴翻转）。
- *
- * 纯函数、不依赖 three：可以单独断言（上游同）。
- */
+/** 扫地机坐标换算（上游 `vacuum-coordinates.js`）。 */
 
 export interface VacuumPoint {
   x: number
@@ -126,12 +118,7 @@ export function vacuumMapPoint(
   )
 }
 
-/**
- * 石头（Roborock）在没有三点标定时的落点：`(x-25500)/1000` 米、y 轴按需翻转。
- *
- * 这个偏移量与 `25500` 是石头诊断服务输出坐标的原点约定（与 HA 集成一致）；
- * 有标定时**不要**用这条路径 —— 标定是用户亲手对齐的，优先级更高。
- */
+/** 石头（Roborock）在没有三点标定时的落点：`(x-25500)/1000` 米、y 轴按需翻转。这个偏移量与 `25500` 是石头诊断服务输出坐标的原点约定（与 HA 集成一致）；有标定时**不要**用这条路径 —— 标定是用户亲手对齐的，优先级更高。 */
 export function roborockFloorOffset(
   point: unknown,
   mapConfig: VacuumMapConfig | null | undefined,

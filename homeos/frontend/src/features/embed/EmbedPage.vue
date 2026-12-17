@@ -1,10 +1,4 @@
-<!--
-  EmbedPage.vue / features/embed
-  嵌入式页面：把外部系统（MoviePilot 或自建页面）经 iframe 嵌进 HomeOS。
-  两条路由共用本页：`/embed/movie-pilot`（功能码 module.media 门禁）与 `/embed/:id`。
-  状态机：加载中 → iframe / 加载失败（可重试）/ 未配置地址（引导去设置页）。
-  位置：本文件是页面本体；`views/EmbedView.vue` 只是 7 行薄壳适配器。
--->
+<!-- EmbedPage.vue / features/embed 嵌入式页面：把外部系统（MoviePilot 或自建页面）经 iframe 嵌进 HomeOS。 -->
 <template>
   <div
     class="embed-page"
@@ -45,19 +39,7 @@
       </div>
     </div>
 
-    <!--
-      安全边界：`allow-same-origin` 必须**去掉**。
-
-      这个 iframe 的 src 是 HomeOS 同源的反代路径（`/api/v1/embed-proxy/*`）。
-      ``allow-scripts`` + ``allow-same-origin`` 同时存在时，浏览器规范允许被嵌入的
-      第三方页面**自行摘掉 sandbox** 并访问 `window.parent` —— 等于把一个不受信任的
-      局域网站点提升成 HomeOS 管理员权限的脚本：可读整个 UI、带会话调任何写接口、
-      读非 HttpOnly 的 csrf_token 后自补 CSRF 头。去掉 `allow-same-origin` 后页面
-      落在独立 opaque origin，`parent.document` 与 `document.cookie` 都不再可及。
-
-      代价：内嵌站失去自己的 localStorage / Cookie。服务端还会在 embed-proxy 的
-      HTML 响应上加 `CSP: sandbox ...`，即使旧缓存的前端仍带着这个属性也照样隔离。
-    -->
+    <!-- 安全边界：`allow-same-origin` 必须**去掉**。``allow-scripts`` + ``allow-same-origin`` 同时存在时，浏览器规范允许被嵌入的第三方页面**自行摘掉 sandbox** 并访问 `window.parent` —— 等于把一个不受信任的局域网站点提升成 HomeOS 管理员权限的脚本：可读整个 UI、带会话调任何写接口、读非 HttpOnly 的 csrf_token 后自补 CSRF 头。 -->
     <iframe
       v-else-if="iframeSrc && !embedBlockReason"
       :key="iframeKey"
@@ -93,12 +75,7 @@
 </template>
 
 <script setup>
-/**
- * 嵌入页面视图模型
- * 将外部页面（如 MoviePilot 或其他自建系统）通过 iframe 嵌入到 HomeOS 中。
- * 加域理由见目录报告：`packages/shared/src/embed` 是代理层回退，本页是前端 iframe 页，
- * 同属「嵌入」概念不同层，不构成同名双义。
- */
+/** 嵌入页面视图模型将外部页面（如 MoviePilot 或其他自建系统）通过 iframe 嵌入到 HomeOS 中。加域理由见目录报告：`packages/shared/src/embed` 是代理层回退，本页是前端 iframe 页，同属「嵌入」概念不同层，不构成同名双义。 */
 import { ref, computed, watch, onUnmounted, onDeactivated, onActivated } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { AlertTriangle, MonitorPlay, Globe } from '@lucide/vue'
@@ -146,8 +123,7 @@ const embedTitle = computed(() => {
   return embed.value?.name || '嵌入式页面'
 })
 
-// 第四参数是「内嵌独立源」：配置了 HOMEOS_EMBED_ORIGIN 时 iframe 指向该源，
-// 与主应用不同源，第三方页面就既能保留自己的登录态、又拿不到 parent.document。
+// 第四参数是「内嵌独立源」：配置了 HOMEOS_EMBED_ORIGIN 时 iframe 指向该源，与主应用不同源，第三方页面就既能保留自己的登录态、又拿不到 parent.document。
 const iframeSrc = computed(() =>
   resolveEmbedIframeSrc(routeEmbedId(), embedUrl.value, window.location, getEmbedOrigin()),
 )

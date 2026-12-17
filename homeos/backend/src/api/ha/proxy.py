@@ -78,8 +78,7 @@ ALLOWED_MEDIA_PROXY_PREFIXES = (
     "/api/camera_map_data_proxy/",
 )
 
-#: 扫地机地图数据的上限（解压后）。单张地图 JSON 常见几十 KB～几 MB；
-#: 超过这个量说明不是地图数据，直接拒绝，避免解压炸弹吃掉进程内存。
+#: 扫地机地图数据的上限（解压后）。单张地图 JSON 常见几十 KB～几 MB；超过这个量说明不是地图数据，直接拒绝，避免解压炸弹吃掉进程内存。
 CAMERA_MAP_DATA_MAX_BYTES = 8 * 1024 * 1024
 REQUEST_HEADERS_TO_DROP = {
     "te",
@@ -100,8 +99,7 @@ REQUEST_HEADERS_TO_DROP = {
     "true-client-ip",
     "cf-connecting-ip",
     "transfer-encoding",
-    # 前端用它声明「这条 MJPEG 要按帧透传」：属于本服务与浏览器之间的协议头，
-    # 不能转给 HA（HA 不认识，某些反代还会因未知头拒绝请求）。
+    # 前端用它声明「这条 MJPEG 要按帧透传」：属于本服务与浏览器之间的协议头，不能转给 HA（HA 不认识，某些反代还会因未知头拒绝请求）。
     "x-hb-camera-stream",
     "proxy-authorization",
 }
@@ -126,8 +124,7 @@ def upstream_path(request: Request) -> str:
     path = request.url.path
     query = request.url.query
     if query:
-        # ``ticket`` 是本服务的短票据（``<img>`` / MJPEG 用 ?ticket= 鉴权），
-        # 绝不能转给 HA；其余 query 只在相机路径上做额外裁剪。
+        # ``ticket`` 是本服务的短票据（``<img>`` / MJPEG 用 ?ticket= 鉴权），绝不能转给 HA；其余 query 只在相机路径上做额外裁剪。
         drop = {"ticket"}
         camera_path = path.startswith(("/api/camera_proxy/", "/api/camera_proxy_stream/"))
         if camera_path:
@@ -328,8 +325,7 @@ async def _cached_snapshot(
         headers,
         client_config.verify_tls,
         client_config.timeout,
-        # 与首帧请求同一代理策略：内网 HA 直连，容器里的 HTTP_PROXY/SOCKS 不能把后台刷新
-        # 拖到公网上去（那会让首帧成功、之后每次刷新静默失败，实时地图冻住）。
+        # 与首帧请求同一代理策略：内网 HA 直连，容器里的 HTTP_PROXY/SOCKS 不能把后台刷新拖到公网上去（那会让首帧成功、之后每次刷新静默失败，实时地图冻住）。
         bypass_environment_proxy(client_config.base_url),
     )
     if not live_map:
@@ -355,8 +351,7 @@ def _media_client(client_config, stream: bool) -> tuple[httpx.AsyncClient, bool]
         return (
             httpx.AsyncClient(
                 verify=client_config.verify_tls,
-                # 内网 HA 直连，不经环境代理。容器/主机上常见的
-                # ``HTTP_PROXY=socks5://…`` 到不了 192.168.x，会让 MJPEG 直接连不上。
+                # 内网 HA 直连，不经环境代理。容器/主机上常见的``HTTP_PROXY=socks5://…`` 到不了 192.168.x，会让 MJPEG 直接连不上。
                 trust_env=not bypass_environment_proxy(client_config.base_url),
                 # MJPEG 流本来就不该被总时长掐断：超时由观看端断开/任务取消来收尾。
                 timeout=None,  # noqa: S113 - 流式分支，见上

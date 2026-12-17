@@ -1,9 +1,4 @@
-/**
- * `chair`（500 × 860 × 500 mm 餐椅）参数化重建。
- *
- * 槽位：0 木架 / 1 软包（坐垫 + 靠背垫）。原模型是一座「椅子形状的盒子」，
- * 靠背、座面、腿部没有分离，坐高 0.45m 也看不出来。
- */
+/** `chair`（500 × 860 × 500 mm 餐椅）参数化重建。 */
 import { merge, transform } from '../lib/primitive-kit.mjs'
 import { b, legs4 } from '../lib/furniture-parts.mjs'
 

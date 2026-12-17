@@ -23,13 +23,7 @@ const BODY_OVERLAY_SELECTOR = [
   '.saw-overlay',
 ].join(',')
 
-/**
- * 路由切换时清掉 keep-alive / body Teleport 残留遮罩，
- * 避免挡住生活与联动中心的 Tab 点击。
- * 保留 #teleport-target 内的 .entity-control-backdrop（全局实体控制）。
- *
- * 调用场景：主布局组件初始化时调用，自动监听路由变化并执行清理。
- */
+/** 路由切换时清掉 keep-alive / body Teleport 残留遮罩，避免挡住生活与联动中心的 Tab 点击。 */
 export function useTeleportTargetGuard() {
   const route = useRoute()
   let timers: ReturnType<typeof setTimeout>[] = []

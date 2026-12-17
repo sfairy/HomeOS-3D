@@ -1,34 +1,4 @@
-/**
- * HomeOS 设计令牌 · 单一来源（canonical）
- * ---------------------------------------------------------------
- * 定位：主应用（homeos）与授权商店（homeos-store）共用的唯一取值层。
- * 只放「值」，不放任何组件/页面选择器；旧令牌一律不在这里重声明。
- *
- * 层级（加载顺序即层叠顺序）：
- *   1) design-tokens.css      ← 本文件：canonical 值（--hos-* / --hos-color-*）
- *   2) 各 app 样式表           ← 只允许引用本文件的 token，不再声明旧别名
- *   3) touch-a11y.css         ← 触控/无障碍兜底层
- * 因此入口必须：本文件最先、touch-a11y 最后。只写 --hos-* / --hos-color-*，
- * 不要再写裸 hex。
- *
- * 注意：CSS 自定义属性里的 var() 在**声明元素**处求值，派生色如需随页面主色变化，
- * 必须在覆盖主色的同一作用域重新声明（见 app-premium-tokens.css 的 :where 块）。
- *
- * 配色口径：深墨底 + 暖铜。暖铜取商店/场景既有那枚暖金（#ffc46a），
- * 这样主应用与商店、与 packages/shared/scene/static 的 --hos-accent 是同一枚金色，不会同屏双金。
- *
- * 命名约定：
- *   --hos-bg-*      背景面（画布 / 抬升 / 内凹 / 玻璃）
- *   --hos-fg-*      文字层级（1 最强 → 4 最弱）
- *   --hos-color-*   强调色与语义色（-rgb 供 rgba() 使用，-soft/-line 供面/线使用）
- *   --hos-line-*    描边 / 分隔线
- *   --hos-r-*       圆角（四档）
- *   --hos-space-*   间距（8px 网格，1 档 = 4px）
- *   --hos-fs-*      字号（十档）+ --hos-lh-* / --hos-fw-*
- *   --hos-dur-*     动效时长 + --hos-ease-*
- *   --hos-shadow-*  阴影 / 光晕
- *   --hos-z-*       层级
- */
+/* HomeOS 设计令牌 · 单一来源（canonical）。注意：CSS 自定义属性里的 var() 在**声明元素**处求值，派生色如需随页面主色变化，必须在覆盖主色的同一作用域重新声明（见 app-premium-tokens.css 的 :where 块）。 */
 
 :root {
   color-scheme: dark;
@@ -41,11 +11,7 @@
   --hos-bg-elev-3: #18222e; /* 三级：控件 / chip / hover 实底 */
   --hos-bg-well: #04070a; /* 内凹井：输入框 / 列表容器 */
   --hos-bg-scrim: rgba(4, 7, 10, 0.72); /* 遮罩层 */
-  /*
-   3D 图形中断恢复层（`.i3d-graphics-recovery`）：值取自上游字面量，
-   放进令牌是为了让 `runtime.css` 不出现重复的硬编码颜色，
-   同时保证与上游像素一致。
-   */
+  /* 3D 图形中断恢复层（`.i3d-graphics-recovery`）：值取自上游字面量，放进令牌是为了让 `runtime.css` 不出现重复的硬编码颜色，同时保证与上游像素一致。 */
   --hos-bg-recovery: #171c22e8;
   --hos-fg-recovery: #f2f2f2;
   --hos-border-recovery: #79828b;
@@ -206,12 +172,9 @@
   --hos-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.07);
   --hos-surface-well-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04), inset 0 2px 8px rgba(0, 0, 0, 0.32);
   --hos-shadow-accent: 0 0 0 1px var(--hos-color-accent-line), 0 12px 32px -16px rgba(var(--hos-color-accent-rgb), 0.6);
-  /* 强调色表面的**前景色**：铺在 accent 底色上的文字/图标用它。
-     审计发现多处按钮自己写 `color: #fff`；白字在浅色 accent（如 #0A84FF）上对比度只有
-     3.1:1，达不到正文 4.5:1。统一走这个令牌，换强调色时对比度跟着一起变。 */
+  /* 强调色表面的**前景色**：铺在 accent 底色上的文字/图标用它。 */
   --hos-on-accent: #ffffff;
-  /* 强调色的「自发光」：只有需要把元素从暗底上提亮时才用（选中态、活跃指示器）。
-     和 --hos-shadow-accent 的区别是它不带描边、只发光，尺寸也统一在这里。 */
+  /* 强调色的「自发光」：只有需要把元素从暗底上提亮时才用（选中态、活跃指示器）。和 --hos-shadow-accent 的区别是它不带描边、只发光，尺寸也统一在这里。 */
   --hos-shadow-glow: 0 0 12px rgba(var(--hos-color-accent-rgb), 0.45);
 
   /* ══ 12. 焦点环（键盘可见性唯一口径） ═══════════════════════ */
@@ -250,11 +213,7 @@
   --hos-z-max: 2147483000;
 }
 
-/*
- 暖色场景（暖阳原木 / 自然木语）的滑轨配色档案。
- 为什么是令牌而不是直接写进 `stage.css`：主题色属于设计令牌，集中在 `packages/shared`
- 才能被所有消费方复用。放这里既能保留上游的精确色值，也避免同一组颜色在场景样式里再抄一份。
- */
+/* 暖色场景（暖阳原木 / 自然木语）的滑轨配色档案。放这里既能保留上游的精确色值，也避免同一组颜色在场景样式里再抄一份。 */
 :root {
   --hos-color-wood-rail-border: #ece2d2;
   --hos-color-wood-rail-shadow: 0 0 0 1px #b6a78f, inset 0 1px 3px #6a513322;

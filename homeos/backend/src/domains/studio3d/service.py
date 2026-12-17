@@ -124,16 +124,7 @@ def validate_light_ranges(scene: Any) -> None:
 
 
 def save_draft(database: Session, settings, user, payload: Studio3DDraftUpdate, catalog=None) -> dict:
-    # 户型图里的图片引用（``user:`` / ``studio3d:``）必须先校验存在：草稿一旦写进去，
-    # 后续删除 / 覆盖图片时它就会成为「删除不掉的引用」，而用户其实只是选了一张已删的图。
-    #
-    # 窗型设计同理：分格树 / 窗扇 id / 洞口尺寸都要在写入前校验，否则前端绘制器会在
-    # 渲染阶段抛异常，表现为整层楼消失。它只读 payload，先于素材校验跑。
-    #
-    # 校验与写入必须共用素材目录的 mutation lock：否则「校验通过」与「提交草稿」之间
-    # 可以插进一次删除，草稿里就留下指向不存在图片的 assetId。
-    # 先拿素材 mutation lock，再清会话：绝不能在 lock 外用 commit()「冲掉」隐式事务，
-    # 那会把请求里无关的脏对象一并持久化（并发保存会丢别人的稿）。
+    # 户型图里的图片引用（``user:`` / ``studio3d:``）必须先校验存在：草稿一旦写进去，后续删除 / 覆盖图片时它就会成为「删除不掉的引用」，而用户其实只是选了一张已删的图。校验与写入必须共用素材目录的 mutation lock：否则「校验通过」与「提交草稿」之间可以插进一次删除，草稿里就留下指向不存在图片的 assetId。
     lock = catalog.mutation_lock if catalog is not None else nullcontext()
     with lock:
         validate_base_lighting_by_theme(payload.scene)
@@ -143,9 +134,7 @@ def save_draft(database: Session, settings, user, payload: Studio3DDraftUpdate, 
         validate_floor_regions(payload.scene)
         if catalog is not None:
             validate_assets(catalog, payload.scene)
-        # 读侧计划（快照 / 全表草稿扫描 / 影响面计算）先做完，再开写事务。
-        # 注意：计划阶段会把「旧写入方省略的地面分区 / 色档」按上一版补回，
-        # 因此**必须用 plan.scene 落盘**，不能用 payload.scene。
+        # 读侧计划（快照 / 全表草稿扫描 / 影响面计算）先做完，再开写事务。注意：计划阶段会把「旧写入方省略的地面分区 / 色档」按上一版补回，因此**必须用 plan.scene 落盘**，不能用 payload.scene。
         try:
             plan = _plan_draft_save(database, settings, user, payload, catalog)
         except Exception:
@@ -189,9 +178,7 @@ def _plan_draft_save(
     if payload.revision != current_revision:
         raise _conflict(current_revision)
     previous_scene = snapshot.scene if snapshot is not None else {}
-    # 老写入方省略 `floorRegions` / `floorFinishTones` 时按上一版补回；
-    # 显式空值仍然表示「用户清空了」。必须在计算身份集合之前合并 ——
-    # 分区不影响 3D 交互身份，但同一份 scene 要贯穿校验 / 清理 / 落盘三处。
+    # 老写入方省略 `floorRegions` / `floorFinishTones` 时按上一版补回；显式空值仍然表示「用户清空了」。必须在计算身份集合之前合并 ——分区不影响 3D 交互身份，但同一份 scene 要贯穿校验 / 清理 / 落盘三处。
     merged_scene = retain_omitted_floor_finishes(previous_scene, payload.scene)
     schema_version = _schema_version(merged_scene, snapshot)
     documents, changed, archive, impacts, draft_revisions = _plan_interaction_cleanup(
@@ -242,14 +229,10 @@ def _save_draft_locked(
     database.commit()
     return {
         "revision": next_revision,
-        # 回给客户端的是**实际落盘**的那份（含按上一版补回的分区 / 色档），
-        # 否则前端本地状态会和服务端分叉，下次保存再把补回的值当新增提交。
+        # 回给客户端的是**实际落盘**的那份（含按上一版补回的分区 / 色档），否则前端本地状态会和服务端分叉，下次保存再把补回的值当新增提交。
         "scene": plan.scene,
         "updatedAt": timestamp.isoformat(),
-        # 保存响应带「上一修订」与「持久化状态」：全局日志据此显示
-        # 「原修订 / 持久化状态」两列（前端 `global-log.ts` 已有这两个标签）。
-        # 本项目的草稿是 ``studio_drafts`` 单行，提交即生效，没有上游那种
-        # 「DB 已提交、镜像文件待补写」的中间态，所以状态只有一档。
+        # 保存响应带「上一修订」与「持久化状态」：全局日志据此显示「原修订 / 持久化状态」两列（前端 `global-log.ts` 已有这两个标签）。本项目的草稿是 ``studio_drafts`` 单行，提交即生效，没有上游那种「DB 已提交、镜像文件待补写」的中间态，所以状态只有一档。
         "previousRevision": current_revision,
         "persistenceState": DRAFT_PERSISTED_STATE,
     }
@@ -311,8 +294,7 @@ def _apply_cleanup(database: Session, changed: dict, archive: list | None, updat
         for draft in drafts:
             draft.document_json = json.dumps(changed[draft.project_id], ensure_ascii=False)
             draft.revision += 1
-            # updated_by 是非空列：没有登录用户时（内部投递/测试）保留原值，
-            # 不能把 NOT NULL 列写成 NULL。
+            # updated_by 是非空列：没有登录用户时（内部投递/测试）保留原值，不能把 NOT NULL 列写成 NULL。
             if updated_by is not None:
                 draft.updated_by = updated_by
     if archive is not None:
@@ -320,8 +302,7 @@ def _apply_cleanup(database: Session, changed: dict, archive: list | None, updat
 
 
 def _schema_version(scene: dict, snapshot) -> int:
-    # 版本闸门单点在 ``versioning.resolve_scene_version``：此前这里信任客户端上报的任意整数，
-    # 旧客户端可以把 1 写进默认 8 的库；现在过高/过低都明确拒绝，未带版本仍按旧口径回落。
+    # 版本闸门单点在 ``versioning.resolve_scene_version``：此前这里信任客户端上报的任意整数，旧客户端可以把 1 写进默认 8 的库；现在过高/过低都明确拒绝，未带版本仍按旧口径回落。
     fallback = snapshot.schema_version if snapshot is not None else draft_repository.DEFAULT_SCHEMA_VERSION
     return resolve_scene_version(scene, fallback)
 
@@ -360,9 +341,7 @@ def _decode_document(raw) -> dict | None:
     try:
         value = json.loads(raw) if raw else {}
     # `# fmt: skip`：括号不能省，否则 ruff format（target py314）会按 PEP 758
-    # 改写成无括号形式，而 Cython 3.3.0 会把后者按 `except TypeError as ValueError:`
-    # 误解析 —— 只捕获 TypeError 且把异常绑到名为 ValueError 的局部变量（编译通过、
-    # 语义悄悄变了）。守卫见 gate:infra 的 check:cython。
+    # 改写成无括号形式，而 Cython 3.3.0 会把后者按 `except TypeError as ValueError:`误解析 —— 只捕获 TypeError 且把异常绑到名为 ValueError 的局部变量（编译通过、语义悄悄变了）。守卫见 gate:infra 的 check:cython。
     except (TypeError, ValueError):  # fmt: skip
         return None
     return value if isinstance(value, dict) else None

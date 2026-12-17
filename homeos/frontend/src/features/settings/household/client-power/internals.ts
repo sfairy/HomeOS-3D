@@ -43,8 +43,7 @@ import type { Ref } from 'vue'
 import { computed, ref } from 'vue'
 import { useActivationScopedPoll } from '@/kernel/core/use-activation-scoped-poll'
 
-// ── useClientPowerConfig ──
-// 滞回充电默认阈值（20% 开充电 / 80% 关充电，关闭峰谷错峰，应急阈值 15%）来自共享契约
+// ── useClientPowerConfig ── 滞回充电默认阈值（20% 开充电 / 80% 关充电，关闭峰谷错峰，应急阈值 15%）来自共享契约
 function defaultSelfCharge() {
   return { ...DEFAULT_CLIENT_POWER_SELF_CHARGE }
 }
@@ -376,8 +375,7 @@ function useClientPowerConfig() {
   }
 }
 
-/** 智能充电 Tab 入口 composable：聚合配置与展示状态，供 Panel 页头保存与 Section 共用。
- *  内部注册 Tab 级离开拦截，并自动启动 20s 状态轮询。 */
+/** 智能充电 Tab 入口 composable：聚合配置与展示状态，供 Panel 页头保存与 Section 共用。内部注册 Tab 级离开拦截，并自动启动 20s 状态轮询。 */
 export function useClientPowerPanel() {
   const chrome = useChromeStore()
 
@@ -437,8 +435,7 @@ export function useClientPowerPanel() {
   }
 }
 
-// ── useClientPowerDisplay ──
-// 展示依赖：注入 config/status/pending/refreshStatus，便于解耦测试
+// ── useClientPowerDisplay ── 展示依赖：注入 config/status/pending/refreshStatus，便于解耦测试
 interface ClientPowerDisplayDeps {
   config: Ref<{
     enabled: boolean

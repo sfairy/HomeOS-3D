@@ -1,11 +1,4 @@
-/**
- * 「采暖」配置段（取暖壁挂炉）。
- *
- * 取暖壁挂炉在 3D 场景里是挂在 `heating-boiler` 模型上的标准控件，后端按
- * `APPLIANCE_RULES['heatingBoilers']` 校验完整字段；早期版本只保存了「主实体 +
- * 两个开关」，缺 `id` / `floorId` / `modelId` / `label` 等身份字段，保存会直接 422。
- * 这里统一补齐标准条目形状，并接入模型选择、主实体选择与附加功能分区。
- */
+/** 「采暖」配置段（取暖壁挂炉）。 */
 import { BOILER_COPY, extraTypes, floorHeatingSourceAllowed } from '../../../climate/climate'
 import { catalogEntityLabel } from './catalog-entity-label'
 import { appendFloorHeatingSection, pruneFloorHeating } from './floor-heating-section'
@@ -182,12 +175,7 @@ function ensureUniqueBoilerId(environment: BoilerEnvironment, floorId: string, o
   return nextId
 }
 
-/**
- * 把一条存量壁挂炉记录规整成完整条目（原地修改）。
- *
- * 兼容早期只存 `deviceId = 'climate.xxx'` 的文档：把该值迁到 `entityId`，再从实体目录
- * 反查 HA 设备 ID / 名称；缺省字段全部补成后端可接受的值。
- */
+/** 把一条存量壁挂炉记录规整成完整条目（原地修改）。兼容早期只存 `deviceId = 'climate.xxx'` 的文档：把该值迁到 `entityId`，再从实体目录反查 HA 设备 ID / 名称；缺省字段全部补成后端可接受的值。 */
 function normalizeBoilerBinding(
   editorHost: BoilerEditorHost,
   boiler: BoilerBinding,
@@ -301,11 +289,7 @@ function normalizeBoilerFloorHeating(boiler: BoilerBinding): void {
   else boiler.floorHeating = { entityId: source }
 }
 
-/**
- * 规整当前草稿里已有的 `environment.heatingBoilers`（不新建条目）。
- *
- * 由 `ensureItemCollections` 在进入壁挂炉会话时调用；首次渲染也会再次兜底调用。
- */
+/** 规整当前草稿里已有的 `environment.heatingBoilers`（不新建条目）。由 `ensureItemCollections` 在进入壁挂炉会话时调用；首次渲染也会再次兜底调用。 */
 export function normalizeHeatingBoilerBindings(editorHost: BoilerEditorHost): void {
   if (editorHost?.deviceKind !== 'heating-boiler') return
   const environment = (editorHost.draftProperties.environment ??= {}) as BoilerEnvironment
@@ -364,9 +348,7 @@ function ensureBoilerBinding(
   return created
 }
 
-/**
- * 渲染「采暖」段并返回当前可编辑的绑定记录；无存量绑定且无壁挂炉模型时返回 null。
- */
+/** 渲染「采暖」段并返回当前可编辑的绑定记录；无存量绑定且无壁挂炉模型时返回 null。 */
 export function renderBoilerSection(deps: BoilerSectionDeps): BoilerBinding | null {
   if (deps.editorHost.deviceKind !== 'heating-boiler') return null
   const sectionElement = deps.createConfigSection('采暖')

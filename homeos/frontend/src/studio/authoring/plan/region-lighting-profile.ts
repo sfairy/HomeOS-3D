@@ -1,30 +1,4 @@
-/**
- * 「轻量柔光 / 清亮柔光」的主题系数表（`studio-region-lighting-profile.js`，）。
- *
- * ## 为什么单独一张表
- *
- * 里「某主题要多亮、暗部什么颜色、接触阴影多强」散在三处：`setSceneStyle`
- * 里的三元表达式、接触阴影模块里的 `surfaceOpacity`、墙面材质里的魔数。结果是
- * 同一种风格在不同模块里落成不同亮度，观感只能逐个试。
- *
- * 收敛成「按主题分档的一份 profile」。本模块只保留**本仓库真正消费**的部分：
- * profile 表 + `regionLightingProfile` 选择器 + 程序版本戳。
- *
- * ## 刻意不搬的部分
- *
- * 上游同模块还导出了受光面积分参数（`REGION_LIGHT_RECEIVERS` / `OVERLAP` / `PEAK` /
- * `HIGHLIGHTS` / `FURNITURE_SHADING` / `WALL_SHADING`）与 `regionFixtureGain`。
- * 那些是**上游着色器**的输入；本项目的区域光照 shader 有自己一套已经调好的常量
- * 与几何作用域（`region-lights.ts` 的 GLSL 片段）。只搬数字不接线等于死常量，
- * 反而会造成「以为已经对齐」的错觉 —— 本项目一直按「零引用即删」清理这类东西。
- * 需要时按 profile 的字段名逐个接，而不是整块复制。
- *
- * ## `REGION_LIGHT_PROGRAM` 是程序/烘焙的版本戳
- *
- * 它参与 `customProgramCacheKey`：系数或采样约定一变就必须抬版本，否则浏览器侧
- * 命中的还是上一轮编译的程序 —— 表现是「改了参数但画面没变」。
- * 这是**契约**，由 `baked_surface_program_selftest` 把守。
- */
+/** 「轻量柔光 / 清亮柔光」的主题系数表（`studio-region-lighting-profile.js`，）。`REGION_LIGHT_PROGRAM` 是程序/烘焙的版本戳：它参与 `customProgramCacheKey`：系数或采样约定一变就必须抬版本，否则浏览器侧命中的还是上一轮编译的程序 —— 表现是「改了参数但画面没变」。 */
 
 /** 烘焙面/查找表的程序版本戳。改变采样约定或系数分组时同步抬版本。 */
 export const REGION_LIGHT_PROGRAM = 'plan2-baked-surface-v29-compact-lookup'
@@ -67,9 +41,6 @@ const PROFILES: Readonly<Record<RegionLightingTheme, RegionLightingProfile>> = O
   default: Object.freeze({
     gain: 1.22,
     // 注意：`albedoLift` 用的是**本仓库标定过的值**，不是上游那组 0.08/0.045/0.015。
-    // 上游的抬升是相对它自己「基底已压到 2」的配方；本项目的基底走 `diffuseColor`
-    // 直出，历史上非暖木用 0.6、暖木用 0（见 `setSceneStyle` 的旧实现）。
-    // 直接搬上游小值会把非暖木受光面压暗约 17%，那是观感回归而不是对齐。
     albedoLift: 0.6,
     wallAlbedoLift: 0.065,
     specular: 0.021,
@@ -115,35 +86,13 @@ const PROFILES: Readonly<Record<RegionLightingTheme, RegionLightingProfile>> = O
   }),
 })
 
-/**
- * 取某主题的 profile。
- *
- * `phase` 只对自然木语有意义：傍晚（`evening`）用另一档，避免日落时整屋过亮。
- * 未知风格回落到 `default`（与「未知风格按默认渲染」的既有口径一致）。
- */
+/** 取某主题的 profile。`phase` 只对自然木语有意义：傍晚（`evening`）用另一档，避免日落时整屋过亮。 */
 export function regionLightingProfile(sceneStyle: string, phase?: string): RegionLightingProfile {
   if (sceneStyle === 'natural-wood' && phase === 'evening') return PROFILES['natural-wood-evening']
   return PROFILES[sceneStyle as RegionLightingTheme] ?? PROFILES.default
 }
 
-/**
- * 高光肩部：把灯芯的线性亮度压弯，避免 100% 亮度时核心区直接顶到白。
- *
- * ## 为什么必须有这一段
- *
- * 每盏灯贡献的是 ``clamp(intensity / fullIntensity, 0, 1.5)`` 的线性值，再乘
- * albedo 与 ``plan2Gain``。亮度调到 100% 时，灯芯 1.0 × 受光色 0.55 × 增益 0.68
- * 已经接近显示上限，再叠加基底照明就整片压进 tone mapping 的压缩段 ——
- * 表现就是「核心一圈同一个白值，光斑内部没有层次」，也就是过曝。
- *
- * 一条**斜率连续**的软膝（下面这个有理式）比单纯 ``clamp`` 好在：
- *
- * - ``v <= knee`` 时完全线性，暗部与中段一点不动；
- * - 越过膝点后导数从 1 连续衰减到 0，渐近 ``ceiling``，不会在膝点画出折痕；
- * - 上界严格小于 1，给基底照明留出余量，「亮而不白」。
- *
- * ``knee`` 取 0.55：家用照度下灯芯本来就在 0.5–0.8 区间，膝点再高就压不住了。
- */
+/** 高光肩部：把灯芯的线性亮度压弯，避免 100% 亮度时核心区直接顶到白。为什么必须有这一段：每盏灯贡献的是 ``clamp(intensity / fullIntensity, 0, 1.5)`` 的线性值，再乘albedo 与 ``plan2Gain``。 */
 export const REGION_LIGHT_HIGHLIGHTS = Object.freeze({
   /** 线性段上界。低于它的亮度逐字保留（暗部/中段不动）。 */
   knee: 0.55,

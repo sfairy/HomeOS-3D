@@ -1,6 +1,4 @@
-/**
- * 素材选择器：实体候选、图标/图片菜单定位、大图预览、自然尺寸测量与文件夹选项。
- */
+/** 素材选择器：实体候选、图标/图片菜单定位、大图预览、自然尺寸测量与文件夹选项。 */
 import { EditorContext } from '../canvas/editor-context'
 import { TOGGLE_ENTITY_DOMAINS } from '../../shared/action-rules'
 import { clampNumber } from '../editor'
@@ -415,12 +413,7 @@ export function renderRelatedPopupEntityOptions(deps: AssetPickerDeps, descripti
     (extraAltResult.options.scrollTop = 0)
 }
 
-/**
- * 实体绑定按钮的展示名：只要名字，**不要实体 ID**。
- *
- * `formatEntityLabel` 已经按「设备名 → 实体名」解析，但它的最后一级
- * 仍是实体 ID；这里把它判掉，让调用方统一退到「已绑定实体」这类占位文案。
- */
+/** 实体绑定按钮的展示名：只要名字，**不要实体 ID**。`formatEntityLabel` 已经按「设备名 → 实体名」解析，但它的最后一级仍是实体 ID；这里把它判掉，让调用方统一退到「已绑定实体」这类占位文案。 */
 function pickerEntityDisplayText(deps: AssetPickerDeps, entity: any): string {
   const displayedName = String(deps.formatEntityLabel(entity) || '').trim()
   const entityId = String(entity?.entityId || '')
@@ -433,8 +426,7 @@ export function syncPopupEntityPickerButton(deps: AssetPickerDeps, triggerElemen
     relatedPopupElementSource = deps
       .resolveEntityCatalog(triggerElement.type)
       .find((relatedPopupElementOrigin: any) => relatedPopupElementOrigin.entityId === relatedPopupElementTarget),
-    // 按钮文案只要「[域] 名称」：`light.ke_ting_2` 这类实体 ID 对用户没有语义。
-    // 完整摘要（名称 · ID）退到 `title`，悬停排障时仍拿得到。
+    // 按钮文案只要「[域] 名称」：`light.ke_ting_2` 这类实体 ID 对用户没有语义。完整摘要（名称 · ID）退到 `title`，悬停排障时仍拿得到。
     relatedPopupElementName = relatedPopupElementSource ? pickerEntityDisplayText(deps, relatedPopupElementSource) : '',
     relatedPopupElementLabel = relatedPopupElementName
       ? '[' + deps.describeEntityDomain(relatedPopupElementSource) + '] ' + relatedPopupElementName

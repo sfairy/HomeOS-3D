@@ -152,8 +152,7 @@ const currentTitle = computed(() => {
 })
 
 /**
- * 构造默认播放项。优先使用实体的 media_content_id / media_title；
- * 缺失时返回随机音乐占位项。
+ * 构造默认播放项。优先使用实体的 media_content_id / media_title；缺失时返回随机音乐占位项。
  * @returns {Array<{mediaContentId: string, mediaContentType: string, title: string}>} 默认播放项
  */
 function buildDefaultItems() {
@@ -168,11 +167,7 @@ function buildDefaultItems() {
 }
 
 /**
- * 加载指定播放器的播放列表。未选择播放器时清空状态。
- * 失败时设置 loadError 并静默通知。
- *
- * 用序号守卫丢弃过期响应：切播放器 A→B 时 A 的请求可能后到，旧实现会把 A 的
- * 播放列表显示在 B 的名字下面，并提前把 `loading` 置回 false。
+ * 加载指定播放器的播放列表。
  * @returns {Promise<void>}
  */
 async function loadPlaylist() {
@@ -199,8 +194,7 @@ async function loadPlaylist() {
 }
 
 /**
- * 开始播放：构造默认项并调用 startMediaPlaylist，成功后刷新列表。
- * 失败时通过 chrome.notify 提示错误。
+ * 开始播放：构造默认项并调用 startMediaPlaylist，成功后刷新列表。失败时通过 chrome.notify 提示错误。
  * @returns {Promise<void>}
  */
 async function startPlaylist() {
@@ -247,9 +241,7 @@ async function nextTrack() {
   }
 }
 
-/**
- * 自动选中第一个可用播放器并触发列表加载（onMounted 与 players 变化时调用）。
- */
+/** 自动选中第一个可用播放器并触发列表加载（onMounted 与 players 变化时调用）。 */
 function pickFirstPlayer() {
   if (selectedPlayer.value || !players.value.length) return
   selectedPlayer.value = players.value[0].entity_id

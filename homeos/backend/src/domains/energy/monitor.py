@@ -96,13 +96,12 @@ class EnergyMonitor(MonitorEmitMixin, PeriodicMonitor):
         if not ids:
             return
         today, average, samples = await self._read_today_and_baseline(ids, cfg["learningDays"])
-        # 异常判定需要「今日已用量」；预算判定只看本月累计，不要求今天已有记录
-        # （月初第一天、或今天还没产生增量时，本月累计照样可能已经超预算）。
+        # 异常判定需要「今日已用量」；预算判定只看本月累计，不要求今天已有记录（月初第一天、或今天还没产生增量时，本月累计照样可能已经超预算）。
         if today is not None:
             self._check_anomaly(cfg, ids, today, average, samples)
         await self._check_budget(cfg, ids, average)
 
-    # ---- 数据 ----
+    # 数据
     def _resolve_primary(self) -> list[str]:
         try:
             return sorted({str(item).strip() for item in (self._primary_entities() or ()) if str(item).strip()})
@@ -166,7 +165,7 @@ class EnergyMonitor(MonitorEmitMixin, PeriodicMonitor):
 
         return await asyncio.to_thread(_query)
 
-    # ---- 判定 ----
+    # 判定
     def _check_anomaly(
         self,
         cfg: dict[str, Any],
@@ -201,15 +200,9 @@ class EnergyMonitor(MonitorEmitMixin, PeriodicMonitor):
             return
         now = self._business_today()
         month_start = now.date().replace(day=1)
-        # 同步 SQLite 读必须离开事件循环：本方法由 ``PeriodicMonitor`` 的异步循环调用，
-        # 同一时刻事件循环正在推 WS 状态。与 ``_read_today_and_baseline`` 同一条理由。
+        # 同步 SQLite 读必须离开事件循环：本方法由 ``PeriodicMonitor`` 的异步循环调用，同一时刻事件循环正在推 WS 状态。与 ``_read_today_and_baseline`` 同一条理由。
         month_total = await asyncio.to_thread(self._month_total, ids, month_start.isoformat(), now.date().isoformat())
-        # 外推只看**完整天数**：把「今天这半天」当一整天会系统性高估（00:30 用了 3 kWh
-        # 就外推成 90 kWh/月，月初必然误报）。当月还没过完一天时退回历史日均基线。
-        #
-        # 分母必须含今天：``_month_total`` 的区间是 ``>= start AND <= today``（闭区间），
-        # 分子已经算进了今天的用量。用「已完成天数」去除等于把今天半天算成一整天的量，
-        # 月初最高能放大到 2 倍，于是凭空多出「预计将超出预算」的告警且每次冷却到期都重报。
+        # 外推只看**完整天数**：把「今天这半天」当一整天会系统性高估（00:30 用了 3 kWh就外推成 90 kWh/月，月初必然误报）。分母必须含今天：``_month_total`` 的区间是 ``>= start AND <= today``（闭区间），分子已经算进了今天的用量。
         elapsed_days = max(0, (now.date() - month_start).days) + 1
         if month_total > 0:
             daily = month_total / elapsed_days

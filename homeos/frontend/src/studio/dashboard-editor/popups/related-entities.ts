@@ -1,9 +1,4 @@
-/**
- * 设备弹窗的「关联功能」选择器：卡片入口 + 模态对话框。
- *
- * 归入 `popups/`：它与组合弹窗同属「设备弹窗」域，此前叫 `home-related-popup.ts`，
- * `home-` 前缀既不表达职责、也与目录名重复。
- */
+/** 设备弹窗的「关联功能」选择器：卡片入口 + 模态对话框。归入 `popups/`：它与组合弹窗同属「设备弹窗」域，此前叫 `home-related-popup.ts`，`home-` 前缀既不表达职责、也与目录名重复。 */
 import { findComponent } from '../component-tree'
 import { domElement } from '@/studio/shared/util/dom'
 import {

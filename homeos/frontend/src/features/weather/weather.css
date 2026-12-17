@@ -1,5 +1,5 @@
 /* 从 WeatherForecast.vue 抽出 */
-/** 部件根容器：毛玻璃卡片 + 圆角 + 阴影 */
+/* 部件根容器：毛玻璃卡片 + 圆角 + 阴影 */
 .weather-forecast {
   background: rgba(255, 255, 255, 0.02);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.05);
@@ -14,7 +14,7 @@
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
 }
 
-/** 头部：图标 + 标题 + 天数标签 */
+/* 头部：图标 + 标题 + 天数标签 */
 .wf-header {
   border-bottom: var(--hos-hairline) solid var(--premium-border);
   flex-shrink: 0;
@@ -25,7 +25,7 @@
   display: flex;
 }
 
-/** 头部图标容器：蓝色发光圆角 */
+/* 头部图标容器：蓝色发光圆角 */
 .wf-header-icon {
   background: rgba(10, 132, 255, 0.12);
   border: var(--hos-hairline) solid rgba(10, 132, 255, 0.15);
@@ -37,7 +37,7 @@
   box-shadow: 0 2px 8px rgba(10, 132, 255, 0.15);
 }
 
-/** 标题文字 */
+/* 标题文字 */
 .wf-title {
   color: var(--text-primary);
   letter-spacing: -0.02em;
@@ -45,7 +45,7 @@
   font-weight: 700;
 }
 
-/** 天数标签：圆角胶囊 */
+/* 天数标签：圆角胶囊 */
 .wf-badge {
   color: var(--text-tertiary);
   background: rgba(255, 255, 255, 0.04);
@@ -57,7 +57,7 @@
   margin-left: auto;
 }
 
-/** 预报列表：可滚动 + 可溢出 */
+/* 预报列表：可滚动 + 可溢出 */
 .wf-list {
   flex: 1;
   display: flex;
@@ -69,7 +69,7 @@
 }
 
 /* 滚动条样式已迁至 main.css 的 .custom-scrollbar */
-/** 单行预报条目 */
+/* 单行预报条目 */
 .wf-row {
   flex-shrink: 0;
   min-height: 36px;
@@ -97,7 +97,7 @@
   background: rgba(255, 255, 255, 0.03);
 }
 
-/** 日期列：星期 + 月/日 */
+/* 日期列：星期 + 月/日 */
 .wf-date {
   flex-direction: column;
   width: 44px;
@@ -105,7 +105,7 @@
   flex-shrink: 0;
 }
 
-/** 星期文字 */
+/* 星期文字 */
 .wf-day {
   color: var(--text-primary);
   font-size: var(--premium-fs-caption);
@@ -113,14 +113,14 @@
   line-height: 1.2;
 }
 
-/** 月/日数字 */
+/* 月/日数字 */
 .wf-date-num {
   color: var(--text-tertiary);
   font-size: var(--premium-fs-micro);
   line-height: 1.2;
 }
 
-/** 天气图标容器 */
+/* 天气图标容器 */
 .wf-icon {
   width: 40px;
   display: flex;
@@ -128,12 +128,11 @@
   flex-shrink: 0;
 }
 
-/** 天气描述文字 */
+/* 天气描述文字 */
 .wf-label {
   color: var(--text-secondary);
   flex: 1;
-  /* 长描述（如「局部雷阵雨伴冰雹」）不能把整行撑宽：列表 overflow-x:hidden
-     只会硬裁，必须在这里省略号收尾。min-width:0 是 flex 子项可收缩的前提。 */
+  /* 长描述（如「局部雷阵雨伴冰雹」）不能把整行撑宽：列表 overflow-x:hidden 只会硬裁，必须在这里省略号收尾。min-width:0 是 flex 子项可收缩的前提。 */
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -142,7 +141,7 @@
   font-weight: 500;
 }
 
-/** 温度列：高温 + 低温 */
+/* 温度列：高温 + 低温 */
 .wf-temps {
   justify-content: flex-end;
   gap: 12px;
@@ -152,7 +151,7 @@
   flex-shrink: 0;
 }
 
-/** 最高温度：白色加粗 */
+/* 最高温度：白色加粗 */
 .wf-high {
   color: var(--text-primary);
   font-size: var(--premium-fs-caption);
@@ -160,7 +159,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/** 最低温度：天蓝色 */
+/* 最低温度：天蓝色 */
 .wf-low {
   color: #64d2ff;
   font-size: var(--premium-fs-caption);
@@ -168,7 +167,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Tailwind 颜色类替换：scoped 引用 CSS 变量 ── */
+/* Tailwind 颜色类替换：scoped 引用 CSS 变量 */
 
 .wf-ic-blue {
   color: var(--premium-accent-blue, #0a84ff);
@@ -214,9 +213,7 @@
   color: var(--premium-accent-cyan, #22d3ee);
 }
 
-/**
- * 生活指数面板样式（天气 Hub / 居家环境「生活」子页共用）
- */
+/* 生活指数面板样式（天气 Hub / 居家环境「生活」子页共用） */
 
 .life-indices {
   --li-ok: #6ee7b7;
@@ -1095,7 +1092,7 @@
   color: var(--set-warn, #fb923c);
 }
 
-/* —— Hub 嵌入（天气中心卡片内，随 280px 总高弹性撑满） —— */
+/* Hub 嵌入（天气中心卡片内，随 280px 总高弹性撑满） */
 .sun-card--embedded {
   padding: 4px 8px 6px;
   gap: 6px;
@@ -1237,7 +1234,7 @@
   padding: 4px 12px 10px;
 }
 
-/* ── 文本颜色（标签 / 中性） ── */
+/* 文本颜色（标签 / 中性） */
 .weather-lbl {
   color: var(--set-text-secondary, rgba(255, 255, 255, 0.55));
 }
@@ -1245,7 +1242,7 @@
   color: var(--set-text-tertiary);
 }
 
-/* ── 图标颜色 ── */
+/* 图标颜色 */
 .weather-ic-blue {
   color: var(--premium-accent-blue, #0a84ff);
 }
@@ -1259,7 +1256,7 @@
   color: var(--premium-accent-violet, #c084fc);
 }
 
-/* ── 数值颜色（语义映射） ── */
+/* 数值颜色（语义映射） */
 .weather-ic-success,
 .weather-c-success {
   color: var(--set-success, #6ee7b7);
@@ -1296,7 +1293,7 @@
   color: var(--hos-on-accent);
 }
 
-/* ── AQI 徽章 ── */
+/* AQI 徽章 */
 .weather-badge-success {
   background: var(--set-success-bg, rgba(16, 185, 129, 0.12));
   color: var(--set-success, #6ee7b7);

@@ -1,7 +1,4 @@
-/**
- * 窗帘 / cover 控制核心（无 Vue）：能力位、动作错误文案、位置解析。
- * 栈 A CoverControlPopup 与未来栈 C·D 共用。
- */
+/** 窗帘 / cover 控制核心（无 Vue）：能力位、动作错误文案、位置解析。栈 A CoverControlPopup 与未来栈 C·D 共用。 */
 
 import { clampInRange } from '@/kernel/ui/progress-bar-gradient'
 
@@ -37,10 +34,7 @@ const COVER_CLOSED_STATES = new Set(['closed', 'closing'])
 /** 无有效开合信息的状态：不可用 / 未知 / 空，不可据此下发命令 */
 const COVER_UNKNOWN_STATES = new Set(['unavailable', 'unknown', 'none', ''])
 
-/**
- * 根据当前开合状态解析下一档 toggle 服务（列表行短按用）。
- * 返回 null 表示状态不可用/未知，调用方应跳过控制而不是对离线设备发命令。
- */
+/** 根据当前开合状态解析下一档 toggle 服务（列表行短按用）。返回 null 表示状态不可用/未知，调用方应跳过控制而不是对离线设备发命令。 */
 export function coverToggleService(state: string): 'open_cover' | 'close_cover' | null {
   if (state == null || COVER_UNKNOWN_STATES.has(state)) return null
   if (COVER_OPEN_STATES.has(state)) return 'close_cover'

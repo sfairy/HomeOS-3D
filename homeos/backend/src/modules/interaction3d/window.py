@@ -30,8 +30,7 @@ from .binding_appearance import (
 #: 窗扇模型身份的正则（与 :func:`window_model_id` 的产出保持一致）。
 WINDOW_MODEL_PATTERN = re.compile(r"window:[^:]+:[^:]+")
 
-#: 开窗器电机实体的域：``cover``（带行程）或 ``switch``（两态）。与门机的 ``_DOOR_ENTITY_PATTERN``
-#: 同一口径，比 ``binary_sensor``/``sensor`` 的**检测**实体宽 —— 两者不是同一个字段。
+#: 开窗器电机实体的域：``cover``（带行程）或 ``switch``（两态）。与门机的 ``_DOOR_ENTITY_PATTERN``同一口径，比 ``binary_sensor``/``sensor`` 的**检测**实体宽 —— 两者不是同一个字段。
 _OPENER_ENTITY_PATTERN = re.compile(r"(?:cover|switch|binary_sensor|sensor)\.[a-z0-9_-]+")
 
 #: 窗扇绑定的合法字段集合。
@@ -52,16 +51,14 @@ WINDOW_BINDING_FIELDS = frozenset(
         "labelMode",
         "deviceName",
         "openPercent",
-        # 运动来源与时长估计：开窗器可能只有接触传感器、也可能带行程电机，
-        # ``motionSource`` 决定 3D 用哪一路驱动开合动画。
+        # 运动来源与时长估计：开窗器可能只有接触传感器、也可能带行程电机，``motionSource`` 决定 3D 用哪一路驱动开合动画。
         "motionSource",
         "estimateMotion",
         "travelSeconds",
         "doorEntityId",
         "batteryEntityId",
         "backgroundOpacity",
-        # 开窗器电机实体（与 ``doorEntityId`` 的窗磁是两个字段：电机控制、窗磁确认）。
-        # 运行时读它（``runtime/window/window.ts``），前端配置面板写它。
+        # 开窗器电机实体（与 ``doorEntityId`` 的窗磁是两个字段：电机控制、窗磁确认）。运行时读它（``runtime/window/window.ts``），前端配置面板写它。
         "entityId",
         # 通用外观字段：前端打开配置面板时会统一规整写入，白名单缺一个就整份保存 422。
         *APPEARANCE_FIELDS,
@@ -89,16 +86,10 @@ MOTION_SOURCES = ("auto", "opener", "contact")
 #: 布尔字段（其余非数值字段一律按字符串校验）。
 WINDOW_BOOLEAN_FIELDS = frozenset({"estimateMotion"}) | APPEARANCE_BOOLEAN_FIELDS
 
-#: 不参与「字符串」校验的字段：数值、布尔、相机对象。先合成一份再减，
-#: 避免 `SET - dict.keys() - SET - SET` 这种长运算符链（Cython 3.3 会崩）。
+#: 不参与「字符串」校验的字段：数值、布尔、相机对象。先合成一份再减，避免 `SET - dict.keys() - SET - SET` 这种长运算符链（Cython 3.3 会崩）。
 WINDOW_NON_TEXT_FIELDS = frozenset(WINDOW_BINDING_RANGES) | WINDOW_BOOLEAN_FIELDS | APPEARANCE_NON_TEXT_FIELDS
 
 #: 需要按「字符串 + 长度」校验的字段（字段集去掉数值 / 布尔 / 相机）。
-#:
-#: 必须是模块级常量，不能在循环里现算：Cython 3.3.0 的 OptimizeBuiltinCalls 会把
-#: `SET - DICT.keys() - SET` 里的 `.keys()` 调用节点替换成属性访问后把 `args` 置为
-#: `None`，随后 `MethodDispatcherTransform` 对同一个节点二次派发时崩在
-#: ``TypeError: 'NoneType' object is unsliceable``（构建期直接失败）。因此这里只做一次减法。
 WINDOW_TEXT_FIELDS = frozenset(WINDOW_BINDING_FIELDS) - WINDOW_NON_TEXT_FIELDS
 
 #: 绑定上限：再多也该拆控件了。

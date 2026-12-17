@@ -534,8 +534,7 @@ def _store_money_flow() -> None:
             target_license_id=license_row.id,
             license_id=license_row.id,
             amount_cents=3000,
-            # 能走到「退款」这一步的订单必然已履约：``has_other_live_grant`` 判的就是
-            # 「还有没有别的 **fulfilled** 订单在为同一商品付款」。
+            # 能走到「退款」这一步的订单必然已履约：``has_other_live_grant`` 判的就是「还有没有别的 **fulfilled** 订单在为同一商品付款」。
             status="fulfilled",
             paid_at=utcnow(),
             fulfilled_at=utcnow(),
@@ -941,8 +940,7 @@ def _store_route_styles() -> None:
 
     from _selftest_harness import ROOT, check, report
 
-    # 商店后端的包根是 `homeos-store/backend`（内部一律 `from ..api.xxx`），与主应用的
-    # `homeos.backend.src` 是两套独立包 —— 与 `store_setup_guard_selftest` 同一套加路径方式。
+    # 商店后端的包根是 `homeos-store/backend`（内部一律 `from ..api.xxx`），与主应用的 `homeos.backend.src` 是两套独立包 —— 与 `store_setup_guard_selftest` 同一套加路径方式。
     _STORE_BACKEND = ROOT / 'homeos-store' / 'backend'
     if str(_STORE_BACKEND) not in sys.path:
         sys.path.insert(0, str(_STORE_BACKEND))
@@ -1082,8 +1080,7 @@ def _store_setup_guard() -> None:
 
     from _selftest_harness import ROOT, check, report
 
-    # 商店后端的包根是 `homeos-store/backend`（其内部一律 `from ..security.xxx`），
-    # 与主应用的 `homeos.backend.src` 是两套独立包，因此单独加路径、单独导入。
+    # 商店后端的包根是 `homeos-store/backend`（其内部一律 `from ..security.xxx`），与主应用的 `homeos.backend.src` 是两套独立包，因此单独加路径、单独导入。
     _STORE_BACKEND = ROOT / "homeos-store" / "backend"
     if str(_STORE_BACKEND) not in sys.path:
         sys.path.insert(0, str(_STORE_BACKEND))
@@ -1228,8 +1225,7 @@ def _store_setup_guard() -> None:
         check("文件确实还在（fixture 有效）", guard.path.is_file(), str(guard.path))
         check("删除失败必须产生告警调用", warn.called, str(warn.call_args_list))
         messages = [str(call.args[0]) if call.args else "" for call in warn.call_args_list]
-        # 收紧：必须是「未能清理」这条，而不是同一函数里「外来文件已保留」那条 ——
-        # 否则 fixture 没真正触发 OSError 时，断言会靠另一条告警空过。
+        # 收紧：必须是「未能清理」这条，而不是同一函数里「外来文件已保留」那条 ——否则 fixture 没真正触发 OSError 时，断言会靠另一条告警空过。
         check("走的是删除失败的告警", any("未能清理" in m for m in messages), str(messages))
         # 路径是格式化参数（模板里是 %s），必须看整个 args 而不是只渲染模板。
         check(

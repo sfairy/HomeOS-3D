@@ -197,8 +197,7 @@ class FrigateService:
             current_mode = self._panel.get_mode()
             allowed = parse_frigate_alarm_modes(self._config().get("frigatePersonAlarmModes"))
             if not allowed or current_mode not in allowed:
-                # 未布防时不要消费去重窗口：否则撤防期间的检测会把刚布防后的
-                # 第一帧人员告警吞掉（时间戳只在真正产出告警后写入）。
+                # 未布防时不要消费去重窗口：否则撤防期间的检测会把刚布防后的第一帧人员告警吞掉（时间戳只在真正产出告警后写入）。
                 return
             self._dedup_timestamps[dedup_key] = now
             await self._bus.emit(

@@ -1,24 +1,11 @@
-/**
- * 区域灯（轻量柔光）：标定常量、灯键/覆盖清洗、受光体分类、注入材质的 GLSL 片段，
- * 以及给 sample() 与体检用的 CPU 版体积采样。
- *
- * shader 与 CPU 采样必须逐字对应 —— 拆成两个文件后没人拦得住它们漂移，故合为一处。
- */
+/** 区域灯（轻量柔光）：标定常量、灯键/覆盖清洗、受光体分类、注入材质的 GLSL 片段，以及给 sample() 与体检用的 CPU 版体积采样。shader 与 CPU 采样必须逐字对应 —— 拆成两个文件后没人拦得住它们漂移，故合为一处。 */
 
 import { REGION_GRID_SIZE, WALL_VISIBILITY_SIZE, fillRegionGrid, createRegionWallVisibility } from './region-grid'
 import { REGION_LIGHT_HIGHLIGHTS, REGION_LIGHT_PROGRAM, regionLightingProfile } from './region-lighting-profile'
 
-// 以下是 `plan2` 光照补丁用到的 GLSL 片段（方向光阴影 + 墙面朝向补偿）。
-// 都是「拼进 `#include <lights_fragment_end>` 之后」的字符串常量与纯函数，
-// 与 `studio-region.ts` 的灯光组装配无关，因此与它们放在同一文件，按段分隔。
+// 以下是 `plan2` 光照补丁用到的 GLSL 片段（方向光阴影 + 墙面朝向补偿）。都是「拼进 `#include <lights_fragment_end>` 之后」的字符串常量与纯函数，与 `studio-region.ts` 的灯光组装配无关，因此与它们放在同一文件，按段分隔。
 
-/**
- * 太阳方向（`normalize` 后的世界/布局方向，指向光源）的缺省值。
- *
- * 只是 uniform 的兜底：舞台启动时 `refreshBaseLighting` 会按基础光的
- * `mainAzimuth / mainElevation` 用 `setSunDirection` 覆盖它。取的是出厂预设
- * （方位 139°、高度 55°）的单位向量，和 `positionLightFromAngles` 同一份公式。
- */
+/** 太阳方向（`normalize` 后的世界/布局方向，指向光源）的缺省值。只是 uniform 的兜底：舞台启动时 `refreshBaseLighting` 会按基础光的`mainAzimuth / mainElevation` 用 `setSunDirection` 覆盖它。 */
 const PLAN2_SUN_DIRECTION_DEFAULT = Object.freeze({
   x: -0.4338823,
   y: 0.819152,
@@ -28,51 +15,18 @@ const PLAN2_SUN_DIRECTION_DEFAULT = Object.freeze({
 const PLAN2_SUN_SHADOW_SNIPPET =
   "\n          #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n            if (receiveShadow && plan2SunShadowStrength > 0.0 && directionalLightShadows[0].shadowIntensity > 0.0) {\n              // The studio's single shadow-casting directional light is the\n              // first shadow slot. Reuse its resident VSM map; no new capture.\n              DirectionalLightShadow plan2SunShadowData = directionalLightShadows[0];\n              plan2SunShadow = getShadow(directionalShadowMap[0], plan2SunShadowData.shadowMapSize,\n                min(1.0, plan2SunShadowData.shadowIntensity * plan2SunShadowStrength / max(plan2SunShadowScale, 0.02)),\n                plan2SunShadowData.shadowBias, plan2SunShadowData.shadowRadius, vDirectionalShadowCoord[0]);\n            }\n          #endif"
 
-/**
- * 墙面**朝向**补偿（只给明细材质用）。
- *
- * 明细材质（玻璃、有透射的饰面）保留 three 的完整 PBR，原生环境项（半球 + 环境 + 补光）
- * 会压过太阳，垂直墙面的 `dot(N,L)` 又天然很小 —— 朝东与朝西两面墙读数几乎一致，整圈墙
- * 像一张贴图。这里只按「与太阳方向的夹角」缩放**区域光**贡献：同一面墙内部的空间梯度
- * （射灯锥、窗边亮带）完全不动，只把不同朝向拉开一档。
- *
- * **简化分支不要再叠加这一项**：那条路已经有一条 `PLAIN_WALL_SUN_GAIN` 的太阳项，两条
- * 一起乘会让同一面墙被拉两次（实测朝向比会到 2.3:1）。所以调用方只在明细材质上传
- * `isDetailedSurface = true`。
- */
+/** 墙面**朝向**补偿（只给明细材质用）。**简化分支不要再叠加这一项**：那条路已经有一条 `PLAIN_WALL_SUN_GAIN` 的太阳项，两条一起乘会让同一面墙被拉两次（实测朝向比会到 2.3:1）。 */
 function plan2WallOrientationSnippet(isDetailedSurface: boolean, isWallSurface: boolean) {
   if (!isDetailedSurface || !isWallSurface) return ''
   // 复用调用方刚算好的 `plan2LayoutNormal`（布局空间法线），不再重复 normalize。
   return '\n          float plan2WallSun = max(dot(plan2LayoutNormal, plan2SunDirection), 0.0);\n          plan2ReceivingColor *= mix(0.80, 1.16, plan2WallSun);'
 }
 
-/**
- * `lights_fragment_begin` 顶部那几个几何量的作用域声明。
- *
- * 简化分支会把整个 chunk 换成一段常量光照，**但这个 chunk 不只是「打光」** —— 它在开头声明
- * `geometryPosition / geometryNormal / geometryViewDir / geometryClearcoatNormal`，而 three
- * 自己的 `meshphysical_frag` 在这些 chunk **之后**还有一段清漆尾项：
- *
- * ```glsl
- * #ifdef USE_CLEARCOAT
- *   float dotNVcc = saturate( dot( geometryClearcoatNormal, geometryViewDir ) );
- * ```
- *
- * chunk 一换，这两个名字就没人声明了 —— 整条 program 编译失败（`undeclared identifier`），
- * 链接失败 → `useProgram` 无效，清漆材质（墙带、漆面家具）**一个像素都画不出来**。表现就是
- * 「墙只显示顶盖、墙身高透明」。所以简化分支必须把这几个声明原样补回去。
- */
+/** `lights_fragment_begin` 顶部那几个几何量的作用域声明。所以简化分支必须把这几个声明原样补回去。 */
 export const PLAN2_GEOMETRY_SCOPE_DECLARATIONS =
   '\n          vec3 geometryPosition = - vViewPosition;\n          vec3 geometryNormal = normal;\n          vec3 geometryViewDir = ( isOrthographic ) ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition );\n          vec3 geometryClearcoatNormal = vec3( 0.0 );\n          #ifdef USE_CLEARCOAT\n            geometryClearcoatNormal = clearcoatNormal;\n          #endif'
 
-/**
- * 区域灯（轻量柔光）的纯数据与着色片段。
- *
- * 从 `region-lights.ts` 的灯光装配部分拆出来的一半：只放不依赖渲染器状态的东西 ——
- * 标定常量、灯键/覆盖清洗、受光体分类、注入材质的 GLSL 片段，以及给 `sample()`
- * 和体检用的 CPU 版体积采样。放在一起是因为 shader 与 CPU 采样必须逐字对应，
- * 分到两个文件后就没人拦得住它们漂移了。
- */
+/** 区域灯（轻量柔光）的纯数据与着色片段。放在一起是因为 shader 与 CPU 采样必须逐字对应，分到两个文件后就没人拦得住它们漂移了。 */
 
 /** 单个区域的覆盖参数； */
 type RegionLightOverride = {
@@ -199,12 +153,7 @@ function sanitizeRegionOverrides(rawOverrides: any) {
 }
 import { findAncestorField, isVisibleWithin } from './scene-graph'
 
-/**
- * 该受光体要不要注入「上方家具顶面」的烘焙阴影采样。
- *
- * 墙面只吃地面接触图里的低带（踢脚/墙根暗部），不吃顶面 LUT —— 那张表是给桌面、床面
- * 准备的，拿它去查 1.2m 以上的墙面只会把衣柜顶的影子糊到整面墙上。
- */
+/** 该受光体要不要注入「上方家具顶面」的烘焙阴影采样。墙面只吃地面接触图里的低带（踢脚/墙根暗部），不吃顶面 LUT —— 那张表是给桌面、床面准备的，拿它去查 1.2m 以上的墙面只会把衣柜顶的影子糊到整面墙上。 */
 function usesSurfaceCaptureLookup(
   materialKind: string,
   sourceMaterial: { userData?: { plan2SurfaceContact?: boolean } },
@@ -314,8 +263,7 @@ function sampleRegionVolumes(
       horizontalFalloff =
         (1 - xEdgeRatio * xEdgeRatio * (3 - 2 * xEdgeRatio)) * (1 - zEdgeRatio * zEdgeRatio * (3 - 2 * zEdgeRatio))
     }
-    // 立面朝向权重 —— 与 `plan2SurfaceLight` 里的 shader 版本逐字对应，
-    // 否则 `sample()` 读数和画面上的灯池会是两回事。
+    // 立面朝向权重 —— 与 `plan2SurfaceLight` 里的 shader 版本逐字对应，否则 `sample()` 读数和画面上的灯池会是两回事。
     let faceWeight = 1
     if (verticalWeight > 0.0001 && horizontalNormalLength > 0.0001) {
       const toLampX = center.x - worldPoint.x,
@@ -362,10 +310,7 @@ type SurfaceMaterialLike = {
   transmission?: number
 }
 
-/**
- * 区域的长轴（世界 xz 单位向量）与沿长轴的半长。灯光局部 +X 是长度方向；
- * 竖装灯带的长度轴竖直，改沿出光方向（局部 -Z）摆，也不按长度拉成长条。
- */
+/** 区域的长轴（世界 xz 单位向量）与沿长轴的半长。灯光局部 +X 是长度方向；竖装灯带的长度轴竖直，改沿出光方向（局部 -Z）摆，也不按长度拉成长条。 */
 function regionAxisFromMatrix(elements: ArrayLike<number>, halfWidth: number, halfDepth: number) {
   const alongFloor = Math.hypot(elements[0], elements[2]) > 0.3,
     axisX = alongFloor ? elements[0] : -elements[8],
@@ -416,12 +361,7 @@ export function createRegionLightController({
     contactContrastUniform = {
       value: 0,
     },
-    /**
-     * 太阳方向（指向光源的单位向量，布局空间）与阴影强度参考值。
-     *
-     * 两者都由 `refreshBaseLighting` 按当前基础光下发；缺省值只是兜底，保证
-     * 还没下发过一次时墙面也有一个合理的朝向差。
-     */
+    /** 太阳方向（指向光源的单位向量，布局空间）与阴影强度参考值。两者都由 `refreshBaseLighting` 按当前基础光下发；缺省值只是兜底，保证还没下发过一次时墙面也有一个合理的朝向差。 */
     sunDirectionUniform = {
       value: new THREE.Vector3(
         PLAN2_SUN_DIRECTION_DEFAULT.x,
@@ -438,15 +378,7 @@ export function createRegionLightController({
       value: 1,
     },
     settings = {
-      /**
-       * 区域光增益的基准。`plan2Gain = gain × kindGain × sceneStyleGain`，冷色档墙 0.61、
-       * 地/家具 0.68（暖木再乘 0.65）。
-       *
-       * 3 是原始值，但它配的是「基底也吃满」的配方：白墙基底自己就有
-       * linear 0.6，灯核心再叠 1.9 —— 整盏灯的锥体直接压进 tone mapping 的压缩段，
-       * 核心一圈全是同一个白值，光斑内部没有梯度。基底压到 2 之后，增益同步降到
-       * 5：核心约 0.55 线性（合计 1.1，正好在肩部以下），中段 0.2，边缘趋零。
-       */
+      /** 区域光增益的基准。 */
       gain: 0.85,
       floorGain: 1,
       wallGain: 0.9,
@@ -512,8 +444,7 @@ export function createRegionLightController({
           plan2Gain: { value: 1 },
           plan2ShadowPresentation: shadowPresentationUniform,
           plan2AlbedoLift: albedoLiftUniform,
-          // 高光肩部的两个常量：一次性写入，不随主题变化（它是「显示上限」的
-          // 物理约束，而不是风格系数 —— 换主题不该改变过曝阈值）。
+          // 高光肩部的两个常量：一次性写入，不随主题变化（它是「显示上限」的物理约束，而不是风格系数 —— 换主题不该改变过曝阈值）。
           plan2HighlightKnee: { value: highlightKneeUniform.value },
           plan2HighlightCeiling: { value: REGION_LIGHT_HIGHLIGHTS.ceiling },
           plan2ContactContrast: contactContrastUniform,
@@ -543,8 +474,7 @@ export function createRegionLightController({
           },
         },
       }),
-      // 墙也要接触阴影：墙根的踢脚暗部是按地面接触图算的（见 `getRegionMaterial` 里
-      // 只给墙面注入 `contactHeight < 0.12` 的低带），wall 组因此同样需要这套 uniform。
+      // 墙也要接触阴影：墙根的踢脚暗部是按地面接触图算的（见 `getRegionMaterial` 里只给墙面注入 `contactHeight < 0.12` 的低带），wall 组因此同样需要这套 uniform。
       contactShadows && Object.assign(lightGroup.uniforms, contactShadows.getUniforms(groupFloorId)),
       groupsByKey.set(groupKey, lightGroup))
     const capacity = alignTo16(lightCount)
@@ -693,8 +623,7 @@ export function createRegionLightController({
           LIGHTS_FRAGMENT_BEGIN_INCLUDE = '#include <lights_fragment_begin>'
         if (!shader.fragmentShader.includes(LIGHTS_FRAGMENT_END_INCLUDE))
           throw new Error('区域灯材质缺少 lights_fragment_end')
-        // `plan2ViewToWorld` 在片元里只被「墙面朝向补偿」与烘焙基底用到；详细材质也要，
-        // 所以统一在入口处声明一次。
+        // `plan2ViewToWorld` 在片元里只被「墙面朝向补偿」与烘焙基底用到；详细材质也要，所以统一在入口处声明一次。
         shader.fragmentShader = 'uniform mat4 plan2ViewToWorld;\n' + shader.fragmentShader
         const usesBakedBase =
             !isDetailedSurface && (sourceMaterial.transmission == null || sourceMaterial.transmission === 0),
@@ -714,9 +643,7 @@ export function createRegionLightController({
               '\n          vec3 plan2BakedSun = diffuseColor.rgb * plan2SimpleTint * ' +
               PLAIN_WALL_SUN_GAIN +
               ' * plan2SimpleWallSun;' +
-              // 原生灯光块万一还在（上面的 replace 落空），它的直接光已经写进
-              // `reflectedLight` 了：不清零的话太阳会被算两遍（原生 PBR + 这里的烘焙
-              // 太阳），亮度直接翻倍。正常路径里这两个字段本来就是 0，清零是空操作。
+              // 原生灯光块万一还在（上面的 replace 落空），它的直接光已经写进`reflectedLight` 了：不清零的话太阳会被算两遍（原生 PBR + 这里的烘焙太阳），亮度直接翻倍。正常路径里这两个字段本来就是 0，清零是空操作。
               '\n          reflectedLight.directDiffuse = vec3(0.0);\n          reflectedLight.directSpecular = vec3(0.0);' +
               '\n          reflectedLight.indirectDiffuse = diffuseColor.rgb * plan2SimpleTint * ' +
               PLAIN_BASE_LEVEL +
@@ -733,9 +660,7 @@ export function createRegionLightController({
             wallOrientationSnippet +
             "\n          #ifdef HB_CAR_GLASS_FINISH\n            // Keep moderate fill on glass while avoiding the full furniture\n            // albedo lift, which exaggerates the atlas' photographed lighting.\n            plan2ReceivingColor = mix(plan2ReceivingColor, diffuseColor.rgb, hbCarGlass * 0.6);\n          #endif" +
             bakedSurfaceTerms +
-            // 高光肩部：灯芯线性亮度先过软膝再乘 albedo/增益。放在这里而不是
-            // `plan2SurfaceLight` 里面，是因为它要压的是「这盏灯这一帧能贡献多少」，
-            // 与灯的数量、叠加方式无关；多灯叠加仍由 `plan2SurfaceLight` 的有界并集负责。
+            // 高光肩部：灯芯线性亮度先过软膝再乘 albedo/增益。放在这里而不是`plan2SurfaceLight` 里面，是因为它要压的是「这盏灯这一帧能贡献多少」，与灯的数量、叠加方式无关；多灯叠加仍由 `plan2SurfaceLight` 的有界并集负责。
             '\n          reflectedLight.indirectDiffuse += plan2ReceivingColor * plan2HighlightShoulder(plan2SurfaceLight(vPlan2WorldPosition, plan2LayoutNormal), plan2HighlightKnee) * plan2Gain;',
         )),
           contactShadows &&
@@ -764,8 +689,7 @@ export function createRegionLightController({
             ))),
           usesBakedBase &&
             (shader.fragmentShader = shader.fragmentShader
-              // token 已被上游补丁展开时这里落空，交给上面的 `bakedSurfaceTerms`
-              // 在 `lights_fragment_end` 处收尾（原生灯光块原样保留）。
+              // token 已被上游补丁展开时这里落空，交给上面的 `bakedSurfaceTerms` 在 `lights_fragment_end` 处收尾（原生灯光块原样保留）。
               .replace(LIGHTS_FRAGMENT_BEGIN_INCLUDE, PLAN2_GEOMETRY_SCOPE_DECLARATIONS)
               .replace('#include <lights_fragment_maps>', '')
               .replace(LIGHTS_FRAGMENT_END_INCLUDE, '')),
@@ -774,9 +698,7 @@ export function createRegionLightController({
       const baseProgramCacheKey = sourceMaterial.customProgramCacheKey?.call(sourceMaterial) || ''
       ;(cloneMaterial.customProgramCacheKey = () =>
         baseProgramCacheKey +
-        // 烘焙面/查找表的**布局版本**参与程序缓存键：布局算法一改，旧程序必须重新编译，
-        // 否则画面上用的是上一版采样约定（表现是「参数改了但阴影形状没变」）。
-        // 版本源在 `region-lighting-profile.ts`，与 profile 系数同一处升版。
+        // 烘焙面/查找表的**布局版本**参与程序缓存键：布局算法一改，旧程序必须重新编译，否则画面上用的是上一版采样约定（表现是「参数改了但阴影形状没变」）。版本源在 `region-lighting-profile.ts`，与 profile 系数同一处升版。
         `|${REGION_LIGHT_PROGRAM}-begin-token-fallback|` +
         +(sourceMaterial.userData?.plan2SurfaceContact !== false) +
         '|' +
@@ -1339,13 +1261,7 @@ export function createRegionLightController({
       : null),
       sync(undefined, true)
   }
-  /**
-   * 直接读某个受光体的线性发光量（已乘 `plan2Gain`），给体检/对照用。
-   *
-   * `sampleNormal` 是**布局空间**法线（世界坐标即可，motion 关闭时两者相同）。传了它
-   * 才会算立面朝向权重 —— 地板/墙顶用默认的水平法线，行为和加权重之前完全一致，
-   * 所以已有的对照表不会因为这一步改动而失真。
-   */
+  /** 直接读某个受光体的线性发光量（已乘 `plan2Gain`），给体检/对照用。传了它才会算立面朝向权重 —— 地板/墙顶用默认的水平法线，行为和加权重之前完全一致，所以已有的对照表不会因为这一步改动而失真。 */
   function sampleFloorVolume(
     samplePoint: any,
     sampleFloorId = registrationsByFloorId.keys().next().value,
@@ -1407,13 +1323,7 @@ export function createRegionLightController({
       ? false
       : (sunDirectionUniform.value.set(normalizedX, normalizedY, normalizedZ), true)
   }
-  /**
-   * 阴影浓度参考值（= 主方向光的 `shadow.intensity`）。
-   *
-   * `PLAN2_SUN_SHADOW_SNIPPET` 用它把「浓度 × 强度滑杆」归一化到满遮挡。写死 0.18 时，
-   * 一旦场景配置把阴影浓度改到 0.18 以上，`shadowIntensity / 0.18` 就先饱和到 1 ——
-   * 此后强度滑杆完全失效，墙上的投影怎么调都不再变。
-   */
+  /** 阴影浓度参考值（= 主方向光的 `shadow.intensity`）。 */
   function setSunShadowScale(shadowIntensity: number) {
     const clampedScale = clamp(coercedFiniteNumberOr(shadowIntensity, 0.18), 0.02, 1)
     return sunShadowScaleUniform.value === clampedScale ? false : ((sunShadowScaleUniform.value = clampedScale), true)
@@ -1425,8 +1335,7 @@ export function createRegionLightController({
       : ((floorBrightnessUniform.value = brightnessRatio), (stats.uniformUpdates += 1), true)
   }
   function setSceneStyle(sceneStyleName: any) {
-    // 系数从 `region-lighting-profile.ts` 取，和墙面材质 / 接触阴影共用同一张表。
-    // 这里写的是两个三元表达式，改一处、另一个模块就对不上。
+    // 系数从 `region-lighting-profile.ts` 取，和墙面材质 / 接触阴影共用同一张表。这里写的是两个三元表达式，改一处、另一个模块就对不上。
     const profile = regionLightingProfile(String(sceneStyleName || 'default')),
       isWarmWoodStyle = sceneStyleName === 'warm-wood',
       nextSceneStyleGain = isWarmWoodStyle ? 0.65 : 0.8

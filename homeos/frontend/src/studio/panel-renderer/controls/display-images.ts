@@ -1,13 +1,4 @@
-/**
- * 按实际显示尺寸请求图片（`display-images.js`）—— 挂载与监听部分。
- *
- * 纯计算（URL 加参、尺寸取整、裁切分带、屏幕绘制）在
- * [`studio/shared/display-image-source.ts`](../../shared/display-image-source.ts)：
- * `studio/runtime` 的屏幕贴图要用同一套函数，而 runtime 只允许依赖 app 的叶子层。
- *
- * 这里保留的是必须碰 DOM 的部分：`ResizeObserver` + 一帧一次批量提交。
- * 尺寸监听按帧合并：一屏几十张图同时回调时，逐张改 `src` 会触发几十次重排。
- */
+/** 按实际显示尺寸请求图片（`display-images.js`）—— 挂载与监听部分。这里保留的是必须碰 DOM 的部分：`ResizeObserver` + 一帧一次批量提交。 */
 import {
   displayImageCropBand,
   displayImageSource,
@@ -44,12 +35,7 @@ type ObservedTarget = {
   lastKey: string
 }
 
-/**
- * 尺寸监听器：一批元素共用一次 rAF 提交。
- *
- * `observe` 返回取消函数；元素离屏（`isConnected === false`）时自动跳过，
- * 因此列表虚拟化/弹窗关闭后残留的观察者不会继续跑。
- */
+/** 尺寸监听器：一批元素共用一次 rAF 提交。`observe` 返回取消函数；元素离屏（`isConnected === false`）时自动跳过，因此列表虚拟化/弹窗关闭后残留的观察者不会继续跑。 */
 function createDisplayImageSizing(env: SizingEnv = {}) {
   const targets = new Map<Element, ObservedTarget>()
   const schedule =
@@ -63,8 +49,7 @@ function createDisplayImageSizing(env: SizingEnv = {}) {
     frame = null
     const dpr = env.devicePixelRatio ?? 1
     for (const [element, target] of targets) {
-      // 已脱离文档 = 调用方没交清理函数（或先移除了元素）：顺手摘掉登记。
-      // 只 `continue` 会让这条记录永久留在**进程级**共享控制器里，每次重排都被遍历一遍。
+      // 已脱离文档 = 调用方没交清理函数（或先移除了元素）：顺手摘掉登记。只 `continue` 会让这条记录永久留在**进程级**共享控制器里，每次重排都被遍历一遍。
       if (!element.isConnected) {
         targets.delete(element)
         continue
@@ -132,15 +117,7 @@ function createDisplayImageSizing(env: SizingEnv = {}) {
 
 type DisplayImageSizingController = ReturnType<typeof createDisplayImageSizing>
 
-/**
- * 进程内共享的尺寸监听器。
- *
- * 一屏可能有几十张图，每个元素各建一个 rAF 循环会让「一次重排」变成几十次提交；
- * 共享一个控制器后，同一帧内的所有元素合并成一次 flush。
- *
- * 用可变对象而不是模块级 `let`：项目有「模块级 let 计数」的棘轮，且这里确实只需要
- * 一个惰性初始化的容器。
- */
+/** 进程内共享的尺寸监听器。 */
 const sharedSizing: { controller: DisplayImageSizingController | null } = { controller: null }
 
 /** 取（或惰性创建）共享控制器。只能在浏览器环境调用。 */
@@ -161,11 +138,7 @@ function sharedDisplayImageSizing(): DisplayImageSizingController {
   return sharedSizing.controller
 }
 
-/**
- * 给一个 `<img>` 挂上按尺寸取图：设定初值后持续跟随元素尺寸。
- *
- * 返回停止观察的函数（元素被移出文档后应当调用，避免残留观察者）。
- */
+/** 给一个 `<img>` 挂上按尺寸取图：设定初值后持续跟随元素尺寸。返回停止观察的函数（元素被移出文档后应当调用，避免残留观察者）。 */
 export function mountDisplayImage(
   element: HTMLImageElement,
   source: string,

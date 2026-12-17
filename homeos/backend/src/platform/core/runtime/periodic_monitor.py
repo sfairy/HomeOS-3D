@@ -44,7 +44,7 @@ class PeriodicMonitor:
         self._last_tick_ok: bool | None = None
         self._ticks = 0
 
-    # ---- 生命周期 ----
+    # 生命周期
     async def start(self) -> None:
         if self._task is not None and not self._task.done():
             return
@@ -64,7 +64,7 @@ class PeriodicMonitor:
             # 停机路径上任何异常都不该阻断关闭流程（其它服务还要停）。
             logger.debug("%s 停机时任务异常退出", self.name, exc_info=True)
 
-    # ---- 主循环 ----
+    # 主循环
     async def _loop(self) -> None:
         if self._boot_delay > 0:
             try:
@@ -108,11 +108,11 @@ class PeriodicMonitor:
             self._ticks += 1
             self._last_tick_at = started
 
-    # ---- 求值 ----
+    # 求值
     async def tick(self) -> None:
         raise NotImplementedError
 
-    # ---- 诊断 ----
+    # 诊断
     def diagnostics(self) -> dict[str, Any]:
         """供 ``/system/diagnostics`` 之外的排错使用：一眼看出监测是否活着。"""
         return {

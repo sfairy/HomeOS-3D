@@ -25,7 +25,6 @@ import { useRouter } from 'vue-router'
 import { clampPct } from '@/kernel/format/values'
 import { getFloatingHubTabOptions, FLOATING_HUB_DEFAULT_TAB } from '@/kernel/registry/floating-hub-tab-options'
 
-/* ── 原 layout-floating-afh-actions.internals.ts 的实现 ── */
 /** 浮动组件：AFH 保存 / 删除 / 跳转 */
 
 function useFloatingAfhActions(opts: {
@@ -185,10 +184,9 @@ function useFloatingAfhActions(opts: {
   }
 }
 
-/* ── 原 layout-floating-display.internals.ts 的实现 ── */
 /** 浮动组件展示辅助 */
 
-// ── useFloatingPanelDisplay ──
+// useFloatingPanelDisplay
 export { AFH_THEME_DEFS as AFH_THEMES } from '@/domain/entity/floating-entity-colors'
 
 const ENTITY_FLOAT_TYPES = ['entity', 'temp', 'humidity', 'battery', 'power']
@@ -249,13 +247,11 @@ export function useFloatingPanelDisplay({ afhEditId }: FloatingPanelDisplayOptio
   }
 }
 
-/* ── 原 layout-floating.internals.ts 的实现 ── */
 /** 浮动组件编辑 */
-/* ── 原 layout-floating.internals.ts 的实现 ── */
 /** composables：浮动小组件与浮动面板展示 */
 export { clampPct }
 
-// ── useFloatingWidgets ──
+// useFloatingWidgets
 /** 浮动组件 安防区域配置项 */
 interface AfhZone {
   id: string

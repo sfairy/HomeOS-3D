@@ -137,11 +137,7 @@ type StatusSectionDeps = GameConsoleSectionDeps & {
   renderStatusRuleSection: (sectionElement: HTMLElement, item: GameConsoleItem) => unknown
 }
 
-/**
- * 「状态灯 / 游戏机主实体」二选一：游戏机读主实体，其余按档案决定是否给状态灯规则。
- *
- * 总装只调用这一个函数（一个分支都不加），种类判定留在本文件里。
- */
+/** 「状态灯 / 游戏机主实体」二选一：游戏机读主实体，其余按档案决定是否给状态灯规则。总装只调用这一个函数（一个分支都不加），种类判定留在本文件里。 */
 export function appendStatusOrGameMainSection(
   deps: StatusSectionDeps,
   sectionElement: HTMLElement,
@@ -161,12 +157,7 @@ export function appendStatusOrGameMainSection(
   deps.renderStatusRuleSection(statusSection, item)
 }
 
-/**
- * 绑定设备后自动挑主实体（上游 `preferredGameMainEntity` 同口径）。
- *
- * 唯一候选才自动选中；多候选留空让用户自己选。同时把它从附加功能里摘掉 ——
- * 同一实体既当主实体又当附加功能会让状态灯读两份来源。
- */
+/** 绑定设备后自动挑主实体（上游 `preferredGameMainEntity` 同口径）。同时把它从附加功能里摘掉 —— 同一实体既当主实体又当附加功能会让状态灯读两份来源。 */
 export function autoPickGameMainEntity(
   item: GameConsoleItem & { deviceId?: string; extraControls?: Array<{ entityId?: string }> },
   deviceKind: string,

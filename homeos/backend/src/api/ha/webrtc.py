@@ -70,9 +70,7 @@ class WebRtcSession:
 _sessions: dict[str, WebRtcSession] = {}
 _sessions_lock = asyncio.Lock()
 
-#: 同时在册的协商会话上限。每条会话持有一条上游 HA WebSocket；循环 ``negotiate``
-#: 而不 ``close`` 会让会话表随到达速率线性增长，最终把 HA 连接表 / 本进程 fd 吃空。
-#: 正常观看同一时间只有几条，32 已远超真实用量。
+#: 同时在册的协商会话上限。
 MAX_SESSIONS = 32
 
 
@@ -148,8 +146,7 @@ async def _purge_expired_sessions() -> None:
             if now - session.created_at > SESSION_TTL_SECONDS:
                 _sessions.pop(sid, None)
                 expired.append(session)
-    # 关闭动作放到锁外：关闭是一条 await（要发 unsubscribe 并关 WS），
-    # 持锁 await 会让所有并发 negotiate / close 排在它后面。
+    # 关闭动作放到锁外：关闭是一条 await（要发 unsubscribe 并关 WS），持锁 await 会让所有并发 negotiate / close 排在它后面。
     for session in expired:
         await _close_session_ws(session)
 
@@ -206,9 +203,7 @@ async def webrtc_client_config(
         ) from error
     finally:
         await websocket.close()
-    # 把「高级参数」里配置的自定义 ICE/TURN 并进 HA 返回的客户端配置：
-    # 前端 client-config 分支会直接采用这里下发的 iceServers，跨网（需 TURN 中继）时
-    # 仅靠 HA 自带 STUN 无法打洞。
+    # 把「高级参数」里配置的自定义 ICE/TURN 并进 HA 返回的客户端配置：前端 client-config 分支会直接采用这里下发的 iceServers，跨网（需 TURN 中继）时仅靠 HA 自带 STUN 无法打洞。
     custom = await asyncio.to_thread(_load_custom_ice_servers, request.app.state.database)
     if not isinstance(result, dict):
         return {'configuration': {'iceServers': _merge_ice_servers(DEFAULT_ICE_SERVERS, custom)}}

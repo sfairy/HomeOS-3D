@@ -1,13 +1,7 @@
 <script setup>
 import { RefreshCw, Save } from '@lucide/vue'
 
-/**
- * 人员判定的「刷新 / 保存」按钮组。
- *
- * 抽出来的原因：`PresenceSection` 的完整头部与嵌入态工具条各有一份逐字相同的两按钮块
- * （含 `:disabled` 绑定、aria-label 与「保存中…」文案）。按钮态分散在两处时，加一个
- * `:disabled` 或改一次文案都可能只落到其中一边。
- */
+/** 人员判定的「刷新 / 保存」按钮组。 */
 defineProps({
   loading: { type: Boolean, default: false },
   saving: { type: Boolean, default: false },

@@ -92,9 +92,7 @@ GO2RTC_STREAM_FALLBACK = "go2rtc 无法输出视频，请检查视频源和 MSE 
 #: 连接期失败（尚未进入中继）与中继期失败的区分标记。
 _HTTP_DENIED_STATUS = frozenset({401, 403})
 
-# 文案口径：其中两处自指用 **HA Bridge** 品牌名（而不是「HomeOS」）——前端同源的摄像头
-# 说明文案（`home-camera-inspector.ts` / `MediaInspectors.vue` 的「视频经 HA Bridge
-# 中转」）也是这个词。改回「HomeOS」会让同一条视频链路在界面里出现两种叫法。
+# 文案口径：其中两处自指用 **HA Bridge** 品牌名（而不是「HomeOS」）——前端同源的摄像头说明文案（`home-camera-inspector.ts` / `MediaInspectors.vue` 的「视频经 HA Bridge中转」）也是这个词。改回「HomeOS」会让同一条视频链路在界面里出现两种叫法。
 
 
 def go2rtc_connection_error(error: BaseException) -> tuple[str, str]:
@@ -428,8 +426,7 @@ def _resolve_camera_target(websocket: WebSocket, viewer: Any) -> str | None:
 
 
 async def _close(websocket: WebSocket, code: int, reason: str) -> None:
-    # 页面提前离开时 close 会以 `RuntimeError` / `WebSocketDisconnect` 失败：
-    # 握手窗口内的这类失败不是故障，helper 负责收敛（幂等语义不变）。
+    # 页面提前离开时 close 会以 `RuntimeError` / `WebSocketDisconnect` 失败：握手窗口内的这类失败不是故障，helper 负责收敛（幂等语义不变）。
     await send_websocket_handshake(websocket.close(code=code, reason=reason), "websocket.close")
 
 

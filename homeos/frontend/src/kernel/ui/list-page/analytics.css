@@ -1,7 +1,4 @@
-/**
- * Events / Notifications analytics 面板共享样式
- * 根类保持 .ev-analytics / .nc-analytics，避免改动模板
- */
+/* Events / Notifications analytics 面板共享样式根类保持 .ev-analytics / .nc-analytics，避免改动模板 */
 
 .ev-analytics,
 .nc-analytics {

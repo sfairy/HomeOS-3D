@@ -14,22 +14,7 @@ import { type PlanEditPreviewFlags } from '../app-types'
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { finite } from '../loaders/normalization'
 
-/**
- * 绑定 `StudioAppRuntime` 的**平面图运行时门面**。
- *
- * 本文件里的函数都吃一个 `runtime`：坐标换算用它的 `planView`，墙体几何用它的
- * `buildSnapIndex` 缓存。与 `geometry.ts` 的分工是「缓存层 / 纯函数层」：
- *
- * | 本文件（带缓存） | `geometry.ts`（纯函数） |
- * | --- | --- |
- * | `cachedWallPolygons` | `closedWallFloorPolygons` |
- * | `cachedWallIntersections` | `wallIntersections` |
- * | `cachedWallJoinExtensions` | `wallJoinExtensions` |
- *
- * 早先这三个缓存包装沿用了底层函数的名字（`closedWallLoops` / `computeWallIntersections`
- * / `computeSurfaceExclusions`），调用点看不出「这里读的是缓存、底层还有一份纯函数」，
- * 于是同一个几何量在两层各被改过一次。现在 `cached*` 前缀把层次写在名字上。
- */
+/** 绑定 `StudioAppRuntime` 的**平面图运行时门面**。 */
 
 export function planToScreen(runtime: StudioAppRuntime, planPointInput: any) {
   return {
@@ -266,7 +251,7 @@ export function drawRailing(runtime: StudioAppRuntime, railingRecord: any, raili
 
 /** WCAG 口径的相对亮度（sRGB → 线性）。 */
 
-/** 平面图这扇门用哪块料代表（取「最占视线」的部件； */
+/** 平面图这扇门用哪块料代表（取「最占视线」的部件）。 */
 
 /** 平面图门色：**与 3D 同一条取色链**（档位配方 → 主题键 → 逐门覆盖色）。 */
 export function rotateLocalPoint(_runtime: StudioAppRuntime, originPoint: any, localOffsetX: any, localOffsetY: any) {
@@ -336,8 +321,7 @@ export function buildHandleGeometry(runtime: StudioAppRuntime, geometryItem: any
         handleCenterY - edgeDirections.y * halfItemDepth,
       ),
     })),
-    // `rotationControlLocal`：出风口（airoutlet）的旋转手柄横置在右侧，
-    // 其余物件放在上方 —— 出风口的「方向」是水平出风，竖着放会被机身挡住。
+    // `rotationControlLocal`：出风口（airoutlet）的旋转手柄横置在右侧，其余物件放在上方 —— 出风口的「方向」是水平出风，竖着放会被机身挡住。
     rotationStem:
       geometryItem.type === 'airoutlet'
         ? runtime.rotateLocalPoint(geometryItem, handleCenterX + halfItemWidth, handleCenterY)

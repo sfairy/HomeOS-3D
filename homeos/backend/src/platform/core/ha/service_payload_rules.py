@@ -94,8 +94,7 @@ def _validate_light_color(data: dict[str, Any]) -> None:
 
 
 def _validate_media_fields(data: dict[str, Any], entity_id: str) -> None:
-    # 播放组：``group_members`` 只能是媒体实体，且不能把自身加进去（HA 会静默忽略，
-    # 前端却会显示"已加入"，所以在这里直接拒）。
+    # 播放组：``group_members`` 只能是媒体实体，且不能把自身加进去（HA 会静默忽略，前端却会显示"已加入"，所以在这里直接拒）。
     if "group_members" in data:
         members = data["group_members"]
         if not isinstance(members, list) or any(
@@ -147,9 +146,7 @@ def validate_service_payload(
     payload = data if isinstance(data, dict) else {}
 
     if "target" in payload:
-        # HA REST 也认 body 内的 ``target``（entity_id / area_id / device_id），而这里的
-        # 白名单、实体 ACL、后置校验全都只认顶层 ``entity_id``。放行等于「校验 A、下发 B」，
-        # 所以统一拒掉：需要按区域 / 设备批量下发就走各自的批量接口。
+        # HA REST 也认 body 内的 ``target``（entity_id / area_id / device_id），而这里的白名单、实体 ACL、后置校验全都只认顶层 ``entity_id``。放行等于「校验 A、下发 B」，所以统一拒掉：需要按区域 / 设备批量下发就走各自的批量接口。
         _reject(UNPROCESSABLE, "服务参数不允许：target")
 
     if policy == "agent":

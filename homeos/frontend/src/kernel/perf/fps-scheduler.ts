@@ -1,10 +1,4 @@
-/**
- * 统一 FPS rAF 调度器：adaptive tier 监控 + 可选诊断采样 + 动画 tick（单 rAF 循环）
- *
- * 自适应监控只在「有人在用」时测帧：启动后与每次用户输入后的 ACTIVE_WINDOW_MS 内出帧，
- * 窗口过了就停。墙面平板 7×24 静置时这条空转的 rAF 会让整机每秒唤醒 60 次，而静置画面
- * 掉帧本来也没人看得到。诊断采样是显式开关，开着时不受窗口限制。
- */
+/** 统一 FPS rAF 调度器：adaptive tier 监控 + 可选诊断采样 + 动画 tick（单 rAF 循环）自适应监控只在「有人在用」时测帧：启动后与每次用户输入后的 ACTIVE_WINDOW_MS 内出帧，窗口过了就停。 */
 
 type AdaptiveFpsTick = (deltaMs: number, ts: number) => void
 type DiagnosticsFpsTick = (ts: number) => void
@@ -100,11 +94,7 @@ export function resumeFpsScheduler(): void {
   markActive()
 }
 
-/**
- * 页面隐藏时暂停全局 rAF 调度器，回到前台时恢复：
- * 后台标签页 rAF 被浏览器节流但仍低频触发，常驻调度持续空转浪费 CPU。
- * 复用 screensaver 的 pause/resume 通道，visibilitychange 仅作额外暂停源。
- */
+/** 页面隐藏时暂停全局 rAF 调度器，回到前台时恢复：后台标签页 rAF 被浏览器节流但仍低频触发，常驻调度持续空转浪费 CPU。复用 screensaver 的 pause/resume 通道，visibilitychange 仅作额外暂停源。 */
 export function bindFpsSchedulerVisibilityPause(): void {
   if (visibilityBound || typeof document === 'undefined') return
   visibilityBound = true

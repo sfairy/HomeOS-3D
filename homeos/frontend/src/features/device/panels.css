@@ -1,6 +1,5 @@
 /* 设备面板图标/颜色共用样式 */
 
-/* —— device-analytics-dashboard —— */
 .dad-ic-sky {
   color: var(--set-info, #7dd3fc);
 }
@@ -20,12 +19,10 @@
   color: var(--set-success, #6ee7b7);
 }
 
-/* —— UsageStats —— */
 .dus-icon-violet {
   color: var(--premium-accent-violet, #a78bfa);
 }
 
-/* —— OverviewPanel —— */
 .dus-icon-info,
 .dov-icon-info {
   color: var(--set-info, #7dd3fc);
@@ -37,7 +34,6 @@
   color: var(--set-warn, #fcd34d);
 }
 
-/* —— StateHistoryPanel —— */
 .dsh-icon-info {
   color: var(--set-info, #7dd3fc);
 }

@@ -238,8 +238,7 @@ def _field_label(position: Any) -> str:
     return FIELD_LABELS.get(text, f"字段（{text[:30]}）")
 
 
-#: FastAPI 会把请求体包在 ``body`` 下、查询参数包在 ``query`` 下；这些都是位置前缀，
-#: 不是字段名。原样拼进文案会得到「字段（body）两次输入的密码不一致」这种句子。
+#: FastAPI 会把请求体包在 ``body`` 下、查询参数包在 ``query`` 下；这些都是位置前缀，不是字段名。原样拼进文案会得到「字段（body）两次输入的密码不一致」这种句子。
 _LOCATION_PREFIXES = frozenset({"body", "query", "path", "header", "cookie"})
 
 
@@ -255,8 +254,7 @@ def _validation_message(error: dict[str, Any]) -> str:
     if not message:
         return f"{where}未通过校验。"
     if re.search(r"[\u4e00-\u9fff]", message):
-        # 业务自定义校验器抛的中文本身就是完整句子（且常已自报字段，如「密码至少 8 位…」）：
-        # 再前缀一次字段名会得到「密码密码至少 8 位」。字段名已出现在句首时原样返回。
+        # 业务自定义校验器抛的中文本身就是完整句子（且常已自报字段，如「密码至少 8 位…」）：再前缀一次字段名会得到「密码密码至少 8 位」。字段名已出现在句首时原样返回。
         label = parts[-1] if parts else ""
         if where == "请求参数" or message.startswith(where) or (label and message.startswith(label)):
             return message

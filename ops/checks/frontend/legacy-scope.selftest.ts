@@ -1,22 +1,4 @@
-/**
- * `legacy-scope` 的泄漏基线自检（bun 直接执行 TS，无需浏览器 / 测试框架）。
- *
- * 为什么需要：`bootEditor()` 依赖 `legacy-scope` 改写全局宿主来登记副作用 —— 这套机制
- * 在静态扫描里完全不可见，因此「卸载后是否真的回收干净」以前只能靠人工点页面判断。
- * 拆闭包之前先把这条性质钉成可执行断言，否则重构无从验证。
- *
- * 钉住的四条：
- * 1. 引导窗口内注册的监听 / 定时器 / 观察器 / body 节点都会被登记；
- * 2. `dispose()` 后四类计数全部回到 0；
- * 3. `dispose()` 幂等，且**窗口结束后**注册的监听不被回收（这是刻意的窗口语义：
- *    外壳在视图并存期间新挂的监听必须存活）；
- * 4. 卸载期单条失败不阻断其余回收，但会聚合告警。
- *
- * bun 没有 DOM，所以这里先装一套最小桩（`document` / `ResizeObserver`）再动态 import ——
- * 这也是本自检**不依赖浏览器**的原因。
- *
- * 运行：`bun ops/checks/frontend/legacy-scope.selftest.ts`
- */
+/** `legacy-scope` 的泄漏基线自检（bun 直接执行 TS，无需浏览器 / 测试框架）。`dispose()` 幂等，且**窗口结束后**注册的监听不被回收（这是刻意的窗口语义：外壳在视图并存期间新挂的监听必须存活）； */
 
 const failures: string[] = []
 const check = (name: string, ok: boolean, detail = '') => {
@@ -24,7 +6,7 @@ const check = (name: string, ok: boolean, detail = '') => {
 }
 const countsAreZero = (counts: Record<string, number>) => Object.values(counts).every((n) => n === 0)
 
-// ── 最小 DOM 桩 ──────────────────────────────────────────────────────
+// ── 最小 DOM 桩
 type FakeNode = { parentNode: FakeElement | null }
 
 class FakeElement {
@@ -71,8 +53,7 @@ class FakeResizeObserver {
 }
 globalAny.ResizeObserver = FakeResizeObserver
 
-// `legacy-scope` 只登记「数字型」定时器 id（浏览器语义）。bun 的 `setInterval` 返回对象，
-// 因此这里换成返回递增数字的桩，才能在非浏览器环境里验证登记/回收。
+// `legacy-scope` 只登记「数字型」定时器 id（浏览器语义）。bun 的 `setInterval` 返回对象，因此这里换成返回递增数字的桩，才能在非浏览器环境里验证登记/回收。
 let nextTimerId = 1
 const liveTimers = new Set<number>()
 globalAny.setInterval = () => {
@@ -88,7 +69,7 @@ globalAny.clearTimeout = () => {}
 
 const { createLegacyScope } = await import('../../../homeos/frontend/src/studio/platform/legacy-scope')
 
-// ── 1 + 2. 四类资源都被登记，dispose 后归零 ──────────────────────────
+// ── 1 + 2. 四类资源都被登记，dispose 后归零
 {
   const scope = createLegacyScope('selftest-all')
   const node = { parentNode: null } as unknown as FakeNode
@@ -120,7 +101,7 @@ const { createLegacyScope } = await import('../../../homeos/frontend/src/studio/
   check('dispose 幂等', countsAreZero(scope.resourceCounts()))
 }
 
-// ── 3. 窗口语义：窗口结束后注册的监听不被回收 ────────────────────────
+// ── 3. 窗口语义：窗口结束后注册的监听不被回收
 {
   const scope = createLegacyScope('selftest-window')
   let hits = 0
@@ -134,10 +115,7 @@ const { createLegacyScope } = await import('../../../homeos/frontend/src/studio/
   check('窗口后的监听不被回收', hits === 1, `命中 ${hits} 次`)
 }
 
-// ── 4. 单条失败不阻断其余回收，且聚合告警一次 ────────────────────────
-//
-// `legacy-scope` 只接管 `globalThis` 与 `document` 的监听，所以「回收失败」只能由这两个
-// 目标上的原生方法抛错触发：把 `globalThis.removeEventListener` 临时换成会抛错的实现。
+// ── 4.
 {
   const warnings: string[] = []
   const originalWarn = console.warn

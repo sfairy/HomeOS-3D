@@ -1,13 +1,5 @@
 #!/usr/bin/env node
-/**
- * 商店前端竞态守卫冒烟：直接驱动 `async-guard.ts` 的纯函数，不启浏览器。
- *
- * 覆盖：
- * - `createEpochGuard`：弹窗关闭 / 换单后在途响应必须丢弃
- * - `createLatestGuard`：新输入作废上一次试算响应
- *
- * 用法：`bun homeos-store/frontend/scripts/_store_frontend_race_smoke.mjs`
- */
+/** 商店前端竞态守卫冒烟：直接驱动 `async-guard.ts` 的纯函数，不启浏览器。`createEpochGuard`：弹窗关闭 / 换单后在途响应必须丢弃 */
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 

@@ -1,14 +1,5 @@
 <script setup lang="ts">
-/**
- * 找回本机密码（未登录可访问）：注册邮箱 + 邮箱验证码 + 新密码。
- *
- * 验证码由授权商店代发代验（后端 `/auth/verification?purpose=reset` →
- * `/auth/password/reset`），因此这台机器**不需要**自带 SMTP。重置成功后服务端会吊销
- * 该账号全部会话，这里直接整页跳登录页。
- *
- * 安全口径：发码接口对「邮箱不是本机账号」也回同形状的成功响应，所以页面上只承诺
- * 「若该邮箱与本机账号一致，验证码已发送」，不承诺账号存在。
- */
+/** 找回本机密码（未登录可访问）：注册邮箱 + 邮箱验证码 + 新密码。 */
 import { computed, onBeforeUnmount, ref } from 'vue'
 
 import SceneStage from '@/kernel/ui/SceneStage.vue'

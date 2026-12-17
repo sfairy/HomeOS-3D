@@ -10,8 +10,7 @@ from typing import Any
 from .host import HomeToolsHost, _s, logger
 from ..memory.memory_store import MAX_PREFERENCES
 
-# ===== memory =====
-#: 单条偏好内容长度上限（系统提示里会逐条拼接，太长会挤占工具 schema）
+# memory单条偏好内容长度上限（系统提示里会逐条拼接，太长会挤占工具 schema）
 MAX_CONTENT_CHARS = 200
 
 

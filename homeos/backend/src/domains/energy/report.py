@@ -47,9 +47,7 @@ class EnergyReportExtraMixin:
     """分回路排行 + 费用口径（依赖宿主的 ``_database`` / ``_ops`` / ``_report_now``）。"""
 
     if TYPE_CHECKING:
-        # 宿主（``EventLogReportMixin``）提供的成员：写成 ``TYPE_CHECKING`` 下的属性声明，
-        # 静态检查据此收窄，运行期类体里不会多出任何东西（声明成类体变量会命中
-        # 「未初始化实例变量」，属性不会，且宿主仍可正常赋值）。
+        # 宿主（``EventLogReportMixin``）提供的成员：写成 ``TYPE_CHECKING`` 下的属性声明，静态检查据此收窄，运行期类体里不会多出任何东西（声明成类体变量会命中「未初始化实例变量」，属性不会，且宿主仍可正常赋值）。
         @property
         def _database(self) -> Any: ...
         @_database.setter

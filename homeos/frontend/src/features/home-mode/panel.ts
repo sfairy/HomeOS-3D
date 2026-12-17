@@ -1,7 +1,3 @@
-/**
- * @file home-mode-panel.internals.ts
- * @module frontend/src/views
- */
 /** composables：useHomeModePanel / useHomeModeRecommend */
 import { useHomeModes } from './use-home-modes'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
@@ -96,7 +92,7 @@ function buildHomeModePanelApi(parts: {
   }
 }
 
-// ── useHomeModePanel ──
+// useHomeModePanel
 
 /** 面板动作接线：运行时 hooks + 编辑器 / 派生数据 → 统一的 handlers 集合。 */
 function createPanelHandlers(

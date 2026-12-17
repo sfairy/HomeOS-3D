@@ -1,13 +1,4 @@
-/**
- * 丛生草（0.75 × 0.8 × 0.65）
- *
- * 参照：蓝羊茅 / 狼尾草 / 芒草（观赏草组团）
- * - 56 片弯曲叶从基部 4cm 的圆心放射，叶长 0.45–0.8m，向外倾 10°–45°；
- * - 叶宽 2.0–3.0cm，叶尖收细、向地面弯（不是直线插片）；
- * - 8 个草穗高出叶丛 10–20cm，穗色用干花材质（浅褐），是观赏草的识别点。
- *
- * 槽位：1 light=嫩叶 / 3 leaf=主叶 / 5 accent=草穗。
- */
+/** 丛生草（0.75 × 0.8 × 0.65）参照：蓝羊茅 / 狼尾草 / 芒草（观赏草组团） */
 import { merge } from '../lib/primitive-kit.mjs'
 import { between, blade, fitGroups, random, seedHead } from '../lib/garden-parts.mjs'
 

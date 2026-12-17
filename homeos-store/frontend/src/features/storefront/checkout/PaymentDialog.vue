@@ -41,8 +41,7 @@ async function refresh() {
 </script>
 
 <template>
-  <!-- Esc 只收起弹窗、不动订单（@cancel）：取消订单是显式按钮 + 二次确认的动作，
-       键盘误触 Esc 不应该造成关单后果。 -->
+  <!-- Esc 只收起弹窗、不动订单（@cancel）：取消订单是显式按钮 + 二次确认的动作，键盘误触 Esc 不应该造成关单后果。 -->
   <dialog
     ref="dialog"
     class="hb-dialog hb-payment-dialog"

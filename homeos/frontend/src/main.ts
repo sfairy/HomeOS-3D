@@ -1,15 +1,4 @@
-/**
- * HomeOS 前端入口文件
- *
- * 启动流程：
- * 1. 全局注入 passive 事件监听器优化触屏性能
- * 2. 创建 Vue 3 应用实例
- * 3. 安装 Pinia 状态管理
- * 4. 安装 Vue Router
- * 5. 挂载到 #app 根节点
- *
- * 将受限 Vue API 暴露到 window，供 CustomHtmlWidget 动态编译使用（避免整包挂全局）。
- */
+/** HomeOS 前端入口文件启动流程：挂载到 #app 根节点将受限 Vue API 暴露到 window，供 CustomHtmlWidget 动态编译使用（避免整包挂全局）。 */
 
 import {
   createApp,
@@ -79,8 +68,7 @@ import { forgetLicenseAvailability } from '@/domain/license/license'
 import { adoptPreloadedStylesheets } from '@/studio/index'
 import { defineChoiceControl } from '@/studio'
 
-// CSRF 兜底注入已收敛到单 HTTP 栈：`services/api/client` 在模块求值时调用
-// `services/api/csrf.ts#installFetchCsrf()`，覆盖 studio 遗留的裸 fetch 写请求。
+// CSRF 兜底注入已收敛到单 HTTP 栈：`services/api/client` 在模块求值时调用`services/api/csrf.ts#installFetchCsrf()`，覆盖 studio 遗留的裸 fetch 写请求。
 
 // CustomHtmlWidget 可用的最小 Vue 运行时 API 导出
 window.__homeos_vue__ = {
@@ -95,14 +83,10 @@ window.__homeos_vue__ = {
   onBeforeUnmount,
   defineComponent,
 }
-// 服务端注入的首屏样式表预载（`link[rel=preload][data-spa-preload]`）在这里**立刻认领**：
-// 升级成样式表并挪到外壳样式之后。预载只是下载提示，"已使用"要等真正的样式表请求命中它；
-// 若等到路由守卫（冷启动时可能阻塞十几秒）放行后才挂，Chrome 会在 load 后数秒报
-// 「preloaded but not used」并把同一张表再下一次。入口模块求值早于任何守卫 await。
+// 服务端注入的首屏样式表预载（`link[rel=preload][data-spa-preload]`）在这里**立刻认领**：升级成样式表并挪到外壳样式之后。
 adoptPreloadedStylesheets()
 
-// 共用下拉控件 `<hb-choice>`：上游把它挂在 3d-studio / index / display 三页。
-// 本仓库是单 SPA 入口，在入口模块求值期注册一次即可覆盖全部路由；重复调用安全。
+// 共用下拉控件 `<hb-choice>`：上游把它挂在 3d-studio / index / display 三页。本仓库是单 SPA 入口，在入口模块求值期注册一次即可覆盖全部路由；重复调用安全。
 defineChoiceControl()
 
 // 优先加载系统配置（阻塞直到完成，确保 stores 使用正确参数）
@@ -122,35 +106,23 @@ const DISPLAY_FAMILY_ROUTES = new Set(['dashboard', 'display', 'homeos'])
 /** 渲染 3D 编辑器 / 绘制台的路由名：这些页面按 1020px 基准缩放并加 editor-viewport-fit。 */
 const EDITOR_FAMILY_ROUTES = new Set(['studio', 'studio-editor', 'stage'])
 
-// 首个路由成功渲染后置就绪标记：外壳的启动覆盖层（/static/boot-guard.js）据此收起，
-// 从而把「后端冷启动窗口里 router.beforeEach 阻塞约 2 分钟」的纯空白页变成可见的等待态。
-// 只在导航成功（无 failure）时置位 —— 被守卫中止的导航不算「已渲染」。
+// 首个路由成功渲染后置就绪标记：外壳的启动覆盖层（/static/boot-guard.js）据此收起，从而把「后端冷启动窗口里 router.beforeEach 阻塞约 2 分钟」的纯空白页变成可见的等待态。只在导航成功（无 failure）时置位 —— 被守卫中止的导航不算「已渲染」。
 router.afterEach((to, _from, failure) => {
   if (failure) return
   document.documentElement.setAttribute('data-homeos-ready', '1')
-  // 按路由同步「页面档位」body class：声明了 meta.bodyClass 的页面加上，其余页面移除。
-  //
-  // 3D 舞台（.interaction3d-stage）与导出嵌入态（.auto-diagram-embedded）都会给 body 加
-  // class，而 spa-shell.css 里这两条规则会隐藏 `#app` 的**全部**子元素
-  // （见 public/static/spa-shell.css）。SPA 下模块只加载一次、class 只加不删，离开该页后
-  // class 仍残留 —— 再导航到普通页面就会整页不可见：全黑、且零报错。
-  // 反向也成立：后端已把 `interaction3d-stage` 写进 stage 页的 HTML，若这里只做「移除」，
-  // 首次导航后 class 就没了，舞台会退回带绘制工具的全量界面。
+  // 按路由同步「页面档位」body class：声明了 meta.bodyClass 的页面加上，其余页面移除。SPA 下模块只加载一次、class 只加不删，离开该页后class 仍残留 —— 再导航到普通页面就会整页不可见：全黑、且零报错。
   const stageClass = 'interaction3d-stage'
   const isStageRoute = to.meta?.bodyClass === stageClass
   if (isStageRoute) document.body.classList.add(stageClass)
   else document.body.classList.remove(stageClass)
-  // 与 body class 同步「本页是 3D 舞台」标记：boot-guard.js 据此把舞台的 interaction3d-stage
-  // 视为页面档位（永不当作残留 class 移除），避免总览舞台退回带绘制工具的全量编辑器界面。
+  // 与 body class 同步「本页是 3D 舞台」标记：boot-guard.js 据此把舞台的 interaction3d-stage 视为页面档位（永不当作残留 class 移除），避免总览舞台退回带绘制工具的全量编辑器界面。
   if (isStageRoute) document.documentElement.setAttribute('data-homeos-stage', '1')
   else document.documentElement.removeAttribute('data-homeos-stage')
   // 导出嵌入态由 studio 模块在加载时按 `auto-diagram-embed=1` 自行加上，这里只负责回收。
   if (to.query?.['auto-diagram-embed'] !== '1') {
     document.body.classList.remove('auto-diagram-embedded')
   }
-  // 回收只在整屏大屏 / 编辑器里成立的 html 档位与内联尺寸变量：SPA 导航离开后残留会污染
-  // 普通页面（display-embedded 让 #display-shell 走嵌入布局；editor-viewport-fit 会把内容
-  // 按 1020px 缩放）。display.ts / editor 的 canvas/boot 只加不删，这里按路由名反向回收。
+  // 回收只在整屏大屏 / 编辑器里成立的 html 档位与内联尺寸变量：SPA 导航离开后残留会污染普通页面（display-embedded 让 #display-shell 走嵌入布局；editor-viewport-fit 会把内容按 1020px 缩放）。display.ts / editor 的 canvas/boot 只加不删，这里按路由名反向回收。
   if (!DISPLAY_FAMILY_ROUTES.has(String(to.name || ''))) {
     document.documentElement.classList.remove('display-embedded')
   }
@@ -159,25 +131,19 @@ router.afterEach((to, _from, failure) => {
     document.documentElement.style.removeProperty('--editor-viewport-scale')
     document.documentElement.style.removeProperty('--editor-layout-height')
   }
-  // 3D 编辑器首屏遮罩（/static/3d-studio/studio-loading.js）只服务创作页：
-  // 导航到别的路由（含「未登录被守卫送回 /login」）必须立刻收起，否则它会整屏盖住目标页，
-  // 直到 60s 超时才露出一句「准备时间较长」。
-  // 反过来（公告 9）：遮罩样式表按需注入 —— 普通页面不再为它付一次请求与解析。
-  // `#studio-loading` 的标记仍留在 index.html 的 body 里（必须在挂载前就存在）。
+  // 3D 编辑器首屏遮罩（/static/3d-studio/studio-loading.js）只服务创作页：导航到别的路由（含「未登录被守卫送回 /login」）必须立刻收起，否则它会整屏盖住目标页，直到 60s 超时才露出一句「准备时间较长」。`#studio-loading` 的标记仍留在 index.html 的 body 里（必须在挂载前就存在）。
   if (to.name === 'studio') ensureStudioLoadingStyle()
   else studioStartupReady()
 })
 
-// 注册跨层桥接处理器（将非 Vue 模块的回调桥接到 Pinia store）
-// 401 未授权时触发认证 store 的登出处理
+// 注册跨层桥接处理器（将非 Vue 模块的回调桥接到 Pinia store）401 未授权时触发认证 store 的登出处理
 registerUnauthorizedHandler(() => useAuthStore().handleUnauthorized())
 // 401 先尝试无感刷新会话
 registerSessionRefreshHandler(async () => {
   const auth = useAuthStore()
   if (!auth.isAuthenticated) return false
   try {
-    // 以「本次是否真拿到 200」为准：401 时 refreshSession 内部已登出，
-    // 返回 isAuthenticated 会让调用方误以为刷新成功并重试一轮。
+    // 以「本次是否真拿到 200」为准：401 时 refreshSession 内部已登出，返回 isAuthenticated 会让调用方误以为刷新成功并重试一轮。
     return await auth.refreshSession()
   } catch {
     return false
@@ -197,23 +163,18 @@ registerNavigateToLoginHandler(() => {
 // 认证状态变化时重连 entities 实时通道
 registerAuthChangeHandler(() => {
   useEntitiesStore().reconnectForAuthChange()
-  // 3D 面板的设备类型来自后端画像（人工确认优先）：登录后重新投影，登出时清空。
-  // 投影失败静默退回空调兜底，不阻断任何主流程。
+  // 3D 面板的设备类型来自后端画像（人工确认优先）：登录后重新投影，登出时清空。投影失败静默退回空调兜底，不阻断任何主流程。
   void import('@/features/device/profile-kinds').then(({ hydrateDeviceProfileKinds, forgetDeviceProfileKinds }) => {
     if (useAuthStore().isAuthenticated) void hydrateDeviceProfileKinds(true)
     else forgetDeviceProfileKinds()
   })
-  // 登出 / 401 时（isAuthenticated=false）额外清理用户态 store，避免下一个会话残留上一个用户的数据。
-  // 这些 store 已在入口/共享 chunk 静态求值，再包一层动态 import 只会多产出一个 re-export 壳。
+  // 登出 / 401 时（isAuthenticated=false）额外清理用户态 store，避免下一个会话残留上一个用户的数据。这些 store 已在入口/共享 chunk 静态求值，再包一层动态 import 只会多产出一个 re-export 壳。
   if (useAuthStore().isAuthenticated) return
   useLayoutStore().resetForAuthChange()
   useEarthquakeStore().reset()
-  // HA 连接快照里带着 ``baseUrl``：摄像头快照 / HLS 用它拼绝对 URL。不清的话，
-  // 下一个登录者首帧会请求到上一个账号的 HA 主机（可能是内网另一台设备）。
+  // HA 连接快照里带着 ``baseUrl``：摄像头快照 / HLS 用它拼绝对 URL。不清的话，下一个登录者首帧会请求到上一个账号的 HA 主机（可能是内网另一台设备）。
   useHaConnectionStore().reset()
-  // 授权可用性快照同样按会话失效：它是路由守卫写进模块级单例的，激活页在 setup 顶层
-  // 同步读它来画首帧。不清的话，下一个登录者（或本机换了授权）首帧会画出**上一个会话**
-  // 的授权状态 —— 已激活/未激活、到期时间都可能是别人的。
+  // 授权可用性快照同样按会话失效：它是路由守卫写进模块级单例的，激活页在 setup 顶层同步读它来画首帧。不清的话，下一个登录者（或本机换了授权）首帧会画出**上一个会话** 的授权状态 —— 已激活/未激活、到期时间都可能是别人的。
   forgetLicenseAvailability()
 })
 registerUiNotifyHandler((message, type, duration) => useChromeStore().notify(message, type, duration))
@@ -224,11 +185,9 @@ if (typeof document !== 'undefined') {
   document.documentElement.dir = 'ltr'
 }
 
-// 主题：调色板固定（真源在 app/hos-design-system.css 的 :root），这里只清理
-// 历史切换偏好，避免老设备上遗留的 homeos_ui_theme 被其它读取方当真。
+// 主题：调色板固定（真源在 app/hos-design-system.css 的 :root），这里只清理历史切换偏好，避免老设备上遗留的 homeos_ui_theme 被其它读取方当真。
 applyHomeOsTheme()
-// 毛玻璃档位同样在首帧前定档：入户页配置在挂载后才到，若等它来写，触摸设备会先用
-// native 渲染一次再翻成 static（表单整体变一次色/变一次模糊）。见 glass-effect.util。
+// 毛玻璃档位同样在首帧前定档：入户页配置在挂载后才到，若等它来写，触摸设备会先用native 渲染一次再翻成 static（表单整体变一次色/变一次模糊）。见 glass-effect.util。
 primeGlassEffectDocument()
 
 /** 入户认证页不依赖完整 public config；等配置再 mount 会空等一整段，放大首屏闪烁。 */
@@ -238,17 +197,14 @@ const isEntryAuthRoute = /^\/(login|register|setup|activate|license|reset-passwo
 
 function mountApp(): void {
   app.mount('#app')
-  // B22 + RUM：全局 WebGL 上下文丢失兜底与轻量性能采集，idle 时懒加载启动。
-  // 入口只多一次动态 import，不为采集付首屏字节；?webgl-guard=0 / ?client-metrics=0 可回退。
+  // B22 + RUM：全局 WebGL 上下文丢失兜底与轻量性能采集，idle 时懒加载启动。入口只多一次动态 import，不为采集付首屏字节；?webgl-guard=0 / ?client-metrics=0 可回退。
   const startPerf = (): void => {
     void import('@/kernel/perf/instrumentation').then(({ startPerfInstrumentation }) => startPerfInstrumentation())
   }
   typeof requestIdleCallback === 'function' ? requestIdleCallback(startPerf) : setTimeout(startPerf, 1500)
-  // 挂载完成标记：与 data-homeos-ready（首个路由解析完成）区分开。
-  // boot-guard.js 用它判断「#app 为空」是仍在正常启动（等配置加载）还是真的没渲染出来。
+  // 挂载完成标记：与 data-homeos-ready（首个路由解析完成）区分开。boot-guard.js 用它判断「#app 为空」是仍在正常启动（等配置加载）还是真的没渲染出来。
   document.documentElement.setAttribute('data-homeos-mounted', '1')
-  // 挂载后启动 FPS 自适应监控，低帧率时自动降级。3D 舞台 iframe 不起：舞台有自己的自适应
-  // DPR，这里的档位只影响 iframe 内用不到的外壳样式，却要在每次指针事件后多跑 5s rAF。
+  // 挂载后启动 FPS 自适应监控，低帧率时自动降级。3D 舞台 iframe 不起：舞台有自己的自适应DPR，这里的档位只影响 iframe 内用不到的外壳样式，却要在每次指针事件后多跑 5s rAF。
   if (!document.body.classList.contains('interaction3d-stage')) {
     startFpsAdaptiveMonitor()
   }
@@ -268,8 +224,7 @@ function mountApp(): void {
     import('@/kernel/core/pwa-update').then(({ setupPwaUpdatePrompt }) => {
       setupPwaUpdatePrompt(async (applyUpdate) => {
         const chrome = useChromeStore()
-        // chrome.confirm 会以 false 顶掉正在显示的旧确认框：等用户处理完当前弹窗再提示，
-        // 避免抢占其它确认框，也避免把「被顶掉」误记为「稍后」冷却
+        // chrome.confirm 会以 false 顶掉正在显示的旧确认框：等用户处理完当前弹窗再提示，避免抢占其它确认框，也避免把「被顶掉」误记为「稍后」冷却
         while (chrome.activeConfirm) {
           await new Promise((resolve) => setTimeout(resolve, 200))
         }
@@ -289,8 +244,7 @@ function mountApp(): void {
 function applyPostConfigHooks(): void {
   // 建立配置可见性同步（控制台日志等仅在开发环境输出）
   setupFrontendConfigVisibilitySync()
-  // 3D 面板的设备类型（空调 / 浴霸 / 热水器）来自后端画像结论：已在登录态的冷启动
-  // 在这里补一次投影；未登录会静默失败，登录成功后再由 registerAuthChangeHandler 触发。
+  // 3D 面板的设备类型（空调 / 浴霸 / 热水器）来自后端画像结论：已在登录态的冷启动在这里补一次投影；未登录会静默失败，登录成功后再由 registerAuthChangeHandler 触发。
   void import('@/features/device/profile-kinds').then(({ hydrateDeviceProfileKinds }) => hydrateDeviceProfileKinds())
   // 玻璃拟态效果同步（根据布局配置开/关毛玻璃）
   setupGlassEffectSync(() => useLayoutStore().layoutConfig)
@@ -304,8 +258,6 @@ if (isEntryAuthRoute) {
   void loadFrontendConfig().then(applyPostConfigHooks)
 } else if (primeFrontendConfigFromCache()) {
   // 主应用 + 有上一份公开配置快照：立刻挂载，配置在后台刷新。
-  // 这样首帧不再等一次网络往返（axios 超时 15s，后端冷启动时会表现为长时间空壳）。
-  // 刷新的结果由 applyConfig 触发 onConfigChange，消费方照常收到变更。
   applyPostConfigHooks()
   mountApp()
   void loadFrontendConfig().then(applyPostConfigHooks)

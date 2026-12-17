@@ -1,13 +1,4 @@
-/**
- * 小管家（Companion）的**纯几何**：把「把圆脸夹在视口内」「气泡宽度/位移/箭头/翻面」
- * 这些只依赖数字的计算从组件里拆出来。
- *
- * 为什么单独成文件：这一段是 SFC 里唯一**没有副作用**的部分，也是回归时最容易算错的部分
- * （边缘留白、缩放换算、气泡被推出屏幕）。拆出来之后可以用普通单测钉住边界值，组件只负责
- * 把响应式数据喂进来。
- *
- * 约定：入参与返回值一律是**屏幕像素**（已乘过壳层缩放）或百分比，不做任何 DOM 读取。
- */
+/** 小管家（Companion）的**纯几何**：把「把圆脸夹在视口内」「气泡宽度/位移/箭头/翻面」这些只依赖数字的计算从组件里拆出来。 */
 
 import { AGENT_COMPANION_FACE_SIZE, roundCompanionPercent } from '@/kernel/layout'
 
@@ -33,12 +24,7 @@ interface Center {
   y: number
 }
 
-/**
- * 把中心点夹在视口内，保证圆脸完整可见。
- *
- * `scale` 是壳层等比缩放的系数：边距按设计尺寸算，再乘回屏幕像素，
- * 否则缩放后小屏上的「贴边」会变成「裁掉一半」。
- */
+/** 把中心点夹在视口内，保证圆脸完整可见。`scale` 是壳层等比缩放的系数：边距按设计尺寸算，再乘回屏幕像素，否则缩放后小屏上的「贴边」会变成「裁掉一半」。 */
 export function clampCompanionCenter(center: Center, viewport: Size, scale = 1): Center {
   const margin = (AGENT_COMPANION_FACE_SIZE / 2 + DRAG_EDGE_MARGIN) * scale
   return {

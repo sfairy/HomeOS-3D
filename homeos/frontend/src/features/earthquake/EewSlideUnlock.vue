@@ -1,4 +1,3 @@
-/** - 在地震预警覆盖层底部提供"滑动解锁"交互，确认用户已避险后关闭警报 */
 <template>
   <div class="eew-slide-wrap" :class="$attrs.class">
     <p class="eew-slide-hint">确认安全后滑动解锁以关闭警报</p>
@@ -51,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+/** 地震预警覆盖层底部滑动解锁：确认避险后关闭警报。 */
 import { ref } from 'vue'
 import { ChevronRight, ShieldCheck } from '@lucide/vue'
 

@@ -98,8 +98,7 @@ const BREADCRUMB_CODE_MESSAGES = Object.freeze({
   'gpu-restored': ['info', '3D 图形上下文恢复'],
   'models-loading-resumed': ['info', '3D 已展示后再次加载模型'],
   'models-completion-resumed': ['info', '3D 已展示后再次完成模型替换'],
-  // 分类过渡的性能采样（`category-transition-diagnostics`）。
-  // 不在这里登记就会被 `reportLifecycleEvent` 的 hasOwnProperty 门禁直接丢掉。
+  // 分类过渡的性能采样（`category-transition-diagnostics`）。不在这里登记就会被 `reportLifecycleEvent` 的 hasOwnProperty 门禁直接丢掉。
   'category-transition-profile': ['info', '3D 分类过渡耗时'],
   'category-transition-slow': ['warning', '3D 分类过渡出现慢帧'],
   // 图形中断后用户点「重新加载 3D」：和自动恢复分开记，才能区分「自己好了」和「人工救回」。
@@ -216,15 +215,13 @@ export function mountInteraction3d(
       else if (recoveryPhase === 'failed') currentLoadCode = '3D-G01'
       else if (recoveryPhase === null && currentLoadCode.startsWith('3D-G')) currentLoadCode = ''
     },
-    // 「人工重载」要单独记一条生命周期事件（`load-graphics-recovery`）：上报器在下面才创建，
-    // 这个闭包晚绑定，调用时才取值，所以顺序无碍。
+    // 「人工重载」要单独记一条生命周期事件（`load-graphics-recovery`）：上报器在下面才创建，这个闭包晚绑定，调用时才取值，所以顺序无碍。
     onReload: () => {
       reportRuntimeLifecycle('load-graphics-recovery')
       window.location.reload()
     },
   })
-  // 3D 配置类弹窗里的原生 <select> 统一换自绘下拉：各编辑入口（配置 / 安防 / 存在感应 / 音箱）
-  // 都从这里挂载运行时，所以在这挂一次就够；装饰器本身幂等，只接管 3D 弹窗内的 select。
+  // 3D 配置类弹窗里的原生 <select> 统一换自绘下拉：各编辑入口（配置 / 安防 / 存在感应 / 音箱）都从这里挂载运行时，所以在这挂一次就够；装饰器本身幂等，只接管 3D 弹窗内的 select。
   ensureInteraction3dSelectControls()
   let componentProperties = structuredClone(componentDescriptor.properties || {}),
     isDisposed = false,
@@ -248,10 +245,7 @@ export function mountInteraction3d(
     (componentProperties.devices?.vacuums || []).map((vacuumEntry: any) =>
       vacuumStatusBinding(vacuumEntry, runtimeContext.entityMetadata),
     )
-  /**
-   * 摄像头 / 扫地机弹窗里的附加卡片宿主（上游 `jt`）。
-   * 只在条目配置了 `extraControls` 时创建；控制请求直发 `/control`，不走舞台帧。
-   */
+  /** 摄像头 / 扫地机弹窗里的附加卡片宿主（上游 `jt`）。只在条目配置了 `extraControls` 时创建；控制请求直发 `/control`，不走舞台帧。 */
   function createDeviceExtrasController(kind: 'camera' | 'vacuum', itemTarget: any, editing: boolean) {
     if (!itemTarget?.extraControls?.length) return null
     const controllerDocument = hostElement.ownerDocument || document,
@@ -395,8 +389,7 @@ export function mountInteraction3d(
     defaultCamera: any,
     activeCamera = componentProperties.floorCameras?.[componentProperties.floorSelection] || componentProperties.camera,
     lastConfigJson = '',
-    // 上一次成功下发的完整 `config` 主体：标签补丁要拿它做差分基准。
-    // 补丁失败（结构变了 / 不在白名单）时退回整份下发，两者不会打架。
+    // 上一次成功下发的完整 `config` 主体：标签补丁要拿它做差分基准。补丁失败（结构变了 / 不在白名单）时退回整份下发，两者不会打架。
     lastSentConfigPayload: any = null,
     lastNumberFormatsJson = '',
     // 下一次 `config` 下发要带 `resetPreviewSession`，让舞台侧当成「换了入口」整屏重置一次。
@@ -419,14 +412,7 @@ export function mountInteraction3d(
     pendingRangeRequestsByRequestId = new Map(),
     editSubscribersSet = new Set<(editState: unknown) => void>()
   const STAGE_FRAME_RETRY_DELAYS_MS = [500, 1500, 3000, 5000, 8000]
-  /**
-   * 判断 iframe 里真正落地的是什么文档。
-   *
-   * 后端热重载（watchfiles）或前端产物重建窗口里，`stage.html` 会回 503 JSON；浏览器把那段
-   * JSON 当成页面渲染，用户看到的就是一块白底文本，而且它自己永远不会恢复。舞台外壳必然带
-   * `data-homeos-stage="1"`（见 interaction3d/api.py 的 get_stage），因此这个标记即判据：
-   * 缺失就是「没拿到舞台」。跨域 / 导航未完成时读取会抛 SecurityError，按「未知」处理不重试。
-   */
+  /** 判断 iframe 里真正落地的是什么文档。 */
   function readStageFrameOutcome(frameElement: HTMLIFrameElement): {
     kind: 'ok' | 'failed' | 'unknown'
     detail: string
@@ -443,14 +429,7 @@ export function mountInteraction3d(
       return { kind: 'unknown', detail: '' }
     }
   }
-  /**
-   * 是否为「等一会儿就好」的瞬时失败。
-   *
-   * 503 的两个来源都在正文里留了标记：Vite 代理「后端暂未就绪」（vite.config.ts 的
-   * respondBackendUnavailable）、后端「前端产物尚未就绪」（interaction3d/api.py 的 get_stage），
-   * 以及 SW 离线兜底的「HomeOS offline」。空正文通常是连接被拒（后端进程正在重启），同样重试。
-   * 401/403 这类确定性失败不重试 —— 重试只会把同一个拒绝再打两遍，白等 5s。
-   */
+  /** 是否为「等一会儿就好」的瞬时失败。 */
   function isTransientStageFailure(detail: string) {
     return !detail || /尚未就绪|暂未就绪|Service Unavailable|HomeOS offline|\b503\b/i.test(detail)
   }
@@ -506,8 +485,7 @@ export function mountInteraction3d(
               frameLoads: frameLoadCount,
               loadSequence: reloadGeneration,
             })
-          // 舞台地址本身可能 503（后端热重载 / 产物重建）：此时文档是那段 JSON 而不是舞台外壳，
-          // 不做处理就会一直停在白底文本上，直到用户手动刷新。
+          // 舞台地址本身可能 503（后端热重载 / 产物重建）：此时文档是那段 JSON 而不是舞台外壳，不做处理就会一直停在白底文本上，直到用户手动刷新。
           const stageFrameOutcome = readStageFrameOutcome(frameElement)
           stageFrameOutcome.kind === 'ok'
             ? // 舞台已落地：收掉重试预算，清掉"重新连接"文案
@@ -740,16 +718,11 @@ export function mountInteraction3d(
       closePopupLayoutPreview(),
       isVacuumPopupOpen && dismissFocus(true),
       (isPageFrozen = true),
-      // 进 bfcache 前主动断开实时通道：浏览器会冻结文档并自己切断 WebSocket，那时既没有
-      // close 回调也没有定时器，退避重连一次都不会跑（见 light/light-stream.ts 的 suspend）。
+      // 进 bfcache 前主动断开实时通道：浏览器会冻结文档并自己切断 WebSocket，那时既没有close 回调也没有定时器，退避重连一次都不会跑（见 light/light-stream.ts 的 suspend）。
       lightStream?.suspend(),
       refreshActivityState()
   }
-  /**
-   * Page Lifecycle 的 `freeze` / `resume`：移动端切后台被冻结时，`pagehide` / `pageshow` /
-   * `visibilitychange` 都可能不来，只有这两个事件。不接管的话冻结期间心跳与重连定时器全部
-   * 停摆，回到前台只能等 65s 心跳超时，舞台一直停在旧值。
-   */
+  /** Page Lifecycle 的 `freeze` / `resume`：移动端切后台被冻结时，`pagehide` / `pageshow` / `visibilitychange` 都可能不来，只有这两个事件。不接管的话冻结期间心跳与重连定时器全部停摆，回到前台只能等 65s 心跳超时，舞台一直停在旧值。 */
   function handlePageLifecycle(isFrozen: boolean) {
     if (isDisposed) return
     reportRuntimeLifecycle('page-lifecycle', { persisted: false, frozen: isFrozen }),
@@ -782,12 +755,7 @@ export function mountInteraction3d(
   const stateRevision = createStateRevision()
   let latestStatesByEntityId: Record<string, any> = {},
     supportsStatePatches = false
-  /**
-   * 窗帘姿态记忆：后端攒「上次位置 + 补间样本」，本地状态观测按 `at` 取新合并。
-   *
-   * 没有它，HA 在 `opening` / `closing` 期间不报位置时，3D 帘布只能等到位后跳过去；
-   * 记忆拿不到时只是动画差一点，所有调用都是 best-effort。
-   */
+  /** 窗帘姿态记忆：后端攒「上次位置 + 补间样本」，本地状态观测按 `at` 取新合并。没有它，HA 在 `opening` / `closing` 期间不报位置时，3D 帘布只能等到位后跳过去；记忆拿不到时只是动画差一点，所有调用都是 best-effort。 */
   const coverMemoryClient = createCoverMemoryClient({
     projectId: runtimeContext.document?.projectId || '',
     componentId: componentDescriptor?.id || '',
@@ -1130,8 +1098,7 @@ export function mountInteraction3d(
         .map((exhaustFanEntry: any) => ({ entityId: exhaustFanEntry.entityId })),
       ...(componentProperties.environment?.waterHeaters || []),
       ...(componentProperties.environment?.curtains || []),
-      // 开窗器 / 开门器：电机实体与窗磁/门磁都订阅，否则面板恒「状态未知」、
-      // 3D 窗扇与门扇不会跟随开合。
+      // 开窗器 / 开门器：电机实体与窗磁/门磁都订阅，否则面板恒「状态未知」、3D 窗扇与门扇不会跟随开合。
       ...(componentProperties.environment?.windowOpeners || []).flatMap((windowOpenerEntry: any) =>
         [
           windowOpenerEntry.entityId && { entityId: windowOpenerEntry.entityId },
@@ -1276,21 +1243,12 @@ export function mountInteraction3d(
       isWarmSceneStyle(componentProperties.sceneStyle) ? 'warm-wood' : 'default',
     )
   }
-  // 天气特效层：只在「绑定了天气实体」或「编辑器正在预览某个天气态」时创建 canvas，
-  // 其余情况整层不存在、不出帧（按需帧循环见 `weather-effects`）。
+  // 天气特效层：只在「绑定了天气实体」或「编辑器正在预览某个天气态」时创建 canvas，其余情况整层不存在、不出帧（按需帧循环见 `weather-effects`）。
   let weatherEffects: any = null
-  /**
-   * 舞台发来的真实地面投影（归一化屏幕四边形）。
-   * 没收到过（舞台未就绪 / 相机贴地导致投影退化）时保持 null，天气层用兜底透视带。
-   */
+  /** 舞台发来的真实地面投影（归一化屏幕四边形）。没收到过（舞台未就绪 / 相机贴地导致投影退化）时保持 null，天气层用兜底透视带。 */
   let weatherGroundQuad: WeatherGroundQuad | null = null
   const currentWeatherEntityId = () => boundWeatherEntityId(componentProperties)
-  /**
-   * 天气预览态（12 秒后自动恢复真实天气）。
-   *
-   * 「不可见」不在这里判：这条路径会被每次可见性重算命中，顺手取消预览会让
-   * 「点预览按钮」在不可见的那一帧自我了断——按钮已高亮、画面却什么都没发生。
-   */
+  /** 天气预览态（12 秒后自动恢复真实天气）。「不可见」不在这里判：这条路径会被每次可见性重算命中，顺手取消预览会让「点预览按钮」在不可见的那一帧自我了断——按钮已高亮、画面却什么都没发生。 */
   const weatherPreview = createWeatherPreview({
     isDisposed: () => isDisposed,
     canPreview: () =>
@@ -1304,23 +1262,13 @@ export function mountInteraction3d(
       !isViewEditing,
     onSync: () => syncWeatherEffects(),
   })
-  /**
-   * 天气 → 3D 舞台的唯一出口（预览优先于实体；只在变化时发）。
-   *
-   * 舞台的灯光 / 曝光 / 雾都跟着这条消息走：2D 层在下雨而房间是晴天，是最容易穿帮的组合。
-   */
+  /** 天气 → 3D 舞台的唯一出口（预览优先于实体；只在变化时发）。舞台的灯光 / 曝光 / 雾都跟着这条消息走：2D 层在下雨而房间是晴天，是最容易穿帮的组合。 */
   const publishWeatherAtmosphere = createWeatherAtmospherePublisher(postToStageFrame, () =>
     weatherPreview.condition
       ? { state: weatherPreview.condition }
       : weatherEntityState(getCurrentStates(), currentWeatherEntityId()),
   )
-  /**
-   * 天气层是否该出帧。
-   *
-   * 只读 `refreshActivityState` 缓存的 `isStageOnScreenCached`，不再在这里做
-   * `getBoundingClientRect` / 祖先 `getComputedStyle`：这条路径会被每条 HA 状态更新命中，
-   * 状态风暴时反复强制 reflow 的代价远高于「可见性判断晚一帧生效」。
-   */
+  /** 天气层是否该出帧。只读 `refreshActivityState` 缓存的 `isStageOnScreenCached`，不再在这里做`getBoundingClientRect` / 祖先 `getComputedStyle`：这条路径会被每条 HA 状态更新命中，状态风暴时反复强制 reflow 的代价远高于「可见性判断晚一帧生效」。 */
   function weatherEffectsActive() {
     return (
       !isDisposed &&
@@ -1341,15 +1289,13 @@ export function mountInteraction3d(
     const weatherTargetId = currentWeatherEntityId()
     // 没绑定、也没在预览：连 canvas 都不建，避免给不关心天气的户型带来任何开销。
     if (!weatherEffects && !weatherTargetId && !weatherPreview.condition) return
-    // 解绑（或实体 ID 变成空串）后把已经建过的 canvas 一起收掉：留着它虽然 `hidden`，
-    // 但会永久占着一个 DOM 节点 + 一份粒子池，而且下次绑定要复用一个「上一次天气」的旧层。
+    // 解绑（或实体 ID 变成空串）后把已经建过的 canvas 一起收掉：留着它虽然 `hidden`，但会永久占着一个 DOM 节点 + 一份粒子池，而且下次绑定要复用一个「上一次天气」的旧层。
     if (!weatherTargetId && !weatherPreview.condition) {
       weatherEffects?.dispose(), (weatherEffects = null), publishWeatherAtmosphere()
       return
     }
     const isActive = weatherEffectsActive()
-    // 不可见不结束预览：这条路径每次可见性重算都会命中，这里取消会让预览自我了断；
-    // 预览收尾只交给超时与 setEditable / dispose
+    // 不可见不结束预览：这条路径每次可见性重算都会命中，这里取消会让预览自我了断；预览收尾只交给超时与 setEditable / dispose
     if (!weatherEffects && isActive && (weatherTargetId || weatherPreview.condition))
       (weatherEffects = createWeatherEffects(hostElement, postToStageFrame)),
         weatherEffects.setGround?.(weatherGroundQuad)
@@ -1379,10 +1325,7 @@ export function mountInteraction3d(
         formats: numberFormats,
       }))
   }
-  /**
-   * 预览态专用的指示灯历史通道（同款）：预览被其他弹窗挂起时 `states` 停发，
-   * 这条通道把**整份** HA 状态照原样转给舞台，舞台只拿它预热迟滞记忆。
-   */
+  /** 预览态专用的指示灯历史通道（同款）：预览被其他弹窗挂起时 `states` 停发，这条通道把**整份** HA 状态照原样转给舞台，舞台只拿它预热迟滞记忆。 */
   const publishStatusHistory = (incomingStates: any = null, isPatch = false) => {
     if (!lightStream || !isStageReady || isDisposed || !incomingStates) return
     postToStageFrame({
@@ -1411,8 +1354,7 @@ export function mountInteraction3d(
       // patch 是子集：不能给本轮没变的窗帘补 unavailable 占位，否则会盖掉真实状态
       { fillMissing: !shouldSendPatch },
     )
-    // 常驻计数：整表下发 vs 增量下发。整表下发次数一旦随批量帧增长，就是
-    // 「批量帧丢了 patch 标志」的回归信号（见 stage-handlers 的 plan 分支）。
+    // 常驻计数：整表下发 vs 增量下发。整表下发次数一旦随批量帧增长，就是「批量帧丢了 patch 标志」的回归信号（见 stage-handlers 的 plan 分支）。
     countStateSend(outgoingStates ? Object.keys(outgoingStates).length : 0, !shouldSendPatch)
     postToStageFrame({
       type: 'states',
@@ -1455,8 +1397,7 @@ export function mountInteraction3d(
         : setTimeout(flushPendingStates, 16))
   }
   const publishStates = (incomingPatch: any = null) => {
-    // 只有「实体 id → 状态」的 patch 才谈得上合并；`registerRuntimeStateHandler` 那条通道传
-    // 下来的是单个实体的状态快照（含 entityId / state / attributes），形状不同，直接照原样下发。
+    // 只有「实体 id → 状态」的 patch 才谈得上合并；`registerRuntimeStateHandler` 那条通道传下来的是单个实体的状态快照（含 entityId / state / attributes），形状不同，直接照原样下发。
     if (incomingPatch !== null && isEntityStateMap(incomingPatch)) {
       pendingStatePatch = pendingStatePatch ? { ...pendingStatePatch, ...incomingPatch } : { ...incomingPatch }
       queueStateFlush()
@@ -1512,9 +1453,7 @@ export function mountInteraction3d(
             ...(componentProperties.environment?.heatingBoilers || []).map(
               (heatingBoilerEntity: any) => heatingBoilerEntity.entityId,
             ),
-            // `lightStream.configure` 按域白名单过滤第一参数，白名单里没有 `weather.*`：
-            // 天气实体只有走 additionalEntityIds 才会真正订阅。漏了这一步时
-            // 首帧 snapshot 与后续 patch 都不会带天气实体，天气层永远读不到状态。
+            // `lightStream.configure` 按域白名单过滤第一参数，白名单里没有 `weather.*`：天气实体只有走 additionalEntityIds 才会真正订阅。漏了这一步时首帧 snapshot 与后续 patch 都不会带天气实体，天气层永远读不到状态。
             ...weatherEntityIds(componentProperties),
           ],
         },
@@ -1561,8 +1500,7 @@ export function mountInteraction3d(
       updatePresentationLayout(), refreshActivityState(), publishStates(), publishNumberFormats()
       return
     }
-    // 标签类字段（名称/尺寸/位置/显隐…）单独走补丁通道：舞台只需重排受影响的标签，
-    // 不必走整份 config 分支。结构变了补丁函数会返回 null，自动退回整份下发。
+    // 标签类字段（名称/尺寸/位置/显隐…）单独走补丁通道：舞台只需重排受影响的标签，不必走整份 config 分支。结构变了补丁函数会返回 null，自动退回整份下发。
     const labelConfigPatches =
       lastSentConfigPayload && !pendingResetPreviewSession
         ? createLabelConfigPatch(lastSentConfigPayload, configPayload)
@@ -1662,12 +1600,7 @@ export function mountInteraction3d(
     keyEvent.key === 'Escape' && closePopupLayoutPreview(),
       (isFocusActive || isFocusPanelOpen) && keyEvent.key === 'Escape' && dismissFocus()
   }
-  /**
-   * 把 3D 阶段运行时抛出的技术性异常收敛成用户能看懂的降级文案。
-   * headless / 无 GPU / 禁用 WebGL 等场景下，阶段 iframe 会把
-   * "Cannot read properties of null (reading 'render')" 之类的原始异常
-   * 通过 type:"error" 消息透传上来；直接展示在画布中央既不可读也像崩溃。
-   */
+  /** 把 3D 阶段运行时抛出的技术性异常收敛成用户能看懂的降级文案。headless / 无 GPU / 禁用 WebGL 等场景下，阶段 iframe 会把"Cannot read properties of null (reading 'render')" 之类的原始异常通过 type:"error" 消息透传上来；直接展示在画布中央既不可读也像崩溃。 */
   function friendly3dErrorMessage(failureMessage: any) {
     return describeStageFailure(failureMessage) || '3D 画布初始化失败，请重试或改用 2D 控件。'
   }
@@ -2217,8 +2150,7 @@ export function mountInteraction3d(
                 'purifier-extra',
                 'water-heater-extra',
                 'device-extra',
-                // 排气扇（主实体 + 附加卡）：后端按 exhaustFans 集合查绑定，
-                // 少了 projectId 会直接 422「缺少仪表盘或控件信息」。
+                // 排气扇（主实体 + 附加卡）：后端按 exhaustFans 集合查绑定，少了 projectId 会直接 422「缺少仪表盘或控件信息」。
                 'exhaust-fan',
                 'exhaust-fan-extra',
                 // 壁挂炉（主实体 + 附加卡）：后端按 heatingBoilers 集合查绑定。
@@ -2264,13 +2196,7 @@ export function mountInteraction3d(
         const abortReason = controlAbortController.signal.reason,
           // 只有「组件已销毁 / 舞台主动收尾」才该静默：此时没有界面可以提示。
           isSilentAbort = controlError.name === 'AbortError' && (isDisposed || abortReason === 'lifecycle')
-        /**
-         * `stale` = 连接代次已变（舞台重载、场景失败、授权丢失），在途控制被中断。
-         *
-         * 以前这里把 `stale` 和生命周期一起静默丢弃，舞台收不到结果，2 秒后自己超时报
-         * 「请求超时」—— 明明是断线却报超时。现在按**上报这一刻**的连接状态回报，
-         * 正好对应上游 `controlsAvailable` 的两条文案（见 `controlErrorText`）。
-         */
+        /** `stale` = 连接代次已变（舞台重载、场景失败、授权丢失），在途控制被中断。 */
         if (!isSilentAbort) {
           const isAbort = controlError.name === 'AbortError'
           let errorMessage = !isAbort
@@ -2340,8 +2266,7 @@ export function mountInteraction3d(
     listenerTarget.addEventListener('animationend', handleVisibilityChange, true),
     window.addEventListener('pagehide', handlePageHide),
     window.addEventListener('pageshow', handlePageShow),
-    // Page Lifecycle：`freeze` / `resume` 不在 lib.dom 的 DocumentEventMap 里，
-    // 走 EventTarget 的字符串重载注册。
+    // Page Lifecycle：`freeze` / `resume` 不在 lib.dom 的 DocumentEventMap 里，走 EventTarget 的字符串重载注册。
     (listenerTarget as EventTarget).addEventListener('freeze', handlePageFreeze),
     (listenerTarget as EventTarget).addEventListener('resume', handlePageResume),
     window.addEventListener('blur', releaseHeldInput)
@@ -2431,8 +2356,7 @@ export function mountInteraction3d(
     ;(forceUpdate === true || layoutJson !== lastLayoutJson) &&
       ((lastLayoutJson = layoutJson), postToStageFrame(layoutPayload))
   }
-  // 预热宿主刻意是 inert / 透明的（不可交互、不可见），isHostActuallyVisible 必然为 false；
-  // 不放行的话预热永远不赋 src，用户切到该页时只能冷启动。
+  // 预热宿主刻意是 inert / 透明的（不可交互、不可见），isHostActuallyVisible 必然为 false；不放行的话预热永远不赋 src，用户切到该页时只能冷启动。
   const stageFrameMountGate = createStageFrameLazyMountGate({
     hostElement,
     isHostVisible: () => isHostActuallyVisible() || (isAuthorized && canPrewarmStage() && !document.hidden),
@@ -2650,19 +2574,11 @@ export function mountInteraction3d(
         (lastSentConfigPayload = null),
         (pendingResetPreviewSession = true)
     }),
-    /**
-     * 借用的宿主元素：配置预览会把 `header` / 面板骨架临时挂到这里。
-     * 编辑器页挂载的是 `<dialog open>`，正好能就地切成配置弹窗（`is-borrowed-editor`）。
-     */
+    /** 借用的宿主元素：配置预览会把 `header` / 面板骨架临时挂到这里。编辑器页挂载的是 `<dialog open>`，正好能就地切成配置弹窗（`is-borrowed-editor`）。 */
     Object.defineProperty(runtimeHandle, 'editorPreviewHost', {
       get: () => hostElement,
     }),
-    /**
-     * 能否把当前运行时借给配置预览（`canBorrowEditorPreview`）。
-     *
-     * 只有「同一个组件、画面已就绪、页面没被隐藏」才允许；调用方还要自己确认
-     * 户型自上次同步后没变（服务端 204）。
-     */
+    /** 能否把当前运行时借给配置预览（`canBorrowEditorPreview`）。只有「同一个组件、画面已就绪、页面没被隐藏」才允许；调用方还要自己确认户型自上次同步后没变（服务端 204）。 */
     (runtimeHandle.canBorrowEditorPreview = (previewComponent: any, panelDocument: any) =>
       !isDisposed &&
       isScenePresented &&
@@ -2675,17 +2591,10 @@ export function mountInteraction3d(
         panelDocument.projectId === runtimeContext.document.projectId)),
     /** 借用会话结束时重算一次画面布局（上游 `editorView.resize`）。 */
     (runtimeHandle.resize = () => updatePresentationLayout(true)),
-    /**
-     * 借用编辑器（`beginEditorPreview`）：把当前运行时临时切到"配置预览"会话。
-     *
-     * 编辑器页面已经把同一个户型渲染出来了，再挂一份运行时就是重复建贴图/模型。这里只换
-     * 组件属性、编辑上下文与回调，然后重发一次带 `resetPreviewSession` 的 config；返回的
-     * 函数负责把所有状态原样换回去（对应上游 `saved` / `invalidate` / `listeners` 会话）。
-     */
+    /** 借用编辑器（`beginEditorPreview`）：把当前运行时临时切到"配置预览"会话。 */
     (runtimeHandle.beginEditorPreview = (previewOptions: any = {}, viewportElement: any, _onCancel?: any) => {
       if (isDisposed) throw new Error('3D 运行时已销毁。')
-      // 借用前再核一次「同一组件、同一仪表盘、画面就绪」——
-      // 池里挑中之后到真正挂载之间，编辑器可能已经切走组件或重载户型。
+      // 借用前再核一次「同一组件、同一仪表盘、画面就绪」—— 池里挑中之后到真正挂载之间，编辑器可能已经切走组件或重载户型。
       if (
         !runtimeHandle.canBorrowEditorPreview(
           previewOptions.component || componentDescriptor,
@@ -2771,18 +2680,9 @@ export function mountInteraction3d(
     }),
     (runtimeHandle.closePopupLayoutPreview = closePopupLayoutPreview),
     (runtimeHandle.closeWeatherPreview = weatherPreview.close),
-    /**
-     * 舞台**当前实际生效**的材质风格（`warm-wood` / `default`，已折过自然木语）。
-     *
-     * 「进阶设置」打开时会快照一份光照滑条值；如果这期间风格被换掉（户型绘制里改、
-     * 或在另一个窗口改），那批滑条值属于旧风格，回写会把新风格的默认光照冲掉。
-     * 因此保存前要能读到**舞台真源**，而不是再读一次组件属性（那就是同一份过期数据）。
-     */
+    /** 舞台**当前实际生效**的材质风格（`warm-wood` / `default`，已折过自然木语）。 */
     (runtimeHandle.getSceneStyle = () => String(hostElement.dataset.sceneStyle || '')),
-    /**
-     * 加载失败短码与就地重试（上游 `getLoadIssue`）。
-     * 没有失败返回 `null`，调用方据此决定是否显示「重试」。
-     */
+    /** 加载失败短码与就地重试（上游 `getLoadIssue`）。没有失败返回 `null`，调用方据此决定是否显示「重试」。 */
     (runtimeHandle.getLoadIssue = () =>
       currentLoadCode
         ? {
@@ -2827,8 +2727,7 @@ export function mountInteraction3d(
       ['general', 'camera'].includes(layoutKind) && presentationLayout
         ? popupHeightDraft(layoutKind, presentationLayout.width, presentationLayout.height, layoutOptions, maxHeight)
         : null),
-    /* 布局预览的不透明度：滑条在拖动途中调它，就地刷新已开着的预览（没开预览时是空操作，
-       也不需要调用方知道当前预览的是「通用」还是「摄像头」）。 */
+    /* 布局预览的不透明度：滑条在拖动途中调它，就地刷新已开着的预览（没开预览时是空操作，也不需要调用方知道当前预览的是「通用」还是「摄像头」）。 */
     (runtimeHandle.previewPopupOpacity = (opacity: any) => popupLayoutPreview?.setOpacity(opacity)),
     (runtimeHandle.command = (command: any) =>
       postToStageFrame({
@@ -3001,10 +2900,7 @@ export function mountInteraction3d(
     (runtimeHandle.setEditable = (nextEditable: any) => {
       const editableEnabled = nextEditable === true
       if (isDisposed || runtimeContext.editable === editableEnabled) return
-      /*
-       切换画布模式等同一次预览会话重置——在途编辑/范围请求全部按
-       「画布模式已切换，请重新调整。」拒绝，编辑态一次性收干净。
-       */
+      /* 切换画布模式等同一次预览会话重置——在途编辑/范围请求全部按「画布模式已切换，请重新调整。」拒绝，编辑态一次性收干净。 */
       rejectPendingEdits('画布模式已切换，请重新调整。'),
         rejectPendingRangeRequests('画布模式已切换，请重新调整。'),
         runtimeHandle.closeRangeEditor?.(),

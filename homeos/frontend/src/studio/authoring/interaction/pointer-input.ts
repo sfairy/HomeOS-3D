@@ -75,14 +75,7 @@ export interface HandlePointerDownDeps {
   validateSelectionChange: any
 }
 
-/**
- * 按下落点归谁。
- *
- * 命中测试只返回最上面那件，但用户可能刚从重叠浮层里选了被压住的那件：这时再按下去
- * 必须拖**它**（否则每次按下都会被浮层接管，选中之后永远拖不动）。
- *
- * Alt 是「复制并拖动」，跟随命中结果：复制的是最上面那件。
- */
+/** 按下落点归谁。命中测试只返回最上面那件，但用户可能刚从重叠浮层里选了被压住的那件：这时再按下去必须拖**它**（否则每次按下都会被浮层接管，选中之后永远拖不动）。 */
 function resolvePointerHit(
   deps: HandlePointerDownDeps,
   hit: { kind: string; id: string } | null,
@@ -95,12 +88,7 @@ function resolvePointerHit(
   return preferredId ? { kind: 'item', id: preferredId } : hit
 }
 
-/**
- * 命中物件后是否进入「拖动」手势。
- *
- * 锁定的物件仍要能选中（否则没法在面板里解锁），但拒绝拖动 —— 只建立选中态。
- * 判定收在模块级而不是内联，是为了不推高 `handlePointerDown` 的分支数（它有行数/复杂度预算）。
- */
+/** 命中物件后是否进入「拖动」手势。锁定的物件仍要能选中（否则没法在面板里解锁），但拒绝拖动 —— 只建立选中态。 */
 function canStartItemDrag(appCtx: StudioAppContext, hit: { kind: string; id: string } | null): boolean {
   return hit?.kind === 'item' && !isPlacedItemLocked(appCtx, hit.id)
 }
@@ -184,8 +172,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
     return
   }
   if (appCtx.alignmentState && isSameAlignmentFloor(pointerPoint)) return
-  // 拖动类平面工具按名称查表：新增工具只加一个条目，不再给这个函数添分支
-  // （`floor-region` 就是这样并进来的）。
+  // 拖动类平面工具按名称查表：新增工具只加一个条目，不再给这个函数添分支（`floor-region` 就是这样并进来的）。
   const planDragToolHandler: Record<string, (() => void) | undefined> = {
     flooropening: () => {
       if (!ensureCalibrationReady()) return
@@ -202,8 +189,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
     // 点选地面 / 画分割线。判定与落盘全在 `floor-region-tool`，这里只转发。
     'floor-region': () => {
       handlePointerDownPointerDownEvent.preventDefault()
-      // 注意两个口径不同：墙线合并容差是**像素**（约 1cm），而 `floorOpeningPolygon`
-      // 要的是 **pixelsPerMeter**。混用会让洞口被缩小 100 倍，等于没挖掉。
+      // 注意两个口径不同：墙线合并容差是**像素**（约 1cm），而 `floorOpeningPolygon` 要的是 **pixelsPerMeter**。混用会让洞口被缩小 100 倍，等于没挖掉。
       const floorPixelsPerMeter = getPixelsPerMeter()
       handleFloorRegionPointer(
         {
@@ -660,11 +646,7 @@ function buildResizeLabel(
     : base
 }
 
-/**
- * 拖动反馈文案的「目标名」：墙面 → 墙面；物件 → 目录名（无则退类型）。
- *
- * 与同：`label · targetName`，多根引导线用 ` / ` 连接。
- */
+/** 拖动反馈文案的「目标名」：墙面 → 墙面；物件 → 目录名（无则退类型）。与同：`label · targetName`，多根引导线用 ` / ` 连接。 */
 function guideTargetName(appCtx: StudioAppContext, guide: PlacementGuide): string {
   if (!guide.targetId) return ''
   const wall = (appCtx.studioState.walls as Array<{ id?: string }>).find((candidate) => candidate.id === guide.targetId)
@@ -692,13 +674,7 @@ function buildDragLabel(
     : ''
 }
 
-/**
- * 单件 / 多选拖动的落位收尾：庭院门洞吸附，以及材质吸附加引导线。
- *
- * 收在模块级是为了不推高 `handlePointerUp` 的分支数（它已在棘轮阈值附近）。
- * 吸附在**每帧**都会走到这里（`handlePointerMove` 按帧复用 `handlePointerUp`），
- * 所以这里同时负责：吸附位移、网格量化、画布反馈文案。
- */
+/** 单件 / 多选拖动的落位收尾：庭院门洞吸附，以及材质吸附加引导线。 */
 function snapDraggedItem(
   deps: HandlePointerUpDeps,
   appCtx: StudioAppContext,
@@ -719,10 +695,7 @@ function snapDraggedItem(
     previousKeys: appCtx.marqueeBox?.snapKeys,
   })
   if (appCtx.marqueeBox) appCtx.marqueeBox.snapKeys = snapResult.keys
-  // 命中吸附：位移直接来自吸附解，不再叠加网格量化。
-  // 没吸上任何东西时按 5cm（Alt 1cm）网格量化：两者互斥，避免「先被网格吸住再被墙吸走」。
-  // 注意量化的是**指针位移本身**：`snapResult.delta` 在没有命中时恒为 0，
-  // 拿它去量化等于没量化。
+  // 命中吸附：位移直接来自吸附解，不再叠加网格量化。没吸上任何东西时按 5cm（Alt 1cm）网格量化：两者互斥，避免「先被网格吸住再被墙吸走」。
   const offset = snapResult.guides.length
     ? snapResult.delta
     : residualToGrid(appCtx, rawDelta, pixelsPerMeter, pointerEvent.altKey)
@@ -743,12 +716,7 @@ function anchorCourtyardGateOnce(
   anchorGate(item, appCtx.studioState.items, pixelsPerMeter, 24 / appCtx.planView.zoom)
 }
 
-/**
- * 把「已应用的指针位移」再微调到一个网格点所需的**增量**。
- *
- * 调用方已经按 `rawDelta` 落过位；这里返回 `grid(rawDelta) - rawDelta`，
- * 再叠一次就到了网格上（而不是把物件再挪一整格）。
- */
+/** 把「已应用的指针位移」再微调到一个网格点所需的**增量**。调用方已经按 `rawDelta` 落过位；这里返回 `grid(rawDelta) - rawDelta`，再叠一次就到了网格上（而不是把物件再挪一整格）。 */
 function residualToGrid(
   appCtx: StudioAppContext,
   rawDelta: { x: number; y: number },
@@ -1292,22 +1260,12 @@ export function handleCanvasWheel(runtime: StudioAppRuntime, wheelEvent: any) {
     }, 90))
 }
 
-/**
- * 手势结束时的重绘判定。
- *
- * 单独成函数是因为内联要把三个条件叠在一行里（`||` / `&&` 都计复杂度），
- * 而 `finishPointerDrag` 已在棘轮阈值上。
- */
+/** 手势结束时的重绘判定。单独成函数是因为内联要把三个条件叠在一行里（`||` / `&&` 都计复杂度），而 `finishPointerDrag` 已在棘轮阈值上。 */
 function withGuidesRepaint(runtime: StudioAppRuntime, isPan: boolean, hadGuides: boolean, hadFeedback: boolean): void {
   if (isPan || hadGuides || hadFeedback) runtime.refreshStudioView()
 }
 
-/**
- * 纯点击（按下 → 抬起没有拖动）落在重叠物件上：松手后再列候选。
- *
- * 浮层不能在按下时弹：那一刻画布已经 `setPointerCapture`，捕获期间的点击到不了浮层，
- * 结果就是「按下只弹窗、拖动永远起不来」。放到松手之后，拖动照常，单击仍能选到被压住的那件。
- */
+/** 纯点击（按下 → 抬起没有拖动）落在重叠物件上：松手后再列候选。浮层不能在按下时弹：那一刻画布已经 `setPointerCapture`，捕获期间的点击到不了浮层，结果就是「按下只弹窗、拖动永远起不来」。 */
 function offerOverlapAfterClick(
   runtime: StudioAppRuntime,
   gesture: { type?: string; moved?: boolean },

@@ -1,16 +1,4 @@
-<!--
-  AI 悬浮伴侣：贴在画面上任意位置的小管家入口（造型 / 气泡 / 状态机移植自源码 HomeOSPeekingMascot）。
-  - 双击：打开智能管家对话面板
-  - 单击：展开「灵感指令」气泡，再单击换一条（6 秒无操作自动收起）
-  - 长按（≥350ms）：开始语音输入，松手把识别结果就地发给管家并显示回复气泡（上滑 45px 取消）
-  - 按住拖动：把图标挪到画面任意位置，松手写回布局并静默保存
-
-  位置读 layout.agentConfig.companion 的 xPercent / yPercent（视口百分比中心点）。
-  只在仪表盘等主界面显示；对话面板打开时自己隐藏，避免和模态互相抢焦点。
-
-  拖动过程只写本地 dragCenter，不碰布局配置；松手才提交一次，避免每像素都触发保存。
-  气泡不贴屏幕边缘：按当前落点算出水平位移夹在视口内，顶部空间不足时翻到机器人下方。
--->
+<!-- AI 悬浮伴侣：贴在画面上任意位置的小管家入口（造型 / 气泡 / 状态机移植自源码 HomeOSPeekingMascot）。只在仪表盘等主界面显示；对话面板打开时自己隐藏，避免和模态互相抢焦点。 -->
 <template>
   <div
     v-if="visible"
@@ -274,8 +262,7 @@ let waveFrame = 0
 let wavePhase = 0
 
 const { listening, transcribing, startListen, stopListen } = useSpeechToText({
-  // 尊重设置里的 voice.sttMode：选浏览器识别时才能拿到实时字幕，
-  // HA 录音模式下仍只有最终结果（HUD 期间显示占位文案）。
+  // 尊重设置里的 voice.sttMode：选浏览器识别时才能拿到实时字幕，HA 录音模式下仍只有最终结果（HUD 期间显示占位文案）。
   preferHa: false,
   onInterim: (text) => {
     spokenText.value = text
@@ -301,10 +288,7 @@ const hudTranscript = computed(() => {
 })
 const hudFooter = computed(() => (slideCancel.value ? '已准备取消' : '松开自动发送 · 上滑取消'))
 
-/**
- * 只在仪表盘显示：设置 / 编辑器等页面本身就有成片的表单与浮层，
- * 贴边小管家会持续遮住控件，收益远低于干扰。
- */
+/** 只在仪表盘显示：设置 / 编辑器等页面本身就有成片的表单与浮层，贴边小管家会持续遮住控件，收益远低于干扰。 */
 const visible = computed(
   () =>
     config.value.enabled &&
@@ -314,7 +298,7 @@ const visible = computed(
     !chatOpen.value,
 )
 
-/* ------------------------------------------------------------------ 定时器 */
+/* 定时器 */
 
 function clearTimer(name: TimerKey) {
   const timer = timers[name]
@@ -334,7 +318,7 @@ function clearAllTimers() {
   for (const name of Object.keys(timers) as TimerKey[]) clearTimer(name)
 }
 
-/* ------------------------------------------------------------------ 位置 */
+/* 位置 */
 
 function viewportSize() {
   return {
@@ -407,7 +391,7 @@ const bubbleFlipped = computed(() => {
   return companionBubbleFlipped(anchorY)
 })
 
-/* ------------------------------------------------------------------ 状态切换 */
+/* 状态切换 */
 
 /** 收起当前气泡回到待机（正在思考 / 录音时不打断） */
 function collapseToIdle() {
@@ -442,7 +426,7 @@ function closeGreeting() {
   if (state.value === 'greeting') state.value = 'idle'
 }
 
-/* ------------------------------------------------------------------ 语音 */
+/* 语音 */
 
 function stopWave() {
   if (waveFrame) cancelAnimationFrame(waveFrame)
@@ -536,7 +520,7 @@ useCompanionWake({
   onError: (msg) => logger.warn(`伴侣唤醒词:${msg}`),
 })
 
-/* ------------------------------------------------------------------ 手势 */
+/* 手势 */
 
 /** 单击 / 双击仲裁：窗口内第二次按下算双击开窗，否则延迟展开灵感指令 */
 function registerTap() {
@@ -674,7 +658,7 @@ function persistPosition(center: { x: number; y: number }) {
   void layoutStore.saveLayout(true)
 }
 
-/* ------------------------------------------------------------------ 生命周期 */
+/* 生命周期 */
 
 /** 录音结束后迟迟没有结果（未识别到语音 / 识别失败）时兜底回待机 */
 function watchVoiceSettle() {
@@ -861,7 +845,7 @@ onUnmounted(() => {
   }
 }
 
-/* ------------------------------------------------------------------ 气泡 */
+/* 气泡 */
 
 .companion-bubble {
   position: absolute;
@@ -1022,7 +1006,7 @@ onUnmounted(() => {
   box-shadow: 0 0 8px #00f0ff;
 }
 
-/* ------------------------------------------------------------------ 语音 HUD */
+/* 语音 HUD */
 
 .companion-bubble--voice {
   border-color: rgba(0, 240, 255, 0.45);
@@ -1122,7 +1106,7 @@ onUnmounted(() => {
   }
 }
 
-/* ------------------------------------------------------------------ 思考 / 回复 */
+/* 思考 / 回复 */
 
 .companion-bubble--thinking {
   min-width: 180px;
@@ -1190,7 +1174,7 @@ onUnmounted(() => {
   word-break: break-word;
 }
 
-/* ------------------------------------------------------------------ 进出场 */
+/* 进出场 */
 
 .bubble-pop-enter-active,
 .bubble-pop-leave-active {

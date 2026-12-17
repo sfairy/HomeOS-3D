@@ -34,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-/** - 图标三态：断连 WifiOff、重连中 Loader2、已连接但过期 AlertTriangle； */
+/** 图标三态：断连 WifiOff、重连中 Loader2、已连接但过期 AlertTriangle； */
 import { computed } from 'vue'
 import { WifiOff, Loader2, AlertTriangle } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
@@ -47,11 +47,7 @@ withDefaults(
     text: string
     /** 完整文案；inline 形态作为悬停提示（tooltip），不占布局 */
     detail?: string
-    /**
-     * 展示形态。
-     * - `banner`：独立整行横幅（默认，独占一行，会挤占下方内容高度）
-     * - `inline`：并入工具栏的单行状态胶囊，不新增布局行（完整文案走 title 提示）
-     */
+    /** 展示形态。 */
     variant?: 'banner' | 'inline'
   }>(),
   { variant: 'banner', detail: '' },

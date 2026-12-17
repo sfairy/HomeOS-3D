@@ -26,7 +26,6 @@ html[data-glass-effect="static"] .entity-control-backdrop {
   background: rgba(0, 0, 0, 0.72);
 }
 
-/* —— EntityPickModal —— */
 .epm-state-dot {
   width: 10px;
   height: 10px;

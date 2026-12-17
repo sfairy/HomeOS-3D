@@ -1,4 +1,4 @@
-/** - 从后端 area_registry 拉取区域列表，并提供给筛选/批量操作下拉使用。 */
+/** 从后端 area_registry 拉取区域列表，并提供给筛选/批量操作下拉使用。 */
 import { resolveEntityArea } from '@homeos/shared'
 import { ref, computed, onMounted } from 'vue'
 import { fetchAreasList } from '@/domain/api/entities'

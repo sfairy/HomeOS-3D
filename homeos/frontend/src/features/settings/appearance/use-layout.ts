@@ -51,7 +51,6 @@ import {
 import { getSidebarWidgetDefaultHeight } from '@/kernel/registry/widget-registry-meta'
 import { clampPanelCardHeightPx, parsePanelCardHeightPx } from '@/domain/widget/panel-widget-height'
 
-/* ── 原 layout-dashboard-embeds.internals.ts 的实现 ── */
 /** 设置：嵌入页 Hub */
 
 export function useSettingsEmbeds(activeTabProp: () => string) {
@@ -216,10 +215,9 @@ export function useSettingsEmbeds(activeTabProp: () => string) {
   }
 }
 
-/* ── 原 layout-dashboard-slices.internals.ts 的实现 ── */
 /** 布局切片 pick/live/apply */
 
-// ── settings-layout-snapshot.util ──
+// settings-layout-snapshot.util
 const clone = clonePlain
 
 /** 集成绑定 Tab 管辖的 layout 切片 */
@@ -300,10 +298,9 @@ export function applyEarthquakeLayoutSlice(
   if (slice.earthquakeConfig) layout.earthquakeConfig = clone(slice.earthquakeConfig)
 }
 
-/* ── 原 layout-dashboard.internals.ts 的实现 ── */
 /** Dashboard / footer / widget editor */
 
-// ── useDashboardFooterEditor ──
+// useDashboardFooterEditor
 const PRESET_LABELS: Record<string, string> = {
   'ct-balance': '电信 · 余额',
   'ct-data': '电信 · 流量剩余',
@@ -493,10 +490,9 @@ export async function confirmRemoveWidget(
   return chrome.confirm(body, title, confirmOptions)
 }
 
-/* ── 原 layout-panel-widgets.internals.ts 的实现 ── */
 /** composables：面板小组件与 Widgets 面板展示 */
 
-// ── usePanelWidgets ──
+// usePanelWidgets
 function cfgStr(cfg: Record<string, unknown> | undefined, rawConfig: string): string {
   const v = cfg?.[rawConfig]
   return typeof v === 'string' ? v : ''
@@ -704,7 +700,7 @@ export function usePanelWidgets(rightPanelWidgets: Ref<PanelWidget[]>) {
   }
 }
 
-// ── useWidgetsPanelDisplay ──
+// useWidgetsPanelDisplay
 /** WIDGET_PANEL_CONFIG_KEY：常量，取值语义见定义处。 */
 export const WIDGET_PANEL_CONFIG_KEY = Symbol('widgetPanelConfig')
 

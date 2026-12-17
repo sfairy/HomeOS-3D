@@ -1,15 +1,10 @@
-/* ── 原 useShellTeleportTarget.ts 的实现 ── */
 import { computed, nextTick, onActivated, onMounted, ref } from 'vue'
 
 function probeShellTeleport() {
   return typeof document !== 'undefined' && !!document.getElementById('teleport-target')
 }
 
-/**
- * @returns teleportTarget - 就绪为 `#teleport-target`，否则暂用 `body`
- * @returns shellTeleportPending - 壳挂载点尚未出现
- * @returns refreshShellTeleport - 手动再探测（打开下拉前可调用）
- */
+/** teleportTarget - 就绪为 `#teleport-target`，否则暂用 `body` */
 export function useShellTeleportTarget() {
   const ready = ref(probeShellTeleport())
 

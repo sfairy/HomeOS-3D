@@ -1,16 +1,4 @@
-/**
- * 每日顾问问候（「设置 → 语音 → 播报输出 → 每日问候」的实际触发端）。
- *
- * 为什么放在前端而不是后端定时器：
- * - 配置项的语义本来就是「到达起始时刻后**当天首次打开主界面**触发」，这是一次
- *   用户在场的动作；服务端定时器会在没人的时候对着空房间说话，还得额外处理多终端
- *   重复播报。
- * - 「当天只问候一次」的去重天然属于单台终端：墙面板各说各的，正是用户期望的。
- *
- * 链路：服务端合成（复用当前音色）→ `<audio>` 播放；被自动播放策略拦截或合成失败时
- * 回落本机 / HA 播报；仍然失败则挂一次性的用户手势重试，成功后才写当天标记 ——
- * 失败不该把一天的机会用掉。
- */
+/** 每日顾问问候（「设置 → 语音 → 播报输出 → 每日问候」的实际触发端）。链路：服务端合成（复用当前音色）→ `<audio>` 播放；被自动播放策略拦截或合成失败时回落本机 / HA 播报；仍然失败则挂一次性的用户手势重试，成功后才写当天标记 —— 失败不该把一天的机会用掉。 */
 import { onScopeDispose, ref } from 'vue'
 import { parseSignedNumber } from './speech-number'
 import { getConfigSection } from '@/kernel/config/frontend-config.store'
@@ -47,9 +35,7 @@ export function greetedToday(): boolean {
 }
 
 /** 与滑杆一致的 `+10%` / `+2Hz` 解析。 */
-/**
- * 按当前时刻与配置算出今天该说的那句话；不满足条件返回 `null`。
- */
+/** 按当前时刻与配置算出今天该说的那句话；不满足条件返回 `null`。 */
 function buildDailyGreeting(now = new Date()): string | null {
   const voice = getConfigSection('voice')
   if (!voice?.dailyAdvisorSpeak) return null
@@ -64,13 +50,7 @@ function buildDailyGreeting(now = new Date()): string | null {
   return text || null
 }
 
-/**
- * 「等用户先点一下再播」的一次性重试。
- *
- * 浏览器的自动播放策略会掐掉没有手势的音频；此时把这句话挂起，用户第一次
- * 点击 / 按键时补播。独立成函数是因为它有自己的清理生命周期，塞进 composable
- * 会让那个函数既管播报又管事件监听。
- */
+/** 「等用户先点一下再播」的一次性重试。独立成函数是因为它有自己的清理生命周期，塞进 composable 会让那个函数既管播报又管事件监听。 */
 function createGestureRetry() {
   let pendingText: string | null = null
   let onFire: ((text: string) => void) | null = null
@@ -121,8 +101,7 @@ export function useDailyAdvisorGreeting() {
         voice: String(voice.ttsVoice || ''),
         rate: parseSignedNumber(voice.ttsRate),
         pitch: parseSignedNumber(voice.ttsPitch),
-        // 百炼的密钥与业务空间不进公开配置：这两项只在设置页草稿里传，
-        // 每日问候只带引擎/音色，密钥由后端从已保存配置补。
+        // 百炼的密钥与业务空间不进公开配置：这两项只在设置页草稿里传，每日问候只带引擎/音色，密钥由后端从已保存配置补。
         workspaceId: String(voice.ttsWorkspaceId || ''),
       })
       return await play(result.ttsUrl)

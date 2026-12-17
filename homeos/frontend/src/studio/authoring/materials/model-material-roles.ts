@@ -1,17 +1,4 @@
-/**
- * 外部模型「材质槽位 / 角色 → 材质配方」集中表（对齐参考实现）。
- * 背景：参考实现的材质统一命名为 `material-<槽位>-<角色>`，角色由代码消费
- * （见参考实现的 studio-material-styles.ts / studio-external-models.ts）。新项目的 GLB 命名
- * 分五套体系：
- * - `<type>-material-N`（无角色，需靠 slot 表定位）
- * - `material-N-role`
- * - `<type>-furniture-role` / `<type>-detail-role`
- * -  * `<type>-aquatic-role` / `<type>-garden-role` / `<type>-decor-N` / `<type>-tea-role`
- * - `<type>-candidate-role`（批量导出批次）与 `<type>-role`（尾词为已知角色）
- * - 其他历史名（`004`、`car_tms`、`金色金属材料` …）
- * 本模块把这些体系统一解析成角色，再按「家族 → 角色 → 配方」给出颜色与表面参数，让调色板按
- * 角色着色，而不是靠亮度 / 槽位号猜。
- */
+/** 外部模型「材质槽位 / 角色 → 材质配方」集中表（对齐参考实现）。 */
 import { courtyardPalette } from '../plan/courtyard-palette'
 import { DECOR_MODELS, DECOR_THEMES } from '../items/decor-models'
 import { COLLECTION_MODELS, collectionRoleColorSpec } from '../loaders/external-models/collection-models'
@@ -48,16 +35,7 @@ export interface RoleRecipe {
   multiply?: number
   /** 石材板色号（参考实现 STONE_SLAB_FLAVOR_BY_MODEL_SLOT 的等价物）：声明了它，这一槽就按「整块石材」出图 —— 贴一张自带纹路的大理石整图。 */
   slab?: StoneSlabFlavor
-  /**
-   * 该槽位程序化**细节强度**的倍数（对 `SURFACE_DETAIL_SCALE[surface]` 生效，0 = 不挂细节）。
-   *
-   * 表面族给的是「按米平铺」的通用纹理，适合有机形状；但**大平板钣金件**（出风口格栅、
-   * 油烟机外壳）本身 20 来个三角形就是一大片平面，同一张 0.6m 一格的橘皮细节铺上去，
-   * 掠射角下会显得脏。这类件在这里显式关掉。
-   *
-   * 2026-10-24 改名：`surfaceNormalScale` → `surfaceDetailScale`（细节从 `normalMap`
-   * 换成了 `bumpMap`）。旧键仍然读，避免已落盘的草稿 / 外部脚本失效。
-   */
+  /** 该槽位程序化**细节强度**的倍数（对 `SURFACE_DETAIL_SCALE[surface]` 生效，0 = 不挂细节）。旧键仍然读，避免已落盘的草稿 / 外部脚本失效。 */
   surfaceDetailScale?: number
   /** 旧键，等价于 `surfaceDetailScale`（一期兼容）。 */
   surfaceNormalScale?: number
@@ -134,8 +112,7 @@ export function resolveMaterialPaletteColor(palette: PaletteLike, spec: string |
     if (typeof value == 'number') return value
     key = PALETTE_KEY_FALLBACK[key]
   }
-  // 语义键（wood / leafColor / countertop / ceramic …）在主题里缺省时，回落到该键的
-  // **写实默认色**，而不是塌成 `furniture` 灰 —— 保证「材质语义」永远压得住兜底。
+  // 语义键（wood / leafColor / countertop / ceramic …）在主题里缺省时，回落到该键的写实默认色**，而不是塌成 `furniture` 灰 —— 保证「材质语义」永远压得住兜底。
   const semanticDefault = SEMANTIC_DEFAULT_BY_PALETTE_KEY[spec]
   if (typeof semanticDefault == 'number') return semanticDefault
   return typeof palette?.furniture == 'number' ? (palette.furniture as number) : 0x7d8089
@@ -148,7 +125,7 @@ export function scaleMaterialColorChannels(color: number, factor: number): numbe
   return ((channel(16) << 16) | (channel(8) << 8) | channel(0)) >>> 0
 }
 
-/** 角色 → 中文短标签（检查面板 / 报表用； */
+/** 角色 → 中文短标签（检查面板 / 报表用）。 */
 const MATERIAL_ROLE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   body: '主体',
   door: '门板',
@@ -556,9 +533,7 @@ const FAMILY_BY_ITEM_TYPE: Readonly<Record<string, string>> = Object.freeze({
   'bunk-bed': 'upholstery',
   rug: 'rug',
   basin: 'ceramic',
-  // 台面只做一件事：**和台盆那张台面一模一样**。所以家族跟台盆一样给 `ceramic`、槽位 token
-  // 取 `light`（= 台盆台面构件的槽位名）→ 角色 `rim`、档位组挂 `basin`，逐档颜色对齐；
-  // 换成 joinery / woodwork 的 `top` 反而会按「石材台面」刷成大理石纹，和台盆不一致。
+  // 台面只做一件事：**和台盆那张台面一模一样**。所以家族跟台盆一样给 `ceramic`、槽位 token 取 `light`（= 台盆台面构件的槽位名）→ 角色 `rim`、档位组挂 `basin`，逐档颜色对齐；换成 joinery / woodwork 的 `top` 反而会按「石材台面」刷成大理石纹，和台盆不一致。
   countertop: 'ceramic',
   toilet: 'ceramic',
   squattoilet: 'ceramic',
@@ -615,12 +590,7 @@ const FAMILY_BY_ITEM_TYPE: Readonly<Record<string, string>> = Object.freeze({
   car: 'vehicle',
   suv: 'vehicle',
   scooter: 'vehicle',
-  /**
-   * 车辆开合件（`小汽车-开合件` / `越野车-开合件`）：独立 GLB，材质名沿用车身原名
-   * （`car_tms` / `glass_01` / `car-interior-*`）。必须归 `vehicle`，否则
-   * `usesDetailMaterialPipeline` 会把它们当普通家具按调色板整块重建，`car_tms` 的
-   * UV 图集当场丢贴图；同时家族兜底角色也会从 `body` 变成 `fabric`。
-   */
+  /** 车辆开合件（`小汽车-开合件` / `越野车-开合件`）：独立 GLB，材质名沿用车身原名（`car_tms` / `glass_01` / `car-interior-*`）。必须归 `vehicle`，否则`usesDetailMaterialPipeline` 会把它们当普通家具按调色板整块重建，`car_tms` 的UV 图集当场丢贴图；同时家族兜底角色也会从 `body` 变成 `fabric`。 */
   'smallcar-openings': 'vehicle',
   'suv-openings': 'vehicle',
   aquarium: 'aquatic',
@@ -667,8 +637,7 @@ const FAMILY_BY_ITEM_TYPE: Readonly<Record<string, string>> = Object.freeze({
   treadmill: 'fitness',
   elliptical: 'fitness',
   'dumbbell-rack': 'fitness',
-  // 手工登记的基础模型里没有前缀规律的那几件健身器械：不登记会落 `misc`，
-  // 材质角色 / 档位组 / 主题槽三张表都命中不了（sportFrame / weight / grip 全成孤儿）。
+  // 手工登记的基础模型里没有前缀规律的那几件健身器械：不登记会落 `misc`，材质角色 / 档位组 / 主题槽三张表都命中不了（sportFrame / weight / grip 全成孤儿）。
   'barbell-rack': 'fitness',
   'weight-bench': 'fitness',
   'rowing-machine': 'fitness',
@@ -708,13 +677,7 @@ const FAMILY_BY_ITEM_TYPE: Readonly<Record<string, string>> = Object.freeze({
   'exhaust-fan': 'appliance',
 })
 
-/**
- * 收藏模型**细分类目 → 材质家族**（`COLLECTION_MODELS[id].group`）。
- *
- * 110 款收藏模型只登记了「摆放细分类目」（`LibraryGroupId`），没有材质家族，
- * 若只按模型名推断会大量落 `misc`，默认家族配方命中不了真实构件。
- * 这里把细分类目一次映射到家族，`resolveModelFamily` 据此数据驱动兜底。
- */
+/** 收藏模型**细分类目 → 材质家族**（`COLLECTION_MODELS[id].group`）。 */
 const FAMILY_BY_COLLECTION_GROUP: Readonly<Record<string, string>> = Object.freeze({
   plants: 'plant',
   'kitchen-devices': 'appliance',
@@ -765,17 +728,7 @@ export function isStructuralModelFamily(family: string): boolean {
   return ['stair', 'vehicle', 'pillar', 'lamp'].includes(family)
 }
 
-/**
- * 车辆面板槽位：把 GLB 里的一族材质名收成一行「语义槽位」。
- *
- * 同样是车，`smallcar` 把整台车烘焙进一张 UV 图集、只有一个材质（`car_tms`），
- * `suv-lite` 却是 11 个独立材质（4 个 `glass*` 里其实是车窗 / 清漆层 / 前灯罩 / 尾灯罩）。
- * 面板如果直接照着 GLB 材质列表出图，同类物件就是一个 1 行、一个 11 行，「玻璃」还重复四遍。
- *
- * 这份表与模型文件无关：一行 = 一个能理解的部件。同一行里**颜色与表面参数一致**的材质
- * 再并成一个色块（变体）；颜色不同的（车窗 / 清漆层 / 前灯罩 / 尾灯罩）各自保留一格，
- * 改色只写到同一格内的材质，不会把尾灯罩刷成车窗色。
- */
+/** 车辆面板槽位：把 GLB 里的一族材质名收成一行「语义槽位」。 */
 type VehicleMaterialSlot = {
   id: string
   label: string
@@ -971,7 +924,7 @@ export function doorMaterialPartRoleFor(doorType: string, requestedRole: string)
   return partRoles.includes(requestedRole) ? requestedRole : (partRoles[0] ?? requestedRole)
 }
 
-/** 角色 → 槽位号（`door-material-<n>` 的 n； */
+/** 角色 → 槽位号（`door-material-<n>` 的 n）。 */
 export function doorMaterialPartIndex(role: string): number {
   return DOOR_MATERIAL_PARTS.indexOf(role)
 }
@@ -1029,8 +982,7 @@ const MODEL_ROLE_BY_MATERIAL_NAME: Readonly<Record<string, Readonly<Record<strin
     sacfdsa001_1: 'glass',
     sacfdsa001_2: 'glass',
   },
-  // 旋转楼梯：三个材质槽与上游命名一致 —— 踏步 / 结构框 / 扶手。
-  // 槽名必须与 GLB 里的 `materials[].name` 逐字相同，改一处就换不上材质。
+  // 旋转楼梯：三个材质槽与上游命名一致 —— 踏步 / 结构框 / 扶手。槽名必须与 GLB 里的 `materials[].name` 逐字相同，改一处就换不上材质。
   'spiral-stairs': {
     'spiral-stairs-detail-tread': 'tread',
     'spiral-stairs-detail-frame': 'frame',
@@ -1089,12 +1041,7 @@ const MODEL_ROLE_BY_MATERIAL_NAME: Readonly<Record<string, Readonly<Record<strin
     headlight_01: 'emissive',
     headlight_02: 'emissive',
   },
-  /**
-   * 车辆开合件的材质名沿用**车身**那一份（`小汽车.glb` / `越野车.glb` 的导出材质），
-   * 单独建条目而不是复用 `smallcar` / `suv`：这两份 GLB 少了 `glass_02` / `glass_back`
-   * 之类的槽位，却多出整套 `car-interior-*` 内饰件，共用一个表会让「没有的槽位」
-   * 也出现在解析分支里，日后按名字取色容易踩空。
-   */
+  /** 车辆开合件的材质名沿用**车身**那一份（`小汽车.glb` / `越野车.glb` 的导出材质），单独建条目而不是复用 `smallcar` / `suv`：这两份 GLB 少了 `glass_02` / `glass_back` 之类的槽位，却多出整套 `car-interior-*` 内饰件，共用一个表会让「没有的槽位」也出现在解析分支里，日后按名字取色容易踩空。 */
   'smallcar-openings': {
     car_tms: 'bodywork',
     base: 'base',
@@ -1156,12 +1103,7 @@ const MODEL_ROLE_BY_MATERIAL_NAME: Readonly<Record<string, Readonly<Record<strin
     white_light: 'emissive',
     red_light: 'emissive',
   },
-  /**
-   * 户外摄像头：七个槽全部直写构件名（`outdoor-camera-shell` / `-fascia` /
-   * `-rim` / `-glass` / `-lens` / `-illuminator` / `-hardware`）。这些词不在
-   * `MODEL_SUFFIX_ROLE_VOCABULARY` 里，不登记就整只摄像头塌成 `body`（家具灰 / 家电色），
-   * 材质面板也只有一个「主体」可改。
-   */
+  /** 户外摄像头：七个槽全部直写构件名（`outdoor-camera-shell` / `-fascia` / `-rim` / `-glass` / `-lens` / `-illuminator` / `-hardware`）。这些词不在`MODEL_SUFFIX_ROLE_VOCABULARY` 里，不登记就整只摄像头塌成 `body`（家具灰 / 家电色），材质面板也只有一个「主体」可改。 */
   'outdoor-camera': {
     'outdoor-camera-shell': 'shell',
     'outdoor-camera-fascia': 'panel',
@@ -1181,21 +1123,7 @@ const MODEL_ROLE_BY_MATERIAL_NAME: Readonly<Record<string, Readonly<Record<strin
 })
 
 const MODEL_ROLE_RECIPE_OVERRIDES: Record<string, RoleRecipeTable> = {
-  /**
-   * 中央空调风口 / 出风口（`出风口.glb`，2026-10-24 槽位改名后唯一的材质是
-   * `airoutlet-grille`）：**喷涂铝格栅**，不是抛光金属。
-   *
-   * 旧名 `M03_Pewter_Shine` 走 `MODEL_ROLE_BY_MATERIAL_NAME` 解析成 `body`，这个
-   * `body` 配方就是它当时的样子（浅蓝灰 0x9aa5b7 / 非金属）。改名后角色变成语义
-   * `grille`（`semantic-roles.ts` 给的是 0x55595e + `metal`），于是 2m 长的
-   * 风口被刷成深灰金属：场景里没有环境贴图，metalness 0.72 的漫反射几乎全黑，
-   * 只剩方向光在拉丝法线上打出的条纹 —— 远看就是「一条黑色板子 + 怪波纹」。
-   * 这里按真实的风口格栅收口：浅灰喷涂、粗糙度略高、**不挂程序化细节**。
-   *
-   * `surfaceDetailScale: 0` 是 2026-10-24 第二轮的收口：换成 `paint` 之后颜色不黑了，
-   * 但模型本体只有 20 来个三角形、2m 长的一整片平板，`paint` 那套「0.6m 一格」的
-   * 橘皮细节铺上去只有 3.3 格，掠射角度下仍会显得脏。钣金格栅本来也没有橘皮，直接不挂。
-   */
+  /** 中央空调风口 / 出风口（`出风口.glb`，2026-10-24 槽位改名后唯一的材质是`airoutlet-grille`）：**喷涂铝格栅**，不是抛光金属。 */
   airoutlet: {
     body: {
       color: 0x9aa5b7,
@@ -1268,11 +1196,7 @@ const MODEL_ROLE_RECIPE_OVERRIDES: Record<string, RoleRecipeTable> = {
     body: { color: 'floorLampBody', surface: 'wood' },
   },
   smallcar: { body: { color: 'furniture', surface: 'lacquer' } },
-  /**
-   * 排气扇五槽（对应 GLB 根节点 `extras.paletteRoles`）：
-   * `shell` 外壳、`edge` 与外圈压条、`bore` 进风筒内壁、`blade` 叶片、`fastener` 四角螺钉。
-   * 这五个角色名不在语义角色表里，必须显式登记，否则整件塌到 appliance 家族兜底 `body`。
-   */
+  /** 排气扇五槽（对应 GLB 根节点 `extras.paletteRoles`）：`shell` 外壳、`edge` 与外圈压条、`bore` 进风筒内壁、`blade` 叶片、`fastener` 四角螺钉。这五个角色名不在语义角色表里，必须显式登记，否则整件塌到 appliance 家族兜底 `body`。 */
   'exhaust-fan': {
     shell: { color: 'applianceSoft', surface: 'metal' },
     edge: { color: 'appliance', surface: 'metal' },
@@ -1328,15 +1252,7 @@ const MODEL_ROLE_RECIPE_OVERRIDES: Record<string, RoleRecipeTable> = {
     fabric: { color: 'furnitureLight', surface: 'fabric', polygonOffset: true },
   },
 
-  /**
-   * 榻榻米（`榻榻米.glb`）：五个候选色槽位 `body / dark / accent / soft / light`。
-   *
-   * 家族给的是 `upholstery`，但那张表只登记了 `dark` / `light` / `accent`，`soft`
-   * 与 `body` 会落到家族兜底或直接没有配方（C8），整块榻榻米于是只剩一个灰面。
-   * 这里按实物落配方：草席主体（`body`）走浅木色 + 织物编织面（0.82 粗糙度与
-   * 内嵌值一致，不必回写 GLB），包边布（`dark` / `soft`）走深 / 浅家具布，`accent`
-   * / `light` 是被褥与贴边。颜色一律用调色板键，跟随主题深浅档。
-   */
+  /** 榻榻米（`榻榻米.glb`）：五个候选色槽位 `body / dark / accent / soft / light`。 */
   tatami: {
     body: { color: 'woodLight', surface: 'fabric', roughness: 0.82, fabricLike: true },
     dark: { color: 'furnitureDark', surface: 'fabric', fabricLike: true },
@@ -1370,16 +1286,7 @@ const MATERIAL_ROLE_PATTERNS: readonly RegExp[] = [
   /^ha-[a-z0-9]+-([a-z][a-z0-9]*)$/,
 ]
 
-/**
- * 外部模型导出用「**模型名 + 角色**」直接给材质命名，两套写法：
- *
- * - `<模型>-candidate-<角色>`：20261013 批次统一导出，角色为
- *   `body` / `dark` / `soft` / `light` / `accent` / `glass`（同款 4–6 个候选色）。
- * - `<模型>-<角色>`：部分模型不带 `candidate` 中缀（`3d-printer-dark`、`arcade-machine-frame`）。
- *
- * 两套都**只认尾词在角色词表里的名字**：`pet-bed-bowls-water` 这种把普通名词写进名字的槽位
- * 不会被误判（`water` 在词表里，但 `coupling` / `bowls` 这类不在，宁可退回「按槽位顺序」）。
- */
+/** 外部模型导出用「**模型名 + 角色**」直接给材质命名，两套写法 */
 const MODEL_SUFFIX_ROLE_VOCABULARY: ReadonlySet<string> = new Set([
   'accent',
   'base',
@@ -1432,8 +1339,7 @@ export function resolveModelMaterialRole(
   if (itemType === 'pet-fountain-pad') itemType = 'pet-fountain'
   const lowerName = (materialName || '').toLowerCase()
 
-  // 语义槽位表优先：登记在 `model-slot-roles.ts` 的模型（候选色命名、语义中缀
-  // `-foliage-`/`-sanitary-` 等）直接还原本槽位的**真实构件角色**，不再被「候选明度」压平。
+  // 语义槽位表优先：登记在 `model-slot-roles.ts` 的模型（候选色命名、语义中缀`-foliage-`/`-sanitary-` 等）直接还原本槽位的**真实构件角色**，不再被「候选明度」压平。
   if (hasSemanticSlotRoles(itemType)) {
     const semanticSlotRole = resolveSemanticSlotRole(itemType, resolveModelFamily(itemType), lowerName)
     if (semanticSlotRole) {
@@ -1461,8 +1367,7 @@ export function resolveModelMaterialRole(
     }
   }
 
-  // 「模型名 + 角色」命名（`<模型>-candidate-<角色>` / `<模型>-<角色>`）。
-  // 放在显式槽位表之前：名字里既然写了角色，就比按槽位号推断更可信。
+  // 「模型名 + 角色」命名（`<模型>-candidate-<角色>` / `<模型>-<角色>`）。放在显式槽位表之前：名字里既然写了角色，就比按槽位号推断更可信。
   const suffixRole = suffixRoleFromMaterialName(lowerName)
   if (suffixRole) {
     const slotMatch = lowerName.match(/material-(\d+)/)
@@ -1576,8 +1481,7 @@ export function materialRoleRecipeForRole(
   }
   if (family === 'decor') {
     const decorTheme = DECOR_THEMES[warm ? 'warm' : 'default'] as unknown as Record<string, number>
-    // 摆件主题表只登记了几个通用角色（`base`/`frame`/`accent`…）；像 `vase` / `trophyMetal` /
-    // `driedBouquet` 这些真实构件走语义层的写实色，不再塌成 `base` 的家具灰。
+    // 摆件主题表只登记了几个通用角色（`base`/`frame`/`accent`…）；像 `vase` / `trophyMetal` / `driedBouquet` 这些真实构件走语义层的写实色，不再塌成 `base` 的家具灰。
     const decorColor = decorTheme[role] ?? semanticColor ?? decorTheme.base
     if (typeof decorColor != 'number') return null
     return {
@@ -1591,15 +1495,12 @@ export function materialRoleRecipeForRole(
     }
   }
 
-  // 收藏模型（`collection-models.ts`）自带「角色 → [冷色, 暖木色]」配色：命中即用注册表的
-  // 色号盖掉通用配方的主色。这些模型按候选色导出，注册表的二元组才是设计取值；
-  // 表面参数（粗糙度 / 金属度 / 透明）仍走通用配方，不跟着注册表变。
+  // 收藏模型（`collection-models.ts`）自带「角色 → [冷色, 暖木色]」配色：命中即用注册表的色号盖掉通用配方的主色。这些模型按候选色导出，注册表的二元组才是设计取值；表面参数（粗糙度 / 金属度 / 透明）仍走通用配方，不跟着注册表变。
   const collectionColorSpec = collectionRoleColorSpec(itemType, role, warm)
   const baseRecipe: RoleRecipe | undefined =
     MODEL_ROLE_RECIPES[itemType]?.[role] ?? ROLE_RECIPES_BY_FAMILY[family]?.[role] ?? COMMON_ROLE_RECIPES[role]
 
-  // 配方存在但调色板里没有它要的键 → `resolveMaterialPaletteColor` 会塌到家具灰。这种
-  // 「配方形同虚设」的槽位改用语义层的写实色（陶土花盆 / 铜奖杯 / 浅瓷托盘…）。
+  // 配方存在但调色板里没有它要的键 → `resolveMaterialPaletteColor` 会塌到家具灰。这种「配方形同虚设」的槽位改用语义层的写实色（陶土花盆 / 铜奖杯 / 浅瓷托盘…）。
   const fallbackGrey = resolveMaterialPaletteColor(palette, undefined)
   const colorSpecCandidate = warm
     ? (baseRecipe?.warmColor ?? baseRecipe?.color)
@@ -1612,12 +1513,7 @@ export function materialRoleRecipeForRole(
     : undefined
   const recipeCollapsedToGrey = baseColorValue !== undefined && baseColorValue === fallbackGrey
 
-  // 三级取值：
-  // 1) 收藏注册表登记了该角色的色号 → 注册表优先（设计取值）；
-  // 2) 否则语义角色（foliage / pot / soil / ceramic / seat / shell / door / vase …）按
-  //    `semantic-roles.ts` 的**写实外观**出图 —— 即使配方缺失或配方色被调色板吞掉，
-  //    也绝不塌成家具灰（「选鲜绿却全是棕」「所有槽位同一个灰」的根因）；
-  // 3) 否则走通用 / 家族 / 模型配方。
+  // 三级取值：否则语义角色（foliage / pot / soil / ceramic / seat / shell / door / vase …）按`semantic-roles.ts` 的**写实外观**出图 —— 即使配方缺失或配方色被调色板吞掉，也绝不塌成家具灰（「选鲜绿却全是棕」「所有槽位同一个灰」的根因）；
   const usesCollectionColor = collectionColorSpec !== null
   const usesSemanticAppearance =
     !usesCollectionColor && Boolean(semanticColor !== undefined) && (!baseRecipe || recipeCollapsedToGrey)

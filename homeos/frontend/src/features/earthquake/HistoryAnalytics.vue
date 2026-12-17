@@ -1,4 +1,3 @@
-/** - 渲染地震历史数据的 KPI 摘要与多张 ECharts 图表 */
 <template>
   <div class="eq-analytics">
     <!-- 装饰性辉光，仅作背景视觉，aria-hidden 避免读屏干扰 -->
@@ -61,6 +60,7 @@
 </template>
 
 <script setup>
+/** 地震历史数据 KPI 摘要与多张 ECharts 图表。 */
 import { toRefs } from 'vue'
 import { useEarthquakeHistoryAnalytics } from './use-earthquake-history-analytics'
 
@@ -79,11 +79,7 @@ const props = defineProps({
 // toRefs 保持响应性，使 composable 内 watch 能追踪 tab/period 变化
 const { tab } = toRefs(props)
 
-/**
- * 解构出图表容器 ref 与 KPI 数据
- * - magChartRef / distChartRef / timeChartRef / extraChartRef：四张图表的 DOM 引用
- * - kpiCells：KPI 卡片数据（label/value/hint/tone）
- */
+/** 解构出图表容器 ref 与 KPI 数据 */
 const { magChartRef, distChartRef, timeChartRef, extraChartRef, kpiCells } = useEarthquakeHistoryAnalytics(
   toRefs(props),
 )

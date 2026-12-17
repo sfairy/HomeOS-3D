@@ -57,10 +57,7 @@
                     <span class="sr-only">{{ stateDotLabel(eid) }}</span>
                   </div>
                 </div>
-                <!--
-                  「打开播放器」的封面 + 曲目信息必须是真按钮，保证键盘可达；
-                  三个传输控制是它的同级按钮（HTML 不允许按钮嵌套）。
-                -->
+                <!-- 「打开播放器」的封面 + 曲目信息必须是真按钮，保证键盘可达；三个传输控制是它的同级按钮（HTML 不允许按钮嵌套）。 -->
                 <div class="mm-controls" @mousedown.stop>
                   <button
                     type="button"
@@ -135,11 +132,7 @@
 </template>
 
 <script setup>
-/**
- * 多媒体迷你控制器部件 MediaMiniWidget
- * 右侧信息面板中的音乐播放器缩略版控制界面，支持多播放器水平滑动切换（CSS snap 对齐），
- * 通过 HubHeader 提供「播放/场景/列表」Tab 切换。
- */
+/** 多媒体迷你控制器部件 MediaMiniWidget 右侧信息面板中的音乐播放器缩略版控制界面，支持多播放器水平滑动切换（CSS snap 对齐），通过 HubHeader 提供「播放/场景/列表」Tab 切换。 */
 import { ref, computed, watch } from 'vue'
 import { Music, Pause, Play, SkipBack, SkipForward } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
@@ -176,11 +169,7 @@ const ALL_HUB_TABS = [
   { key: 'playlist', label: '列表' },
 ]
 
-/**
- * 通过 useHubTabs 获取可见 Tab 列表与激活 Tab 状态。
- * - mediaTabs: 经 config 过滤后的可见 Tab 数组
- * - activeTab: 当前激活 Tab 的 key（双向绑定）
- */
+/** 通过 useHubTabs 获取可见 Tab 列表与激活 Tab 状态。 */
 const { hubTabs: mediaTabs, activeTab } = useHubTabs({
   hubType: 'mediaMini',
   config: () => props.config,
@@ -206,7 +195,6 @@ const mediaDisplayEpoch = useEntityDisplayEpoch('media_player')
 
 /**
  * 从 config.playerEntities 解析出合法的 media_player 实体 ID 列表。
- * 配置值为逗号分隔字符串，仅保留以 media_player. 开头的项。
  * @returns {string[]} media_player 实体 ID 数组
  */
 const playerIds = computed(() => {
@@ -308,13 +296,7 @@ const albumBg = computed(() => {
 
 // 拖拽滑动与滚动管理
 
-/**
- * 通过 useSwiperDraggable 绑定鼠标/触摸拖拽事件，实现幻灯片水平切换。
- * - dragMoved: 本次拖拽是否产生位移（用于区分点击与拖拽）
- * - onDragStart/Leave/End/Move: 事件处理器，绑定到 sliderRef 容器
- * - scrollToSlide(idx): 滚动到指定索引的幻灯片
- * dragExcludeSelector 指定的元素不触发拖拽，避免误伤控制按钮。
- */
+/** 通过 useSwiperDraggable 绑定鼠标/触摸拖拽事件，实现幻灯片水平切换。scrollToSlide(idx): 滚动到指定索引的幻灯片dragExcludeSelector 指定的元素不触发拖拽，避免误伤控制按钮。 */
 const { dragMoved, onDragStart, onDragLeave, onDragEnd, onDragMove, scrollToSlide } = useSwiperDraggable(
   sliderRef,
   activeSlide,

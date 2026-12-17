@@ -44,14 +44,12 @@ from ...platform.security.login_limiter import LoginAttemptLimiter
 logger = logging.getLogger("homeos.backup.business")
 
 MAGIC = b"HABACKUP\x01"
-#: 归档本体上限（与 ``platform.core.upload_limits.MAX_BACKUP_ARCHIVE_BYTES`` 同源）：
-#: 请求体门禁按同一数字放行 ``/backups/inspect``，否则这里连同它的报错文案都够不着。
+#: 归档本体上限（与 ``platform.core.upload_limits.MAX_BACKUP_ARCHIVE_BYTES`` 同源）：请求体门禁按同一数字放行 ``/backups/inspect``，否则这里连同它的报错文案都够不着。
 MAX_ARCHIVE = MAX_BACKUP_ARCHIVE_BYTES
 MAX_JSON = 128 * 1024 * 1024
 JOB_TTL_SECONDS = 10 * 60
 
-#: 写入 ``studio_interaction_sync.document_json`` 的恢复批次标记：文件型素材可能
-#: 在恢复时回到旧 revision，前端据此识别「主题库已被还原」。
+#: 写入 ``studio_interaction_sync.document_json`` 的恢复批次标记：文件型素材可能在恢复时回到旧 revision，前端据此识别「主题库已被还原」。
 RESTORE_COMMIT_KEY = "_businessRestoreCommit"
 
 MANIFEST_NAME = "manifest.json"
@@ -464,16 +462,13 @@ def _data_files(settings: Any) -> list[tuple[Path, str]]:
         relative = path.relative_to(base).as_posix()
         if is_excluded(relative):
             continue
-        # 备份包目录可能就在 data_dir 内（容器即如此）：不排除的话，新包会把所有旧备份
-        # 连同「正在写入的自己」一起装进去 —— 体积逐次翻倍，磁盘最满时备份功能先死，
-        # 而且包里多出的顶层 ``backups/`` 会让恢复把当前备份目录整块挪走。
+        # 备份包目录可能就在 data_dir 内（容器即如此）：不排除的话，新包会把所有旧备份连同「正在写入的自己」一起装进去 —— 体积逐次翻倍，磁盘最满时备份功能先死，而且包里多出的顶层 ``backups/`` 会让恢复把当前备份目录整块挪走。
         if backups_prefix and (relative == backups_prefix or relative.startswith(backups_prefix + "/")):
             continue
         if path.is_symlink():
             raise BackupError(f"数据目录含符号链接，无法创建完整备份：{relative}")
         if str(path) in auth_paths:
-            # 授权文件按本机实例绑定，不进包（固定相对路径已由 ``is_excluded`` 拦住，
-            # 这里兜住被配置改到别处的覆盖路径）。
+            # 授权文件按本机实例绑定，不进包（固定相对路径已由 ``is_excluded`` 拦住，这里兜住被配置改到别处的覆盖路径）。
             continue
         if path.is_file():
             collected.append((path, relative))
@@ -485,9 +480,7 @@ def create_payload(
 ) -> Path:
     """构建统一载荷 zip（``manifest.json`` + ``homeos.db`` + 数据文件），返回其路径。"""
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    # 先枚举文件清单，再快照数据库：反过来的话，快照之后被删除/改名的文件会从包里
-    # 静默消失（清单不列它、``_verify_archive`` 也照样通过），恢复出来的库引用着一批
-    # 不存在的资源。
+    # 先枚举文件清单，再快照数据库：反过来的话，快照之后被删除/改名的文件会从包里静默消失（清单不列它、``_verify_archive`` 也照样通过），恢复出来的库引用着一批不存在的资源。
     _report_progress(progress, "backup-snapshot")
     entries = list(_data_files(settings))
     db_snapshot = directory / DB_NAME
@@ -504,9 +497,7 @@ def create_payload(
         with ZipFile(payload, "w", compression=zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
             archive.write(db_snapshot, arcname=DB_NAME)
             for path, relative in entries:
-                # 同一份字节既算摘要又写归档。读两次时文件可能在中途被改写，
-                # 清单里的 sha256 与包内内容对不上 —— 最新备份反而无法恢复，而自动留存
-                # 策略还会把它当成最新的一份保留下来。
+                # 同一份字节既算摘要又写归档。读两次时文件可能在中途被改写，清单里的 sha256 与包内内容对不上 —— 最新备份反而无法恢复，而自动留存策略还会把它当成最新的一份保留下来。
                 try:
                     data = path.read_bytes()
                 except OSError as error:
@@ -616,13 +607,7 @@ def _verify_archive(archive: ZipFile, manifest: dict[str, Any]) -> None:
             raise BackupError(f"备份缺少清单文件：{relative}")
         if not isinstance(meta, dict):
             raise BackupError(f"备份清单条目无效：{relative}")
-        # 大小与摘要都必须存在：缺字段就静默跳过校验，会让「清单里只写个名字」的空文件
-        # 通过全部校验 —— 对数据库条目而言，等于把整库换成空库后照报成功。
-        #
-        # ⚠ 这里**必须**判 None / 类型，不能写 ``int(meta.get("size") or -1)``：
-        # ``0`` 是合法值（空文件），而 ``or`` 会把 0 一并折成 -1，于是「数据目录里只要
-        # 有一个 0 字节文件（.lock / 空占位），整包备份就永远恢复不了」—— 自己导出的包
-        # 自己读不回来，报的还是「缺少文件大小」这种与 0 字节毫无关系的文案。
+        # 大小与摘要都必须存在：缺字段就静默跳过校验，会让「清单里只写个名字」的空文件通过全部校验 —— 对数据库条目而言，等于把整库换成空库后照报成功。
         raw_size = meta.get("size")
         if isinstance(raw_size, bool) or not isinstance(raw_size, (int, float)):
             raise BackupError(f"备份清单缺少文件大小：{relative}")
@@ -655,8 +640,7 @@ def _verify_manifest_files(manifest: dict[str, Any], check: Any) -> None:
     """校验 ``manifest.files``（清单是外部输入，类型必须显式判）。"""
     files = manifest.get("files") or {}
     if not isinstance(files, dict):
-        # ``files`` 写成 list / str 时 ``.items()`` 会抛 AttributeError，
-        # 那不是 BackupError，API 层只会 500 且跳过临时目录清理。
+        # ``files`` 写成 list / str 时 ``.items()`` 会抛 AttributeError，那不是 BackupError，API 层只会 500 且跳过临时目录清理。
         raise BackupError("备份清单的文件表无效。")
     for relative, meta in files.items():
         if _safe_relative(relative) is None:
@@ -684,9 +668,7 @@ def read_manifest(payload: Path) -> dict[str, Any]:
     return manifest
 
 
-#: 备份包文件名（``homeos-auto-*.zip`` / ``homeos-full-*.zip``）。
-#: 与 ``server_backup.BUNDLE_NAME_RE`` 同形；这里单独写一份是为了让「启动前校验」
-#: 不依赖 server_backup 模块的导入顺序（它在 lifespan 更早的位置才会被构造）。
+#: 备份包文件名（``homeos-auto-*.zip`` / ``homeos-full-*.zip``）。与 ``server_backup.BUNDLE_NAME_RE`` 同形；这里单独写一份是为了让「启动前校验」不依赖 server_backup 模块的导入顺序（它在 lifespan 更早的位置才会被构造）。
 _BUNDLE_NAME_RE = re.compile(r"^homeos-(?:auto|full)-[\w.:-]+\.zip$")
 
 
@@ -810,8 +792,7 @@ def validate_full_backup(value: dict[str, Any]) -> None:
     try:
         format_version = int(value.get("formatVersion") or 0)
     except (TypeError, ValueError) as error:
-        # 外部清单的字段类型不能假定：``"abc"`` / ``[]`` 会让 int() 抛 ValueError，
-        # 而不是 BackupError，调用方的 400 分支与临时目录清理都会被跳过。
+        # 外部清单的字段类型不能假定：``"abc"`` / ``[]`` 会让 int() 抛 ValueError，而不是 BackupError，调用方的 400 分支与临时目录清理都会被跳过。
         raise BackupError("备份格式版本无效。") from error
     if format_version > FORMAT_VERSION:
         raise BackupError(f"备份格式版本 {format_version} 高于当前程序支持的 {FORMAT_VERSION}，请先升级程序。")
@@ -902,13 +883,11 @@ def _restore_data_files(
         if top in EXCLUDED_TOP_DIRS:
             logger.warning("备份包含内部目录条目，已跳过：%s", top)
             continue
-        # 归档里的备份目录条目一律跳过：挪走它等于把恢复自己的工作目录挪走，而用归档里的
-        # 旧备份覆盖当前备份历史同样是错的。
+        # 归档里的备份目录条目一律跳过：挪走它等于把恢复自己的工作目录挪走，而用归档里的旧备份覆盖当前备份历史同样是错的。
         if _overlaps_backups_dir(settings, target):
             logger.warning("备份包内含备份目录条目，已跳过：%s", top)
             continue
-        # 挂载点（容器只读卷 / bind mount）无法整体移动：rename 会 EBUSY，回退 rmtree 会 EROFS。
-        # 即使旧备份包里带着这类条目，也跳过而不是让整个恢复失败。
+        # 挂载点（容器只读卷 / bind mount）无法整体移动：rename 会 EBUSY，回退 rmtree 会 EROFS。即使旧备份包里带着这类条目，也跳过而不是让整个恢复失败。
         if _is_mount_point(target):
             logger.warning("恢复目标 %s 是挂载点目录，无法整体替换，已跳过", top)
             continue
@@ -929,7 +908,7 @@ def _restore_data_files(
     _write_journal(rollback_dir, journal)
 
 
-# ---- 授权保持本机原样：不进备份，也不被恢复覆盖 ----
+# 授权保持本机原样：不进备份，也不被恢复覆盖
 
 
 def _capture_local_license(path: Path) -> tuple[list[str], list[tuple[Any, ...]]] | None:
@@ -1069,8 +1048,7 @@ def _rollback_restore(
         if not stored_path.exists():
             continue
         target = settings.data_dir / top
-        # 挂载点从未也无法被整体移走（rename EBUSY），旧日志里可能仍记着它；
-        # 直接跳过，避免回滚把 aside 副本搬进 target/top 形成嵌套目录或 EROFS。
+        # 挂载点从未也无法被整体移走（rename EBUSY），旧日志里可能仍记着它；直接跳过，避免回滚把 aside 副本搬进 target/top 形成嵌套目录或 EROFS。
         if _is_mount_point(target):
             logger.warning("回滚跳过挂载点目录（无法整体移动）：%s", top)
             continue
@@ -1348,19 +1326,19 @@ def restore_business(
         kept_auth_files = _capture_auth_files(settings)
         kept_revisions = _capture_restore_revisions(settings.database_path)
 
-        # 1) 当前数据库回退快照
+        # 当前数据库回退快照
         _report_progress(progress, "backup-rollback-copy")
         snapshot_database(settings, rollback_dir / DB_NAME)
         journal["phase"] = "files"
         _write_journal(rollback_dir, journal)
 
-        # 2) 数据文件（不含数据库）替换
+        # 数据文件（不含数据库）替换
         _report_progress(progress, "backup-restore-files")
         _restore_data_files(settings, payload, directory, rollback_dir, journal, manifest)
         journal["phase"] = "database"
         _write_journal(rollback_dir, journal)
 
-        # 3) 数据库原子替换
+        # 数据库原子替换
         _report_progress(progress, "backup-restore-write")
         restored_db = directory / "restored.db"
         restored_db.unlink(missing_ok=True)
@@ -1383,15 +1361,13 @@ def restore_business(
         os.replace(restored_db, settings.database_path)
         os.chmod(settings.database_path, 0o600)
 
-        # 4) 日志库不在备份里：还原后清空，由 prepare_schema 重建（见 reset_log_database）。
+        # 日志库不在备份里：还原后清空，由 prepare_schema 重建（见 reset_log_database）。
         reset_log_database(settings)
 
-        # 4.5) 业务数据里的嵌套根（材质库 / 材质主题）校验：清掉半成品目录、
-        # 丢掉不可解析的主题，避免 ``prepare_schema`` 之前就带着坏数据启动。
+        # 4.5) 业务数据里的嵌套根（材质库 / 材质主题）校验：清掉半成品目录、丢掉不可解析的主题，避免 ``prepare_schema`` 之前就带着坏数据启动。
         _validate_restored_business_data(settings)
 
-        # 5) 补齐缺失的表并校验结构与完整性。
-        # metadata 来自组合根（src/schema_assembly.py）：platform 是叶子层，不持有模型清单。
+        # 补齐缺失的表并校验结构与完整性。metadata 来自组合根（src/schema_assembly.py）：platform 是叶子层，不持有模型清单。
         from ... import schema_assembly
 
         prepare_schema(settings, metadata=schema_assembly.main_metadata(), log_metadata=schema_assembly.log_metadata())
@@ -1488,8 +1464,7 @@ async def refresh_runtime_after_restore(app: Any) -> None:
     if catalog is not None and hasattr(catalog, "reload_user"):
         try:
             catalog.reload_user()
-            # 内置目录也要重扫：还原可能换掉了 built_in_assets_dir 背后的内容，而
-            # 单向 latch 会让旧目录一直生效（新增不出现、已删的仍解析得到）。
+            # 内置目录也要重扫：还原可能换掉了 built_in_assets_dir 背后的内容，而单向 latch 会让旧目录一直生效（新增不出现、已删的仍解析得到）。
             reload_builtin = getattr(catalog, "reload_builtin", None)
             if callable(reload_builtin):
                 reload_builtin()
@@ -1503,8 +1478,7 @@ async def refresh_runtime_after_restore(app: Any) -> None:
             await restart()
         except Exception:
             logger.warning("还原后重连 Home Assistant 失败", exc_info=True)
-    # 订阅集合按**旧库**算出来的：`restart` 只重连，不会摘掉旧实体。这里显式重置，
-    # 否则恢复后仍在推旧设备的 state / 相机快照（「恢复后沿用旧内容」）。
+    # 订阅集合按**旧库**算出来的：`restart` 只重连，不会摘掉旧实体。这里显式重置，否则恢复后仍在推旧设备的 state / 相机快照（「恢复后沿用旧内容」）。
     reset_ids = getattr(connector, "reset_persistent_entity_ids", None)
     if inspect.iscoroutinefunction(reset_ids):
         try:
@@ -1516,15 +1490,12 @@ async def refresh_runtime_after_restore(app: Any) -> None:
         from ...api.ha.media_stream import camera_snapshot_cache, close_shared_media_clients
 
         camera_snapshot_cache.clear()
-        # 共享的 HA 媒体连接也要断开：它绑着恢复前的 base_url + 令牌，继续复用等于
-        # 拿旧凭据去拉新库的摄像头（刷新页面前一直失败，看起来像「摄像头又离线了」）。
+        # 共享的 HA 媒体连接也要断开：它绑着恢复前的 base_url + 令牌，继续复用等于拿旧凭据去拉新库的摄像头（刷新页面前一直失败，看起来像「摄像头又离线了」）。
         await close_shared_media_clients()
     except Exception:
         logger.warning("还原后清理相机快照缓存失败", exc_info=True)
 
-    # 授权缓存也必须丢：整库换掉后进程内还留着还原前的 ``allows()`` 判定结果，直到
-    # 2 秒 TTL 才自然过期。授权行本身已按「本机原样」写回（见 ``_apply_local_license``），
-    # 这里只是让新库里的授权立刻生效，不需要重新激活。
+    # 授权缓存也必须丢：整库换掉后进程内还留着还原前的 ``allows()`` 判定结果，直到2 秒 TTL 才自然过期。授权行本身已按「本机原样」写回（见 ``_apply_local_license``），这里只是让新库里的授权立刻生效，不需要重新激活。
     license_service = getattr(app.state, "license_service", None)
     invalidate_license = getattr(license_service, "invalidate_allow_cache", None)
     if callable(invalidate_license):

@@ -1,6 +1,4 @@
-/**
- * 编辑器壳层控制：视口适配、组件对话框缩放、检查器同步入口、请求封装、错误对话框与菜单收起。
- */
+/** 编辑器壳层控制：视口适配、组件对话框缩放、检查器同步入口、请求封装、错误对话框与菜单收起。 */
 import { EditorContext } from '../canvas/editor-context'
 import { clampNumber } from '../editor'
 import { clearEditorCanvasWelcome } from '../canvas/welcome'
@@ -269,28 +267,19 @@ export function openColorPickerForInput(deps: ShellControlsDeps, commitColorPick
     deps.openEntityPicker(deps.editorCtx.activeColorHex),
     window.requestAnimationFrame(deps.closeDropdownMenu)
   // 焦点接管 + Esc 关闭。
-  // 取色器是「属性面板里的弹层」，打开后键盘用户应当直接停在可输入的地方，
-  // 而不是留在触发它的色板上再按若干次 Tab。Esc 绑在取色器自身：
-  // 焦点已经在里面，冒泡到它自己就够了，不必再挂一个全局监听。
   bindColorPickerKeyboard(deps)
   const hexInput = deps.globalColorPickerHexTextInputElement
   if (hexInput instanceof HTMLElement) window.requestAnimationFrame(() => hexInput.focus())
 }
 
-/**
- * 给取色器挂一次性的 Esc 关闭。
- *
- * 用 `data-hb-esc-bound` 做幂等标记：`openColorPickerForInput` 每次打开都会调用，
- * 不判重就会在同一个元素上叠 N 个监听器（关一次跑 N 次提交）。
- */
+/** 给取色器挂一次性的 Esc 关闭。用 `data-hb-esc-bound` 做幂等标记：`openColorPickerForInput` 每次打开都会调用，不判重就会在同一个元素上叠 N 个监听器（关一次跑 N 次提交）。 */
 function bindColorPickerKeyboard(deps: ShellControlsDeps) {
   const element = deps.globalColorPickerElement
   if (!element || element.dataset.hbEscBound === '1') return
   element.dataset.hbEscBound = '1'
   element.addEventListener('keydown', (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return
-    // 先拦下：编辑器顶层也有一份 Escape 处理（退出当前工具/取消选择），
-    // 不拦住会「取了色又顺手退出工具」。
+    // 先拦下：编辑器顶层也有一份 Escape 处理（退出当前工具/取消选择），不拦住会「取了色又顺手退出工具」。
     event.preventDefault()
     event.stopPropagation()
     setWorkspaceHasProject(deps)
@@ -311,8 +300,7 @@ export function setWorkspaceHasProject(deps: ShellControlsDeps) {
         }),
       ),
     deps.coverKindDraftDocument(activeColorInputElement)
-  // 焦点还原：关掉取色器时键盘焦点必须回到最初触发它的输入框，
-  // 否则焦点会落到 body（下一次 Tab 从页面开头重新开始）。
+  // 焦点还原：关掉取色器时键盘焦点必须回到最初触发它的输入框，否则焦点会落到 body（下一次 Tab 从页面开头重新开始）。
   if (activeColorInputElement instanceof HTMLElement && activeColorInputElement.isConnected)
     activeColorInputElement.focus()
 }
@@ -355,8 +343,7 @@ export function syncWorkspaceEmptyState(deps: ShellControlsDeps, hasPages: any) 
     (deps.pageNewElement.disabled = !hasPages),
     (deps.popupNewElement.disabled = !hasPages),
     hasPages ||
-      // 没有仪表盘时立刻收掉欢迎叠层（上游 `lu()` 的 `Bl.clear()`）：
-      // 否则「请从左侧新建仪表盘」会被一层「加载中…」盖住。
+      // 没有仪表盘时立刻收掉欢迎叠层（上游 `lu()` 的 `Bl.clear()`）：否则「请从左侧新建仪表盘」会被一层「加载中…」盖住。
       (clearEditorCanvasWelcome(),
       deps.editorCanvasElement.removeAttribute('style'),
       (deps.editorCanvasElement.innerHTML = '<div class="canvas-message"><strong>请从左侧新建仪表盘。</strong></div>'),

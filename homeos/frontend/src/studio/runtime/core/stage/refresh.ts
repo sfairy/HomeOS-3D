@@ -1,8 +1,4 @@
-/**
- * 舞台刷新与楼层 / 调光区间交互：整屏刷新、场景更新采纳、楼层选择、区间编辑器。
- *
- * 从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageRefreshDeps`。
- */
+/** 舞台刷新与楼层 / 调光区间交互：整屏刷新、场景更新采纳、楼层选择、区间编辑器。从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageRefreshDeps`。 */
 
 import { resolveRuntimeFloor } from './floor-resolution'
 import { enteringFloorCategory } from '@/studio/platform/navigation/defaults'
@@ -14,10 +10,7 @@ import { expandGroupMembers, postHostMessage } from './stage-shared'
 import { mountRegionRangeEditor } from '../../config-ui/light-range-editor'
 import { pageDimming, pageModelBindings } from '../../environment/environment-scene'
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
- * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
- * 薄转发器，调用点零改写（函数声明保持提升语义）。族内互调留在模块内，不进依赖袋。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名薄转发器，调用点零改写（函数声明保持提升语义）。 */
 interface StageRefreshDeps {
   isEditing: any
   isAwaitingFloorViewAdjust: any
@@ -378,8 +371,7 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
               ...deps.presenceBindings(),
             ]
               .map((stageBinding) =>
-                // 锁 / 摄像头 / 人体传感器的前缀在各自收集器里就加好了，这里只补其余分类；
-                // 守卫依旧是「是否已带前缀」，同时把文档裸 id 落在 `documentId` 上。
+                // 锁 / 摄像头 / 人体传感器的前缀在各自收集器里就加好了，这里只补其余分类；守卫依旧是「是否已带前缀」，同时把文档裸 id 落在 `documentId` 上。
                 ['lock', 'camera', 'presence'].includes(stageBinding.deviceKind)
                   ? stageBinding
                   : withStagePrefix(stageBinding, stageBinding.deviceKind + ':'),

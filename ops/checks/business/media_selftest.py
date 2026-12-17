@@ -471,14 +471,14 @@ def _media_scene() -> None:
     lights = ["light.a", "light.b", "light.c"]
     players = ["media_player.a", "media_player.b"]
 
-    # 1) 预设表与下发计划一一对应
+    # 预设表与下发计划一一对应
     check(
         "每个预设都有下发计划",
         [preset["id"] for preset in PRESETS] == list(PRESET_PLANS),
         repr(list(PRESET_PLANS)),
     )
 
-    # 2) 观影：先灯光后播放器，动作文案不变，玩家状态保序
+    # 观影：先灯光后播放器，动作文案不变，玩家状态保序
     ha = FakeHa(states=player_states(players))
     movie = run(ha, "movie", {"lights": lights, "mediaPlayers": players})
     check("观影 ok", movie["ok"] is True, repr(movie.get("errors")))
@@ -496,7 +496,7 @@ def _media_scene() -> None:
     check("播放器状态保序", [state["entity_id"] for state in movie["playerStates"]] == players)
     check("确实并发而不是串行", ha.max_inflight >= 2, str(ha.max_inflight))
 
-    # 3) 睡眠：先暂停媒体再关灯（步骤顺序即语义）
+    # 睡眠：先暂停媒体再关灯（步骤顺序即语义）
     ha = FakeHa()
     run(ha, "sleep", {"lights": lights, "mediaPlayers": players})
     check(
@@ -510,7 +510,7 @@ def _media_scene() -> None:
         repr([call[1] for call in ha.calls]),
     )
 
-    # 4) 派对：先调音量，再 join（而不是先 join）
+    # 派对：先调音量，再 join（而不是先 join）
     ha = FakeHa()
     party = run(ha, "party", {"lights": lights, "mediaPlayers": players})
     check(
@@ -521,7 +521,7 @@ def _media_scene() -> None:
     check("派对最后一步是 join", ha.calls[-1][1] == "join", repr(ha.calls[-1]))
     check("join 指定主/从播放器", ha.calls[-1][3] == {"group_members": players[1:]}, repr(ha.calls[-1][3]))
 
-    # 5) 并发上限：20 台灯时峰值正好是上限，绝不超过
+    # 并发上限：20 台灯时峰值正好是上限，绝不超过
     many_lights = [f"light.x{index}" for index in range(20)]
     ha = FakeHa()
     run(ha, "movie", {"lights": many_lights, "mediaPlayers": []})
@@ -532,14 +532,14 @@ def _media_scene() -> None:
     )
     check("并发峰值用满上限", ha.max_inflight == MEDIA_SCENE_CONCURRENCY, str(ha.max_inflight))
 
-    # 6) 部分失败：ok=false，失败项按设备顺序，成功的仍然照做
+    # 部分失败：ok=false，失败项按设备顺序，成功的仍然照做
     ha = FakeHa(fail={"light.b"})
     partial = run(ha, "music", {"lights": lights, "mediaPlayers": players})
     check("部分失败时 ok=false", partial["ok"] is False)
     check("失败项按设备顺序", [item["entityId"] for item in partial["errors"]] == ["light.b"])
     check("失败不影响其余设备", len(ha.calls) == 5, str(len(ha.calls)))
 
-    # 7) 未知预设：保持旧行为（不下发、不报错、仍返回快照）
+    # 未知预设：保持旧行为（不下发、不报错、仍返回快照）
     ha = FakeHa(states=player_states(players))
     unknown = run(ha, "no-such-preset", {"lights": lights, "mediaPlayers": players})
     check("未知预设仍 ok", unknown["ok"] is True, repr(unknown.get("errors")))
@@ -547,7 +547,7 @@ def _media_scene() -> None:
     check("未知预设不下发", ha.calls == [], repr(ha.calls))
     check("未知预设仍返回快照", [state["entity_id"] for state in unknown["playerStates"]] == players)
 
-    # 8) 未指定播放器时按 domain 现查，且状态按现查顺序返回
+    # 未指定播放器时按 domain 现查，且状态按现查顺序返回
     ha = FakeHa(entities=["media_player.z"], states=player_states(["media_player.z"]))
     auto = run(ha, "off", {"lights": []})
     check("自动发现播放器", auto["players"] == ["media_player.z"], repr(auto["players"]))

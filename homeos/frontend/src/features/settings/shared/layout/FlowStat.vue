@@ -1,6 +1,4 @@
-<!--
-  设置流程统计卡片。展示带数值和标签的统计指标，支持多种色调与默认插槽。
--->
+<!-- 设置流程统计卡片。展示带数值和标签的统计指标，支持多种色调与默认插槽。 -->
 <template>
   <div class="hub-stat settings-flow-stat" :class="tone ? `settings-flow-stat--${tone}` : undefined">
     <span class="hub-stat__val" :class="valTone ? `settings-flow-stat-val--${valTone}` : undefined">

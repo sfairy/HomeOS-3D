@@ -82,8 +82,7 @@ def _text_compression() -> None:
         middleware = TextGZipMiddleware(app, excluded_prefixes=excluded)
         sent: list[dict[str, Any]] = []
 
-        # 签名与 ASGI ``Send`` 一致（``Message`` 而非 ``dict``），否则它不是合法的 send；
-        # 记录时转成普通 dict，下游断言仍按字典读取。
+        # 签名与 ASGI ``Send`` 一致（``Message`` 而非 ``dict``），否则它不是合法的 send；记录时转成普通 dict，下游断言仍按字典读取。
         async def send(message: Message) -> None:
             sent.append(dict(message))
 
@@ -106,7 +105,7 @@ def _text_compression() -> None:
     def main() -> None:
         big = ("const value = 1;\n" * 400).encode()
 
-        # 1. 正常路径：压缩、Vary、弱 ETag、content-length 重算。
+        # 正常路径：压缩、Vary、弱 ETag、content-length 重算。
         scope = _scope("/bridge-static/app.js")
         sent = asyncio.run(_run_with_app(scope, _app(big)))
         headers = _headers(sent)
@@ -116,39 +115,39 @@ def _text_compression() -> None:
         check("ETag 降弱", headers.get("etag") == 'W/"abc123"')
         check("content-length 为压缩后长度", int(headers.get("content-length", "0")) == len(_body(sent)))
 
-        # 2. q=0 明确拒绝。
+        # q=0 明确拒绝。
         check("q=0 不压缩", not _accepts_gzip(["gzip;q=0"]))
         sent = asyncio.run(_run_with_app(_scope("/bridge-static/app.js", accept="gzip;q=0"), _app(big)))
         check("q=0 透传", "content-encoding" not in _headers(sent))
 
-        # 3. 多种编码 + q 值。
+        # 多种编码 + q 值。
         check("q=0.5 接受", _accepts_gzip(["deflate, gzip;q=0.5"]))
         check("无 gzip 不接受", not _accepts_gzip(["br, deflate"]))
 
-        # 4. Range 请求跳过。
+        # Range 请求跳过。
         sent = asyncio.run(
             _run_with_app(_scope("/bridge-static/app.js", extra=[(b"range", b"bytes=0-10")]), _app(big))
         )
         check("Range 跳过压缩", "content-encoding" not in _headers(sent))
 
-        # 5. 低于阈值。
+        # 低于阈值。
         small = b"<html>ok</html>"
         sent = asyncio.run(_run_with_app(_scope("/bridge-static/small.html"), _app(small)))
         check("低于阈值不压缩", "content-encoding" not in _headers(sent))
 
-        # 6. 非文本类型。
+        # 非文本类型。
         sent = asyncio.run(
             _run_with_app(_scope("/bridge-static/model.glb"), _app(big, content_type="model/gltf-binary"))
         )
         check("二进制不压缩", "content-encoding" not in _headers(sent))
 
-        # 7. 未校验前缀且类型不可判（octet-stream）不压。
+        # 未校验前缀且类型不可判（octet-stream）不压。
         sent = asyncio.run(
             _run_with_app(_scope("/api/v1/other/data"), _app(big, content_type="application/octet-stream"))
         )
         check("未校验前缀不压缩", "content-encoding" not in _headers(sent))
 
-        # 8. 已校验前缀 + 后缀补判（content-type 为二进制也能压）。
+        # 已校验前缀 + 后缀补判（content-type 为二进制也能压）。
         sent = asyncio.run(
             _run_with_app(
                 _scope("/bridge-static/chunk.js"),
@@ -157,26 +156,24 @@ def _text_compression() -> None:
         )
         check("已校验前缀按后缀压缩", _headers(sent).get("content-encoding") == "gzip")
 
-        # 9. 排除的媒体前缀。
+        # 排除的媒体前缀。
         sent = asyncio.run(
             _run_with_app(_scope("/api/camera_proxy_stream/camera.x"), _app(big), excluded=("/api/camera_proxy_stream/",))
         )
         check("媒体前缀不压缩", "content-encoding" not in _headers(sent))
 
-        # 10. 流式压缩（无 content-length）。
+        # 流式压缩（无 content-length）。
         sent = asyncio.run(
             _run_with_app(_scope("/bridge-static/stream.js"), _app(big, content_length=False, streaming=True))
         )
         check("流式 gzip 压缩", _headers(sent).get("content-encoding") == "gzip")
         check("流式解压一致", zlib.decompress(_body(sent), 16 + zlib.MAX_WBITS) == big)
 
-        # 11. HEAD 不发 body、不改编码。
+        # HEAD 不发 body、不改编码。
         sent = asyncio.run(_run_with_app(_scope("/bridge-static/app.js", method="HEAD"), _app(big)))
         check("HEAD 不压缩", "content-encoding" not in _headers(sent))
 
-        # 12. 条件请求命中弱 ETag → 304，且内层继续推的 body 必须被丢弃。
-        #     回归点：304 没有 Content-Length，若把 FileResponse 后续的 body 块转发出去，
-        #     uvicorn 会抛 "Response content longer than Content-Length"（GET /sw.js）。
+        # 条件请求命中弱 ETag → 304，且内层继续推的 body 必须被丢弃。回归点：304 没有 Content-Length，若把 FileResponse 后续的 body 块转发出去，uvicorn 会抛 "Response content longer than Content-Length"（GET /sw.js）。
         sent = asyncio.run(
             _run_with_app(
                 _scope("/bridge-static/app.js", extra=[(b"if-none-match", b'W/"abc123"')]),
@@ -189,21 +186,21 @@ def _text_compression() -> None:
         check("304 不转发内层 body", all(not item.get("body") for item in bodies), repr(_body(sent)[:40]))
         check("304 以空 body 收尾", bool(bodies) and bodies[-1].get("more_body") is False)
 
-        # 13. Vary 去重。
+        # Vary 去重。
         headers_obj = MutableHeaders(raw=[(b"vary", b"Accept-Encoding")])
         _vary_encoding(headers_obj)
         check("Vary 不重复", headers_obj.getlist("vary") == ["Accept-Encoding"])
 
-        # 14. 弱 ETag 幂等。
+        # 弱 ETag 幂等。
         headers_obj = MutableHeaders(raw=[(b"etag", b'W/"x"')])
         _weak_validator(headers_obj)
         check("弱 ETag 幂等", headers_obj["etag"] == 'W/"x"')
 
-        # 15. content-length 解析。
+        # content-length 解析。
         check("content-length 非法为 None", _content_length(Headers(raw=[(b"content-length", b"x")])) is None)
         check("content-length 负数为 None", _content_length(Headers(raw=[(b"content-length", b"-1")])) is None)
 
-        # 16. no-transform 跳过。
+        # no-transform 跳过。
         sent = asyncio.run(
             _run_with_app(_scope("/bridge-static/app.js"), _app(big, extra_headers=[(b"cache-control", b"no-transform")]))
         )
@@ -330,8 +327,7 @@ def _disk_quota() -> None:
             library.remove(ASSET)
             check('墓碑占着盘', library.retired_bytes() == 200)
 
-            # 200 墓碑 + 200 新模型 = 400 > 300：超出配额。
-            # 但墓碑还在保留期内，回收不掉，所以必须拒绝 —— 而不是把盘塞到 400。
+            # 200 墓碑 + 200 新模型 = 400 > 300：超出配额。但墓碑还在保留期内，回收不掉，所以必须拒绝 —— 而不是把盘塞到 400。
             rejected = False
             try:
                 library.store('b' * 32, '新件', b'y' * 200)
@@ -423,8 +419,7 @@ def _disk_quota() -> None:
         count = assets_module.MAX_USER_ASSET_COUNT
         typical = 2 * 1024 * 1024  # 手机直出照片约 2~4 MiB
         check('总量上限存在', total >= 1024 * 1024 * 1024)
-        # 按「典型照片」而不是「满额单文件」算：20 MiB 是给 4K 壁纸留的余量，
-        # 拿它乘张数会得出 10 GiB 这种没人会真去传的需求。
+        # 按「典型照片」而不是「满额单文件」算：20 MiB 是给 4K 壁纸留的余量，拿它乘张数会得出 10 GiB 这种没人会真去传的需求。
         check('总量上限能装 200 张典型照片', 200 * typical <= total)
         check('张数上限存在', count >= 500)
         check('张数上限不会先于总量撞上', count * typical >= total)
@@ -893,8 +888,7 @@ def _font_glyph_coverage() -> None:
 
     from _selftest_harness import ROOT, check, report
 
-    #: cmap 校验的工具链：fontTools 读表、brotli 解 woff2 容器。两者都**不是**运行期依赖
-    #: （镜像不装），只由 ``homeos/backend/requirements-dev.txt`` 与 CI 的 static job 装上。
+    #: cmap 校验的工具链：fontTools 读表、brotli 解 woff2 容器。两者都**不是**运行期依赖（镜像不装），只由 ``homeos/backend/requirements-dev.txt`` 与 CI 的 static job 装上。
     _FONT_TOOLS_HINT = "pip install -r homeos/backend/requirements-dev.txt"
 
     FONT_DIR = ROOT / "homeos" / "assets-default" / "fonts"
@@ -932,8 +926,8 @@ def _font_glyph_coverage() -> None:
           shellcheck / actionlint 缺工具的口径）。
         """
         try:
-            import brotli  # noqa: F401  # pyright: ignore[reportUnusedImport]
-            import fontTools.ttLib  # noqa: F401  # pyright: ignore[reportUnusedImport]
+            import brotli  # noqa: F401  # pyright: ignore[reportUnusedImport, reportMissingImports]
+            import fontTools.ttLib  # noqa: F401  # pyright: ignore[reportUnusedImport, reportMissingImports]
         except ModuleNotFoundError:
             if os.environ.get("HOMEOS_GATE_CONTEXT") == "ci":
                 check("fontTools 与 brotli 可用", False, _FONT_TOOLS_HINT)
@@ -943,7 +937,7 @@ def _font_glyph_coverage() -> None:
 
 
     def _fingerprint(path: Path) -> dict:
-        from fontTools.ttLib import TTFont
+        from fontTools.ttLib import TTFont  # pyright: ignore[reportMissingImports]
 
         font = TTFont(str(path), lazy=True)
         try:
@@ -1018,8 +1012,7 @@ def _font_glyph_coverage() -> None:
         test_files_and_format()
         covered = test_cjk_coverage()
         test_ids_unique()
-        # 跳过时把「只验了哪些」写进 report 那一行：门禁日志里 PASS 的项数会立刻显示缺口，
-        # 而不是让人以为 cmap 覆盖也过了。
+        # 跳过时把「只验了哪些」写进 report 那一行：门禁日志里 PASS 的项数会立刻显示缺口，而不是让人以为 cmap 覆盖也过了。
         report("内置字体字形覆盖" + ("" if covered else "（未装 fontTools，仅验文件与格式）"))
         return 0
     main()

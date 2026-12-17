@@ -41,10 +41,6 @@ AUDIO_SUFFIX = ".mp3"
 #: 缓存键版本：算法或格式变更时 +1，避免旧音频被当成新参数命中
 KEY_VERSION = "v1"
 #: 音频保留时间：只覆盖「同一次播放的多次请求」，不是长期缓存。
-#
-# 对话回复是**一次性**的：签名 URL 10 分钟失效，文本几乎不复用，攒旧 mp3 省不下
-# 合成次数，反而把「管家说过的话」长期留在磁盘上。30 分钟给足 Range 续取 / 切进度 /
-# 签发到播放之间重试的余量（签名 TTL 的 3 倍），又不会跨会话留存。
 RETENTION_SECONDS = 30 * 60
 #: 缓存体积硬上限（分钟级 TTL 下正常用不到，防的是突发并发一次性堆积）
 MAX_BYTES = 32 * 1024 * 1024
@@ -389,8 +385,7 @@ def build_tts_options(section: Any = None, env: Any = None) -> TtsOptions:
     model = _pick(voice_section, env, "ttsModel", "AGENT_TTS_MODEL")
     workspace_id = _pick(voice_section, env, "ttsWorkspaceId", "AGENT_TTS_WORKSPACE_ID")
     enabled_raw = voice_section.get("ttsEnabled", True)
-    # 引擎切到 aliyun 但模型还是 openai 的默认值时换成百炼默认模型：默认配置里
-    # ``ttsModel = tts-1`` 是 OpenAI 口径，直接发给百炼会被拒。
+    # 引擎切到 aliyun 但模型还是 openai 的默认值时换成百炼默认模型：默认配置里``ttsModel = tts-1`` 是 OpenAI 口径，直接发给百炼会被拒。
     model_text = clean_text(model)
     if engine == ENGINE_ALIYUN and (not model_text or model_text == DEFAULT_MODEL):
         model_text = ALIYUN_DEFAULT_MODEL
@@ -423,8 +418,7 @@ PROXY_ENV = "AGENT_TTS_EDGE_PROXY"
 #: 浏览器扩展的 Origin：服务端会校验它，缺了直接 403
 ORIGIN = "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold"
 
-#: 握手 UA：**主版本号 + ``Edg/``** 是关键。完整版本号（``143.0.3650.75``）或拼错的
-#: ``Ed/`` 都会被判成非 Edge 浏览器而 403，即使 token 完全正确。
+#: 握手 UA：**主版本号 + ``Edg/``** 是关键。完整版本号（``143.0.3650.75``）或拼错的``Ed/`` 都会被判成非 Edge 浏览器而 403，即使 token 完全正确。
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     f"(KHTML, like Gecko) Chrome/{CHROMIUM_MAJOR_VERSION}.0.0.0 Safari/537.36 "
@@ -603,9 +597,7 @@ class EdgeTtsProvider:
         from websockets.asyncio.client import connect
         from websockets.typing import Origin
 
-        # 这条链路常走 ``HTTPS_PROXY``：握手超时 / 被取消时 uvloop 会在 connection_made
-        # 之前回调 connection_lost，上游会抛 AttributeError（只脏日志，不影响本函数的
-        # 失败结果）。安装幂等，放在真正用得着 websockets 的这里，不加重冷启动。
+        # 这条链路常走 ``HTTPS_PROXY``：握手超时 / 被取消时 uvloop 会在 connection_made之前回调 connection_lost，上游会抛 AttributeError（只脏日志，不影响本函数的失败结果）。安装幂等，放在真正用得着 websockets 的这里，不加重冷启动。
         install_connection_lost_guard()
 
         ssml = build_ssml(text, voice=voice, rate=rate, pitch=pitch, lang=lang)

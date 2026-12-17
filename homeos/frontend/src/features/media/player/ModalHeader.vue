@@ -19,15 +19,7 @@
         >
           <MoreHorizontal :size="18" />
         </button>
-        <!--
-          【策略：Teleport 到 body + 极简本地 viewport 坐标计算】
-          为什么要彻底放弃 useDropdownPosition：那个 composable 是为"画布内 Teleport 到 #teleport-target"的下拉设计，
-          含大量冗余逻辑（滚动父容器、shouldUseTeleportCanvasCoords、fitContent、resizeObserver 监听等），
-          在 MediaPlayerModal 场景反而产生坐标系不一致的风险（前面三轮的位置/遮盖/偏移问题全部由此引出）。
-          本组件只需纯 viewport 坐标 → Teleport 到 body（containing block=viewport），位置 1:1 零换算。
-          由 watch(showMore) 触发，nextTick() 后用 getBoundingClientRect() 直接取 anchor/menu 视口坐标，
-          自己判断：右边缘溢出 → 右对齐；下方空间不够 → 翻上方；height/maxHeight 自适应。
-        -->
+        <!-- 【策略：Teleport 到 body + 极简本地 viewport 坐标计算】为什么要彻底放弃 useDropdownPosition：那个 composable 是为"画布内 Teleport 到 #teleport-target"的下拉设计，含大量冗余逻辑（滚动父容器、shouldUseTeleportCanvasCoords、fitContent、resizeObserver 监听等），在 MediaPlayerModal 场景反而产生坐标系不一致的风险（前面三轮的位置/遮盖/偏移问题全部由此引出）。 -->
         <Teleport to="body">
           <div
             v-if="showMore"
@@ -125,30 +117,12 @@ const emit = defineEmits(['close'])
 const moreWrapRef = ref(null)
 const moreMenuRef = ref(null)
 
-/**
- * 三点更多菜单的显式切换函数。
- *
- * 在 defineAsyncComponent（媒体播放器弹窗）+ Transition + defineModel 的组合下，
- * template 级 setter 在少数浏览器/构建产物中可能未能触发 emit（视觉 hover 正常
- * 但点击无反应）；显式函数调用保证任何挂载时机下 v-model 链路都能闭环。
- */
+/** 三点更多菜单的显式切换函数。在 defineAsyncComponent（媒体播放器弹窗）+ Transition + defineModel 的组合下，template 级 setter 在少数浏览器/构建产物中可能未能触发 emit（视觉 hover 正常但点击无反应）；显式函数调用保证任何挂载时机下 v-model 链路都能闭环。 */
 function toggleShowMore() {
   showMore.value = !showMore.value
 }
 
-// —————————————————————————————————————————————————————————————————————————————
 // 本地极简下拉定位（替代 useDropdownPosition）
-// —————————————————————————————————————————————————————————————————————————————
-// 设计原则：
-// 1) Teleport 到 body，containing block=viewport；
-// 2) getBoundingClientRect() 得到的 viewport 坐标直接赋给 position:fixed，零换算；
-// 3) 先设 visibility:hidden 防闪烁，测量后替换为真实 style；
-// 4) 宽度/高度用"合理固定值"而非首次 getBoundingClientRect 测量——
-//    首次测量时 menu 的 fixed 定位还没设 width，且 TTS input 有 width:100%
-//    会把容器撑到 viewport 级别的离谱宽度（>1400px），后续按此宽度算
-//    右对齐会把 left 推到负数，Math.max(8, left) 贴到视口最左，导致菜单
-//    左边 1000+ 像素在 Modal 之外被裁掉，用户只看到最右 TTS 一条。
-//    内容高度/宽度是已知稳定的（随机+循环+音源+TTS ≈ 260×280），直接锁定。
 const MORE_MENU_WIDTH = 280
 const MORE_MENU_EST_HEIGHT = 260
 const MORE_MENU_GAP = 4
@@ -171,8 +145,7 @@ watch(
       const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1920
       const viewportH = typeof window !== 'undefined' ? window.innerHeight : 1080
 
-      // 水平：优先右对齐按钮右缘（按钮在 Modal 右上角，这是最符合用户直觉的方向）；
-      //      若左缘会撞视口左边则回退为左对齐按钮左缘。
+      // 水平：优先右对齐按钮右缘（按钮在 Modal 右上角，这是最符合用户直觉的方向）；若左缘会撞视口左边则回退为左对齐按钮左缘。
       let left = r.right - MORE_MENU_WIDTH
       if (left < MORE_MENU_VIEWPORT_MARGIN) {
         left = Math.max(MORE_MENU_VIEWPORT_MARGIN, r.left)

@@ -280,18 +280,14 @@ class PresenceService:
         entity_id = str(event.get("entity_id") or "")
         new_state = (event.get("new_state") or {}).get("state")
 
-        # 门锁/门磁开启是「有人到家」的强证据，用于取消离家确认倒计时。
-        # 该分支必须先于 should_track_entity 早退：后者只放行 person./device_tracker，
-        # 否则 lock/door 事件永远不可达，自动模式下无法用开锁快速取消离家。
+        # 门锁/门磁开启是「有人到家」的强证据，用于取消离家确认倒计时。该分支必须先于 should_track_entity 早退：后者只放行 person./device_tracker，否则 lock/door 事件永远不可达，自动模式下无法用开锁快速取消离家。
         if entity_id.startswith(("lock.", "binary_sensor.door")) and new_state in (
             "unlocked",
             "on",
         ):
             pending = len(self._away_confirmations)
             self.confirm_home()
-            # 该行为是刻意设计（开锁/开门是「有人到家」的强证据，用于快速取消离家倒计时，
-            # 见上方注释），但它会改变安防自动化结果，必须留下带 entityId 的 info 级证据，
-            # 否则「为什么没进入离家」只能靠猜。
+            # 该行为是刻意设计（开锁/开门是「有人到家」的强证据，用于快速取消离家倒计时，见上方注释），但它会改变安防自动化结果，必须留下带 entityId 的 info 级证据，否则「为什么没进入离家」只能靠猜。
             logger.info(
                 "门锁/门磁事件取消离家确认: entity=%s state=%s cancelled=%d",
                 entity_id,

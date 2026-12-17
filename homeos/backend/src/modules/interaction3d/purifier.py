@@ -18,8 +18,7 @@ from .capabilities import (
 )
 from .climate import _number
 
-# 域 → 控制类型表已下沉到叶子模块 ``extra_types``（``config_ctx`` / ``device`` 也用它，
-# 从本模块取会经 ``lock`` 绕回 ``config_ctx`` 形成导入环）。这里保留名字供本模块内部使用。
+# 域 → 控制类型表已下沉到叶子模块 ``extra_types``（``config_ctx`` / ``device`` 也用它，从本模块取会经 ``lock`` 绕回 ``config_ctx`` 形成导入环）。这里保留名字供本模块内部使用。
 from .extra_types import EXTRA_TYPES
 
 #: 服务型附加卡的域（参数由 ``extra_services`` 校验）。

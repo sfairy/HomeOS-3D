@@ -1,19 +1,13 @@
-<!--
-  智能推荐洞察卡片组件。头部 orb 发光图标 + 系统分析标题 + 元信息（近 7 天等）+ 刷新按钮；
-  Info 摘要文案；中部分组芯片 groups：「域统计类」variant=domain 且 meta 可解析为百分比时渲染进度条
-  带 share 数字，「实体类」渲染友好名 + 实体徽标；横幅 banners 渲染可点击操作；
-  底部：已在当前深链页时隐藏跳转 linkTo，否则展示 RouterLink 查看详情 + 一键应用推荐按钮。
--->
+<!-- 智能推荐洞察卡片组件。头部 orb 发光图标 + 系统分析标题 + 元信息（近 7 天等）+ 刷新按钮；Info 摘要文案；中部分组芯片 groups：「域统计类」variant=domain 且 meta 可解析为百分比时渲染进度条带 share 数字，「实体类」渲染友好名 + 实体徽标；横幅 banners 渲染可点击操作；底部：已在当前深链页时隐藏跳转 linkTo，否则展示 RouterLink 查看详情 + 一键应用推荐按钮。 -->
 <script setup>
-/** - 展示系统分析标题、元信息、摘要与可操作入口（刷新/查看详情/一键应用）； */
+/** 展示系统分析标题、元信息、摘要与可操作入口（刷新/查看详情/一键应用）； */
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { Sparkles, Loader2, RefreshCw, ArrowRight, Info } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import { isDeepLinkCurrent } from '@/kernel/registry/settings-route'
-// 本组件用 `.list-page__domain`：设置页 / 模式编辑器不一定有 PageHero，
-// 所以这里也做一次副作用导入（同一模块，Vite 会把 CSS 归并到按需 chunk）。
+// 本组件用 `.list-page__domain`：设置页 / 模式编辑器不一定有 PageHero，所以这里也做一次副作用导入（同一模块，Vite 会把 CSS 归并到按需 chunk）。
 import '../../kernel/ui/list-page/shell'
 
 const entitiesStore = useEntitiesStore()
@@ -65,8 +59,7 @@ function chipSharePercent(meta) {
 }
 
 /**
- * 判断是否为「域统计类」芯片
- * 仅当 variant 为 domain 且 meta 可解析为百分比时为真，此类芯片渲染为进度卡片
+ * 判断是否为「域统计类」芯片仅当 variant 为 domain 且 meta 可解析为百分比时为真，此类芯片渲染为进度卡片
  * @param {Object} chip 芯片对象
  * @returns {boolean}
  */
@@ -75,8 +68,7 @@ function isDomainStatChip(chip) {
 }
 
 /**
- * 解析芯片展示名
- * 实体类芯片优先展示中文友好名（friendly_name），无则回退原标签
+ * 解析芯片展示名实体类芯片优先展示中文友好名（friendly_name），无则回退原标签
  * @param {Object} chip 芯片对象
  * @returns {string}
  */

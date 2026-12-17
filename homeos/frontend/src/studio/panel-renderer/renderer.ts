@@ -104,11 +104,7 @@ import {
 } from './renderer-types'
 import { componentDialogTitle } from './renderer-primitives'
 import * as geometryMethods from './renderer-geometry'
-// 面板 mixin 方法按功能域拆分（panel-controls / panel-details / panel-popups /
-// panel-runtime / panel-selection 五个接缝，各自只被本文件引用）。
-// 这里显式列出、不再立一层 barrel：桶会立刻退化成「纯 re-export 桩」，而 `import * as ns`
-// + `Object.assign(proto, ns as any)` 的组合在漏一个名字时 **tsc 一声不吭**（`as any`），
-// 只有运行期点开对应面板才炸。清单式 import 让漏项在 typecheck 阶段就显形。
+// 面板 mixin 方法按功能域拆分（panel-controls / panel-details / panel-popups / panel-runtime / panel-selection 五个接缝，各自只被本文件引用）。
 import { createCapabilityDetailsControls } from './control-renderers'
 import { createClimateDetailsControls } from './control-renderers'
 import { createCoverDetailsControls } from './control-renderers'
@@ -614,8 +610,7 @@ export class PanelRenderer {
         prewarmCameraMedia(filter)
       }
       this.connectRuntime(), this.refreshHistorySeries()
-      // 组件族按草稿裁剪懒加载：编辑器要全量（随时可插入新类型），展示端只要文档里出现的族。
-      // 少数后到的类型（运行期新增/切页露出新族）靠这一次补渲染兜住，不让面板停在占位框。
+      // 组件族按草稿裁剪懒加载：编辑器要全量（随时可插入新类型），展示端只要文档里出现的族。少数后到的类型（运行期新增/切页露出新族）靠这一次补渲染兜住，不让面板停在占位框。
       const loadedDocument = this.document,
         pendingComponentFamilies =
           this.options.editable === true
@@ -623,8 +618,7 @@ export class PanelRenderer {
             : ensureRegistryComponents(componentFamiliesForDocument(loadedDocument))
       pendingComponentFamilies.then(
         (newlyLoadedFamilies: string[]) => {
-          // 只有「这次真的补到了新族」才重渲染：首帧已经画成占位框的控件需要被替换，
-          // 已经就绪时重复重渲染只是白白多一次布局。
+          // 只有「这次真的补到了新族」才重渲染：首帧已经画成占位框的控件需要被替换，已经就绪时重复重渲染只是白白多一次布局。
           this.destroyed ||
             this.document !== loadedDocument ||
             !newlyLoadedFamilies.length ||
@@ -671,10 +665,7 @@ export class PanelRenderer {
     entityCatalogEntries: any[] = [],
     entityTranslations: Record<string, any> = {},
     deviceCatalogEntries: any[] = [],
-    /**
-     * 设备目录的**来源标识**。切换 HA 时旧目录会先到一拍，
-     * 记下来源就能在渲染前判断「这份目录是不是当前连接的」，避免混用两个来源。
-     */
+    /** 设备目录的**来源标识**。切换 HA 时旧目录会先到一拍，记下来源就能在渲染前判断「这份目录是不是当前连接的」，避免混用两个来源。 */
     entityCatalogSource = '',
   ) {
     ;(this.entityMetadata = new Map(
@@ -889,12 +880,7 @@ export class PanelRenderer {
         : this.selectedComponentIds.values().next().value || null),
       this.syncSelection()
   }
-  /**
-   * 运行时切换编辑态（`renderer.setEditable`）。
-   *
-   * 不重建组件：已挂载的 3D 交互直接收到开关（bridge 退出视角/范围编辑并清掉
-   * 弹窗预览），其余组件只更新编辑标记，避免切回浏览态后仍残留可拖拽把手。
-   */
+  /** 运行时切换编辑态（`renderer.setEditable`）。不重建组件：已挂载的 3D 交互直接收到开关（bridge 退出视角/范围编辑并清掉弹窗预览），其余组件只更新编辑标记，避免切回浏览态后仍残留可拖拽把手。 */
   ['setEditable'](nextEditable: any) {
     const editableEnabled = nextEditable === true
     if (this.options.editable === editableEnabled) return
@@ -1380,8 +1366,7 @@ export class PanelRenderer {
         actualInteractionComponent?.type === 'interaction3d' &&
         expectedInteractionComponent.properties?.sceneId === actualInteractionComponent.properties?.sceneId &&
         expectedInteractionComponent.properties?.lightingMode === actualInteractionComponent.properties?.lightingMode &&
-        // 版本位必须一起比：只切 `lightingMode` 而版本位不同时，渲染宿主也要重挂载，
-        // 否则会继续用旧管线画同一个舞台。
+        // 版本位必须一起比：只切 `lightingMode` 而版本位不同时，渲染宿主也要重挂载，否则会继续用旧管线画同一个舞台。
         expectedInteractionComponent.properties?.lightingModeVersion ===
           actualInteractionComponent.properties?.lightingModeVersion
     let retainedInteraction = this.retainedInteraction3d

@@ -263,7 +263,7 @@ export function normalizeWsBatchChangesSync(
 
 /** 实体状态监听注册表 + 批量派发 */
 
-// ── entity-state-listener-registry.util ──
+// entity-state-listener-registry.util
 /**
  * 实体状态监听器索引注册表：按 entity_id / domain 定向派发，避免 O(batch × listeners) 全量广播
  */
@@ -468,7 +468,7 @@ export function getStateListenerStats(): {
   }
 }
 
-// ── entity-state-listener-batch.util ──
+// entity-state-listener-batch.util
 let pendingNotifications: EntityStateListenerPayload[] = []
 let flushScheduled = false
 let listenersPaused = false

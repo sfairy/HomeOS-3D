@@ -1,10 +1,4 @@
-/**
- * 楼层文档负载的**入库净化**：`normalizeStudioDocument`（整份文档 → 楼层数组 + 相机 / 灯光 / 导出预设）
- * 与 `createFloorRecord`（新建一条楼层记录）。
- *
- * 从 studio-app.ts 单体切出（P4）。只读输入、无闭包可变状态；两个外部依赖按参数显式传入 ——
- * `externalModelRegistry`（转交 `normalizeScenePayload`）与 `studioProject`（只读 `defaultFloorHeight`）。
- */
+/** 楼层文档负载的**入库净化**：`normalizeStudioDocument`（整份文档 → 楼层数组 + 相机 / 灯光 / 导出预设）与 `createFloorRecord`（新建一条楼层记录）。只读输入、无闭包可变状态；两个外部依赖按参数显式传入 —— `externalModelRegistry`（转交 `normalizeScenePayload`）与 `studioProject`（只读 `defaultFloorHeight`）。 */
 
 import { DASHBOARD_SCHEMA_VERSION } from '@homeos/shared/contracts/artifact-versions'
 import { clamp } from '../../plan/geometry'
@@ -92,8 +86,7 @@ export function normalizeStudioDocument(rawDocument: any, deps: StudioDocumentDe
             // 地面分区：铺面与几何按层存；色档与分区解耦（同层同 toneKind 共用一档）。
             floorRegions: normalizeFloorRegions(rawFloor?.floorRegions),
             floorFinishTones: normalizeFloorTones(rawFloor?.floorFinishTones),
-            // 地暖盘管显示开关：跟着楼层走（编辑器预览 / 运行态按锅炉状态改写）。
-            // 不写这一行的话，保存再打开会静默变回 false —— 用户会以为开关没生效。
+            // 地暖盘管显示开关：跟着楼层走（编辑器预览 / 运行态按锅炉状态改写）。不写这一行的话，保存再打开会静默变回 false —— 用户会以为开关没生效。
             underfloorHeating: rawFloor?.underfloorHeating === true,
             scene: normalizedFloorScene,
           }

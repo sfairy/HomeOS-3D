@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-/** - 通过 onErrorCaptured 捕获子树渲染异常； */
+/** 通过 onErrorCaptured 捕获子树渲染异常。 */
 import { ref, onErrorCaptured } from 'vue'
 import { AlertTriangle } from '@lucide/vue'
 import { logger } from '@/kernel/core/logger'

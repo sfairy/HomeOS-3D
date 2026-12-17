@@ -1,19 +1,4 @@
-/**
- * 生成 `specs/spec-exceptions.json`：把「已经审过的几何例外」从实测数据固化成声明。
- *
- * 为什么单独一个文件：`model-specs.json` 是可重生成的（从注册表播种），例外是**人工决策**，
- * 不能每次重播种就丢。这里把两类例外算出来写成数据文件，`build-model-specs.mjs` 再合并进去：
- *
- * 1. `dimension`：规格与原生比例冲突。按主基准轴缩放会让另一轴形变 >10%（计划 §5 规则 2），
- *    强行拉伸会把部件压扁，因此保留原生比例并在 specs 里登记偏差。
- * 2. `topology`：机械修复（位置焊接 / 退化面清理 / 平面补洞）后仍有开口或非流形边。
- *    `open-sheet`（叶片 / 布片 / 玻璃 / 地毯）是合法薄片；`solid` 件则是导出器把薄片与装饰件
- *    拆成独立壳、逐壳闭合但整件不是单一闭合体，本轮不强行重拓扑。
- *
- * 用法：
- *   bun scripts/models/build-spec-exceptions.mjs           # dry-run，打印统计
- *   bun scripts/models/build-spec-exceptions.mjs --write   # 写 specs/spec-exceptions.json
- */
+/** 生成 `specs/spec-exceptions.json`：把「已经审过的几何例外」从实测数据固化成声明。为什么单独一个文件：`model-specs.json` 是可重生成的（从注册表播种），例外是**人工决策**，不能每次重播种就丢。 */
 import fs from 'node:fs'
 import path from 'node:path'
 import {

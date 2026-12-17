@@ -1,7 +1,4 @@
-<!--
-  ConnectionCredentials区域组件
-  HA 局域网/外网地址与令牌录入、探测与反馈
--->
+<!-- ConnectionCredentials区域组件HA 局域网/外网地址与令牌录入、探测与反馈 -->
 <template>
   <div class="conn-cred">
     <section class="conn-cred-block">

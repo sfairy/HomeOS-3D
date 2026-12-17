@@ -1,16 +1,4 @@
-<!--
-  横屏大屏主布局外壳。顶部 Tab 导航栏（品牌 Logo、连接状态点、家庭模式切换 HomeModeSwitcher、
-  导航 Tab、门铃/管家/通知按钮），中部 router-view + keep-alive(max=8) 缓存页面视图，
-  全屏装配全局浮层：门铃 DoorbellAlertModal、地震预警
-  EarthquakeAlertOverlay/SetupWizard、设置锁 SettingsLockModal、Entity 控制 ControlHost、
-  （媒体全屏 MediaPlayerModal 挂在 App.vue 根，供画布 more-info / 展示页共用）
-  屏保 Screensaver、引导 GuidedTourOverlay、智能管家 ChatPalette、
-  通知抽屉 NotificationDrawer，以及 HA 实时降级横幅 HaStatusDegradeBanner +
-  SetupChecklistBanner + ColdEntityPerfBanner。
-  注意事项：壳层浮层（Earthquake/SettingsLock/NotificationDrawer 等）统一懒加载 shell-overlays
-  合并 chunk，减少首屏请求；媒体全屏与门铃弹窗与 main.ts 空闲预取共用动态 import；
-  横屏 ≥1280px 桌面断点启用；地震/设置锁/儿童模式优先级高于普通浮层。
--->
+<!-- 横屏大屏主布局外壳。 -->
 <script setup>
 import { computed, defineAsyncComponent, watch, onMounted, onUnmounted, ref, provide, nextTick } from 'vue'
 import { Bell, Ellipsis, ChevronDown, MessageCircle } from '@lucide/vue'
@@ -59,9 +47,7 @@ import Screensaver from '@/features/dashboard/screensaver/Screensaver.vue'
 const FloatingHub = defineAsyncComponent(() => import('@/app/shell/FloatingHub.vue'))
 const RightSidebar = defineAsyncComponent(() => import('@/features/dashboard/shell/RightSidebar.vue'))
 const DashboardFooter = defineAsyncComponent(() => import('@/features/dashboard/shell/Footer.vue'))
-// 设备分组批量弹窗：右栏 quickActions 点击设备组时打开，
-// 状态源在 chrome store（isGroupModalOpen / groupModalDomain / groupModalSensors）。
-// 与其它壳层浮层合并进 shell-overlays chunk，避免额外小请求。
+// 设备分组批量弹窗：右栏 quickActions 点击设备组时打开，状态源在 chrome store（isGroupModalOpen / groupModalDomain / groupModalSensors）。与其它壳层浮层合并进 shell-overlays chunk，避免额外小请求。
 const DeviceGroupModal = defineAsyncComponent(() => loadShellOverlays().then((m) => m.DeviceGroupModal))
 
 const {
@@ -147,18 +133,10 @@ function toggleAgentChat() {
   showAgentChat.value = !showAgentChat.value
 }
 
-/**
- * 主布局自身浮层（智能管家面板 / 通知抽屉 / “更多”菜单）是否有任一层在场上。
- * 任一在场上时主布局才参与 Esc 层级栈，否则不占层。
- */
+/** 主布局自身浮层（智能管家面板 / 通知抽屉 / “更多”菜单）是否有任一层在场上。任一在场上时主布局才参与 Esc 层级栈，否则不占层。 */
 const mainLayoutEscLayerOpen = computed(() => showAgentChat.value || showNotificationDrawer.value || navMoreOpen.value)
 
-/**
- * 主布局浮层的 Esc 处理：只关自己这三层里最上面那一个。
- *
- * 这三层由主布局统一持有状态（子组件只 emit），所以合并成一层入栈；
- * 主布局 setup 早于子组件，压栈位置天然在更晚打开的浮层之下，优先级正确。
- */
+/** 主布局浮层的 Esc 处理：只关自己这三层里最上面那一个。这三层由主布局统一持有状态（子组件只 emit），所以合并成一层入栈；主布局 setup 早于子组件，压栈位置天然在更晚打开的浮层之下，优先级正确。 */
 function onEscLayer() {
   if (showAgentChat.value) {
     showAgentChat.value = false
@@ -183,11 +161,7 @@ const NAV_MORE_MIN_WIDTH = 120
 const NAV_MORE_MAX_WIDTH = 280
 
 /**
- * 重新计算“更多”下拉菜单的固定定位。
- *
- * 流程：读取锚点 rect → 估算高度 → 测量容器宽度 → 测量菜单内容适配宽度 →
- *      转换为 fixed 坐标（兼容 transform/scale 缩放）→ 边界对齐到视口内。
- *
+ * 重新计算“更多”下拉菜单的固定定位。流程：读取锚点 rect → 估算高度 → 测量容器宽度 → 测量菜单内容适配宽度 → 转换为 fixed 坐标（兼容 transform/scale 缩放）→ 边界对齐到视口内。
  * @remarks 由于 app-shell 在 ScaledViewport 中可能被 transform 缩放，必须用
  * viewportPointToPopupAnchor 把视口坐标转换为 Teleport 容器坐标，否则会出现偏移。
  */
@@ -222,7 +196,6 @@ function updateNavMorePosition() {
 
 /**
  * 排队重算“更多”菜单位置：Teleport 容器刷新 + 同步/下一帧/RAF 三次重算。
- *
  * @remarks 多次重算是因为 Teleport 目标挂载、菜单 DOM 渲染、字体测量都存在延迟；
  * 下一帧 + RAF 双保险确保菜单最终位置准确，避免首次打开时闪位。
  */
@@ -254,13 +227,7 @@ watch(navMoreOpen, (open) => {
   }
 })
 
-/**
- * 「更多」菜单的键盘导航（WAI-ARIA menu 模式）。
- *
- * 为什么必须有：顶栏 Tab 在窄视口/平板档会被收纳进「更多」（见 capBarItemsForViewport），
- * 一旦收纳，鼠标/触控以外的用户只能靠 Tab 逐项跳，且没有视觉焦点顺序保障。
- * 这里实现 roving focus：↑/↓ 循环、Home/End 跳首尾、Esc 关闭并归还焦点。
- */
+/** 「更多」菜单的键盘导航（WAI-ARIA menu 模式）。为什么必须有：顶栏 Tab 在窄视口/平板档会被收纳进「更多」（见 capBarItemsForViewport），一旦收纳，鼠标/触控以外的用户只能靠 Tab 逐项跳，且没有视觉焦点顺序保障。 */
 function menuItemEls() {
   const menuRoot = navMoreMenuRef.value
   if (!menuRoot) return []
@@ -323,9 +290,7 @@ watch(dropdownMenuItems, () => {
   if (navMoreOpen.value) scheduleNavMorePosition()
 })
 
-// 注册视口/滚动变化监听（用于重算“更多”菜单位置）
-// 注：resize/scroll 使用 passive:true，因为这里不需要 preventDefault
-// Esc 不在这里注册：已改走全局 Esc 层级栈（useEscLayer），避免与其它浮层抢同一次按键
+// 注册视口/滚动变化监听（用于重算“更多”菜单位置）注：resize/scroll 使用 passive:true，因为这里不需要 preventDefault Esc 不在这里注册：已改走全局 Esc 层级栈（useEscLayer），避免与其它浮层抢同一次按键
 onMounted(() => {
   window.addEventListener('resize', onNavMoreViewportChange, { passive: true })
   window.addEventListener('scroll', onNavMoreViewportChange, { passive: true, capture: true })
@@ -352,21 +317,10 @@ watch(
 // 校验 teleport-target 容器是否被外部代码误清空，必要时重建（防御性 HA 集成处理）
 useTeleportTargetGuard()
 
-// 性能自适应：根据「保存的档位 + 本终端自动降档」解析需要附加到 app-shell 的 class
-// （如降低 backdrop-filter、关闭装饰性动画与模糊层等）
+// 性能自适应：根据「保存的档位 + 本终端自动降档」解析需要附加到 app-shell 的 class（如降低 backdrop-filter、关闭装饰性动画与模糊层等）
 const perfShellClass = computed(() => resolvePerfShellClass(layoutStore.layoutConfig.performanceMode))
 
-/**
- * 开关灯背景图（复刻原 homeos `DashboardView` 的 `absolute inset-0` 背景层）：
- * 只在总览首页（`dashboard`）启用。
- *
- * 关键：本层渲染在 `.app-shell__content` 内（`position: absolute`），因此覆盖范围恰好是
- * **页面布局区域** —— 导航（tab-bar）+ 户型图（main-content）+ 侧边栏（shell-right-sidebar）
- * + 底部信息栏（shell-footer），并随缩放壳层等比缩放。
- *
- * 不能用 `position: fixed`：那会铺满整个浏览器页面，在缩放留白处溢出到布局区域之外。
- * 独立整屏大屏（`display` / `homeos`，无 `.app-shell`）仍由 App.vue 的固定层负责。
- */
+/** 开关灯背景图（复刻原 homeos `DashboardView` 的 `absolute inset-0` 背景层）：只在总览首页（`dashboard`）启用。不能用 `position: fixed`：那会铺满整个浏览器页面，在缩放留白处溢出到布局区域之外。 */
 const showLightBackdrop = computed(() => route.name === 'dashboard')
 const lightBackdrop = useDisplayLightBackdropState()
 const lightBackdropStyle = computed(() =>
@@ -383,10 +337,7 @@ watch(
   (path) => setDerivedRoutePath(path),
   { immediate: true },
 )
-// 逐路由 / 逐面板的宽度档位判断统一走 `useCanvasMetrics()`（见 use-main-layout-nav-menu.ts）；
-// 不要往 <html> 写 data-viewport-tier 之类的档位属性：全仓没有选择器消费它，
-// 等于每个 resize 白跑一次 DOM 写入。
-// 需要「按画布宽度分支」时：CSS 用 @container hos-canvas，JS 用 useCanvasMetrics()。
+// 逐路由 / 逐面板的宽度档位判断统一走 `useCanvasMetrics()`（见 use-main-layout-nav-menu.ts）；不要往 <html> 写 data-viewport-tier 之类的档位属性：全仓没有选择器消费它，等于每个 resize 白跑一次 DOM 写入。需要「按画布宽度分支」时：CSS 用 @container hos-canvas，JS 用 useCanvasMetrics()。
 
 // 每日顾问问候：必须等 isConfigLoaded，否则读到的是前端默认值（dailyAdvisorSpeak=false 永不触发）。
 const { maybeGreet: maybeDailyGreet } = useDailyAdvisorGreeting()
@@ -396,8 +347,7 @@ watch(
   { immediate: true },
 )
 
-// 玻璃拟态开关随配置变化：性能模式降级时强制关闭毛玻璃，避免低端设备掉帧。
-// 自动降档（设备能力 / 帧率回落）只在运行时生效，这里同样要跟着它走。
+// 玻璃拟态开关随配置变化：性能模式降级时强制关闭毛玻璃，避免低端设备掉帧。自动降档（设备能力 / 帧率回落）只在运行时生效，这里同样要跟着它走。
 watch(
   () => [layoutStore.layoutConfig.glassEffect, layoutStore.layoutConfig.performanceMode, autoPerformanceModeRef.value],
   () =>
@@ -418,11 +368,7 @@ watch(
       :frame-style="navFrameStyle"
       :shell-class="[perfShellClass, { 'app-shell--light-backdrop': showLightBackdrop }]"
     >
-      <!--
-        开关灯背景图层（原 homeos DashboardView 效果）：定位基准是 `.app-shell__content`，
-        即「导航 + 户型图 + 侧边栏 + 底部信息栏」这一页面布局区域；3D 场景与各区域叠于其上。
-        必须是 ScaledViewport 默认插槽的第一个子节点，才能随缩放壳层一起等比缩放。
-      -->
+      <!-- 开关灯背景图层（原 homeos DashboardView 效果）：定位基准是 `.app-shell__content`，即「导航 + 户型图 + 侧边栏 + 底部信息栏」这一页面布局区域；3D 场景与各区域叠于其上。必须是 ScaledViewport 默认插槽的第一个子节点，才能随缩放壳层一起等比缩放。 -->
       <div
         v-if="showLightBackdrop"
         class="homeos-light-backdrop homeos-light-backdrop--layout"
@@ -647,25 +593,19 @@ watch(
         <span class="ha-status-bar__text">{{ statusRail.text }}</span>
       </div>
 
-      <!-- HA 断连 / 重连 / 实体过期 / 丢弃指令统一走 HaStatusDegradeBanner。
-           右上紧凑 toast；横幅可见时锚点预留高度，避免盖住内容（LAY-05）。
-           连接恢复（connected 且非 stale）后组件内部 v-if 自动移除。 -->
+      <!-- HA 断连 / 重连 / 实体过期 / 丢弃指令统一走 HaStatusDegradeBanner。右上紧凑 toast；横幅可见时锚点预留高度，避免盖住内容（LAY-05）。 -->
       <div class="main-layout__ha-anchor">
         <HaStatusDegradeBanner class="main-layout__ha-banner" title="实时状态" />
       </div>
 
-      <!-- 内容行：仪表盘路由下与右侧栏并排，
-           其余路由只渲染内容区，不改变原有几何。 -->
+      <!-- 内容行：仪表盘路由下与右侧栏并排，其余路由只渲染内容区，不改变原有几何。 -->
       <div
         class="dashboard-shell"
         :class="{ 'dashboard-shell--dashboard': route.name === 'dashboard' }"
       >
         <main id="main-content" class="main-content" tabindex="-1">
           <router-view v-slot="{ Component, route: childRoute }">
-            <!-- keep-alive 缓存最多 8 个路由组件实例。
-                 key 用 fullPath + projectId 而不用 path：同一路由下切换 query/项目（3D 编辑器按
-                 projectId 换户型）时，path 不变会让旧实例被复用 —— 表现为「换了项目但画面还是上一个」。
-                 带上 fullPath 后不同项目/查询各自成实例，:max=8 仍会淘汰最久未用的。 -->
+            <!-- keep-alive 缓存最多 8 个路由组件实例。 -->
             <keep-alive :max="8">
               <component
                 :is="Component"
@@ -675,14 +615,11 @@ watch(
             </keep-alive>
           </router-view>
 
-          <!-- 浮动控制中心：锚定在内容区。
-               部件按 xPct/yPct 相对内容区定位；若挂到外壳层，坐标基准会变成整屏，
-               yPct:100 的部件（如全屋安防）就会正好压到底部页脚上。 -->
+          <!-- 浮动控制中心：锚定在内容区。部件按 xPct/yPct 相对内容区定位；若挂到外壳层，坐标基准会变成整屏，yPct:100 的部件（如全屋安防）就会正好压到底部页脚上。 -->
           <FloatingHub v-if="route.name === 'dashboard'" class="shell-floating-hub" />
         </main>
 
-        <!-- 右侧栏（信息面板，时钟/天气/快捷操作）：仅仪表盘路由显示，位于内容行末尾。
-             智能管家打开时用面板替换栏内部件（参考实现同形态），因此走 agent 插槽。 -->
+        <!-- 右侧栏（信息面板，时钟/天气/快捷操作）：仅仪表盘路由显示，位于内容行末尾。智能管家打开时用面板替换栏内部件（参考实现同形态），因此走 agent 插槽。 -->
         <RightSidebar
           v-if="route.name === 'dashboard'"
           class="shell-right-sidebar"
@@ -703,8 +640,7 @@ watch(
         </RightSidebar>
       </div>
 
-      <!-- 仪表盘外壳（仅仪表盘路由显示）：
-           底部能耗页脚，横跨内容区 + 右栏下方。 -->
+      <!-- 仪表盘外壳（仅仪表盘路由显示）：底部能耗页脚，横跨内容区 + 右栏下方。 -->
       <DashboardFooter v-if="route.name === 'dashboard'" class="shell-footer" />
 
       <!-- teleport-target：所有需要脱离正常文档流的全屏浮层/弹窗挂载容器 -->
@@ -734,11 +670,9 @@ watch(
           @close="chrome.closeEntityControl()"
         />
         <Screensaver />
-        <!-- AI 悬浮伴侣：贴边停靠的小管家入口（点开对话 / 长按说话）。
-             放在 teleport-target 之前，让对话面板与抽屉天然盖过它。 -->
+        <!-- AI 悬浮伴侣：贴边停靠的小管家入口（点开对话 / 长按说话）。放在 teleport-target 之前，让对话面板与抽屉天然盖过它。 -->
         <Companion v-if="showAgentChrome" />
-        <!-- 智能管家对话面板：仪表盘且整页缩放未触底时停靠进右侧信息栏（见上面 RightSidebar
-             的 agent 插槽）；其它情况（非仪表盘 / 窄窗缩放触底）仍以整屏浮层挂在 teleport-target。 -->
+        <!-- 智能管家对话面板：仪表盘且整页缩放未触底时停靠进右侧信息栏（见上面 RightSidebar 的 agent 插槽）；其它情况（非仪表盘 / 窄窗缩放触底）仍以整屏浮层挂在 teleport-target。 -->
         <ChatPalette
           v-if="showAgentChrome && !agentDocked"
           :open="showAgentChat"

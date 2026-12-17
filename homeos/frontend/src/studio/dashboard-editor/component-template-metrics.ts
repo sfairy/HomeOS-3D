@@ -1,10 +1,4 @@
-/**
- * 控件模板的尺寸推导（时间 / 日期 / 天气按字号与可见项算外框）。
- *
- * 从 `component-templates.ts` 拆出（纯移动）：模板定义的 `create` 与检查器都要用它，
- * 放在独立模块里让「模板数据」与「尺寸公式」各自可读。原文件继续转发这三个导出，
- * 调用点不变。
- */
+/** 控件模板的尺寸推导（时间 / 日期 / 天气按字号与可见项算外框）。 */
 
 export function timeComponentDimensions(timeOptions: Record<string, unknown> = {}) {
   const max = Math.max(12, Math.min(500, Number(timeOptions.fontSize || 96))),

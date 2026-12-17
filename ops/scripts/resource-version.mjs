@@ -1,19 +1,5 @@
 #!/usr/bin/env node
-/**
- * 生成 / 校验构建期资源版本清单（resource-version.json）。
- *
- * 构建链顺序：vite build → minify-dist-assets → resource-version → precompress-static → frontend-integrity。
- * 必须是「内容最终定稿后」再算逐文件哈希，否则压缩器改一个字节就会让 `?v=` 与文件内容错位。
- *
- * 主应用（`/static/**`）与商店（`/store-static/**`、`/fonts/**`）共用同一套逐文件内容哈希与
- * `<meta name="homeos-asset-hashes">` 注入，后端据此对带正确 `?v=` 的稳定 URL 下发 immutable。
- *
- * 用法：
- *   node ops/scripts/resource-version.mjs                       # 同时处理主应用与商店
- *   node ops/scripts/resource-version.mjs --target app|store|all
- *   node ops/scripts/resource-version.mjs --dir dist/homeos-store/frontend --target store
- *   node ops/scripts/resource-version.mjs --check               # 校验主应用与商店
- */
+/** 生成 / 校验构建期资源版本清单（resource-version.json）。必须是「内容最终定稿后」再算逐文件哈希，否则压缩器改一个字节就会让 `?v=` 与文件内容错位。 */
 import path from 'node:path'
 
 import { REPO_ROOT } from '../lib/repo.mjs'

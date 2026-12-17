@@ -28,12 +28,7 @@ export function getDeviceHealthSummary(config?: ApiRequestConfig) {
   return apiGet<DeviceHealthSummary>('/system/device-health/summary', { dedupe: false, ...config })
 }
 
-/**
- * 安装固件更新（逐个实体）。
- *
- * 服务端只接受 ``update.*`` 且当前确实有可用更新的实体；失败时把 HA 的错误原样抛出，
- * 不做美化 —— 「更新失败」的原因（设备离线 / 正在更新 / 不支持）对用户很重要。
- */
+/** 安装固件更新（逐个实体）。服务端只接受 ``update.*`` 且当前确实有可用更新的实体；失败时把 HA 的错误原样抛出，不做美化 —— 「更新失败」的原因（设备离线 / 正在更新 / 不支持）对用户很重要。 */
 export function installFirmwareUpdate(entityId: string, config?: ApiRequestConfig) {
   return apiPost<{ success: boolean; entityId: string; result: unknown }>(
     '/system/devices/firmware-update',
@@ -42,11 +37,7 @@ export function installFirmwareUpdate(entityId: string, config?: ApiRequestConfi
   )
 }
 
-/**
- * 设备画像 API（媒体 / 空调 / 热水器的 kind、别名、房间默认设备与人工确认审计）。
- *
- * 失败一律由 4xx 表达：调用方用 `getApiErrorMessage` 取后端文案，不再解析 `success` 字段。
- */
+/** 设备画像 API（媒体 / 空调 / 热水器的 kind、别名、房间默认设备与人工确认审计）。失败一律由 4xx 表达：调用方用 `getApiErrorMessage` 取后端文案，不再解析 `success` 字段。 */
 
 type DeviceProfileDomain = 'media_player' | 'climate' | 'water_heater'
 
@@ -130,11 +121,7 @@ export function confirmDeviceProfile(entityId: string, kind: string, aliases?: s
   return apiPut<{ success: boolean }>('/device-profiles/confirm', { entityId, kind, aliases }, config)
 }
 
-/**
- * 批量确认同一类型的多台设备（空调 6 台逐台点太慢）。
- *
- * 服务端逐台走与单台确认相同的校验与审计；失败的单台列在 `failed` 里，不阻断其余。
- */
+/** 批量确认同一类型的多台设备（空调 6 台逐台点太慢）。服务端逐台走与单台确认相同的校验与审计；失败的单台列在 `failed` 里，不阻断其余。 */
 export function confirmDeviceProfilesBatch(entityIds: string[], kind: string, config?: ApiRequestConfig) {
   return apiPut<{
     success: boolean

@@ -1,21 +1,9 @@
-/* ==========================================================================
-   popup-base.css — 弹窗公共基础样式（CSS变量驱动）
-
-   所有实体弹窗通过设置 --accent / --accent-rgb 等变量来自定义主题色，
-   无需覆写选择器。
-
-   使用方式（在 Vue SFC 的 \3c style scoped> 块顶部）：
-     @import '@/kernel/ui/popup-base.css';
-     .popup-shell {
-       --accent: #0A84FF;
-       --accent-rgb: 10, 132, 255;
-     }
-   ========================================================================== */
+/* popup-base.css — 弹窗公共基础样式（CSS变量驱动） */
 
 @import "./hos-glass-shell.css";
 @import "./popup-pointer.css";
 
-/* ---- 弹窗锚点定位 ---- */
+/* 弹窗锚点定位 */
 .popup-anchor {
   position: absolute;
   z-index: var(--z-modal);
@@ -39,8 +27,7 @@
     var(--hos-surface-inset, inset 0 1px 0 rgba(255, 255, 255, 0.07));
 
   width: 320px;
-  /* 小屏兜底：任何宽度变体都不得超出画布（配合下方断点自适应）。
-     用画布单位而不是 100vw：整页缩放开启时 100vw 是窗口宽度，弹窗会宽出画布。 */
+  /* 小屏兜底：任何宽度变体都不得超出画布（配合下方断点自适应）。用画布单位而不是 100vw：整页缩放开启时 100vw 是窗口宽度，弹窗会宽出画布。 */
   max-width: calc(var(--hos-screen-w, 100vw) - 32px);
   padding: 24px;
   animation: popup-bounce-in 0.55s var(--ease-bounce);
@@ -68,8 +55,7 @@
   padding: 22px 20px;
 }
 
-/* ---- 中等视口（481-700px）：弹窗宽度自适应 90vw，避免横向溢出 ----
-   注意：实体弹窗挂载于缩放画布，视口宽度为 CSS 像素而非画布坐标，此处按真实视口判断 */
+/* 中等视口（481-700px）：弹窗宽度自适应 90vw，避免横向溢出注意：实体弹窗挂载于缩放画布，视口宽度为 CSS 像素而非画布坐标，此处按真实视口判断 */
 @container hos-canvas (max-width: 720px) and (min-width: 480px) {
   .popup-shell,
   .popup-shell--wide,
@@ -90,7 +76,7 @@
   }
 }
 
-/* ---- 顶部装饰线（由 --accent / --accent-end 驱动） ---- */
+/* 顶部装饰线（由 --accent / --accent-end 驱动） */
 .popup-shell::before {
   content: "";
   position: absolute;
@@ -120,7 +106,7 @@
   }
 }
 
-/* ---- 弹入动画 ---- */
+/* 弹入动画 */
 @keyframes popup-bounce-in {
   0% {
     opacity: 0;
@@ -138,7 +124,7 @@
   }
 }
 
-/* ---- 关闭按钮 ---- */
+/* 关闭按钮 */
 .popup-close-btn {
   position: absolute;
   top: 12px;
@@ -170,7 +156,7 @@
   transform: scale(1.06) rotate(90deg);
 }
 
-/* ---- 弹窗标题区 ---- */
+/* 弹窗标题区 */
 .popup-head {
   display: flex;
   align-items: flex-start;
@@ -267,7 +253,7 @@
   }
 }
 
-/* ---- 内部分区卡片 ---- */
+/* 内部分区卡片 */
 .popup-section {
   background: rgba(255, 255, 255, 0.03);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.05);

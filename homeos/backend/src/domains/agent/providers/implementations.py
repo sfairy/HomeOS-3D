@@ -26,8 +26,7 @@ logger = logging.getLogger("homeos.agent.providers.implementations")
 _DEFAULT_MODEL = "deepseek-chat"
 _DEFAULT_BASE_URL = "https://api.deepseek.com"
 
-#: 网络超时（秒）：连接/写入/取连接池都短；读取给足 LLM 生成时间。
-#: 无超时时一次上游卡死会让整轮 tool-calling 永久挂起，故必须设置。
+#: 网络超时（秒）：连接/写入/取连接池都短；读取给足 LLM 生成时间。无超时时一次上游卡死会让整轮 tool-calling 永久挂起，故必须设置。
 LLM_CONNECT_TIMEOUT = 10.0
 LLM_READ_TIMEOUT = 60.0
 LLM_WRITE_TIMEOUT = 15.0
@@ -241,8 +240,7 @@ class DeepseekLlmProvider(LlmProvider):
         on_token = opts.on_token if opts else None
 
         for attempt in range(LLM_MAX_RETRIES + 1):
-            # 流式重试保护：已经吐出的 token 无法回滚，重试会重复播报。
-            # ``emitted`` 每次尝试独立；用默认参数绑定，避免闭包捕获循环变量（ruff B023）。
+            # 流式重试保护：已经吐出的 token 无法回滚，重试会重复播报。``emitted`` 每次尝试独立；用默认参数绑定，避免闭包捕获循环变量（ruff B023）。
             emitted = [False]
 
             def _on_token(text: str, _emitted: list[bool] = emitted) -> None:
@@ -296,9 +294,7 @@ class DeepseekLlmProvider(LlmProvider):
         payload["temperature"] = 0.3
         payload["stream"] = streaming
         if streaming:
-            # OpenAI 兼容协议里，流式响应默认不带 usage；不显式要求 include_usage 时，
-            # 上游最后一个 chunk 只有 finish_reason，token 计数与费用会全部记成 0，
-            # 日预算 / 设置页「今日用量」随之失效（SSE 是主对话链路，影响面最大）。
+            # OpenAI 兼容协议里，流式响应默认不带 usage；不显式要求 include_usage 时，上游最后一个 chunk 只有 finish_reason，token 计数与费用会全部记成 0，日预算 / 设置页「今日用量」随之失效（SSE 是主对话链路，影响面最大）。
             payload["stream_options"] = {"include_usage": True}
         headers = {
             "Content-Type": "application/json",

@@ -59,8 +59,7 @@ class RestoreRequest(BaseModel):
     ticket: str = Field(pattern="^[a-f0-9]{32}$")
     adminPassword: str = Field(min_length=1, max_length=128)
     confirm: bool = False
-    #: 备份包不含 secrets/ 时必须显式勾选风险确认，否则禁止恢复（半恢复会导致 HA 令牌无法解密）。
-    #: 商业授权不在备份范围内，恢复时保持本机原样，与此确认无关。
+    #: 备份包不含 secrets/ 时必须显式勾选风险确认，否则禁止恢复（半恢复会导致 HA 令牌无法解密）。商业授权不在备份范围内，恢复时保持本机原样，与此确认无关。
     acknowledgeMissingSecrets: bool = False
 
 
@@ -238,10 +237,7 @@ def _missing_secrets_response(
     request: Request, job: dict[str, Any], payload: RestoreRequest
 ) -> JSONResponse | None:
     """备份包缺 secrets/ 且未勾选风险确认时，返回 400；通过则返回 None。"""
-    # 先落到具名变量再判类型：直接写
-    # ``job.get("preview") if isinstance(job.get("preview"), dict) else {}``
-    # 时 pyright 对同一个 Call 表达式重复求值只做「收窄到 dict」，
-    # 返回类型仍是 ``dict | None``，下一行的 ``preview.get`` 就会报 Optional 成员访问。
+    # 先落到具名变量再判类型：直接写``job.get("preview") if isinstance(job.get("preview"), dict) else {}``时 pyright 对同一个 Call 表达式重复求值只做「收窄到 dict」，返回类型仍是 ``dict | None``，下一行的 ``preview.get`` 就会报 Optional 成员访问。
     raw_preview = job.get("preview")
     preview: dict[str, Any] = raw_preview if isinstance(raw_preview, dict) else {}
     try:
@@ -477,9 +473,7 @@ async def inspect_backup(
     _backup_phase(request, "backup-workspace")
     directory = gate.workspace()
     upload = directory / "upload.habackup"
-    # 流式落盘而不是 ``await request.body()``：整包上限是 512MB，先整包读进内存等于让
-    # 一次上传占掉 512MB（还得再复制一份），在家庭 NAS 上足以把进程压垮。这里边收边写、
-    # 边累计限长，超限立刻断开——与 studio3d 导出包的处理方式一致。
+    # 流式落盘而不是 ``await request.body()``：整包上限是 512MB，先整包读进内存等于让一次上传占掉 512MB（还得再复制一份），在家庭 NAS 上足以把进程压垮。这里边收边写、边累计限长，超限立刻断开——与 studio3d 导出包的处理方式一致。
     _backup_phase(request, "backup-upload")
     written = 0
     try:
@@ -640,8 +634,7 @@ async def restore_backup(
             persistence_state="业务恢复未提交，原业务数据保持不变",
         )
     except Exception as error:
-        # 客户端只拿到「恢复失败」这一句通用文案；真实原因（磁盘满 / 权限 /
-        # 解密失败 / 迁移中断）必须留在服务端日志里，否则现场无从排查。
+        # 客户端只拿到「恢复失败」这一句通用文案；真实原因（磁盘满 / 权限 /解密失败 / 迁移中断）必须留在服务端日志里，否则现场无从排查。
         logger.warning("全量业务数据恢复失败（已保留原业务数据）", exc_info=True)
         cause = exception_context(error)
         request.state.diagnostic_trace = failure_trace(error)

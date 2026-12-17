@@ -362,8 +362,7 @@ def admin_upload_product_image(
     if image is not None and image.path != relative:
         stale = _safe_image_target(folder, image.path)
 
-    # 先写临时文件再原子替换：直接 ``write_bytes`` 被中断会留下半张图，
-    # 而浏览器会把它当成正常响应缓存下来。
+    # 先写临时文件再原子替换：直接 ``write_bytes`` 被中断会留下半张图，而浏览器会把它当成正常响应缓存下来。
     tmp = folder / f".{relative}.{secrets.token_hex(4)}.tmp"
     try:
         folder.mkdir(parents=True, exist_ok=True)

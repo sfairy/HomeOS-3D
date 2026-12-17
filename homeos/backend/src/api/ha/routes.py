@@ -335,8 +335,7 @@ def list_entities(
         filters.append(HAEntity.sync_status == sync_status)
     query = select(HAEntity).where(*filters)
     if area_id:
-        # 房间内按本地顺序覆盖；没有覆盖的实体排在后面（再按域 + 实体名）。
-        # 用子查询只取当前房间的行，避免大户型下 join 全表。
+        # 房间内按本地顺序覆盖；没有覆盖的实体排在后面（再按域 + 实体名）。用子查询只取当前房间的行，避免大户型下 join 全表。
         order_sub = (
             select(HAAreaEntityOrder.entity_id, HAAreaEntityOrder.sort_order)
             .where(HAAreaEntityOrder.connection_id == connection.id, HAAreaEntityOrder.area_id == area_id)
@@ -350,8 +349,7 @@ def list_entities(
     else:
         query = query.order_by(HAEntity.domain, HAEntity.entity_id)
     rows = database.execute(query.offset(offset).limit(limit)).scalars().all()
-    # 独立 COUNT 而不是 count() OVER：窗口函数会让 SQLite 先物化整个匹配集合再排序取页；
-    # 分开查询 COUNT 只走 WHERE 索引、排序只作用于当前页，大户型下不再为取 200 行读上千行。
+    # 独立 COUNT 而不是 count() OVER：窗口函数会让 SQLite 先物化整个匹配集合再排序取页；分开查询 COUNT 只走 WHERE 索引、排序只作用于当前页，大户型下不再为取 200 行读上千行。
     total = int(database.scalar(select(func.count()).select_from(HAEntity).where(*filters)) or 0)
     return {
         "items": [
@@ -675,8 +673,7 @@ def sort_areas(payload: HAAreaSortRequest, database: DatabaseSession, _user: Lic
     connection = active_connection(database)
     if connection is None:
         return {"success": False, "message": "Home Assistant 未配置"}
-    # 一次 IN 查询代替逐行 SELECT（原实现是每个 area_id 一条语句）。
-    # 本路由是同步 `def`：FastAPI 已在线程池里执行，不需要再 to_thread。
+    # 一次 IN 查询代替逐行 SELECT（原实现是每个 area_id 一条语句）。本路由是同步 `def`：FastAPI 已在线程池里执行，不需要再 to_thread。
     persist_area_sort(database, connection.id, payload.area_ids)
     return {"success": True, "count": len(payload.area_ids)}
 
@@ -899,8 +896,7 @@ async def call_service(
     _database: DatabaseSession,
     viewer: LicensedViewer,
 ) -> dict[str, Any]:
-    # 校验与下发全部住在 ``domains/ha/integration/service_call.py``（唯一出口）：
-    # HTTP 语义只在这一行转换，状态码与 detail 文案保持字节级不变。
+    # 校验与下发全部住在 ``domains/ha/integration/service_call.py``（唯一出口）：HTTP 语义只在这一行转换，状态码与 detail 文案保持字节级不变。
     try:
         result = await execute_service_call(
             request,
@@ -1036,9 +1032,7 @@ async def _runtime_log(
 
 async def _runtime_send_json(websocket: WebSocket, command: dict) -> None:
     try:
-        # 文本帧 + orjson：``send_json`` 走 stdlib ``json.dumps``，而这一条路径上首帧是
-        # 几百个实体的全量快照、批量帧可达 200 条 —— 实测（bench_json）orjson 约为
-        # stdlib 的 8 倍。帧类型仍是 text，客户端解析方式不变。
+        # 文本帧 + orjson：``send_json`` 走 stdlib ``json.dumps``，而这一条路径上首帧是几百个实体的全量快照、批量帧可达 200 条 —— 实测（bench_json）orjson 约为stdlib 的 8 倍。帧类型仍是 text，客户端解析方式不变。
         await websocket.send({"type": "websocket.send", "text": dumps_text(command)})
     except RuntimeError as error:
         if str(error) in {
@@ -1098,8 +1092,7 @@ class _RuntimeSubscriptionState:
         self.queue = queue
         self.entity_ids: set[str] = set()
         self.watching = False
-        #: 客户端是否声明能处理 ``state_changed_batch``（新前端在 subscribe 帧里带上）。
-        #: 旧的 SPA 缓存不认识批量帧，所以批量下发必须显式协商，否则会静默不更新。
+        #: 客户端是否声明能处理 ``state_changed_batch``（新前端在 subscribe 帧里带上）。旧的 SPA 缓存不认识批量帧，所以批量下发必须显式协商，否则会静默不更新。
         self.supports_state_batch = False
 
 
@@ -1199,8 +1192,7 @@ async def _runtime_subscribe_and_stream(
             _runtime_snapshot_frame(websocket.app.state.studio_ha.state_hub, initial_snapshot)
         ):
             return
-        # 首个状态帧必须无条件下发（不依赖订阅队列里是否残留过事件）：墙屏需要立刻知道
-        # 中枢此刻是否在线，否则「HA 掉线」与「设备关着」在界面上完全一样。
+        # 首个状态帧必须无条件下发（不依赖订阅队列里是否残留过事件）：墙屏需要立刻知道中枢此刻是否在线，否则「HA 掉线」与「设备关着」在界面上完全一样。
         connector = websocket.app.state.studio_ha
         if not await send_licensed(
             {
@@ -1209,9 +1201,7 @@ async def _runtime_subscribe_and_stream(
             }
         ):
             return
-        # 状态补全是「尽力而为」：初始快照已经发出，补全失败不该拆掉整条实时推送。
-        # ensure_entity_states 内部已逐实体容错并带退避重试，这里再兜一层，防的是
-        # 未预期的异常（如取连接 / 合并阶段出错）把 send_updates 整体带崩。
+        # 状态补全是「尽力而为」：初始快照已经发出，补全失败不该拆掉整条实时推送。ensure_entity_states 内部已逐实体容错并带退避重试，这里再兜一层，防的是未预期的异常（如取连接 / 合并阶段出错）把 send_updates 整体带崩。
         try:
             await websocket.app.state.studio_ha.ensure_entity_states(entity_ids)
         except Exception:
@@ -1222,8 +1212,7 @@ async def _runtime_subscribe_and_stream(
                 {**context, "phase": "hydrate"},
                 details=traceback.format_exc(),
             )
-        # 补全只会「新增 / 更新」少量实体：只推差异帧，不再整包重发一份快照。
-        # 整包重发要前端整表替换 + 逐组件重绘，而差异通常只有个位数。
+        # 补全只会「新增 / 更新」少量实体：只推差异帧，不再整包重发一份快照。整包重发要前端整表替换 + 逐组件重绘，而差异通常只有个位数。
         hydrated_snapshot = await websocket.app.state.studio_ha.state_hub.snapshot(entity_ids)
         changed = diff_runtime_states(hydrated_snapshot, initial_snapshot)
         if changed and not await _send_runtime_state_frames(changed, subscription, send_licensed):
@@ -1235,10 +1224,7 @@ async def _runtime_subscribe_and_stream(
                 if not await send_licensed({"type": "ping"}):
                     return
                 continue
-            # 出站合并：一次场景切换/全屋开关会在同一瞬间产生几十上百条状态事件，
-            # 逐条一帧会让墙屏解析 + 逐组件重绘的成本被放大同样的倍数。
-            # 这里只等一个 12ms 的网络抖动级窗口（比一帧 16ms 还短），
-            # 然后按实体取最后一条，把「N 条同一实体的中间态」压成一条。
+            # 出站合并：一次场景切换/全屋开关会在同一瞬间产生几十上百条状态事件，逐条一帧会让墙屏解析 + 逐组件重绘的成本被放大同样的倍数。这里只等一个 12ms 的网络抖动级窗口（比一帧 16ms 还短），然后按实体取最后一条，把「N 条同一实体的中间态」压成一条。
             batch = [event] + await drain_runtime_queue(subscription.queue)
             merged = merge_runtime_state_events(batch)
             state_events = [item for item in merged if item.get("type") == "state_changed"]
@@ -1284,8 +1270,7 @@ async def _runtime_subscribe_and_stream(
             tasks.cancel_scope.cancel()
 
     failure = None
-    # shield=True：这一段的收尾（推送尾包 / 摘除订阅）不能被外层的取消打断，
-    # 否则连接断开时会把内存里的订阅登记留成孤儿。
+    # shield=True：这一段的收尾（推送尾包 / 摘除订阅）不能被外层的取消打断，否则连接断开时会把内存里的订阅登记留成孤儿。
     with CancelScope(shield=True):
         async with create_task_group() as tasks:
             tasks.start_soon(run_until_closed, send_updates)
@@ -1347,8 +1332,7 @@ async def _runtime_websocket(websocket: WebSocket, context: dict) -> None:
     viewer = await _runtime_authorize(websocket, context)
     if viewer is None:
         return
-    # 握手应答与页面离开可能撞车：客户端在 accept 之前就断开时，这几条异常属于
-    # 「对端先走」而不是故障，交给 helper 收敛，别在后台留一坨 traceback。
+    # 握手应答与页面离开可能撞车：客户端在 accept 之前就断开时，这几条异常属于「对端先走」而不是故障，交给 helper 收敛，别在后台留一坨 traceback。
     if not await send_websocket_handshake(websocket.accept(), "websocket.accept"):
         return
     # 「已建立」是每条长连都会写的一条：入队即返回，不与写盘锁抢同一个事件循环。
@@ -1362,12 +1346,9 @@ async def _runtime_websocket(websocket: WebSocket, context: dict) -> None:
             context={**context, "phase": "accepted"},
         )
     subscription = _RuntimeSubscriptionState(websocket.app.state.studio_ha.state_hub.subscribe())
-    # 授权与登录态在长连期间仍会变化：access_closed 记住「已经因为授权/登录问题关过连接」，
-    # 之后所有发送一律短路，避免在关闭途中继续往外推数据。
+    # 授权与登录态在长连期间仍会变化：access_closed 记住「已经因为授权/登录问题关过连接」，之后所有发送一律短路，避免在关闭途中继续往外推数据。
     access_closed = False
-    # 授权复检缓存：_runtime_authorize 刚刚做过「授权 + 登录会话」的权威校验，先 seed 缓存。
-    # 稳态下每条出站帧不再 to_thread 查库；周期复检任务仍按 RUNTIME_LICENSE_CHECK_SECONDS
-    # 做权威复检，因此吊销 / 会话失效的收敛延迟上限 = 缓存窗口 + 该间隔。
+    # 授权复检缓存：_runtime_authorize 刚刚做过「授权 + 登录会话」的权威校验，先 seed 缓存。稳态下每条出站帧不再 to_thread 查库；周期复检任务仍按 RUNTIME_LICENSE_CHECK_SECONDS做权威复检，因此吊销 / 会话失效的收敛延迟上限 = 缓存窗口 + 该间隔。
     access_cache_seconds = _runtime_access_cache_seconds(websocket)
     access_checked_at = time.monotonic()
 

@@ -1,28 +1,5 @@
 #!/usr/bin/env node
-/**
- * 几何与层叠审计：把「构建通过、页面也能开，但在某个尺寸 / 缩放态 / 加载顺序下会坏」
- * 的布局缺陷找出来。
- *
- * 与另外三个审计器的分工：
- * - `style-audit`：令牌化、`!important`、硬编码色、布局属性动画；
- * - `layout-audit`：a11y（弹窗焦点陷阱、可访问名、`v-for` key）；
- * - `perf-audit`：`deep: true` 侦听、bundle、图表 setOption；
- * - **本文件**：几何（视口单位 vs 画布单位、flex 最小尺寸）、层叠（`fixed` 落在包含块里、
- *   `contain: paint` 裁切浮层）、跨文件冲突（同一选择器 / 同一令牌的多源定义）、
- *   以及**样式表加载顺序契约**。这四类都不会让类型检查或构建失败。
- *
- * 用法：
- *   node ops/checks/frontend/geometry-audit.mjs            # 只报告
- *   node ops/checks/frontend/geometry-audit.mjs --check    # P0/P1 即失败
- *   node ops/checks/frontend/geometry-audit.mjs --json     # 机器可读摘要
- *
- * 判定口径（每条规则都在实现处写明了为什么这样判）：
- * - 只报能由源码直接证明的条目；「也许有问题」一律进 P2 并在 message 里写清需要什么证据；
- * - 页面级全屏层（屏保 / 地震告警 / auth 场景 / 独立展示页）不在缩放壳层内，按路径豁免；
- * - 死类判据与 `docs/analysis/optimization-2026-12/prune_dead_css.mjs` 完全一致
- *   （纯 class 选择器 + 全仓语料检索 + 非过渡类 + 非动态族前缀 + 定义 `--*` 变量则保留），
- *   避免两套口径给出不同答案。
- */
+/** 几何与层叠审计：把「构建通过、页面也能开，但在某个尺寸 / 缩放态 / 加载顺序下会坏」的布局缺陷找出来。死类判据与 `docs/analysis/optimization-2026-12/prune_dead_css.mjs` 完全一致（纯 class 选择器 + 全仓语料检索 + 非过渡类 + 非动态族前缀 + 定义 `--*` 变量则保留），避免两套口径给出不同答案。 */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import postcss from 'postcss'
@@ -47,20 +24,10 @@ let sourceIndex = null
 /** `PAGE_ASSETS` 的静态样式表分包表（懒解析，缓存）。同样必须先于规则调用声明。 */
 let staticBundleCache = null
 
-/**
- * 组件图相关缓存。规则函数在文件后段定义，但**调用**在文件前段（约第 100 行），
- * 所以必须声明在这里 —— 否则取值时撞进 TDZ。
- *
- * 组件树按 root 分池：`homeos/frontend/src/App.vue` 与 `homeos-store/frontend/src/App.vue`
- * 同名但模板不同，混在一个表里会互相覆盖。
- */
+/** 组件图相关缓存。规则函数在文件后段定义，但**调用**在文件前段（约第 100 行），所以必须声明在这里 —— 否则取值时撞进 TDZ。 */
 const componentTreeCache = new Map()
 
-/**
- * 纯状态类：`is-open` / `active` / `selected` 这类名字描述的是**同一元素的某个状态**，
- * 单独拿出来无法定位元素。真实例子：某条 `.xxx.is-open { transform }` 会让 `is-open`
- * 进索引，于是任何「祖先带 is-open 的 fixed 浮层」都被误判成命中包含块。
- */
+/** 纯状态类：`is-open` / `active` / `selected` 这类名字描述的是**同一元素的某个状态**，单独拿出来无法定位元素。真实例子：某条 `.xxx.is-open { transform }` 会让 `is-open` 进索引，于是任何「祖先带 is-open 的 fixed 浮层」都被误判成命中包含块。 */
 const STATE_CLASS =
   /^(?:is|has|js)-|^(?:active|open|opened|closed|selected|disabled|enabled|visible|hidden|collapsed|expanded|dragging|dragged|hover|hovered|focus|focused|current|on|off|loading|busy|empty)$/
 
@@ -79,13 +46,7 @@ const KEEP_DEAD_CLASSES = new Map([
   ['hos-tap-target', '触控命中尺寸工具类：同上，供组件按需套用，不是某个模板的私有类'],
 ])
 
-/**
- * 已由 JS 换算坐标系、因此保留 `position: fixed` 的选择器。
- *
- * 每条都必须写清「谁在哪一层做了换算」—— 不能只写「已知」。这一种是同一个机制：
- * `fixedContainingBlockOrigin()`（`kernel/ui/popup/position-dropdown.ts`）把视口坐标
- * 折算到包含块坐标系后再写 `left/top`，所以 `fixed` 本身是对的。
- */
+/** 已由 JS 换算坐标系、因此保留 `position: fixed` 的选择器。每条都必须写清「谁在哪一层做了换算」—— 不能只写「已知」。 */
 const FIXED_HANDLED_BY_JS = new Map([
   [
     '.plan2-range-editor .custom-select-menu',
@@ -107,19 +68,7 @@ const FIXED_HANDLED_BY_JS = new Map([
   ],
 ])
 
-/**
- * 已人工核验为安全的 fixed 选择器（不依赖 JS 换算坐标）。
- *
- * 只有三种成立情形，且每条都要写明证据来源：
- * 1. 顶层元素：原生 `<dialog>` 经 `showModal()` 或 `popover` 打开，fixed 相对视口；
- * 2. 挂到 `document.body` / 独立 HTML 壳：不在缩放画布（`.app-shell`）内，也没有
- *    transform / contain 祖先；
- * 3. `inset: 0` 铺满包含块的画布级遮罩：包含块就是 `.app-shell` 画布，子元素居中等，
- *    不把 viewport 坐标写进 left/top。
- *
- * 键与 `FIXED_HANDLED_BY_JS` 一样用 `normalizeSelector()` 后的完整选择器；选择器或
- * DOM 层次变更而未同步本表时会重新报出来，避免静默漏掉新引入的缺陷。
- */
+/** 已人工核验为安全的 fixed 选择器（不依赖 JS 换算坐标）。键与 `FIXED_HANDLED_BY_JS` 一样用 `normalizeSelector()` 后的完整选择器；选择器或 DOM 层次变更而未同步本表时会重新报出来，避免静默漏掉新引入的缺陷。 */
 const FIXED_VERIFIED_SAFE = new Map([
   ['dialog:modal', '原生模态 dialog 由 showModal() 提升到顶层，fixed 以视口为包含块'],
   ['.studio-loading', '首屏加载遮罩，模板在 index.html <body> 直接子级（缩放壳之外）'],
@@ -221,10 +170,7 @@ const FIXED_VERIFIED_SAFE = new Map([
 
 const files = collectAuditFiles()
 
-/**
- * 所有「样式来源」：独立 `.css` 文件 + `.vue` 的内联 `<style>` 块。
- * `<style src="...">` 的内容在同一轮里由被引用的 `.css` 自己贡献，这里跳过避免重复计数。
- */
+/** 所有「样式来源」：独立 `.css` 文件 + `.vue` 的内联 `<style>` 块。`<style src="...">` 的内容在同一轮里由被引用的 `.css` 自己贡献，这里跳过避免重复计数。 */
 const styleSources = []
 for (const entry of files) {
   if (entry.rel.endsWith('.css')) {
@@ -258,26 +204,9 @@ auditTokenOverrideCollision()
 auditStylesheetOrderContract()
 auditDeadClassSelectors()
 
-// ── 规则 1：画布单位 vs 视口单位 ───────────────────────────────────────────
+// ── 规则 1：画布单位 vs 视口单位
 
-/**
- * 缩放开启时 `.app-shell` 是 `transform: scale()` 的画布，`100vw/100vh` 读的是**真实窗口**，
- * 而决定布局的容器查询 `@container hos-canvas` 读的是**画布宽度**。两者在 1366×768 笔记本
- * 与 2560 宽显示器上会分叉到 1.5 倍以上，于是 `min(340px, 38vw)` 这类写法在画布内
- * 「跟着窗口走，不跟着容器走」。壳层为此提供了 `--hos-screen-w/h`（= 画布可见尺寸）。
- *
- * 只统计「尺寸 / 定位」属性；`translate3d(0, 50vh, 0)` 这类纯装饰位移不在此列。
- * `dvh/svh/lvh` 不计 —— 正则要求 `vh` 前面直接是数字，`100dvh` 天然不匹配。
- *
- * **作用域判定**（这是降噪的关键，不判会报出一堆本来就正确的 `100vh`）：
- * 只有渲染在 `ScaledViewport` 里的内容才谈得上「画布 vs 视口」。全仓只有
- * `app/layouts/MainLayout.vue` 渲染 `ScaledViewport`，所以：
- * - 门店端（`homeos-store`）整个没有缩放画布（`use-scaling` / `ScaledViewport` /
- *   `--hos-screen-*` 在那里一次都没出现）→ 不参与；
- * - `/3d-studio`、`/studio/editor` 是**顶层路由**（不在 MainLayout 子树内，见
- *   `app/router/index.ts`）→ 其专属样式表不参与；
- * - 外壳自身（`spa-shell.css`）作用于 `<body>`/`#app` → 不参与。
- */
+/** 缩放开启时 `.app-shell` 是 `transform: scale()` 的画布，`100vw/100vh` 读的是**真实窗口**，而决定布局的容器查询 `@container hos-canvas` 读的是**画布宽度**。 */
 function auditCanvasUnits() {
   const SIZING_PROPS = new Set([
     'width',
@@ -314,8 +243,7 @@ function auditCanvasUnits() {
     /\/public\/static\/global-log\.css$/,
     /\/public\/static\/spa-shell\.css$/,
     /\/public\/static\/dashboard-fonts\.css$/,
-    // `.viewport-frame` 就是缩放壳的最外层视口框（`.app-shell` 的祖先），
-    // 这里 `100vw/100dvh` 正是物理视口语义；壳内画布单位由 use-scaling 注入到 `.app-shell`。
+    // `.viewport-frame` 就是缩放壳的最外层视口框（`.app-shell` 的祖先），这里 `100vw/100dvh` 正是物理视口语义；壳内画布单位由 use-scaling 注入到 `.app-shell`。
     /\/src\/app\/scaled-viewport\.css$/,
   ]
 
@@ -328,8 +256,7 @@ function auditCanvasUnits() {
     for (const rule of splitCssRules(source.css, source.lineBase)) {
       for (const decl of declarations(rule.body)) {
         if (!SIZING_PROPS.has(decl.prop)) continue
-        // 已经是画布单位（`var(--hos-screen-w, 100vw)` 的 fallback 里也有 `100vw`）：
-        // 这正是本规则推荐的写法，不能再报。
+        // 已经是画布单位（`var(--hos-screen-w, 100vw)` 的 fallback 里也有 `100vw`）：这正是本规则推荐的写法，不能再报。
         if (decl.value.includes('--hos-screen-')) continue
         if (!/-?\d*\.?\d+(?:vw|vh)\b/.test(decl.value)) continue
         let bucket = perFile.get(source.rel)
@@ -354,20 +281,9 @@ function auditCanvasUnits() {
   }
 }
 
-// ── 规则 2：`position: fixed` 落在创建包含块的祖先里 ─────────────────────────
+// ── 规则 2：`position: fixed` 落在创建包含块的祖先里
 
-/**
- * `transform` / `filter` / `perspective` / `contain: paint|layout|strict|content` /
- * `container-type` 都会把 `position: fixed` 的包含块从视口改成那个祖先。
- * 整页缩放开启时 `.app-shell` 带 `transform`，所以壳内任何 `fixed` 浮层实际是相对
- * **画布**定位的；如果代码按视口写坐标，缩放比不为 1 时就会偏。
- *
- * 判定分三层，逐层收窄（这是把「96 条待确认」压到可读数量的关键）：
- * 1. 同文件祖先链命中 → 确定缺陷（P1，除非已由 JS 换算坐标）；
- * 2. 同文件未命中时，用**跨组件祖先闭包**再判一次：取选择器最后一个 class 反查
- *    产出它的组件，再看该组件的祖先集合里有没有包含块 —— 命中才是缺陷；
- * 3. 两者都判不出（class 由 JS 动态创建、模板里没有）→ 保持 P2 待确认。
- */
+/** `transform` / `filter` / `perspective` / `contain: paint|layout|strict|content` / `container-type` 都会把 `position: fixed` 的包含块从视口改成那个祖先。 */
 function auditFixedInContainedAncestor(root) {
   const containingByClass = containedClassIndex(root)
   /** 每个文件只出一条汇总。 */
@@ -444,32 +360,21 @@ function auditFixedInContainedAncestor(root) {
 }
 
 /**
- * 跨组件判定：选择器最后一个 class 是「谁产出的」，那个 class 在**该组件里**的祖先链
- * 有没有包含块。
- *
- * 必须按 class 精确取祖先，不能按组件求并集：并集会把同组件里**兄弟子树**的祖先也带进来，
- * 于是 `.ss-overlay` 会「以自己为祖先」、`.ei-dropdown` 会凭空冒出一个叫 `top` 的祖先。
- *
- * 组件按 **rel 路径**做身份（两套前端各有一个 `App.vue`，只按文件名会互相覆盖），
- * 并用样式来源所属的 root 收窄候选，避免用门店的模板去解释 homeos 的选择器。
- *
+ * 跨组件判定：选择器最后一个 class 是「谁产出的」，那个 class 在**该组件里**的祖先链有没有包含块。组件按 **rel 路径**做身份（两套前端各有一个 `App.vue`，只按文件名会互相覆盖），并用样式来源所属的 root 收窄候选，避免用门店的模板去解释 homeos 的选择器。
  * @returns 祖先 class（命中时） / `'safe'`（能定位且链上干净） / `null`（定位不到）
  */
 function resolveFixedSafety(selector, containingByClass, root, sourceRel) {
   const classes = [...selector.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((match) => match[1])
   if (!classes.length) return null
   const target = classes[classes.length - 1]
-  // 必须只在该样式**真正服务的组件**里找祖先：`App.vue` 的提示层与壳层内的
-  // `VNotification` 都叫 `.notification-container`，按「全仓谁的祖先里有它」去找
-  // 会把 App 级元素错误地算进 `.app-shell` 之内。
+  // 必须只在该样式**真正服务的组件**里找祖先：`App.vue` 的提示层与壳层内的 `VNotification` 都叫 `.notification-container`，按「全仓谁的祖先里有它」去找会把 App 级元素错误地算进 `.app-shell` 之内。
   const ownerRels = componentsForSource(sourceRel, root)
   if (!ownerRels.size) return null
   const tree = componentTreeFor(root)
   let decided = false
   for (const component of tree) {
     if (!ownerRels.has(component.rel)) continue
-    // teleport 内的元素挂到壳层 target，DOM 祖先与模板无关；这类浮层由壳层坐标系
-    // （`viewportPointToPopupAnchor` / `getTeleportContainerSize`）定位，不构成本规则缺陷。
+    // teleport 内的元素挂到壳层 target，DOM 祖先与模板无关；这类浮层由壳层坐标系（`viewportPointToPopupAnchor` / `getTeleportContainerSize`）定位，不构成本规则缺陷。
     if (component.teleported?.has(target)) return 'safe'
     const set = component.ancestors.get(target)
     if (!set) continue
@@ -496,13 +401,7 @@ function componentsForSource(rel, root) {
       } catch {
         continue
       }
-      /**
-       * 三种引入形式都要认，否则大量 `.css` 会一律「无法定位」：
-       * 1. JS `import './x.css'`；
-       * 2. SFC `<style src="./x.css">`（`main-layout.css` 就是这样被引的）；
-       * 3. `<style>` 里的 `@import './x.css';`。
-       * 直接扫所有 `.css` 字面量即可同时覆盖三者。
-       */
+      /** 三种引入形式都要认，否则大量 `.css` 会一律「无法定位」：直接扫所有 `.css` 字面量即可同时覆盖三者。 */
       for (const match of text.matchAll(/['"]([^'"]+\.css)['"]/g)) {
         importers.add(`${match[1].split('/').pop()}|${entry.rel}`)
       }
@@ -517,9 +416,7 @@ function componentsForSource(rel, root) {
     if (importer.startsWith('homeos-store/frontend/') && root !== 'store') continue
     direct.add(importer)
   }
-  // 样式表被引入后就是**全局**的：它能命中导入者子树里任何子组件的 class
-  // （`switcher.css` 由 `Switcher.vue` 引入，但 `.home-mode-switcher__menu` 定义在
-  // `SwitcherMenu.vue`）。所以归属要沿使用关系向下扩一层层。
+  // 样式表被引入后就是**全局**的：它能命中导入者子树里任何子组件的 class（`switcher.css` 由 `Switcher.vue` 引入，但 `.home-mode-switcher__menu` 定义在 `SwitcherMenu.vue`）。所以归属要沿使用关系向下扩一层层。
   return withDescendants(direct, root)
 }
 
@@ -559,17 +456,9 @@ function withDescendants(startRels, root) {
   return result
 }
 
-// ── 公共判定：哪些声明会创建「fixed 包含块」 ────────────────────────────────
+// ── 公共判定：哪些声明会创建「fixed 包含块」
 
-/**
- * 会为 `position: fixed` 后代创建包含块的声明。
- *
- * 必须**逐条声明**判，不能用一条正则扫整段 body —— 实测两个假阳性：
- * - `text-transform: uppercase` 里的 `transform` 被 `/transform/` 命中；
- * - `.a.is-open .b { transform: … }` 里 transform 属于 `.b`，却让 `.a` 也被当成包含块。
- *
- * `contain: layout|paint|strict|content` 与 `container-type` 同样会创建包含块；`size` 不会。
- */
+/** 会为 `position: fixed` 后代创建包含块的声明。必须**逐条声明**判，不能用一条正则扫整段 body —— 实测两个假阳性。 */
 function declaresContainingBlock(body) {
   for (const decl of declarations(body)) {
     const value = decl.value.trim()
@@ -602,17 +491,9 @@ function subjectClasses(selector) {
   return [...last.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((match) => match[1])
 }
 
-// ── 规则 3：`contain: paint` 裁掉向上/向外溢出的浮层 ─────────────────────────
+// ── 规则 3：`contain: paint` 裁掉向上/向外溢出的浮层
 
-/**
- * 这条是规则 2 的镜像，也是最容易漏的一种：`contain: paint` 会把后代**绘制**裁剪到
- * padding box，而 `z-index` 再高也无法越过裁剪。典型写法是「顶栏加 contain:paint 省一层
- * 模糊，顶栏里的下拉自己 `top: calc(100% + 8px)` 挂在栏外」——下拉被裁掉，只有肉眼能看见。
- *
- * 判定需要 DOM 祖先关系，只能从模板拿。而且必须**跨组件**推导：顶栏 `.tab-bar` 里放的是
- * `<HomeModeSwitcher>`（实际文件 `Switcher.vue`），成员浮层又在 `Switcher` → `PresenceBadge`
- * 的模板里 —— 祖先与后代根本不在同一个 `.vue`。
- */
+/** 这条是规则 2 的镜像，也是最容易漏的一种：`contain: paint` 会把后代**绘制**裁剪到 padding box，而 `z-index` 再高也无法越过裁剪。而且必须**跨组件**推导：顶栏 `.tab-bar` 里放的是 `<HomeModeSwitcher>`（实际文件 `Switcher.vue`），成员浮层又在 `Switcher` → `PresenceBadge` 的模板里 —— 祖先与后代根本不在同一个 `.vue`。 */
 function auditPaintContainmentClipsPopover() {
   /** class → 声明了 paint 包含的规则 */
   const containedClasses = new Map()
@@ -678,21 +559,13 @@ function auditPaintContainmentClipsPopover() {
 
 /**
  * 计算「每个组件的每个 class 的全部祖先 class」，含**跨组件**层级。
- *
- * 用文件名当组件名（`PresenceBadge.vue` ↔ `<PresenceBadge>`），标签名先经别名表归一
- * （`<HomeModeSwitcher>` → barrel 里的 `as` → `Switcher`）。这是唯一不需要读 TS 类型
- * 就能静态成立的映射。
- *
  * @returns {{ rel: string, edges: {ancestors: string[], classes: string[]}[], ancestors: Map<string, Set<string>>}[]}
  */
 function componentTreeFor(root) {
   const cached = componentTreeCache.get(root)
   if (cached) return cached
   const { aliases } = loadSources()
-  /**
-   * 组件按 **rel 路径**做身份：`homeos/frontend/src/App.vue` 与
-   * `homeos-store/frontend/src/App.vue` 同名但模板不同，只按文件名会互相覆盖。
-   */
+  /** 组件按 **rel 路径**做身份：`homeos/frontend/src/App.vue` 与 `homeos-store/frontend/src/App.vue` 同名但模板不同，只按文件名会互相覆盖。 */
   const components = new Map()
   /** 同模板内的局部父子关系（用于把 usage 的祖先展开） */
   const localParents = new Map()
@@ -735,12 +608,7 @@ function componentTreeFor(root) {
     localParents.set(name, parents)
   }
 
-  /**
-   * 组件文件名（不含 `.vue`）→ rel 路径列表。
-   *
-   * 两套前端各有一个 `App.vue`，所以必须允许「一个名字对应多个 rel」；模板里的
-   * `<Foo>` / barrel 别名都先归一成文件名再查这张表。
-   */
+  /** 组件文件名（不含 `.vue`）→ rel 路径列表。两套前端各有一个 `App.vue`，所以必须允许「一个名字对应多个 rel」；模板里的 `<Foo>` / barrel 别名都先归一成文件名再查这张表。 */
   const keysByBase = new Map()
   for (const [key, entry] of components) {
     let list = keysByBase.get(entry.name)
@@ -793,22 +661,13 @@ function componentTreeFor(root) {
   const inherited = new Map()
   for (const name of components.keys()) inherited.set(name, new Set())
 
-  // 传播方向：父组件的祖先要传给子组件。
-  //
-  // 必须分成「子树共有祖先」而不是往子组件的 class 表里逐个塞：像 `Switcher.vue` 的根
-  // `.home-mode-switcher` 只是**祖先容器**、自己不是任何边的后代，它在子组件表里没有条目；
-  // 如果只往已有条目上并，`tab-bar` 就传不下去（真实踩过：`PresenceBadge` 的浮层只能
-  // 看到 `home-mode-switcher`，看不到顶栏）。
-  //
-  // 层级可能三层以上，因此迭代到不动点。
+  // 传播方向：父组件的祖先要传给子组件。必须分成「子树共有祖先」而不是往子组件的 class 表里逐个塞：像 `Switcher.vue` 的根 `.home-mode-switcher` 只是**祖先容器**、自己不是任何边的后代，它在子组件表里没有条目；如果只往已有条目上并，`tab-bar` 就传不下去（真实踩过：`PresenceBadge` 的浮层只能看到 `home-mode-switcher`，看不到顶栏）。
   for (let round = 0; round < 8; round += 1) {
     let changed = false
     for (const [name, entry] of components) {
       const parentSet = inherited.get(name)
       for (const usage of entry.usages) {
-        // `usage.component` 是**文件名**（`<HomeModeSwitcher>` 经别名表归一成 `Switcher`），
-        // 而 `components` 的键是 rel 路径 —— 直接用 `known.has` 判定永远为假，跨组件继承
-        // 会整条断掉（真实踩过：顶栏的 `contain: paint` 就再也传不到 PresenceBadge 的浮层）。
+        // `usage.component` 是**文件名**（`<HomeModeSwitcher>` 经别名表归一成 `Switcher`），而 `components` 的键是 rel 路径 —— 直接用 `known.has` 判定永远为假，跨组件继承会整条断掉（真实踩过：顶栏的 `contain: paint` 就再也传不到 PresenceBadge 的浮层）。
         const targets = keysByBase.get(usage.component) ?? []
         for (const target of targets) {
           const childSet = inherited.get(target)
@@ -831,8 +690,7 @@ function componentTreeFor(root) {
   const tree = [...components.entries()].map(([key, entry]) => {
     const map = ancestors.get(key)
     const inheritedSet = inherited.get(key)
-    // 把子树共有祖先并进每个 class 的祖先集合；同时把「只作容器」的 class 也登记上，
-    // 这样调用方按 class 查祖先时不会漏。
+    // 把子树共有祖先并进每个 class 的祖先集合；同时把「只作容器」的 class 也登记上，这样调用方按 class 查祖先时不会漏。
     for (const ancestor of inheritedSet) {
       for (const set of map.values()) set.add(ancestor)
     }
@@ -861,12 +719,7 @@ function componentTreeAll() {
   return [...componentTreeFor('homeos'), ...componentTreeFor('store')]
 }
 
-/**
- * class → 「声明了包含块属性的规则」索引（跨文件），按 root 分开建。
- *
- * 用于规则 2 的第二层判定：当同文件里找不到祖先时，改用组件祖先闭包里出现的 class
- * 去查这张表。
- */
+/** class → 「声明了包含块属性的规则」索引（跨文件），按 root 分开建。用于规则 2 的第二层判定：当同文件里找不到祖先时，改用组件祖先闭包里出现的 class 去查这张表。 */
 function containedClassIndex(root) {
   const cached = containedClassIndexCache.get(root)
   if (cached) return cached
@@ -877,8 +730,7 @@ function containedClassIndex(root) {
     if (source.root !== root && source.root !== 'shared' && root !== 'shared') continue
     for (const rule of splitCssRules(source.css, source.lineBase)) {
       if (!declaresContainingBlock(rule.body)) continue
-      // 只登记**规则主体**的 class：`.a.is-open .b { transform }` 的 transform 属于 `.b`，
-      // 把 `.a` 也算进索引会让「.a 的后代是 fixed」被误判成命中包含块。
+      // 只登记**规则主体**的 class：`.a.is-open .b { transform }` 的 transform 属于 `.b`，把 `.a` 也算进索引会让「.a 的后代是 fixed」被误判成命中包含块。
       for (const name of subjectClasses(rule.selector)) {
         // 纯状态类无法定位元素（见 STATE_CLASS 注释），不参与祖先判定。
         if (STATE_CLASS.test(name)) continue
@@ -890,15 +742,9 @@ function containedClassIndex(root) {
   return index
 }
 
-// ── 规则 4：flex 子项缺最小尺寸 ─────────────────────────────────────────────
+// ── 规则 4：flex 子项缺最小尺寸
 
-/**
- * flex 子项的 `min-width/min-height` 默认是 `auto`（= 内容最小尺寸），所以 `flex: 1`
- * 的子项遇到长文本 / 横向滚动容器时**不会缩到 0**，而是把父容器撑破。
- *
- * 静态只能判「父规则与子规则在同一份样式里、且父是 flex 容器」这一层；跨文件与
- * 通过 `:deep()` 打的补丁无法证明，因此只报 P2。
- */
+/** flex 子项的 `min-width/min-height` 默认是 `auto`（= 内容最小尺寸），所以 `flex: 1` 的子项遇到长文本 / 横向滚动容器时**不会缩到 0**，而是把父容器撑破。静态只能判「父规则与子规则在同一份样式里、且父是 flex 容器」这一层；跨文件与通过 `:deep()` 打的补丁无法证明，因此只报 P2。 */
 function auditFlexChildMinSize() {
   for (const source of styleSources) {
     if (isGeneratedSceneCopy(source.rel)) continue
@@ -931,26 +777,13 @@ function auditFlexChildMinSize() {
   }
 }
 
-// ── 规则 5：同一选择器跨文件冲突 ────────────────────────────────────────────
+// ── 规则 5：同一选择器跨文件冲突
 
-/**
- * 同一选择器在多个文件里定义**互相冲突**的同一属性时，最终生效值由样式表加载顺序决定，
- * 而加载顺序又取决于懒加载 chunk 的落地时机 —— 表现为「第一次进这个 Tab 和第二次进长得不一样」。
- *
- * 只在同一个 root（homeos / store / shared）内比较：两套前端是独立 bundle，同名工具类
- * 同时存在是设计，不是缺陷。生成的 scene 副本与字体图标表整份跳过。
- */
+/** 同一选择器在多个文件里定义**互相冲突**的同一属性时，最终生效值由样式表加载顺序决定，而加载顺序又取决于懒加载 chunk 的落地时机 —— 表现为「第一次进这个 Tab 和第二次进长得不一样」。 */
 function auditDuplicateSelectorConflict() {
   /** `${root}\n${atRules}\n${selector}` → Map<file, Map<prop, value>> */
   const table = new Map()
-  /**
-   * 只在**同一 at-rule 上下文**内比较。
-   *
-   * 这是最容易造误报的一点：`.hb-nav { display: none }` 写在 `@media (max-width: 860px)`
-   * 里、`display: flex` 写在顶层，两者根本不冲突（条件覆盖是设计），但按属性取值比较会把
-   * 它们判成「取值不同、看加载顺序」。要求上下文完全相等（含空上下文）才能说明
-   * 「两条规则同时生效且互相矛盾」。
-   */
+  /** 只在**同一 at-rule 上下文**内比较。这是最容易造误报的一点：`.hb-nav { display: none }` 写在 `@media (max-width: 860px)` 里、`display: flex` 写在顶层，两者根本不冲突（条件覆盖是设计），但按属性取值比较会把它们判成「取值不同、看加载顺序」。 */
   for (const source of styleSources) {
     if (isGeneratedSceneCopy(source.rel)) continue
     if (/font-awesome|font\.min\.css/.test(source.rel)) continue
@@ -982,18 +815,14 @@ function auditDuplicateSelectorConflict() {
     const root = parts[0]
     const selector = parts.slice(2).join('\n')
     const files = [...perFile.keys()]
-    // 3d-studio 的表是**有意分层**的：`studio-plan-secondary.css` / `studio-window-designer.css`
-    // 就是靠后置顺序压过 `studio.css`（文件头写明了原因）。这一对不算漂移，
-    // 否则会把契约本身报成缺陷。
+    // 3d-studio 的表是**有意分层**的：`studio-plan-secondary.css` / `studio-window-designer.css` 就是靠后置顺序压过 `studio.css`（文件头写明了原因）。这一对不算漂移，否则会把契约本身报成缺陷。
     if (files.every((file) => file.includes('/3d-studio/'))) {
       const layered = files.some(
         (file) => file.endsWith('studio-plan-secondary.css') || file.endsWith('studio-window-designer.css'),
       )
       if (layered) continue
     }
-    // 两个 `public/static` 表只有**同一路由包**里才会同时在场。`PAGE_ASSETS` 把 editor 与
-    // studio 拆成了两个互斥清单：`app.css`（editor/display）与 `3d-studio/studio.css`
-    // 永远不会一起加载，比较它们的取值只会得到永远不发生的「冲突」。
+    // 两个 `public/static` 表只有**同一路由包**里才会同时在场。`PAGE_ASSETS` 把 editor 与studio 拆成了两个互斥清单：`app.css`（editor/display）与 `3d-studio/studio.css` 永远不会一起加载，比较它们的取值只会得到永远不发生的「冲突」。
     if (files.every((file) => file.includes('/public/static/')) && !sharesStaticBundle(files)) continue
 
     /** @type {Map<string, Map<string, string>>} prop → file → value */
@@ -1022,15 +851,9 @@ function auditDuplicateSelectorConflict() {
   }
 }
 
-// ── 规则 6：令牌多源覆盖 ────────────────────────────────────────────────────
+// ── 规则 6：令牌多源覆盖
 
-/**
- * 令牌链的最终生效值是「按 `main.ts` 的 import 顺序，后加载的赢」。同一条 `--x` 在链条上
- * 被定义多次且取值不同时，读代码的人看到的是先加载那份，运行时生效的是最后一份。
- *
- * 只看 `main.ts` 里 import 的那些样式表，且只看**顶层 `:root`**：写在 `@media` /
- * `[data-theme]` 里的覆盖是有意为之，不算冲突。
- */
+/** 令牌链的最终生效值是「按 `main.ts` 的 import 顺序，后加载的赢」。 */
 function auditTokenOverrideCollision() {
   const entry = join(ROOT, 'homeos/frontend/src/main.ts')
   let text
@@ -1067,14 +890,7 @@ function auditTokenOverrideCollision() {
       }
     }
   }
-  /**
-   * 只报「两处**字面量**互相打架」的情形。
-   *
-   * 令牌链上最常见的一类其实不是冲突：`theme-overrides.css` 把 `--accent` / `--radius-*` /
-   * `--premium-*` 这些历史名**别名**到设计系统（`var(--hos-color-accent)` 一类）。
-   * 这正是那一层存在的意义 —— 最终真源已经是 `--hos-*`，把它报成「多源冲突」纯属噪声。
-   * 真正要抓的是「两个文件各自写死了不同的字面量」，以及「后来的字面量把别名覆盖回去」。
-   */
+  /** 只报「两处**字面量**互相打架」的情形。 */
   for (const [name, list] of definitions) {
     if (list.length < 2) continue
     const literals = list.filter((item) => !item.value.includes('var('))
@@ -1091,18 +907,9 @@ function auditTokenOverrideCollision() {
   }
 }
 
-// ── 规则 7：样式表加载顺序契约 ──────────────────────────────────────────────
+// ── 规则 7：样式表加载顺序契约
 
-/**
- * `page-assets.ts` 的注释把顺序写成了契约，但没有任何断言。这里把契约变成检查：
- *
- * 1. `studio` 包里 `studio-plan-secondary.css` 必须在 `studio.css` **之后**
- *    （副视图靠后置顺序压过 `studio.css` 里 `:not(#id)` 的隐藏规则）；
- * 2. `index.html` 里 `appearance.css` 必须在 `auth/scene` 四片**之后**
- *    （同为 `:root` 令牌，后加载的赢）；
- * 3. `index.html` 预装的受管样式表顺序必须与 `AUTH_STYLESHEETS` 一致
- *    （不一致时运行时会判成「不在期望集合」→ 摘掉重挂 → 首帧闪烁）。
- */
+/** `page-assets.ts` 的注释把顺序写成了契约，但没有任何断言。`index.html` 预装的受管样式表顺序必须与 `AUTH_STYLESHEETS` 一致（不一致时运行时会判成「不在期望集合」→ 摘掉重挂 → 首帧闪烁）。 */
 function auditStylesheetOrderContract() {
   const assetsRel = 'homeos/frontend/src/studio/page-assets.ts'
   let assets = ''
@@ -1178,28 +985,13 @@ function auditStylesheetOrderContract() {
   }
 }
 
-// ── 规则 8：死 class 选择器 ─────────────────────────────────────────────────
+// ── 规则 8：死 class 选择器
 
-/**
- * 判据与 `docs/analysis/optimization-2026-12/prune_dead_css.mjs` 逐条对齐，避免两套口径
- * 给出不同答案（那会把「能不能删」变成看哪个脚本先跑）：
- *
- * 1. 选择器里每个 class 在全仓语料（ts/vue/html/js/mjs）里**直接子串**检索不到；
- * 2. 不是 Vue 过渡类（`*-enter-from` / `*-leave-to` / `*-enter-active`）；
- * 3. 不以语料里出现过的 `` `<prefix>-${…}` `` 动态族前缀开头；
- * 4. 规则体里定义了 `--*` 变量的一律保留（那些变量会被 `var()` 消费）。
- *
- * 只统计「纯 class 选择器」：含元素名 / `*` / `#id` / 属性选择器 / `:not(...)` 的一律跳过
- * —— `*:not(.x)` 里那个 class 只是排除项，删掉整条会改掉对所有元素的样式。
- *
- * 字体图标表整份跳过：图标类名是运行时按名拼接的（`fa-${name}`），静态判活必然误杀。
- */
+/** 判据与 `docs/analysis/optimization-2026-12/prune_dead_css.mjs` 逐条对齐，避免两套口径给出不同答案（那会把「能不能删」变成看哪个脚本先跑） */
 function auditDeadClassSelectors() {
   const { corpus, chunks } = loadSources()
   const dynamicPrefixes = new Set()
-  // 与 prune-dead-css.mjs 同口径（同样必须逐文件匹配，见那边的注释）：
-  // `` `${prefix}__query-grid` `` / `` ` ${p}-cal-cell--future` `` 这类整段插值的类名
-  // 没有静态前缀可抓 —— 前缀来自 props 或数据表，只能按插值后的字面后缀保护。
+  // 与 prune-dead-css.mjs 同口径（同样必须逐文件匹配，见那边的注释）：`` `${prefix}__query-grid` `` / `` ` ${p}-cal-cell--future` `` 这类整段插值的类名没有静态前缀可抓 —— 前缀来自 props 或数据表，只能按插值后的字面后缀保护。
   const dynamicSuffixes = new Set()
   for (const chunk of chunks) {
     for (const match of chunk.matchAll(/[`'"]([a-zA-Z][\w-]*?)-\$\{/g)) dynamicPrefixes.add(match[1])
@@ -1263,15 +1055,9 @@ function auditDeadClassSelectors() {
   }
 }
 
-// ── 工具函数 ────────────────────────────────────────────────────────────────
+// ── 工具函数
 
-/**
- * 两个 `public/static` 样式表是否可能同时在场。
- *
- * 依据 `studio/page-assets.ts` 的 `PAGE_ASSETS`：每个路由只挂自己那一份清单，
- * editor 与 studio 的清单互斥（前者含 `app.css` / `renderer.css`，后者含 `3d-studio/*`）。
- * 拿不到清单（门店端没有这个机制）时按「可能同时在场」处理，宁可多报也不漏。
- */
+/** 两个 `public/static` 样式表是否可能同时在场。 */
 function sharesStaticBundle(files) {
   if (!staticBundleCache) staticBundleCache = buildStaticBundles()
   const bundles = staticBundleCache
@@ -1345,10 +1131,7 @@ function normalizeSelector(selector) {
     .trim()
 }
 
-/**
- * 列出选择器的全部「祖先候选」：按组合符切分后的每个真前缀。
- * `.a > .b .c` → `.a`、`.a > .b`。用于在同文件里找父规则。
- */
+/** 列出选择器的全部「祖先候选」：按组合符切分后的每个真前缀。 */
 function ancestorSelectors(selector) {
   const compounds = selector.split(/\s*([>+~])\s*|\s+/).filter((part) => part !== undefined && part !== '')
   const result = []
@@ -1378,24 +1161,13 @@ function escapingOffset(body) {
   return null
 }
 
-/**
- * 扫描模板：一次遍历同时产出两类结构信息。
- *
- * - `edges`：同模板内的「祖先 class → 后代 class」边（同一元素上的多个 class 不互为祖先）；
- * - `usages`：自定义组件在**哪些 class 之下**被渲染（跨组件祖先推导的输入）。
- *
- * 必须自己走标签而不是用 `audit-lib.scanTags`：后者只看开标签、不维护栈，拿不到祖先链。
- */
+/** 扫描模板：一次遍历同时产出两类结构信息。必须自己走标签而不是用 `audit-lib.scanTags`：后者只看开标签、不维护栈，拿不到祖先链。 */
 function scanTemplateStructure(text, lineBase) {
   const VOID = new Set(['br', 'hr', 'img', 'input', 'meta', 'link', 'source', 'area', 'base', 'col'])
   const edges = []
   const usages = []
   const stack = []
-  /**
-   * `<Teleport>` 会把内容挂到别处（本仓统一挂壳层 teleport target），DOM 祖先因此
-   * **不是**模板祖先。不建模这个，`SwitcherMenu` 里断言的「浮层在 `.tab-bar` 之下」
-   * 就是假的 —— 而浮层实际是壳层坐标系，由 `viewportPointToPopupAnchor` 一系处理。
-   */
+  /** `<Teleport>` 会把内容挂到别处（本仓统一挂壳层 teleport target），DOM 祖先因此**不是**模板祖先。不建模这个，`SwitcherMenu` 里断言的「浮层在 `.tab-bar` 之下」就是假的 —— 而浮层实际是壳层坐标系，由 `viewportPointToPopupAnchor` 一系处理。 */
   let teleportDepth = 0
   /** teleport 内的 class：它们挂到壳层，DOM 祖先不是模板祖先。 */
   const teleported = []
@@ -1456,8 +1228,7 @@ function scanTemplateStructure(text, lineBase) {
     const name = nameMatch[1]
     const selfClosing = attrs.trimEnd().endsWith('/') || VOID.has(name)
     const classes = extractStaticClasses(attrs)
-    // 祖先摊平成 class 名列表：本文件只关心「某个祖先是不是 paint 包含 / 包含块」，
-    // 不需要还原层级结构。
+    // 祖先摊平成 class 名列表：本文件只关心「某个祖先是不是 paint 包含 / 包含块」，不需要还原层级结构。
     const ancestors = teleportDepth > 0 ? [] : stack.flatMap((frame) => frame.classes)
     if (teleportDepth > 0) teleported.push(...classes)
     if (classes.length && ancestors.length) {
@@ -1476,14 +1247,7 @@ function scanTemplateStructure(text, lineBase) {
   return { edges, usages, teleported }
 }
 
-/**
- * 从属性串里取**静态**类名。
- *
- * 静态 `class="a b"` 直接按空白切；动态 `:class` 只取字面量字符串（`'a'` / `"a"`），
- * 绝不把表达式里的标识符当类名 —— 否则 `:class="showPresenceBadge ? 'x' : 'y'"`
- * 会把 `showPresenceBadge` 变成「类名」，整条祖先链随即可疑起来。
- * 对象语法 `{ 'a': cond }`、数组语法 `['a', cond && 'b']` 都能正确取到 `a` / `b`。
- */
+/** 从属性串里取**静态**类名。静态 `class="a b"` 直接按空白切；动态 `:class` 只取字面量字符串（`'a'` / `"a"`），绝不把表达式里的标识符当类名 —— 否则 `:class="showPresenceBadge ? 'x' : 'y'"` 会把 `showPresenceBadge` 变成「类名」，整条祖先链随即可疑起来。 */
 function extractStaticClasses(attrs) {
   const names = []
   for (const match of attrs.matchAll(/(?:^|\s)class\s*=\s*"([^"]*)"/g)) {
@@ -1525,10 +1289,7 @@ function trimValue(value) {
   return value.length > 48 ? `${value.slice(0, 48)}…` : value
 }
 
-/**
- * 模块级源码索引：语料文本 + 组件别名表。两者共用一次文件遍历，
- * 拆开会让同一批文件被读两遍（约 17MB × 2）。
- */
+/** 模块级源码索引：语料文本 + 组件别名表。两者共用一次文件遍历，拆开会让同一批文件被读两遍（约 17MB × 2）。 */
 function loadSources() {
   if (sourceIndex !== null) return sourceIndex
   const roots = [

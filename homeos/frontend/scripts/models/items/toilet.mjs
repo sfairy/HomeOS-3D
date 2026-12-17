@@ -1,9 +1,4 @@
-/**
- * `toilet`（420 × 520 × 700 mm 连体马桶）参数化重建。
- *
- * 槽位：0 陶瓷（底座 + 水箱）/ 1 座圈与盖板 / 2 金属（按钮、铰链、角阀）。
- * 原模型是一个「陶瓷色方块」，座圈、水箱与出水口都没有分件。
- */
+/** `toilet`（420 × 520 × 700 mm 连体马桶）参数化重建。 */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
 import { b } from '../lib/furniture-parts.mjs'
 

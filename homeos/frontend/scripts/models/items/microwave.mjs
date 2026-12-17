@@ -1,8 +1,4 @@
-/**
- * `microwave`（520 × 320 × 420 mm 台面微波炉）参数化重建。
- *
- * 槽位：0 箱体 / 1 门体（含观察窗）/ 2 控制面板 / 3 拉手。
- */
+/** `microwave`（520 × 320 × 420 mm 台面微波炉）参数化重建。槽位：0 箱体 / 1 门体（含观察窗）/ 2 控制面板 / 3 拉手。 */
 import { merge, transform } from '../lib/primitive-kit.mjs'
 import { b } from '../lib/furniture-parts.mjs'
 

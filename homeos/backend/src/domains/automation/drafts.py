@@ -64,8 +64,7 @@ STATUS_SUPERSEDED = "SUPERSEDED"
 STATUS_DISCARDED = "DISCARDED"
 #: 已由用户确认落成计划任务（不再出现在待确认列表）
 STATUS_APPLIED = "APPLIED"
-#: 落地中：抢到「落地权」的中间态。先读校验、再建计划任务、最后标 APPLIED 的三步
-#: 在并发 / 重放下会建出两条任务（同一设备被切两次），所以落库前先原子抢占。
+#: 落地中：抢到「落地权」的中间态。先读校验、再建计划任务、最后标 APPLIED 的三步在并发 / 重放下会建出两条任务（同一设备被切两次），所以落库前先原子抢占。
 STATUS_APPLYING = "APPLYING"
 #: 在册（会出现在设置页）的状态：拦截的高危草案也要能看到原因，不能静默消失
 ACTIVE_STATUSES = (STATUS_READY, STATUS_CLARIFYING, STATUS_BLOCKED)
@@ -93,7 +92,7 @@ class AutomationDraftService:
         self._last_sweep = 0.0
         self._entity_cache: tuple[int, float, list[dict[str, Any]]] | None = None
 
-    # ------------------------------------------------------------------ 生命周期
+    # 生命周期
     async def start(self) -> None:
         """启动过期清理循环（幂等）；失败只记日志，不影响主服务启动。"""
         if self._task is not None and not self._task.done():
@@ -141,7 +140,7 @@ class AutomationDraftService:
                 except Exception as exc:  # fmt: skip
                     logger.warning("自动化草案历史清理失败: %s", exc)
 
-    # ------------------------------------------------------------------ 创建 / 修订
+    # 创建 / 修订
     def create_draft(
         self,
         spec: dict[str, Any],
@@ -275,9 +274,7 @@ class AutomationDraftService:
         self, session_key: str | None = None, limit: int = 50, principal_id: str | None = None
     ) -> list[dict[str, Any]]:
         """最近草案（前端列表用）；不返回已过期/已丢弃的。"""
-        # 列表是用户最常打开的入口：先同步一次过期状态，避免后台循环未到点或进程刚启动时
-        # 把已过期的草案当成「待确认」展示。前端每 20 秒轮询一次，这里按 15 秒节流，
-        # 不至于每次只读请求都写一遍状态。
+        # 列表是用户最常打开的入口：先同步一次过期状态，避免后台循环未到点或进程刚启动时把已过期的草案当成「待确认」展示。前端每 20 秒轮询一次，这里按 15 秒节流，不至于每次只读请求都写一遍状态。
         if time.monotonic() - self._last_sweep >= SWEEP_THROTTLE_SECONDS:
             self._last_sweep = time.monotonic()
             try:
@@ -383,7 +380,7 @@ class AutomationDraftService:
             return "当前状态的草案不能操作。"
         return ""
 
-    # ------------------------------------------------------------------ 落地为计划任务
+    # 落地为计划任务
     def prepare_apply(self, draft_id: str, principal_id: str | None = None) -> dict[str, Any]:
         """校验草案是否可落地，并给出计划任务载荷（不写入任何东西）。
 
@@ -517,8 +514,7 @@ class AutomationDraftService:
             return {"success": False, "message": "至少要保留一个目标设备。"}
         payload = self.revise_draft(draft_id, {"targets": ids}, principal_id=principal_id)
         if payload.get("success") and payload.get("blocked"):
-            # revise 为兼容 Agent 把 status 覆写成 rejected_high_risk；这里回读真实状态，
-            # 让设置页能照常显示「已拦截」并提供原因。
+            # revise 为兼容 Agent 把 status 覆写成 rejected_high_risk；这里回读真实状态，让设置页能照常显示「已拦截」并提供原因。
             current = self.get_draft(draft_id)
             if current is not None:
                 return {**current, "blocked": True, "reasons": payload.get("reasons") or []}
@@ -595,7 +591,7 @@ class AutomationDraftService:
                 session.commit()
         return {"ok": True, "supersededId": draft_id, "items": created}
 
-    # ------------------------------------------------------------------ 冲突 / 发现
+    # 冲突 / 发现
     def conflict_report(self, spec: dict[str, Any]) -> dict[str, Any]:
         """与现有 HA 自动化 / 本机计划任务 / 家规做冲突扫描。"""
         return scan_conflicts(
@@ -620,7 +616,7 @@ class AutomationDraftService:
             unavailable = "状态库未就绪，HA 自动化无法读取"
         return {"success": True, "rules": rules, "unavailableReason": unavailable}
 
-    # ------------------------------------------------------------------ 内部：澄清 / 预览
+    # 内部：澄清 / 预览
     def _normalize(self, spec: dict[str, Any], raw_prompt: str = "") -> dict[str, Any]:
         normalized = normalize_spec(
             spec,
@@ -742,14 +738,13 @@ class AutomationDraftService:
             "resolved": bool(entity_id) and bool(meta.get("resolved")),
         }
 
-    # ------------------------------------------------------------------ 内部：载荷 / 会话
+    # 内部：载荷 / 会话
     def _payload(self, session: Any, draft: AutomationDraft, *, created: bool) -> dict[str, Any]:
         latest = self._latest_revision(session, draft)
         spec = json.loads(latest.spec_json) if latest else {}
         preview = json.loads(latest.preview_json) if latest else {}
         if spec:
-            # 旧草案的 previewJson 里没有 landing（字段后加），每次读取时按当前规则补上，
-            # 免得前端要把「能不能生成计划任务」再实现一遍。
+            # 旧草案的 previewJson 里没有 landing（字段后加），每次读取时按当前规则补上，免得前端要把「能不能生成计划任务」再实现一遍。
             task_payload, landing_error = build_task_payload(spec)
             preview["landing"] = {
                 "available": task_payload is not None,
@@ -814,7 +809,7 @@ class AutomationDraftService:
             return True
         return False
 
-    # ------------------------------------------------------------------ 内部：实体索引
+    # 内部：实体索引
     def _has_state_store(self) -> bool:
         return callable(getattr(self._state_store, "get_all", None))
 

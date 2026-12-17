@@ -1,8 +1,4 @@
-<!--
-  档案「备份与恢复」区段（系统设置内唯一入口）。统一全量备份（含数据库）：
-  导出/还原加密备份包（.habackup）、服务器全量快照管理、定时自动备份状态。
-  数据由 useProfilesSection 注入。
--->
+<!-- 档案「备份与恢复」区段（系统设置内唯一入口）。 -->
 <template>
   <div class="settings-hub-section">
     <SettingsCard static>
@@ -323,11 +319,7 @@ function openEncryptedBackupDialog() {
   encryptedBackupDialogRef.value?.open?.()
 }
 
-/**
- * 还原服务器快照前先收当前管理员密码。
- * 该操作会用备份包整体覆盖数据库（含账号与素材），后端强制校验此密码，
- * 不能沿用只需点「确定」的确认框——那证明不了此刻是本人操作。商业授权保持本机原样。
- */
+/** 还原服务器快照前先收当前管理员密码。该操作会用备份包整体覆盖数据库（含账号与素材），后端强制校验此密码，不能沿用只需点「确定」的确认框——那证明不了此刻是本人操作。 */
 async function requestRestore(name) {
   if (backupFileActionName.value) return
   const password = await chrome.prompt('', {

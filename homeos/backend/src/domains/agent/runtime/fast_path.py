@@ -801,8 +801,7 @@ class ProfileFastPathMixin:
             return rows
         narrowed = [item for item in rows if by_entity.get(str(item.get("entityId")), ("", False))[0] in kinds]
         usable = [item for item in narrowed if by_entity.get(str(item.get("entityId")), ("", False))[1]]
-        # 有画像但都不可用 / 类型未确认：**不再**退回全部候选 —— 那正是画像要拦住的误控
-        # （房间两台空调都没确认时，靠名字瞎选一台比反问更糟）。空列表让调用方走歧义/反问。
+        # 有画像但都不可用 / 类型未确认：**不再**退回全部候选 —— 那正是画像要拦住的误控（房间两台空调都没确认时，靠名字瞎选一台比反问更糟）。空列表让调用方走歧义/反问。
         return usable
 
 
@@ -954,8 +953,7 @@ _AREA_CACHE_INVALIDATION_EVENTS = (
     "ha.area_registry_updated",
 )
 
-#: 房间 / 实体缓存 TTL（秒）：事件丢失时（老版本后端不发事件、事件总线异常）
-#: 也必须保证新增房间 / 实体在 60s 内对语音快路径可见。
+#: 房间 / 实体缓存 TTL（秒）：事件丢失时（老版本后端不发事件、事件总线异常）也必须保证新增房间 / 实体在 60s 内对语音快路径可见。
 _AREA_CACHE_TTL_SECONDS = 60.0
 
 #: 设温度分支内显式中止（如多空调消歧），与「未命中、继续开 / 关」区分。
@@ -1444,8 +1442,7 @@ class FastPathService(SceneFastPathMixin, MediaFastPathMixin, AttributeFastPathM
         is_on: bool,
     ) -> dict[str, Any] | None:
         """按域定位目标：单盏灯语义 → 房间内 → 全屋 / 全局设备。"""
-        # 「开一盏灯」：必须点明房间，且房间内恰好 1 盏可用灯才下发；
-        # 无房间直接交给 LLM（多房间无从判断），房间内多盏时返回候选而不是全开。
+        # 「开一盏灯」：必须点明房间，且房间内恰好 1 盏可用灯才下发；无房间直接交给 LLM（多房间无从判断），房间内多盏时返回候选而不是全开。
         if domain == "light" and self._requests_single_light(target):
             return await self._resolve_single_light(
                 original_text=original_text,
@@ -1540,17 +1537,17 @@ class FastPathService(SceneFastPathMixin, MediaFastPathMixin, AttributeFastPathM
         if not cleaned or len(cleaned) < 2:
             return None
 
-        # 0) 场景 / 脚本 / 温度 / 点歌 / 电视应用：命中即返回
+        # 场景 / 脚本 / 温度 / 点歌 / 电视应用：命中即返回
         early = await self._preparse_hit(cleaned, text, hints)
         if early is not None:
             return early
 
-        # 2) 确定性属性控制：相对温度 / 亮度 / 色温 / 窗帘位置 / 媒体 / 风速 / 空调模式
+        # 确定性属性控制：相对温度 / 亮度 / 色温 / 窗帘位置 / 媒体 / 风速 / 空调模式
         attribute_hit = await self._try_parse_attribute_control(cleaned, text, hints)
         if attribute_hit is not None:
             return attribute_hit
 
-        # 3) 开 / 关与房间 / 设备匹配（含指代消解）
+        # 开 / 关与房间 / 设备匹配（含指代消解）
         return await self._try_parse_device_control(cleaned, text, hints)
 
     async def _preparse_hit(self, cleaned: str, text: str, hints: list[str] | None) -> dict[str, Any] | None:

@@ -75,13 +75,7 @@ function toggleCode(code: string) {
   );
 }
 
-/**
- * 跟随锚点：滚动 / 尺寸变化时重新定位。
- *
- * 弹层是 `position: fixed`（top layer），而选择器在 `.admin-main` 这个滚动容器里 ——
- * 不跟随就会「表单滚上去了，340px 的面板还悬在旧坐标上」。锚点滚出可视区时直接关掉，
- * 这比让它飘在别处更 predictable（`RowMenu` 也是这个策略）。
- */
+/** 跟随锚点：滚动 / 尺寸变化时重新定位。 */
 function reposition() {
   if (!open.value) return;
   const node = popEl.value;
@@ -164,8 +158,7 @@ watch(open, (isOpen) => {
 });
 
 onMounted(() => {
-  // 词表没拉到就打开选择器 → 列表空着，管理员会以为「没有功能码可选」。
-  // 这里只记一条日志（面板本身已有 loading 态，且打开时会重试），但绝不静默。
+  // 词表没拉到就打开选择器 → 列表空着，管理员会以为「没有功能码可选」。这里只记一条日志（面板本身已有 loading 态，且打开时会重试），但绝不静默。
   if (!catalog.items.length) void catalog.load().catch(logAndIgnore("后台功能码词表"));
 });
 

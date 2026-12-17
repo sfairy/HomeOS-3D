@@ -30,11 +30,6 @@ MAX_EXPORT_ENTRY_BYTES = 67108864
 MAX_EXPORT_FILES = 512
 
 #: 「导出图转 WebP」兜底的单边像素上限。
-#:
-#: 起因：Safari 的 ``canvas.toBlob('image/webp')`` 会**静默回退成 PNG**，
-#: 于是导图在 Safari 下要么保存失败、要么落下一批体积是 WebP 三倍的 PNG。
-#: 前端探测到「拿不到 WebP」时把 PNG 交给这个端点，由服务端转一次。
-#: 上限与前端导图的画布上限一致：再大就不是「一张导出图」了。
 MAX_EXPORT_IMAGE_EDGE = 4096
 #: 转码后的 WebP 质量。与项目其它 WebP 口径一致（82）。
 EXPORT_WEBP_QUALITY = 82
@@ -140,9 +135,7 @@ def _validate_entry(entry: zipfile.ZipInfo, expanded_size: int) -> None:
         or Path(name).suffix.lower() not in {".png", ".json", ".webp"}
     ):
         raise HTTPException(422, "导出包包含无效文件路径或文件类型。")
-    # 单条目上限：累计上限管不住「一个成员吃掉整个预算」—— zip 声明 file_size 时
-    # 可以只写一个 900MB 的高压缩率条目，归档本身仍远小于 ZIP 上限。下面读取时
-    # 还会再按 MAX_EXPORT_ENTRY_BYTES 兜一次，防声明值撒谎。
+    # 单条目上限：累计上限管不住「一个成员吃掉整个预算」—— zip 声明 file_size 时可以只写一个 900MB 的高压缩率条目，归档本身仍远小于 ZIP 上限。下面读取时还会再按 MAX_EXPORT_ENTRY_BYTES 兜一次，防声明值撒谎。
     if entry.file_size > MAX_EXPORT_ENTRY_BYTES:
         raise HTTPException(413, "导出包单个文件超过 NAS 保存上限。")
 
@@ -251,8 +244,7 @@ def _register_export_assets(request: Request, name: str, target: Path, entries: 
     catalog = getattr(request.app.state, "asset_catalog", None)
     if catalog is None:
         return
-    # 与草稿保存共用同一把锁：注册新导出素材的原子单位是「整批文件」，
-    # 不做的话并发草稿校验可以看见半批素材。
+    # 与草稿保存共用同一把锁：注册新导出素材的原子单位是「整批文件」，不做的话并发草稿校验可以看见半批素材。
     with catalog.mutation_lock:
         for entry in entries:
             if Path(entry.filename).suffix.lower() in {".png", ".webp"}:

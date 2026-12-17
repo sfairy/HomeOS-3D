@@ -159,14 +159,12 @@ async def get_all_entities(
     paging = parse_crud_pagination(page, limit, max_size=2000)
     page_num = paging["pageNum"]
     page_size = paging["pageSize"]
-    # 未传 limit 时不再默认全量 dump（~705 实体风暴）；显式 limit=0 仍表示全量。
-    # REST 回退客户端已按 limit+cursor/page 翻页，不受影响。
+    # 未传 limit 时不再默认全量 dump（~705 实体风暴）；显式 limit=0 仍表示全量。REST 回退客户端已按 limit+cursor/page 翻页，不受影响。
     if page_size <= 0 and limit is None and cursor is None and offset is None:
         page_size = 200
         page_num = max(1, page_num)
     elif cursor is not None and page_size <= 0:
-        # 带 cursor 但没带 limit：旧逻辑让 page_size 停在 0 → use_cursor 为 False →
-        # 落到「全量返回」分支，既绕过了默认 200 的护栏，也让 cursor 分页彻底失效。
+        # 带 cursor 但没带 limit：旧逻辑让 page_size 停在 0 → use_cursor 为 False →落到「全量返回」分支，既绕过了默认 200 的护栏，也让 cursor 分页彻底失效。
         page_size = 200
     use_cursor = page_size > 0 and cursor is not None
 
@@ -174,9 +172,7 @@ async def get_all_entities(
         """补全区域信息：带区域过滤时整表已补全过，这里只对当前页补。"""
         return items if area_filter_value else await enrich_service.enrich_entities(items)
 
-    # 可选 offset 分页（B13）：显式传 offset 才启用，limit 独立解析（默认 200、上限 1000），
-    # 响应额外带 limit/offset/has_more/next_offset 元信息；不传 offset 时下面 page / cursor /
-    # 无参三种响应形状保持完全不变，老前端零改动。
+    # 可选 offset 分页（B13）：显式传 offset 才启用，limit 独立解析（默认 200、上限 1000），响应额外带 limit/offset/has_more/next_offset 元信息；不传 offset 时下面 page / cursor /无参三种响应形状保持完全不变，老前端零改动。
     if offset is not None:
         offset_value = clamp_int(parse_int_10(offset) or 0, 0, MAX_SAFE_INTEGER)
         window_limit = parse_bounded_limit(limit, 200, minimum=1, maximum=1000)
@@ -317,8 +313,7 @@ async def list_areas(
         if areas and not catalog_error:
             catalog_error = "HA 区域注册表暂不可用，已使用本机同步的区域目录。"
         registry_error = catalog_error
-    # 名称/成员以 HA registry 为准，顺序用本地 ha_areas.sortOrder 覆盖：
-    # HA 没有排序字段，PUT /ha/areas/sort 只写本地，读路径必须应用，否则设置页排序白改。
+    # 名称/成员以 HA registry 为准，顺序用本地 ha_areas.sortOrder 覆盖：HA 没有排序字段，PUT /ha/areas/sort 只写本地，读路径必须应用，否则设置页排序白改。
     order = await _safe_call("读取本地房间顺序", lambda: asyncio.to_thread(_local_area_order, request), {})
     rows = [{"id": str(a.get("area_id") or ""), "name": str(a.get("name") or a.get("area_id") or "")} for a in areas]
     rows = [row for row in rows if row["id"]]
@@ -336,9 +331,7 @@ async def list_areas(
     }
 
 
-#: 用户显式要求「别的排序」的取值：与房间自定义顺序是互斥意图。
-#: ``name_asc`` 是默认值（设备页总会带上它），**不**算显式 —— 把它也算进来会让
-#: 设置页保存的房间内顺序在设备列表里永远失效。
+#: 用户显式要求「别的排序」的取值：与房间自定义顺序是互斥意图。``name_asc`` 是默认值（设备页总会带上它），**不**算显式 —— 把它也算进来会让设置页保存的房间内顺序在设备列表里永远失效。
 _EXPLICIT_ENTITY_SORTS = frozenset({"name_desc", "status", "last_changed"})
 
 
@@ -470,8 +463,7 @@ async def batch_update_entity_area(
     area_id = str(body.area_id or "").strip()
     if not entity_ids:
         return {"success": False, "message": "未指定实体", "updated": 0}
-    # 与 ``batch/get`` 同一上限：无上限时一次 10 万个 id 会扇出 10 万次 HA 注册表写，
-    # 把连接器与事件循环一起顶死。
+    # 与 ``batch/get`` 同一上限：无上限时一次 10 万个 id 会扇出 10 万次 HA 注册表写，把连接器与事件循环一起顶死。
     if len(entity_ids) > _BATCH_MAX_ENTITIES:
         return {
             "success": False,
@@ -526,11 +518,7 @@ async def _refresh_entity_from_ha(request: Request, entity_id: str) -> dict[str,
             "changed_at": iso_now_ms(),
         }
     )
-    # 读接口写入了共享读模型，就必须把变更广播出去：否则刷新的一方（以及之后按
-    # replay 重连的客户端）看到新值，其它已开着的会话仍停在旧值 —— 正是网关一直在
-    # 避免的「REST 与推送分叉」。
-    # ``realtime`` 网关是启动期才挂到 app.state 的；``Any`` 让 ``callable`` 之后的调用
-    # 保持可 await 的推断（``getattr`` 默认把返回值降级成 ``object``）。
+    # 读接口写入了共享读模型，就必须把变更广播出去：否则刷新的一方（以及之后按replay 重连的客户端）看到新值，其它已开着的会话仍停在旧值 —— 正是网关一直在避免的「REST 与推送分叉」。``realtime`` 网关是启动期才挂到 app.state 的；``Any`` 让 ``callable`` 之后的调用保持可 await 的推断（``getattr`` 默认把返回值降级成 ``object``）。
     gateway: Any = getattr(request.app.state, "realtime", None)
     broadcaster: Any = getattr(gateway, "broadcast_state_changed_batch", None)
     if callable(broadcaster):
@@ -545,8 +533,7 @@ async def _refresh_entity_from_ha(request: Request, entity_id: str) -> dict[str,
                     }
                 ]
             )
-            # 网关方法是异步的，但 ``getattr`` 取到的可调用对象在类型上是「返回 object」。
-            # 显式判断再 await，既让类型收敛，也让同步替身（测试桩）不会把协程漏掉。
+            # 网关方法是异步的，但 ``getattr`` 取到的可调用对象在类型上是「返回 object」。显式判断再 await，既让类型收敛，也让同步替身（测试桩）不会把协程漏掉。
             if inspect.isawaitable(pending):
                 await pending
         except Exception:  # 广播失败不影响本次读取的返回值
@@ -576,9 +563,7 @@ async def get_entity(
 
     entity = store.get(entity_id)
     if entity is None:
-        # 冷缺兜底：HA WS 的全量快照（ha.initial_states）未到达时状态库会整个为空，
-        # 表现为「HA 中存在的实体全部 404」。单实体查询在此回退到 HA 实时接口；
-        # 禁用/隐藏实体经同步过滤后仍为 None → 照旧 404，语义与 refresh=ha 一致。
+        # 冷缺兜底：HA WS 的全量快照（ha.initial_states）未到达时状态库会整个为空，表现为「HA 中存在的实体全部 404」。单实体查询在此回退到 HA 实时接口；禁用/隐藏实体经同步过滤后仍为 None → 照旧 404，语义与 refresh=ha 一致。
         live = await _refresh_entity_from_ha(request, entity_id)
         if live is None:
             not_found(api_error("ENTITY_NOT_FOUND", entity_id))

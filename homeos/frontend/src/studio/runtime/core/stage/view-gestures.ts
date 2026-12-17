@@ -1,12 +1,4 @@
-/**
- * 舞台浏览手势的**装配**。
- *
- * 从 `stage.ts` 抽出来的理由：舞台编排文件已 4800+ 行、有扇入棘轮（import 条数）。
- * 把「装手势 + 落相机 + 同步标记」压成一个函数，编排文件只需多一条 import。
- *
- * 只有一处需要舞台上下文（哪些状态下允许手势），因此用回调注入而不是把 `ctx` 传进来 ——
- * 这样本模块可以在 node 里被 import 而不碰 DOM。
- */
+/** 舞台浏览手势的**装配**。 */
 
 import { applyViewGestureIntent, type OrbitLike } from './view-camera'
 import { installViewGestures } from '../view-gestures'
@@ -27,12 +19,7 @@ type StageViewGesturesOptions = {
   clearPointerTap: () => void
 }
 
-/**
- * 装上手势，返回句柄。
- *
- * `claim` 恒为 true：能否开始已经由 `canStart` 判定过；这里再拒绝一次只会让
- * 「拖到一半发现不认」这种半途状态出现。
- */
+/** 装上手势，返回句柄。`claim` 恒为 true：能否开始已经由 `canStart` 判定过；这里再拒绝一次只会让「拖到一半发现不认」这种半途状态出现。 */
 export function installStageViewGestures(options: StageViewGesturesOptions) {
   return installViewGestures({
     surface: options.surface,

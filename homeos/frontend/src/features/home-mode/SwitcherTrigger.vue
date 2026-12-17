@@ -1,12 +1,5 @@
-/**
- * @file SwitcherTrigger.vue
- * @module common/home-mode
- * @description 家居模式切换器的触发按钮组件。
- *   展示当前模式图标与标签，支持加载、操作中状态。
- *   点击后通过 toggle 事件通知父组件展开/收起下拉菜单。
- * @dependencies @lucide/vue（ChevronDown 下拉箭头，Loader2 加载旋转图标）
- */
 <script setup lang="ts">
+/** 家居模式触发按钮：展示当前模式图标与标签，支持加载/操作中状态，点击派发 toggle。 */
 /**
  * 导入依赖：
  * - ChevronDown：下拉箭头图标，提示用户可点击展开

@@ -1,6 +1,6 @@
 /* 合并自：settings-security-modes-layout.css, settings-security-modes-card.css */
 
-/* ── settings-security-modes-layout.css ── */
+/* settings-security-modes-layout.css */
 /* 安防场景 · 场景联动 — 页级布局（Tab 与内容区对齐页头） */
 .sm-panel.settings-page--flush {
   gap: 0;
@@ -78,7 +78,7 @@
   }
 }
 
-/* ── settings-security-modes-card.css ── */
+/* settings-security-modes-card.css */
 .sm-mode-card {
   width: 100%;
   height: auto;
@@ -425,8 +425,7 @@
   .sm-actions-btns .sm-btn {
     flex: 1;
     justify-content: center;
-    /* 行方向 flex:1 需要显式 min-width:0，否则长按钮文案（"恢复默认" 一类）
-       会把整行推出容器。 */
+    /* 行方向 flex:1 需要显式 min-width:0，否则长按钮文案（"恢复默认" 一类）会把整行推出容器。 */
     min-width: 0;
   }
 }
@@ -958,7 +957,7 @@
   color: var(--set-warn);
 }
 
-/* —— SecurityModesEmergencySection —— */
+/* SecurityModesEmergencySection */
 .sm-info-link {
   color: var(--set-info);
   text-decoration: none;

@@ -13,18 +13,8 @@ import { installWebglContextLossGuard } from '@/kernel/perf/webgl-context-loss-g
 import { addCustomWindow } from './model'
 import { domElement } from '@/studio/shared/util/dom'
 
-// ===== designer-canvas.ts =====
-/**
- * 窗型绘制器的正立面渲染（从 `designer.ts` 拆出）。
- *
- * 这一块是**纯渲染**：只读传入的窗型快照，往给定的 `<svg>` 里铺元素，返回这次用的
- * 缩放/偏移（拖动分隔线时要把指针坐标换算回米）。它不碰撤销栈、不改闭包里的选中态，
- * 所以拆出去没有任何时序风险 —— 拆之前它是 `openWindowDesigner` 这个 900 行闭包里
- * 最大的一段（约 200 行），也是唯一不需要共享可变状态的一段。
- *
- * 绘制顺序（与拆出前一致，改顺序会改变命中优先级）：窗格 → 开合示意 → 外框 →
- * 分隔线（分隔线最后画，压在窗格上方便点选）→ 绘制预览线。
- */
+// designer-canvas.ts
+/** 窗型绘制器的正立面渲染（从 `designer.ts` 拆出）。这一块是**纯渲染**：只读传入的窗型快照，往给定的 `<svg>` 里铺元素，返回这次用的缩放/偏移（拖动分隔线时要把指针坐标换算回米）。 */
 
 /** 画布留白：四周各留一圈给尺寸标注。 */
 const CANVAS_PADDING_X = 88
@@ -53,9 +43,7 @@ interface WindowCanvasDrawOptions {
   drawPreview: { id: string; axis: 'x' | 'y'; position: number } | null
 }
 
-/**
- * 重画正立面；`<svg>` 还没有尺寸（弹窗未布局完）时返回 `null`，调用方应保留旧的缩放。
- */
+/** 重画正立面；`<svg>` 还没有尺寸（弹窗未布局完）时返回 `null`，调用方应保留旧的缩放。 */
 export function drawWindowCanvas(options: WindowCanvasDrawOptions): WindowCanvasScale | null {
   const { drawing, record: current, selectedSashId, segmentRatio, drawPreview } = options
   const bounds = drawing.getBoundingClientRect()
@@ -258,14 +246,8 @@ export function drawWindowCanvas(options: WindowCanvasDrawOptions): WindowCanvas
   return canvasScale
 }
 
-// ===== designer-template.ts =====
-/**
- * 窗型绘制弹窗的 DOM 骨架。
- *
- * 单独一个文件：它是从 `studio-window-designer.js` 里原样抽出来的模板，
- * 保留 `#wd-*` 这组 id 与 class —— 样式表（`designer.css`）按这些选择器写，
- * 控制器（`designer.ts`）也按它们取节点，改一个名字要同时改三处。
- */
+// designer-template.ts
+/** 窗型绘制弹窗的 DOM 骨架。单独一个文件：它是从 `studio-window-designer.js` 里原样抽出来的模板，保留 `#wd-*` 这组 id 与 class —— 样式表（`designer.css`）按这些选择器写，控制器（`designer.ts`）也按它们取节点，改一个名字要同时改三处。 */
 export const WINDOW_DESIGNER_TEMPLATE = `<dialog class="window-designer" id="wd-designer" aria-labelledby="wd-dialog-title">
     <header class="dialog-header"><div><h2 id="wd-dialog-title">自定义窗型</h2><p>窗户正立面 · 在区域中画分隔线，点击窗格设置开启方式</p></div><div class="dialog-actions"><button id="wd-tutorial" class="tutorial-entry">操作教程</button><button id="wd-close-dialog" aria-label="关闭绘制弹窗">×</button></div></header>
     <nav class="drawing-toolbar" aria-label="绘制工具">
@@ -292,21 +274,10 @@ export const WINDOW_DESIGNER_TEMPLATE = `<dialog class="window-designer" id="wd-
     <p id="wd-notice" class="designer-notice" role="alert" hidden></p><footer class="dialog-footer"><span id="wd-draft-status" role="status">修改尚未应用</span><div><button id="wd-cancel">取消</button><button id="wd-apply" class="primary">应用窗型</button></div></footer>
   </dialog>`
 
-// ===== preview.ts =====
-/**
- * 窗型编辑器的 3D 预览。
- *
- * 只服务「画窗格时看一眼」：独立的小 WebGLRenderer + 单向 OrbitControls，
- * 与主舞台完全隔离（否则预览里的选中态、相机、资源都不好收）。
- *
- * {@link createPreviewMotion} 是预览动画的状态机：移动到目标开度 → 停 holdTime →
- * 自动关闭（`play` 模式下循环）。它和运行期的 `window-motion` 是两套代码：
- * 预览用固定行程时间，运行期按设备行程时长换算。
- */
+// preview.ts
+/** 窗型编辑器的 3D 预览。只服务「画窗格时看一眼」：独立的小 WebGLRenderer + 单向 OrbitControls，与主舞台完全隔离（否则预览里的选中态、相机、资源都不好收）。 */
 
-// three 在本工程一律以根绝对 URL 外置加载（见 vite-studio.ts 的构建契约）：
-// 写成裸 `three` 会在产物里留下裸标识符，浏览器没有 import map，整条模块图会报
-// `Failed to resolve module specifier "three"`，舞台/编辑器一起白屏。
+// three 在本工程一律以根绝对 URL 外置加载（见 vite-studio.ts 的构建契约）：写成裸 `three` 会在产物里留下裸标识符，浏览器没有 import map，整条模块图会报`Failed to resolve module specifier "three"`，舞台/编辑器一起白屏。
 
 const VERTICAL_FOV_DEGREES = 38
 const PREVIEW_BACKGROUND = 0x111820
@@ -444,10 +415,7 @@ export class WindowPreview {
     this.render()
   }
 
-  /**
-   * 重置相机：`perspective` 斜看，`interior` / `exterior` 正对立面。
-   * 距离按「整窗高宽都能放下」反推，再留 32% 余量。
-   */
+  /** 重置相机：`perspective` 斜看，`interior` / `exterior` 正对立面。距离按「整窗高宽都能放下」反推，再留 32% 余量。 */
   reset(view: 'perspective' | 'interior' | 'exterior' = 'perspective'): void {
     if (!this.dimensions) return
     const { w: width, h: height } = this.dimensions
@@ -648,13 +616,8 @@ export function createPreviewMotion({
   }
 }
 
-// ===== tutorial.ts =====
-/**
- * 自定义窗型的图文教程：五步，每步一张示意图。
- *
- * 为什么要教程：「画分隔线 / 点选窗格 / 预览开合」这套交互在户型图里没有先例，
- * 纯文字说明用户会直接跳过。图是内联 SVG（不依赖静态图片），跟着弹窗一起走。
- */
+// tutorial.ts
+/** 自定义窗型的图文教程：五步，每步一张示意图。 */
 interface TutorialStep {
   title: string
   tab: string

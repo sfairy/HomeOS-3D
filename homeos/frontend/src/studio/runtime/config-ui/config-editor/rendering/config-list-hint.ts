@@ -4,10 +4,7 @@ import type { PickerEditorHost } from './picker-row'
 
 type HintTemplates = Readonly<{ add: string; empty: string }>
 
-/**
- * 逐种类的固定文案。`vacuum` / `window-opener` 的可选项不是「模型」：
- * 前者是扫地机模型，后者是窗扇（平开按扇、推拉按组），所以文案单独写。
- */
+/** 逐种类的固定文案。`vacuum` / `window-opener` 的可选项不是「模型」：前者是扫地机模型，后者是窗扇（平开按扇、推拉按组），所以文案单独写。 */
 const KIND_HINTS: Readonly<Record<string, HintTemplates>> = Object.freeze({
   vacuum: {
     add: '点击“添加扫地机”，选择模型后绑定扫地机设备。',

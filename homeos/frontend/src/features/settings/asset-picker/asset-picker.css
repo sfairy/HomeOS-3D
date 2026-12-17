@@ -22,11 +22,7 @@
   overflow: hidden;
 }
 
-/*
- * 主操作按钮（进入目录 / 选择文件）：撑满卡片剩余高度，内部仍是
- * 「图标/预览（flex:1）+ 文件名（flex-shrink:0）」的纵向布局，
- * 视觉与改造前的 div 一致；差别是它现在可聚焦、可 Enter/Space 触发。
- */
+/* 主操作按钮（进入目录 / 选择文件）：撑满卡片剩余高度，内部仍是「图标/预览（flex:1）+ 文件名（flex-shrink:0）」的纵向布局，视觉与改造前的 div 一致；差别是它现在可聚焦、可 Enter/Space 触发。 */
 .agi-item__main {
   flex: 1 1 auto;
   min-height: 0;
@@ -148,7 +144,7 @@
   padding: 0 2px;
 }
 
-/* ── 操作（悬停） ── */
+/* 操作（悬停） */
 .agi-actions {
   position: absolute;
   top: 6px;
@@ -157,10 +153,7 @@
   gap: 4px;
 }
 
-/*
- * 键盘用户 Tab 到主按钮或操作按钮时同样显形 —— 否则「复制/删除」只在
- * 悬停时出现，键盘用户根本看不到自己已经聚焦到的按钮。
- */
+/* 键盘用户 Tab 到主按钮或操作按钮时同样显形 —— 否则「复制/删除」只在悬停时出现，键盘用户根本看不到自己已经聚焦到的按钮。 */
 .agi-item:hover .agi-actions,
 .agi-item:focus-within .agi-actions {
   display: flex;
@@ -204,7 +197,7 @@
   background: rgba(239, 68, 68, 1);
 }
 
-/* ── 选择器提示环 ── */
+/* 选择器提示环 */
 .agi-pick-hint {
   position: absolute;
   inset: 0;

@@ -1,10 +1,5 @@
 <script lang="ts">
-/**
- * 卸载顺序：上一次 studio 的异步 teardown（flush 未保存改动 + 释放渲染器）可能与下一次
- * 进入并发。teardownStudio 返回 Promise，Vue 的 onBeforeUnmount 不会等待；这里把它串成
- * 一条串行链，下一次 onMounted 先等链尾，避免新实例 boot 与旧实例回收交错（旧实例
- * finally 里的 resetStudioFacade 会把新实例的 facade 清掉）。
- */
+/** 卸载顺序：上一次 studio 的异步 teardown（flush 未保存改动 + 释放渲染器）可能与下一次进入并发。teardownStudio 返回 Promise，Vue 的 onBeforeUnmount 不会等待；这里把它串成一条串行链，下一次 onMounted 先等链尾，避免新实例 boot 与旧实例回收交错（旧实例finally 里的 resetStudioFacade 会把新实例的 facade 清掉）。 */
 let pendingStudioTeardown: Promise<void> = Promise.resolve()
 
 function scheduleStudioTeardown(teardown: (() => Promise<void> | void) | null | undefined): Promise<void> {
@@ -44,8 +39,7 @@ import Overlays from "@/studio/chrome/creator/Overlays.vue";
 import { WORKFLOW_STEPS } from "./creator-async";
 import { shellNotify } from "@/studio/platform/shell-chrome";
 import { LEAVE_PLAN_FOCUS_EVENT } from "@/studio/authoring/editor-ui/workspace";
-// stage-startup 必须在 lifecycle 之前求值（模块顶层发起场景 / 舞台请求）；它已被
-// lifecycle / app-boot 静态引用，这里静态引入与既有模块图一致，避免动态 import 生成 re-export 壳。
+// stage-startup 必须在 lifecycle 之前求值（模块顶层发起场景 / 舞台请求）；它已被lifecycle / app-boot 静态引用，这里静态引入与既有模块图一致，避免动态 import 生成 re-export 壳。
 import "@/studio/authoring/stage-startup";
 // 平面分区工具被 authoring 交互模块静态引用，按需动态 import 只会让构建器生成空壳 chunk。
 import {
@@ -58,14 +52,7 @@ const router = useRouter();
 const floorplanStore = useStudioFloorplanStore();
 const chrome = useChromeStore();
 
-/**
- * 首帧排布用的两个宿主：右栏宽度（`.studio-shell` 的 `--details-panel-width`）与
- * 右栏内预览高度（`.details-panel` 的 `--preview-panel-height`）。
- *
- * 这两个变量由引擎在场景 settings 到达后写（`applyDetailsRatio` / `applyPanelRatios`）。
- * 首帧先按上次落地的比例排布，否则从仪表盘编辑器切进来时会先按 CSS 兜底画一帧、
- * 再跳到用户实际调过的宽度 —— 那就是切换过程中那一下「样式不对」。
- */
+/** 首帧排布用的两个宿主：右栏宽度（`.studio-shell` 的 `--details-panel-width`）与右栏内预览高度（`.details-panel` 的 `--preview-panel-height`）。首帧先按上次落地的比例排布，否则从仪表盘编辑器切进来时会先按 CSS 兜底画一帧、再跳到用户实际调过的宽度 —— 那就是切换过程中那一下「样式不对」。 */
 const studioShellEl = ref<HTMLElement | null>(null);
 const detailsPanelEl = ref<HTMLElement | null>(null);
 
@@ -89,10 +76,7 @@ let facadeBound = false;
 let disposed = false;
 
 onBeforeRouteLeave(async () => {
-  // SPA 内返回不会触发 beforeunload；dirty 时先让用户确认，避免 teardown 的异步 flush
-  // 失败后只留一条日志、编辑静默丢失。
-  // 用全局 chrome.confirm 而不是 window.confirm：后者样式不可控、不继承设计令牌，
-  // 也无法被键盘/读屏一致地操作。需要保存时选「继续编辑」，再点顶栏保存。
+  // SPA 内返回不会触发 beforeunload；dirty 时先让用户确认，避免 teardown 的异步 flush 失败后只留一条日志、编辑静默丢失。
   if (!floorplanStore.dirty) return true;
   return await chrome.confirm(
     "户型还有未保存的修改。选择「继续编辑」可返回保存；选择「放弃修改并离开」将丢失本次修改。",
@@ -108,8 +92,7 @@ function goBack() {
 }
 
 function jumpStep(step: string) {
-  // 第 6 步不是「跳到导出面板」，而是先让用户选出路（2D 导图 / 3D 交互）。
-  // 上游把这一步做成 `apply-floorplan-dialog`；这里保持同一语义，弹窗由本文件绑定。
+  // 第 6 步不是「跳到导出面板」，而是先让用户选出路（2D 导图 / 3D 交互）。上游把这一步做成 `apply-floorplan-dialog`；这里保持同一语义，弹窗由本文件绑定。
   if (step === "export") {
     openApplyFloorplanDialog();
     return;
@@ -117,13 +100,7 @@ function jumpStep(step: string) {
   floorplanStore.command({ type: "setWorkflowStep", step });
 }
 
-/**
- * 打开「应用户型」弹窗。
- *
- * 弹窗标记在 `StudioDialogs.vue`（常驻 DOM，引擎按 id 绑定），这里只负责显隐与两个分支按钮：
- * - 「打开导图」→ 关弹窗后点预览工具条上的「导图」（复用既有导出流程，不另开一条）；
- * - 「返回仪表盘编辑器」→ 回 `/studio/editor`（仪表盘里再添加 3D 交互控件）。
- */
+/** 打开「应用户型」弹窗。 */
 function openApplyFloorplanDialog() {
   const dialog = document.getElementById("apply-floorplan-dialog") as HTMLDialogElement | null;
   if (!dialog) return;
@@ -145,12 +122,7 @@ function bindApplyFloorplanDialog() {
   });
 }
 
-/**
- * 地面分区检查器：按 facade 选区显隐。
- *
- * 标记必须常驻（boot 按固定 id 绑定元素），所以这里只切 `hidden` 与文案，
- * 不创建/销毁节点 —— 否则 boot 再渲染时拿不到元素。
- */
+/** 地面分区检查器：按 facade 选区显隐。标记必须常驻（boot 按固定 id 绑定元素），所以这里只切 `hidden` 与文案，不创建/销毁节点 —— 否则 boot 再渲染时拿不到元素。 */
 function syncFloorRegionInspector(selection: { label: string; regionCount: number; canSplit: boolean } | null) {
   const section = document.getElementById("floor-region-inspector");
   if (!section) return;
@@ -172,20 +144,12 @@ function startFloorRegionSplit() {
     shellNotify("请先在平面上点选一块地面（地面分区工具）。", "warning");
   }
 }
-/**
- * 「取消画线」：放弃当前分割线的第一个点，回到选铺面状态。
- *
- * 与 Esc 等价，但必须有一个可点的按钮：触屏设备没有 Esc。
- */
+/** 「取消画线」：放弃当前分割线的第一个点，回到选铺面状态。与 Esc 等价，但必须有一个可点的按钮：触屏设备没有 Esc。 */
 function cancelFloorRegionSplit() {
   cancelFloorRegionSplitAction();
 }
 
-/**
- * 「平面聚焦」把右栏压成 0 宽（见 chrome.css），而「3D为主」要把 3D 面板搬进那一列：
- * 引擎在切换前发这个事件，这里退出聚焦，避免 3D 画布量成 0×0、连切换条都一起隐身。
- * 必须走 store（根类由 `floorplanStore.planFocus` 算出），只改 class 会被下一次渲染覆盖回去。
- */
+/** 「平面聚焦」把右栏压成 0 宽（见 chrome.css），而「3D为主」要把 3D 面板搬进那一列：引擎在切换前发这个事件，这里退出聚焦，避免 3D 画布量成 0×0、连切换条都一起隐身。必须走 store（根类由 `floorplanStore.planFocus` 算出），只改 class 会被下一次渲染覆盖回去。 */
 function leavePlanFocusForWorkspace() {
   floorplanStore.leavePlanFocus();
 }
@@ -198,18 +162,14 @@ watch(
 );
 
 onMounted(async () => {
-  // 第一帧就按上次的面板比例排布（同步执行，早于浏览器绘制与下面的 await）：
-  // 否则场景 settings 到达前壳层按 CSS 兜底排，随后再跳到真实宽度。
+  // 第一帧就按上次的面板比例排布（同步执行，早于浏览器绘制与下面的 await）：否则场景 settings 到达前壳层按 CSS 兜底排，随后再跳到真实宽度。
   applyStudioPanelRatios(studioShellEl.value, detailsPanelEl.value);
   // 引擎侧的工作区切换会发这个事件：先挂监听，别等 boot 完成才收得到。
   window.addEventListener(LEAVE_PLAN_FOCUS_EVENT, leavePlanFocusForWorkspace);
-  // 界面顶栏已经挂上，但 3D 那半边还没影子：遮罩文案从这里开始接管，直到 boot 自己
-  // 走完「准备模型 → 读取户型 → 构建户型 → 准备预览」四段并把遮罩撤掉。
-  // 动态 import 的失败不归 boot 管（boot 还没跑），所以单独接在 try 里交给遮罩。
+  // 界面顶栏已经挂上，但 3D 那半边还没影子：遮罩文案从这里开始接管，直到 boot 自己走完「准备模型 → 读取户型 → 构建户型 → 准备预览」四段并把遮罩撤掉。动态 import 的失败不归 boot 管（boot 还没跑），所以单独接在 try 里交给遮罩。
   try {
     studioStartupPhase("正在准备户型模型…");
-    // 上一次 studio 的异步回收必须先结束：它会 resetStudioFacade 并释放全局监听，
-    // 与新实例的 bindFacade/bootStudio 交错时会把新实例的 facade 清掉。
+    // 上一次 studio 的异步回收必须先结束：它会 resetStudioFacade 并释放全局监听，与新实例的 bindFacade/bootStudio 交错时会把新实例的 facade 清掉。
     await pendingStudioTeardown;
     if (disposed) return;
     floorplanStore.bindFacade();
@@ -328,8 +288,7 @@ onBeforeUnmount(() => {
       </template>
     </StudioTopBar>
 
-    <!-- 小屏可用性提示：编辑器以桌面三栏 + 画布为主，窄屏不隐藏功能，但先说明限制，
-         避免用户在手机上反复尝试拖拽后才判断「是不是坏了」。仅创作壳显示，嵌入舞台不显示。 -->
+    <!-- 小屏可用性提示：编辑器以桌面三栏 + 画布为主，窄屏不隐藏功能，但先说明限制，避免用户在手机上反复尝试拖拽后才判断「是不是坏了」。仅创作壳显示，嵌入舞台不显示。 -->
     <p v-if="showCreatorChrome" class="studio-mobile-hint" role="note">
       户型绘制为桌面优先：小屏可查看与微调，复杂编辑建议在 1024px 以上的屏幕完成。
     </p>
@@ -430,10 +389,7 @@ onBeforeUnmount(() => {
                         data-asset-category="courtyard" aria-pressed="false">庭院</button><button type="button"
                         data-asset-category="light" aria-pressed="false">灯光</button><button type="button"
                         data-asset-category="decoration" aria-pressed="false">自定义</button></div>
-                <!--
-                  自定义：上传静态 GLB 后可拖入户型，也能在 3D 仪表盘与导图里显示。
-                  整段常驻（hidden 控制显隐），因为 boot 按固定 id 绑定元素。
-                -->
+                <!-- 自定义：上传静态 GLB 后可拖入户型，也能在 3D 仪表盘与导图里显示。整段常驻（hidden 控制显隐），因为 boot 按固定 id 绑定元素。 -->
                 <section id="decoration-library" aria-label="自定义模型" hidden>
                     <div class="decoration-actions">
                         <button type="button" class="primary-action" data-decoration-upload>上传 GLB</button>
@@ -1447,10 +1403,7 @@ onBeforeUnmount(() => {
                 </div>
             </section>
         </aside>
-        <!-- 两块画布预置在最终容器里：boot 的 `layoutWorkspace` 会把它们搬进主/次视图。
-             先放好，`.studio-shell` 就不会在首帧多出一个「只装空 `.editor-main-view` 的隐式行」，
-             右栏也就不会先被压矮再弹回全高（编辑器 → 户型图绘制那一下的重排）。
-             嵌入舞台同样必须挂载：boot 依赖 #plan-canvas 等 DOM，不能用 v-if 裁掉。 -->
+        <!-- 两块画布预置在最终容器里：boot 的 `layoutWorkspace` 会把它们搬进主/次视图。嵌入舞台同样必须挂载：boot 依赖 #plan-canvas 等 DOM，不能用 v-if 裁掉。 -->
         <div class="editor-main-view"><div class="editor-primary-view"><PlanPanel /></div></div>
         <aside
           ref="detailsPanelEl"
@@ -1458,20 +1411,13 @@ onBeforeUnmount(() => {
           :class="{ 'is-collapsed': floorplanStore.planFocus }"
           :aria-hidden="floorplanStore.planFocus"
         >
-            <!-- 预览卡预置在次视图里：boot 的 `layoutWorkspace` 会把它搬进来，先放好就没有
-                 「右栏上半格先是空的、随后 3D 预览才顶上来」的首帧重排。 -->
+            <!-- 预览卡预置在次视图里：boot 的 `layoutWorkspace` 会把它搬进来，先放好就没有「右栏上半格先是空的、随后 3D 预览才顶上来」的首帧重排。 -->
             <div class="editor-secondary-view"><section class="preview-card panel-surface">
-                <!--
-                  预览标题条：**两段式**（`preview-heading-main` + `preview-heading-actions`）。
-                  - 左段：标题 + 光影切换行（同一行，光影行自己会 wrap 到下一行）
-                  - 右段：`preview-view-controls`（同步/楼层/视角）+ `preview-tools`（风格/导图/相机）
-                  删掉了 `LIVE MODEL` 眉标、`预览`/`相机` 两个行内标签和整块 tip —— 这里同步删除。
-                -->
+                <!-- 预览标题条：**两段式**（`preview-heading-main` + `preview-heading-actions`）。 -->
                 <div class="preview-heading">
                     <div class="preview-heading-main">
                         <h2>3D 实时预览</h2>
-                        <!-- 光影切换：标准光影按距离与光束角投光；轻量柔光按光区照亮。
-                             柔光范围按 sceneId 与 3D 交互控件共用，所以绘制页改了控件也会跟着变。 -->
+                        <!-- 光影切换：标准光影按距离与光束角投光；轻量柔光按光区照亮。柔光范围按 sceneId 与 3D 交互控件共用，所以绘制页改了控件也会跟着变。 -->
                         <div id="drawing-lighting-row" class="preview-lighting-row" hidden>
                             <div class="preview-lighting-switch" role="group" aria-label="3D 预览光影模式">
                                 <button type="button" data-drawing-lighting="standard" aria-pressed="true"
@@ -1479,11 +1425,7 @@ onBeforeUnmount(() => {
                                 <button type="button" data-drawing-lighting="region" aria-pressed="false"
                                     title="按光区照亮，可为每盏灯调整柔光范围">轻量柔光</button>
                             </div>
-                            <!-- 风格选择器 + 进阶设置收成一组贴在第一行右侧。
-                                 两者都属于「整页怎么呈现」：一个是套用哪份光照预设、一个是改基础光参数，
-                                 和光影模式是同一件事的不同粒度；而第二行的实时/楼层/视角是「看哪里」。
-                                 成组而不是逐个 `margin-left: auto`：这样窄宽度下它们整块折行、
-                                 不会把「默认风格」和「进阶设置」拆到两行去。 -->
+                            <!-- 风格选择器 + 进阶设置收成一组贴在第一行右侧。 -->
                             <div class="preview-lighting-tail">
                                 <select data-floating-menu id="editor-scene-style" aria-label="编辑预览风格">
                                     <option value="default">深蓝静境</option>
@@ -1519,15 +1461,8 @@ onBeforeUnmount(() => {
                                     class="active" type="button" data-camera-view="free">自由</button><button
                                     type="button" data-camera-view="top">顶视</button></div>
                         </div>
-                        <!-- 风格选择器已随「进阶设置」移进第一行的 `.preview-lighting-tail`：
-                             它和光影模式同属「整页怎么呈现」，第二行只留「看哪里」。
-                             `#editor-scene-style` 仍支持 `preview-tools` 落点（嵌入舞台会把它藏起来）。 -->
-                        <!-- 右侧尾部：预览质量状态 + 导图 / 相机设置。
-                             成组的原因同 `.preview-lighting-tail`：状态条是**偶发**元素
-                             （只在有预览问题时出现），它一旦作为独立 flex 项参与
-                             `space-between`/换行，就会把「导图·相机设置」从行尾挤到行中，
-                             或在窄宽度下自己独占一行最左端。包成一组后，整组只占一个
-                             自动外边距，状态条出现/消失都不动工具组的位置。 -->
+                        <!-- 风格选择器已随「进阶设置」移进第一行的 `.preview-lighting-tail`：它和光影模式同属「整页怎么呈现」，第二行只留「看哪里」。`#editor-scene-style` 仍支持 `preview-tools` 落点（嵌入舞台会把它藏起来）。 -->
+                        <!-- 右侧尾部：预览质量状态 + 导图 / 相机设置。成组的原因同 `.preview-lighting-tail`：状态条是**偶发**元素（只在有预览问题时出现），它一旦作为独立 flex 项参与`space-between`/换行，就会把「导图·相机设置」从行尾挤到行中，或在窄宽度下自己独占一行最左端。 -->
                         <div class="preview-heading-tail">
                             <span id="preview-quality-status" class="preview-quality-status" hidden></span>
                             <div class="preview-tools"><button id="open-export" class="open-export"
@@ -1624,11 +1559,7 @@ onBeforeUnmount(() => {
                                     class="save-base-lighting" type="button">保存设置</button></div>
                         </div>
                     </div>
-                    <!--
-                      视图操作提示 HUD（替代标题条里的那行小字提示）。
-                      鼠标提示与触控提示靠 `pointer` 媒体特性互斥；顶视时 `free-view-hint` 收起、
-                      `top-view-hint` 出现（见 `.preview-card:has([data-camera-view=top]…)` 规则）。
-                    -->
+                    <!-- 视图操作提示 HUD（替代标题条里的那行小字提示）。鼠标提示与触控提示靠 `pointer` 媒体特性互斥；顶视时 `free-view-hint` 收起、`top-view-hint` 出现（见 `.preview-card:has([data-camera-view=top]…)` 规则）。 -->
                     <div class="canvas-hud preview-view-hud">
                         <small class="viewport-help"> <span class="mouse-view-hint free-view-hint">左键拖动旋转</span>
                             <span class="mouse-view-hint">右键拖动平移</span> <span class="mouse-view-hint">滚轮缩放</span>
@@ -1667,10 +1598,7 @@ onBeforeUnmount(() => {
                                 id="model-remark" maxlength="60" autocomplete="off" placeholder="例如：主卧窗边"
                                 aria-describedby="model-remark-hint"></label>
                     </div>
-                    <!--
-                      属性检查器（布局）：平铺 field-section，没有分组标题与折叠。
-                      外层 section 只用于「整组字段都隐藏时收起」，由 syncInspectorGroups 驱动。
-                    -->
+                    <!-- 属性检查器（布局）：平铺 field-section，没有分组标题与折叠。外层 section 只用于「整组字段都隐藏时收起」，由 syncInspectorGroups 驱动。 -->
                     <section class="inspector-group" data-inspector-group="geometry">
                         <div class="inspector-group-body">
                             <div id="wall-fields" class="field-section" hidden> <label>墙长<input id="wall-length"
@@ -1733,10 +1661,7 @@ onBeforeUnmount(() => {
                         </div>
                     </section>
                     <div id="item-fields" class="field-section" hidden>
-                        <!--
-                          单件灯具的柔光范围内联入口。只有灯具（且未绑定灯组范围）时显示，
-                          显隐与文案由 `light-range-editor.ts` 按当前选中件切。
-                        -->
+                        <!-- 单件灯具的柔光范围内联入口。只有灯具（且未绑定灯组范围）时显示，显隐与文案由 `light-range-editor.ts` 按当前选中件切。 -->
                         <div id="drawing-fixture-lighting" class="drawing-fixture-lighting" hidden>
                             <span id="drawing-fixture-range-status"></span>
                             <button id="edit-drawing-fixture-range" type="button"
@@ -1973,13 +1898,10 @@ onBeforeUnmount(() => {
                     </div>
                     <section class="inspector-group" data-inspector-group="material">
                         <div class="inspector-group-body">
-                            <!-- 这一组在 #item-fields 之外：门（户型洞口）是程序化几何、没有 GLB 槽位，
-                                 但它同样要有「材质属性」（门框 / 门扇 / 玻璃 / 五金 / 卷帘…）。
-                                 组内是否有可见字段由 studio-app 决定，空组会被 syncInspectorGroups 整组隐藏。 -->
+                            <!-- 这一组在 #item-fields 之外：门（户型洞口）是程序化几何、没有 GLB 槽位，但它同样要有「材质属性」（门框 / 门扇 / 玻璃 / 五金 / 卷帘…）。组内是否有可见字段由 studio-app 决定，空组会被 syncInspectorGroups 整组隐藏。 -->
                             <fieldset id="material-fields" class="material-fields" hidden>
                                 <legend>材质属性</legend>
-                                <!-- 材质风格：档位随模型类型变化（沙发是布艺 / 皮革组、柜类是木作组、门是一组门…），
-                                     色卡条由 studio-app 按模型类型重建，不写死在标记里。 -->
+                                <!-- 材质风格：档位随模型类型变化（沙发是布艺 / 皮革组、柜类是木作组、门是一组门…），色卡条由 studio-app 按模型类型重建，不写死在标记里。 -->
                                 <div id="material-style-field" class="material-style-field" hidden>
                                     <div class="material-style-heading"><span>材质风格</span><button
                                             id="material-style-delete" class="material-style-delete" type="button"
@@ -2001,11 +1923,7 @@ onBeforeUnmount(() => {
                             </fieldset>
                         </div>
                     </section>
-                    <!--
-                      地面分区：选中一块地面后换铺面 / 调深浅 / 切分。
-                      整组隐藏（`hidden`）由绘制页在「地面分割」工具下按选区显隐，
-                      因此这里的标记必须始终存在（boot 依赖固定 id 绑定元素）。
-                    -->
+                    <!-- 地面分区：选中一块地面后换铺面 / 调深浅 / 切分。整组隐藏（`hidden`）由绘制页在「地面分割」工具下按选区显隐，因此这里的标记必须始终存在（boot 依赖固定 id 绑定元素）。 -->
                     <section id="floor-region-inspector" class="inspector-section floor-region-inspector" hidden
                         aria-labelledby="floor-region-title">
                         <header class="selection-heading">
@@ -2039,11 +1957,7 @@ onBeforeUnmount(() => {
                                 <button type="button" data-floor-region-remove>移除分区</button>
                             </div>
                         </div>
-                        <!--
-                          地暖盘管显示：跟着**楼层**走，不受当前选中哪一块影响，
-                          所以放在 `data-floor-region-actions` 之外（未选中分区时也能改）。
-                          勾上后按分区自动铺蛇形盘管；没有分区时不显示。
-                        -->
+                        <!-- 地暖盘管显示：跟着**楼层**走，不受当前选中哪一块影响，所以放在 `data-floor-region-actions` 之外（未选中分区时也能改）。勾上后按分区自动铺蛇形盘管；没有分区时不显示。 -->
                         <label class="floor-region-underfloor">
                             <input type="checkbox" id="floor-underfloor-heating"> 显示本层地暖盘管
                         </label>

@@ -191,10 +191,7 @@ export const useEarthquakeStore = defineStore('earthquake', () => {
     startTicking(payload)
   }
 
-  /**
-   * 台网核定速报 / 迟到确认：平静公报弹层。
-   * 若 30 分钟内已对同震响应过 EEW，则抑制弹层（通知仍可由后端下发）。
-   */
+  /** 台网核定速报 / 迟到确认：平静公报弹层。若 30 分钟内已对同震响应过 EEW，则抑制弹层（通知仍可由后端下发）。 */
   function triggerConfirmation(payload: EarthquakeAlertPayload) {
     const eventId = String(payload.eventId || '').trim()
     if (!eventId) return

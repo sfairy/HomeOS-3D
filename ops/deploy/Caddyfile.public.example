@@ -1,15 +1,7 @@
-# 公网接入示例（Caddy 2）—— 授权商店用真实域名 + 自动签发的可信证书
-#
-# 与 docker-compose.yml 里「可选：内置 Caddy 入口」配套：
-#   caddy-public 的 environment 里填 STORE_DOMAIN / ACME_EMAIL，docker compose up -d
-#
-# 原理：域名解析到本机公网 IP，Caddy 用 ACME 自动申请续期；反代在商店容器之外，
-# 终止 TLS 后按内网明文转给商店 8802。公网 CA 签的证书客户机能校验（不同于内置反代自签）。
-#
-# 商店侧必须放宽可信代理（STORE_TRUSTED_PROXIES），至少收敛到 docker 网段 172.16.0.0/12。
-# 商店的 uvicorn 不带 --proxy-headers，转发头完全由 STORE_TRUSTED_PROXIES 判定。
-# Caddy 默认限制请求体，商品图上传（商店上限 16 MiB）不会被这一层拦掉；
-# 换成 nginx/OpenResty 时记得设 client_max_body_size 16m。
+# 公网接入示例（Caddy 2）：授权商店用真实域名 + ACME 可信证书，配套 docker-compose.yml 的 `caddy-public`（填 STORE_DOMAIN / ACME_EMAIL 后 `docker compose up -d`）。
+# 原理：域名解析到本机公网 IP，Caddy 自动申请续期，反代在商店容器外终止 TLS 后按内网明文转给 8802；公网 CA 证书客户机可校验。
+# 商店侧必须放宽 `STORE_TRUSTED_PROXIES`（至少 docker 网段 172.16.0.0/12）；uvicorn 不带 --proxy-headers，转发头只由该配置判定。
+# Caddy 默认限制请求体不影响商品图上传（商店上限 16 MiB）；换成 nginx/OpenResty 时记得设 `client_max_body_size 16m`。
 {
 	admin off
 	# ACME 账号邮箱（证书通知用），必填——Caddy 不接受空值会解析失败。
@@ -24,7 +16,7 @@
 	encode zstd gzip
 
 	reverse_proxy homeos-store:8802 {
-		# 用 hostport：域名在 443 上等价，但本地调试换端口时 {host} 会摘端口，同源校验 403。
+		# 用 hostport：本地调试换端口时 {host} 会摘端口，同源校验 403。
 		header_up Host {http.request.hostport}
 		header_up X-Real-IP {remote_host}
 		# 别加 X-Forwarded-Proto / Host 显式项：Caddy v2.11 默认就传，显式写会告警。

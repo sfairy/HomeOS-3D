@@ -39,8 +39,7 @@ FOLD_REPORT_AT = (10, 100, 1_000, 10_000, 100_000)
 #: 放行时补在行尾的说明
 FOLD_NOTE = "（同类已折叠 {count} 条）"
 
-#: 访问日志的日志器名：其详略由 ``http_access_log`` 单独决定，本模块一律放行
-#: （见 :class:`StatusLogDedupeFilter` 的说明）
+#: 访问日志的日志器名：其详略由 ``http_access_log`` 单独决定，本模块一律放行（见 :class:`StatusLogDedupeFilter` 的说明）
 ACCESS_LOGGER = "uvicorn.access"
 
 #: 连接 / 启停生命周期文案：允许重复出现
@@ -74,8 +73,7 @@ _FOLDED_ATTR = "_homeos_status_dedupe_folded"
 _recent: dict[str, list[float]] = {}
 _lock = threading.Lock()
 
-#: 窗口变量 → 已解析窗口（毫秒）。过滤在**每条记录**上都要问一次窗口，而进程内它不会变：
-#: 不缓存等于每条日志多一次 ``os.getenv`` + 字符串解析。
+#: 窗口变量 → 已解析窗口（毫秒）。过滤在**每条记录**上都要问一次窗口，而进程内它不会变：不缓存等于每条日志多一次 ``os.getenv`` + 字符串解析。
 _ttl_cache: dict[str, int] = {}
 
 #: 满表后全表扫过期的水位：表涨到 2 倍容量、或距上次扫描超过该间隔才再扫（见 :func:`_prune`）

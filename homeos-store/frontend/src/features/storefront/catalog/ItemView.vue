@@ -69,12 +69,7 @@ const paymentChannel = ref("");
 const submitting = ref(false);
 const shareLabel = ref("复制商品链接");
 let couponTimer: number | undefined;
-/**
- * 试算竞态守卫：每次发起试算都作废上一次在途请求。
- * 用户继续打字（或清空输入、离开页面）之后，旧响应回来会把已经过期的折扣价盖回表单上
- * ——「防抖」只保证少发请求，挡不住「后发先至」的响应乱序。判定在 `catalog/async-guard.ts`
- * （纯函数，冒烟直接驱动它，不需要浏览器）。
- */
+/** 试算竞态守卫：每次发起试算都作废上一次在途请求。用户继续打字（或清空输入、离开页面）之后，旧响应回来会把已经过期的折扣价盖回表单上——「防抖」只保证少发请求，挡不住「后发先至」的响应乱序。 */
 const couponGuard = createLatestGuard();
 
 const productId = computed(() => String(route.params.productId || ""));
@@ -174,11 +169,7 @@ watch(
   { immediate: true },
 );
 
-/**
- * 站点配置是异步到达的（StoreLayout 先 await site.load()），上面的 watch 首次执行时
- * `channels` 往往还是空数组，于是单通道站点不会自动选中渠道，提交时 payload 里
- * 缺少 paymentChannel。这里单独监听渠道列表补齐默认值，并在已选渠道下线时清空选择。
- */
+/** 站点配置是异步到达的（StoreLayout 先 await site.load()），上面的 watch 首次执行时`channels` 往往还是空数组，于是单通道站点不会自动选中渠道，提交时 payload 里缺少 paymentChannel。这里单独监听渠道列表补齐默认值，并在已选渠道下线时清空选择。 */
 watch(
   channels,
   (list) => {
@@ -202,8 +193,7 @@ onBeforeUnmount(() => {
 
 watch(coupon, () => {
   window.clearTimeout(couponTimer);
-  // 输入一变就作废在途试算：即使随后不再发新请求（清空输入 / 切到手动下单），
-  // 旧响应也不许再落回表单。
+  // 输入一变就作废在途试算：即使随后不再发新请求（清空输入 / 切到手动下单），旧响应也不许再落回表单。
   couponGuard.invalidate();
   if (!coupon.value.trim() || isManual.value) {
     resetCoupon();
@@ -247,8 +237,7 @@ async function previewCoupon() {
     if (!couponGuard.isCurrent(token)) return;
     couponDiscountCents.value = 0;
     const status = (error as { status?: number }).status;
-    // 只有服务端明确判定该码不可用（4xx）才算「无效」；
-    // 网络中断 / 5xx / 限流不能断言码有问题，否则用户会以为码作废而按原价下单。
+    // 只有服务端明确判定该码不可用（4xx）才算「无效」；网络中断 / 5xx / 限流不能断言码有问题，否则用户会以为码作废而按原价下单。
     if (status !== undefined && status >= 400 && status < 500) {
       couponState.value = "invalid";
       couponMessage.value = errorMessage(error, "优惠码无效");
@@ -288,8 +277,7 @@ function buildOrderPayload(item: NonNullable<typeof product.value>): Record<stri
 }
 
 async function submit() {
-  // 防重复提交：表单是 @submit.prevent，在优惠码输入框里按回车不受按钮
-  // disabled 约束；连按两次会真的创建两笔订单（限量库存/优惠码时后果更明显）。
+  // 防重复提交：表单是 @submit.prevent，在优惠码输入框里按回车不受按钮disabled 约束；连按两次会真的创建两笔订单（限量库存/优惠码时后果更明显）。
   if (submitting.value) return;
   submitting.value = true;
   try {
@@ -332,9 +320,7 @@ async function submit() {
     if (!payload) return;
     await order.createOrder(item.id, payload, priceCents.value);
   } catch (error) {
-    // 下单失败**已经**由 `checkout/store.ts` 的 `createOrder` 弹过提示（它 toast 之后才 rethrow），
-    // 这里只负责把按钮恢复可点。记一条日志只为「不要让人以为这段是静默吞错」——
-    // 下一条注释里的 `finally` 就是这个 catch 存在的全部理由。
+    // 下单失败**已经**由 `checkout/store.ts` 的 `createOrder` 弹过提示（它 toast 之后才 rethrow），这里只负责把按钮恢复可点。记一条日志只为「不要让人以为这段是静默吞错」—— 下一条注释里的 `finally` 就是这个 catch 存在的全部理由。
     reportBestEffort("下单失败（用户提示已由 order store 给出）", error);
   } finally {
     submitting.value = false;
@@ -352,8 +338,7 @@ async function share() {
 <template>
   <main class="hb-store-main" data-store-page="item">
     <div class="hb-container">
-      <!-- 目录还没加载完时不能判「已下架」：product 来自异步 catalog，首帧必为 null。
-           旧写法把「加载中」和「真的下架」混成一个分支，慢网下会闪 2 秒的假「商品不可购买」。 -->
+      <!-- 目录还没加载完时不能判「已下架」：product 来自异步 catalog，首帧必为 null。旧写法把「加载中」和「真的下架」混成一个分支，慢网下会闪 2 秒的假「商品不可购买」。 -->
       <section v-if="!catalog.loaded && !catalogTimedOut" class="hb-empty" aria-busy="true" aria-live="polite">
         <span><i class="fa-duotone fa-regular fa-spinner fa-spin"></i></span>
         <strong>正在加载商品…</strong>

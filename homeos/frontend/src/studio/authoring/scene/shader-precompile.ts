@@ -1,9 +1,4 @@
-/** 灯光预编译：把「切灯/切楼层」后要用的 shader program 提前编译，避免首次切灯抖一下。
- *
- * WaveUI-C Q01：可见优先编译 → 首帧 → idle 补全非可见 program；不改材质本身。
- *
- * 从 `../studio-app.ts` 的巨型闭包抽出（P4 拆单体）：入参全显式，只读时间预算常量。
- */
+/** 灯光预编译：把「切灯/切楼层」后要用的 shader program 提前编译，避免首次切灯抖一下。从 `../studio-app.ts` 的巨型闭包抽出（P4 拆单体）：入参全显式，只读时间预算常量。 */
 
 import * as threeModuleMin from '/static/vendor/three/0.187.0/three.module.min.js'
 
@@ -148,10 +143,7 @@ export function precompileShaderPrograms(
   })
 }
 
-/**
- * 首帧之后在空闲时补全非可见 shader（不阻塞 iframeReady / 首绘）。
- * 失败静默：按需编译仍正确。
- */
+/** 首帧之后在空闲时补全非可见 shader（不阻塞 iframeReady / 首绘）。失败静默：按需编译仍正确。 */
 export function scheduleIdleShaderPrecompileFill(
   targetRenderer: PrecompileRenderer,
   targetScene: PrecompileScene,

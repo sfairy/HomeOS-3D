@@ -1,12 +1,4 @@
-/**
- * 灯光同层组合（上游 `light-combinations.js` 与 `light-card.js` 组合面板部分）。
- *
- * - 配置数据：`lightEntries` 把组合展开成虚拟「灯光组合」条目并隐藏被组合的单灯；
- *   `createLightCombination` / `ungroupLight` 负责建组与解散。
- * - 3D 同步：组合入口只复用首个成员的房间位置/图标，成员模型仍各自渲染和受控。
- * - 面板：`createCombinationPanel` 提供整组开关、单灯分页/滑动/滚轮/键盘、失败计数
- *   与最多 4 个并发请求的批量队列。
- */
+/** 灯光同层组合（上游 `light-combinations.js` 与 `light-card.js` 组合面板部分）。面板：`createCombinationPanel` 提供整组开关、单灯分页/滑动/滚轮/键盘、失败计数与最多 4 个并发请求的批量队列。 */
 
 import type { LightCombinationConfig, LightCombinationEntry } from './interaction3d-contracts'
 
@@ -233,12 +225,7 @@ export interface CombinationPanelOptions<Item extends LightEntryLike> {
   enabled: () => boolean
 }
 
-/**
- * 组合灯光面板：整组全开/全关 + 单灯分页。
- *
- * 单灯卡片复用 `makeCard`（舞台侧传入普通灯光卡工厂），只渲染当前页与相邻页两张，
- * 滑动/滚轮/键盘翻页时释放非相邻页。
- */
+/** 组合灯光面板：整组全开/全关 + 单灯分页。单灯卡片复用 `makeCard`（舞台侧传入普通灯光卡工厂），只渲染当前页与相邻页两张，滑动/滚轮/键盘翻页时释放非相邻页。 */
 export function createCombinationPanel<Item extends LightEntryLike>({
   makeElement: create,
   makeCard,

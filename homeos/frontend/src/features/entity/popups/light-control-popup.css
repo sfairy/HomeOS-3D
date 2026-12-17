@@ -136,14 +136,14 @@
   border-color: white;
 }
 
-/* ---- 纯开关灯的说明文案 ---- */
+/* 纯开关灯的说明文案 */
 .lcp-hint {
   font-size: var(--premium-fs-micro);
   line-height: 1.5;
   color: var(--hos-text-tertiary);
 }
 
-/* ---- 色温 / 色彩页签 ---- */
+/* 色温 / 色彩页签 */
 .lcp-mode-switch {
   display: flex;
   gap: 4px;
@@ -174,7 +174,7 @@
   color: var(--hos-text-primary);
 }
 
-/* ---- 色温滑块两端的冷暖刻度 ---- */
+/* 色温滑块两端的冷暖刻度 */
 .lcp-ct-scale {
   display: flex;
   justify-content: space-between;
@@ -183,7 +183,7 @@
   color: var(--hos-text-tertiary);
 }
 
-/* ---- 灯效下拉 ---- */
+/* 灯效下拉 */
 .lcp-effect-select {
   width: 100%;
   padding: 7px 10px;

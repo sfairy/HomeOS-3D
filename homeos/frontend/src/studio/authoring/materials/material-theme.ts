@@ -1,23 +1,4 @@
-/**
- * 材质主题的运行时应用（对应上游 `material-theme-surface.js` 的职责）。
- *
- * ## 与上游的实现差异（有意，不是简化）
- *
- * 上游用 `onBeforeCompile` 把「20 槽 palette + 8 个采样器」注入**每个** GLB 材质，
- * 靠顶点属性在同一次 draw call 里选槽。本仓库的模型材质本来就是**逐材质**克隆的
- * （`resolveSharedMaterial` 里一槽一材质），再叠一层多角色 palette 只会把
- * 着色器程序数推高一截，收益却为零。
- *
- * 所以这里直接写材质参数：颜色、粗糙度、金属度、贴图。代价是「改主题要重建场景」——
- * 而这正是本仓库切换场景风格（`setSceneStyle`）已有的做法，观感与维护成本都更可控。
- *
- * ## 顺序契约
- *
- * 调用点必须在「样式预设 → 单件覆盖 → 自然木语」之后：
- * 主题是**用户显式选择**的，优先级高于内置预设、低于单件手动覆盖（上游同）。
- * 但自然木语是「整套材质库」的替换，主题只覆盖它认识的槽位，所以最后一步仍然交给
- * `applyNaturalWoodThemeIfActive` —— 具体见 `studio-external-models.ts` 的调用顺序。
- */
+/** 材质主题的运行时应用（对应上游 `material-theme-surface.js` 的职责）。顺序契约：调用点必须在「样式预设 → 单件覆盖 → 自然木语」之后：主题是**用户显式选择**的，优先级高于内置预设、低于单件手动覆盖（上游同）。 */
 
 import { clampOr } from '@homeos/shared/math/clamp'
 import {
@@ -48,13 +29,7 @@ interface ResolvedMaterialThemeSlot {
 export interface MaterialThemeController {
   /** 当前生效的主题（`null` = 只用基底风格）。 */
   current(): MaterialThemeDocument | null
-  /**
-   * 当前主题的**内容签名**（`""` = 未启用）。
-   *
-   * 供外部缓存（外部模型的材质变体缓存、材质签名缓存）把它并入缓存键：
-   * 主题是模块级单例，`addOptions` 里没有它，不并入就会出现「换主题后重建仍然
-   * 命中旧材质」——现场表现为只有墙/地板变色，家具与设备完全不动。
-   */
+  /** 当前主题的**内容签名**（`""` = 未启用）。供外部缓存（外部模型的材质变体缓存、材质签名缓存）把它并入缓存键：主题是模块级单例，`addOptions` 里没有它，不并入就会出现「换主题后重建仍然命中旧材质」——现场表现为只有墙/地板变色，家具与设备完全不动。 */
   contentSignature(): string
   /** 切换主题；`null` 清除。返回「是否真的变了」。 */
   setTheme(theme: MaterialThemeDocument | null): boolean
@@ -87,11 +62,9 @@ function createMaterialThemeController({
   onTextureError?: (error: unknown, textureId: string) => void
 } = {}): MaterialThemeController {
   let active: MaterialThemeDocument | null = null
-  // 内容签名：草稿没有稳定 revision（工作台里每次编辑都是同一份「未保存」文档），
-  // 只比 id+revision 会把第一次之后的每一次编辑都判成「没变化」，于是改了颜色不生效。
+  // 内容签名：草稿没有稳定 revision（工作台里每次编辑都是同一份「未保存」文档），只比 id+revision 会把第一次之后的每一次编辑都判成「没变化」，于是改了颜色不生效。
   let activeSignature = ''
-  // 用 Map 而不是 WeakMap：控制器必须能在渲染器销毁时**主动** dispose 每个贴图池，
-  // WeakMap 不可遍历，池里的纹理与引用计数会一直留到刷新页面。
+  // 用 Map 而不是 WeakMap：控制器必须能在渲染器销毁时**主动** dispose 每个贴图池，WeakMap 不可遍历，池里的纹理与引用计数会一直留到刷新页面。
   const pools = new Map<object, MaterialTexturePool>()
 
   function poolFor(three: any): MaterialTexturePool {
@@ -103,10 +76,7 @@ function createMaterialThemeController({
     return pool
   }
 
-  /**
-   * 多槽（合批）材质的上游 surface 控制器已删除：本仓库不存在「一个网格多槽」的形态，
-   * `userData.hbMaterialSlots` 也没有生产者。见 `material-theme-slots` 底部说明。
-   */
+  /** 多槽（合批）材质的上游 surface 控制器已删除：本仓库不存在「一个网格多槽」的形态，`userData.hbMaterialSlots` 也没有生产者。见 `material-theme-slots` 底部说明。 */
 
   function resolveSlot(
     slotId: MaterialThemeSlotId,
@@ -140,21 +110,16 @@ function createMaterialThemeController({
     const slot = MATERIAL_THEME_SLOTS[slotId]
     if (!slot) return false
     const override = active?.slots?.[slotId]
-    // 只覆盖「主题里真的写过」的槽：没写过的槽必须完全不动 ——
-    // 否则家具/玻璃/发光体的专属配色会被统一压成基底色（观感整体变平）。
+    // 只覆盖「主题里真的写过」的槽：没写过的槽必须完全不动 —— 否则家具/玻璃/发光体的专属配色会被统一压成基底色（观感整体变平）。
     if (!override) return false
 
     const resolved = resolveSlot(slotId, palette)
     let changed = false
     const userData = (material.userData ||= {})
 
-    /**
-     * 已烘焙贴图（车漆 UV 图集 / 石材整图）不能被主题贴图替换：`map` 一换，
-     * 图集里的车漆、玻璃、尾灯就一起消失。这类材质只允许主题改表面参数。
-     */
+    /** 已烘焙贴图（车漆 UV 图集 / 石材整图）不能被主题贴图替换：`map` 一换，图集里的车漆、玻璃、尾灯就一起消失。这类材质只允许主题改表面参数。 */
     const hasBakedMap = material.map?.isTexture === true && !userData.__materialThemeLease && !userData.homeosStoneSlab
-    // 自定义 `ShaderMaterial`（专用墙面）不采 `map`：给它挂主题贴图不会有任何画面变化，
-    // 还会把「贴图槽走白色基色」的分支带进来（墙变白）。这类材质只走颜色 / 明暗。
+    // 自定义 `ShaderMaterial`（专用墙面）不采 `map`：给它挂主题贴图不会有任何画面变化，还会把「贴图槽走白色基色」的分支带进来（墙变白）。这类材质只走颜色 / 明暗。
     const canApplyThemeTexture = !hasBakedMap && material.isShaderMaterial !== true
 
     /** 写颜色（并同步跟随颜色的自发光）。`tone` 只在真正写色时生效。 */
@@ -169,8 +134,7 @@ function createMaterialThemeController({
       }
       if (!material.color?.set) return
       const previousHex = material.color.getHex?.()
-      // 暖木场景里 `emissive` 是 `color` 的副本（`emissiveIntensity` 负责亮度）。
-      // 只改 color 不改 emissive 会留下「颜色变了、自发光还是旧色」的脏影。
+      // 暖木场景里 `emissive` 是 `color` 的副本（`emissiveIntensity` 负责亮度）。只改 color 不改 emissive 会留下「颜色变了、自发光还是旧色」的脏影。
       const emissiveFollowsColor =
         material.emissive?.isColor === true && previousHex !== undefined && material.emissive.getHex?.() === previousHex
       material.color.set(hexColor)
@@ -180,8 +144,7 @@ function createMaterialThemeController({
     }
 
     if (resolved.textureId && canApplyThemeTexture && three?.TextureLoader) {
-      // 采样器预算：一份材质已经占满上限时再挂贴图会让整份 shader 链接失败
-      // （移动端 fragment texture units 常见 16）。超预算时不挂贴图、保留基色。
+      // 采样器预算：一份材质已经占满上限时再挂贴图会让整份 shader 链接失败（移动端 fragment texture units 常见 16）。超预算时不挂贴图、保留基色。
       if (nativeMaterialSamplerCount(material) >= MATERIAL_THEME_SURFACE_SAMPLER_BUDGET) {
         onTextureError?.(new Error('材质采样器预算已满，跳过贴图'), resolved.textureId)
       } else {
@@ -197,8 +160,7 @@ function createMaterialThemeController({
         const lease = poolFor(three).acquire(three, resolved.textureId)
         userData.__materialThemeLease?.release()
         userData.__materialThemeLease = lease
-        // 材质被销毁时归还租约：`disposeObjectTree` 只会调 `material.dispose()`，
-        // 不挂这个钩子的话池里的引用计数永远不归零，反复重建 / 切主题会一直堆积纹理。
+        // 材质被销毁时归还租约：`disposeObjectTree` 只会调 `material.dispose()`，不挂这个钩子的话池里的引用计数永远不归零，反复重建 / 切主题会一直堆积纹理。
         if (!userData.__materialThemeDisposeHooked) {
           const originalDispose = material.dispose
           material.dispose = function (this: any, ...disposeArgs: any[]) {
@@ -220,8 +182,7 @@ function createMaterialThemeController({
         lease.promise.then(
           (loaded: any) => {
             if (userData.__materialThemeLease !== lease) return
-            // 每份材质一份**独立副本**：共享图的 repeat / rotation 是纹理级属性，
-            // 直接改会让「同一个木纹铺在柜门与地板上」互相覆盖。
+            // 每份材质一份**独立副本**：共享图的 repeat / rotation 是纹理级属性，直接改会让「同一个木纹铺在柜门与地板上」互相覆盖。
             const materialTexture = typeof loaded?.clone === 'function' ? loaded.clone() : loaded
             userData.__materialThemeMap = materialTexture
             material.map = materialTexture
@@ -262,12 +223,7 @@ function createMaterialThemeController({
       changed = true
     }
 
-    /**
-     * 颜色只在「主题真的写了颜色」或「主题给这个槽挂了贴图」时写。
-     *
-     * 早期实现无条件写 `resolved.color`：后端允许只写 `roughness` / `tone`，
-     * 于是「只调粗糙度」的槽会把档位 / 角色算出来的颜色重置成基底色。
-     */
+    /** 颜色只在「主题真的写了颜色」或「主题给这个槽挂了贴图」时写。早期实现无条件写 `resolved.color`：后端允许只写 `roughness` / `tone`，于是「只调粗糙度」的槽会把档位 / 角色算出来的颜色重置成基底色。 */
     const themeWritesTexture = Boolean(resolved.textureId && canApplyThemeTexture)
     if (!themeWritesTexture && typeof override.color === 'string') {
       applyColor(resolved.color, resolved.tone)
@@ -318,19 +274,10 @@ function createMaterialThemeController({
   }
 }
 
-/**
- * 当前场景调色板的读取口（实现见 `material-theme-slots`）。
- *
- * 保留这个转发是为了让 app-boot / 展示端只从 `material-theme` 取控制器相关 API。
- */
+/** 当前场景调色板的读取口（实现见 `material-theme-slots`）。保留这个转发是为了让 app-boot / 展示端只从 `material-theme` 取控制器相关 API。 */
 export { setMaterialThemeScenePaletteProvider } from './material-theme-slots'
 
-/**
- * 取某槽位在**当前主题**下的颜色；主题没写过该槽时返回 `fallbackColor`。
- *
- * 供程序化构件使用（窗框、门、庭院构件…）：它们的几何不在 GLB 材质流水线里，
- * `applyMaterialThemeToTree` 碰不到，只能在建材质之前主动取一次主题色。
- */
+/** 取某槽位在**当前主题**下的颜色；主题没写过该槽时返回 `fallbackColor`。供程序化构件使用（窗框、门、庭院构件…）：它们的几何不在 GLB 材质流水线里，`applyMaterialThemeToTree` 碰不到，只能在建材质之前主动取一次主题色。 */
 export function materialThemeSlotColorOr(
   slotId: MaterialThemeSlotId,
   fallbackColor: number,
@@ -341,13 +288,7 @@ export function materialThemeSlotColorOr(
   return hexToColor(controller.resolveSlot(slotId, palette).color) ?? fallbackColor
 }
 
-/**
- * 主题内容签名：比「会影响观感的全部内容」+ **主题身份**。
- *
- * 为什么要带 `id` / `revision`：两份内容恰好相同的主题互相切换时，只比内容会让
- * `setTheme` 返回 `false`，控制器留着**旧主题对象**——工作台里看起来「切了但没变」，
- * 导出档位记录的还是旧 id（`export.ts` 读 `current()?.id`），旧主题删掉后恢复档位失败。
- */
+/** 主题内容签名：比「会影响观感的全部内容」+ **主题身份**。为什么要带 `id` / `revision`：两份内容恰好相同的主题互相切换时，只比内容会让`setTheme` 返回 `false`，控制器留着**旧主题对象**——工作台里看起来「切了但没变」，导出档位记录的还是旧 id（`export.ts` 读 `current()?.id`），旧主题删掉后恢复档位失败。 */
 function themeContentSignature(theme: MaterialThemeDocument | null): string {
   if (!theme) return ''
   return JSON.stringify([theme.id, theme.revision, theme.baseStyle, theme.slots])
@@ -358,13 +299,7 @@ function clampNumber(value: unknown, low: number, high: number, fallback: number
   return clampOr(value, low, high, fallback)
 }
 
-/**
- * 把主题的平铺参数写进**这份材质自己的**贴图副本。
- *
- * 不能直接改贴图池里的共享 `Texture`：同一张木纹可能被多个槽以不同 `scaleMeters`
- * / 旋转角度引用，后写的槽会覆盖前面的槽（现场表现为「改一个槽的平铺，另一个槽跟着变」）。
- * 克隆共享图只多花一份 GPU 纹理，换来逐槽独立。
- */
+/** 把主题的平铺参数写进**这份材质自己的**贴图副本。不能直接改贴图池里的共享 `Texture`：同一张木纹可能被多个槽以不同 `scaleMeters` / 旋转角度引用，后写的槽会覆盖前面的槽（现场表现为「改一个槽的平铺，另一个槽跟着变」）。 */
 function applyTextureTransform(three: any, texture: any, resolved: ResolvedMaterialThemeSlot): void {
   if (!texture) return
   const repeat = 1 / Math.max(0.05, resolved.scaleMeters)
@@ -382,12 +317,7 @@ function applyTextureTransform(three: any, texture: any, resolved: ResolvedMater
 
 /** 进程级单例：3D 场景与 2D 导图读同一份主题，避免两套口径。 */
 let sharedController: MaterialThemeController | null = null
-/**
- * 材质贴图失败的旁路上报（上游 `material-warning` → 短码 `3D-M01`）。
- *
- * 主题里某张贴图挂不上时，画面会退回基色但**不会**报错 —— 用户看到的是「颜色不对」
- * 而不是「加载失败」。这里留一个注入点，由 3D 舞台把失败汇总成一条诊断。
- */
+/** 材质贴图失败的旁路上报（上游 `material-warning` → 短码 `3D-M01`）。 */
 let sharedTextureErrorReporter: ((textureId: string) => void) | null = null
 
 export function setMaterialThemeTextureErrorReporter(reporter: ((textureId: string) => void) | null): void {
@@ -402,13 +332,7 @@ export function materialThemeController(): MaterialThemeController {
   return sharedController
 }
 
-/**
- * 渲染器销毁时释放共享贴图池。
- *
- * 与 `releaseMetalEnvironmentTextures` / `releaseSurfaceDetailTextures` 同一类问题：
- * 池里的 `Texture` 被 `WebGLRenderer` 上传后，渲染器会在它身上挂监听以留住自己；
- * 不主动 dispose，纹理与**旧渲染器**会一起留在内存里。由 `render.ts` 的 teardown 调用。
- */
+/** 渲染器销毁时释放共享贴图池。 */
 export function releaseMaterialThemeTextures(): void {
   sharedController?.dispose()
   sharedController = null

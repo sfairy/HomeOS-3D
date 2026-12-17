@@ -1,9 +1,4 @@
-/**
- * 平面图「按物品绘制」（`drawDoor` 门符号 / `drawCourtyardArea` 庭院区与部件）：把 item 的
- * 平面表示画到 `planCanvasRenderer` 上，含门口预览、庭院面材质与部件配色。从 studio-app.ts
- * 单体切出（P4，第二刀）：与门配色同族的私有助手随切片搬入使本域自持，其余句柄经
- * `StudioPlanItemDrawingDeps` 显式传入。
- */
+/** 平面图「按物品绘制」（`drawDoor` 门符号 / `drawCourtyardArea` 庭院区与部件）：把 item 的平面表示画到 `planCanvasRenderer` 上，含门口预览、庭院面材质与部件配色。从 studio-app.ts 单体切出（P4，第二刀）：与门配色同族的私有助手随切片搬入使本域自持，其余句柄经`StudioPlanItemDrawingDeps` 显式传入。 */
 
 import type { PlanEditPreviewFlags } from '../app-types'
 import { clamp, distance, planLabelProjectionMetrics, slidingDoorPanelCenters } from './geometry'
@@ -32,27 +27,13 @@ import { applySuspendedItemStyle, drawStripLightPlanGlyph, type PlanSuspendStyle
 import { planLabelThemeColors } from '../scene/payload/scene-payload'
 import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
 
-/**
- * 管线机的两种模型类型共用同一套平面符号（机身轮廓 + 出水口）。
- *
- * 物品类型仍是 `pipelinewaterpurifier`，款式只换模型；这里把变体一并收进来，
- * 是为了让「按模型类型分派」的调用路径也不会退化成通用矩形。
- */
+/** 管线机的两种模型类型共用同一套平面符号（机身轮廓 + 出水口）。物品类型仍是 `pipelinewaterpurifier`，款式只换模型；这里把变体一并收进来，是为了让「按模型类型分派」的调用路径也不会退化成通用矩形。 */
 const PIPELINE_DISPENSER_PLAN_TYPES: ReadonlySet<string> = new Set([
   'pipelinewaterpurifier',
   'rectangular-pipeline-dispenser',
 ])
 
-/**
- * 平面图物品绘制需要的外部句柄（**全部只读**：实测在切片区间内无一处重新赋值，
- * 且区间内没有 `await`，所以整段绘制是同步的 —— 快照解构与闭包捕获等价）。
- *
- * 三类来源：① 宿主里的平面画布与坐标换算（`planCanvasRenderer` / `planView` /
- * `planToScreen` / `getPixelsPerMeter`）；② 宿主从 `createPlanDrawingTools` 解构出来的
- * 三个画笔别名（宿主全文件 27 / 19 / 17 处在用，不能一起搬）；③ 灯具与铭牌的判据 /
- * 配色（`isLampEnabled` / `planLabelAccentColor`）与门口材质通道
- * （`resolveDoorPartMaterials` / `doorPartDisplayColor`）——后两个同时被宿主 15581 / 15585 行用着。
- */
+/** 平面图物品绘制需要的外部句柄（**全部只读**：实测在切片区间内无一处重新赋值，且区间内没有 `await`，所以整段绘制是同步的 —— 快照解构与闭包捕获等价）。 */
 interface StudioPlanItemDrawingDeps extends PlanSuspendStyleDeps {
   /** 平面画布 2D 上下文（`planCanvasElement.getContext("2d")`）。 */
   planCanvasRenderer: any
@@ -1389,8 +1370,7 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
     }
   }
   if (planItem.type === 'beam') {
-    // 横梁 2D 图元：实心矩形由通用路径画出，这里补一条虚线中线表示梁的轴线
-    // （与 3D 的梁走向、两端点放置一致；上游同口径）。
+    // 横梁 2D 图元：实心矩形由通用路径画出，这里补一条虚线中线表示梁的轴线（与 3D 的梁走向、两端点放置一致；上游同口径）。
     ;(planCanvasRenderer.strokeStyle = 'rgba(17, 24, 31, .55)'),
       (planCanvasRenderer.lineWidth = 1),
       planCanvasRenderer.setLineDash([5, 3]),
@@ -1619,8 +1599,7 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                                     ),
                                     planCanvasRenderer.stroke()
                                 else if (planItem.type === 'spiral-stairs') {
-                                  // 旋转楼梯俯视是圆：外接椭圆 + 四道放射线下分踏步，
-                                  // 与「直跑楼梯横线 + 上行箭头」区分开，避免平面图上看混。
+                                  // 旋转楼梯俯视是圆：外接椭圆 + 四道放射线下分踏步，与「直跑楼梯横线 + 上行箭头」区分开，避免平面图上看混。
                                   planCanvasRenderer.beginPath(),
                                     planCanvasRenderer.ellipse(
                                       0,
@@ -1684,9 +1663,7 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
     }
   }
   if (itemSelection) {
-    // 选中框 / 角标记 / 旋转箭头都画在**占位盒**上：半圆柱与四分之一圆柱的锚点在圆弧圆心，
-    // 实体只朝 +x / +y 一侧长，占位盒整体偏出半个进深（见 `itemPlanFootprintOffset`）；
-    // 框不跟着偏就会和形状错开半个进深 —— 看起来就是「选中后框歪在一边」。
+    // 选中框 / 角标记 / 旋转箭头都画在**占位盒**上：半圆柱与四分之一圆柱的锚点在圆弧圆心，实体只朝 +x / +y 一侧长，占位盒整体偏出半个进深（见 `itemPlanFootprintOffset`）；框不跟着偏就会和形状错开半个进深 —— 看起来就是「选中后框歪在一边」。
     const footprintOffset = itemPlanFootprintOffset(planItem),
       footprintPixelScale = (getPixelsPerMeter() || 0) * planView.zoom
     planCanvasRenderer.save()

@@ -24,8 +24,7 @@ def _check_password_policy(value: str) -> str:
     return value
 
 
-#: 统一口令策略类型：长度 + 字母/数字要求都在解析期生效。
-#: 用在所有「设置新密码」的入口（注册、找回、改密、管理员重置）；登录请求**不用**它。
+#: 统一口令策略类型：长度 + 字母/数字要求都在解析期生效。用在所有「设置新密码」的入口（注册、找回、改密、管理员重置）；登录请求**不用**它。
 StrongPassword = Annotated[
     str,
     Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH),

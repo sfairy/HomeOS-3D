@@ -1,6 +1,4 @@
-<!--
-  设置页未保存修改操作条。展示待保存项数与文案，提供保存/取消按钮，保存中禁用并切换文案。
--->
+<!-- 设置页未保存修改操作条。展示待保存项数与文案，提供保存/取消按钮，保存中禁用并切换文案。 -->
 <template>
   <span v-if="pending > 0" class="config-actions__pending">{{ pendingLabel }}</span>
   <button

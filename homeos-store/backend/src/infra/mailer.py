@@ -341,10 +341,7 @@ def send_verification_email(
             error=error,
         )
 
-    # ``mail_mode=log`` 绝不能把**明文验证码**写进容器日志：任何能读日志的人（日志聚合、
-    # 支持包、共享主机）都能对商店账号（含管理员）发起密码重置并直接读到码。
-    # 现在默认只记录指纹；首次安装确实需要看码时，用显式开关
-    # ``STORE_LOG_PLAINTEXT_CODE=1`` 打开（文档标注仅限本机首装），且必须 mail_mode=log。
+    # ``mail_mode=log`` 绝不能把**明文验证码**写进容器日志：任何能读日志的人（日志聚合、支持包、共享主机）都能对商店账号（含管理员）发起密码重置并直接读到码。现在默认只记录指纹；首次安装确实需要看码时，用显式开关``STORE_LOG_PLAINTEXT_CODE=1`` 打开（文档标注仅限本机首装），且必须 mail_mode=log。
     plaintext_allowed = mode == "log" and settings.log_plaintext_code
     if plaintext_allowed:
         logger.warning(
@@ -372,8 +369,7 @@ def send_verification_email(
             "请联系管理员在后台「站点配置 → 注册邮件」补全，或改用其它邮箱重试。"
         )
     elif not plaintext_allowed:
-        # fail-closed：日志里既然不下发可用验证码，就必须如实告诉调用方「没送到」，
-        # 否则用户会一直等一封不会来的邮件，而接口返回 delivered=True。
+        # fail-closed：日志里既然不下发可用验证码，就必须如实告诉调用方「没送到」，否则用户会一直等一封不会来的邮件，而接口返回 delivered=True。
         delivery_error = "验证码邮件未投递：邮件服务未配置（mail_mode=log）。请联系管理员在后台配置 SMTP 后重试。"
     return MailResult(delivered=plaintext_allowed, mode="log", error=delivery_error)
 

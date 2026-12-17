@@ -5,8 +5,7 @@ import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage
 import { AGENT_QUICK_PROMPTS } from '@/kernel/index'
 import { SS_DEFAULTS } from '@/kernel/index'
 import type { ClientPowerWakePublic } from '@homeos/shared'
-// 语音告警默认矩阵单点在 ``@homeos/shared``：这里只是「公开配置还没拉到时」的一份兜底，
-// 再抄一遍 14 个布尔键就等于让「后端默认值」和「前端兜底值」各走各的（见 voice-alert.ts）。
+// 语音告警默认矩阵单点在 ``@homeos/shared``：这里只是「公开配置还没拉到时」的一份兜底，再抄一遍 14 个布尔键就等于让「后端默认值」和「前端兜底值」各走各的（见 voice-alert.ts）。
 import { DEFAULT_VOICE_ALERT_RULES } from '@homeos/shared/notification/voice-alert'
 import type {
   AppPublicConfig,
@@ -43,15 +42,13 @@ const defaults: AppPublicConfig = {
     scaleBaseWidth: 1366,
     scaleBaseHeight: 1024,
     accentColor: '#3b82f6',
-    // 管家快捷指令：配置里带了这个键就用配置（含空数组 = 关闭），缺省用内置默认。
-    // 这里显式写一份，是为了在「未登录 / 公开配置拉取失败」时面板仍有入口可用。
+    // 管家快捷指令：配置里带了这个键就用配置（含空数组 = 关闭），缺省用内置默认。这里显式写一份，是为了在「未登录 / 公开配置拉取失败」时面板仍有入口可用。
     agentQuickPrompts: AGENT_QUICK_PROMPTS.map((item) => ({ ...item })),
   },
   screensaver: {
     screensaverEnabled: true,
     screensaverIdleMs: 120000,
-    // 几何 / 显示默认值与面板共用一份（shared/constants/screensaver-defaults），
-    // 不再各抄 25 个键。
+    // 几何 / 显示默认值与面板共用一份（shared/constants/screensaver-defaults），不再各抄 25 个键。
     ...SS_DEFAULTS,
   },
   voice: {
@@ -75,8 +72,7 @@ const defaults: AppPublicConfig = {
     customTtsAlerts: [],
     entityTtsAlerts: [],
     rooms: [],
-    // 与后端 DEFAULT_NOTIFICATION_CONFIG["voice"]["ttsAlerts"] 同源（见 voice-alert.ts）。
-    // 展开而不是直接引用：调用方会就地改这个对象，共享单例会被跨实例改写。
+    // 与后端 DEFAULT_NOTIFICATION_CONFIG["voice"]["ttsAlerts"] 同源（见 voice-alert.ts）。展开而不是直接引用：调用方会就地改这个对象，共享单例会被跨实例改写。
     ttsAlerts: { ...DEFAULT_VOICE_ALERT_RULES },
   },
   voiceCommands: [],
@@ -120,13 +116,7 @@ export function getFrontendConfig(): FrontendSection {
   return _config
 }
 
-/**
- * 读取某个小组件的独立轮询间隔覆写（frontend.widgetPollIntervals[key]）。
- *
- * 用于让「高级参数 → frontend.widgetPollIntervals」真正生效：以小组件 key
- * （如 weather / homeClimateChart）为键配置毫秒间隔，命中且为合法正数时覆盖代码内置默认值。
- * 未配置或非法时返回 fallback，保持原行为。
- */
+/** 读取某个小组件的独立轮询间隔覆写（frontend.widgetPollIntervals[key]）。用于让「高级参数 → frontend.widgetPollIntervals」真正生效：以小组件 key（如 weather / homeClimateChart）为键配置毫秒间隔，命中且为合法正数时覆盖代码内置默认值。 */
 export function getWidgetPollInterval(key: string, fallback: number): number {
   const table = getFrontendConfig().widgetPollIntervals
   if (!table || typeof table !== 'object') return fallback

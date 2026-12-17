@@ -1,11 +1,4 @@
-<!--
-  初始化向导的第二步「安防绑定」表单页。上部为多路门铃绑定列表（每路含
-  自定义标签、触发实体、摄像头实体三个字段与删除按钮，支持新增/删除多路），下部
-  为 PresencePanel 人员在家判定面板（含自动布防/升级开关），以及独立的
-  运动传感器绑定输入框。
-  注意事项：至少添加一路门铃即可继续下一步；触发实体支持 input_boolean/binary_sensor/
-  switch/button/input_button 多域。
--->
+<!-- 初始化向导的第二步「安防绑定」表单页。 -->
 <script setup>
 import { Plus, Trash2, Bell, Radio } from '@lucide/vue'
 import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'

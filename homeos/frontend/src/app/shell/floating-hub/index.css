@@ -3,8 +3,7 @@
   pointer-events: none;
   z-index: var(--z-floating-hub);
   position: absolute;
-  /* 必须铺满内容区：底边 inset 会缩短百分比坐标系，底边锚点面板（yPct≈100）
-     会提前顶死，表现为「明明下面还有空位却拖不下去」。楼层条用更高 z-index 叠在上面即可。 */
+  /* 必须铺满内容区：底边 inset 会缩短百分比坐标系，底边锚点面板（yPct≈100）会提前顶死，表现为「明明下面还有空位却拖不下去」。楼层条用更高 z-index 叠在上面即可。 */
   inset: 0;
   overflow: visible;
   /* 面板高度相对内容区（本层）封顶，不跟窗口 100vh（LAY-11） */
@@ -150,9 +149,7 @@
   -webkit-backdrop-filter: blur(16px);
 }
 
-/* 非 Hub 面板（若有）仍允许外层滚动。
-   `overflow-x: visible` 原本就无效：纵向设 auto 后横向的 visible 会被算成 auto，
-   留着只会让下一个人误以为「横向不裁」。需要的横向裁切交给内容自己。 */
+/* 非 Hub 面板（若有）仍允许外层滚动。 */
 .afh-content--panel:not(.afh-content--hub-panel):not(:has(> .widget-hub-root)) {
   overflow-y: auto;
   scrollbar-width: thin;
@@ -165,11 +162,7 @@
   background: rgba(255, 255, 255, 0.03);
 }
 
-/*
- * 可点击实体部件现在是真的 <button>（键盘可达），这里复位原生按钮外观，
- * 保持与改造前的 div 完全一致的视觉（继承字号/颜色、无边框/底色、左对齐）。
- * .afh-content 已有 display/width/height/padding，按钮沿用同一套盒模型。
- */
+/* 可点击实体部件现在是真的 <button>（键盘可达），这里复位原生按钮外观，保持与改造前的 div 完全一致的视觉（继承字号/颜色、无边框/底色、左对齐）。.afh-content 已有 display/width/height/padding，按钮沿用同一套盒模型。 */
 .afh-content--btn {
   border: none;
   background: transparent;

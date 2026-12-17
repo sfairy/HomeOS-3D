@@ -1,4 +1,4 @@
-/** - 判断前端是否应接受 EEW（Early Earthquake Warning）告警（须 layout 已启用）； */
+/** 判断前端是否应接受 EEW（Early Earthquake Warning）告警（须 layout 已启用）。 */
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { dismissEarthquakeAlert } from '@/domain/api/earthquake'
 import { logger } from '@/kernel/core/logger'

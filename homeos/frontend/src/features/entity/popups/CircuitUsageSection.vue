@@ -1,13 +1,5 @@
 <script setup lang="ts">
-/**
- * 分回路用电排行。
- *
- * ``energy.circuitEntityIds`` 之前只被首装向导与引用清理读取 —— 用户在向导里认真勾了
- * 「空调回路 / 厨房回路」，却在任何页面都看不到它们的用电量。这里把配置变成可见的排行。
- *
- * 数据来自 ``/events/reports/energy/circuits``（读日聚合表）；未配置回路时后端返回空
- * 排行，整块不渲染 —— 不制造一个「永远为空」的面板。
- */
+/** 分回路用电排行。 */
 import { computed, onMounted, ref, type PropType } from 'vue'
 import { GitBranch } from '@lucide/vue'
 import { getEnergyCircuits, getEnergyHistory } from '@/domain/api/energy'

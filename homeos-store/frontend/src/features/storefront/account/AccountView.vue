@@ -121,12 +121,7 @@ async function refresh() {
   });
 }
 
-/**
- * 什么时候需要 1s 心跳：
- * - 还有待支付订单且未过期（订单卡片在倒计时）；
- * - 解绑冷却弹窗开着（要每秒刷新「还需等待」与按钮禁用态）。
- * 其余时刻不启动定时器；条件变回 false 时立刻停掉。
- */
+/** 什么时候需要 1s 心跳 */
 const tickerNeeded = computed(() => {
   if (releaseLicense.value) return true;
   return session.orders.some(

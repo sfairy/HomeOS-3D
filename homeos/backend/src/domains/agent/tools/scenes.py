@@ -134,9 +134,7 @@ class HomeToolsScenesMixin(HomeToolsHost):
                 "available_modes": await self._list_mode_names(),
             }
         try:
-            # meta.actor 必须是 dict：activate_home_mode 会用它做实体级 ACL
-            # （entity_execute_acl.assert_entity_targets_execute_authorized 调 actor.get(...)）。
-            # 传 AgentActor 数据类会 AttributeError，导致模式切换必然失败。
+            # meta.actor 必须是 dict：activate_home_mode 会用它做实体级 ACL（entity_execute_acl.assert_entity_targets_execute_authorized 调 actor.get(...)）。传 AgentActor 数据类会 AttributeError，导致模式切换必然失败。
             result = await self._home_mode.activate(
                 mode["id"],
                 {
@@ -303,13 +301,13 @@ class HomeToolsScenesMixin(HomeToolsHost):
         if not query:
             return None
         lower = query.lower()
-        # 1) 实体 ID / friendly_name 精确匹配
+        # 实体 ID / friendly_name 精确匹配
         exact = next((e for e in candidates if str(e.get("entity_id") or "").lower() == lower), None)
         if exact is None:
             exact = next((e for e in candidates if name_of(e) == lower), None)
         if exact is not None:
             return exact
-        # 2) 剥离动作词与「场景 / 模式 / 脚本」后缀得到词干，再做包含匹配
+        # 剥离动作词与「场景 / 模式 / 脚本」后缀得到词干，再做包含匹配
         stem = SCENE_QUERY_ACTION_PREFIX.sub("", lower)
         stem = SCENE_QUERY_CATEGORY_SUFFIX.sub("", stem).strip()
         if stem:
@@ -318,7 +316,7 @@ class HomeToolsScenesMixin(HomeToolsHost):
                 by_stem = next((e for e in candidates if stem in name_of(e)), None)
             if by_stem is not None:
                 return by_stem
-        # 3) 原始关键词包含匹配
+        # 原始关键词包含匹配
         return next((e for e in candidates if lower in name_of(e)), None)
 
     # 状态 / 天气 / 日历

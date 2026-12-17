@@ -36,7 +36,6 @@ import {
 } from '@/kernel/registry/favorites-categories-data'
 import { useRoute, useRouter } from 'vue-router'
 
-/* ── 原 hub-backup-orchestrator.internals.ts 的实现 ── */
 /** composables：配置与档案备份 */
 
 /** AppConfig 备份③：导出 / 导入（与 SystemConfigPanel 共用 API） */
@@ -117,8 +116,7 @@ export function useProfileManagement() {
   async function switchToProfile(id: string) {
     if (!authStore.isAuthenticated) return
     const name = id === 'default' ? '默认系统方案' : id
-    // switchProfile 会重新拉取整份布局：未保存的全局布局改动与独立保存页的草稿都会丢失，
-    // 确认框必须点名这件事，否则用户只会看到「切换后页面可能需要重新加载」。
+    // switchProfile 会重新拉取整份布局：未保存的全局布局改动与独立保存页的草稿都会丢失，确认框必须点名这件事，否则用户只会看到「切换后页面可能需要重新加载」。
     const pendingTabs = getIndependentPendingTabIds()
     const layoutPending = globalLayoutPendingCount.value
     const pendingParts: string[] = []
@@ -181,8 +179,6 @@ export function useProfileManagement() {
     createNewProfile,
   }
 }
-
-/* ── 原 hub-env.internals.ts 的实现 ── */
 
 type SettingsEnvHubTabId = 'rooms' | 'env-health'
 
@@ -454,13 +450,12 @@ export function useSettingsEnvHub(options: UseSettingsEnvHubOptions) {
   }
 }
 
-/* ── 原 hub-favorites.internals.ts 的实现 ── */
 /** 收藏 Hub */
 
 type QuickActionEntities = Parameters<typeof countQuickActionLightsOn>[0]
 type QuickActionUi = Parameters<typeof countQuickActionLightsOn>[1]
 
-// ── useFavoritesHub ──
+// useFavoritesHub
 type FavoriteFilter = 'all' | 'configured' | 'empty'
 
 interface FavoriteCategoryView extends FavoriteCategoryMeta {
@@ -633,10 +628,9 @@ export function useFavoritesHub() {
   }
 }
 
-/* ── 原 hub-ui.internals.ts 的实现 ── */
 /** 设置面板 Hub UI：路由 section 同步与草稿字段 */
 
-// ── useSettingsHubRouteSection ──
+// useSettingsHubRouteSection
 interface HubSection {
   id: string
 }
@@ -648,9 +642,7 @@ interface UseSettingsHubRouteSectionOptions {
   onApply?: (sec: string) => void | Promise<void>
 }
 
-/**
- * Hub 子导航与 URL ?section= 双向同步（支持 keep-alive 与跨 Tab 深链）
- */
+/** Hub 子导航与 URL ?section= 双向同步（支持 keep-alive 与跨 Tab 深链） */
 export function useSettingsHubRouteSection(
   sectionRef: Ref<string>,
   sectionsSource: Ref<HubSection[] | undefined> | HubSection[],
@@ -747,6 +739,4 @@ export function useDraftObjectField<T extends Record<string, unknown>>(
   }
 }
 
-// ── useSettingsSave ──
-// 已下沉至 `@/domain/layout/settings-save`：它绑定 `useLayoutStore`，无法留在 settings 域内，
-// 且需被 features/home-mode 等「内嵌编辑面板」域平等共用 —— 因此归属 L1 domain 而不是 L2 feature。
+// ── useSettingsSave ── 已下沉至 `@/domain/layout/settings-save`：它绑定 `useLayoutStore`，无法留在 settings 域内，且需被 features/home-mode 等「内嵌编辑面板」域平等共用 —— 因此归属 L1 domain 而不是 L2 feature。

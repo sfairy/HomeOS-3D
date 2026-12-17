@@ -1,8 +1,4 @@
-/**
- * `coffeetable`（1900 × 500 × 1050 mm 双层茶几）参数化重建。
- *
- * 槽位：0 台面 / 1 框架（腿与望板）。原模型只有两块扁盒，没有厚度、倒角与层板。
- */
+/** `coffeetable`（1900 × 500 × 1050 mm 双层茶几）参数化重建。 */
 import { merge } from '../lib/primitive-kit.mjs'
 import { b, legs4 } from '../lib/furniture-parts.mjs'
 

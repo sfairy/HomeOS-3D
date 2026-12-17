@@ -37,8 +37,7 @@ def _write_raw(session: Session, raw: dict[str, Any]) -> None:
         row = SystemConfig(id="default", data="{}")
         session.add(row)
     row.data = json.dumps(raw, ensure_ascii=False)
-    # 必须推进版本号：``AppConfigService._persist`` 用 ``expected_updated_at`` 做 CAS，
-    # 外部写者不推进的话并发检测恒通过 —— 它会把这次写入整表盖掉还返回成功。
+    # 必须推进版本号：``AppConfigService._persist`` 用 ``expected_updated_at`` 做 CAS，外部写者不推进的话并发检测恒通过 —— 它会把这次写入整表盖掉还返回成功。
     row.updated_at = datetime.now(UTC)
     session.commit()
 

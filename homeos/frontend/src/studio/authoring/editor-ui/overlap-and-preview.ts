@@ -35,10 +35,7 @@ function typeNames(): Record<string, string> {
   return names
 }
 
-/**
- * 懒构建：模块初始化时遍历 `itemTypeCatalog` 会踩到循环 import（目录还没装配完），
- * 结果是浮层里所有候选都显示成类型 id。首次使用时再建。
- */
+/** 懒构建：模块初始化时遍历 `itemTypeCatalog` 会踩到循环 import（目录还没装配完），结果是浮层里所有候选都显示成类型 id。首次使用时再建。 */
 let typeNamesCache: Record<string, string> | null = null
 function cachedTypeNames(): Record<string, string> {
   typeNamesCache ??= typeNames()
@@ -66,15 +63,7 @@ function hitBoxFor(item: PlanItemLike, pixelsPerMeter: number, zoom: number) {
   return { ...item, width: Math.max(item.width, minimum), depth: Math.max(item.depth, minimum) }
 }
 
-/**
- * 「重叠物件」浮层里的候选名。
- *
- * 用户装饰显示**模型名**：目录里这类统一叫「自定义」，只取目录名会让
- * 六件装饰在浮层里同名，用户点了也不知道选中哪一件。
- *
- * 抽成函数是为了与属性面板标题（`itemSelectionTitle`）、已放置清单
- * （`placedItemName`）保持同一口径 —— 三处各写一份必然漂移。
- */
+/** 「重叠物件」浮层里的候选名。 */
 function overlapCandidateLabel(
   item: Pick<PlanItemLike, 'type' | 'name' | 'modelName'>,
   typeNames: Record<string, string>,
@@ -92,10 +81,7 @@ function isOverlapCandidateItem(runtime: StudioAppRuntime, item: PlanItemLike): 
   return runtime.isPlanItemVisible(item)
 }
 
-/**
- * 米数只保留两位小数：柜高 `0.449984 m` 这类模型原始精度对「多高」没有意义，
- * 却会把单行文案挤成省略号。输入框仍走 `editNumberText`（那里要能编辑全精度）。
- */
+/** 米数只保留两位小数：柜高 `0.449984 m` 这类模型原始精度对「多高」没有意义，却会把单行文案挤成省略号。输入框仍走 `editNumberText`（那里要能编辑全精度）。 */
 export function meterText(value: number): string {
   return String(Number(value.toFixed(2)))
 }
@@ -108,12 +94,7 @@ function candidateDetail(runtime: StudioAppRuntime, item: PlanItemLike): string 
   return Number.isFinite(elevation) ? `${itemElevationMeaning(item.type).label} ${meterText(elevation)} m` : undefined
 }
 
-/**
- * 光标位置下的全部物件候选（含被压在下面的）。
- *
- * 判定与 `hitTestPlanItem` 同源：同样的 `itemWithPlanFootprint` 与
- * `pointInRotatedRectangle`，所以「看起来选得到」和「这里列出来」永远一致。
- */
+/** 光标位置下的全部物件候选（含被压在下面的）。判定与 `hitTestPlanItem` 同源：同样的 `itemWithPlanFootprint` 与`pointInRotatedRectangle`，所以「看起来选得到」和「这里列出来」永远一致。 */
 function collectOverlapCandidates(runtime: StudioAppRuntime, planPoint: { x: number; y: number }): OverlapCandidate[] {
   const appCtx = runtime.appCtx
   const pixelsPerMeter = runtime.getPixelsPerMeter() || 100
@@ -159,12 +140,7 @@ function previewDimensions(
   return width > 0 && depth > 0 && height > 0 ? { width, depth, height } : null
 }
 
-/**
- * 指针下的元素 → 预览记录。
- *
- * 两种来源：素材卡只有 `data-item-type`（取目录尺寸）；「已放置」行带
- * `data-preview-item-id`（取实例尺寸，沙发 / 电视 / 窗帘还要看变体字段）。
- */
+/** 指针下的元素 → 预览记录。两种来源：素材卡只有 `data-item-type`（取目录尺寸）；「已放置」行带`data-preview-item-id`（取实例尺寸，沙发 / 电视 / 窗帘还要看变体字段）。 */
 function resolvePreviewRecord(runtime: StudioAppRuntime, target: HTMLElement): AssetPreviewRecord | null {
   const previewId = target.dataset.previewItemId
   const item = previewId ? findItem(runtime, previewId) : null
@@ -244,14 +220,7 @@ export function installOverlapAndPreview(runtime: StudioAppRuntime): void {
   })
 }
 
-/**
- * 重叠区域按下时「这次拖谁」：光标下的候选里有当前选中的那件，就返回它。
- *
- * 命中测试只会返回最上面那件。若用户刚从浮层里选了被压住的那件，再按下去仍按命中结果
- * 取最上面那件，就会「选中的那件永远拖不动」—— 只能在原地点一下重新弹浮层。
- *
- * 只在单选时生效：多选拖动本来就该整体移动（命中其中任一件都算）。
- */
+/** 重叠区域按下时「这次拖谁」：光标下的候选里有当前选中的那件，就返回它。若用户刚从浮层里选了被压住的那件，再按下去仍按命中结果取最上面那件，就会「选中的那件永远拖不动」—— 只能在原地点一下重新弹浮层。 */
 export function overlapDragTarget(runtime: StudioAppRuntime, planPoint: unknown): string | null {
   const { appCtx } = runtime
   if (appCtx.selectedItems?.length) return null
@@ -262,12 +231,7 @@ export function overlapDragTarget(runtime: StudioAppRuntime, planPoint: unknown)
   return candidates.some((candidate) => candidate.id === selectedId) ? selectedId : null
 }
 
-/**
- * 画布上**单击**（按下 → 抬起没拖动）时：有 ≥2 个重叠候选就弹选择器。返回是否已接管本次点击。
- *
- * 不能在按下时弹：那一刻画布已经 `setPointerCapture`，捕获期间的点击到不了浮层，
- * 于是按下只弹窗、拖动永远起不来。放到松手之后，拖动照常，单击仍能选到被压住的那件。
- */
+/** 画布上**单击**（按下 → 抬起没拖动）时：有 ≥2 个重叠候选就弹选择器。不能在按下时弹：那一刻画布已经 `setPointerCapture`，捕获期间的点击到不了浮层，于是按下只弹窗、拖动永远起不来。 */
 function offerOverlapPicker(runtime: StudioAppRuntime, planPoint: unknown, screenPoint: unknown): boolean {
   const wiring = wirings.get(runtime.appCtx)
   if (!wiring) return false
@@ -280,12 +244,7 @@ function offerOverlapPicker(runtime: StudioAppRuntime, planPoint: unknown, scree
   return true
 }
 
-/**
- * 松手后列候选（`pointer-input` 的入口：它只拿得到 `appCtx`）。
- *
- * 按 `appCtx` 反查这次运行时的接线：否则要给 `StudioAppRuntime` 再加一个成员，
- * 而 `boot.ts` 已经很大，不该再往里加成员。
- */
+/** 松手后列候选（`pointer-input` 的入口：它只拿得到 `appCtx`）。按 `appCtx` 反查这次运行时的接线：否则要给 `StudioAppRuntime` 再加一个成员，而 `boot.ts` 已经很大，不该再往里加成员。 */
 export function offerOverlapPickerFor(appCtx: object, planPoint: unknown, screenPoint: unknown): boolean {
   const wiring = wirings.get(appCtx)
   return wiring ? offerOverlapPicker(wiring.runtime, planPoint, screenPoint) : false

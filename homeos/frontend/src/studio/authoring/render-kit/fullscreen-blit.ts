@@ -1,9 +1,4 @@
-/**
- * 全屏 **blit**：把一张已渲染的纹理整屏搬到一个目标上（可选只取 R 通道）。
- *
- * 「blit」是图形学里「整块像素搬运」的固定说法，用它而不是 `copy` 是为了和
- * 「复制对象」「用户文案」两类 copy 分开 —— 本仓库这三种语义都出现过。
- */
+/** 全屏 **blit**：把一张已渲染的纹理整屏搬到一个目标上（可选只取 R 通道）。「blit」是图形学里「整块像素搬运」的固定说法，用它而不是 `copy` 是为了和「复制对象」「用户文案」两类 copy 分开 —— 本仓库这三种语义都出现过。 */
 import { captureRendererTargetState, restoreRendererTargetState } from './renderer-state'
 
 type CopyChannel = 'rgba' | 'red'
@@ -78,10 +73,7 @@ function copyPassFor(three: CopyThree, renderer: object, channel: CopyChannel): 
   return pass
 }
 
-/**
- * 把 `texture` 拷进一张 `width × height` 的临时目标并读回到 `pixels`。
- * 渲染器状态（目标、视口、裁剪、autoClear、XR、阴影开关）在提交后立即还原；返回读回完成的 Promise。
- */
+/** 把 `texture` 拷进一张 `width × height` 的临时目标并读回到 `pixels`。渲染器状态（目标、视口、裁剪、autoClear、XR、阴影开关）在提交后立即还原；返回读回完成的 Promise。 */
 export async function readTexturePixels(
   three: CopyThree,
   renderer: CopyRenderer,

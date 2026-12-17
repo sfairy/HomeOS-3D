@@ -24,9 +24,7 @@ from zoneinfo import ZoneInfo
 #: 推送时间戳的兜底时区（家庭时区未注入 / 非法时使用）。
 PUSH_TIME_ZONE = "Asia/Shanghai"
 
-#: 家庭时区读取器（``Callable[[], str | None]``）。由装配层注入为
-#: ``lambda: app_config.get_home_timezone()`` —— 每次格式化现取，配置热更新
-#: （改 ``ops.homeTimezone``）无需额外监听即可生效。
+#: 家庭时区读取器（``Callable[[], str | None]``）。由装配层注入为``lambda: app_config.get_home_timezone()`` —— 每次格式化现取，配置热更新（改 ``ops.homeTimezone``）无需额外监听即可生效。
 _time_zone_provider: Any = None
 
 

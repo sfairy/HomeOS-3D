@@ -1,8 +1,4 @@
-<!--
-  地震预警配置区段。整合主开关（EarthquakeHero）、数据连接状态（EarthquakeConnPanel）、
-  家庭坐标录入/HA 同步/城市预设、震级·距离·烈度阈值、S 波倒计时演练与测试触发。
-  进入该区段时轮询 Wolfx 状态，离开时停止；未保存时挂起保存条。
--->
+<!-- 地震预警配置区段。 -->
 <template>
   <div class="settings-hub-section alert-eew-hub">
     <p v-if="earthquakePending > 0" class="settings-note-callout settings-note-callout--amber">
@@ -481,8 +477,7 @@ watch(
   (sec) => {
     if (sec === 'earthquake') {
       void refreshStatus()
-      // 必须先启动轮询再安排重试：startStatusPolling 内部的 stopStatusPolling
-      // 会清空 statusRetryTimers，顺序颠倒会让首次连接重试永不执行。
+      // 必须先启动轮询再安排重试：startStatusPolling 内部的 stopStatusPolling 会清空 statusRetryTimers，顺序颠倒会让首次连接重试永不执行。
       startStatusPolling()
       scheduleStatusRetries()
     } else {

@@ -1,13 +1,4 @@
-/**
- * 自定义窗型绘制器。
- *
- * 三段式：左侧 SVG 正立面（画分隔线 / 选窗格）、中间 3D 预览（看开合）、右侧检查器
- * （改尺寸与窗型）。所有修改都经过 {@link WindowHistory}：`change` 里改坏了就整体回滚，
- * 所以 UI 永远拿得到一份通过 `validateWindowRecord` 的快照。
- *
- * 拖动分隔线是唯一「不进撤销栈直到松手」的操作：按下时记一份 before，移动时直接改
- * 树、松手才 `commit(before)` —— 否则每帧都会压一条历史。
- */
+/** 自定义窗型绘制器。拖动分隔线是唯一「不进撤销栈直到松手」的操作：按下时记一份 before，移动时直接改树、松手才 `commit(before)` —— 否则每帧都会压一条历史。 */
 
 import { normalizeModelRemark } from '@/studio/shared/model-remarks'
 import {
@@ -158,10 +149,7 @@ export function openWindowDesigner({
     if (firstLeaf) selectedSashId = firstLeaf.node.id
   }
 
-  /**
-   * 结束进行中的拖动：把树恢复到按下前的快照。返回是否真的取消了一次拖动。
-   * 画分隔线的拖动没有动过树，直接丢掉预览线即可。
-   */
+  /** 结束进行中的拖动：把树恢复到按下前的快照。 */
   function suspendDrag(): boolean {
     if (!drag) return false
     const active = drag
@@ -193,11 +181,7 @@ export function openWindowDesigner({
     onClose()
   }
 
-  /**
-   * 关闭前的最后一道门：绘制器里的修改只有点「应用窗型」才会进文档，
-   * 一次 Esc / 误点 × 就会把整场设计悄无声息地丢干净（绘制器没有自动保存）。
-   * 所以有未应用的修改时先「武装」一次（文案改口 + 提示条），再关才真的丢。
-   */
+  /** 关闭前的最后一道门：绘制器里的修改只有点「应用窗型」才会进文档，一次 Esc / 误点 × 就会把整场设计悄无声息地丢干净（绘制器没有自动保存）。所以有未应用的修改时先「武装」一次（文案改口 + 提示条），再关才真的丢。 */
   function requestClose(): void {
     if (!isDirty()) return close()
     const now = Date.now()
@@ -331,8 +315,7 @@ export function openWindowDesigner({
       change((window) => {
         const remarks = (window.windowDesign!.sashRemarks ||= {})
         const normalized = normalizeModelRemark(input.value)
-        // 推拉组即使清空也保留一个空键：这代表「整组共用一份备注」，
-        // 删掉键会让下面那条「原窗扇备注仍保留」的提示反复出现。
+        // 推拉组即使清空也保留一个空键：这代表「整组共用一份备注」，删掉键会让下面那条「原窗扇备注仍保留」的提示反复出现。
         if (normalized || leafNode.kind === 'sliding') remarks[leafNode.id] = normalized
         else delete remarks[leafNode.id]
       }),
@@ -696,8 +679,7 @@ export function openWindowDesigner({
   window.addEventListener('pageshow', handlePageShow)
   dialog.showModal()
   initializeStudioSelects(dialog)
-  // 尺寸 / 角度这类 mm 与度数靠键盘敲太慢：给每个数字输入挂一对 ± 按钮
-  // （与户型检查器同一套 `.number-stepper`，步长取各输入自己的 step）。
+  // 尺寸 / 角度这类 mm 与度数靠键盘敲太慢：给每个数字输入挂一对 ± 按钮（与户型检查器同一套 `.number-stepper`，步长取各输入自己的 step）。
   initializeNumberInputs(dialog)
 
   try {

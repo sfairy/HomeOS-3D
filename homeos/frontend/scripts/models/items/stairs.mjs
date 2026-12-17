@@ -1,9 +1,4 @@
-/**
- * `stairs`（1000 × 1650 × 2800 mm 直跑楼梯）参数化重建。
- *
- * 槽位：0 踏步体 / 1 踏面板 / 2 扶手与立柱。
- * 原模型是「斜着的一块板」，踏步、踢面、栏杆都没有，行人尺度完全读不出来。
- */
+/** `stairs`（1000 × 1650 × 2800 mm 直跑楼梯）参数化重建。 */
 import { merge, transform } from '../lib/primitive-kit.mjs'
 import { b } from '../lib/furniture-parts.mjs'
 

@@ -1,11 +1,5 @@
 <script setup lang="ts">
-/**
- * 注册页（首次部署唯一账号）：账号 + 密码 + 确认密码 + 邮箱 + 邮箱验证码。
- *
- * 验证码由授权商店代发代验（后端 `/auth/verification` → `/auth/register`）；
- * 注册成功后服务端直接建立登录会话，这里整页跳转让所有 store 按新身份初始化。
- * 版式由 AuthShell 统一；本页处在「首次开通」三步轨道的第 2 步。
- */
+/** 注册页（首次部署唯一账号）：账号 + 密码 + 确认密码 + 邮箱 + 邮箱验证码。 */
 import { computed, onBeforeUnmount, ref } from 'vue'
 
 import SceneStage from '@/kernel/ui/SceneStage.vue'
@@ -39,23 +33,10 @@ const steps = renderAuthSteps(AUTH_FLOW_SETUP, 'register')
 /** 商店里的购买入口：首次开通要买的是授权（基础版本），不是某个增量包。 */
 const STORE_PRODUCTS_PATH = '/products'
 
-/**
- * 商店地址：setup 期就开始解析，注册成功那一刻要**同步**拿到它。
- *
- * 为什么不能等提交后再请求：`window.open` 必须发生在用户手势的同一个任务里（第一个 `await`
- * 之前），否则浏览器按「非用户触发」拦掉弹窗。用户填这段表单（含邮箱验证码）通常要几十秒，
- * 足够 `/public/config` 回来；万一还没回来，就退化成「激活页上的购买按钮」（见下面
- * `store=blocked` 参数）。
- */
+/** 商店地址：setup 期就开始解析，注册成功那一刻要**同步**拿到它。为什么不能等提交后再请求：`window.open` 必须发生在用户手势的同一个任务里（第一个 `await` 之前），否则浏览器按「非用户触发」拦掉弹窗。 */
 let storeProductsUrl = ''
 
-/**
- * 本机是否还缺一份授权（要先去买激活码）。
- *
- * 读公开的 `/license/availability`：`required && !allowed` 就是「有授权门禁但当前没放行」。
- * 读失败按 `false` 处理 —— 那种情况下仍跳 `/`，由路由守卫做权威判定，不能凭一次失败的
- * 探测决定去开商店页。
- */
+/** 本机是否还缺一份授权（要先去买激活码）。读失败按 `false` 处理 —— 那种情况下仍跳 `/`，由路由守卫做权威判定，不能凭一次失败的探测决定去开商店页。 */
 const needsPurchase = ref(false)
 
 void resolveStoreLinks()
@@ -125,13 +106,7 @@ async function onSubmit(): Promise<void> {
   }
   submitting.value = true
 
-  // ── 同步段：必须发生在第一个 `await` 之前 ──
-  //
-  // 弹窗只能在「用户手势的同一个任务」里打开。放到 `await register()` 之后，浏览器会认为
-  // 不是用户触发的而拦掉，于是首次开通的用户拿不到任何购买入口。
-  //
-  // 不用 `window.open(url, '_blank', 'noopener')`：带 noopener 时返回值恒为 null，
-  // 注册失败就关不掉这个标签页，用户会被丢在一个「其实没注册成功」的商店页上。
+  // 同步段：必须发生在第一个 `await` 之前
   const storeTab = needsPurchase.value && storeProductsUrl ? window.open(storeProductsUrl, '_blank') : null
   if (storeTab) {
     // 等价于 noopener，但保留句柄（可以关）：防反向劫持。
@@ -152,12 +127,9 @@ async function onSubmit(): Promise<void> {
       passwordConfirmation: passwordConfirmation.value,
     })
     rememberActivationEmail(registeredEmail)
-    // 整页跳转而不是 router.push：`systemInitialized` 是 router 模块级变量，注册时仍是
-    // false，SPA 跳转会立刻被守卫弹回 /login。整页重载才能让它重新探测「已有账号」。
+    // 整页跳转而不是 router.push：`systemInitialized` 是 router 模块级变量，注册时仍是false，SPA 跳转会立刻被守卫弹回 /login。整页重载才能让它重新探测「已有账号」。
     if (needsPurchase.value) {
-      // 只有「地址已知、弹窗确实没开成」才带 store=blocked：这时激活页必须明说被拦截，
-      // 用户再点一次按钮就能买到。地址压根没解析出来是另一种失败，激活页的兜底话
-      // （「商店地址当前不可用，请联系厂商」）才是对的，重试弹窗没有意义。
+      // 只有「地址已知、弹窗确实没开成」才带 store=blocked：这时激活页必须明说被拦截，用户再点一次按钮就能买到。地址压根没解析出来是另一种失败，激活页的兜底话（「商店地址当前不可用，请联系厂商」）才是对的，重试弹窗没有意义。
       const blocked = !storeTab && Boolean(storeProductsUrl)
       window.location.assign(blocked ? '/activate?from=register&store=blocked' : '/activate?from=register')
       return

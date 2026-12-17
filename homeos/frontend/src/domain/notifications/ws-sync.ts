@@ -19,11 +19,7 @@ function markToastSeen(key: string) {
   }
 }
 
-/**
- * 判断是否应跳过该通知的 toast 展示（去重）。
- * @param data 通知数据，含 id / message
- * @returns true 表示近期已展示过，应跳过
- */
+/** 判断是否应跳过该通知的 toast 展示（去重）。 */
 export function shouldSkipNotificationToast(data: Record<string, unknown>): boolean {
   const id = String(data.id || '').trim()
   const message = String(data.message || '').trim()
@@ -37,11 +33,7 @@ export function shouldSkipNotificationToast(data: Record<string, unknown>): bool
   return false
 }
 
-/**
- * 将通知级别映射为 toast 类型。
- * @param level 通知级别（danger / warn / success / error / 其它）
- * @returns 对应的 toast 类型
- */
+/** 将通知级别映射为 toast 类型。 */
 export function notificationLevelToToastType(level: unknown): NotifyType {
   const l = String(level || 'info')
   if (l === 'danger') return 'warning'

@@ -1,22 +1,4 @@
-/**
- * 车辆「在家 / 离家」的驶离与倒回动画（`car-presence.js`）。
- *
- * ## 语义
- *
- * `progress 0` = 停在本位（在家），`1` = 已驶离（离家）。车**不在远处停留**：
- * 驶离动画播完就把车模隐藏，回来时从本位重新出现 —— 否则远景里会多出一台浮空的车。
- *
- * ## 为什么单独成控制器
- *
- * 它必须与其余动画共用同一条节流通道（`setRenderObjects` → 反射 / 阴影重算），
- * 并且要在**编辑态**下直接落位、不补间：编辑器里拖家具时车在动会让人以为拖错了对象。
- *
- * ## 与上游的字面差异
- *
- * 上游是混淆产物，部分字符串偏移已不可靠；本实现保留**全部可核实的数值**：
- * 位移 `clamp(车长 × 1.1, 1.2, 6)`、时长 `(驶离 1350ms / 回来 1600ms) × √|Δprogress|`、
- * 缓动 `t²(3−2t)`，以及「无动画时 `nextDelay` 返回 `Infinity`」的休眠约定。
- */
+/** 车辆「在家 / 离家」的驶离与倒回动画（`car-presence.js`）。为什么单独成控制器：它必须与其余动画共用同一条节流通道（`setRenderObjects` → 反射 / 阴影重算），并且要在**编辑态**下直接落位、不补间：编辑器里拖家具时车在动会让人以为拖错了对象。 */
 
 import { carPresenceMappingError, carPresenceReading } from './vehicle'
 
@@ -110,14 +92,7 @@ type CarPresenceOptions = {
   now?: () => number
 }
 
-/**
- * 车影与接触阴影的开关（上游 `disableContactShadow`）。
- *
- * 车在移动中或已驶离时，脚底那圈烘焙影子不能停留在原车位：
- * - 移动中：影子会拖在车后，观感像「车在冰上滑」；
- * - 驶离后：车没了、影子还在，就是发布说明里的「车影留在原车位」。
- * 接触阴影控制器按祖先上的 `disableContactShadow` 过滤 caster，这里只负责打标记。
- */
+/** 车影与接触阴影的开关（上游 `disableContactShadow`）。车在移动中或已驶离时，脚底那圈烘焙影子不能停留在原车位。 */
 function disableContactShadow(model: any, disabled: boolean): boolean {
   if (!model?.userData) return false
   const nextDisabled = disabled === true
@@ -320,9 +295,7 @@ export function createCarPresence({
                   distance: 0,
                   poses: new Map(),
                 }
-        // 读数匹配上才更新 home；`null`（未匹配）保留上次的判定，避免瞬时抖动把车开走。
-        // 注意：`reusableEntry` 可能是 `previousEntry` 本身，所以**先存旧值再写**，
-        // 否则下面的「home 变化了没」永远比对成未变化，补间一步都不会起。
+        // 读数匹配上才更新 home；`null`（未匹配）保留上次的判定，避免瞬时抖动把车开走。注意：`reusableEntry` 可能是 `previousEntry` 本身，所以**先存旧值再写**，否则下面的「home 变化了没」永远比对成未变化，补间一步都不会起。
         const previousHome = reusableEntry.home
         reading.home !== null && (reusableEntry.home = reading.home)
         reusableEntry.distance = carPresenceDistance(vehicleLengthOf(binding))

@@ -1,21 +1,6 @@
 import { lockState } from '../security/security'
 
-/**
- * 窗扇开合动画（`window-motion.js`）。
- *
- * 与门锁动画同构，但作用对象是 `addCustomWindow` 在枢轴/面板上留下的
- * `userData.windowMotion`：
- *
- * - 平开 / 上悬 / 下悬：`property:'rotation'`，`closed/open` 是铰链侧的角度区间；
- * - 推拉：`property:'position'` + `axis:'x'`，`closed/open` 是面板位移的两端；
- * 一组推拉窗的所有面板共用组模型的同一份行程。
- *
- * 开合量的来源：
- * - 窗磁（`security.windows`）：`lockState.doorOpen` 是布尔量，按 `openPercent` 换算；
- * - 开窗器（`environment.windowOpeners`）：`openingPosition` 是百分比，`poseMoving`
- * 表示设备正忙，动画期间要持续请求帧；
- * - 两者都没有绑定：回到 `rest`（几何侧摆好的默认开度）。
- */
+/** 窗扇开合动画（`window-motion.js`）。 */
 
 /** 枢轴上的开合行程描述（`addCustomWindow` 写入）。 */
 interface WindowMotionSpec {
@@ -115,10 +100,7 @@ export function createWindowMotion(options: WindowMotionOptions) {
     return false
   }
 
-  /**
-   * 只有内容变了才重发动态渲染对象清单：舞台的反射/光照缓存按这份集合决定
-   * 每帧是否重算，每帧发新数组会让缓存永远判脏。
-   */
+  /** 只有内容变了才重发动态渲染对象清单：舞台的反射/光照缓存按这份集合决定每帧是否重算，每帧发新数组会让缓存永远判脏。 */
   function syncDynamicRenderObjects() {
     ;(reportedPivotSet.size === trackedByPivot.size &&
       [...trackedByPivot.keys()].every((pivot) => reportedPivotSet.has(pivot))) ||
@@ -307,20 +289,7 @@ export function createWindowMotion(options: WindowMotionOptions) {
   }
 }
 
-/**
- * 开窗器 / 窗磁的「这扇窗现在开到哪」解析（`window-opener.js`）。
- *
- * 同一扇窗可能有两种传感器，语义完全不同：
- * - **窗磁**（`security.windows`）：只有 open / closed，开度全场统一（`openPercent`）；
- * - **开窗器**（`environment.windowOpeners`）：具备 `current_position`，能报 0–100%。
- *
- * `motionSource` 允许把某扇窗钉死在某一路（`contact` / `opener`），
- * `auto`（默认）按「有没有位置能力 + 有没有窗磁」自动选：
- * 能报位置就信开窗器，否则只要有窗磁就信窗磁。
- *
- * 两路都在且对不上时（开窗器说开着、窗磁说关着），先记 2 秒再报冲突，
- * 避免设备刚上电的瞬时错位也弹「状态不一致」。
- */
+/** 开窗器 / 窗磁的「这扇窗现在开到哪」解析（`window-opener.js`）。`motionSource` 允许把某扇窗钉死在某一路（`contact` / `opener`），`auto`（默认）按「有没有位置能力 + 有没有窗磁」自动选：能报位置就信开窗器，否则只要有窗磁就信窗磁。 */
 
 interface WindowBindingLike {
   id?: any
@@ -368,10 +337,7 @@ interface WindowOpenerResolution {
 
 const CONFLICT_GRACE_MS = 2000
 
-/**
- * 找出与某扇窗同层、且绑定到同一扇的窗磁。
- * 推拉组只有组模型一个绑定身份，所以这里按组 id 匹配。
- */
+/** 找出与某扇窗同层、且绑定到同一扇的窗磁。推拉组只有组模型一个绑定身份，所以这里按组 id 匹配。 */
 export function windowContacts(
   model: WindowBindingLike | null | undefined,
   sensors: WindowContactLike[] | null | undefined,

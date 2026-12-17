@@ -44,8 +44,7 @@ def _websockets():
     return guarded_websockets()
 
 
-#: 必须挂在 ``homeos`` 树下：主应用控制台 handler 只装在 ``homeos.*``，
-#: 用 ``__name__`` 得到 ``src.*`` 会冒到无 handler 的 root 走 ``logging.lastResort``。
+#: 必须挂在 ``homeos`` 树下：主应用控制台 handler 只装在 ``homeos.*``，用 ``__name__`` 得到 ``src.*`` 会冒到无 handler 的 root 走 ``logging.lastResort``。
 LOGGER = logging.getLogger("homeos.ha_rest")
 
 
@@ -107,8 +106,7 @@ def _response_reports_unavailable(body: Any, entity_id: str) -> bool:
     for state in iter_response_states(body):
         if not isinstance(state, dict) or state.get("entity_id") != entity_id:
             continue
-        # 仅把 unavailable 视为失败：button/script 等实体的正常态就是 unknown，
-        # 一律判失败会误伤合法调用。
+        # 仅把 unavailable 视为失败：button/script 等实体的正常态就是 unknown，一律判失败会误伤合法调用。
         if str(state.get("state") or "").lower() == "unavailable":
             return True
     return False
@@ -150,10 +148,7 @@ class HASnapshot:
     services: list[dict[str, Any]] | None
 
 
-#: 走 HA **WebSocket 命令**（而不是 ``/api/services``）的操作。
-#:
-#: 这些动作在 HA 里只有 WS 命令、没有同名服务；把它们统一收进
-#: :meth:`HAClient.call_service`，于是前端不需要知道"这个服务其实走 WS"。
+#: 走 HA **WebSocket 命令**（而不是 ``/api/services``）的操作。这些动作在 HA 里只有 WS 命令、没有同名服务；把它们统一收进:meth:`HAClient.call_service`，于是前端不需要知道"这个服务其实走 WS"。
 WEBSOCKET_OPERATIONS: dict[tuple[str, str], str] = {
     ("calendar", "delete_event"): "calendar/event/delete",
     ("calendar", "update_event"): "calendar/event/update",
@@ -167,8 +162,7 @@ WEBSOCKET_OPERATIONS: dict[tuple[str, str], str] = {
 #: 需要 ``?return_response`` 的服务：HA 只对列表里的服务返回响应体。
 RESPONSE_SERVICES = frozenset(
     {
-        # 语音转写：没有 ``?return_response`` 时 HA 不回 ``service_response``，
-        # 调用方只能拿到空结果，表现恒为「识别失败：未返回文本」。
+        # 语音转写：没有 ``?return_response`` 时 HA 不回 ``service_response``，调用方只能拿到空结果，表现恒为「识别失败：未返回文本」。
         ("stt", "speech_to_text"),
         ("todo", "get_items"),
         ("ai_task", "generate_data"),
@@ -253,26 +247,20 @@ class HAClient:
         self.timeout = timeout
         self.websocket_max_size_bytes = max(int(websocket_max_size_bytes), 8388608)
         self._bypass_environment_proxy = bypass_environment_proxy(self.base_url)
-        # WebSocket 应用层心跳（秒），由 haConnector 高级参数注入
-        # （wsPingIntervalMs / wsPongTimeoutMs，见 HAConnectorService.client_for）。
-        # None 表示沿用 websockets 库默认（20s / 20s）。
+        # WebSocket 应用层心跳（秒），由 haConnector 高级参数注入（wsPingIntervalMs / wsPongTimeoutMs，见 HAConnectorService.client_for）。None 表示沿用 websockets 库默认（20s / 20s）。
         self.ws_ping_interval = ws_ping_interval
         self.ws_ping_timeout = ws_ping_timeout
-        # ``subscribe_entities`` 压缩协议（haConnector.useSubscribeEntities）：
-        # 关闭时沿用 subscribe_events(state_changed)，这是可回滚的 feature flag。
+        # ``subscribe_entities`` 压缩协议（haConnector.useSubscribeEntities）：关闭时沿用 subscribe_events(state_changed)，这是可回滚的 feature flag。
         self.use_subscribe_entities = bool(use_subscribe_entities)
         #: 诊断期影子对比：额外订阅 state_changed，仅用于校验压缩解码，不参与下游派发。
         self.subscribe_entities_shadow = bool(subscribe_entities_shadow)
-        #: ``/api/states`` 全量拉取的「单飞」登记表。必须由连接器跨实例共享：
-        #: 每次 ``client_for`` 都新建本对象，挂在实例上等于没有合并。
+        #: ``/api/states`` 全量拉取的「单飞」登记表。必须由连接器跨实例共享：每次 ``client_for`` 都新建本对象，挂在实例上等于没有合并。
         self._states_snapshot_registry = states_snapshot_registry
-        # control_pool 非空时，控制类请求（调服务）走共享连接池，由 HAControlPool 决定
-        # 是否复用已有连接、何时淘汰；缺省 None 表示每次新建（测试与一次性脚本的用法）。
+        # control_pool 非空时，控制类请求（调服务）走共享连接池，由 HAControlPool 决定是否复用已有连接、何时淘汰；缺省 None 表示每次新建（测试与一次性脚本的用法）。
         self._control_pool = control_pool
         # 连接池按「连接」隔离：同一个 HA 实例的两条连接记录不能共用同一条长连接。
         self._control_connection_id = control_connection_id
-        # http_pool 非空时，读取类请求（探测 / 状态 / 历史）复用共享 client（keep-alive）；
-        # 缺省 None 表示每次新建，保持测试与一次性脚本的既有语义。
+        # http_pool 非空时，读取类请求（探测 / 状态 / 历史）复用共享 client（keep-alive）；缺省 None 表示每次新建，保持测试与一次性脚本的既有语义。
         self._http_pool = http_pool
         #: 单次控制请求的总截止时间（由 API 入口按请求预算注入）；None 表示不限制。
         self.control_deadline: ControlDeadline | None = None
@@ -465,8 +453,7 @@ class HAClient:
             if result is not None:
                 states.append(result)
         if failed:
-            # 逐实体刷 WARNING 会在大批量实体时刷满控制台（一次 400 条），这里压成一行：
-            # 列前三个实体 + 总数 + 一句原因，逐实体明细留在 DEBUG。
+            # 逐实体刷 WARNING 会在大批量实体时刷满控制台（一次 400 条），这里压成一行：列前三个实体 + 总数 + 一句原因，逐实体明细留在 DEBUG。
             causes = {reason.__cause__ or reason for _, reason in failed}
             detail = endpoint_failure_reason(next(iter(causes))) if len(causes) == 1 else "原因不一，详见 DEBUG 日志"
             sample = "、".join(entity_id for entity_id, _ in failed[:3])
@@ -561,8 +548,7 @@ class HAClient:
                     ) from error
                 raise HAClientError(f"Home Assistant 命令 {command_type} 连接中断：{error}") from error
             except (TypeError, ValueError) as error:
-                # 非 JSON 帧：按「连接层故障」处理（一行摘要 + 重连可恢复），不要落进
-                # 「未预期异常」分支打一份与真实原因无关的堆栈。
+                # 非 JSON 帧：按「连接层故障」处理（一行摘要 + 重连可恢复），不要落进「未预期异常」分支打一份与真实原因无关的堆栈。
                 raise HAClientError(f"Home Assistant 命令 {command_type} 返回了非法 JSON：{error}") from error
             if message.get("id") != message_id:
                 continue
@@ -900,15 +886,11 @@ class HAClient:
         url = f"{self.base_url}/api/services/{domain}/{service}{suffix}"
         extended = extended_service_timeout(domain, service, data)
         timeout: float = extended if extended is not None else self.timeout
-        # 重试循环里 ``result`` 只在成功分支赋值；用显式标记让「循环结束但没赋值」
-        # 成为可判定的失败路径（静态检查也能看到），而不是疑似未绑定变量。
+        # 重试循环里 ``result`` 只在成功分支赋值；用显式标记让「循环结束但没赋值」成为可判定的失败路径（静态检查也能看到），而不是疑似未绑定变量。
         result: Any = None
         assigned = False
         try:
-            # 安全重试一次：连接池复用到「对端已关闭」的 keep-alive 时，httpcore 会在
-            # 读响应阶段抛 RemoteProtocolError —— 用户看到的就是「闲置一段时间后
-            # 第一次点击失败」。这类失败**可能**已经把请求写出去了，所以只对 HA 层面
-            # 幂等的服务重试（toggle / play_pause 这类动作型服务绝不重放）。
+            # 安全重试一次：连接池复用到「对端已关闭」的 keep-alive 时，httpcore 会在读响应阶段抛 RemoteProtocolError —— 用户看到的就是「闲置一段时间后第一次点击失败」。这类失败**可能**已经把请求写出去了，所以只对 HA 层面幂等的服务重试（toggle / play_pause 这类动作型服务绝不重放）。
             for attempt in range(2):
                 try:
                     async with self._control_http_client(slow=is_slow_service(domain, service)) as client:
@@ -934,9 +916,7 @@ class HAClient:
             raise
         except (httpx.HTTPError, ValueError) as error:
             raise HAClientError(ha_errors.service_call_failed(error)) from error
-        # HA 对不可用实体同样返回 HTTP 200（只是把该实体跳过），仅看状态码会把
-        # 「设备离线、指令根本没执行」误判为成功；这里按响应中的实体状态复核，
-        # 命中 unavailable 直接判失败，交由上层重试/回滚/提示。
+        # HA 对不可用实体同样返回 HTTP 200（只是把该实体跳过），仅看状态码会把「设备离线、指令根本没执行」误判为成功；这里按响应中的实体状态复核，命中 unavailable 直接判失败，交由上层重试/回滚/提示。
         if not assigned:
             raise HAClientError(ha_errors.service_call_not_answered(domain, service))
         if _response_reports_unavailable(result, entity_id):
@@ -982,8 +962,7 @@ class HAClient:
         data: dict[str, Any],
     ) -> Any:
         """执行一条 HA WebSocket 命令，并保留 REST 通道的错误语义。"""
-        # ``calendar.update_event`` 的 ``start``/``end`` 在 WS 命令里叫
-        # ``dtstart``/``dtend``；两者同时出现说明前端传了两套时间，直接拒。
+        # ``calendar.update_event`` 的 ``start``/``end`` 在 WS 命令里叫``dtstart``/``dtend``；两者同时出现说明前端传了两套时间，直接拒。
         if (domain, service) == ("calendar", "update_event") and isinstance(data.get("event"), dict):
             event = data["event"]
             if "start" in event or "end" in event:

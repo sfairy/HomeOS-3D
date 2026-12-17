@@ -25,14 +25,6 @@ CSRF_COOKIE = "csrf_token"
 CSRF_HEADER = "x-csrf-token"
 
 #: 公开预认证端点 / 实时通道豁免表（逐条对齐 Nest，另见下方匿名上报端点）。
-#: 收敛到 homeos-3d 机制后，初始化 / 登录 / 登出与授权激活系列端点改为公开预认证语义
-#: （3D 前端不带 CSRF 头），因此整体豁免；其余业务写请求仍受双提交校验保护。
-#:
-#: 授权端点中只有**变更类**才需要列在这里：``/license/status``、``/license/availability``
-#: 是 GET，已被 ``SAFE_METHODS`` 覆盖。``/license/activate|reactivate|retry`` 的写保护由
-#: ``security/request_origin.py#require_same_origin_write``（``Sec-Fetch-Site`` + ``Origin``
-#: / ``Referer`` 同源校验）在同一端点内承担 —— 激活页在未激活时可能还没有会话，拿不到
-#: ``csrf_token`` Cookie，双提交校验会把唯一的修复入口锁死。
 CSRF_SKIP_PATHS = frozenset(
     {
         "/health",
@@ -45,19 +37,11 @@ CSRF_SKIP_PATHS = frozenset(
         "/api/v1/license/reactivate",
         "/api/v1/license/retry",
         "/api/v1/channels/wecom/callback",
-        # 未登录页面的异常上报：上报方是构建期产出的经典 IIFE
-        # `/static/logging/client-log.js`，用裸 fetch 发送、只带 Content-Type，**不会**
-        # 也不能带 X-CSRF-Token（首屏可能尚无 csrf_token Cookie）。路由自身已做同源
-        # Origin/Host 校验 + 仅允许 error/warning + 页面白名单 + 匿名限流，跨站写入被
-        # 同源校验挡住，CSRF 在此无额外保护价值；若不放行，未登录页的异常上报恒定 403
-        # 并被客户端静默丢弃（用户报错时恰恰拿不到日志）。
+        # 未登录页面的异常上报：上报方是构建期产出的经典 IIFE `/static/logging/client-log.js`，用裸 fetch 发送、只带 Content-Type，**不会**也不能带 X-CSRF-Token（首屏可能尚无 csrf_token Cookie）。
         "/api/v1/logs/public-events",
-        # Web Vitals 匿名上报：与 public-events 同源的页面，sendBeacon 不带 CSRF 头；
-        # 路由自身做 Origin/Host 同源校验 + 匿名限流。
+        # Web Vitals 匿名上报：与 public-events 同源的页面，sendBeacon 不带 CSRF 头；路由自身做 Origin/Host 同源校验 + 匿名限流。
         "/api/v1/logs/public-metrics",
-        # 智能音箱的设备侧端点：音箱拿的是 Bearer 设备凭证，没有浏览器会话，
-        # 也就不会有 csrf_token Cookie。跨站伪造在这里没有价值 —— 没有凭证就调不动，
-        # 有凭证的攻击者本来就能直接调；CSRF 双提交只会把配对流程锁死。
+        # 智能音箱的设备侧端点：音箱拿的是 Bearer 设备凭证，没有浏览器会话，也就不会有 csrf_token Cookie。跨站伪造在这里没有价值 —— 没有凭证就调不动，有凭证的攻击者本来就能直接调；CSRF 双提交只会把配对流程锁死。
         "/api/v1/agent/voice-devices/pair",
         "/api/v1/agent/voice-devices/renew",
         "/api/v1/agent/voice-devices/unlink",
@@ -129,14 +113,10 @@ class CsrfMiddleware:
         request = Request(scope, receive)
         method = request.method.upper()
         if method in SAFE_METHODS or is_csrf_exempt_path(request.url.path):
-            # CSRF 豁免表与安全方法原样放行；来源校验由各端点自己的同源守卫负责
-            # （授权激活 / 匿名上报等），避免在豁免路径上二次拦截。
+            # CSRF 豁免表与安全方法原样放行；来源校验由各端点自己的同源守卫负责（授权激活 / 匿名上报等），避免在豁免路径上二次拦截。
             await self.app(scope, receive, send)
             return
-        # 同源硬校验：双提交挡不住「同主机不同端口」——Cookie 不按端口隔离，
-        # 同主机其它服务的页面能读到 csrf_token 并伪造一对 Cookie/Header。
-        # 浏览器自己算的 Sec-Fetch-Site 与 Origin↔Host 比较能挡住这一类
-        # （脚本 / 测试客户端没有来源头时仍走双提交，行为不变）。
+        # 同源硬校验：双提交挡不住「同主机不同端口」——Cookie 不按端口隔离，同主机其它服务的页面能读到 csrf_token 并伪造一对 Cookie/Header。浏览器自己算的 Sec-Fetch-Site 与 Origin↔Host 比较能挡住这一类（脚本 / 测试客户端没有来源头时仍走双提交，行为不变）。
         try:
             same_origin = browser_origin_allowed(request)
         except Exception:

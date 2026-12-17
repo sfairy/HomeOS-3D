@@ -1,7 +1,3 @@
-/**
- * @file editor-batch.internals.ts
- * @module frontend/src/features/home-mode/composables
- */
 /** 家居模式编辑器：批量添加设备动作 */
 
 import { ref, type Ref } from 'vue'

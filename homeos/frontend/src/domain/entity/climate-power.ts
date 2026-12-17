@@ -7,14 +7,7 @@ export interface ClimateStateSnapshot {
 /** 设备渲染形态（与 `@homeos/shared/entity/device-kind` 的渲染类型一致）。 */
 export type ClimateRenderType = 'air-conditioner' | 'bath-heater' | 'water-heater'
 
-/**
- * 判据的形态入参：接受 `string` 而不是收窄到 `ClimateRenderType`。
- *
- * 原因：调用方（3D 渲染注册表、面板装配、Vue 弹窗）的 deviceType 来自 `any` 配置与
- * `resolveClimateDeviceType()` 的字符串返回，收窄会逼出几十处断言，而**收益为零** ——
- * 三个分支之外的取值在下面一律走空调口径（与历史行为一致）。新代码请用
- * `ClimateRenderType` 声明自己的变量，本模块只保证「认得出三种形态」。
- */
+/** 判据的形态入参：接受 `string` 而不是收窄到 `ClimateRenderType`。 */
 export type ClimateDeviceTypeInput = string | undefined
 
 /** 归一模式名：大小写 / 空格 / 连字符不敏感（与 3D 侧 `normalizeClimateModeKey` 同口径）。 */
@@ -41,23 +34,13 @@ const INACTIVE_BATH_MODES: ReadonlySet<string> = new Set([
   '关闭',
 ])
 
-/**
- * 浴霸当前是否在吹风（换气 / 送风）。
- *
- * 浴霸的 `state` 常常一直是 `on`，真正在做什么由 `preset_mode` 决定；
- * 反之 `state === 'off'` 时也可能仍在吹风（换气档独立于主开关）。
- */
+/** 浴霸当前是否在吹风（换气 / 送风）。浴霸的 `state` 常常一直是 `on`，真正在做什么由 `preset_mode` 决定；反之 `state === 'off'` 时也可能仍在吹风（换气档独立于主开关）。 */
 export function bathHeaterModeUsesAirflow(airflowMode: unknown): boolean {
   const key = normalizeClimateModeKey(airflowMode)
   return key ? !INACTIVE_BATH_MODES.has(key) : false
 }
 
-/**
- * 浴霸的「当前呈现模式」：`preset_mode` > `mode` > `fan_mode` > `state`。
- *
- * `state === 'off'` 时**不**直接返回 `off`：要先看 preset 里是否在吹风或换气，
- * 否则「关着主开关但在换气」会被画成完全停机。
- */
+/** 浴霸的「当前呈现模式」：`preset_mode` > `mode` > `fan_mode` > `state`。`state === 'off'` 时**不**直接返回 `off`：要先看 preset 里是否在吹风或换气，否则「关着主开关但在换气」会被画成完全停机。 */
 export function bathHeaterPresentationMode(snapshot: ClimateStateSnapshot): string {
   const attributes = snapshot.attributes ?? {}
   const rawState = String(snapshot.state ?? 'off')
@@ -83,13 +66,7 @@ export function climatePresentationMode(
   return bathHeaterPresentationMode(snapshot)
 }
 
-/**
- * 设备是否开机。
- *
- * - `unknown` / `unavailable` 一律 false（失联设备不能画成运行中）；
- * - 浴霸额外看呈现模式：主开关关着但仍在换气 = 开机；
- * - 热水器与空调：`state` 不是 `off` 即视为开机。
- */
+/** 设备是否开机。`unknown` / `unavailable` 一律 false（失联设备不能画成运行中）； */
 export function climateIsPoweredOn(
   snapshot: ClimateStateSnapshot,
   deviceType: ClimateDeviceTypeInput = 'air-conditioner',
@@ -100,8 +77,7 @@ export function climateIsPoweredOn(
   if (deviceType === 'bath-heater') {
     if (!lower || lower === 'unknown' || lower === 'unavailable') return false
     const presentation = normalizeClimateModeKey(bathHeaterPresentationMode(snapshot))
-    // 呈现模式落在停机档（off / idle / standby / 待机 / 关闭）即视为未开机；
-    // 主开关写着 off 但仍能读出吹风/换气档时，按「在换气」处理。
+    // 呈现模式落在停机档（off / idle / standby / 待机 / 关闭）即视为未开机；主开关写着 off 但仍能读出吹风/换气档时，按「在换气」处理。
     if (!presentation || INACTIVE_BATH_MODES.has(presentation)) return false
     return lower === 'off' ? bathHeaterModeUsesAirflow(presentation) : true
   }
@@ -111,13 +87,7 @@ export function climateIsPoweredOn(
 /** 热水器「正在加热」的判定容差（摄氏度）：小于目标 0.4 度视为已达温、转保温。 */
 export const WATER_HEATER_HEATING_TOLERANCE_C = 0.4
 
-/**
- * 设备是否「正在运行」（不是开机，而是真的在做功）。
- *
- * - 热水器：测得温度至少比目标低 0.4 度才算正在加热，否则是保温；
- * - 浴霸：正在吹风 / 换气才算运行；
- * - 空调：`hvac_action` 不是 `idle` / `off`。
- */
+/** 设备是否「正在运行」（不是开机，而是真的在做功）。热水器：测得温度至少比目标低 0.4 度才算正在加热，否则是保温； */
 export function climateIsRunning(
   snapshot: ClimateStateSnapshot,
   deviceType: ClimateDeviceTypeInput = 'air-conditioner',
@@ -145,14 +115,7 @@ function asNumber(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-/**
- * 气流的**档位**：把 HA 的模式名收敛成渲染真正需要区分的几种气流形态。
- *
- * 为什么要单独一层：`climateEffectMode` 早期只有 cool / heat / other 三档，
- * 于是「除湿」和「送风」一起落进 `other`，房间里的羽流颜色、速度、长度和
- * 弹窗图标完全一样 —— 用户按了除湿却看不出和送风的区别。档位只回答
- * 「这一档的气流长什么样」，不参与开关/运行判定。
- */
+/** 气流的**档位**：把 HA 的模式名收敛成渲染真正需要区分的几种气流形态。 */
 type ClimateAirflowMode = 'off' | 'cool' | 'heat' | 'dry' | 'fan' | 'other'
 
 /** 除湿档：HA 常见 `dry` / `drying`，中文集成会直接下发「除湿」「抽湿」。 */
@@ -185,14 +148,7 @@ const BATH_HEATER_HEAT_KEYS: ReadonlySet<string> = new Set([
   '制热',
 ])
 
-/**
- * 解析设备当前的**气流档位**。
- *
- * - 浴霸只有「吹风 / 取暖」两种气流，吹风仍归入 `cool`（沿用旧渲染口径，
- *   避免把浴霸的换气画成空调送风的白雾）；
- * - 热水器恒为 `heat`；
- * - 空调区分 cool / heat / dry / fan，其余（auto 等）落 `other`。
- */
+/** 解析设备当前的**气流档位**。浴霸只有「吹风 / 取暖」两种气流，吹风仍归入 `cool`（沿用旧渲染口径，避免把浴霸的换气画成空调送风的白雾）； */
 export function climateAirflowMode(
   snapshot: ClimateStateSnapshot,
   deviceType: ClimateDeviceTypeInput = 'air-conditioner',

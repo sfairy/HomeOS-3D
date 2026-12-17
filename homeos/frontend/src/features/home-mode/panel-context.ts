@@ -1,7 +1,3 @@
-/**
- * @file home-mode-panel-context.internals.ts
- * @module frontend/src/features/home-mode/composables
- */
 import {
   fetchHomeModeContext,
   fetchHomeModeExecutionHistory,
@@ -265,4 +261,4 @@ export function useHomeModePanelContext(options: {
   }
 }
 
-// ── useHomeModePanel ──
+// useHomeModePanel

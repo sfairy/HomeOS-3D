@@ -1,4 +1,4 @@
-/* ── 原 useClientPowerReporter.ts 的实现 ── */
+/* 原 useClientPowerReporter.ts 的实现 */
 import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import axios from 'axios'

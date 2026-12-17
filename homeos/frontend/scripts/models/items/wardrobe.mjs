@@ -1,9 +1,4 @@
-/**
- * `wardrobe`（1800 × 2200 × 637 mm 双门衣柜）参数化重建。
- *
- * 槽位：0 柜体 / 1 门板 / 2 踢脚阴影 / 3 拉手。
- * 原模型门板与柜体共面，缝隙和拉手全靠贴图，深度也只有 0.4m。
- */
+/** `wardrobe`（1800 × 2200 × 637 mm 双门衣柜）参数化重建。 */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
 import { b, carcassBox } from '../lib/furniture-parts.mjs'
 

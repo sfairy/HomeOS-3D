@@ -1,8 +1,4 @@
-<!--
-  设置 Hub 子导航。横向 Tab 按钮列表，支持图标、emoji 与徽章，按 accent 着色激活项。
-  scrollable：Tab 超出宽度时保持单行横向滚动，并把激活项自动滚到中间；
-  键盘 ← / → / Home / End 可在 Tab 之间移动并即时切换。
--->
+<!-- 设置 Hub 子导航。 -->
 <template>
   <nav
     ref="navEl"

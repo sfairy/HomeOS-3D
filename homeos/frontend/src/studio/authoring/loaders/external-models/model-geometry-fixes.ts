@@ -14,14 +14,7 @@ const sofaFamilyItemTypes = new Set(['sofa', 'sofa-single', 'sofa-l', 'sofa-l-le
   preparedRestoreTimeoutMs = 160
 export { sofaFamilyItemTypes, preparedRestoreTimeoutMs }
 
-/**
- * 模型 GLB 的 **HTTP 缓存键**。
- *
- * 模型重写后文件路径不变，浏览器会继续命中旧字节。做法是给**字节真的变过的批次**
- * 换 URL（`?v=<批次>`），没动过的模型保持原 URL，继续吃已有缓存、不制造无谓回源。
- *
- * 本仓库把同一批次的模型合并成 4 个键：减面重写批、卫浴重写批、家用收藏批、参考模型批。
- */
+/** 模型 GLB 的 **HTTP 缓存键**。 */
 export const MODEL_ASSET_CACHE_KEYS = Object.freeze({
   /** 减面/合批重写批：床、钢琴、钢楼梯、茶吧机、前置净水器、滑板车、庭院躺椅。 */
   modelOptimization: '20261013-model-optimization-v1',
@@ -29,10 +22,7 @@ export const MODEL_ASSET_CACHE_KEYS = Object.freeze({
   sanitary: '20261013-sanitary-v1',
   /** 家用收藏批：98 款新增 + 12 款重绘（`collection-models.ts` 的 `assetVersion`）。 */
   household: '20261013-household-v2',
-  /**
-   * 庭院植被/家具批：2026-10-24 那 15 款乔木 / 松 / 灌木 / 绿篱 / 竹 / 草全部重建，
-   * 路径没变、字节变了 —— 不换键浏览器与模板缓存都会继续给旧件。
-   */
+  /** 庭院植被/家具批：2026-10-24 那 15 款乔木 / 松 / 灌木 / 绿篱 / 竹 / 草全部重建，路径没变、字节变了 —— 不换键浏览器与模板缓存都会继续给旧件。 */
   garden: '20261025-garden-v6',
   /** 茶台套装批：字节未变，沿用既有键。 */
   teaTable: '20260927-tea-table-v1',
@@ -48,27 +38,12 @@ export const MODEL_ASSET_CACHE_KEYS = Object.freeze({
   slimCabinet: '20261022-slim-cabinet-v1',
   /** 排气扇批（建模 + 吸墙开洞 + 气幕同批）。 */
   exhaust: '20261022-exhaust-v4',
-  /**
-   * 2026-10-23 全库回滚与精选修复批：`basin` 恢复原厂件、`freezer-lite` 重出、
-   * `floorlamp-lite` 重出。
-   *
-   * 这一批的文件路径没变、字节变了 —— 必须换 URL：否则浏览器会继续命中旧字节，
-   * 表现就是「改了模型但画面还是旧的那版」。
-   */
+  /** 2026-10-23 全库回滚与精选修复批：`basin` 恢复原厂件、`freezer-lite` 重出、`floorlamp-lite` 重出。这一批的文件路径没变、字节变了 —— 必须换 URL：否则浏览器会继续命中旧字节，表现就是「改了模型但画面还是旧的那版」。 */
   modelRestore: '20261023-model-restore-v1',
-  /**
-   * 2026-10-24 厨柜重建批：`kitchensink`（1200 台下盆水盆柜）与 `kitchencooktop`
-   * （600 双眼燃气灶柜）由 `kitchen-parts.mjs` 重出，**1 个根网格 → 8 个槽位子节点**。
-   *
-   * 必须挂缓存键：路径不变时模板缓存键（`modelTemplateKey` 只含 revision + 描述符）
-   * 也不会变，画面会继续是「三块实心箱子」的旧件。
-   */
+  /** 2026-10-24 厨柜重建批：`kitchensink`（1200 台下盆水盆柜）与 `kitchencooktop`（600 双眼燃气灶柜）由 `kitchen-parts.mjs` 重出，**1 个根网格 → 8 个槽位子节点**。必须挂缓存键：路径不变时模板缓存键（`modelTemplateKey` 只含 revision + 描述符）也不会变，画面会继续是「三块实心箱子」的旧件。 */
   kitchenRebuild: '20261025-kitchen-rebuild-v1',
   pillarSemicircle: '20261028-pillar-semicircle-v2',
-  /**
-   * 2026-10-28 四分之一圆柱原点归心：原点由包围盒中心挪到圆弧圆心（转角点），
-   * 路径没变、字节变了。此前这个描述符没挂缓存键，必须补一个，否则模板缓存会还原旧件。
-   */
+  /** 2026-10-28 四分之一圆柱原点归心：原点由包围盒中心挪到圆弧圆心（转角点），路径没变、字节变了。此前这个描述符没挂缓存键，必须补一个，否则模板缓存会还原旧件。 */
   pillarQuarter: '20261028-pillar-quarter-v1',
 })
 
@@ -192,14 +167,7 @@ export function createIndoorAssetDescriptor(indoorAssetId: any, indoorAssetScale
 /** 立柱的原生占位：方柱 / 圆 / 1/4 圆都是 0.45 见方，半圆柱只有半深（见下）。 */
 const PILLAR_SCALE_BASIS = Object.freeze([0.45, 2.8, 0.45])
 export const PILLAR_SEMICIRCLE_SCALE_BASIS = Object.freeze([0.45, 2.8, 0.225])
-/**
- * 异形柱的锚点：**圆弧圆心**，不是平面占位中心。
- *
- * `preserveOrigin` 让 GLB 的原点直接当摆放锚点、也是绕 Y 的旋转轴。半圆柱的圆心落在
- * 直径面（墙线）上、四分之一圆柱的圆心落在两片平背面相交的转角上：贴墙件绕墙线转、
- * 转角件绕墙角转，
- * 平背面才不会一转就扎进墙里。方柱 / 圆柱没有弧心，仍是占位中心。
- */
+/** 异形柱的锚点：**圆弧圆心**，不是平面占位中心。 */
 export function createPillarAssetDescriptor(
   pillarAssetId: any,
   modelAssetCacheKey: string = '',
@@ -223,12 +191,7 @@ export const EXTERNAL_ITEM_MODELS = Object.freeze({
   'drawer-chest': createIndoorAssetDescriptor('drawer-chest', [1.05, 0.94, 0.45]),
   /** 榻榻米（家居/卧室家具），2.000 × 0.360 × 2.100。 */
   tatami: createIndoorAssetDescriptor('tatami', [2.0, 0.36, 2.1]),
-  /**
-   * 车辆开合件。**运行时挂载件，不是可摆放物品** ——
-   * 上游只发布 Draco 压缩件（无完整件），因此这里只声明 `url`（lite），不声明 `fallbackUrl`。
-   * 由 `car-openings` 运行时按车身位姿挂载，节点 `extras` 带
-   * `vehicleOpening / openingAxis / openingAngle`。
-   */
+  /** 车辆开合件。 */
   'smallcar-openings': Object.freeze({
     url: modelAssetUrl('smallcar-openings', 'lite'),
     scaleBasis: [2.19, 1.43, 5.01],
@@ -302,11 +265,7 @@ export const EXTERNAL_ITEM_MODELS = Object.freeze({
   sofa: createFurnitureAssetDescriptor('sofa', [2.2, 0.82, 0.9]),
   coffeetable: createFurnitureAssetDescriptor('coffeetable', [1.9, 0.5, 1.05], MODEL_ASSET_CACHE_KEYS.coffeetable),
   kitchenisland: createFurnitureAssetDescriptor('kitchenisland', [2.4, 0.9, 0.8]),
-  /**
-   * 真实岛台模型（4794 三角面，7 条语义槽位）。
-   * `kitchenisland` 那份是 108 面的占位方盒，两者并存：目录里「岛台」卡片
-   * （`data-item-type="kitchen-island"`）此前因为没登记而拖不进场景。
-   */
+  /** 真实岛台模型（4794 三角面，7 条语义槽位）。`kitchenisland` 那份是 108 面的占位方盒，两者并存：目录里「岛台」卡片（`data-item-type="kitchen-island"`）此前因为没登记而拖不进场景。 */
   'kitchen-island': createFurnitureAssetDescriptor('kitchen-island', [2.143, 1.195, 0.78]),
   squarecoffeetable: createFurnitureAssetDescriptor('squarecoffeetable', [1.4, 0.46, 0.7]),
   tvstand: createFurnitureAssetDescriptor('tvstand', [1.8, 0.48, 0.42]),
@@ -338,12 +297,7 @@ export const EXTERNAL_ITEM_MODELS = Object.freeze({
     scaleBasis: [1.2, 1.9, 0.32],
     preserveOrigin: true,
   }),
-  /**
-   * 越野车 / 踏板车 / 悬空楼梯：两档精度已经在磁盘上，之前注册表只登记
-   * 了一档，另一半就成了「磁盘上有、运行时永远取不到」的孤儿文件（踏板车与越野车缺完整件
-   * 兜底，悬空楼梯缺 lite 首选档）。这里一律按「lite 首选 + 完整件兜底」接线，和其余
-   * 家具件同一口径：lite 走 Draco，加载快；lite 坏了自动回退，不会整件不出来。
-   */
+  /** 越野车 / 踏板车 / 悬空楼梯：两档精度已经在磁盘上，之前注册表只登记了一档，另一半就成了「磁盘上有、运行时永远取不到」的孤儿文件（踏板车与越野车缺完整件兜底，悬空楼梯缺 lite 首选档）。这里一律按「lite 首选 + 完整件兜底」接线，和其余家具件同一口径：lite 走 Draco，加载快；lite 坏了自动回退，不会整件不出来。 */
   suv: {
     url: modelAssetUrl('suv', 'lite'),
     fallbackUrl: modelAssetUrl('suv', 'full'),
@@ -402,8 +356,7 @@ export const EXTERNAL_ITEM_MODELS = Object.freeze({
     scaleBasis: [0.97254264, 2.59010673, 2.2483418],
     preserveOrigin: true,
   },
-  // 旋转楼梯：原模型以自身轴心为原点建模，`preserveOrigin` 必须开，
-  // 否则落位时会按包围盒底部中心重新定基，踏步与扶手会绕着外接圆偏半格。
+  // 旋转楼梯：原模型以自身轴心为原点建模，`preserveOrigin` 必须开，否则落位时会按包围盒底部中心重新定基，踏步与扶手会绕着外接圆偏半格。
   'spiral-stairs': {
     url: withModelAssetCacheKey(modelAssetUrl('spiral-stairs', 'lite'), MODEL_ASSET_CACHE_KEYS.modelOptimization),
     fallbackUrl: withModelAssetCacheKey(

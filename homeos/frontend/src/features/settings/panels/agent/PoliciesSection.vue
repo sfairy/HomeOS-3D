@@ -1,7 +1,4 @@
-<!--
-  智能管家「家规」区段：房间长期无人时提醒，或按规则自动关停低危设备。
-  列表 / 表单走独立即时 CRUD；自动关停仍受「主动管家」里的总开关与设备域白名单约束。
--->
+<!-- 智能管家「家规」区段：房间长期无人时提醒，或按规则自动关停低危设备。列表 / 表单走独立即时 CRUD；自动关停仍受「主动管家」里的总开关与设备域白名单约束。 -->
 <template>
   <section class="settings-hub-section">
     <SettingsCard static extra-class="agent-scene-voice-workspace">

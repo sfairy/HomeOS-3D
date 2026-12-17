@@ -1,4 +1,3 @@
-/** * 实体弹窗通用外壳 * 基于 AnchoredPopupShell 封装锚点定位、强调色与滑动关闭 */
 <template>
   <AnchoredPopupShell
     v-if="entity"
@@ -21,6 +20,7 @@
 </template>
 
 <script setup lang="ts">
+/** 实体弹窗通用外壳：基于 AnchoredPopupShell 封装锚点定位、强调色与滑动关闭。 */
 import { computed } from 'vue'
 import { getEntityDomain } from '@homeos/shared'
 import AnchoredPopupShell from '@/features/entity/popups/AnchoredPopupShell.vue'

@@ -50,12 +50,7 @@ function decodeHeader(bytes: Uint8Array) {
   return new TextDecoder('latin1').decode(bytes)
 }
 
-/**
- * 逐帧读取 multipart 响应体。
- *
- * 返回的是帧字节（不含 part 头与 boundary），调用方决定怎么展示。
- * 流自然结束视为「中断」：MJPEG 是长连接，正常只会在页面关闭/abort 时结束。
- */
+/** 逐帧读取 multipart 响应体。 */
 export async function* readMjpegFrames(
   body: ReadableStream<Uint8Array>,
   boundary: string,
@@ -104,7 +99,7 @@ export async function* readMjpegFrames(
   }
   try {
     while (!isClosed) {
-      // 1) 找到 part 头结束（空行）。首个 boundary 也在这段里。
+      // 找到 part 头结束（空行）。首个 boundary 也在这段里。
       let headerEnd = indexOfBytes(pendingBytes(), HEADER_TERMINATOR)
       while (headerEnd < 0) {
         if (pendingBytes().length > maxHeaderBytes) throw new CameraMjpegError('format')
@@ -119,7 +114,7 @@ export async function* readMjpegFrames(
         throw new CameraMjpegError('frameTooLarge')
       consumeBytes(headerEnd + HEADER_TERMINATOR.length)
 
-      // 2) 找到下一段 boundary（前面带 CRLF）。
+      // 找到下一段 boundary（前面带 CRLF）。
       let frameEnd = indexOfBytes(pendingBytes(), frameBoundaryBytes)
       while (frameEnd < 0) {
         if (pendingBytes().length > maxFrameBytes + frameBoundaryBytes.length + 2)
@@ -160,10 +155,7 @@ type CameraMjpegOptions = {
   signal?: AbortSignal
 }
 
-/**
- * 建立并驱动一路 MJPEG。返回句柄只在调用 `dispose()` 后释放。
- * 当前帧的 objectURL 由本模块负责 revoke；`onFrame` 只读不要再持有。
- */
+/** 建立并驱动一路 MJPEG。当前帧的 objectURL 由本模块负责 revoke；`onFrame` 只读不要再持有。 */
 export function createCameraMjpegStream({
   url,
   onFrame,
@@ -195,9 +187,7 @@ export function createCameraMjpegStream({
         cache: 'no-store',
         credentials: 'same-origin',
         headers: {
-          // 帧协议开关：后端只有看到这个头才会把 multipart 改写成不透明字节流，
-          // 并在响应里回填 `x-hb-camera-content-type`（见后端 `ha_proxy` 的 frame 分支）。
-          // 不发这个头，服务端永远走「原样透传」，逐帧解码路径就成了死代码。
+          // 帧协议开关：后端只有看到这个头才会把 multipart 改写成不透明字节流，并在响应里回填 `x-hb-camera-content-type`（见后端 `ha_proxy` 的 frame 分支）。不发这个头，服务端永远走「原样透传」，逐帧解码路径就成了死代码。
           'X-HB-Camera-Stream': 'frames',
           Accept: 'multipart/x-mixed-replace, image/jpeg',
         },

@@ -1,7 +1,4 @@
-<!--
-  安防监控「单格摄像头」组件。按需挂载 HaCameraStream 实时流，并通过
-  IntersectionObserver 仅在视口内拉流；流失败时显示重试占位。
--->
+<!-- 安防监控「单格摄像头」组件。按需挂载 HaCameraStream 实时流，并通过IntersectionObserver 仅在视口内拉流；流失败时显示重试占位。 -->
 <template>
   <div
     ref="rootRef"
@@ -26,12 +23,7 @@
       object-fit="cover"
       @error="emit('stream-error', camId)"
     />
-    <!--
-      键盘可达性：整格点击（select）与「点击加载/重试」互斥，各自必须是真 <button type="button">：
-        · 拉流中 → 覆盖整格的透明按钮 = 选中该摄像头
-        · 未拉流 / 流失败 → 占位按钮本身即操作（加载 / 重试）
-      覆盖层不会挡住下面已挂载的流：HaCameraStream 内部没有任何可交互元素。
-    -->
+    <!-- 键盘可达性：整格点击（select）与「点击加载/重试」互斥，各自必须是真 <button type="button">：未拉流 / 流失败 → 占位按钮本身即操作（加载 / 重试）覆盖层不会挡住下面已挂载的流：HaCameraStream 内部没有任何可交互元素。 -->
     <button
       v-if="active && !streamErrors[camId]"
       type="button"
@@ -78,8 +70,7 @@ import { HaCameraStream } from '@/features/device'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import { GRID_MAX_ACTIVE_STREAMS } from './constants'
 
-// 多路网格默认最多 GRID_MAX_ACTIVE_STREAMS 路实时流（WebRTC/HLS），超出部分仅快照占位，
-// 避免平板/HA 过载。槽位分配在父组件，用同一个常量，不能各写一份。
+// 多路网格默认最多 GRID_MAX_ACTIVE_STREAMS 路实时流（WebRTC/HLS），超出部分仅快照占位，避免平板/HA 过载。槽位分配在父组件，用同一个常量，不能各写一份。
 const GRID_MAX_ACTIVE = GRID_MAX_ACTIVE_STREAMS
 
 const props = defineProps({

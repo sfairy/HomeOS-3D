@@ -8,11 +8,7 @@ interface CurrentConfigurationFloorsOptions {
   /** 已保存的场景快照 id（`properties.sceneId`）。 */
   sceneId: string
   projectId?: string
-  /**
-   * 上一次同步拿到的服务端游标（`syncKey`）。
-   *
-   * 带上它服务端才能在「没有变化」时回 `204`，省掉一整份场景载荷；没有就退化成每次全量。
-   */
+  /** 上一次同步拿到的服务端游标（`syncKey`）。带上它服务端才能在「没有变化」时回 `204`，省掉一整份场景载荷；没有就退化成每次全量。 */
   since?: string
   /** 编辑器视图里已有的楼层（`editorView.metadata.floors`），`204` 时直接沿用。 */
   metadataFloors?: ConfigurationFloorRecord[]
@@ -43,15 +39,7 @@ function toFloorRecords(floors: unknown): ConfigurationFloorRecord[] {
     }))
 }
 
-/**
- * 读取「当前」楼层列表：服务端可能已经因为别的窗口保存而多/少了楼层，直接拿编辑器视图里的
- * `metadata.floors` 会让用户选到一个已经消失的楼层。
- *
- * 口径（对齐）：
- * - `204` → 内容没变，沿用 `metadataFloors`；
- * - `200` → 用响应里的 `scene.floors`（并记下新的 `syncKey` 供下次轮询）；
- * - 超时 / 网络错误 / 非 2xx → 抛错，由调用方决定退回旧列表还是提示。
- */
+/** 读取「当前」楼层列表：服务端可能已经因为别的窗口保存而多/少了楼层，直接拿编辑器视图里的`metadata.floors` 会让用户选到一个已经消失的楼层。超时 / 网络错误 / 非 2xx → 抛错，由调用方决定退回旧列表还是提示。 */
 export async function currentConfigurationFloors({
   sceneId,
   projectId = '',

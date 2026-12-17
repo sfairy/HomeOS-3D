@@ -1,7 +1,4 @@
-<!--
-  地震预警 · 数据连接状态面板。展示各数据源（Wolfx / USGS）的连接状态、最近轮询/成功时间、
-  被阈值过滤的最近事件，以及未启用时的引导提示。
--->
+<!-- 地震预警 · 数据连接状态面板。展示各数据源（Wolfx / USGS）的连接状态、最近轮询/成功时间、被阈值过滤的最近事件，以及未启用时的引导提示。 -->
 <template>
   <SettingsCard static extra-class="alert-eew-conn-card">
     <SectionHead

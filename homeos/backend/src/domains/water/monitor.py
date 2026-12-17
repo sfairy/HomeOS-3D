@@ -30,8 +30,7 @@ _FLOW_UNIT_FACTORS: dict[str, float] = {
 _COOLDOWN_NAMESPACE = "water"
 
 
-#: 名字里带这些片段的是燃气/暖通回路，绝不能被当成「用水」：
-#: 燃气锅炉的 ``m³/h`` 流量传感器与水管单位相同，误判会触发「漏水」并建议关水阀。
+#: 名字里带这些片段的是燃气/暖通回路，绝不能被当成「用水」：燃气锅炉的 ``m³/h`` 流量传感器与水管单位相同，误判会触发「漏水」并建议关水阀。
 _NOT_WATER_HINTS = ("gas", "燃气", "天然气", "steam", "蒸汽")
 
 
@@ -118,14 +117,12 @@ class WaterMonitor(MonitorEmitMixin, PeriodicMonitor):
         self._presence = presence
         #: 用水日用量存储（可选）：没有它时只做流量类判定，日用量异常静默跳过。
         self._usage = usage
-        #: 水表最后一次读数（m³）。**不落库**：重启后第一轮无基线就跳过，
-        #: 而不是凭空造一个「从 0 到当前读数」的假用量。
+        #: 水表最后一次读数（m³）。**不落库**：重启后第一轮无基线就跳过，而不是凭空造一个「从 0 到当前读数」的假用量。
         self._last_reading: dict[str, float] = {}
-        #: 每个流量实体「从什么时候开始持续流水」（``time.monotonic``）。
-        #: 回落清零；只在内存里，进程重启后重新计时（宁可晚一轮，也不误报）。
+        #: 每个流量实体「从什么时候开始持续流水」（``time.monotonic``）。回落清零；只在内存里，进程重启后重新计时（宁可晚一轮，也不误报）。
         self._flowing_since: dict[str, float] = {}
 
-    # ---- 求值 ----
+    # 求值
     async def tick(self) -> None:
         cfg = describe_water_config(self._config.get("water") or {})
         entities = self._store.get_all()
@@ -184,7 +181,7 @@ class WaterMonitor(MonitorEmitMixin, PeriodicMonitor):
             logger.debug("读取在场状态失败，按有人在家处理", exc_info=True)
             return False
 
-    # ---- 日用量（累计水表差分） ----
+    # 日用量（累计水表差分）
     async def _collect_usage(self, entities: list[dict[str, Any]], cfg: dict[str, Any]) -> list[str]:
         """把累计水表的增量写进当天；返回参与统计的水表实体 id。"""
         if self._usage is None:
@@ -228,8 +225,7 @@ class WaterMonitor(MonitorEmitMixin, PeriodicMonitor):
             except Exception:
                 logger.debug("读取家庭时区失败，日切按本机时区", exc_info=True)
                 return None
-            # ``getattr`` 取到的是 ``object``：不假定实现方一定遵守协议，
-            # 非字符串（含空串）一律按「没配置时区」处理，交给本机时区兜底。
+            # ``getattr`` 取到的是 ``object``：不假定实现方一定遵守协议，非字符串（含空串）一律按「没配置时区」处理，交给本机时区兜底。
             if isinstance(value, str) and value.strip():
                 return value.strip()
         return None

@@ -66,12 +66,7 @@ export function itemPlanFootprint(item: any) {
   }
 }
 
-/**
- * 平面占位 / 缩放只读到的物件字段子集。
- *
- * 这一族辅助函数只读 `type` / 姿态 / 摆放 / 尺寸，就用结构类型收口，不再新开宽松标注
- * ——显式宽松类型有「只许变少」的棘轮门禁（`ops/checks/` 下的基线检查）。
- */
+/** 平面占位 / 缩放只读到的物件字段子集。这一族辅助函数只读 `type` / 姿态 / 摆放 / 尺寸，就用结构类型收口，不再新开宽松标注——显式宽松类型有「只许变少」的棘轮门禁（`ops/checks/` 下的基线检查）。 */
 type PlanFootprintItem = {
   type?: string
   pillarShape?: string
@@ -97,17 +92,7 @@ function rotatePlanLocalOffset(item: PlanFootprintItem, localOffset: { x: number
   }
 }
 
-/**
- * 平面占位盒中心相对**摆放锚点**的局部偏移（米）。
- *
- * 半圆柱 / 四分之一圆柱的锚点是圆弧圆心（资产入库时已归心，
- * 运行期 `preserveOrigin`），实体只朝 +x / +y（世界 +z）一侧长：半圆柱的占位盒中心在
- * 直径面前半个进深处，四分之一圆柱在 +x / +y 方向各半个占位处。其余造型的锚点就是
- * 占位中心，偏移为零。
- *
- * 选中框、角手柄、点选判定、框选与拖拽缩放都必须走这一份偏移，否则「框」和「形状」
- * 差半个进深 —— 画面上就是选中后框歪在一边。
- */
+/** 平面占位盒中心相对**摆放锚点**的局部偏移（米）。选中框、角手柄、点选判定、框选与拖拽缩放都必须走这一份偏移，否则「框」和「形状」差半个进深 —— 画面上就是选中后框歪在一边。 */
 export function itemPlanFootprintOffset(item: PlanFootprintItem) {
   if (item?.type !== 'pillar' || pillarIsLying(item)) return { x: 0, y: 0 }
   const pillarShape = normalizePillarShape(item?.pillarShape)
@@ -119,13 +104,7 @@ export function itemPlanFootprintOffset(item: PlanFootprintItem) {
   }
 }
 
-/**
- * 平面占位盒中心（平面像素坐标 = `item.x / y` 的口径）。
- *
- * `item.x / y` 是**平面像素**，而偏移是**米**：这里必须乘 `pixelsPerMeter` 再相加。
- * 少乘一次只会挪「1 像素 / 米」，框与形状就整体差半个进深 —— 手柄、点选、缩放全都
- * 跟着错位，而且缩放时锚点会被写成框中心，每拖一次形状就跳走。
- */
+/** 平面占位盒中心（平面像素坐标 = `item.x / y` 的口径）。`item.x / y` 是**平面像素**，而偏移是**米**：这里必须乘 `pixelsPerMeter` 再相加。 */
 export function itemPlanFootprintCenter(item: PlanFootprintItem, pixelsPerMeter: number) {
   const anchorX = toFiniteNumber(item?.x, 0),
     anchorY = toFiniteNumber(item?.y, 0),
@@ -139,12 +118,7 @@ export function itemPlanFootprintCenter(item: PlanFootprintItem, pixelsPerMeter:
   }
 }
 
-/**
- * 返回**平面占位矩形**：宽 / 深按当前姿态换算，x / y 挪到占位盒中心。
- *
- * 注意 x / y 已不是摆放锚点：半圆柱 / 四分之一圆柱的锚点在圆弧圆心，占位盒整体偏出
- * 半个进深。命中判定、框选、角手柄与拖拽缩放都按「框」工作，所以统一从这里取框。
- */
+/** 返回**平面占位矩形**：宽 / 深按当前姿态换算，x / y 挪到占位盒中心。 */
 export function itemWithPlanFootprint(item: any, pixelsPerMeter: number) {
   const footprint = itemPlanFootprint(item),
     center = itemPlanFootprintCenter(item, pixelsPerMeter)
@@ -160,14 +134,7 @@ export function itemWithPlanFootprint(item: any, pixelsPerMeter: number) {
   }
 }
 
-/**
- * 把「按平面占位缩放」的结果换算回物件在当前姿态下的标准字段（x / y 回到锚点）。
- *
- * `resized` 来自 `resizeRotatedItemFromCorner`，**只有 x / y / 宽 / 深**，没有造型与姿态
- * 字段。所以偏移必须拿「原物件 + 新尺寸」合并后再算：直接用 `resized` 算，造型判不出来、
- * 偏移恒为 0，锚点会被写成占位框中心 —— 半圆柱 / 四分之一圆柱每拖一次框就整体错开半个
- * 占位（框还在原地，形状却跳走），四条角手柄也跟着离开指针。
- */
+/** 把「按平面占位缩放」的结果换算回物件在当前姿态下的标准字段（x / y 回到锚点）。所以偏移必须拿「原物件 + 新尺寸」合并后再算：直接用 `resized` 算，造型判不出来、偏移恒为 0，锚点会被写成占位框中心 —— 半圆柱 / 四分之一圆柱每拖一次框就整体错开半个占位（框还在原地，形状却跳走），四条角手柄也跟着离开指针。 */
 export function itemFromPlanFootprintResize(item: any, resized: any, pixelsPerMeter: number) {
   // 先把「占位矩形」按当前姿态换回宽 / 深 / 高（躺姿立柱与立姿灯带的宽深要对调）。
   let resizedItem = resized
@@ -181,9 +148,7 @@ export function itemFromPlanFootprintResize(item: any, resized: any, pixelsPerMe
   } else if (stripIsStanding(item)) {
     resizedItem = {
       ...resized,
-      // 立姿灯带绕 Z 立起后，竖向长度是 `item.width`（属性面板「发光长度」），平面框只是它的俯视截面：
-      // 平面「宽」= 厚度 `item.height`，平面「深」= 发光宽度 `item.depth`。所以长度不由平面框驱动；
-      // 左右拖动只改俯视厚度，把 height 抄回旧值会让拖动完全失效。
+      // 立姿灯带绕 Z 立起后，竖向长度是 `item.width`（属性面板「发光长度」），平面框只是它的俯视截面：平面「宽」= 厚度 `item.height`，平面「深」= 发光宽度 `item.depth`。所以长度不由平面框驱动；左右拖动只改俯视厚度，把 height 抄回旧值会让拖动完全失效。
       width: toFiniteNumber(item?.width, 0),
       height: toFiniteNumber(resized?.width, toFiniteNumber(item?.height, 0)),
     }
@@ -218,17 +183,7 @@ function appendPillarOutlineArc(
   }
 }
 
-/**
- * 立柱截面轮廓（three 的 Shape，单位米）。
- *
- * 原点口径与资产一致（资产入库时已把圆弧圆心放在原点）：
- * - `semicircle` / `quarter` 以**圆弧圆心**为原点 —— 半圆柱的圆心在直径面（墙线）上，
- *   四分之一圆柱的圆心在两片平背面相交的转角上；
- * - `round` / `square` / `quarterinner` 仍以包围盒中心为原点。
- *
- * Shape 的 y 经 `buildPillarSolidGeometry` 的 `rotateX(-π/2)` 映射到世界 -z，
- * 所以「弧朝 +z 鼓」在这里写成「弧朝 -y 鼓」。
- */
+/** 立柱截面轮廓（three 的 Shape，单位米）。 */
 function buildPillarOutline(shape: any, width: number, depth: number) {
   const path = new threeModuleMin.Shape()
   const halfWidth = width / 2
@@ -278,12 +233,7 @@ export function buildPillarSolidGeometry(shape: any, width: number, depth: numbe
   return solidGeometry
 }
 
-/**
- * 按布置轴摆正已建好的物件：躺倒的立柱绕 X 转 -90°，再把整组推回原处，让底面贴地并沿进深居中。
- *
- * 立装灯带不走这里：它的位姿（顶端为锚点、向下延伸）由 `strip-light-spec.ts` 直接给出，
- * 面光、发光本体和灯光缓存里的面光都按同一份位姿摆放。
- */
+/** 按布置轴摆正已建好的物件：躺倒的立柱绕 X 转 -90°，再把整组推回原处，让底面贴地并沿进深居中。立装灯带不走这里：它的位姿（顶端为锚点、向下延伸）由 `strip-light-spec.ts` 直接给出，面光、发光本体和灯光缓存里的面光都按同一份位姿摆放。 */
 export function applyItemPosture(group: any, item: any) {
   if (!pillarIsLying(item) || !group.children.length) {
     return
@@ -307,12 +257,7 @@ export function applyItemPosture(group: any, item: any) {
 }
 
 /** 平面画布版的 buildPillarOutline：平面 +y 对应世界 +z，因此平直面始终留在背面。 */
-/**
- * 平面符号的立柱轮廓：原点与 3D 资产同口径 —— 半圆柱 / 四分之一圆柱以**圆弧圆心**为
- * 落笔原点（资产入库时已归心），其余造型仍以包围盒中心为原点。
- *
- * 画布 y 与 3D 世界的 +z 同向（既有符号把平背面画在 -y、弧朝 +y 鼓）。
- */
+/** 平面符号的立柱轮廓：原点与 3D 资产同口径 —— 半圆柱 / 四分之一圆柱以**圆弧圆心**为落笔原点（资产入库时已归心），其余造型仍以包围盒中心为原点。画布 y 与 3D 世界的 +z 同向（既有符号把平背面画在 -y、弧朝 +y 鼓）。 */
 export function tracePillarPlanPath(plan2dContext: any, shape: any, widthPx: number, depthPx: number) {
   const halfWidth = widthPx / 2
   const halfDepth = depthPx / 2

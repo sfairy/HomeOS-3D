@@ -1,14 +1,4 @@
-/**
- * 自定义窗型的版式引擎：一棵二叉分格树 + 一组几何约束。
- *
- * 为什么不用「窗格列表」：窗格之间有对齐关系（合并一段分隔线要保证左右两侧
- * 宽度一致），只有树结构能表达「这条分隔线属于哪个区域」。所有编辑操作
- * （切分 / 拖动分隔线 / 局部合并 / 改整窗尺寸）都落到树上的一个节点，
- * 再由 {@link flatten} 摊平成带绝对坐标的窗格列表。
- *
- * 单位：整窗宽高、坐标都是米；`ratio` 是无量纲比例 (0, 1)；`angle` 是度。
- * 约束与后端 `domains/studio3d/windows.py` 一一对应，两边都校验，谁先拒绝都不算错。
- */
+/** 自定义窗型的版式引擎：一棵二叉分格树 + 一组几何约束。约束与后端 `domains/studio3d/windows.py` 一一对应，两边都校验，谁先拒绝都不算错。 */
 
 import { randomUUID } from '@/kernel/core/random-uuid'
 
@@ -201,10 +191,7 @@ function createWindowDesign(window: WindowRecord, interiorSide: 1 | -1 = 1): Win
   return { version: 1, mode: 'custom', interiorSide, layout }
 }
 
-/**
- * 生成编辑用草稿：`ordinary` 窗型的历史分格可能比当前整窗尺寸更大，
- * 这里把草稿的宽高**放大**到刚好容纳旧分格，避免一打开编辑器就报「分格过小」。
- */
+/** 生成编辑用草稿：`ordinary` 窗型的历史分格可能比当前整窗尺寸更大，这里把草稿的宽高**放大**到刚好容纳旧分格，避免一打开编辑器就报「分格过小」。 */
 export function createWindowDraft(window: WindowRecord, interiorSide: 1 | -1 = 1): WindowRecord {
   const draft: WindowRecord = { ...clone(window), windowDesign: createWindowDesign(window, interiorSide) }
   if (window.windowDesign?.mode === 'ordinary') {
@@ -257,12 +244,7 @@ export const entries = (window: WindowRecord): WindowEntry[] =>
 export const find = (window: WindowRecord, nodeId: string): WindowEntry | undefined =>
   entries(window).find((entry) => entry.node.id === nodeId)
 
-/**
- * 某个方向上「这个节点至少要占多宽 / 多高」。
- *
- * 分隔节点的需求由两侧比例反推：`max(左需求 / ratio, 右需求 / (1 - ratio))`；
- * 叶子节点是 `MIN_CELL`，推拉组在 x 方向还要按扇数翻倍。
- */
+/** 某个方向上「这个节点至少要占多宽 / 多高」。分隔节点的需求由两侧比例反推：`max(左需求 / ratio, 右需求 / (1 - ratio))`；叶子节点是 `MIN_CELL`，推拉组在 x 方向还要按扇数翻倍。 */
 function minimum(node: WindowNode, axis: WindowAxis): number {
   if (!node.children) {
     const leafNode = node as WindowLeaf
@@ -286,10 +268,7 @@ function replaceNode(window: WindowRecord, entry: WindowEntry, node: WindowNode)
   parent.children[parent.children.indexOf(entry.node)] = node
 }
 
-/**
- * 切分一个窗格：`size` 是分隔线距区域左边 / 顶边的距离（米），
- * 会被夹到「两侧都装得下」的合法区间里。
- */
+/** 切分一个窗格：`size` 是分隔线距区域左边 / 顶边的距离（米），会被夹到「两侧都装得下」的合法区间里。 */
 export function split(window: WindowRecord, nodeId: string, axis: WindowAxis, size: number): string | undefined {
   const entry = find(window, nodeId)
   if (!entry || entry.node.children || !['x', 'y'].includes(axis)) return
@@ -319,11 +298,7 @@ export function moveSplit(window: WindowRecord, nodeId: string, size: number): v
   split.ratio = Math.max(leading, Math.min(trailing, size)) / extent
 }
 
-/**
- * 分隔线被切成若干可独立删除的线段：只有**两侧窗格都对齐**的那段才能合并。
- *
- * 不对齐时删除会留下非矩形窗格（3D 里直接是个洞），所以给出可操作的原因。
- */
+/** 分隔线被切成若干可独立删除的线段：只有**两侧窗格都对齐**的那段才能合并。不对齐时删除会留下非矩形窗格（3D 里直接是个洞），所以给出可操作的原因。 */
 function windowSplitSegments(window: WindowRecord, nodeId: string): WindowSegment[] {
   const entry = find(window, nodeId)
   if (!entry?.node.children) return []
@@ -395,12 +370,7 @@ export function windowSplitSegment(window: WindowRecord, nodeId: string, ratio =
   )
 }
 
-/**
- * 局部合并：把这段分隔线两侧的两个窗格合成一片固定扇，其余窗格**结构不变**。
- *
- * 直接「删掉一个窗格再把父节点换掉」会让兄弟窗格尺寸跳变，所以合并后要把剩下的
- * 窗格重新装回一棵与原结构同形的树（{@link rebuildNode}）。装不回去就拒绝。
- */
+/** 局部合并：把这段分隔线两侧的两个窗格合成一片固定扇，其余窗格**结构不变**。 */
 export function mergeWindowSegment(window: WindowRecord, nodeId: string, ratio = 0.5): string {
   const segment = windowSplitSegment(window, nodeId, ratio)
   if (!segment?.canMerge) throw Error(segment?.reason || '请先选择要删除的分隔线段。')
@@ -614,10 +584,7 @@ export function windowWallError(
   return problems.length ? `自定义窗户超出墙体：${problems.join('；')}。` : ''
 }
 
-/**
- * 把窗宽、窗高收到墙段里，只改这两个数，分格和开向不动。
- * 墙太短、窗台上方不够、收完窗格过小、或收完仍超墙时抛错，调用方的草稿保持原样。
- */
+/** 把窗宽、窗高收到墙段里，只改这两个数，分格和开向不动。墙太短、窗台上方不够、收完窗格过小、或收完仍超墙时抛错，调用方的草稿保持原样。 */
 export function fitWindowToWall(window: WindowRecord, limits: WindowWallLimits | null): void {
   if (!limits) throw Error(windowWallError(window, limits))
   if (limits.width + 1e-8 < 0.3) throw Error('所在墙段不足 300 mm，请先调整墙体。当前草稿已保留。')

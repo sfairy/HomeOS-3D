@@ -35,8 +35,7 @@ MODE_OFF = "off"
 #: 状态码提取兜底：uvicorn access 文案形如 ``... "GET /x HTTP/1.1" 200``
 _STATUS_RE = re.compile(r'"\s+(\d{3})(?:\s|$)')
 
-#: 访问日志归纳用：``127.0.0.1:61234 - "GET /x HTTP/1.1" 404 Not Found``
-#: → 折叠键 ``<来源> "GET /x" 404``（临时端口与状态短语都不进键）
+#: 访问日志归纳用：``127.0.0.1:61234 - "GET /x HTTP/1.1" 404 Not Found`` → 折叠键 ``<来源> "GET /x" 404``（临时端口与状态短语都不进键）
 _ACCESS_SIGNATURE_RE = re.compile(
     r'^(?P<source>\S+) - "(?P<method>[A-Z]+) (?P<path>\S+) HTTP/[\d.]+" (?P<status>\d{3})'
 )
@@ -93,8 +92,7 @@ def _extract_status(record: logging.LogRecord, message: str | None) -> int | Non
     args = record.args
     if isinstance(args, tuple) and args:
         last = args[-1]
-        # 只对「本来就能转成整数」的类型做转换：pyright 对 ``int(object)`` 报错是有道理的，
-        # 而这里确实可能收到任意对象（调用方换了参数顺序），转换失败即 fail-open 退回正则。
+        # 只对「本来就能转成整数」的类型做转换：pyright 对 ``int(object)`` 报错是有道理的，而这里确实可能收到任意对象（调用方换了参数顺序），转换失败即 fail-open 退回正则。
         if isinstance(last, (int, str)):
             try:
                 return int(last)
@@ -130,8 +128,7 @@ def _access_signature_from_message(message: str) -> str | None:
     )
 
 
-#: WebSocket 握手行：``127.0.0.1:50380 - "WebSocket /api/v1/ws/runtime" [accepted]``。
-#: 路径捕获到引号为止（含查询串），结果要么是 ``[accepted]``，要么是 HTTP 状态码。
+#: WebSocket 握手行：``127.0.0.1:50380 - "WebSocket /api/v1/ws/runtime" [accepted]``。路径捕获到引号为止（含查询串），结果要么是 ``[accepted]``，要么是 HTTP 状态码。
 _WS_HANDSHAKE_RE = re.compile(
     r'^(?P<source>\S+) - "WebSocket (?P<path>[^"]+)" (?P<result>\[accepted\]|\d{3})$'
 )

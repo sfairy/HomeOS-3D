@@ -1,7 +1,4 @@
-<!--
-  智能充放电总览区段。展示流程概览（终端电量→滞回阈值→Switch 控制）、
-  总开关、本机 ID（可复制）、电量读取提示（HTTPS/Battery API）与心跳间隔设置。
--->
+<!-- 智能充放电总览区段。展示流程概览（终端电量→滞回阈值→Switch 控制）、总开关、本机 ID（可复制）、电量读取提示（HTTPS/Battery API）与心跳间隔设置。 -->
 <script setup lang="ts">
 import type { SettingsFlowStep } from '@/features/settings/shared/layout/FlowBand.vue'
 import { computed } from 'vue'

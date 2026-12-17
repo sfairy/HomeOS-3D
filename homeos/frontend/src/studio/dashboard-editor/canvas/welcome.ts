@@ -12,12 +12,7 @@ const INK_STROKE_RATIO = 7.3 / 796
 const PRESENTATION_POLL_MS = 120
 const PRESENTATION_TIMEOUT_MS = 12_000
 
-/**
- * 七色墨迹渐变，**原值照搬**（粉 → 橙 → 黄 → 绿 → 青 → 蓝 → 紫）。
- *
- * 上游把七档硬编码在 `editor-canvas-welcome.js` 的 `w` 数组里，渐变锚点是
- * `(13, 72) → (783, 72)`，所以整句是**一道固定的彩虹**：笔迹走过去颜色不流动。
- */
+/** 七色墨迹渐变，**原值照搬**（粉 → 橙 → 黄 → 绿 → 青 → 蓝 → 紫）。上游把七档硬编码在 `editor-canvas-welcome.js` 的 `w` 数组里，渐变锚点是`(13, 72) → (783, 72)`，所以整句是**一道固定的彩虹**：笔迹走过去颜色不流动。 */
 const INK_GRADIENT_STOPS: ReadonlyArray<readonly [number, string]> = [
   [0, '#ff89a6'],
   [0.17, '#ffae6c'],
@@ -31,10 +26,7 @@ const INK_GRADIENT_STOPS: ReadonlyArray<readonly [number, string]> = [
 const INK_GRADIENT_FROM = 13 / INK_WIDTH
 const INK_GRADIENT_TO = 783 / INK_WIDTH
 
-/**
- * 手写字体栈：优先**花体/连笔**（最接近那个手写标识的观感），
- * 再退到随性手写与中文手札体。canvas 与 CSS 兜底文字共用这一份。
- */
+/** 手写字体栈：优先**花体/连笔**（最接近那个手写标识的观感），再退到随性手写与中文手札体。canvas 与 CSS 兜底文字共用这一份。 */
 const INK_FONT_STACK = [
   '"Savoye LET"',
   '"Snell Roundhand"',
@@ -48,20 +40,12 @@ const INK_FONT_STACK = [
 /** 3D 宿主上的呈现状态探针（由 `bridge.ts` 挂载）。 */
 type Interaction3dHostProbe = Element & { isInteraction3dPresentationPending?: () => boolean }
 
-/**
- * 真正承载 3D 宿主的容器：`#editor-canvas` 只放编辑器渲染器，仪表盘预览（含 3D 交互）在
- * 兄弟节点 `#dashboard-preview` 里，所以统一向上取工作区容器再做探测。
- */
+/** 真正承载 3D 宿主的容器：`#editor-canvas` 只放编辑器渲染器，仪表盘预览（含 3D 交互）在兄弟节点 `#dashboard-preview` 里，所以统一向上取工作区容器再做探测。 */
 function scopeOf(element: Element): Element {
   return element.closest('.workspace') ?? element
 }
 
-/**
- * 容器里是否还有「可见且尚未呈现」的 3D 宿主。
- *
- * 与上游 `D()` 同口径：宿主自己或其祖先 `[hidden]` 一律不算；还要求宿主与容器矩形相交
- * （在别的页签里的 3D 组件不应该把欢迎层一直吊着）。
- */
+/** 容器里是否还有「可见且尚未呈现」的 3D 宿主。与上游 `D()` 同口径：宿主自己或其祖先 `[hidden]` 一律不算；还要求宿主与容器矩形相交（在别的页签里的 3D 组件不应该把欢迎层一直吊着）。 */
 function isPresentationPending(container: Element | null): boolean {
   if (!container || (container as HTMLElement).hidden) return false
   const containerBounds = container.getBoundingClientRect()
@@ -94,12 +78,7 @@ interface EditorCanvasWelcome {
   dispose: () => void
 }
 
-/**
- * 量出一份「刚好填满」的排版参数。
- *
- * 花体的 em 宽度比印刷体大很多，只缩不放会让它显得很小；所以用 100px 试排得到
- * 每 px 的字宽/字高比例，再反推能同时满足「宽 ≤ 88%」「高 ≤ 82%」的字号。
- */
+/** 量出一份「刚好填满」的排版参数。花体的 em 宽度比印刷体大很多，只缩不放会让它显得很小；所以用 100px 试排得到每 px 的字宽/字高比例，再反推能同时满足「宽 ≤ 88%」「高 ≤ 82%」的字号。 */
 function measureInkLayout(targetContext: CanvasRenderingContext2D, text: string, width: number, height: number) {
   const fontOf = (size: number) => `${size}px ${INK_FONT_STACK}`
   const measureAt = (size: number) => {
@@ -143,13 +122,7 @@ interface InkState {
   resizeObserver: ResizeObserver | null
 }
 
-/**
- * 每个字符的横向分界（设备像素）：整句是**一次** `strokeText` 画出来的（连笔不断），
- * 这里只按同字号的逐字宽度切出「写到第几个字」的区间，交给笔顺调度决定推进节奏。
- *
- * 逐字宽度之和与整句实测宽度不一定相等（连笔体会做字距/连字调整），所以按比例拉伸到
- * 与整句同宽：这样最后一格正好落在笔迹右缘，不会出现「右边一截没有归属」。
- */
+/** 每个字符的横向分界（设备像素）：整句是**一次** `strokeText` 画出来的（连笔不断），这里只按同字号的逐字宽度切出「写到第几个字」的区间，交给笔顺调度决定推进节奏。逐字宽度之和与整句实测宽度不一定相等（连笔体会做字距/连字调整），所以按比例拉伸到与整句同宽：这样最后一格正好落在笔迹右缘，不会出现「右边一截没有归属」。 */
 function inkBoundaries(targetContext: CanvasRenderingContext2D, text: string, left: number, total: number) {
   const widths = Array.from(text).map((char) => targetContext.measureText(char).width)
   const raw = widths.reduce((sum, width) => sum + width, 0)
@@ -163,14 +136,7 @@ function inkBoundaries(targetContext: CanvasRenderingContext2D, text: string, le
   return boundaries
 }
 
-/**
- * 离屏 2D 上下文：`willReadFrequently` 只在这块画布的**首次** `getContext` 时生效，
- * 而首次调用发生在 `buildInk` 里。因此画字与取像素必须走同一个入口 —— 两边各写一次
- * `getContext('2d')` 的话，属性会被第一次的默认值定死，之后每次重排（容器尺寸变化、
- * 切页签回来）的 `getImageData` 都会被 Chrome 判定成「频繁读回」并报警告。
- *
- * 代价是这块画布改用软件光栅：它只画一次整句、主要用途就是读回像素，本来就不适合 GPU 路径。
- */
+/** 离屏 2D 上下文：`willReadFrequently` 只在这块画布的**首次** `getContext` 时生效，而首次调用发生在 `buildInk` 里。因此画字与取像素必须走同一个入口 —— 两边各写一次`getContext('2d')` 的话，属性会被第一次的默认值定死，之后每次重排（容器尺寸变化、切页签回来）的 `getImageData` 都会被 Chrome 判定成「频繁读回」并报警告。 */
 function inkContextOf(offscreen: HTMLCanvasElement): CanvasRenderingContext2D | null {
   return offscreen.getContext('2d', { willReadFrequently: true })
 }
@@ -208,12 +174,7 @@ function buildInk(state: InkState) {
   state.boundaries = inkBoundaries(targetContext, text, left, layout.width)
 }
 
-/**
- * 按当前 `progress` 把墨迹写到可见画布上。
- *
- * 不是「按列裁切」：`pen` 内部按笔画顺序排好了露出时刻，这里只把新露出的像素补上去，
- * 所以中途看到的是「写完的词 / 正写的一笔 / 还没动的词」。
- */
+/** 按当前 `progress` 把墨迹写到可见画布上。不是「按列裁切」：`pen` 内部按笔画顺序排好了露出时刻，这里只把新露出的像素补上去，所以中途看到的是「写完的词 / 正写的一笔 / 还没动的词」。 */
 function paintInk(state: InkState) {
   state.pen?.paint(state.progress)
 }
@@ -246,8 +207,7 @@ function rebuildInk(state: InkState) {
 /** 一帧：按**墙上时间**推进进度。 */
 function stepInk(state: InkState) {
   state.frameId = null
-  // 进度按墙上时间而不是 rAF 帧数：SPA 引导期主线程很忙、rAF 会被明显节流，
-  // 按帧算的话 2380ms 到点只画到一半，收尾时再「瞬跳补满」，观感是抖一下。
+  // 进度按墙上时间而不是 rAF 帧数：SPA 引导期主线程很忙、rAF 会被明显节流，按帧算的话 2380ms 到点只画到一半，收尾时再「瞬跳补满」，观感是抖一下。
   state.progress = state.reducedMotion.matches ? 1 : Math.min(1, (Date.now() - state.startedAt) / REVEAL_DURATION_MS)
   paintInk(state)
   if (state.progress < 1) state.frameId = state.view.requestAnimationFrame(() => stepInk(state))
@@ -329,8 +289,7 @@ function showWelcome(state: WelcomeState) {
   state.root.classList.add('is-loading')
   if (state.ink.context) state.root.classList.add('has-ink')
   startInk(state.ink)
-  // 欢迎层在 `.is-loading` 期间接管指针（上游同），所以这几下事件一定落在它自己身上；
-  // 想赶紧开始编辑的用户点一下就能跳过。
+  // 欢迎层在 `.is-loading` 期间接管指针（上游同），所以这几下事件一定落在它自己身上；想赶紧开始编辑的用户点一下就能跳过。
   state.dismissController = new AbortController()
   const signal = state.dismissController.signal
   state.root.addEventListener('pointerdown', () => dismissWelcome(state), { capture: true, signal })
@@ -338,13 +297,7 @@ function showWelcome(state: WelcomeState) {
   state.view.document.addEventListener('keydown', () => dismissWelcome(state), { capture: true, signal })
 }
 
-/**
- * 请求收尾：载入完成不代表可以立刻收起。
- *
- * 两个条件都要满足才淡出，否则会出现「只写了两三笔就消失」或「写到一半瞬跳补满」：
- * 1. 已可见至少 `MIN_VISIBLE_MS`（本地一次网络往返就载完，靠这条保证看得见）；
- * 2. 笔迹真的写完（`progress >= 1`）—— rAF 在引导期会被节流，只按时间等不够。
- */
+/** 请求收尾：载入完成不代表可以立刻收起。两个条件都要满足才淡出，否则会出现「只写了两三笔就消失」或「写到一半瞬跳补满」。 */
 function hideWelcome(state: WelcomeState) {
   if (!state.isActive || state.hideTimer !== null) return
   const waitForInk = () => {
@@ -375,11 +328,7 @@ function waitForPresentation(state: WelcomeState, container: Element | null, exp
   }, PRESENTATION_POLL_MS)
 }
 
-/**
- * 绑定到 `#editor-canvas-welcome` 的控制器。
- *
- * 状态全在 `WelcomeState` 里，逻辑在模块级小函数上；这个工厂只负责装配。
- */
+/** 绑定到 `#editor-canvas-welcome` 的控制器。状态全在 `WelcomeState` 里，逻辑在模块级小函数上；这个工厂只负责装配。 */
 function createEditorCanvasWelcome(rootElement: HTMLElement | null): EditorCanvasWelcome {
   if (!rootElement) return { begin: () => () => {}, clear: () => {}, dispose: () => {} }
   const view = rootElement.ownerDocument.defaultView ?? window

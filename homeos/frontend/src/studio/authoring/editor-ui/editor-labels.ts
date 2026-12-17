@@ -1,16 +1,5 @@
 import { overlapArea } from '@/kernel/format/numeric'
-/**
- * 视口内标签的屏幕空间排版（`studio-editor-labels.js` 的对应实现）。
- *
- * 选中物件后，画面上要显示「名称 + 尺寸 / 离地高度」。这些标签有三个硬约束：
- * 1. **不能互相压住**：多选时物件挨得近，标签直接叠成一团就读不出来；
- * 2. **不能被视口边缘裁掉**：贴边的物件标签要往里推；
- * 3. **不能压住手柄**：高度箭头、中心十字、灯带工具条都是可点的，标签盖上去就点不到。
- *
- * 与早期实现（贪心下推）的区别：这里给每个标签生成一组候选位置（首选位、上一帧位、
- * 8 向环、障碍物四向、视口 9 个锚点），按「碰撞面积 × 1e6 + 偏移距离平方」评分取最优。
- * 贪心下推只有「往下挪」一个方向，遇到右边是工具条时会把标签挤到视口外。
- */
+/** 视口内标签的屏幕空间排版（`studio-editor-labels.js` 的对应实现）。**不能互相压住**：多选时物件挨得近，标签直接叠成一团就读不出来； */
 
 export interface EditorLabelAnchor {
   id: string
@@ -47,12 +36,7 @@ interface EditorLabelLayoutOptions {
   previous?: Map<string, { x: number; y: number }>
   /** 与视口边缘保留的间隙。 */
   padding?: number
-  /**
-   * 只接受「完全不碰撞」的位置。
-   *
-   * 3D 物件标签可以退让成「稍微压住」——它旁边没有第二个位置可选时，压住也比消失好；
-   * 毫米标尺不行：压在物件或手柄上的读数会挡操作，上游的做法是直接藏起来。
-   */
+  /** 只接受「完全不碰撞」的位置。3D 物件标签可以退让成「稍微压住」——它旁边没有第二个位置可选时，压住也比消失好；毫米标尺不行：压在物件或手柄上的读数会挡操作，上游的做法是直接藏起来。 */
   requireClear?: boolean
 }
 
@@ -153,11 +137,7 @@ function scoreCandidate(
   return collision * 1e6 + preferDistance + previousPenalty
 }
 
-/**
- * 为每个标签选位置。
- *
- * 顺序按输入给（调用方已按「重要的在前」排好）；先放的标签占据空间，后面的避开它。
- */
+/** 为每个标签选位置。顺序按输入给（调用方已按「重要的在前」排好）；先放的标签占据空间，后面的避开它。 */
 export function layoutEditorLabels(
   labels: EditorLabelAnchor[],
   { width, height, obstacles = [], previous = new Map(), padding = 7, requireClear = false }: EditorLabelLayoutOptions,

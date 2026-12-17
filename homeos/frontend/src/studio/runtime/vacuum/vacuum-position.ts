@@ -1,21 +1,4 @@
-/**
- * 石头（Roborock）位置轮询（上游 `vacuum-position.js`）。
- *
- * ## 为什么需要它
- *
- * 多数 HA 集成只在清扫时把 `vacuum_position` 写进属性；石头机型常常**不写**属性，
- * 只提供诊断服务。后端 `GET /api/v1/ha/vacuum/position` 会做有界共享读取（每实体 8 s），
- * 前端按 10 s 轮询即可，多开几块墙屏也不会把 HA 打满。
- *
- * ## 只对「真的需要」的绑定轮询
- *
- * 三个条件同时满足才轮询：
- * 1. `vacuumPlatform === 'roborock'` 且 `roborockPolling === true`（用户在面板里开的）；
- * 2. 地图能力不是标准三点标定（有标定就用属性，不必多打一次后端）；
- * 3. 机器正在清扫或回充（待机时位置不会变，轮询纯浪费）。
- *
- * 另外「同一实体挂在多个楼层」时不轮询：落点会分不清该算哪层。
- */
+/** 石头（Roborock）位置轮询（上游 `vacuum-position.js`）。只对「真的需要」的绑定轮询：三个条件同时满足才轮询。 */
 
 const ROBOROCK_POSITION_INTERVAL = 10_000
 /** 单次请求超时（略大于后端的 8 s 共享窗口）。 */
@@ -52,12 +35,7 @@ export function roborockFloorAmbiguous(item: VacuumPositionTarget, bindings: rea
   )
 }
 
-/**
- * 逐个绑定判定是否轮询。
- *
- * `mapCapability` 由调用方提供（`standard` = 三点标定可用；`ecovacs` = 厂商自带坐标系），
- * 有其中任何一个就不需要走石头诊断服务。
- */
+/** 逐个绑定判定是否轮询。`mapCapability` 由调用方提供（`standard` = 三点标定可用；`ecovacs` = 厂商自带坐标系），有其中任何一个就不需要走石头诊断服务。 */
 export function roborockPositionTargets(
   bindings: readonly VacuumPositionTarget[],
   bindingsByEntityId: Record<string, any>,
@@ -108,12 +86,7 @@ interface RoborockPositionPoller {
   dispose(): void
 }
 
-/**
- * 创建轮询器。
- *
- * 每个目标独立计时（`10 s` 间隔 − 本次耗时，最小 0），互不等待；`AbortController`
- * 在下一轮开始前与新结果到达之后都不复用，避免「上一轮的迟到响应覆盖新位置」。
- */
+/** 创建轮询器。每个目标独立计时（`10 s` 间隔 − 本次耗时，最小 0），互不等待；`AbortController` 在下一轮开始前与新结果到达之后都不复用，避免「上一轮的迟到响应覆盖新位置」。 */
 export function createRoborockPositionPoller(
   onPosition: (item: VacuumPositionTarget, result: VacuumPositionResult) => void,
   fetchPosition: PositionFetcher = defaultFetchPosition,

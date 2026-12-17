@@ -23,9 +23,7 @@ from ....config import PROJECT_ROOT, REPO_ROOT, WORKSPACE_ROOT
 #: 允许上传的图片扩展名。
 ALLOWED_IMAGE_EXTS = frozenset({".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"})
 
-#: 用户上传目录里接受的图片扩展名（比 ``ALLOWED_IMAGE_EXTS`` 宽：历史数据里有这些格式，
-#: 读取侧不能因为换了白名单就读不出旧素材）。原先住在 ``api/assets.py``，
-#: 但 3D 模块也要按它判素材文件，于是模块层不得不 import ``api`` —— 这里下沉为平台叶子。
+#: 用户上传目录里接受的图片扩展名（比 ``ALLOWED_IMAGE_EXTS`` 宽：历史数据里有这些格式，读取侧不能因为换了白名单就读不出旧素材）。原先住在 ``api/assets.py``，但 3D 模块也要按它判素材文件，于是模块层不得不 import ``api`` —— 这里下沉为平台叶子。
 UPLOAD_IMAGE_SUFFIXES = frozenset(
     {
         ".jpg",
@@ -64,12 +62,10 @@ UPLOAD_CONTENT_TYPES = {
 #: 用户素材目录名（32 位十六进制），同时是防目录穿越的第一道形状校验。
 ASSET_ID = re.compile("^[0-9a-f]{32}$")
 
-#: 工作区级资源目录（monorepo 开发态的**实例目录**）：compose 把仓库根的 ``./assets``
-#: bind mount 到容器 ``/app/assets``，源码态它就是 ``homeos/`` 的上一层那份 ``assets/``。
+#: 工作区级资源目录（monorepo 开发态的**实例目录**）：compose 把仓库根的 ``./assets`` bind mount 到容器 ``/app/assets``，源码态它就是 ``homeos/`` 的上一层那份 ``assets/``。
 _WORKSPACE_ASSETS = WORKSPACE_ROOT / "assets"
 
-#: 随包默认素材种子（镜像里由 entrypoint 铺入实例目录；源码态没有 entrypoint，
-#: 直接作为兜底层 —— 否则开发态 ``/backgrounds``、``/icons`` 会整类 404）。
+#: 随包默认素材种子（镜像里由 entrypoint 铺入实例目录；源码态没有 entrypoint，直接作为兜底层 —— 否则开发态 ``/backgrounds``、``/icons`` 会整类 404）。
 _DEFAULT_ASSETS = REPO_ROOT / "assets-default"
 
 #: 后端本级资源目录（生产态 / 独立部署）。
@@ -92,8 +88,7 @@ def _asset_dir(env_name: str, default_name: str) -> Path:
     override = os.getenv(env_name, "").strip()
     if override:
         return Path(override).expanduser()
-    # 逐层找「确实有这个子目录」的根：实例目录常常只放了被替换过的那几类，
-    # 其余类目必须回落到随包种子，而不是整类 404。
+    # 逐层找「确实有这个子目录」的根：实例目录常常只放了被替换过的那几类，其余类目必须回落到随包种子，而不是整类 404。
     for root in (*_asset_roots(), _DEFAULT_ASSETS):
         candidate = root / default_name
         if candidate.is_dir():
@@ -332,8 +327,7 @@ def user_asset_file(root: Path, asset_id: str, *, strict: bool = False) -> Path 
             raise ResourceHTTPError(500, "image-read", "图片文件读取失败，请检查存储状态后重试。", error) from error
         return None
 
-#: 内置素材「隐藏标记」文件：用户删除随包默认素材时只记录相对路径，而不是真去改只读的
-#: 随包目录 —— 否则升级 / 重建镜像后文件会「复活」，用户以为删除失效。
+#: 内置素材「隐藏标记」文件：用户删除随包默认素材时只记录相对路径，而不是真去改只读的随包目录 —— 否则升级 / 重建镜像后文件会「复活」，用户以为删除失效。
 HIDDEN_ASSETS_FILENAME = ".hidden-assets.json"
 
 

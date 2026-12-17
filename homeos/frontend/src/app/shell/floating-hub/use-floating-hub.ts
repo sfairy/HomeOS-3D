@@ -1,4 +1,3 @@
-/* ── 原 useFloatingHub.ts 的实现 ── */
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import { formatLocaleTime } from '@/kernel/format/text'
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
@@ -206,12 +205,7 @@ export function useFloatingHub(rootRef: Ref<HTMLElement | null>) {
   const activePopupX = ref(50)
   const activePopupY = ref(50)
 
-  /**
-   * 布局代数：窗口尺寸、缩放开关、右栏折叠、部件重排都会改变部件元素的位置，
-   * 而 `getBoundingClientRect()` 读的是 DOM、不参与响应式。没有这个 tick，
-   * `activePopupAnchor` 只会在「打开部件」那一刻算一次 —— 之后 resize / 切缩放 /
-   * 折叠侧栏，弹窗与箭头会停在旧位置（看上去像弹窗飘在空白处）。
-   */
+  /** 布局代数：窗口尺寸、缩放开关、右栏折叠、部件重排都会改变部件元素的位置，而 `getBoundingClientRect()` 读的是 DOM、不参与响应式。没有这个 tick，`activePopupAnchor` 只会在「打开部件」那一刻算一次 —— 之后 resize / 切缩放 / 折叠侧栏，弹窗与箭头会停在旧位置（看上去像弹窗飘在空白处）。 */
   const layoutEpoch = ref(0)
   let hubResizeObserver: ResizeObserver | null = null
 

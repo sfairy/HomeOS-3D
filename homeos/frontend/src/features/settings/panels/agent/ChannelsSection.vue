@@ -1,8 +1,4 @@
-<!--
-  智能管家消息通道区段。通过 OrchTabs 切换 Email / WebPush / 企业微信 / MCP 四个通道，
-  每通道含启用开关、凭据配置（SMTP/VAPID/企微密钥/回调校验）、WebPush 订阅管理（测推/删除）。
-  布局对齐语音交互「播报输出」：FlowBand 状态卡 → OrchTabs → FeatureMaster + 表单。
--->
+<!-- 智能管家消息通道区段。 -->
 <template>
   <section class="settings-hub-section">
     <SettingsCard static extra-class="agent-channel-workspace">
@@ -747,8 +743,7 @@ const channelTabItems = computed(() => {
   const webpush = props.channelStatus?.webpush
   const wecom = props.channelStatus?.wecom
   const mcpKey = String(agentDraft.value.mcpGatewaySecret || '').trim()
-  // 非空即视为已配置：GET 只会对「库里确有真值」的密钥下发占位符，
-  // 无真值的占位符在保存时会被后端清成空串（layout_secrets._scrub_unresolved_masks）。
+  // 非空即视为已配置：GET 只会对「库里确有真值」的密钥下发占位符，无真值的占位符在保存时会被后端清成空串（layout_secrets._scrub_unresolved_masks）。
   const mcpConfigured = Boolean(mcpKey)
   const webpushExtra = webpush?.enabled && webpush?.configured ? `${webpush.subscriptionCount ?? 0} 设备` : ''
 

@@ -1,33 +1,4 @@
-/**
- * 车辆「在家 / 离家」与「四门两舱」的配置段。
- *
- * ## 为什么要有「状态值」这一层
- *
- * `person` / `device_tracker` 回报的是 `home` / `not_home`，`input_select`
- * 更是任意文案；用户只能枚举「哪些算在家」。留空时按内置词表自动识别
- * （`在家` / `at home` / `home` …），这是绝大多数用户的用法；只有填了才逐值精确匹配。
- *
- * ## DOM 结构（实测）
- *
- * 「车辆状态」「车辆开合」两个 `section` 里，每个可折叠项都是一条
- * `<details class="i3d-vehicle-state" data-vehicle-state="…">`：
- *
- * ```html
- * <details class="i3d-vehicle-state" data-vehicle-state="presence">
- * <summary>车辆在家 / 离家（可选）</summary>
- * <div class="i3d-vehicle-state-body">
- * <label><span>在家 / 离家实体</span>…</label>
- * <div class="i3d-vehicle-state-fields">
- * <div class="i3d-vehicle-state-field"><label>在家的状态值</label><textarea/><button class="i3d-vehicle-state-use-current">…</button></div>
- * </div>
- * <dl class="i3d-vehicle-state-reading"><div><dt>当前识别</dt><dd>…</dd></div></dl>
- * </div>
- * </details>
- * ```
- *
- * 这些类名不是装饰： 22 条 `.i3d-vehicle-state*` 样式全部挂在它们上面，
- * 少了任何一个都会退回默认排版（行距、折叠标题、读数框全都不一样）。
- */
+/** 车辆「在家 / 离家」与「四门两舱」的配置段。 */
 
 import { carOpeningMappingError, carPresenceMappingError } from '../../../vehicle/vehicle'
 
@@ -73,12 +44,7 @@ function hasCarStateValues(stateList: ReadonlyArray<string> | undefined): boolea
   return !!stateList?.length
 }
 
-/**
- * 两组状态值的提示文案。
- *
- * 必须写清三件事：留空的含义、当前识别到什么、以及自动识别的词表是什么 ——
- * 只说「留空自动识别」时，用户不知道 `not_home` 到底算不算离家。
- */
+/** 两组状态值的提示文案。必须写清三件事：留空的含义、当前识别到什么、以及自动识别的词表是什么 —— 只说「留空自动识别」时，用户不知道 `not_home` 到底算不算离家。 */
 export function carPresenceHint(
   homeStates: ReadonlyArray<string> | undefined,
   awayStates: ReadonlyArray<string> | undefined,
@@ -360,12 +326,7 @@ export function renderVehicleStateMapping(
   return { refresh }
 }
 
-/**
- * 「车辆在家 / 离家」块（`data-vehicle-state="presence"`）。
- *
- * 由 `panel-assembly` 追加进「车辆状态」分区（与「车辆充电」同级），
- * 不单独成一个分区 —— 实测就是这么排的。
- */
+/** 「车辆在家 / 离家」块（`data-vehicle-state="presence"`）。由 `panel-assembly` 追加进「车辆状态」分区（与「车辆充电」同级），不单独成一个分区 —— 实测就是这么排的。 */
 export function renderCarPresenceBlock(deps: CarMotionSectionDeps): HTMLElement {
   const { item } = deps,
     bodyElement = createVehicleStateBlock(
@@ -406,11 +367,7 @@ export function renderCarPresenceBlock(deps: CarMotionSectionDeps): HTMLElement 
   return bodyElement.parentElement as HTMLElement
 }
 
-/**
- * 「车辆开合」分区：六条 `details.i3d-vehicle-state`（`data-vehicle-state` = 件名）。
- *
- * 每条的 body 是「状态实体 + 预览打开 / 预览关闭」；预览只动模型、不发指令。
- */
+/** 「车辆开合」分区：六条 `details.i3d-vehicle-state`（`data-vehicle-state` = 件名）。每条的 body 是「状态实体 + 预览打开 / 预览关闭」；预览只动模型、不发指令。 */
 export function renderCarOpeningSection(deps: CarMotionSectionDeps): HTMLElement {
   const sectionElement = deps.createConfigSection('车辆开合')
   sectionElement.append(deps.createElement('p', 'i3d-note', CAR_OPENING_EMPTY_NOTE))
@@ -472,12 +429,7 @@ export function renderCarOpeningSection(deps: CarMotionSectionDeps): HTMLElement
   return sectionElement
 }
 
-/**
- * 兼容入口：返回 `[在家 / 离家块, 车辆开合分区]`。
- *
- * 调用方要么按顺序把块塞进「车辆状态」分区（推荐，`panel-assembly` 就是
- * 这么做的），要么整体 append；两种都不会漏样式。
- */
+/** 兼容入口：返回 `[在家 / 离家块, 车辆开合分区]`。调用方要么按顺序把块塞进「车辆状态」分区（推荐，`panel-assembly` 就是这么做的），要么整体 append；两种都不会漏样式。 */
 export function renderCarMotionSections(deps: CarMotionSectionDeps): HTMLElement[] {
   return [renderCarPresenceBlock(deps), renderCarOpeningSection(deps)]
 }

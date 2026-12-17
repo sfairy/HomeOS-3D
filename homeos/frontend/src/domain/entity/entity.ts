@@ -64,7 +64,7 @@ export function useEntityDisplayEpoch(domains?: string | string[]) {
   })
 }
 
-/** - 提供下拉与域菜单的定位（基于 useDropdownPosition）； */
+/** 提供下拉与域菜单的定位（基于 useDropdownPosition）。 */
 
 /** REST 返回的实体行：最小行形状 */
 type EntityPickerRestItem = { entity_id: string; [key: string]: unknown }

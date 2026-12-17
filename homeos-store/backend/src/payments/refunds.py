@@ -105,8 +105,7 @@ def claim_refund_amount(session: Session, order, *, seen_cents: int, add_cents: 
     return claimed.rowcount == 1  # pyright: ignore[reportAttributeAccessIssue]  # SQLAlchemy CursorResult.rowcount 动态属性
 
 
-#: 「未定论」退款状态：钱可能已经在渠道侧退掉了，但本地还没拿到确定结果。
-#: 两者都必须挡住「改个金额再退一次」—— 否则就是超额退款。
+#: 「未定论」退款状态：钱可能已经在渠道侧退掉了，但本地还没拿到确定结果。两者都必须挡住「改个金额再退一次」—— 否则就是超额退款。
 REFUND_UNSETTLED_STATUSES = frozenset({"running", "processing"})
 
 #: 占位（``running``）超过这个时长仍无结果，即认定「中断」（渠道调用最长也就几十秒）。

@@ -49,8 +49,7 @@ from ...platform.core.http.errors import api_error, bad_request, not_found
 
 logger = logging.getLogger("homeos.home_mode")
 
-#: 服务调用响应里没有目标实体时（HA 对离线 / 跳过同样返回 200）回读状态的等待时间。
-#: WS 状态回推通常 <100ms，留一点余量后仍读不到就按「未确认」处理，而不是伪造成功。
+#: 服务调用响应里没有目标实体时（HA 对离线 / 跳过同样返回 200）回读状态的等待时间。WS 状态回推通常 <100ms，留一点余量后仍读不到就按「未确认」处理，而不是伪造成功。
 HA_VERIFY_RETRY_DELAY_SECONDS = 0.25
 
   # 激活失败阈值：失败动作占比达到该比例就整体回滚（不能只在「全部失败」时回滚）。
@@ -181,8 +180,7 @@ async def _execute_home_mode_action_inner(deps: Any, action: dict[str, Any]) -> 
         domain = action.get("domain") or action.get("entity_id", "").split(".")[0]
         service = action.get("service") or "turn_on"
         service_data = action.get("service_data") or {}
-        # 运行时兜底：历史存量配置可能含非白名单服务（写时校验上线之前存的）。
-        # 这类动作一律不下发，并如实记为失败 —— 静默放过等于「定时执行任意服务」。
+        # 运行时兜底：历史存量配置可能含非白名单服务（写时校验上线之前存的）。这类动作一律不下发，并如实记为失败 —— 静默放过等于「定时执行任意服务」。
         if not is_action_permitted(action):
             return {
                 "entity_id": ref,
@@ -195,8 +193,7 @@ async def _execute_home_mode_action_inner(deps: Any, action: dict[str, Any]) -> 
         result: dict[str, Any] = {
             "entity_id": ref,
             "service": f"{domain}.{service}",
-            # 只有「确认不一致」的设备才算失败；「未确认」保持 success=True 并单独计数，
-            # 否则 transition / 状态回推延迟会把正常动作误判成失败并触发整组回滚。
+            # 只有「确认不一致」的设备才算失败；「未确认」保持 success=True 并单独计数，否则 transition / 状态回推延迟会把正常动作误判成失败并触发整组回滚。
             "success": verification["verified"] is not False,
             "verified": verification["verified"],
         }
@@ -289,8 +286,7 @@ class HomeModeActivateResult(TypedDict, total=False):
     """家庭模式激活/幂等结果。"""
 
     success: bool
-    #: 与 ``success`` 同值的历史键：早返回分支写的是 ``ok``，记录层读的也是
-    #: ``result.get("ok")``，所以它属于契约的一部分。
+    #: 与 ``success`` 同值的历史键：早返回分支写的是 ``ok``，记录层读的也是``result.get("ok")``，所以它属于契约的一部分。
     ok: bool
     modeId: str
     modeName: str
@@ -446,13 +442,9 @@ async def _abort_failed_activation(
         f"回滚快照并取消激活({applied_count}/{len(results)} 成功)"
     )
     rollback = await restore_mode_snapshot(deps, {"deviceSnapshot": snapshot}, respect_active_owners=False)
-    # 回滚不完整（HA 断连 / 部分实体恢复失败）时必须保留快照：
-    # 否则用户失去唯一的手动恢复依据，设备将停留在半执行状态。
+    # 回滚不完整（HA 断连 / 部分实体恢复失败）时必须保留快照：否则用户失去唯一的手动恢复依据，设备将停留在半执行状态。
     rollback_incomplete = bool(rollback.get("incomplete"))
-    # 新模式还没提交 is_active（见 activate_home_mode 的两阶段顺序），这里只清掉
-    # 上一次激活可能残留的快照列，避免下次激活拿旧快照回滚。
-    # 回滚不完整时把**本次**快照写进去：通知里承诺「已保留设备快照」，库里就必须真的
-    # 有可恢复内容 —— 只 keep 不清会留下 NULL 或上一次的旧快照。
+    # 新模式还没提交 is_active（见 activate_home_mode 的两阶段顺序），这里只清掉上一次激活可能残留的快照列，避免下次激活拿旧快照回滚。回滚不完整时把**本次**快照写进去：通知里承诺「已保留设备快照」，库里就必须真的有可恢复内容 —— 只 keep 不清会留下 NULL 或上一次的旧快照。
     await deps.deactivate_in_db(
         trigger.mode_id,
         keep_snapshot=rollback_incomplete,
@@ -473,8 +465,7 @@ async def _abort_failed_activation(
             "home-mode",
         )
 
-    # 安防动作也在快照之外：它改的是面板状态机，不会随设备快照回滚。
-    # 不回滚就会出现「家庭模式激活失败、灯已还原，但房子已经撤防」。
+    # 安防动作也在快照之外：它改的是面板状态机，不会随设备快照回滚。不回滚就会出现「家庭模式激活失败、灯已还原，但房子已经撤防」。
     if activation.security_action_count and activation.previous_security_mode:
         try:
             restored_security = await deps.set_security_mode(activation.previous_security_mode, "home-mode-rollback")
@@ -490,8 +481,7 @@ async def _abort_failed_activation(
             )
 
     if state.get_active_mode_id() == trigger.mode_id:
-        # 多互斥组：另一个组可能仍有激活模式，指针不能简单清空，要按 DB 重算，
-        # 否则后续无参停用 / 上下文展示会丢失「另一个组」的激活目标。
+        # 多互斥组：另一个组可能仍有激活模式，指针不能简单清空，要按 DB 重算，否则后续无参停用 / 上下文展示会丢失「另一个组」的激活目标。
         try:
             remaining = await deps.find_first_active()
             remaining_id = remaining["id"] if remaining else None
@@ -664,8 +654,7 @@ async def activate_home_mode(
     conditions_ok, unmet = await check_mode_conditions(deps, mode)
     if not conditions_ok:
         return cast(HomeModeActivateResult, skipped_result(deps, mode, mode_id, meta, unmet))
-    # ①c 在场互斥：离家/度假生效（家里没人）期间，睡眠、影音、用餐不该被**自动**唤醒。
-    # 手动切换与「到家类」模式放行：开锁进门必须能结束离家，否则回家回不来。
+    # ①c 在场互斥：离家/度假生效（家里没人）期间，睡眠、影音、用餐不该被**自动**唤醒。手动切换与「到家类」模式放行：开锁进门必须能结束离家，否则回家回不来。
     blocking_away = find_blocking_away_mode(mode, await deps.get_active_modes(), (meta or {}).get("source"))
     if blocking_away is not None:
         return cast(HomeModeActivateResult, away_conflict_result(deps, mode, mode_id, meta, blocking_away))
@@ -685,9 +674,7 @@ async def activate_home_mode(
     )
 
     hm_cfg = deps.get_home_mode_config()
-    # ``arbiterSource``：联动来源与仲裁来源可以不同。典型例子是「用户在安防面板上
-    # 手动布防 → 联动激活家庭模式」：``source`` 仍是 security（决定动作去重与日志），
-    # 但仲裁维度必须按 manual 计算，否则会被家庭模式自己的 userLocked 锁挡住。
+    # ``arbiterSource``：联动来源与仲裁来源可以不同。典型例子是「用户在安防面板上手动布防 → 联动激活家庭模式」：``source`` 仍是 security（决定动作去重与日志），但仲裁维度必须按 manual 计算，否则会被家庭模式自己的 userLocked 锁挡住。
     arbiter = deps.linkage_arbiter.try_acquire(
         (meta or {}).get("arbiterSource") or (meta or {}).get("source"),
         claim_ttl_ms=max(1, int(hm_cfg.get("linkageClaimTtlMin") or 15)) * 60_000,
@@ -698,9 +685,7 @@ async def activate_home_mode(
         deps.push_trigger_log(_trigger_log_payload(trigger, trigger.raw_reason or arbiter.get("reason"), False))
         bad_request(api_error("HOME_MODE_LINKAGE_BLOCKED", arbiter.get("reason")))
 
-    # 仲裁器已 acquire：这之后的**任何**异常与取消都必须自己释放 claim 并回滚已执行的动作。
-    # 否则 claim 会一直占着 TTL（低优先级联动被静默拦截 15–30 分钟），设备停在半执行状态，
-    # 既没有快照回滚也没有触发日志 —— 和「什么都没发生」无法区分。
+    # 仲裁器已 acquire：这之后的**任何**异常与取消都必须自己释放 claim 并回滚已执行的动作。否则 claim 会一直占着 TTL（低优先级联动被静默拦截 15–30 分钟），设备停在半执行状态，既没有快照回滚也没有触发日志 —— 和「什么都没发生」无法区分。
     claim_token = arbiter.get("token")
     activation = _ActivationContext(
         mode=mode,
@@ -717,8 +702,7 @@ async def activate_home_mode(
             await _rollback_interrupted_activation(state, deps, activation)
         raise
     finally:
-        # 提交成功后保留 claim（与改动前一致：手动激活后给一个不被低优先级联动覆盖的窗口）；
-        # 其余路径（被拒 / 中止 / 异常 / 取消）都要把 claim 还回去。
+        # 提交成功后保留 claim（与改动前一致：手动激活后给一个不被低优先级联动覆盖的窗口）；其余路径（被拒 / 中止 / 异常 / 取消）都要把 claim 还回去。
         if not activation.committed:
             deps.linkage_arbiter.release(claim_token)
 
@@ -747,12 +731,7 @@ async def _run_home_mode_activation(
     final_success = sum(1 for result in activation.results if result.get("success"))
     failed_count = len(activation.results) - final_success
     failed_ratio = (failed_count / len(activation.results)) if activation.results else 0.0
-    # 明确失败（``verified is False``）与「成功但未确认」必须分开判：
-    # - 任一动作**明确没到位**就整组回滚（此前要失败 ≥50% 才回滚，1/9 失败也会提交，
-    #   用户看到「已激活」而灯没亮）；
-    # - 全部「未确认」不算失败，但提交后标 ``partial``，界面显示「部分设备未确认」；
-    # - 动作全被联动去重（results 为空）时**不提交**，报「无可执行动作」——
-    #   否则会出现「零执行也激活成功」。
+    # 明确失败（``verified is False``）与「成功但未确认」必须分开判：动作全被联动去重（results 为空）时**不提交**，报「无可执行动作」——否则会出现「零执行也激活成功」。
     explicit_failures = [result for result in activation.results if result.get("verified") is False]
     if not activation.results and entity_configs:
         return {
@@ -821,8 +800,7 @@ async def _execute_activation_actions(
     sec_cfg = deps.get_security_config()
     configs_to_run = filter_home_mode_actions_for_linkage_dedupe(entity_configs, activation.meta, sec_cfg)
 
-    # 安防切换必须串行且先行：并发/夹在设备动作里时，最终模式取决于最后一次 set_mode，
-    # 而且一旦后续设备动作触发整体回滚，房子会停在「模式已切、设备已回滚」的错位状态。
+    # 安防切换必须串行且先行：并发/夹在设备动作里时，最终模式取决于最后一次 set_mode，而且一旦后续设备动作触发整体回滚，房子会停在「模式已切、设备已回滚」的错位状态。
     security_configs = [c for c in configs_to_run if resolve_action_kind(c) == "security"]
     device_configs = [c for c in configs_to_run if resolve_action_kind(c) != "security"]
     activation.security_action_count = len(security_configs)
@@ -1011,8 +989,7 @@ async def _restore_note_suffixes(
     if skipped_domains:
         message += f"，{len(skipped_domains)} 类域不支持恢复（{'/'.join(skipped_domains)}）"
     if outcome["skippedOwned"]:
-        # 归属仲裁跳过的设备不是「恢复失败」：它们由另一个仍生效的模式接管，
-        # 硬回放只会把对方刚设好的状态改回去。必须让用户知道是谁在管。
+        # 归属仲裁跳过的设备不是「恢复失败」：它们由另一个仍生效的模式接管，硬回放只会把对方刚设好的状态改回去。必须让用户知道是谁在管。
         owners = set(outcome["ownedElsewhere"].values())
         message += (
             f"，{len(outcome['skippedOwned'])} 个设备由其他激活模式（{'、'.join(sorted(owners))}）控制，保持其设置"
@@ -1130,8 +1107,7 @@ async def deactivate_home_mode(
 
     active_modes = await deps.list_active_modes()
     group_ids = [m["id"] for m in active_modes if (m.get("exclusiveGroup") or "default") == group]
-    # force=true 时即使恢复不完整也清激活标记；``incomplete=True`` 让
-    # ``clear_group_active`` **保留** device_snapshot，用户仍可手动恢复。
+    # force=true 时即使恢复不完整也清激活标记；``incomplete=True`` 让``clear_group_active`` **保留** device_snapshot，用户仍可手动恢复。
     if _should_clear_group(group_ids, restore_incomplete, force):
         await deps.clear_group_active(group_ids, restore_incomplete)
 
@@ -1143,9 +1119,7 @@ async def deactivate_home_mode(
     # 多互斥组可同时激活：前端据此只移除本条，而不是清空所有激活标记。
     remaining_active_ids = [m["id"] for m in await deps.list_active_modes() if m["id"] != prev_mode_id]
 
-    # 恢复不完整时「已停用」是假象：模式仍是激活态、快照仍保留，用户可重试恢复。
-    # ``force=true`` 是离线场景的逃生口：退出模式，但设备仍停在半执行状态，
-    # 必须明确告警并保留快照。
+    # 恢复不完整时「已停用」是假象：模式仍是激活态、快照仍保留，用户可重试恢复。``force=true`` 是离线场景的逃生口：退出模式，但设备仍停在半执行状态，必须明确告警并保留快照。
     if _should_report_incomplete(restore_incomplete, force):
         return await _report_incomplete_deactivate(deps, mode, restore_outcome, prev_mode_id, group)
 

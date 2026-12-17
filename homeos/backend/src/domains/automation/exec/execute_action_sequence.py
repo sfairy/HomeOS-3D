@@ -48,9 +48,7 @@ async def execute_action_sequence(
                 *(execute_one(item) for item in batch), return_exceptions=True
             )
             for outcome in settled:
-                # 必须收 `BaseException`：`CancelledError` 继承自 `BaseException` 而非
-                # `Exception`，用后者收窄会让取消对象被当成「正常结果」塞进结果列表
-                # （该列表随后要序列化返回，混进异常对象会在响应阶段炸）。
+                # 必须收 `BaseException`：`CancelledError` 继承自 `BaseException` 而非`Exception`，用后者收窄会让取消对象被当成「正常结果」塞进结果列表（该列表随后要序列化返回，混进异常对象会在响应阶段炸）。
                 if isinstance(outcome, BaseException):
                     results.append(_fallback_result(outcome))
                 else:
@@ -60,8 +58,7 @@ async def execute_action_sequence(
             wait_ms = delay_to_ms(item.get("delay"), delay_unit)
             if wait_ms > 0:
                 await asyncio.sleep(wait_ms / 1000)
-            # 单条失败不得中断后续步骤（与无延时批次的 allSettled 语义保持一致），
-            # 否则一个异常动作会让整条「回家/离家」序列半途而废。
+            # 单条失败不得中断后续步骤（与无延时批次的 allSettled 语义保持一致），否则一个异常动作会让整条「回家/离家」序列半途而废。
             try:
                 results.append(await execute_one(item))
             except Exception as exc:

@@ -38,8 +38,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-# `python3 ops/ci/cython_check.py` 时 sys.path[0] 是 ops/ci，下面按仓库根导入 ops.*
-# （与 image_imports.py 一致；不是延迟导入，只是要等上一行把仓库根挂进 sys.path）。
+# `python3 ops/ci/cython_check.py` 时 sys.path[0] 是 ops/ci，下面按仓库根导入 ops.*（与 image_imports.py 一致；不是延迟导入，只是要等上一行把仓库根挂进 sys.path）。
 sys.path.insert(0, str(REPO_ROOT))
 
 from ops.ci.image_imports import IMAGE_SOURCE_ROOTS
@@ -74,11 +73,9 @@ def _cythonize_one(path: str) -> str | None:
     而不是记一条诊断，整批调用只会在第一个失败处中断，后面的问题被掩盖。
     生成的 .c 落到临时目录，不污染工作树。
     """
-    # 构建期依赖：只在「装了 Dockerfile 里钉的那两个版本」的环境里可导入（CI 的 ruff job
-    # 与镜像构建阶段），本地 .venv-store 刻意不带它们 —— 这是本文件存在的意义，不是缺失。
-    # 与 ops/docker/compile_python.py 的开头两行同一处理方式。
+    # 构建期依赖：只在「装了 Dockerfile 里钉的那两个版本」的环境里可导入（CI 的 ruff job 与镜像构建阶段），本地 .venv-store 刻意不带它们 —— 这是本文件存在的意义，不是缺失。与 ops/docker/compile_python.py 的开头两行同一处理方式。
     from Cython.Build import cythonize  # pyright: ignore[reportMissingImports]
-    from setuptools import Extension  # pyright: ignore[reportMissingImports]
+    from setuptools import Extension  # pyright: ignore[reportMissingImports, reportMissingModuleSource]
 
     target = Path(path)
     module = f'_cython_check_{abs(hash(path))}'
@@ -100,13 +97,11 @@ def _cythonize_one(path: str) -> str | None:
 def main() -> None:
     pinned = pinned_cython_version()
     try:
-        # 同上：构建期依赖，本地 venv 里没有是常态 —— daemon 里的版本检查就是给这种
-        # 「忘了装 / 装错版本」用的，不能让静态分析先报一条噪音把真正的提示淹掉。
+        # 同上：构建期依赖，本地 venv 里没有是常态 —— daemon 里的版本检查就是给这种「忘了装 / 装错版本」用的，不能让静态分析先报一条噪音把真正的提示淹掉。
         importlib.import_module('Cython')
     except ModuleNotFoundError:
         raise SystemExit(f'未安装 Cython；先执行 pip install "cython=={pinned}"') from None
-    # ``Cython.__version__`` 不在静态导出的名字里（模块没有 ``__all__``），走发行版
-    # 元数据读版本：这才是「装的是哪个 wheel」的权威来源。
+    # ``Cython.__version__`` 不在静态导出的名字里（模块没有 ``__all__``），走发行版元数据读版本：这才是「装的是哪个 wheel」的权威来源。
     current = importlib.metadata.version("Cython")
     if current != pinned:
         raise SystemExit(

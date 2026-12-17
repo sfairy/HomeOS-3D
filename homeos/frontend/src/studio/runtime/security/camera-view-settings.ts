@@ -1,13 +1,4 @@
-/**
- * 摄像头动态视野字段（`camera-view-settings.js`）。
- *
- * 五个字段与范围在编辑器、运行期渲染和后端 `config_sections.py` 三处保持一致：
- * - `viewEnabled`：是否显示视野范围（默认开启）；
- * - `viewAnimated`：是否播放动态光波（默认开启）；
- * - `viewAngle`：视野角度 15–180（默认 90）；
- * - `viewDistance`：视野距离 0.5–20 米（默认 3）；
- * - `viewTransparency`：视野透明度 0–100（默认 60）。
- */
+/** 摄像头动态视野字段（`camera-view-settings.js`）。 */
 export type CameraViewBooleanFieldKey = 'viewEnabled' | 'viewAnimated'
 export type CameraViewNumberFieldKey = 'viewAngle' | 'viewDistance' | 'viewTransparency'
 export type CameraViewFieldKey = CameraViewBooleanFieldKey | CameraViewNumberFieldKey

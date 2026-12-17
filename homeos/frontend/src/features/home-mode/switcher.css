@@ -1,4 +1,4 @@
-/* ===== switcher-base.css ===== */
+/* switcher-base.css */
 .home-mode-switcher {
   position: relative;
   flex-shrink: 0;
@@ -17,7 +17,7 @@
   border: 1px solid rgba(245, 158, 11, 0.25);
 }
 
-/* ===== presence.css ===== */
+/* presence.css */
 .home-mode-switcher__presence-wrap {
   position: relative;
   flex-shrink: 0;
@@ -303,7 +303,7 @@
   transform: translateX(-50%) translateY(-6px) scale(0.96);
 }
 
-/* ===== trigger.css ===== */
+/* trigger.css */
 .home-mode-switcher__btn {
   display: flex;
   align-items: center;
@@ -342,7 +342,7 @@
   white-space: nowrap;
 }
 
-/* ===== menu.css ===== */
+/* menu.css */
 .home-mode-switcher__menu {
   position: fixed;
   z-index: var(--z-max);

@@ -2,8 +2,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  /* 固定行高：与 DevicesView 虚拟列表 item-height 对齐（44px 触控元素 + 上下 padding 14px×2）。
-     虚拟滚动步长依赖该值，缺失/波动会在大列表时导致行内容裁切或重叠。 */
+  /* 固定行高：与 DevicesView 虚拟列表 item-height 对齐（44px 触控元素 + 上下 padding 14px×2）。虚拟滚动步长依赖该值，缺失/波动会在大列表时导致行内容裁切或重叠。 */
   height: 72px;
   min-height: 72px;
   max-height: 72px;
@@ -25,14 +24,12 @@
   width: 44px;
   height: 44px;
   border-radius: 8px;
-  /* 边框/底色走语义 token：浅色主题下 token 会翻成深色描边，
-     硬编码的 rgba(255,255,255,…) 在浅色主题里会「白底白边」看不见。 */
+  /* 边框/底色走语义 token：浅色主题下 token 会翻成深色描边，硬编码的 rgba(255,255,255,…) 在浅色主题里会「白底白边」看不见。 */
   border: var(--hos-hairline) solid var(--hos-border-strong, rgba(255, 255, 255, 0.16));
   background: var(--hos-surface-1, rgba(255, 255, 255, 0.04));
   color: var(--hos-text-secondary, rgba(255, 255, 255, 0.58));
   flex-shrink: 0;
-  /* 只过渡真正会变的三个属性：复选框在虚拟列表里按数据重绘，
-     `all` 会把它背景/边框/几何一起纳入过渡重算。时长走 --hos-dur-* 令牌。 */
+  /* 只过渡真正会变的三个属性：复选框在虚拟列表里按数据重绘，`all` 会把它背景/边框/几何一起纳入过渡重算。时长走 --hos-dur-* 令牌。 */
   transition:
     background-color var(--hos-dur-base),
     border-color var(--hos-dur-base),
@@ -60,8 +57,7 @@
 }
 
 .device-row__battery--medium {
-  /* 电量中/低走语义 token：--hos-color-warning-text / -danger-text 已按暗底调过亮度，
-     直接写 #fbbf24 / #f87171 在浅色主题里会偏亮到读不出。 */
+  /* 电量中/低走语义 token：--hos-color-warning-text / -danger-text 已按暗底调过亮度，直接写 #fbbf24 / #f87171 在浅色主题里会偏亮到读不出。 */
   color: var(--hos-color-warning-text);
 }
 .device-row__battery--low {

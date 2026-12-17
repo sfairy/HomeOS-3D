@@ -14,8 +14,7 @@ from ....platform.core.runtime.concurrency import gather_map
 
 #: 合并失败信息里最多列出的设备条数
 MAX_FAILURE_LINES = 5
-#: 多目标下发并发上限。实体级互斥已在命令代理里做（同一实体的并发命令会排队），
-#: 这里限上限是为了不打爆 HA 的 control_pool 与调度器连接池。
+#: 多目标下发并发上限。实体级互斥已在命令代理里做（同一实体的并发命令会排队），这里限上限是为了不打爆 HA 的 control_pool 与调度器连接池。
 TARGET_CONCURRENCY = 8
 
 
@@ -80,8 +79,7 @@ async def run_action(tools: Any, action_tool: str, action_args: dict[str, Any], 
         limit=TARGET_CONCURRENCY,
         return_exceptions=True,
     )
-    # 与串行版一致：命中意外异常时把任务判失败。此时其余目标已经下发完（并发不可避免），
-    # 但按 targets 顺序抛第一个异常，错误信息与串行版看到的是同一个。
+    # 与串行版一致：命中意外异常时把任务判失败。此时其余目标已经下发完（并发不可避免），但按 targets 顺序抛第一个异常，错误信息与串行版看到的是同一个。
     for item in results:
         if isinstance(item, BaseException):
             raise item

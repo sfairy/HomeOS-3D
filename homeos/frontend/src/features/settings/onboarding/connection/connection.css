@@ -1,16 +1,7 @@
-/*
- * 【加载契约 · 多组件共用】
- * 本表被多个组件引入，必须**一律以全局方式**加载（`\3c style src="...">`，不带 `scoped`）。
- *
- * 为什么：`scoped` 会给选择器最后一段加 `[data-v-xxxx]`，同一份表在不同组件里
- * 就变成两套规则 —— 一半命中、一半落空，且同一份 CSS 会重复打进每个 chunk。
- * 混着写时的症状是「某个面板的间距只在打开顺序不同的时候才对」。
- *
- * 约定：同一份表只以全局方式加载一次（不再由自动门禁检查，靠评审遵守）。
- */
+/* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`\3c style src="...">`，不带 `scoped`）。 */
 /* 合并自：event-log-record-filter.css, connection-panel.css, connection-advanced.css */
 
-/* ── event-log-record-filter.css ── */
+/* event-log-record-filter.css */
 .el-record-filter {
   margin-top: 20px;
   padding-top: 20px;
@@ -469,7 +460,7 @@
   }
 }
 
-/* ── connection-panel.css ── */
+/* connection-panel.css */
 /* HA 连接页 · 概览 + 工作区（Tab + 内容）双层卡片 */
 
 .conn-hub {
@@ -532,7 +523,7 @@
   }
 }
 
-/* ── connection-advanced.css ── */
+/* connection-advanced.css */
 .settings-conn-advanced {
   border-radius: var(--hos-radius-card, 14px);
   border: var(--hos-hairline) solid var(--set-border);
@@ -686,7 +677,7 @@
   font-weight: 500;
 }
 
-/* —— ConnectionOverviewSection —— */
+/* ConnectionOverviewSection */
 .conn-overview-intro__icon {
   color: var(--page-accent);
 }

@@ -1,4 +1,4 @@
-/** 输出策略： */
+/** logger 输出策略：error 始终输出；warn/info/debug 仅开发环境输出。 */
 /* console 封装层：Biome 的 noConsole 已在 biome.json 中按文件豁免，此处无需再声明 */
 
 /** 是否为开发环境（生产环境下降级只输出 error） */

@@ -1,6 +1,4 @@
-<!--
-  网络信息：本机内网 / 公网地址、端口与升级指引（后端 GET /system/network-info）。
--->
+<!-- 网络信息：本机内网 / 公网地址、端口与升级指引（后端 GET /system/network-info）。 -->
 <template>
   <PageShell
     :active-tab="activeTab"

@@ -1,4 +1,3 @@
-/** - 默认单行布局（标题·描述），不再用两行占高； */
 <template>
   <header
     class="premium-head premium-head--card premium-head--inline hos-panel hos-panel--hero hos-panel--glass list-page__hero"
@@ -34,9 +33,9 @@
 </template>
 
 <script setup lang="ts">
+/** 默认单行布局（标题·描述）。 */
 import { computed } from 'vue'
-// 列表页壳层样式（list-page / views / premium-head）：随本组件所在的懒路由按需注入，
-// 不再计入首屏 CSS 预算。详见 assets/styles/lazy/list-page-shell.ts 顶部说明。
+// 列表页壳层样式（list-page / views / premium-head）：随本组件所在的懒路由按需注入，不再计入首屏 CSS 预算。详见 assets/styles/lazy/list-page-shell.ts 顶部说明。
 import './shell'
 
 const props = defineProps({

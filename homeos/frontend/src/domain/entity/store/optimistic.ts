@@ -208,7 +208,7 @@ export function predictOptimistic(
   return Object.keys(result).length ? result : null
 }
 
-// ── entity-store-optimistic.util ──
+// entity-store-optimistic.util
 export interface OptimisticEntry {
   backup: HaEntityState | null
   /** TTL 定时器（由 armTtl 建立 / 重排；未布防时为 null） */

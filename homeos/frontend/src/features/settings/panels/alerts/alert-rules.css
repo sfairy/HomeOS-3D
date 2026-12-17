@@ -1,14 +1,5 @@
 /* color-debt: 本表 267 处色值几乎全部是「白色 / 黑色 + 透明度」的玻璃层刻度（rgba(255,255,255,0.02–0.5) 一类），与设计系统里 --hos-line-* / --hos-surface-* 的刻度并不重合（实测精确匹配率约 9%）。机械替换会整体改变玻璃层次，属需要视觉稿确认的令牌化任务；计数保留在审计 meta 里作为趋势指标。 */
-/*
- * 【加载契约 · 多组件共用】
- * 本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。
- *
- * 为什么：`scoped` 会给选择器最后一段加 `[data-v-xxxx]`，同一份表在不同组件里
- * 就变成两套规则 —— 一半命中、一半落空，且同一份 CSS 会重复打进每个 chunk。
- * 混着写时的症状是「某个面板的间距只在打开顺序不同的时候才对」。
- *
- * 约定：同一份表只以全局方式加载一次（不再由自动门禁检查，靠评审遵守）。
- */
+/* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。 */
 /* 合并自：alert-rules-theme.css, alert-rules-dnd.css, alert-rules-voice.css, alert-eew-theme.css */
 
 /* 区内保存栏：窄屏页头 actions 被藏时仍可保存 */
@@ -25,7 +16,7 @@
   background: rgba(var(--set-warn-rgb), 0.08);
 }
 
-/* ── alert-rules-theme.css ── */
+/* alert-rules-theme.css */
 /* 告警统计已统一为 hub-stat 风格 */
 .alert-switch {
   display: flex;
@@ -50,7 +41,7 @@
   align-items: center;
 }
 
-/* ── 实体播报 ── */
+/* 实体播报 */
 .alert-entity-tts {
   display: flex;
   flex-direction: column;
@@ -130,8 +121,7 @@
   font-family: ui-monospace, monospace;
   color: var(--set-text-label);
   margin-top: 2px;
-  /* 实体 ID 常是没有空格 / 连字符的长串（sensor.mi_2244203873_44001102613_…），
-     没有断行机会就只能溢出被 overflow-x:hidden 裁掉，用户看到「ID 少了一半」。 */
+  /* 实体 ID 常是没有空格 / 连字符的长串（sensor.mi_2244203873_44001102613_…），没有断行机会就只能溢出被 overflow-x:hidden 裁掉，用户看到「ID 少了一半」。 */
   overflow-wrap: anywhere;
   word-break: break-word;
   min-width: 0;
@@ -150,9 +140,9 @@
   color: var(--set-text-secondary);
 }
 
-/* ── 免打扰 DND：样式见 alert-rules-dnd.css ── */
+/* 免打扰 DND：样式见 alert-rules-dnd.css */
 
-/* ── 应用内规则编辑弹窗 ── */
+/* 应用内规则编辑弹窗 */
 .alert-edit-modal {
   display: flex;
   flex-direction: column;
@@ -678,7 +668,7 @@
   }
 }
 
-/* ── alert-rules-dnd.css ── */
+/* alert-rules-dnd.css */
 /* 免打扰 · workspace（status band + tabs + body） */
 
 .alert-dnd-section {
@@ -1229,7 +1219,7 @@
   }
 }
 
-/* ── alert-rules-voice.css ── */
+/* alert-rules-voice.css */
 /* 自动语音告警 · workspace（head band + tabs + body） */
 
 .arv-workspace.settings-card--static {
@@ -1374,7 +1364,7 @@
   border: var(--hos-hairline) solid rgba(var(--page-accent-secondary-rgb), 0.12);
 }
 
-/* ── 告警项列表 ── */
+/* 告警项列表 */
 .alert-voice-cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1489,7 +1479,7 @@
   }
 }
 
-/* ── alert-eew-theme.css ── */
+/* alert-eew-theme.css */
 /* 地震预警 (EEW)：琥珀→橙红警示色，区别于告警中心冷色紫调 */
 
 .alert-eew-hub {
@@ -2146,7 +2136,7 @@
   border-color: rgba(251, 146, 60, 0.42);
 }
 
-/* —— AlertRulesPanel —— */
+/* AlertRulesPanel */
 .text-success {
   color: var(--set-success);
 }
@@ -2163,7 +2153,7 @@
   color: rgba(196, 181, 253, 0.85);
 }
 
-/* —— AlertRulesNotifyTtsSection —— */
+/* AlertRulesNotifyTtsSection */
 .alert-notify__head {
   display: flex;
   align-items: center;
@@ -2181,7 +2171,7 @@
   border: var(--hos-hairline) solid rgba(var(--set-warn-rgb), 0.22);
 }
 
-/* —— AlertRulesDndSection —— */
+/* AlertRulesDndSection */
 .ard-text-warn {
   color: var(--set-warn);
 }

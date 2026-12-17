@@ -97,8 +97,7 @@ class WolfxWsClient:
             if self._stop.is_set() or self._destroyed or not self._can_connect():
                 break
             delay = self._reconnect_delay
-            # 退避阶梯（30→60→120s）只在第一档说明一次，后续留在 DEBUG：
-            # 断网时每轮都打一行「N 秒后重连」正是要避免的刷屏。
+            # 退避阶梯（30→60→120s）只在第一档说明一次，后续留在 DEBUG：断网时每轮都打一行「N 秒后重连」正是要避免的刷屏。
             if delay == INITIAL_RECONNECT_DELAY_MS:
                 logger.info("Wolfx EEW 连接已断开，将自动重连（不影响其他功能）")
             else:
@@ -115,9 +114,7 @@ class WolfxWsClient:
             raise RuntimeError("websockets 依赖缺失")
         logger.info("正在连接 Wolfx EEW WebSocket：%s", WOLFX_WS_URL)
         self._state = "connecting"
-        # ``proxy=None``：同 HaWsClient —— 显式禁用代理，否则 websockets 会经
-        # ``urllib.request.getproxies()`` 读取到的 macOS 系统 SOCKS 代理连接，
-        # 缺少 python-socks 时直接抛 ImportError 导致无限重连。
+        # ``proxy=None``：同 HaWsClient —— 显式禁用代理，否则 websockets 会经``urllib.request.getproxies()`` 读取到的 macOS 系统 SOCKS 代理连接，缺少 python-socks 时直接抛 ImportError 导致无限重连。
         self._ws = await websockets.connect(WOLFX_WS_URL, ping_interval=None, proxy=None)
         self._state = "open"
         self._connected_at = now_ms_float()

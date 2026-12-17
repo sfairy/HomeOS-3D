@@ -20,18 +20,12 @@ from ..platform.core.runtime.clock import iso_now_ms
 
 #: 最近变更环形缓冲容量（``stateStore.maxRecentChanges`` 默认值，与 Nest 一致）。
 _RECENT_CHANGES_MAX = 3000
-#: 最近变更环形缓冲的**字节**上限（估算值）。
-#:
-#: 每条记录持有变更前那一版的完整 ``new_state``（含整个 attributes 字典），实体搬走之后
-#: 这些字典只被环形缓冲引用着。3000 条 × 单实体 ~1.5KB 就是 4–6MB 常驻，而配置上限
-#: 允许 50000 条（约 75MB）。按条数卡不住，必须同时按字节卡。
+#: 最近变更环形缓冲的**字节**上限（估算值）。按条数卡不住，必须同时按字节卡。
 _RECENT_CHANGES_BUDGET_BYTES = 8 * 1024 * 1024
 #: 数据陈旧判定阈值（``stateStore.staleThresholdMs`` 默认值，与 Nest 一致）。
 _STALE_THRESHOLD_MS = 12_000
 
-#: ``replay_truncation_reason`` 的两个取值。两种情况处置相同（都要整包重拉），
-#: 但排障语义完全相反：前者是客户端带着**上一个进程**的游标重连（后端重启后的必然
-#: 现象，缓冲毫发无损），后者才是环形缓冲真的把变更挤掉了（容量/压力问题）。
+#: ``replay_truncation_reason`` 的两个取值。两种情况处置相同（都要整包重拉），但排障语义完全相反：前者是客户端带着**上一个进程**的游标重连（后端重启后的必然现象，缓冲毫发无损），后者才是环形缓冲真的把变更挤掉了（容量/压力问题）。
 REPLAY_TRUNCATION_CURSOR_STALE = "cursor_from_prev_process"
 REPLAY_TRUNCATION_BUFFER_EVICTED = "buffer_evicted"
 
@@ -75,15 +69,13 @@ class StateStore:
         self._ha_synced = False
         self._ha_connected = False
         self._ha_disconnected_at: float | None = None
-        #: 本次 HA 连接建立（或进程启动）的时刻（``time.monotonic``）。
-        #: 自动化触发器用它判断「是否还在重连静置期」—— 冷启动/重连后的第一波状态
-        #: 不是用户动作产生的边沿，不能拿它触发模式切换。
+        #: 本次 HA 连接建立（或进程启动）的时刻（``time.monotonic``）。自动化触发器用它判断「是否还在重连静置期」—— 冷启动/重连后的第一波状态不是用户动作产生的边沿，不能拿它触发模式切换。
         self._ha_connected_at: float | None = None
         self._last_synced_at: str | None = None
         self._last_state_change_at: float | None = None
         self._stale_threshold_ms = int(stale_threshold_ms)
 
-    # ---- 配置热更新 ----
+    # 配置热更新
     def apply_config(
         self,
         *,
@@ -99,7 +91,7 @@ class StateStore:
         if stale_threshold_ms is not None:
             self._stale_threshold_ms = int(stale_threshold_ms)
 
-    # ---- 最近变更缓冲 ----
+    # 最近变更缓冲
     def _trim_recent(self) -> None:
         """按「条数」与「字节」双上限淘汰最旧记录（至少保留最近 1 条用于回放起点）。"""
         while self._recent and (
@@ -110,7 +102,7 @@ class StateStore:
             self._recent.popleft()
             self._recent_total_bytes -= self._recent_sizes.popleft()
 
-    # ---- 全量 ----
+    # 全量
     def get_all(self, domain: str | None = None) -> list[dict[str, Any]]:
         """返回全部实体；指定 ``domain`` 时仅返回该域（按 entity_id 前缀过滤）。"""
         if not domain:
@@ -155,8 +147,7 @@ class StateStore:
         self._ha_synced = True
         self._last_synced_at = iso_now_ms()
         self._last_state_change_at = time.time() * 1000
-        # 「发现变化的时刻」而不是实体自带的 last_updated：环形缓冲的 ``at`` 必须单调
-        # 递增，否则 ``is_replay_truncated`` 拿 ``_recent[0].at`` 判起点会误判截断。
+        # 「发现变化的时刻」而不是实体自带的 last_updated：环形缓冲的 ``at`` 必须单调递增，否则 ``is_replay_truncated`` 拿 ``_recent[0].at`` 判起点会误判截断。
         for change in changes:
             record = self.apply_change(change["entity_id"], change["new_state"], self._last_synced_at)
             change["changed_at"] = self._last_synced_at
@@ -177,7 +168,7 @@ class StateStore:
         self.apply_change(entity_id, None, changed_at)
         return previous
 
-    # ---- 增量 ----
+    # 增量
     def apply_change(
         self,
         entity_id: str,
@@ -275,7 +266,7 @@ class StateStore:
         self.apply_change(entity_id, new_state, event.get("changed_at"))
         return True
 
-    # ---- HA 同步 / 连接状态 ----
+    # HA 同步 / 连接状态
     def is_ha_synced(self) -> bool:
         return self._ha_synced
 
@@ -307,7 +298,7 @@ class StateStore:
         self._ha_connected = False
         self._ha_disconnected_at = time.time() * 1000
 
-    # ---- 运维诊断 ----
+    # 运维诊断
     def get_stale_info(self) -> dict[str, Any]:
         """数据陈旧度详情：stale 标记、最近同步时间、断连时长（毫秒）。
 
@@ -511,8 +502,7 @@ def slice_entities_by_cursor(entities: list[dict[str, Any]], cursor: str | None,
     start_idx = 0
     marker = str(cursor or "").strip()
     if marker:
-        # 二分而不是 `next((i for i, e in enumerate(ordered) if id > marker), -1)`：
-        # 游标翻页时每页都从列表头线性扫一遍，705 实体的第 4 页要比较 600+ 次。
+        # 二分而不是 `next((i for i, e in enumerate(ordered) if id > marker), -1)`：游标翻页时每页都从列表头线性扫一遍，705 实体的第 4 页要比较 600+ 次。
         ids = [str(e.get("entity_id") or "") for e in ordered]
         start_idx = bisect.bisect_right(ids, marker)
 

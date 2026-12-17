@@ -1,8 +1,4 @@
-<!--
-  仪表盘创作入口区段。总览首页已改为「只读 3D 展示」，编辑与户型图绘制
-  不再出现在总览，统一从这里（管理员后台设置 → 布局）进入。
-  两张入口卡：仪表盘编辑器（页面/控件/实体绑定）与 3D 户型图绘制。
--->
+<!-- 仪表盘创作入口区段。总览首页已改为「只读 3D 展示」，编辑与户型图绘制不再出现在总览，统一从这里（管理员后台设置 → 布局）进入。 -->
 <template>
   <div class="settings-hub-section">
     <SettingsCard full static>
@@ -95,15 +91,7 @@ import { logger } from '@/kernel/core/logger'
 const router = useRouter()
 const chrome = useChromeStore()
 
-/**
- * 跳创作面路由，并把「静默失败」变成可见反馈。
- *
- * 这两条路由都是懒加载的一次性重包：导航失败有多种不报错的形态 ——
- * 守卫 `return false` 中止（`router.push` 不 reject，只 resolve 一个 failure 对象）、
- * 动态 import 失败且自动刷新预算已用尽（`lazyView` 直接抛错）、构建产物换 hash 后旧页面
- * 取不到 chunk。三者对用户都表现为「点了没反应」，所以这里显式记日志并给提示条，
- * 免得把「加载失败」误判成「按钮坏了」。
- */
+/** 跳创作面路由，并把「静默失败」变成可见反馈。这两条路由都是懒加载的一次性重包：导航失败有多种不报错的形态 —— 守卫 `return false` 中止（`router.push` 不 reject，只 resolve 一个 failure 对象）、动态 import 失败且自动刷新预算已用尽（`lazyView` 直接抛错）、构建产物换 hash 后旧页面取不到 chunk。 */
 async function navigateTo(path, label) {
   logger.warn(`[布局入口] 打开${label}`, path)
   try {

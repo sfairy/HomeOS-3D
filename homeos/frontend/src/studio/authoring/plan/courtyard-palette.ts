@@ -196,13 +196,7 @@ export const COURTYARD_MODELS = Object.freeze(
   ),
 )
 
-/**
- * 平面图庭院填色的主题覆盖。
- *
- * 只处理**构筑 / 铺装类**（铺装区域、汀步、围栏、院门）：它们的 3D 版本跟
- * `courtyardStone` / `courtyardWood` / `courtyardGrass` 三个槽，平面图必须一致。
- * 植被 / 水景返回 `null`，继续走原有配色 —— 主题不该给树叶换色。
- */
+/** 平面图庭院填色的主题覆盖。只处理**构筑 / 铺装类**（铺装区域、汀步、围栏、院门）：它们的 3D 版本跟`courtyardStone` / `courtyardWood` / `courtyardGrass` 三个槽，平面图必须一致。 */
 function themedCourtyardPlanColor(planItem: any, variantBase: string): string | null {
   const controller = materialThemeController()
   const slotId = courtyardThemeSlot(String(planItem?.type || ''), planItem?.drawing?.style)

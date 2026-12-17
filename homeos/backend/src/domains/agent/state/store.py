@@ -186,10 +186,7 @@ class SqliteStateStore(SharedStateStore):
             isolation_level=None,
         )
         self._conn.execute("PRAGMA journal_mode=WAL")
-        # `synchronous` 默认是 FULL：每次 COMMIT 都 fsync。这份库装的是短时记忆 /
-        # 批量确认 / 日预算 —— 崩溃丢掉最后一次写入的代价可以接受（WAL + NORMAL 仍然
-        # 保证不会损坏），而 FULL 会把「一次读 = 一次 fsync」放大成事件循环上
-        # 30–120ms 的阻塞（eMMC 上更久）。
+        # `synchronous` 默认是 FULL：每次 COMMIT 都 fsync。这份库装的是短时记忆 /批量确认 / 日预算 —— 崩溃丢掉最后一次写入的代价可以接受（WAL + NORMAL 仍然保证不会损坏），而 FULL 会把「一次读 = 一次 fsync」放大成事件循环上30–120ms 的阻塞（eMMC 上更久）。
         self._conn.execute("PRAGMA synchronous=NORMAL")
         self._conn.execute(f"PRAGMA busy_timeout={int(SQLITE_BUSY_TIMEOUT * 1000)}")
         self._conn.execute(
@@ -205,8 +202,7 @@ class SqliteStateStore(SharedStateStore):
             """
         )
         self._conn.execute("CREATE INDEX IF NOT EXISTS idx_agent_state_touched ON agent_state (namespace, touched_at)")
-        # 专用只读连接：WAL 下读写互不阻塞，读路径不必再进 `BEGIN IMMEDIATE` 写事务
-        # （否则每次读都要抢写锁 + fsync，还会和其他 worker 互相排队）。
+        # 专用只读连接：WAL 下读写互不阻塞，读路径不必再进 `BEGIN IMMEDIATE` 写事务（否则每次读都要抢写锁 + fsync，还会和其他 worker 互相排队）。
         self._read_conn = sqlite3.connect(
             str(self._path),
             timeout=SQLITE_BUSY_TIMEOUT,

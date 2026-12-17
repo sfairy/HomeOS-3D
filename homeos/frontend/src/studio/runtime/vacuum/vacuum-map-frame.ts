@@ -1,9 +1,4 @@
-/**
- * 扫地机地图帧的加载、SVG 解析与轨迹绘制（上游 `vacuum-map-frame.js`）。
- *
- * 位图 / SVG 底图、科沃斯矢量轨迹、追觅 JSON 轨迹都在这里处理成可直接贴到
- * 3D 平面上的 `HTMLImageElement | HTMLCanvasElement`。
- */
+/** 扫地机地图帧的加载、SVG 解析与轨迹绘制（上游 `vacuum-map-frame.js`）。位图 / SVG 底图、科沃斯矢量轨迹、追觅 JSON 轨迹都在这里处理成可直接贴到3D 平面上的 `HTMLImageElement | HTMLCanvasElement`。 */
 
 import { boundedVacuumMapPoint, vacuumPixelProjection } from './vacuum-coordinates'
 

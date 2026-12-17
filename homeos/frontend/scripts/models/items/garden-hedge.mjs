@@ -1,14 +1,4 @@
-/**
- * 绿篱（1.6 × 1.0 × 0.55）
- *
- * 参照：黄杨 / 大叶黄杨修剪成的长方体绿篱
- * - 主体 1.6 × 0.94 × 0.55，顶面与两侧共 12 处叶簇起伏（3–5cm），
- *   不再是「一个盒子」；
- * - 底部 8cm 土带（深色），落地处不做悬空；
- * - 顶面起伏只在外缘，中心保持能站住水线的平面。
- *
- * 槽位：1 light=受光叶 / 2 dark=土带(soil) / 3 leaf=主叶。
- */
+/** 绿篱（1.6 × 1.0 × 0.55）参照：黄杨 / 大叶黄杨修剪成的长方体绿篱 */
 import { fitGroups, hedgeBody, scatterBlobs } from '../lib/garden-parts.mjs'
 import { box } from '../lib/primitive-kit.mjs'
 

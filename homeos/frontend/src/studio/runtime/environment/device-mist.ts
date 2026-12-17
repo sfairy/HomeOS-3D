@@ -1,9 +1,4 @@
-/**
- * 加湿器 / 香氛机的喷雾效果（`device-mist`）。
- *
- * 只有 `animationEntityId` 是开关类实体、并且已作为附加控件暴露时，
- * 喷雾才会跟随实体开关；否则保持静止并给出提示文案。
- */
+/** 加湿器 / 香氛机的喷雾效果（`device-mist`）。只有 `animationEntityId` 是开关类实体、并且已作为附加控件暴露时，喷雾才会跟随实体开关；否则保持静止并给出提示文案。 */
 import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
 import { isPrimaryExtra } from '@/studio/shared/extra-sources'
 

@@ -1,11 +1,4 @@
-/* ==========================================================================
-   popup-pointer.css — 弹窗三角箭头
-
-   · 户型图像素锚点（fixed）：DOM .popup-arrow + arrowStyle 内联 border 三角
-   · 百分比锚点：::after 伪元素 + clip-path
-   · 方位×对齐组合用 :is() 收敛（:is() 特异性取参数最高者，
-     下方各选择器与原全组合展开逐条等价：基础 (0,3,1)、方位 (0,5,1)）
-   ========================================================================== */
+/* popup-pointer.css — 弹窗三角箭头 */
 
 .popup-anchored {
   position: absolute;
@@ -31,7 +24,7 @@
   z-index: 11;
 }
 
-/* ---- 百分比锚点：::after 箭头 ---- */
+/* 百分比锚点：::after 箭头 */
 :is(.popup-anchor:not(.popup-anchor--fixed), .popup-anchored:not(.popup-wrapper--fixed)) .popup-shell::after,
 :is(.popup-anchored, .popup-wrapper):not(.popup-wrapper--fixed).popup-pointer-target::after,
 :is(.popup-anchored, .popup-wrapper):not(.popup-wrapper--fixed) .popup-pointer-target::after {
@@ -227,7 +220,7 @@
   bottom: 20px;
 }
 
-/* ---- 百分比锚点：相对位移 ---- */
+/* 百分比锚点：相对位移 */
 .popup--bottom.popup--center {
   transform: translate(-50%, 12px);
 }

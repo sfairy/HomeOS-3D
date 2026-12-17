@@ -1,9 +1,4 @@
-/**
- * `steel-stairs`（1860 × 3450 × 2930 mm 钢结构楼梯）参数化重建。
- *
- * 槽位：0 钢踏板 / 1 框架（斜梁、立柱、扶手）。
- * 原模型只有 2 个材质却几乎没有可辨认的踏步，规格高度 3.45m 基本靠包围盒撑着。
- */
+/** `steel-stairs`（1860 × 3450 × 2930 mm 钢结构楼梯）参数化重建。 */
 import { merge, transform } from '../lib/primitive-kit.mjs'
 import { b } from '../lib/furniture-parts.mjs'
 

@@ -1,9 +1,4 @@
-<!--
-  右侧面板微件列表的单行操作组件，展示微件名称/图标/描述与隐藏状态，提供
-  上/下移、开关可见、打开配置、高度编辑、删除等操作按钮。展开时内嵌对应类型的
-  配置子面板（QuickActions / HubTabsConfig / WeatherHub / HomeClimateChart 等）。
-  注意事项：高度编辑与配置编辑互斥，一次只允许展开一行；删除实例没有二次确认弹窗。
--->
+<!-- 右侧面板微件列表的单行操作组件，展示微件名称/图标/描述与隐藏状态，提供上/下移、开关可见、打开配置、高度编辑、删除等操作按钮。 -->
 <script setup>
 import { computed, inject } from 'vue'
 import { Trash2, Eye, EyeOff, Ruler, ChevronUp, ChevronDown } from '@lucide/vue'

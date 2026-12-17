@@ -1,9 +1,4 @@
-<!--
-  智能管家「长期记忆」区段：别名（alias）与长期偏好（preference）。
-  记忆由后端按 user:{userId} 分作用域，本页只能看到当前登录用户自己的条目；
-  偏好由模型在对话中自动学习，别名仍可在本页手工增删。
-  不提供「导入 / 导出」：记忆是辅助理解的软状态，导出容易把家人的房间习惯带出去。
--->
+<!-- 智能管家「长期记忆」区段：别名（alias）与长期偏好（preference）。 -->
 <template>
   <section class="settings-hub-section">
     <SettingsCard static extra-class="agent-memory-workspace">

@@ -37,8 +37,7 @@ from ...modules.interaction3d.window import window_targets
 
 logger = logging.getLogger(__name__)
 
-#: 户型快照里标记来源的键：``'template'`` 表示随包分发的模板户型（不可编辑，
-#: 也不会跟着用户的 3D 绘制草稿走）；缺省表示用户自己绘制的户型。
+#: 户型快照里标记来源的键：``'template'`` 表示随包分发的模板户型（不可编辑，也不会跟着用户的 3D 绘制草稿走）；缺省表示用户自己绘制的户型。
 SCENE_SOURCE_KEY = "interaction3dSource"
 
 #: 交互配置里各集合的绑定口径。顺序即「摘除记录」的输出顺序，保持稳定便于前端 diff。
@@ -66,16 +65,13 @@ COLLECTIONS = (
     ("security", "windows"),
 )
 
-#: 「绑定在楼层上」而不是绑定在某个模型上的集合：整层温湿度、整层报警。
-#: 它们的绑定键是 ``(floorId, 'floor', floorId)``。
+#: 「绑定在楼层上」而不是绑定在某个模型上的集合：整层温湿度、整层报警。它们的绑定键是 ``(floorId, 'floor', floorId)``。
 FLOOR_COLLECTIONS = frozenset({("security", "alarms"), ("environment", "temperatureHumidity")})
 
 #: 绑定在**窗扇**上的集合：钥匙是 ``window:{windowId}:{sashId}``。
 WINDOW_COLLECTIONS = frozenset({("security", "windows"), ("environment", "windowOpeners")})
 
-#: 绑定在**门**上的集合：钥匙是 ``door:{doorId}``（与 ``security.locks`` 同一身份空间）。
-#: 必须与 :func:`binding_key` 的 ``door`` 分支配套：只加进 COLLECTIONS 而不给它定身份，
-#: 每次保存都会被判成孤儿而删掉。
+#: 绑定在**门**上的集合：钥匙是 ``door:{doorId}``（与 ``security.locks`` 同一身份空间）。必须与 :func:`binding_key` 的 ``door`` 分支配套：只加进 COLLECTIONS 而不给它定身份，每次保存都会被判成孤儿而删掉。
 DOOR_COLLECTIONS = frozenset({("environment", "doorOpeners")})
 
 
@@ -91,9 +87,7 @@ def identities(scene) -> set[tuple[str, str, str]]:
         if not isinstance(floor, dict) or not floor.get("id"):
             continue
         result.add((floor["id"], "floor", floor["id"]))
-        # 先落成变量再窄化：``floor.get("scene")`` 是 ``Unknown | None``，直接在条件表达式
-        # 里 isinstance 判不干净 —— 检查器拿不到同一个值，``payload`` 会留成
-        # ``Unknown | dict | None``，后面每次 ``.get`` 都报可选链访问。
+        # 先落成变量再窄化：``floor.get("scene")`` 是 ``Unknown | None``，直接在条件表达式里 isinstance 判不干净 —— 检查器拿不到同一个值，``payload`` 会留成``Unknown | dict | None``，后面每次 ``.get`` 都报可选链访问。
         payload = floor.get("scene")
         if not isinstance(payload, dict):
             payload = {}
@@ -103,9 +97,7 @@ def identities(scene) -> set[tuple[str, str, str]]:
             (floor["id"], "door", f"door:{item['id']}") for item in payload.get("doors", []) if item.get("id")
         )
         result.update((floor["id"], "door", model_id) for model_id in courtyard_gate_model_ids(payload))
-        # 窗扇：只有「自定义窗型 + 版式 v1」的窗才有可绑定的叶子窗扇。
-        # ``window_targets`` 是单场景视角（校验开窗器时按楼层取 scene），
-        # 这里补齐 floorId，让它与其它绑定身份同构。
+        # 窗扇：只有「自定义窗型 + 版式 v1」的窗才有可绑定的叶子窗扇。``window_targets`` 是单场景视角（校验开窗器时按楼层取 scene），这里补齐 floorId，让它与其它绑定身份同构。
         result.update((floor["id"], "window", model_id) for model_id in window_targets(payload))
     return result
 
@@ -143,9 +135,7 @@ def binding_key(item, path):
         )
     if path in WINDOW_COLLECTIONS:
         return (item.get("floorId"), "window", item.get("modelId"))
-    # 开门器与锁共用「门」这个身份空间：墙体门 `door:{id}`、庭院门 `courtyard-gate:{id}`。
-    # 容错补前缀：校验层允许裸门 id（上层会补），若有人存了裸 id 而不补，
-    # 身份就会永远对不上、每次保存都被当孤儿删掉。
+    # 开门器与锁共用「门」这个身份空间：墙体门 `door:{id}`、庭院门 `courtyard-gate:{id}`。容错补前缀：校验层允许裸门 id（上层会补），若有人存了裸 id 而不补，身份就会永远对不上、每次保存都被当孤儿删掉。
     if path in DOOR_COLLECTIONS:
         model_id = item.get("modelId")
         if isinstance(model_id, str) and model_id:
@@ -277,8 +267,7 @@ def _load_snapshot(path, *, strict: bool) -> dict | None:
         if not isinstance(snapshot, dict):
             raise ValueError("invalid snapshot")
     # `# fmt: skip`：括号不能省，否则 ruff format（target py314）会按 PEP 758
-    # 改写成无括号形式，而 Cython 3.3.0 会把后者按 `except A as B:` 误解析
-    # （3 个以上的异常名则直接解析失败）。守卫见 gate:infra 的 check:cython。
+    # 改写成无括号形式，而 Cython 3.3.0 会把后者按 `except A as B:` 误解析（3 个以上的异常名则直接解析失败）。守卫见 gate:infra 的 check:cython。
     except (OSError, UnicodeDecodeError, ValueError):  # fmt: skip
         if strict:
             raise _binding_conflict("户型来源无法读取，未清理任何配置。请先检查或重新载入户型。") from None
@@ -586,9 +575,7 @@ def plan_cleanup(documents, old_scene, new_scene, archives, settings, *, asset_e
     saved = deepcopy(archives)
     impacts = []
     reported_missing = set()
-    # 按 scope 分桶：原实现每个组件都重扫整份归档（O(组件数 × 归档数)），归档越多越慢。
-    # 分桶后每个组件只遍历自己 scope 的条目；桶内顺序与 saved 中的原始顺序一致，
-    # 因此「按身份标记已消费 + 末尾按原顺序过滤」与逐条 `saved.remove(entry)` 等价。
+    # 按 scope 分桶：原实现每个组件都重扫整份归档（O(组件数 × 归档数)），归档越多越慢。分桶后每个组件只遍历自己 scope 的条目；桶内顺序与 saved 中的原始顺序一致，因此「按身份标记已消费 + 末尾按原顺序过滤」与逐条 `saved.remove(entry)` 等价。
     saved_by_scope: dict[tuple, list[dict]] = {}
     for archived in saved:
         saved_by_scope.setdefault(tuple(archived["scope"]), []).append(archived)

@@ -82,7 +82,7 @@ class MediaService:
         """装配顺序：媒体服务先建、通知服务后建，这里后置注入。"""
         self._notification = notification
 
-    # ------------------------------------------------------------------ 配置
+    # 配置
     def _layout(self) -> dict[str, Any]:
         if self._ui_config is None:
             return {}
@@ -129,7 +129,7 @@ class MediaService:
             return DEFAULT_INTERVAL_SECONDS
         return max(MIN_INTERVAL_SECONDS, min(MAX_INTERVAL_SECONDS, value))
 
-    # ------------------------------------------------------------------ 连接
+    # 连接
     async def test_connection(self, kind: str) -> dict[str, Any]:
         target = clean_text(kind).lower()
         if target not in ("ma", "mp"):
@@ -174,7 +174,7 @@ class MediaService:
             }
         return {"success": False, "status": response.status_code, "message": f"服务返回 {response.status_code}"}
 
-    # ------------------------------------------------------------------ Music Assistant
+    # Music Assistant
     async def players(self) -> dict[str, Any]:
         url, token = self._ma()
         if not url:
@@ -257,8 +257,7 @@ class MediaService:
                 exact = _dedupe_uri(exact)
             if len(exact) != 1:
                 if not exact:
-                    # 没有同名命中时，任何搜索结果都不是「同名候选」：把它们塞进候选会让
-                    # 「播放第二个」真的去播一首不相干的歌。这里如实返回「没找到」。
+                    # 没有同名命中时，任何搜索结果都不是「同名候选」：把它们塞进候选会让「播放第二个」真的去播一首不相干的歌。这里如实返回「没找到」。
                     return {
                         "success": False,
                         "reason": "not_found",
@@ -386,7 +385,7 @@ class MediaService:
         except ValueError:
             return None
 
-    # ------------------------------------------------------------------ MoviePilot 入库
+    # MoviePilot 入库
     def _read_cursor(self) -> str | None:
         try:
             from ...platform.core.db.runtime_kv import load_runtime_kv
@@ -419,8 +418,7 @@ class MediaService:
         url, token = self._mp()
         if not url:
             return {"success": False, "message": "未配置 MoviePilot 地址", "added": 0}
-        # 游标读写是同步 SQLite：轮询线程与事件循环共用同一个进程，读一次库、
-        # 写一次库都可能在 WAL 检查点/写锁上阻塞，必须离开事件循环。
+        # 游标读写是同步 SQLite：轮询线程与事件循环共用同一个进程，读一次库、写一次库都可能在 WAL 检查点/写锁上阻塞，必须离开事件循环。
         cursor = await asyncio.to_thread(self._read_cursor)
         headers = {"authorization": f"Bearer {token}"} if token else {}
         try:
@@ -495,9 +493,6 @@ class MediaService:
             if found_cursor:
                 return added, newest, found_cursor, None
         # 抓满上限仍未遇到游标：说明游标记录已被挤出分页窗口（或已在 MoviePilot 侧删除）。
-        # 旧实现「不推进游标，下轮重试」会让轮询永久卡死：每轮翻 100 页、命中不到游标、
-        # 也永远不会前进，第 100 页之后的新入库再也进不来，只能手工清状态。
-        # 这里推进到本轮见到的最新 id 并显式告警，承认可能跳过一小段窗口。
         if newest:
             logger.warning(
                 "MoviePilot 入库游标未在分页窗口内出现（可能已被挤出），已推进到最新记录 %s；本窗口内的记录可能被跳过",

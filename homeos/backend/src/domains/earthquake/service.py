@@ -242,10 +242,7 @@ USGS_MAX_INGEST_PER_ROUND = 3
 USGS_SEEN_MAX = 80
 
 
-#: 复用的 HTTP 客户端。每轮都新建 AsyncClient 等于每 18 秒重新握手 TLS，连接池完全用不上
-#: （两个 EEW 源 + USGS 兜底每分钟要建好几条新连接）。懒加载：不在模块导入时绑定事件循环，
-#: 单测 / 多事件循环场景也不会踩到「client 属于另一个 loop」。
-#: 统一跟随重定向：目录源与地名接口都会跳转，逐次建 client 时只为这两处传 follow_redirects。
+#: 复用的 HTTP 客户端。
 _shared: httpx.AsyncClient | None = None
 
 
@@ -782,8 +779,7 @@ class EewLeaderService:
 DEDUPE_CLEAR_DELAY_MS = 120_000
 LATEST_ALERT_TTL_MS = 5 * 60 * 1000
 CONFIG_CACHE_MS = 5_000
-#: 已关闭预警事件 id 的保留条数。id 来自外部推送且无上限，只需要记住「最近关掉的那些」
-#: ——更早的预警连 payload 都过了 TTL，不可能再被展示。
+#: 已关闭预警事件 id 的保留条数。id 来自外部推送且无上限，只需要记住「最近关掉的那些」——更早的预警连 payload 都过了 TTL，不可能再被展示。
 DISMISSED_EVENT_IDS_MAX = 200
 #: 后台补任务的在途上限：同一秒里连来几次配置变更只需补一次，堆积起来只是白烧 CPU。
 SPAWN_INFLIGHT_MAX = 8
@@ -1164,8 +1160,7 @@ class EarthquakeService(EarthquakeStatusMixin):
             if message.startswith("⚠️"):
                 logger.warning("%s", message)
             else:
-                # 「距离 1540km 超过上限」「震级不够」这类过滤是每个事件都会走一遍的常规判定，
-                # 详情已进诊断面板；打 INFO 会让控制台被远震刷满。
+                # 「距离 1540km 超过上限」「震级不够」这类过滤是每个事件都会走一遍的常规判定，详情已进诊断面板；打 INFO 会让控制台被远震刷满。
                 logger.debug("%s", message)
             return
 

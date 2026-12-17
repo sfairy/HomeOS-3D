@@ -1,15 +1,4 @@
-/**
- * 弹窗里的"操作反馈"聚合层。
- *
- * 各面板原本各自往 `feedbackSlot` 里塞一段文字，结果同一个弹窗里会出现
- * 三条重复提示（而且成功提示还会盖住真正的错误）。这里把宿主弹窗里所有
- * `feedbackSlot` 挂载的节点收进一个统一的 `role=status` 区域：
- *
- * - 同一个来源重复出现的相同文案只显示一次；
- * - 成功后 2 秒自动收起；
- * - 错误一直保留到用户关闭或换设备；
- * - `popupFeedbackText()` 把 HA 的原始英文/HTTP 报错翻译成人话。
- */
+/** 弹窗里的"操作反馈"聚合层。各面板原本各自往 `feedbackSlot` 里塞一段文字，结果同一个弹窗里会出现三条重复提示（而且成功提示还会盖住真正的错误）。 */
 
 /** 把 HA / 网络层的原始错误文本压成一句用户能理解的话；无需提示时返回空串。 */
 function popupFeedbackText(value: any): string {
@@ -75,12 +64,7 @@ type FeedbackEntry = {
 /** 成功提示自动收起的等待（毫秒）。 */
 const AUTO_HIDE_DELAY = 2000
 
-/**
- * 在弹窗根元素上安装反馈聚合区。
- *
- * 调用方只需在原 `feedbackSlot.attach(node, {...})` 处换成这里返回的 `attach`，
- * 其余用法不变；返回的 `dispose()` 会断开 MutationObserver 并移除节点。
- */
+/** 在弹窗根元素上安装反馈聚合区。调用方只需在原 `feedbackSlot.attach(node, {...})` 处换成这里返回的 `attach`，其余用法不变；返回的 `dispose()` 会断开 MutationObserver 并移除节点。 */
 export function createPopupFeedback({ element: hostElement }: { element: any }) {
   const ownerDocument = hostElement.ownerDocument || globalThis.document
   const MutationObserverImpl = ownerDocument.defaultView?.MutationObserver || globalThis.MutationObserver
@@ -212,10 +196,7 @@ export function createPopupFeedback({ element: hostElement }: { element: any }) 
 
   return {
     root: rootElement as HTMLElement | null,
-    /**
-     * 把一个反馈节点托管进来；返回的卸载函数可安全重复调用。
-     * 传进来的节点必须已经挂到 `element` 的子树里（面板通常先 append）。
-     */
+    /** 把一个反馈节点托管进来；返回的卸载函数可安全重复调用。传进来的节点必须已经挂到 `element` 的子树里（面板通常先 append）。 */
     attach(node: HTMLElement, options: FeedbackAttachOptions = {}) {
       if (disposed) return () => {}
       const wrapper = createElement('div')

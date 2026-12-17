@@ -1,7 +1,4 @@
-<!--
-  安防「区域配置」面板。可关联 HA 房间、绑定传感器、从房间一键生成区域、
-  保存配置（同步后端 + 镜像到布局待保存）。
--->
+<!-- 安防「区域配置」面板。可关联 HA 房间、绑定传感器、从房间一键生成区域、保存配置（同步后端 + 镜像到布局待保存）。 -->
 <template>
   <div class="sov-config">
     <div class="sov-config__toolbar">
@@ -72,8 +69,7 @@ import { useSecurityZoneRooms } from '@/features/security/zone'
 
 const props = defineProps({
   backendZones: { type: Array, default: () => [] },
-  //: 后端 /status 是否已完成首次加载：加载完成后后端区域是唯一数据源，
-  //: 不能再回退布局，否则删除最后一组区域后会被布局重新“复活”。
+  // : 后端 /status 是否已完成首次加载：加载完成后后端区域是唯一数据源，: 不能再回退布局，否则删除最后一组区域后会被布局重新“复活”。
   backendReady: { type: Boolean, default: false },
   focusZoneId: { type: String, default: '' },
 })
@@ -172,8 +168,7 @@ onMounted(() => {
   localZones.value = zonesFromLayout()
 })
 
-// 后端首次加载完成时以后端为准重载：加载前用布局做 bootstrap，加载后
-// 布局可能已过期（例如用户刚删掉最后一组区域）。
+// 后端首次加载完成时以后端为准重载：加载前用布局做 bootstrap，加载后布局可能已过期（例如用户刚删掉最后一组区域）。
 watch(
   () => props.backendReady,
   (isReady) => {

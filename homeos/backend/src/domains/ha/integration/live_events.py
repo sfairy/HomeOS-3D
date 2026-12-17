@@ -26,11 +26,7 @@ from .live_entities import _timestamp_from_iso
 from .service_retry import LOGGER
 from ..config.perf_windows import live_event_batch_window_ms, live_event_critical_window_ms
 
-#: 合并窗口（毫秒）：一个墙屏帧（16ms），合批最多多等一帧。
-#:
-#: 旧默认 50ms 是为了把传感器刷屏压成更少的事务，但它同时也是「点灯 → 墙屏亮」
-#: 端到端延迟里最大的一段。现在逐层降到帧级（见 `perf_windows` 模块头注释），
-#: 可用 `HOMEOS_HA_LIVE_EVENT_BATCH_WINDOW_MS` 覆盖；大户型可再按刷屏率调高。
+#: 合并窗口（毫秒）：一个墙屏帧（16ms），合批最多多等一帧。旧默认 50ms 是为了把传感器刷屏压成更少的事务，但它同时也是「点灯 → 墙屏亮」端到端延迟里最大的一段。
 LIVE_EVENT_BATCH_WINDOW_MS = live_event_batch_window_ms()
 #: 单个批次最多合并多少条：再大就分多次落地，避免一次事务过大。
 LIVE_EVENT_BATCH_MAX_SIZE = 200
@@ -43,11 +39,6 @@ LIVE_EVENT_FAILURE_LOG_INTERVAL_SECONDS = 60.0
 LIVE_EVENT_FLUSH_MAX_RETRIES = 2
 
 #: 关键控制域的专用合并窗口（毫秒）。
-#:
-#: 为什么单独给：``LIVE_EVENT_BATCH_WINDOW_MS`` 是拿「传感器刷屏」换「事务次数」的取舍，
-#: 对灯光/开关这类**用户手势的直接反馈**却是纯延迟。这里给关键域一个帧级的短窗口：
-#: 既保留「同一次操作涉及多个实体时合批」的能力，又不会让人感觉到延迟。
-#: 可用 `HOMEOS_HA_LIVE_EVENT_CRITICAL_WINDOW_MS` 覆盖（永远不超过批窗本身）。
 LIVE_EVENT_CRITICAL_WINDOW_MS = live_event_critical_window_ms()
 #: 关键域默认清单，与 ``wsPush.criticalDomains`` 默认值一致（配置会覆盖）。
 LIVE_EVENT_CRITICAL_DOMAINS: frozenset[str] = frozenset(
@@ -89,8 +80,7 @@ def live_state_change(message: dict[str, Any]) -> dict[str, Any] | None:
     else:
         entity_id = None
         removed_entity_id = str(data.get('entity_id') or '') or None
-    # 注意：entity_id 与 removed_entity_id 都为空时仍要入队 —— 逐条路径对这类畸形事件
-    # 也会照发一次 change（entity_id=None），这里保持同一语义，不做静默丢弃。
+    # 注意：entity_id 与 removed_entity_id 都为空时仍要入队 —— 逐条路径对这类畸形事件也会照发一次 change（entity_id=None），这里保持同一语义，不做静默丢弃。
     return {
         'entity_id': entity_id,
         'old_state': data.get('old_state'),
@@ -201,8 +191,7 @@ class LiveStateEventQueue:
         """入队一次变化：同实体覆盖合并（留首包 old_state、更新末包 new_state）。"""
         if self._closed:
             return
-        # 关键域先置位再入队：即使下面走的是「同实体覆盖」分支，本批也应改走短窗口 ——
-        # 用户又拨了一次开关，没理由继续等传感器那一个批窗的合并时间。
+        # 关键域先置位再入队：即使下面走的是「同实体覆盖」分支，本批也应改走短窗口 ——用户又拨了一次开关，没理由继续等传感器那一个批窗的合并时间。
         if not self._critical_pending and self._critical_window < self._window:
             if entity_domain(entity_id) in self._critical_domains:
                 self._critical_pending = True
@@ -227,8 +216,7 @@ class LiveStateEventQueue:
             self._unkeyed += 1
             key = f'__unkeyed_{self._unkeyed}'
         if len(self._pending) >= self._max_pending:
-            # 丢最旧而不是丢新到：全量对账补得回旧状态，但用户刚触发的这一条
-            # 如果被丢掉，墙屏会停在上一帧直到下一轮对账。
+            # 丢最旧而不是丢新到：全量对账补得回旧状态，但用户刚触发的这一条如果被丢掉，墙屏会停在上一帧直到下一轮对账。
             oldest = next(iter(self._pending), None)
             if oldest is not None:
                 self._pending.pop(oldest, None)
@@ -241,8 +229,7 @@ class LiveStateEventQueue:
             if self._pending:
                 await self._deliver(self._take())
         finally:
-            # 放在 finally：落地失败时也要把「又丢了 N 条」告诉上层，
-            # 否则丢弃只发生在内存里，前端永远等不到重同步提示。
+            # 放在 finally：落地失败时也要把「又丢了 N 条」告诉上层，否则丢弃只发生在内存里，前端永远等不到重同步提示。
             await self._report_dropped()
 
     async def _report_dropped(self) -> None:
@@ -278,9 +265,7 @@ class LiveStateEventQueue:
             except asyncio.CancelledError:
                 raise
             except Exception:
-                # 落地失败不能杀死收包循环，下一批照常，但绝不能只留 DEBUG：
-                # 这条链是「HA 事件 → L1 / 广播」的唯一通路，静默失败的表现就是
-                # 「界面显示已连接，状态再也不刷新」，排障时日志里一个字都没有。
+                # 落地失败不能杀死收包循环，下一批照常，但绝不能只留 DEBUG：这条链是「HA 事件 → L1 / 广播」的唯一通路，静默失败的表现就是「界面显示已连接，状态再也不刷新」，排障时日志里一个字都没有。
                 LOGGER.debug('HA 实时状态合并批次落地失败（限流告警见 _log_failure）', exc_info=True)
                 self._log_failure('HA 实时状态合并批次落地失败')
 

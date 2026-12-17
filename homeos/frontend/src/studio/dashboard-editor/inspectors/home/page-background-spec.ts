@@ -1,17 +1,4 @@
-/**
- * 页面背景的**检查器字段表**—— 主页面检查器与侧边栏设置共用。
- *
- * 为什么把字段元数据单独抽出来：检查器有 6 个控件（来源 / 预设 / 图片 / 透明度 /
- * 布局 / 位置四格），侧边栏设置也要同样一套。字段范围（`opacity` 0–100 显示、文档存 0–1、
- * 位置 0.1–100%）若在两个宿主里各写一遍，用户会看到「侧边栏能填 0%、主页面最小 0.1%」
- * 这类不一致。
- *
- * 位置四格不在 `properties` 里：把它换算成**组件 `position` 的 px**（x/y 是中心点
- * 百分比，width/height 是尺寸百分比）。换算函数放在本文件，宿主只负责把结果写到组件上。
- *
- * 本模块只做**纯数据 + 纯函数**：给检查器读字段表、把一次编辑合并进配置、判断某个
- * 字段当前是否可用，以及位置百分比与组件 px 的互算。它不碰 DOM，因此可以在 node 里直接断言。
- */
+/** 页面背景的**检查器字段表**—— 主页面检查器与侧边栏设置共用。 */
 
 import {
   PAGE_BACKGROUND_LABEL_LIMIT,
@@ -52,12 +39,7 @@ export function pageBackgroundPositionPercentages(
   }
 }
 
-/**
- * 把一格百分比换算成组件 `position` 的 px 值（与检查器一致）。
- *
- * - x/y：百分比是**中心点**，换算后减去一半尺寸得到左上角；
- * - width/height：直接按画布尺寸折算，最小 0.1%（0 会让元素彻底消失）。
- */
+/** 把一格百分比换算成组件 `position` 的 px 值（与检查器一致）。 */
 export function pageBackgroundPositionAxisValue(
   axis: PageBackgroundPositionAxis,
   percent: unknown,
@@ -111,12 +93,7 @@ const SIMPLE_EDITORS: Record<string, (background: PageBackground, value: unknown
   }),
 }
 
-/**
- * 把一次编辑合并进配置，返回**归一化后**的新对象。
- *
- * 只改当前编辑的字段，其余交给 `normalizePageBackground` 统一夹取 ——
- * 两处各写一套范围正是两个宿主会分叉的根因。
- */
+/** 把一次编辑合并进配置，返回**归一化后**的新对象。只改当前编辑的字段，其余交给 `normalizePageBackground` 统一夹取 —— 两处各写一套范围正是两个宿主会分叉的根因。 */
 export function applyPageBackgroundEdit(background: unknown, edit: PageBackgroundEdit): PageBackground {
   const current = normalizePageBackground(background)
   const editor = SIMPLE_EDITORS[edit.key]

@@ -1,9 +1,5 @@
 <script lang="ts">
-/**
- * 与 StudioView 同因：teardownEditor 是异步的（先 flush 未保存改动再释放），Vue 的
- * onBeforeUnmount 不会等待；把多次挂载/卸载串成一条链，下一次挂载先等链尾，避免旧实例
- * finally 里的 resetEditorFacade 清掉新实例的 facade。
- */
+/** 与 StudioView 同因：teardownEditor 是异步的（先 flush 未保存改动再释放），Vue 的onBeforeUnmount 不会等待；把多次挂载/卸载串成一条链，下一次挂载先等链尾，避免旧实例finally 里的 resetEditorFacade 清掉新实例的 facade。 */
 let pendingEditorTeardown: Promise<void> = Promise.resolve()
 
 function scheduleEditorTeardown(teardown: (() => Promise<void> | void) | null | undefined): Promise<void> {
@@ -18,9 +14,7 @@ function scheduleEditorTeardown(teardown: (() => Promise<void> | void) | null | 
 </script>
 
 <script setup lang="ts">
-/**
- * Vue 壳层（顶栏 / 分栏折叠 / 缩放 / 快捷键）+ 既有 DOM 契约供 bootEditor 操作。
- */
+/** Vue 壳层（顶栏 / 分栏折叠 / 缩放 / 快捷键）+ 既有 DOM 契约供 bootEditor 操作。 */
 import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 import { onBeforeRouteLeave, useRouter } from "vue-router";
 import { useChromeStore } from "../../kernel/ui/chrome-store";
@@ -53,13 +47,7 @@ const router = useRouter();
 const editorStore = useStudioEditorStore();
 const chrome = useChromeStore();
 
-/**
- * 离开仪表盘编辑器前拦住未保存的修改。
- *
- * SPA 内路由切换不会触发 beforeunload，teardown 也不会替用户保存；没有这道守卫时
- * 点「返回后台」会直接丢掉正在编辑的内容（只剩 sessionStorage 恢复快照，下次进来
- * 才弹窗）。与户型绘制页（StudioView）同一口径：先让用户明确选择是否放弃。
- */
+/** 离开仪表盘编辑器前拦住未保存的修改。 */
 onBeforeRouteLeave(async () => {
   if (!editorStore.dirty) return true;
   return await chrome.confirm(
@@ -105,11 +93,9 @@ onMounted(async () => {
   editorStore.bindFacade();
   facadeBound = true;
   document.documentElement.style.setProperty("--sc-canvas-zoom", String(editorStore.canvasZoom));
-  // hls.min.js 不再在编辑器引导阶段阻塞加载：相机预览创建播放器前由
-  // @/shared/camera/hls-loader 按需加载，无摄像头页面完全不下发该脚本。
+  // hls.min.js 不再在编辑器引导阶段阻塞加载：相机预览创建播放器前由@/shared/camera/hls-loader 按需加载，无摄像头页面完全不下发该脚本。
   await import("@/studio/logging/global-log");
-  // 编辑器的坞脚没有商店入口（那里只有一个购买提示文案），因此不再在引导路径上
-  // 打一次 /public/config：登录/注册/激活三页各自用 useStoreLinks 拿地址。
+  // 编辑器的坞脚没有商店入口（那里只有一个购买提示文案），因此不再在引导路径上打一次 /public/config：登录/注册/激活三页各自用 useStoreLinks 拿地址。
   const editor = await import("@/studio/dashboard-editor/boot");
   if (disposed) return;
   editor.bootEditor();
@@ -125,13 +111,11 @@ onBeforeUnmount(() => {
     facadeBound = false;
     editorStore.unbindFacade();
   }
-  // canvasZoom 是全局 document 级副作用（CSS 变量 + 两个容器的 class），卸载时必须收回，
-  // 否则离开编辑器后仪表盘预览仍带着编辑器的缩放比例与 class。
+  // canvasZoom 是全局 document 级副作用（CSS 变量 + 两个容器的 class），卸载时必须收回，否则离开编辑器后仪表盘预览仍带着编辑器的缩放比例与 class。
   document.documentElement.style.removeProperty("--sc-canvas-zoom");
   document.getElementById("editor-canvas")?.classList.remove("sc-canvas-zoom");
   document.getElementById("dashboard-preview")?.classList.remove("sc-canvas-zoom");
-  // 欢迎叠层的动画帧与轮询都在模块闭包里，离开编辑器必须主动收：否则路由切换后
-  // 它仍会每帧 draw 一块已经被 Vue 拆掉的 canvas。
+  // 欢迎叠层的动画帧与轮询都在模块闭包里，离开编辑器必须主动收：否则路由切换后它仍会每帧 draw 一块已经被 Vue 拆掉的 canvas。
   disposeEditorCanvasWelcome();
   const dispose = teardownEditor;
   teardownEditor = null;
@@ -343,12 +327,7 @@ watch(
                     <div class="canvas-message"><strong>请从左侧新建仪表盘。</strong></div>
                 </div>
                 <div id="custom-popup-editor" class="workspace-mode-surface custom-popup-editor" hidden></div>
-                <!--
-                  手写欢迎叠层：铺满工作区，`background: inherit` 继承网格底纹。
-                  有页面的仪表盘在画面就绪后由 `shell-controls` / `workspace-history` 收尾；
-                  没有仪表盘时由 `syncWorkspaceEmptyState` 立刻收掉。
-                  文案由 CSS 做「由左向右」的渐变揭示（进度写在 `--welcome-reveal` 上）。
-                -->
+                <!-- 手写欢迎叠层：铺满工作区，`background: inherit` 继承网格底纹。 -->
                 <div id="editor-canvas-welcome" class="editor-canvas-welcome" role="status" aria-hidden="true">
                     <div class="editor-canvas-welcome-art" aria-hidden="true">
                         <canvas width="796" height="136"></canvas>
@@ -356,11 +335,7 @@ watch(
                     </div>
                     <span class="editor-canvas-welcome-caption">加载中…</span>
                 </div>
-                <!--
-                  情景弹窗编辑器不在这里开宿主：直接把编辑器挂到 `<main class="editor-shell">`
-                  （上游 `host: document.querySelector("main")`），绝对定位铺满整个编辑器区域，
-                  连左右侧栏一起盖住。放在工作区里会只剩画布宽度，三栏（180 + 预览 + 300）挤爆。
-                -->
+                <!-- 情景弹窗编辑器不在这里开宿主：直接把编辑器挂到 `<main class="editor-shell">`（上游 `host: document.querySelector("main")`），绝对定位铺满整个编辑器区域，连左右侧栏一起盖住。放在工作区里会只剩画布宽度，三栏（180 + 预览 + 300）挤爆。 -->
             </div>
         </section>
         <aside

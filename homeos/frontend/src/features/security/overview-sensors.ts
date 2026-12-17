@@ -1,7 +1,3 @@
-/**
- * @file security-overview-sensors.internals.ts
- * @module frontend/src/features/security/composables
- */
 import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
 import type { Component } from 'vue'
 import type { SecurityMode } from '@/kernel/layout-config'

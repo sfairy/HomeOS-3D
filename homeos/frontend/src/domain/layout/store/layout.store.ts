@@ -1,4 +1,4 @@
-/** - 持有 UILayoutConfig 主状态（楼层/部件/收藏/事件日志/HA 配置/统计传感器/安防/地震/AI 等） */
+/** 持有 UILayoutConfig 主状态（楼层/部件/收藏/事件日志/HA 配置/统计传感器/安防/地震/AI 等） */
 import { defineStore, storeToRefs } from 'pinia'
 import { nextTick } from 'vue'
 import { logger } from '@/kernel/core/logger'

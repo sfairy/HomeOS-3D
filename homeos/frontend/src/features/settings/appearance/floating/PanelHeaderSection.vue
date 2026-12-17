@@ -1,7 +1,4 @@
-<!--
-  浮动组件面板头部。展示组件数概览、流程概览、拖拽锁定开关、添加组件菜单，
-  并提供跳转到生活账户/环境健康/安防场景等业务配置的链接。
--->
+<!-- 浮动组件面板头部。展示组件数概览、流程概览、拖拽锁定开关、添加组件菜单，并提供跳转到生活账户/环境健康/安防场景等业务配置的链接。 -->
 <script setup lang="ts">
 import type { SettingsFlowStep } from '@/features/settings/shared/layout/FlowBand.vue'
 import { computed } from 'vue'

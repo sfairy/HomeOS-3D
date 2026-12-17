@@ -42,18 +42,13 @@ def validate_door_openings(document: Any) -> None:
 #: 铺面枚举。与前端 `FLOOR_FINISHES` 逐项一致。
 FLOOR_FINISHES = frozenset({"theme", "wood", "tile"})
 
-#: 色档上下限。与前端 `FLOOR_TONE_LIMIT` 一致（从 ±5 扩到 ±20）。
-#: 前端在 +5 以上会按基色剩余亮度压缩明度，后端只管范围，不复制压缩曲线。
+#: 色档上下限。
 FLOOR_TONE_LIMIT = 20
 
 #: 地面高差上下限（厘米）。与前端 `validFloorLevelCm` 一致：整数且 |levelCm| <= 300。
 FLOOR_LEVEL_LIMIT_CM = 300
 
-#: 色档挂载的风格。与前端 `FLOOR_TONE_STYLES` 逐项一致。
-#:
-#: 色档是**分区级 × 主题级**的：同一块地面在三种风格下可以各存一档，
-#: 切换风格不会互相覆盖。旧文档里的楼层级 `floorFinishTones{wood,tile}` 仍然接受
-#: （见 :func:`_validate_tones`），由前端在读取时按 `toneKind` 展开。
+#: 色档挂载的风格。
 FLOOR_TONE_STYLES = ("default", "warm-wood", "natural-wood")
 
 #: 旧口径的两个色档键。只用于兼容读取，新写入一律走分区 `tones`。
@@ -526,8 +521,7 @@ def validate_window_design(design: Any, width: Any, height: Any) -> None:
         )
         _require(cell_height + 1e-8 >= MIN_CELL, "分格过小，请先扩大窗户或减少分格。")
 
-    # 普通窗型（``ordinary``）只是「切回自定义前的占位树」，不含真实尺寸：用 20×20 的
-    # 上限尺寸校验，避免 0.3 m 的普通窗户被分格规则误杀。
+    # 普通窗型（``ordinary``）只是「切回自定义前的占位树」，不含真实尺寸：用 20×20 的上限尺寸校验，避免 0.3 m 的普通窗户被分格规则误杀。
     dormant = design["mode"] == "ordinary"
     visit(
         design.get("layout"),
@@ -564,9 +558,7 @@ def validate_window_designs(document: Any) -> None:
         for index, window in enumerate(scene["windows"]):
             if not isinstance(window, dict) or "windowDesign" not in window:
                 continue
-            # 文案必须指名是哪一扇：一个户型十几扇窗，只说「自定义窗户超出墙体」时
-            # 用户既不知道改哪扇，也不知道差多少毫米（现场是 7.000 m 窗塞
-            # 6.997 m 墙，差 3 mm，看上去完全像按钮坏了）。
+            # 文案必须指名是哪一扇：一个户型十几扇窗，只说「自定义窗户超出墙体」时用户既不知道改哪扇，也不知道差多少毫米（现场是 7.000 m 窗塞6.997 m 墙，差 3 mm，看上去完全像按钮坏了）。
             label = f"窗户「{remark}」" if (remark := window.get("remark")) else f"第 {index + 1} 扇窗户"
             design = window["windowDesign"]
             try:
@@ -609,8 +601,7 @@ def validate_window_designs(document: Any) -> None:
             length = math.hypot(end["x"] - start["x"], end["y"] - start["y"]) / pixels_per_meter
             sill = window.get("sill", 0)
             _require(_number(sill), f"{label}：窗台高度无效。")
-            # 与前端 `windowSceneError` 一样拆成三条独立判据：合在一条 `and` 里
-            # 只能给一句「请先调整窗宽、窗高或窗台」，用户得自己猜是哪条越界。
+            # 与前端 `windowSceneError` 一样拆成三条独立判据：合在一条 `and` 里只能给一句「请先调整窗宽、窗高或窗台」，用户得自己猜是哪条越界。
             _require(
                 sill >= 0,
                 f"{label}：窗台高度不能为负，请先调整窗台。",

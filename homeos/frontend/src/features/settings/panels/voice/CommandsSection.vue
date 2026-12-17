@@ -1,9 +1,4 @@
-<!--
-  语音命令配置区段。展示短语与 HA 服务映射列表，支持追加/覆盖导入预设、添加/删除命令、
-  按域与服务选择映射目标，并对 climate 等域补充实体作用域与模式参数。
-  defineModel：
-  - voiceCommands：命令列表（双向绑定）
--->
+<!-- 语音命令配置区段。 -->
 <template>
   <div class="settings-hub-section voice-cmd-hub">
     <SettingsCard static>
@@ -197,11 +192,7 @@ import { createRowKey } from '@/kernel/core/row-keys'
 
 const voiceCommands = defineModel('voiceCommands', { type: Array, default: () => [] })
 
-/**
- * 行 key：语音指令只有 `phrases` / `domain` / `service` 这些**会被编辑**的业务字段，
- * 没有主键。用对象身份生成稳定 key，删除中间一条时后面的卡片不会被复用成别的指令
- * （否则触发短语输入框、实体选择器的状态会串行）。
- */
+/** 行 key：语音指令只有 `phrases` / `domain` / `service` 这些**会被编辑**的业务字段，没有主键。用对象身份生成稳定 key，删除中间一条时后面的卡片不会被复用成别的指令（否则触发短语输入框、实体选择器的状态会串行）。 */
 const commandRowKey = createRowKey()
 
 defineProps({

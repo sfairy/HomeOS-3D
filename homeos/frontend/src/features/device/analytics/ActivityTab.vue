@@ -1,13 +1,4 @@
-<!--
-  @file ActivityTab.vue
-  @module 设备分析面板/活跃度页签
-  @description 设备分析 Dashboard 的"活跃度"子页签：展示最活跃设备指标卡、活动热力图与
-               Top 15 设备切换次数排行。
-               纯展示组件，所有数据与图表绑定函数均通过 props 透传，本身不持有状态。
-               用户点击热力图或排行行时，通过 filter-entity 事件将 entity_id 冒泡至父级用于筛选。
-  @dependencies vue（ComponentPublicInstance 类型）、@lucide/vue、ChartHeader、
-                DEVICE_CHART_COPY（图表文案常量）。
--->
+<!-- @file ActivityTab.vue @module 设备分析面板/活跃度页签@description 设备分析 Dashboard 的"活跃度"子页签：展示最活跃设备指标卡、活动热力图与Top 15 设备切换次数排行。 -->
 <template>
   <div
     :id="'device-analytics-panel-activity'"
@@ -121,8 +112,7 @@ import { Flame, BarChart3, TrendingUp } from '@lucide/vue'
 import ChartHeader from '../ChartHeader.vue'
 import { DEVICE_CHART_COPY } from '@/kernel/chart-primitives'
 
-// 父组件透传的展示数据与回调：summary 含 Top 设备列表，heatmapDevices 用于热力图渲染，
-// bindHeatmapChart 为 ECharts 实例绑定的 ref 回调，entityName/formatRuntime 为格式化辅助函数。
+// 父组件透传的展示数据与回调：summary 含 Top 设备列表，heatmapDevices 用于热力图渲染，bindHeatmapChart 为 ECharts 实例绑定的 ref 回调，entityName/formatRuntime 为格式化辅助函数。
 defineProps<{
   summary: { topDevices: Array<{ entityId: string; onCount: number; totalRuntimeMs: number }> }
   usageTotals: { avgDaily: number }

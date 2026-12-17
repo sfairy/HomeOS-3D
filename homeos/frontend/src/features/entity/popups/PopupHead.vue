@@ -1,4 +1,3 @@
-/** * 实体弹窗头部区域 * 含图标、标题、副标题/状态行与操作按钮插槽 */
 <template>
   <div class="popup-head">
     <div class="popup-head-left">
@@ -23,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+/** 实体弹窗头部：含图标、标题、副标题/状态行与操作按钮插槽。 */
 import { computed, useSlots } from 'vue'
 
 const props = defineProps({

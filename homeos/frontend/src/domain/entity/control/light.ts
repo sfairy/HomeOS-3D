@@ -1,7 +1,4 @@
-/**
- * 灯光控制核心（无 Vue / DOM）：能力探测、颜色空间转换、服务 data 构建。
- * 栈 A LightControlPopup / 未来栈 C·D 共用，避免同域逻辑多套维护。
- */
+/** 灯光控制核心（无 Vue / DOM）：能力探测、颜色空间转换、服务 data 构建。栈 A LightControlPopup / 未来栈 C·D 共用，避免同域逻辑多套维护。 */
 
 /** 灯光能力相关 attributes key（REST 刷新时只 pick 这些字段） */
 const LIGHT_CAPABILITY_ATTR_KEYS = [
@@ -85,10 +82,7 @@ function readNumericAttr(attrs: Record<string, unknown>, ...keys: string[]): num
   return null
 }
 
-/**
- * supported_features → 位掩码。
- * 设备从未上报时返回 null，用于区分「上报了 0（没有任何可选能力）」和「不知道」。
- */
+/** supported_features → 位掩码。设备从未上报时返回 null，用于区分「上报了 0（没有任何可选能力）」和「不知道」。 */
 function lightFeatureFlags(attributes: Record<string, unknown> | undefined): number | null {
   const raw = attributes?.supported_features
   if (raw == null || raw === '') return null
@@ -114,16 +108,7 @@ export type LightCapabilities = {
   switchOnly: boolean
 }
 
-/**
- * 解析灯光实体能力。
- *
- * 判定优先级：`supported_color_modes` 是 HA 的权威能力声明，只要设备上报了它
- * （哪怕只有一个 `onoff`）就不再猜；只有该字段整体缺失的老旧集成才回退到
- * `supported_features` 位掩码 / 属性探测。
- *
- * 注意亮度不能再依赖 `supported_features & 1`：HA 2022.12 起已废弃该位，
- * 现在「有亮度」= 颜色模式里出现任意非 `onoff` 项。
- */
+/** 解析灯光实体能力。注意亮度不能再依赖 `supported_features & 1`：HA 2022.12 起已废弃该位，现在「有亮度」= 颜色模式里出现任意非 `onoff` 项。 */
 export function resolveLightCapabilities(attributes: Record<string, unknown> | undefined): LightCapabilities {
   const attrs = attributes ?? {}
   const colorModes = normalizeColorModes(attrs.supported_color_modes)
@@ -179,12 +164,7 @@ export function lightBrightnessFromPct(pct: number): number {
   return Math.max(1, Math.min(255, Math.round((pct / 100) * 255)))
 }
 
-/**
- * HSV → RGB（亮度取满 V=1）。
- *
- * 注意：HA 的 `hs_color` / 取色盘用的都是 **HSV**（饱和度 = d/max），不是 HSL。
- * 公式是 HSV（c = s·v、m = v − c），调用方不要按 HSL 解释。
- */
+/** HSV → RGB（亮度取满 V=1）。 */
 export function hsvToRgb(h: number, saturation: number): { r: number; g: number; b: number } {
   const chroma = saturation / 100
   const x = chroma * (1 - Math.abs(((h / 60) % 2) - 1))
@@ -218,13 +198,7 @@ export function hsvToRgb(h: number, saturation: number): { r: number; g: number;
   }
 }
 
-/**
- * RGB → HSV（对齐 HA `hs_color`：hue 0-360、saturation 0-100、亮度取满 V=1）。
- *
- * 饱和度必须走 HSV 公式（`d/(max+min)`）而非 HSL（`l > 0.5 ? d/(2-max-min) : …`）：
- * 后者与 hsvToRgb 不互逆，非纯色（如 rgb(200,100,100)）回显饱和度偏小，
- * 取色盘位置与实体实际颜色对不上。
- */
+/** RGB → HSV（对齐 HA `hs_color`：hue 0-360、saturation 0-100、亮度取满 V=1）。饱和度必须走 HSV 公式（`d/(max+min)`）而非 HSL（`l > 0.5 ? d/(2-max-min) : …`）：后者与 hsvToRgb 不互逆，非纯色（如 rgb(200,100,100)）回显饱和度偏小，取色盘位置与实体实际颜色对不上。 */
 export function rgbToHs(red: number, green: number, blue: number): { h: number; s: number } {
   red /= 255
   green /= 255

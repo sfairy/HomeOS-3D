@@ -44,8 +44,7 @@ export const useAdminStore = defineStore("admin", () => {
     } catch (error) {
       const status = (error as { status?: number }).status;
       if (status === 401 || status === 403) {
-        // 会话已经不在服务端了：把外壳上的登录态一起抹掉，否则每次打开后台
-        // 都要先打一发注定 401 的探针才肯回登录屏。
+        // 会话已经不在服务端了：把外壳上的登录态一起抹掉，否则每次打开后台都要先打一发注定 401 的探针才肯回登录屏。
         clearAuthState();
         return false;
       }
@@ -56,8 +55,7 @@ export const useAdminStore = defineStore("admin", () => {
       return false;
     }
     try {
-      // 会话探针走后台作用域：`/store-admin/v1/overview` 只对管理员放行，
-      // 普通商店账号在这里就会被挡回登录屏。
+      // 会话探针走后台作用域：`/store-admin/v1/overview` 只对管理员放行，普通商店账号在这里就会被挡回登录屏。
       await adminApi("/overview");
     } catch (error) {
       const status = (error as { status?: number }).status;
@@ -85,13 +83,9 @@ export const useAdminStore = defineStore("admin", () => {
   }
 
   async function bootstrap(): Promise<boolean> {
-    // 已经确认过管理员会话就别再探一次：路由闸门（`router/admin-guard.ts`）放行
-    // 到这一页之前刚跑过 bootstrap，而 `AdminLayout` 挂载时还会再叫一次 ——
-    // 没有这一句，每次进入控制台都要白打两发 `/auth/me` + `/store-admin/v1/overview`。
-    // 会话在控制台里失效由 `adminApi` 的 401/403 兜底（`showLogin()`），不靠这里复查。
+    // 已经确认过管理员会话就别再探一次：路由闸门（`router/admin-guard.ts`）放行到这一页之前刚跑过 bootstrap，而 `AdminLayout` 挂载时还会再叫一次 —— 没有这一句，每次进入控制台都要白打两发 `/auth/me` + `/store-admin/v1/overview`。会话在控制台里失效由 `adminApi` 的 401/403 兜底（`showLogin()`），不靠这里复查。
     if (phase.value === "ready" && account.value) return true;
-    // 这一页的 HTML 就是服务端刚渲染的，`data-auth="guest"` 等于服务端已经确认
-    // 没有会话 —— 直接给登录屏，省掉一发注定 401 的 `/auth/me`。
+    // 这一页的 HTML 就是服务端刚渲染的，`data-auth="guest"` 等于服务端已经确认没有会话 —— 直接给登录屏，省掉一发注定 401 的 `/auth/me`。
     if (serverAuthState() === "guest") {
       clearAuthState();
       phase.value = "login";
@@ -118,8 +112,7 @@ export const useAdminStore = defineStore("admin", () => {
       method: "POST",
       body: JSON.stringify({ account: emailValue.trim(), password }),
     });
-    // 先确认会话真的存住了：Cookie 被丢弃时 `resolveSession` 只会得到 401，
-    // 沿用下面的「检查账号权限」会把人往错误方向带（见 sessionPersisted 的注释）。
+    // 先确认会话真的存住了：Cookie 被丢弃时 `resolveSession` 只会得到 401，沿用下面的「检查账号权限」会把人往错误方向带（见 sessionPersisted 的注释）。
     if ((await sessionPersisted()) === false) {
       clearAuthState();
       throw new Error(sessionNotPersistedMessage("登录"));
@@ -130,20 +123,17 @@ export const useAdminStore = defineStore("admin", () => {
   }
 
   async function logout() {
-    // 退出登录接口打不通也必须继续清本地会话：否则用户「退不出去」。
-    // 失败留痕（可降级），但绝不阻断。
+    // 退出登录接口打不通也必须继续清本地会话：否则用户「退不出去」。失败留痕（可降级），但绝不阻断。
     await api("/auth/logout", { method: "DELETE" }).catch(logAndIgnore("后台退出登录接口"));
     account.value = null;
     navBadges.value = {};
-    // 后台退出同样要清掉前台那份登录态：否则接着点「返回商店前台」时，
-    // 外壳还按已登录处理，商店会白探一发 /auth/me 再收一个 401。
+    // 后台退出同样要清掉前台那份登录态：否则接着点「返回商店前台」时，外壳还按已登录处理，商店会白探一发 /auth/me 再收一个 401。
     setAuthHint(false);
     phase.value = "login";
   }
 
   function showLogin(message = "") {
-    // 走到这里说明后台会话已经失效（`adminApi` 收到 401/403），
-    // 顺带抹掉外壳上的登录态，下次挂载就不必再探一发。
+    // 走到这里说明后台会话已经失效（`adminApi` 收到 401/403），顺带抹掉外壳上的登录态，下次挂载就不必再探一发。
     clearAuthState();
     loginError.value = message;
     phase.value = "login";

@@ -1,15 +1,4 @@
-/**
- * 地暖盘管的运行态显隐同步。
- *
- * 盘管节点由建筑层按 `floorRecord.underfloorHeating` 预生成（即使楼层开关关闭也会
- * 建好隐藏节点）。运行态按壁挂炉 / 热水器的 `floorHeating` 配置判断本层是否显示：
- * - `floorHeating` 缺省且主实体为 `climate.*`：跟随主实体实际制热（新默认）；
- * - `floorHeating: false`：关闭；
- * - `floorHeating: { entityId }`：从附加功能中选择来源，switch/binary_sensor/input_boolean
- *   状态为 `on`，sensor 状态等于 `active.trim()`，climate 需实际制热。
- * 旧楼层 `underfloorHeating` 开关（节点上的 `floorUnderfloorHeating`）仅在楼层内尚未配置
- * 新 `floorHeating` 时作为兼容兜底，新配置优先。
- */
+/** 地暖盘管的运行态显隐同步。旧楼层 `underfloorHeating` 开关（节点上的 `floorUnderfloorHeating`）仅在楼层内尚未配置新 `floorHeating` 时作为兼容兜底，新配置优先。 */
 
 type FloorHeatingRule = false | { entityId?: unknown; active?: unknown }
 

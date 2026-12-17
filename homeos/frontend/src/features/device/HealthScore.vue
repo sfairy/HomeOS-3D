@@ -1,10 +1,4 @@
-<!--
-  @file HealthScore.vue
-  @module 设备详情/健康评分卡片
-  @description 设备详情页健康评分：左侧评分面板 + 右侧因子明细/元信息 + 底部状态建议。
-               基于连接、电量、活跃度、功能支持等维度计算 0-100 分；被动域不参与活跃度评分。
-  @dependencies vue、@homeos/shared、@lucide/vue、entities.store。
--->
+<!-- @file HealthScore.vue @module 设备详情/健康评分卡片@description 设备详情页健康评分：左侧评分面板 + 右侧因子明细/元信息 + 底部状态建议。 -->
 <template>
   <div
     class="device-health dev-card premium-glass-surface premium-glass-surface--elevated premium-backdrop"

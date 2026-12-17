@@ -22,8 +22,7 @@ from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlsplit
 
 if TYPE_CHECKING:
-    # 仅出现在 ``cast`` 的字符串标注里，运行期不需要求值；
-    # 放进 TYPE_CHECKING 可以省掉 websockets 整条导入链（源码态约 20 ms）。
+    # 仅出现在 ``cast`` 的字符串标注里，运行期不需要求值；放进 TYPE_CHECKING 可以省掉 websockets 整条导入链（源码态约 20 ms）。
     from websockets.typing import Subprotocol
 
 from ...platform.security.entity_access import is_entity_allowed_by_restrictions
@@ -31,9 +30,7 @@ from ...platform.security.ws_auth import extract_auth_token_from_cookie, resolve
 
 logger = logging.getLogger("homeos.ws-proxy")
 
-#: 双向桥接的单帧上限。不能留 ``None``：一对 WebSocket 桥接把对端帧读进本进程内存，
-#: 无上限时一个行为异常的内嵌目标（或病态的上游帧）就能把整个后端的堆吃光。
-#: 8 MiB 远大于正常信令 / 嵌入式页面帧，又给了明确的拒绝边界。
+#: 双向桥接的单帧上限。不能留 ``None``：一对 WebSocket 桥接把对端帧读进本进程内存，无上限时一个行为异常的内嵌目标（或病态的上游帧）就能把整个后端的堆吃光。
 WS_MAX_MESSAGE_SIZE: int | None = 8 * 1024 * 1024
 #: 上游待收队列上限：与 HA 客户端一致，避免对端慢消费时在内存里堆积。
 WS_MAX_QUEUE = 4
@@ -73,12 +70,7 @@ def verify_embed_ws_auth(token: str | None, session: Any) -> bool:
     return True
 
 
-#: 显式信任「自签证书上游」的主机列表（逗号分隔，``host[:port]``）。
-#:
-#: 默认**校验证书**：局域网 MITM（ARP/DNS 投毒、被控交换机或恶意容器）可以冒充
-#: go2rtc / 内嵌服务，而反代会转发非 HomeOS 的 Cookie 与请求体。
-#: 自签证书的部署把目标写进 ``HOMEOS_INSECURE_TLS_HOSTS``（例如
-#: ``192.168.1.20:8123,go2rtc.local``），只对这些主机放行 —— 而不是全局关掉校验。
+#: 显式信任「自签证书上游」的主机列表（逗号分隔，``host[:port]``）。默认**校验证书**：局域网 MITM（ARP/DNS 投毒、被控交换机或恶意容器）可以冒充go2rtc / 内嵌服务，而反代会转发非 HomeOS 的 Cookie 与请求体。
 INSECURE_TLS_HOSTS_ENV = "HOMEOS_INSECURE_TLS_HOSTS"
 
 
@@ -172,8 +164,7 @@ async def bridge_websockets(
         async with connect(
             upstream_uri,
             additional_headers=headers or None,
-            # websockets 把子协议标注为 NewType(str)（Subprotocol），运行期就是字符串，
-            # 这里是一次无害的收窄：HTTP 头里读到的东西只能是 str。
+            # websockets 把子协议标注为 NewType(str)（Subprotocol），运行期就是字符串，这里是一次无害的收窄：HTTP 头里读到的东西只能是 str。
             subprotocols=cast("Sequence[Subprotocol] | None", subprotocols or None),
             ssl=ssl_context_for(upstream_uri),
             max_size=WS_MAX_MESSAGE_SIZE,

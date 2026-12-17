@@ -150,8 +150,7 @@ def remove_entity_at_path(root: Any, path: BindingPath, entity_id: Any) -> bool:
         parent = _step(parent, segment)
         if parent is None:
             return False
-    # 用 ``len-1`` 而不是 ``path[-1]``：``BindingPath`` 是不定长元组，负下标在
-    # 静态检查里被当成越界（运行期合法，但这里没必要靠它）。
+    # 用 ``len-1`` 而不是 ``path[-1]``：``BindingPath`` 是不定长元组，负下标在静态检查里被当成越界（运行期合法，但这里没必要靠它）。
     last = path[len(path) - 1]
     if isinstance(parent, list):
         return _remove_from_list(parent, last, target)

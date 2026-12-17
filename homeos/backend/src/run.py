@@ -113,8 +113,7 @@ def main() -> None:
         port=port,
         log_level=os.getenv("LOG_LEVEL", "info"),
         log_config=None,
-        # 访问日志每条请求一行 stdout，在 1.7k QPS 下是纯开销；需要排障时用
-        # HOMEOS_UVICORN_ACCESS_LOG=1 打开。
+        # 访问日志每条请求一行 stdout，在 1.7k QPS 下是纯开销；需要排障时用HOMEOS_UVICORN_ACCESS_LOG=1 打开。
         access_log=_env_flag("HOMEOS_UVICORN_ACCESS_LOG", False),
         timeout_keep_alive=_resolve_keep_alive(),
         limit_concurrency=_resolve_limit_concurrency(),

@@ -1,34 +1,12 @@
-/**
- * 本文件由 5 个同特征族模块合并而成（判据见 STRUCTURE-DECISIONS.md §7.3，簇清单见 §8.2）。
- *
- * 合并依据：这些文件的**调用方集合完全相同**，且文件名共享同一特征前缀，
- * 属于同一职责的多个切面，而不是「主题相近」。原文件：
- *   - navigation-input-tables.ts
- *   - date-weather-linechart-input-tables.ts
- *   - effect-preview-input-tables.ts
- *   - inspector-submit-tables.ts
- *   - export-splice-tables.ts
- */
+/** 本文件由 5 个同特征族模块合并而成（判据见 STRUCTURE-DECISIONS.md §7.3，簇清单见 §8.2）。 */
 import { airflowCanvasOffsetBounds } from '../../panel-renderer/renderer'
 import type { queryEditorElements } from '../canvas/elements'
 
-/**
- * 导航检查器的「表单输入 → 属性」元数据表 —— 从编辑器单体切出。
- *
- * 纯查表数据（元素 → 属性名 / 数值范围 / 开关态），无闭包捕获、无 store：
- * 表单元素引用由宿主按 ctx 注入，取值与写回逻辑仍在 `shell/controls.ts` 的输入监听里。
- * 多声明语句已整条随切片搬出（`--whole-statement`），调用点零改写。
- */
+/** 导航检查器的「表单输入 → 属性」元数据表 —— 从编辑器单体切出。 */
 
 type NavigationInputElementRefs = ReturnType<typeof queryEditorElements>
 
-/**
- * 元素引用 → 规格表的构造器。
- *
- * 表格原本写成 `new Map([[someElement, { property, minimum, maximum, divisor }], …])`，
- * 一个条目七行、同一套键名抄几十遍。这里以「元素字段名」为键、由本函数取 `ctx[name]`：
- * 数据回到一行一条，字段名写错仍然立刻抛错（原来写未定义变量同样是 fail-fast）。
- */
+/** 元素引用 → 规格表的构造器。 */
 function rangeTable(ctx: Record<string, any>, rows: Array<[string, Record<string, any>]>): Map<any, any> {
   return new Map(
     rows.map(([name, config]) => {
@@ -39,10 +17,7 @@ function rangeTable(ctx: Record<string, any>, rows: Array<[string, Record<string
   )
 }
 
-/**
- * 建表一次（与 `setupEventLogWallInspector` 等同一形态：表单元素引用按 ctx 注入）。
- * 正文逐字保留，只有「残留依赖显式化」这一处人工改动。
- */
+/** 建表一次（与 `setupEventLogWallInspector` 等同一形态：表单元素引用按 ctx 注入）。正文逐字保留，只有「残留依赖显式化」这一处人工改动。 */
 export function createNavigationInputTables(ctx: NavigationInputElementRefs) {
   const {
     navigationFrameActiveOpacityElement,
@@ -144,20 +119,11 @@ export function createNavigationInputTables(ctx: NavigationInputElementRefs) {
   }
 }
 
-/**
- * 时间 / 天气 / 折线检查器的「表单输入 → 属性」元数据表 —— 从编辑器单体切出。
- *
- * 纯查表数据（元素 → 属性名 / 数值范围 / 变换输入集合），无闭包捕获、无 store：
- * 表单元素引用由宿主按 ctx 注入，取值与写回逻辑仍在 `shell/controls.ts` 的输入监听里。
- * 多声明语句已整条随切片搬出（`--whole-statement`），调用点零改写。
- */
+/** 时间 / 天气 / 折线检查器的「表单输入 → 属性」元数据表 —— 从编辑器单体切出。 */
 
 type DateTimeWeatherLineChartElementRefs = ReturnType<typeof queryEditorElements>
 
-/**
- * 建表一次（与 `setupEventLogWallInspector` 等同一形态：表单元素引用按 ctx 注入）。
- * 正文逐字保留，只有「残留依赖显式化」这一处人工改动。
- */
+/** 建表一次（与 `setupEventLogWallInspector` 等同一形态：表单元素引用按 ctx 注入）。正文逐字保留，只有「残留依赖显式化」这一处人工改动。 */
 export function createDateTimeWeatherLineChartInputTables(ctx: DateTimeWeatherLineChartElementRefs) {
   const {
     dateLeftElement,
@@ -277,20 +243,11 @@ export function createDateTimeWeatherLineChartInputTables(ctx: DateTimeWeatherLi
   }
 }
 
-/**
- * 「预览态 / 效果可见性 / 图标预览」的「表单输入 → 元数据」表 —— 从编辑器单体切出。
- *
- * 与 `navigation-input-tables` / `date-weather-linechart-input-tables` 同族：纯查表数据
- * （元素 → 属性名 / 预览键），无闭包捕获、无 store。源文件里它们是**一条多声明语句**，
- * 故整条搬出（`--whole-statement`）；表单元素引用按 ctx 注入，调用点零改写。
- */
+/** 「预览态 / 效果可见性 / 图标预览」的「表单输入 → 元数据」表 —— 从编辑器单体切出。 */
 
 type EffectPreviewInputElementRefs = ReturnType<typeof queryEditorElements>
 
-/**
- * 建表一次（与 `setupEventLogWallInspector` 等同一形态：表单元素引用按 ctx 注入）。
- * 正文逐字保留，只有「残留依赖显式化」这一处人工改动。
- */
+/** 建表一次（与 `setupEventLogWallInspector` 等同一形态：表单元素引用按 ctx 注入）。正文逐字保留，只有「残留依赖显式化」这一处人工改动。 */
 export function createEffectPreviewInputTables(ctx: EffectPreviewInputElementRefs) {
   const {
     airConditionerAirflowAngleElement,
@@ -1281,19 +1238,11 @@ export function createEffectPreviewInputTables(ctx: EffectPreviewInputElementRef
   }
 }
 
-/**
- * 「检查器表单 → 提交事件」映射表 —— 从编辑器单体切出。
- *
- * 纯查表数据（元素 → 提交事件名 / 属性配置），无闭包捕获、无 store。
- * 元素引用按 ctx 注入，调用点零改写。与 `*-input-tables` 同族。
- */
+/** 「检查器表单 → 提交事件」映射表 —— 从编辑器单体切出。 */
 
 type InspectorSubmitElementRefs = ReturnType<typeof queryEditorElements>
 
-/**
- * 建表一次（与 `setupEventLogWallInspector` 等同一形态：表单元素引用按 ctx 注入）。
- * 正文逐字保留，只有「残留依赖显式化」这一处人工改动。
- */
+/** 建表一次（与 `setupEventLogWallInspector` 等同一形态：表单元素引用按 ctx 注入）。正文逐字保留，只有「残留依赖显式化」这一处人工改动。 */
 export function createInspectorSubmitTables(ctx: InspectorSubmitElementRefs) {
   const { titleButtonSecondaryLine1Element, titleButtonSecondaryLine2Element } = ctx
   const airConditionerInspectorSubmitEventById = rangeTable(ctx, [
@@ -1399,19 +1348,11 @@ export function createInspectorSubmitTables(ctx: InspectorSubmitElementRefs) {
   }
 }
 
-/**
- * 「导出面板 → 属性 / 拼接错误」映射表 —— 从编辑器单体切出。
- *
- * 纯查表数据（元素 → 属性名 / 数值范围），无闭包捕获、无 store。
- * 元素引用按 ctx 注入，调用点零改写。
- */
+/** 「导出面板 → 属性 / 拼接错误」映射表 —— 从编辑器单体切出。 */
 
 type ExportSpliceElementRefs = ReturnType<typeof queryEditorElements>
 
-/**
- * 建表一次（与 `setupEventLogWallInspector` 等同一形态：表单元素引用按 ctx 注入）。
- * 正文逐字保留，只有「残留依赖显式化」这一处人工改动。
- */
+/** 建表一次（与 `setupEventLogWallInspector` 等同一形态：表单元素引用按 ctx 注入）。正文逐字保留，只有「残留依赖显式化」这一处人工改动。 */
 export function createExportSpliceTables(ctx: ExportSpliceElementRefs) {
   const {
     ibeButtonOffColorElement,

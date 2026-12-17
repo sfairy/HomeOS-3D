@@ -1,9 +1,4 @@
-/**
- * 悬浮伴侣的键盘可达菜单（U04）。
- *
- * 指针手势仍走原路径；键盘用 Enter/Space/方向键打开 Tips / Voice / Chat。
- * 抽成 composable：`Companion.vue` 已经很大。
- */
+/** 悬浮伴侣的键盘可达菜单（U04）。 */
 import { computed, nextTick, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { onCompanionMenuKeydown, onCompanionTriggerKeydown, type CompanionA11yKeyDeps } from './companion-a11y'
 import { COMPANION_A11Y_MENU_ITEMS, type CompanionA11yAction } from './companion-a11y'

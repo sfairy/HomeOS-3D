@@ -1,7 +1,4 @@
-/**
- * 原生 <dialog>（scale-dialog / settings-dialog）对齐外壳 hos-modal 视觉。
- * 由 StudioView / EditorView 经 Vite 导入，级联晚于 main.css，避免受管 studio.css 被盖掉。
- */
+/* 原生 <dialog>（scale-dialog / settings-dialog）对齐外壳 hos-modal 视觉。由 StudioView / EditorView 经 Vite 导入，级联晚于 main.css，避免受管 studio.css 被盖掉。 */
 
 .scale-dialog,
 .settings-dialog.delete-dialog,
@@ -28,12 +25,7 @@
   position: fixed;
   inset: 0;
   margin: auto;
-  /* 宽度走自定义属性：默认 520px 适合「标题 + 一两句话 + 一个动作」的小型弹窗，
-     但两栏并排的弹窗需要更宽。此前这里把 width / max-width 都写死 520px，
-     而本文件在级联里晚于外观 CSS（studio.css），于是外观层写的
-     `.apply-floorplan-dialog { width: min(760px, 92vw) }` **从来没有生效过** ——
-     那个弹窗一直按 520px 渲染，两栏各约 229px，正文频繁折行。
-     max-width 也必须一起走变量，否则光放开 width 仍会被它截回 520px。 */
+  /* 宽度走自定义属性：默认 520px 适合「标题 + 一两句话 + 一个动作」的小型弹窗，但两栏并排的弹窗需要更宽。max-width 也必须一起走变量，否则光放开 width 仍会被它截回 520px。 */
   width: min(var(--native-dialog-w, 520px), calc(var(--hos-screen-w, 100vw) - 40px));
   height: fit-content;
   max-width: min(var(--native-dialog-w, 520px), calc(var(--hos-screen-w, 100vw) - 40px));
@@ -122,9 +114,7 @@
 .settings-dialog .dialog-heading h2,
 .settings-dialog.i3d-unsaved-dialog > h3,
 .hos-modal-native-dialog .hos-modal-title {
-  /* 右侧让位只对**真有**关闭按钮的弹窗有意义。本组里前两条的对话框都带
-     `.dialog-close` / `.icon-button`，故给 68px（内缩 16 + 宽 44 + 呼吸 8）。
-     后两条见下面的单独覆盖 —— 它们靠 footer 按钮收尾，没有关闭按钮。 */
+  /* 右侧让位只对**真有**关闭按钮的弹窗有意义。 */
   margin: 0 68px 10px 0;
   color: rgba(255, 255, 255, 0.95);
   font-size: 18px;
@@ -133,23 +123,19 @@
   line-height: 1.3;
 }
 
-/* 没有关闭按钮的弹窗不预留右侧：`i3d-unsaved-dialog` 与 `hos-modal-native-dialog`
-   都由 footer 的按钮收尾，标题占满宽度才不会被凭空折行。 */
+/* 没有关闭按钮的弹窗不预留右侧：`i3d-unsaved-dialog` 与 `hos-modal-native-dialog` 都由 footer 的按钮收尾，标题占满宽度才不会被凭空折行。 */
 .settings-dialog.i3d-unsaved-dialog > h3,
 .hos-modal-native-dialog .hos-modal-title {
   margin-right: 0;
 }
 
-/* `scale-dialog` 里这两只在 footer 收尾、无 `.dialog-close`，同样不预留。
-   注意不能按 `hos-modal-title` 这个 class 排除：`export-complete-dialog` 的标题
-   也带这个 class，但它**有**关闭按钮，必须保留让位。 */
+/* `scale-dialog` 里这两只在 footer 收尾、无 `.dialog-close`，同样不预留。注意不能按 `hos-modal-title` 这个 class 排除：`export-complete-dialog` 的标题也带这个 class，但它**有**关闭按钮，必须保留让位。 */
 .studio-exit-dialog h2,
 .save-conflict-dialog h2 {
   margin-right: 0;
 }
 
-/* 应用户型：标题与两栏卡片之间留得更开。写在这里而不是 `studio.css`，
-   因为本文件（打包 CSS）在文档里晚于外观 CSS，同优先级下由它胜出。 */
+/* 应用户型：标题与两栏卡片之间留得更开。写在这里而不是 `studio.css`，因为本文件（打包 CSS）在文档里晚于外观 CSS，同优先级下由它胜出。 */
 .apply-floorplan-dialog h2 {
   margin-bottom: 16px;
 }
@@ -168,11 +154,7 @@
 .scale-dialog .dialog-close,
 .settings-dialog .dialog-heading .icon-button {
   position: absolute;
-  /* 与弹窗圆角的距离必须大于「看起来贴合」的那条线。
-     弹窗圆角是 `--hos-radius-card`（24px），按钮自身的圆角若也接近它，
-     两条弧线就会平行贴合、看上去像相互切割（实测 14px 内缩 + 12px 圆角 = 最糟的组合）。
-     这里把内缩拉到 16px、按钮圆角收到 10px：按钮读作「方角图标按钮」，
-     与弹窗的圆角明确分开，同时 44px 的触控目标不变。 */
+  /* 与弹窗圆角的距离必须大于「看起来贴合」的那条线。 */
   top: 16px;
   right: 16px;
   z-index: 3;

@@ -80,7 +80,7 @@ export function useEarthquakeSetupWizard(
     return 1
   }
 
-  // —— 表单响应式状态 ——
+  // 表单响应式状态
   /** 当前向导步骤（1=HA 配置，2=坐标，3=完成） */
   const step = ref(1)
   /** 纬度输入 */

@@ -1,7 +1,4 @@
-<!--
-  安防总览侧栏。提供「传感器 / 审计日志」双 Tab，传感器 Tab 支持搜索、
-  按类型/区域分组、告警/危险绑定筛选与视口自适应分页；审计 Tab 嵌入 AuditLogPanel。
--->
+<!-- 安防总览侧栏。提供「传感器 / 审计日志」双 Tab，传感器 Tab 支持搜索、按类型/区域分组、告警/危险绑定筛选与视口自适应分页；审计 Tab 嵌入 AuditLogPanel。 -->
 <template>
   <section class="sov-sidebar glass-shine">
     <div class="sov-sidebar__tabs" role="tablist">
@@ -346,9 +343,7 @@ const {
   enabled: sensorPagingEnabled,
 })
 
-// 当前页对应的传感器切片。
-// 附带 `_showGroup`：只有本页首行、或分组与前一行不同时才渲染分区徽标，
-// 避免每一行都重复同一个分区名（窄侧栏里它会把传感器名挤成省略号）。
+// 当前页对应的传感器切片。附带 `_showGroup`：只有本页首行、或分组与前一行不同时才渲染分区徽标，避免每一行都重复同一个分区名（窄侧栏里它会把传感器名挤成省略号）。
 const pagedSensors = computed(() => {
   let prevGroup = null
   return sliceSensors(flatSensors.value).map((sensor) => {

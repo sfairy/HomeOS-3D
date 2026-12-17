@@ -1,17 +1,5 @@
 #!/usr/bin/env node
-/**
- * 前端审计公共库：文件遍历、Vue SFC 解析、CSS 块切分、报告落盘。
- *
- * 三个审计器（style / layout / perf）共用这里的扫描与输出逻辑，避免各写一份
- * walk / 正则 / 报告格式 —— 三份实现迟早会对同一个文件给出不同结论。
- *
- * 设计约束：
- * - **只读**：不修改任何源码，只在 `docs/analysis/frontend-audit-<date>/` 下落报告
- *   （`docs/` 已在 .gitignore，产物不入库）。
- * - **不猜语法**：`.vue` 的 `<style>` 块用 `@vue/compiler-sfc` 解析，拿到真实
- *   `content` 与起始行号；只有模板部分才用标签扫描器（模板 AST 未暴露给本脚本）。
- * - **可复跑**：同一份源码两次运行必须给出同样的条目顺序与计数，便于做前后对比。
- */
+/** 前端审计公共库：文件遍历、Vue SFC 解析、CSS 块切分、报告落盘。**可复跑**：同一份源码两次运行必须给出同样的条目顺序与计数，便于做前后对比。 */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -84,11 +72,7 @@ export function collectAuditFiles() {
 const styleCache = new Map()
 
 /**
- * 解析 `.vue` 的 `<style>` 块。
- *
- * 走 `@vue/compiler-sfc` 而不是正则：`<style>` 里可能出现字符串形式的 `}`、
- * 嵌套 `@media`、`:deep()` 等，正则切块会把它们切错，进而让行号漂到别处。
- *
+ * 解析 `.vue` 的 `<style>` 块。走 `@vue/compiler-sfc` 而不是正则：`<style>` 里可能出现字符串形式的 `}`、嵌套 `@media`、`:deep()` 等，正则切块会把它们切错，进而让行号漂到别处。
  * @param {string} file 绝对路径
  * @returns {{ content: string, lineBase: number, scoped: boolean, src: string|null }[]}
  */
@@ -138,13 +122,7 @@ export function parseVueScript(file) {
   }
 }
 
-/**
- * 由 `scene` 同步生成的样式副本（`sync:scene` 的产物）。
- *
- * 真源在 `packages/shared/scene/static`，两个前端 `public/static` 下的 scene 目录
- * 是逐字节复制出来的。把它们算进「跨文件重复」只会得到 300+ 条永远不该修的条目，
- * 所以重复检测与令牌化建议都跳过这些路径。
- */
+/** 由 `scene` 同步生成的样式副本（`sync:scene` 的产物）。把它们算进「跨文件重复」只会得到 300+ 条永远不该修的条目，所以重复检测与令牌化建议都跳过这些路径。 */
 export const GENERATED_SCENE_PATTERN = /\/public\/static\/(?:auth\/)?scene\/|\/public\/static\/scene\//
 
 export function isGeneratedSceneCopy(rel) {
@@ -152,11 +130,7 @@ export function isGeneratedSceneCopy(rel) {
 }
 
 /**
- * 把一段 CSS 切成「选择器 + 声明体」的规则块。
- *
- * 展开一层嵌套：`@media` / `@container` 内的规则会保留 `atRules` 上下文，
- * 因为审计规则关心的是「哪条声明属于哪个选择器、在什么条件下生效」。
- *
+ * 把一段 CSS 切成「选择器 + 声明体」的规则块。展开一层嵌套：`@media` / `@container` 内的规则会保留 `atRules` 上下文，因为审计规则关心的是「哪条声明属于哪个选择器、在什么条件下生效」。
  * @param {string} css 样式文本
  * @param {number} lineBase 该段在文件中的起始行
  * @returns {{ selector: string, body: string, atRules: string[], line: number }[]}
@@ -173,11 +147,6 @@ export function splitCssRules(css, lineBase = 1) {
 
   while (i < n) {
     // 先跳过块间的空白与注释，让 `css[i]` 落在下一个 token 的**第一个字符**上。
-    //
-    // 不做这一步的后果很具体：`@import` / `@config` 这类「语句型 at-rule」结束后
-    // `i` 停在换行上，`findNextBrace` 会一路扫到下一条语句的 `;` 并返回 -1，
-    // 整个函数随即 break —— 于是 `main.css`（开头有 `@import` + `@config`）
-    // 被解析成 **0 条规则**，所有依赖它的审计规则静默漏报。
     if (selectorStart === i) {
       while (i < n) {
         if (/\s/.test(css[i])) {
@@ -228,8 +197,7 @@ export function splitCssRules(css, lineBase = 1) {
     const selector = css.slice(selectorStart, braceIndex).trim()
     const closeIndex = findMatchingBrace(css, braceIndex)
     if (closeIndex === -1) break
-    // 选择器切片会把前导注释一起吃进来（循环里跳过注释但不推进 selectorStart），
-    // 不剥掉的话规范化和去重都会把注释当成选择器的一部分。
+    // 选择器切片会把前导注释一起吃进来（循环里跳过注释但不推进 selectorStart），不剥掉的话规范化和去重都会把注释当成选择器的一部分。
     const cleanSelector = selector.replace(/\/\*[\s\S]*?\*\//g, ' ')
     if (cleanSelector.trim()) {
       rules.push({
@@ -305,11 +273,7 @@ function findMatchingBrace(css, openIndex) {
 }
 
 /**
- * 扫描模板里所有开标签，返回标签名、属性串、所在行与是否自闭合。
- *
- * 模板没有暴露给这里的 AST，只能自己扫：关键是**不吃掉字符串里的 `<`**
- * （`placeholder="a < b"` 这类），否则后续所有标签都会错位。
- *
+ * 扫描模板里所有开标签，返回标签名、属性串、所在行与是否自闭合。模板没有暴露给这里的 AST，只能自己扫：关键是**不吃掉字符串里的 `<`**（`placeholder="a < b"` 这类），否则后续所有标签都会错位。
  * @param {string} text 模板文本
  * @param {number} lineBase 模板在文件中的起始行
  */
@@ -386,10 +350,7 @@ export function hasAttr(attrs, name) {
   return attrValue(attrs, name).present
 }
 
-/**
- * `index` 位置处是否仍处于未闭合的 `<label>` 内部。
- * 表单控件被 label 包裹即隐含关联，可豁免「缺可访问名」判定。
- */
+/** `index` 位置处是否仍处于未闭合的 `<label>` 内部。表单控件被 label 包裹即隐含关联，可豁免「缺可访问名」判定。 */
 export function insideLabel(text, index) {
   const before = text.slice(0, index)
   const opens = (before.match(/<label\b/gi) ?? []).length
@@ -414,21 +375,14 @@ export function collectVarDefinitions(css) {
   return names
 }
 
-/**
- * 剥掉 CSS 注释。
- *
- * 注释里会写「`--x: var(--hos-y)` 已经被冻结成旧值」这类**散文**，
- * 直接对原文跑正则会把它们当成真实用法，凭空造出「未定义变量」的误报。
- */
+/** 剥掉 CSS 注释。注释里会写「`--x: var(--hos-y)` 已经被冻结成旧值」这类**散文**，直接对原文跑正则会把它们当成真实用法，凭空造出「未定义变量」的误报。 */
 export function stripCssComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, ' ')
 }
 
 export const SEVERITY_ORDER = ['P0', 'P1', 'P2']
 
-/**
- * @typedef {{ rule: string, severity: 'P0'|'P1'|'P2', file: string, line?: number, message: string }} Issue
- */
+/** @typedef {{ rule: string, severity: 'P0'|'P1'|'P2', file: string, line?: number, message: string }} Issue */
 
 export function summarize(issues) {
   /** @type {Record<string, number>} */

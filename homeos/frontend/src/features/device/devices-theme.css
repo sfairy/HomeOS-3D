@@ -1,12 +1,4 @@
-/**
- * 设备页共享主题 — 对齐 premium / list-page 设计体系
- * 列表、详情、分析面板共用
- *
- * --page-accent / --page-accent-rgb 由 DevicesPage.vue / DetailPage.vue
- * 通过 :style 注入（var(--module-accent-devices)），--page-accent-secondary
- * 由 scoped CSS 设为 var(--module-accent-devices-sub)（cyan）。
- * --set-* 语义色与 --set-transition-* 过渡 token 同样在 page 的 scoped CSS 派生。
- */
+/* 设备页共享主题 — 对齐 premium / list-page 设计体系列表、详情、分析面板共用 */
 .devices-view,
 .device-detail-view,
 .device-analytics {
@@ -18,7 +10,7 @@
   --premium-fs-micro: var(--premium-fs-caption, var(--hos-fs-3, 13px));
 }
 
-/* ── 玻璃卡片（委托 premium 工具类，仅补圆角与内边距） ── */
+/* 玻璃卡片（委托 premium 工具类，仅补圆角与内边距） */
 .dev-card {
   padding: 16px 18px;
   border-radius: var(--acc-radius, 14px);
@@ -49,9 +41,9 @@
   letter-spacing: 0.01em;
 }
 
-/* ── 面板（详情 Tab 内容区） ── */
+/* 面板（详情 Tab 内容区） */
 
-/* ── 刷新按钮 ── */
+/* 刷新按钮 */
 .dev-btn-refresh {
   height: var(--control-height-xs);
   padding: 0 6px;
@@ -78,7 +70,7 @@
   cursor: not-allowed;
 }
 
-/* ── 时间范围按钮（对齐 list-page chip） ── */
+/* 时间范围按钮（对齐 list-page chip） */
 .dev-range {
   display: flex;
   flex-wrap: wrap;
@@ -137,7 +129,7 @@
   color: rgba(255, 255, 255, 0.66);
 }
 
-/* ── 指标卡片 ── */
+/* 指标卡片 */
 .dev-metric-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -250,7 +242,7 @@
   color: var(--set-text-tertiary);
 }
 
-/* ── 图表容器 ── */
+/* 图表容器 */
 .dev-chart-wrap {
   padding: 14px;
   border-radius: var(--hos-radius-card);
@@ -291,7 +283,7 @@
   height: 180px;
 }
 
-/* ── 状态块 ── */
+/* 状态块 */
 .dev-state-block {
   display: flex;
   flex-direction: column;
@@ -307,7 +299,7 @@
   color: var(--set-danger, #fca5a5);
 }
 
-/* ── 分析面板网格 ── */
+/* 分析面板网格 */
 .dev-analytics-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -318,7 +310,7 @@
   grid-column: 1 / -1;
 }
 
-/* ── 排行表 ── */
+/* 排行表 */
 .dev-rank-table {
   width: 100%;
   border-collapse: collapse;
@@ -362,7 +354,7 @@
   text-decoration: underline;
 }
 
-/* ── 异常提示 ── */
+/* 异常提示 */
 
 .dev-hint-item {
   display: flex;
@@ -386,7 +378,7 @@
   border-color: color-mix(in srgb, var(--premium-accent-amber, #ff9500) 32%, rgba(0, 0, 0, 0));
 }
 
-/* ── 数据分析页 ── */
+/* 数据分析页 */
 .device-analytics {
   display: flex;
   flex-direction: column;
@@ -827,7 +819,7 @@
   max-width: 280px;
 }
 
-/* ── 设备详情：概览与健康 ── */
+/* 设备详情：概览与健康 */
 .device-overview {
   display: flex;
   flex-direction: column;
@@ -1039,8 +1031,7 @@
   flex-shrink: 0;
 }
 
-/* 只保留 `--related-extra`：`--detail-count` 全仓没有任何模板产出（`OverviewPanel.vue`
-   只有 `device-overview__related-extra`），「基本信息」头的计数徽标其实一直没渲染。 */
+/* 只保留 `--related-extra`：`--detail-count` 全仓没有任何模板产出（`OverviewPanel.vue` 只有 `device-overview__related-extra`），「基本信息」头的计数徽标其实一直没渲染。 */
 .device-overview__related-extra {
   padding: 1px 7px;
   border-radius: var(--hos-radius-pill);
@@ -1459,7 +1450,7 @@
   }
 }
 
-/* ── 设备详情 Tab 共用布局（对齐 device-analytics 数据分析面板） ── */
+/* 设备详情 Tab 共用布局（对齐 device-analytics 数据分析面板） */
 .device-detail-tab {
   display: flex;
   flex-direction: column;
@@ -1804,7 +1795,7 @@
   border-color: rgba(var(--set-warn-rgb, 251, 191, 36), 0.28);
 }
 
-/* ── 设备详情：状态历史（图表 + 列表） ── */
+/* 设备详情：状态历史（图表 + 列表） */
 .device-history-panel__count {
   margin-left: 6px;
   padding: 1px 8px;
@@ -1991,7 +1982,7 @@
   color: var(--set-text-tertiary);
 }
 
-/* ── 行菜单 ── */
+/* 行菜单 */
 .device-row-menu-overlay {
   position: fixed;
   inset: 0;
@@ -2000,9 +1991,7 @@
 
 .device-row-menu {
   position: fixed;
-  /* 菜单是遮罩（--z-modal-root 层）的子节点，自身的 z-index 只在遮罩这个层叠上下文内
-     排序；不写时它是 auto，同层内的兄弟（遮罩背景层）就按 DOM 顺序决定上下。
-     显式声明 1，保证菜单永远压在自己的遮罩之上，而不是「碰巧因为排在后面」。 */
+  /* 菜单是遮罩（--z-modal-root 层）的子节点，自身的 z-index 只在遮罩这个层叠上下文内排序；不写时它是 auto，同层内的兄弟（遮罩背景层）就按 DOM 顺序决定上下。显式声明 1，保证菜单永远压在自己的遮罩之上，而不是「碰巧因为排在后面」。 */
   z-index: 1;
   min-width: 168px;
   padding: 6px;
@@ -2037,7 +2026,7 @@
   color: var(--dev-accent-text);
 }
 
-/* ── 批量操作条 ── */
+/* 批量操作条 */
 .device-batch {
   padding: 12px 14px;
   border-radius: var(--hos-radius-card);
@@ -2058,8 +2047,7 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  /* 与 list-page-views.css 的同名规则对齐（10px 14px）：两处都声明时，谁后加载决定
-     上下留白是 9 还是 10px，滚动时高度会差 1px。 */
+  /* 与 list-page-views.css 的同名规则对齐（10px 14px）：两处都声明时，谁后加载决定上下留白是 9 还是 10px，滚动时高度会差 1px。 */
   padding: 10px 14px;
   margin-bottom: 0;
   border-radius: 0;
@@ -2117,7 +2105,7 @@
   gap: 8px;
 }
 
-/* ── 筛选面板（下拉表单） ── */
+/* 筛选面板（下拉表单） */
 .device-filter__form {
   display: flex;
   flex-direction: column;
@@ -2224,10 +2212,7 @@
   }
 }
 
-/* 矮视口（手机横屏 844×390 / 932×430 等）。
-   断点体系只按宽度分档：844 宽落进平板档（四列卡片 + 52px 顶栏），但可用高度只剩
-   390px，纵向被挤到只剩一两行。容器查询只能问宽度（hos-canvas 是 inline-size），
-   所以高度这一维改用媒体查询，且放在文件末尾以保证覆盖前面的列数规则。 */
+/* 矮视口（手机横屏 844×390 / 932×430 等）。容器查询只能问宽度（hos-canvas 是 inline-size），所以高度这一维改用媒体查询，且放在文件末尾以保证覆盖前面的列数规则。 */
 @media (orientation: landscape) and (max-height: 520px) {
   .dev-metric-grid,
   .device-analytics__kpi-strip {

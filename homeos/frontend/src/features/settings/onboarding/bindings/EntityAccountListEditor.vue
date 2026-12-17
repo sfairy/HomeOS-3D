@@ -1,9 +1,4 @@
-<!--
-  实体账户列表编辑器。每行绑定一个综合 sensor 实体与备注，支持设主账户、增删行，
-  并同步到 source 的 accountEntities。
-
-  视图在共用的 `AccountListRows.vue`；本文件只决定「用哪份数据 / 用哪个同步函数」。
--->
+<!-- 实体账户列表编辑器。 -->
 <template>
   <AccountListRows
     :account-label="accountLabel"

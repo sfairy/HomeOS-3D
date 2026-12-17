@@ -44,18 +44,15 @@ logger = logging.getLogger("homeos.ha.facade")
 class HomeOSFacadeMixin:
     """homeos 兼容门面：把既有调用面直接映射到本连接器（无第二跳）。"""
 
-    #: 区域注册表缓存 TTL：房间清单几乎只在配置变更时变化，30s 足够挡住
-    #: 同一页面里多个组件同时挂载带来的握手突发，又不会让新加的房间看不到。
+    #: 区域注册表缓存 TTL：房间清单几乎只在配置变更时变化，30s 足够挡住同一页面里多个组件同时挂载带来的握手突发，又不会让新加的房间看不到。
     AREA_REGISTRY_TTL_SECONDS = 30.0
 
-    # 装配期注入的钩子：类体给 ``None`` 默认值，满足
-    # ``reportUninitializedInstanceVariable``（CI 硬门禁）；``attach_*`` 在 lifespan 里覆写。
+    # 装配期注入的钩子：类体给 ``None`` 默认值，满足``reportUninitializedInstanceVariable``（CI 硬门禁）；``attach_*`` 在 lifespan 里覆写。
     _sync_filter: Any = None
     _get_sync_only: Any = None
     _event_bus: Any = None
     _state_store: Any = None
-    #: 当前连接上的 HA 版本号（``HAConnectorService.__init__`` 初始化、同步流程刷新）。
-    # 类体声明只为满足 pyright 的实例变量检查。
+    #: 当前连接上的 HA 版本号（``HAConnectorService.__init__`` 初始化、同步流程刷新）。类体声明只为满足 pyright 的实例变量检查。
     ha_version: str | None = None
     #: 区域注册表短期缓存 ``(单调时钟, 行)``；见 ``fetch_area_registry``。
     _area_registry_cache: Any = None
@@ -140,8 +137,7 @@ class HomeOSFacadeMixin:
     async def get_status(self) -> dict[str, Any]:
         status = self._status_dict()
         if not status["ha_version"]:
-            # 进程起来后还没成功同步过一轮（HA 离线 / 正在重连）时，库里上次记下的版本
-            # 仍然有效：诊断页问的是「这是哪一版 HA」，不该等到连上才有答案。
+            # 进程起来后还没成功同步过一轮（HA 离线 / 正在重连）时，库里上次记下的版本仍然有效：诊断页问的是「这是哪一版 HA」，不该等到连上才有答案。
             stored = await asyncio.to_thread(self._stored_ha_version)
             if stored:
                 self.ha_version = stored
@@ -154,8 +150,7 @@ class HomeOSFacadeMixin:
             return database.scalar(select(HAConnection).where(HAConnection.is_active.is_(True)))
 
     async def _facade_client(self) -> Any:
-        # 「当前活跃连接」是同步 SQLite 查询：放在事件循环上会在每条控制命令前
-        # 卡住整个 loop（同一时刻可能正在推 WS 状态）。挪到线程池，与其它读库一致。
+        # 「当前活跃连接」是同步 SQLite 查询：放在事件循环上会在每条控制命令前卡住整个 loop（同一时刻可能正在推 WS 状态）。挪到线程池，与其它读库一致。
         connection = await asyncio.to_thread(self._active_connection)
         if connection is None:
             return None
@@ -246,9 +241,7 @@ class HomeOSFacadeMixin:
                 f"Home Assistant 控制请求超时（{int(timeout_seconds * 1000)}ms）。",
             ) from exc
         except HAClientError as exc:
-            # 控制通道唯一出口只抛不记：异常继续往上变成 502，调用方只看到一句
-            # 「服务调用失败」。这里补上 domain / service / entity —— 上游 5xx 的 body
-            # 没有任何细节（见 ``HAClient.call_service``），这行是唯一能定位设备的线索。
+            # 控制通道唯一出口只抛不记：异常继续往上变成 502，调用方只看到一句「服务调用失败」。这里补上 domain / service / entity —— 上游 5xx 的 body没有任何细节（见 ``HAClient.call_service``），这行是唯一能定位设备的线索。
             logger.warning(
                 "HA 服务调用失败：%s.%s → %s | %s",
                 domain,
@@ -281,8 +274,7 @@ class HomeOSFacadeMixin:
         if entity_id is None:
             raise BusinessException(ErrorCode.VALIDATION_FAILED, "缺少实体 ID")
         data = dict(payload or {})
-        # homeos 侧 ``_rest_payload`` 会把 ``return_response`` 塞进 payload（原生栈在那里把它
-        # 挪到查询串）。这里同样取出，否则它会被当成 service_data 的多余键发给 HA 而 400。
+        # homeos 侧 ``_rest_payload`` 会把 ``return_response`` 塞进 payload（原生栈在那里把它挪到查询串）。这里同样取出，否则它会被当成 service_data 的多余键发给 HA 而 400。
         return_response = data.pop("return_response", False) is True
         try:
             async with asyncio.timeout(max(int(timeout_ms), 1) / 1000):
@@ -398,8 +390,7 @@ class HomeOSFacadeMixin:
                 return list(previous or [])
             rows = list(areas or [])
             host._area_registry_cache = (asyncio.get_running_loop().time(), rows)
-            # 只有成功拿到非空列表才刷新「上次成功」：HA 返回 None（命令被拒）时
-            # 不该把好快照覆盖成空，否则下一次失败就无数据可退。
+            # 只有成功拿到非空列表才刷新「上次成功」：HA 返回 None（命令被拒）时不该把好快照覆盖成空，否则下一次失败就无数据可退。
             if rows:
                 host._area_registry_last_ok = rows
                 host._area_registry_error = None

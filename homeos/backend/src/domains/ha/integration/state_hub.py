@@ -18,8 +18,7 @@ from ....platform.core.runtime.observability import record_ha_counter
 
 LOGGER = logging.getLogger(__name__)
 
-#: 是否恢复「发布时深拷贝整份载荷」的旧行为（默认关闭 = 共享同一份只读快照）。
-#: 共享后订阅方必须只读：队列里的 dict 就是 hub 内存里的同一对象；要回滚就设该 env。
+#: 是否恢复「发布时深拷贝整份载荷」的旧行为（默认关闭 = 共享同一份只读快照）。共享后订阅方必须只读：队列里的 dict 就是 hub 内存里的同一对象；要回滚就设该 env。
 STATE_HUB_COPY_PAYLOAD_ENV = "HOMEOS_HA_STATE_HUB_COPY_PAYLOAD"
 _TRUTHY = frozenset({"1", "true", "yes", "on"})
 
@@ -31,15 +30,11 @@ def resolve_state_hub_copy_payload() -> bool:
 
 
 #: 状态值本身没有语义的"服务型实体"：常态 ``unknown`` 不等于掉线。
-#:
-#: 这些集成（语音引擎、通知、AI 任务、红外/射频、对话代理）上报的 ``state``
-#: 只是占位，真正的能力在属性里。把它们当 ``unavailable`` 会让附加面板整块禁用。
 STATELESS_DOMAINS = frozenset(
     {"stt", "tts", "cover", "notify", "ai_task", "infrared", "wake_word", "conversation", "radio_frequency"}
 )
 
-#: 按 ``entityId`` 过滤订阅的事件类型：``cover_memory_changed`` 只带实体号，
-#: 墙屏按订阅的实体集合决定要不要重取姿态历史。
+#: 按 ``entityId`` 过滤订阅的事件类型：``cover_memory_changed`` 只带实体号，墙屏按订阅的实体集合决定要不要重取姿态历史。
 ENTITY_SCOPED_EVENT_TYPES = frozenset({"state_changed", "state_removed", "cover_memory_changed"})
 
 
@@ -101,34 +96,25 @@ class StateFetchChanges:
 
 class StateHub:
     def __init__(self, *, observe: Callable[[Iterable[dict[str, Any]]], None] | None = None) -> None:
-        #: 观察回调（同步）：每次状态写入后把规范化后的状态交给它（窗帘姿态历史用）。
-        #: 刻意不是协程：它只做内存更新 + 节流写盘，不参与状态分发链路。
+        #: 观察回调（同步）：每次状态写入后把规范化后的状态交给它（窗帘姿态历史用）。刻意不是协程：它只做内存更新 + 节流写盘，不参与状态分发链路。
         self._observe = observe
-        #: 当前状态来源的标识（连接作用域）。``CoverMemory.observe`` 用它丢弃
-        #: 上一轮连接迟到的状态 —— 换了 HA 之后旧连接的事件不该写进新连接的历史。
+        #: 当前状态来源的标识（连接作用域）。``CoverMemory.observe`` 用它丢弃上一轮连接迟到的状态 —— 换了 HA 之后旧连接的事件不该写进新连接的历史。
         self.source_key = ""
-        #: 面向浏览器的「HA 连接身份」：由 base_url + 凭据指纹派生，
-        #: 跨传输重连保持稳定 —— 前端据此判断「还连着我以为的那台 HA 吗」。
-        #: 换 HA 后这个值必然变化，于是旧页面里的写操作会被 409 挡住。
+        #: 面向浏览器的「HA 连接身份」：由 base_url + 凭据指纹派生，跨传输重连保持稳定 —— 前端据此判断「还连着我以为的那台 HA 吗」。换 HA 后这个值必然变化，于是旧页面里的写操作会被 409 挡住。
         self._runtime_source_identity = ""
-        #: 身份变化计数（单调递增）。前端缓存按它整体失效；后端日志用它把
-        #: 「第几次换连接之后出的问题」串起来。
+        #: 身份变化计数（单调递增）。前端缓存按它整体失效；后端日志用它把「第几次换连接之后出的问题」串起来。
         self._runtime_epoch = 0
-        #: 运行时是否在线（HA 连接是否可用）。与「有状态」不是一回事：
-        #: 断连期间旧状态仍在内存里，但不能据此接受新操作。
+        #: 运行时是否在线（HA 连接是否可用）。与「有状态」不是一回事：断连期间旧状态仍在内存里，但不能据此接受新操作。
         self._runtime_online = False
         self._states = {}
         self._subscribers = set()
         self._subscriber_entities = {}
         self._lock = asyncio.Lock()
-        # 进行中的「批量取状态」窗口；key 是 StateFetchChanges 的 id()（生命周期只在窗口内），
-        # value 是该窗口的变更记录，见 track_fetch_changes / _mark_fetch_changes。
+        # 进行中的「批量取状态」窗口；key 是 StateFetchChanges 的 id()（生命周期只在窗口内），value 是该窗口的变更记录，见 track_fetch_changes / _mark_fetch_changes。
         self._fetch_changes = {}
-        #: 发布载荷是否逐事件深拷贝（B20 回滚开关）：默认共享同一份只读快照，
-        #: 一次状态更新只保留 normalize 里 attributes 的那一次深拷贝。
+        #: 发布载荷是否逐事件深拷贝（B20 回滚开关）：默认共享同一份只读快照，一次状态更新只保留 normalize 里 attributes 的那一次深拷贝。
         self._copy_payload = resolve_state_hub_copy_payload()
-        #: 点动开关的防重发闸门：按实体 id 维护「发了但没看到回报」的等待态。
-        #: 状态写入路径顺手喂给它 —— 不需要额外订阅，观察点就是 `update` / `replace` / `merge`。
+        #: 点动开关的防重发闸门：按实体 id 维护「发了但没看到回报」的等待态。状态写入路径顺手喂给它 —— 不需要额外订阅，观察点就是 `update` / `replace` / `merge`。
         self.momentary_switches = MomentarySwitchGuard()
 
     @asynccontextmanager
@@ -161,7 +147,7 @@ class StateHub:
         for changes in self._fetch_changes.values():
             changes.changed.update(entity_ids if changes.requested is None else changes.requested & entity_ids)
 
-    # ── HA 连接身份───────────────────────────────────────────────────
+    # ── HA 连接身份
 
     @property
     def runtime_source_identity(self) -> str:
@@ -195,8 +181,7 @@ class StateHub:
                 self._runtime_epoch += 1
         self._runtime_online = bool(online)
         identity_changed = bool(previous) and self._runtime_source_identity != previous
-        # 换 HA：闸门里所有「发了没回报」的等待态都属于旧连接，必须清掉，
-        # 否则新连接下第一次点动开关会立刻被拒。
+        # 换 HA：闸门里所有「发了没回报」的等待态都属于旧连接，必须清掉，否则新连接下第一次点动开关会立刻被拒。
         if identity_changed:
             self.momentary_switches.clear()
         return identity_changed
@@ -218,9 +203,7 @@ class StateHub:
         entity_id = str(raw.get("entity_id", ""))
         state = str(raw.get("state", "unknown"))
         domain = entity_id.partition(".")[0]
-        # unknown 要分域看：按钮/场景/输入按钮空闲时常态就是 unknown，仍算可用。
-        # 但同时要求原始 state 真的是字符串 "unknown" —— 字段整个缺失时也归一成
-        # unknown，那种情况说明状态还没到齐，仍按不可用处理。
+        # unknown 要分域看：按钮/场景/输入按钮空闲时常态就是 unknown，仍算可用。但同时要求原始 state 真的是字符串 "unknown" —— 字段整个缺失时也归一成unknown，那种情况说明状态还没到齐，仍按不可用处理。
         available = state != "unavailable" and (
             state != "unknown" or (domain in {"scene", "button", "input_button"} and raw.get("state") == "unknown")
         )
@@ -234,13 +217,11 @@ class StateHub:
             "lastChanged": raw.get("last_changed"),
             "updatedAt": raw.get("last_updated") or raw.get("last_changed"),
         }
-        # 服务型实体（tts / notify / conversation …）常态就是 unknown：available 仍为
-        # False，但用 availabilityReason 标记「这是空闲，不是掉线」，前端据此仍可操作。
+        # 服务型实体（tts / notify / conversation …）常态就是 unknown：available 仍为False，但用 availabilityReason 标记「这是空闲，不是掉线」，前端据此仍可操作。
         if domain in STATELESS_DOMAINS and raw.get("state") == "unknown" and raw.get("available") is not False:
             normalized["availabilityReason"] = "unknown"
         attributes = normalized["attributes"]
-        # event.* 无最新事件时 HA 也是 unknown；只有声明了 event_types 且当前没有
-        # event_type 才算「事件空闲」，否则仍按真不可用处理。
+        # event.* 无最新事件时 HA 也是 unknown；只有声明了 event_types 且当前没有event_type 才算「事件空闲」，否则仍按真不可用处理。
         if (
             domain == "event"
             and raw.get("state") == "unknown"
@@ -290,8 +271,7 @@ class StateHub:
         async with self._lock:
             if invalidated is not None:
                 normalized = {key: value for key, value in normalized.items() if not invalidated.preserves(key)}
-                # 这批量取回来的值是 HA 直接给的，比任何窗口内已有的记录都权威，
-                # 登记给其它窗口，避免它们随后用更旧的值覆盖。
+                # 这批量取回来的值是 HA 直接给的，比任何窗口内已有的记录都权威，登记给其它窗口，避免它们随后用更旧的值覆盖。
                 self._mark_fetch_changes(set(normalized))
             if missing_only:
                 normalized = {
@@ -342,9 +322,7 @@ class StateHub:
         """
         async with self._lock:
             states = {key: str(value.get("state")) for key, value in self._states.items()}
-            # 键名必须是 ``normalize()`` 的输出（驼峰 ``updatedAt`` / ``lastChanged``），
-            # 不是 HA 原始的 ``last_updated`` —— 内存里存的是归一化后的 dict，
-            # 读原始键会恒得空串，让漂移判定静默退化成「全是真差异」。
+            # 键名必须是 ``normalize()`` 的输出（驼峰 ``updatedAt`` / ``lastChanged``），不是 HA 原始的 ``last_updated`` —— 内存里存的是归一化后的 dict，读原始键会恒得空串，让漂移判定静默退化成「全是真差异」。
             updates = {
                 key: str(value.get("updatedAt") or value.get("lastChanged") or "")
                 for key, value in self._states.items()
@@ -384,8 +362,7 @@ class StateHub:
 
     async def retain(self, entity_ids: set[str]) -> None:
         async with self._lock:
-            # 被丢弃的实体里，包含「正在取数窗口里被请求、但已不在保留集合中」的那些：
-            # 它们已经从内存删掉，若取数窗口随后写回，就会把一个已被遗忘的实体带回来。
+            # 被丢弃的实体里，包含「正在取数窗口里被请求、但已不在保留集合中」的那些：它们已经从内存删掉，若取数窗口随后写回，就会把一个已被遗忘的实体带回来。
             removed = set(self._states) - entity_ids
             for changes in self._fetch_changes.values():
                 if changes.requested is None:

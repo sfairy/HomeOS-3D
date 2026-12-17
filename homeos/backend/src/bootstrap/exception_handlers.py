@@ -410,8 +410,7 @@ def register_exception_handlers(app: FastAPI, settings: Settings) -> None:
 
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, _exc: Exception):
-        # 外层中间件（授权门禁 / 外壳 / 请求体门禁）没有 ExceptionMiddleware 兜底，
-        # 那里冒出来的断连会直接落到这里：仍按 499 处理，别记成服务端故障。
+        # 外层中间件（授权门禁 / 外壳 / 请求体门禁）没有 ExceptionMiddleware 兜底，那里冒出来的断连会直接落到这里：仍按 499 处理，别记成服务端故障。
         if isinstance(_exc, ClientDisconnect):
             logger.debug("客户端在请求途中断开 %s %s: %s", request.method, request.url.path, _exc)
             return client_disconnect_json(request)

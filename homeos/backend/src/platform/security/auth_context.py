@@ -37,8 +37,7 @@ from ..core.db.models import LoginSession, User
 from ..core.http.errors import forbidden, unauthorized
 from ..core.runtime.numbers import as_aware_utc
 
-#: 登录会话解析缓存：受保护请求在 TTL 内不再查 sessions 表。
-#: 登出 / 改密会显式清空，因此窗口只影响「同一 token 的并发请求」，不延长吊销。
+#: 登录会话解析缓存：受保护请求在 TTL 内不再查 sessions 表。登出 / 改密会显式清空，因此窗口只影响「同一 token 的并发请求」，不延长吊销。
 _SESSION_CACHE_DEFAULT_TTL_SECONDS = 2.0
 
 
@@ -65,8 +64,7 @@ _session_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 _session_cache_lock = threading.Lock()
 
 
-#: 静态资源门禁（``signed_in``）的「会话有效」判定缓存：与上面同一把锁、同一 TTL，
-#: 并由 ``invalidate_session_cache`` 一并清空，吊销语义与用户解析缓存一致。
+#: 静态资源门禁（``signed_in``）的「会话有效」判定缓存：与上面同一把锁、同一 TTL，并由 ``invalidate_session_cache`` 一并清空，吊销语义与用户解析缓存一致。
 _signed_in_cache: dict[str, float] = {}
 
 
@@ -204,9 +202,7 @@ def authenticate_session(
     #: 本次身份是否来自 ``?ticket=``。票据只做「这一次媒体请求」的身份，不能升级成 Cookie。
     ticket_authenticated = False
     if not token:
-        # ``?ticket=``：``<img>`` / MJPEG / SSE 无法携带自定义头时的短票据通道。
-        # 只在媒体路径上认（见 ``media_ticket.MEDIA_TICKET_PATH_PREFIXES``）：
-        # 否则 URL 泄露一次就从「60 秒看一张图」变成「全 API 的 Bearer 凭据」。
+        # ``?ticket=``：``<img>`` / MJPEG / SSE 无法携带自定义头时的短票据通道。只在媒体路径上认（见 ``media_ticket.MEDIA_TICKET_PATH_PREFIXES``）：否则 URL 泄露一次就从「60 秒看一张图」变成「全 API 的 Bearer 凭据」。
         ticket = request.query_params.get("ticket")
         if ticket and ticket_path_allowed(request.url.path):
             token = resolve_ticket(ticket) or ""

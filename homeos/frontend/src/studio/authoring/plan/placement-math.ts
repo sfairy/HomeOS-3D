@@ -1,19 +1,4 @@
-/**
- * 平面摆放的**数学**：OBB 四角、投影区间、吸附、标尺几何。
- *
- * 名字里的 `math` 是为了与同目录的 `geometry.ts` 区分：后者是通用的二维原语
- * （点距 / 线段求交 / 多边形面积），本文件是**摆放**这个业务场景下的几何装配。
- *
- * 上游对应 `studio-placement-guides.js` 的 `itemPlanCorners` /
- * `placementTolerance` / 投影工具，以及 `studio-distance-rulers.js` 的凸包与射线求交）。
- *
- * 为什么把标尺和吸附的几何放在一个文件：两者用的是同一套「旋转后四角（OBB）」语义 ——
- * 标尺要沿本体局部法线量到墙/邻件，吸附要把 OBB 投影到同一根轴上比较。
- * 各自复制一份，迟早会出现「标尺读 0mm 但拖过去吸不上」这种互相矛盾的结果。
- *
- * 单位约定：`x / y` 是**平面像素**，`width / depth` 是**米**；本模块只在
- * `itemPlanCorners` 里做一次 `width * ppm / 2`，其余函数都吃像素。
- */
+/** 平面摆放的**数学**：OBB 四角、投影区间、吸附、标尺几何。 */
 export type Point = { x: number; y: number }
 
 /** 只读需要的字段：`points` 相关的纯函数不引入宽类型。 */
@@ -50,13 +35,7 @@ export function itemPlanCorners(item: PlanRectLike, pixelsPerMeter: number): Poi
   })
 }
 
-/**
- * 吸附容差（平面像素）。
- *
- * 与缩放无关的固定像素容差在不同比例尺下手感完全不同：放大到 400% 还按 13px 算，
- * 实际只有 3cm；缩小到 50% 时又变成 26cm —— 于是「吸附」在缩小时像磁铁、放大时像没开。
- * 上游按 `13 / zoom` 换算并夹在 `0.3%–15%` 的物件尺度之间，这里照抄。
- */
+/** 吸附容差（平面像素）。 */
 export function placementTolerance(pixelsPerMeter: number, zoom: number, base = 13): number {
   const scale = pixelsPerMeter > 0 ? pixelsPerMeter : 1
   const safeZoom = zoom > 0 ? zoom : 1
@@ -101,12 +80,7 @@ function projectRange(points: Point[], axis: Point): [number, number, number] {
   return [minimum, (minimum + maximum) / 2, maximum]
 }
 
-/**
- * 单调链凸包。
- *
- * 共线的中间点会被剔除（`<= 1e-9` 判据）：Minkowski 和会产生大量共线冗余点，
- * 不剔除的话后面的射线-多边形求交要把每一条冗余边都算一遍。
- */
+/** 单调链凸包。共线的中间点会被剔除（`<= 1e-9` 判据）：Minkowski 和会产生大量共线冗余点，不剔除的话后面的射线-多边形求交要把每一条冗余边都算一遍。 */
 export function convexHull(points: Point[]): Point[] {
   if (points.length < 3) return points.slice()
   const sorted = points.slice().sort((first, second) => first.x - second.x || first.y - second.y)
@@ -137,12 +111,7 @@ export function convexHull(points: Point[]): Point[] {
   return [...lower.slice(0, -1), ...upper.slice(0, -1)]
 }
 
-/**
- * 从原点沿 `direction` 射出，与凸多边形第一次相交的参数 `t`。
- *
- * 返回 `null` 表示：原点在多边形内、射线与该多边形无交，或只有反方向的交。
- * 这是 slab 法在多边形上的推广 —— 每一条边给出一个 `t` 的上下界。
- */
+/** 从原点沿 `direction` 射出，与凸多边形第一次相交的参数 `t`。 */
 export function rayPolygonDistance(polygon: Point[], direction: Point): number | null {
   let minimumT = -Infinity
   let maximumT = Infinity
@@ -176,12 +145,7 @@ function segmentIntersection(a: Point, b: Point, c: Point, d: Point): Point | nu
   return { x: a.x + ab.x * t, y: a.y + ab.y * t }
 }
 
-/**
- * 平移后物件的边与目标多边形的最先接触点（离 `origin` 最近的那个交点）。
- *
- * 只用来给标尺一条**看得见**的线段：起点在物件表面、终点在参照物表面。
- * 全靠距离数值也能算，但线段端点落在哪一侧决定了「这条线画出来对不对」。
- */
+/** 平移后物件的边与目标多边形的最先接触点（离 `origin` 最近的那个交点）。 */
 export function closestReachPoint(
   itemCorners: Point[],
   polygon: Point[],
@@ -212,20 +176,7 @@ export function closestReachPoint(
   return hits[0]
 }
 
-/**
- * 拖动物件时的吸附（`studio-placement-guides.js` 的 `snapPlacement`）。
- *
- * 与绘制时的 `snapPoint` 是**两套**候选：
- * - 绘制吸附（端点 / 交点 / 墙线 / 15° / 栅格）服务「画墙、画参考线」；
- * - 这里服务「把一件家具摆到位置上」—— 关心的是边缘对齐、中心对齐、贴墙，
- * 而且必须按物件**旋转后的四角**算，而不是按光标的包围盒。
- *
- * 两类吸附默认分别可关（`snapObjectWalls` / `snapModels`），因为窄房间里
- * 「老是吸到墙上」会让人无法微调。
- *
- * 全部纯函数：输入是像素坐标与 OBB，输出是「修正后的位移 + 命中的引导线」。
- * 不做 DOM、不读 DOM，便于用固定样例断言。
- */
+/** 拖动物件时的吸附（`studio-placement-guides.js` 的 `snapPlacement`）。两类吸附默认分别可关（`snapObjectWalls` / `snapModels`），因为窄房间里「老是吸到墙上」会让人无法微调。 */
 
 /** 一条引导线：`start → end` 是「物件会贴上去的那一段」。 */
 export type PlacementGuide = {
@@ -318,12 +269,7 @@ function cornersCentroid(corners: Point[]): Point {
   return { x: sumX / corners.length, y: sumY / corners.length }
 }
 
-/**
- * 候选入列：两层阈值。
- *
- * 第一层按法线差值过滤（避免远处的参照物），第二层按「实际修正量」过滤
- * （`freedom` 会把法线差值放大成 1/dot）。命中过的候选两层都放宽，形成迟滞。
- */
+/** 候选入列：两层阈值。第一层按法线差值过滤（避免远处的参照物），第二层按「实际修正量」过滤（`freedom` 会把法线差值放大成 1/dot）。 */
 function createCandidatePusher(context: SnapContext, candidates: Candidate[]): PushCandidate {
   return (normal, targetValue, ownValue, key, targetId, label, start, end) => {
     const offset = targetValue - ownValue
@@ -462,11 +408,7 @@ function pushWallCandidates(
   }
 }
 
-/**
- * 第二根**垂直**引导线：同时对齐「右边贴柜子」和「上边留 20cm」是常态。
- *
- * 两条约束解出的位移要落在容差附近，否则说明它们「不兼容」（同一轴上互相打架）。
- */
+/** 第二根**垂直**引导线：同时对齐「右边贴柜子」和「上边留 20cm」是常态。两条约束解出的位移要落在容差附近，否则说明它们「不兼容」（同一轴上互相打架）。 */
 function combinePerpendicular(
   best: Candidate,
   candidates: Candidate[],

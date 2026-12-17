@@ -244,8 +244,7 @@ class EmailService:
         self._enabled = bool(cfg and cfg.enabled)
 
         if not self._enabled:
-            # 「没启用」不是故障：只用 WebPush 的家庭每次启动都会看到一条 WARN，
-            # 看起来像坏了。降为 DEBUG，真正的配置残缺仍然告警。
+            # 「没启用」不是故障：只用 WebPush 的家庭每次启动都会看到一条 WARN，看起来像坏了。降为 DEBUG，真正的配置残缺仍然告警。
             logger.debug("Email 通道未启用，已跳过")
             self._reset()
             return
@@ -285,9 +284,6 @@ class EmailService:
             logger.info("Email 通道已热重载")
         except Exception as exc:
             # 配置本身是完整的，只是**这一刻**连不上（整机断电重启时 SMTP 往往还没起来）。
-            # 过去这里清空 ``_smtp``，而 ``get_status`` 见到空配置就直接返回「未配置」、
-            # 不再重探 —— 于是邮件通道永久失效，只有再改一次配置才会恢复。
-            # 保留凭据：发送失败会照常记日志，状态查询会按 TTL 重新探活。
             logger.warning("Email 通道初次探活失败（保留配置，稍后重试）: %s", exc)
 
     def _reset(self) -> None:
@@ -397,8 +393,7 @@ def _webpush_outcome_state(outcome: Any) -> str:
         if int(outcome.get("attempted") or 0) <= 0:
             return "skipped"
         return "ok" if int(outcome.get("delivered") or 0) > 0 else "failed"
-    # 无返回值按「未抛异常即成功」处理，但不能据此认为已投递
-    # （调用方只在至少一个通道为 ok 且无 failed 时才记投递成功）。
+    # 无返回值按「未抛异常即成功」处理，但不能据此认为已投递（调用方只在至少一个通道为 ok 且无 failed 时才记投递成功）。
     return "ok" if outcome is None or outcome else "failed"
 
 
@@ -553,8 +548,7 @@ class ChannelsService:
         except Exception as exc:  # pragma: no cover - 通道自身防御
             logger.debug("读取 WebPush 设备数失败: %s", exc)
             return 0
-        # ``counter`` 取自 getattr，静态类型只看到 ``object`` 返回；按契约只认整数，
-        # 其它类型当作「无法判断」——这里与调用方口径一致，返回 0 表示没有可投递设备。
+        # ``counter`` 取自 getattr，静态类型只看到 ``object`` 返回；按契约只认整数，其它类型当作「无法判断」——这里与调用方口径一致，返回 0 表示没有可投递设备。
         return raw_count if isinstance(raw_count, int) else 0
 
     async def send_external_alert(
@@ -724,12 +718,10 @@ DEFAULT_TTL = 2419200
 #: 发送超时（秒）
 SEND_TIMEOUT = 15.0
 
-#: 永久性投递拒绝状态：订阅已失效，或与当前 VAPID 公钥不再匹配。收到即摘除订阅，
-#: 否则每条后续通知都会一直重投这个死地址。413（负载过大）不属于此类，不应摘订阅。
+#: 永久性投递拒绝状态：订阅已失效，或与当前 VAPID 公钥不再匹配。收到即摘除订阅，否则每条后续通知都会一直重投这个死地址。
 PERMANENT_SUBSCRIPTION_STATUSES = frozenset({400, 401, 403, 404, 410})
 
-#: 可重试的瞬时拒绝：限流（429）与网关 / 服务端错误。重试有意义；其它 4xx 语义错误
-#: 重试多少次结果都一样，只会浪费一次投递窗口。
+#: 可重试的瞬时拒绝：限流（429）与网关 / 服务端错误。重试有意义；其它 4xx 语义错误重试多少次结果都一样，只会浪费一次投递窗口。
 RETRYABLE_PUSH_STATUSES = frozenset({408, 425, 429, 500, 502, 503, 504})
 #: 瞬时失败的最大尝试次数（含首次）。再多会把告警拖到失去时效性。
 MAX_TRANSIENT_ATTEMPTS = 3
@@ -738,11 +730,9 @@ RETRY_BASE_DELAY_SECONDS = 1.0
 RETRY_MAX_DELAY_SECONDS = 15.0
 #: 一次投递内允许用于「等待重试」的总时长（秒）：超出即放弃内联重试并如实报失败。
 INLINE_RETRY_BUDGET_SECONDS = 30.0
-#: 服务端 ``Retry-After`` 允许的最长内联等待（秒）。推送服务动辄要求等几分钟，内联等
-#: 下去会拖垮整批投递，所以超过这个值就放弃本次重试（但仍记失败，不谎报成功）。
+#: 服务端 ``Retry-After`` 允许的最长内联等待（秒）。推送服务动辄要求等几分钟，内联等下去会拖垮整批投递，所以超过这个值就放弃本次重试（但仍记失败，不谎报成功）。
 MAX_HONORED_RETRY_AFTER_SECONDS = 30.0
-#: 单条订阅的退避窗口上限（秒）。一次广播命中限流后，上层的整通道重试会很快再次尝试，
-#: 若没有订阅级退避窗口就会把限流越踩越深；有窗口才能让服务端「喘过气」。
+#: 单条订阅的退避窗口上限（秒）。一次广播命中限流后，上层的整通道重试会很快再次尝试，若没有订阅级退避窗口就会把限流越踩越深；有窗口才能让服务端「喘过气」。
 MAX_ENDPOINT_BACKOFF_SECONDS = 300.0
 #: VAPID 授权头缓存时长：JWT 默认 12h 过期，缓到一半时长就刷新，留出时钟偏差与重试余量。
 VAPID_AUTHORIZATION_CACHE_SECONDS = 6 * 3600
@@ -872,8 +862,7 @@ def is_safe_webpush_endpoint(endpoint: str) -> bool:
         return False
     if parsed.scheme != "https":
         return False
-    # 注意：这里只看**字面**主机名，挡不住 DNS rebinding（注册时解析到公网、投递时改解析到
-    # 内网）。真正投递前还要过一次 `resolve_public_endpoint`。
+    # 注意：这里只看**字面**主机名，挡不住 DNS rebinding（注册时解析到公网、投递时改解析到内网）。真正投递前还要过一次 `resolve_public_endpoint`。
     return not is_blocked_webpush_host(parsed.hostname or "")
 
 
@@ -937,12 +926,7 @@ def encrypt_webpush_payload(
     content_encryption_key = _hkdf(salt, ikm, b"Content-Encoding: aes128gcm\x00", 16)
     nonce = _hkdf(salt, ikm, b"Content-Encoding: nonce\x00", 12)
 
-    # 单记录：正文 + 0x02 填充分隔符（最后一条记录）
-    #
-    # 负载长度由调用方（``send_text`` 的 ``_build_push_payload``）按字节预算裁剪正文后
-    # 保证。这里**不能**截断原始字节：载荷是 JSON，截断会得到半截 JSON，service worker
-    # 的 ``JSON.parse`` 抛错后退化成 ``event.data.text()``，用户手机上看到的是
-    # ``{"title":"HomeOS","body":"台风…`` 这种碎片，而推送服务回 2xx 还被记成「已送达」。
+    # 单记录：正文 + 0x02 填充分隔符（最后一条记录）。这里**不能**截断原始字节：载荷是 JSON，截断会得到半截 JSON，service worker的 ``JSON.parse`` 抛错后退化成 ``event.data.text()``，用户手机上看到的是``{"title":"HomeOS","body":"台风…`` 这种碎片，而推送服务回 2xx 还被记成「已送达」。
     if len(payload) > MAX_PUSH_PLAINTEXT_BYTES:
         logger.error(
             "WebPush 负载超限但未被裁剪（%s > %s 字节），本次推送可能被服务端拒绝：调用方应改用 _build_push_payload",
@@ -1057,9 +1041,7 @@ class WebPushService:
         self._subscriptions: dict[str, PushSubscription] = {}
         #: 订阅级退避窗口：endpoint → 可再次尝试的 monotonic 时刻。
         self._endpoint_backoff_until: dict[str, float] = {}
-        #: audience 级 VAPID 授权头缓存：(audience, 公钥, subject) → (Authorization, 到期时刻)。
-        #: 一次扇出几十条订阅通常只落在 1~2 个推送服务域名上，逐订阅签 ECDSA 纯属浪费；
-        #: 公钥参与缓存键，密钥轮换后旧签名自然不再命中。
+        #: audience 级 VAPID 授权头缓存：(audience, 公钥, subject) → (Authorization, 到期时刻)。一次扇出几十条订阅通常只落在 1~2 个推送服务域名上，逐订阅签 ECDSA 纯属浪费；公钥参与缓存键，密钥轮换后旧签名自然不再命中。
         self._vapid_authorization_cache: dict[tuple[str, str, str], tuple[str, float]] = {}
         self._vapid_lock = asyncio.Lock()
         self._message_handler: MessageHandler | None = None
@@ -1120,10 +1102,7 @@ class WebPushService:
             }
         )
         try:
-            # 只做 base64 解码是不够的：解码出垃圾字节时服务会「看起来已配置」而实际永远
-            # 发不出去（health 报 configured=true，通知照记已投递）。这里把密钥真正用起来
-            # 校验一遍，等价 web-push 的 setVapidDetails：公钥必须是合法未压缩 P-256 点，
-            # 且与私钥同源（轮换后写错一个字段正是最常见的故障）。
+            # 只做 base64 解码是不够的：解码出垃圾字节时服务会「看起来已配置」而实际永远发不出去（health 报 configured=true，通知照记已投递）。这里把密钥真正用起来校验一遍，等价 web-push 的 setVapidDetails：公钥必须是合法未压缩 P-256 点，且与私钥同源（轮换后写错一个字段正是最常见的故障）。
             public_raw = _b64url_decode(cfg.vapid_public_key)
             if len(public_raw) != 65 or public_raw[0] != 0x04:
                 raise ValueError("VAPID 公钥不是合法的未压缩 P-256 点")
@@ -1188,8 +1167,7 @@ class WebPushService:
         base = {"enabled": True, "subscriptionCount": len(self._subscriptions)}
         try:
             cfg = await self._channel_config.get_webpush_config()
-            # configured 必须反映**已验证可用**的 VAPID 状态（self._vapid），而不是原始配置
-            # 字符串：否则密钥是垃圾/被轮换掉时，健康检查仍报 configured=true。
+            # configured 必须反映**已验证可用**的 VAPID 状态（self._vapid），而不是原始配置字符串：否则密钥是垃圾/被轮换掉时，健康检查仍报 configured=true。
             return {
                 **base,
                 "configured": bool(self._vapid),
@@ -1334,9 +1312,7 @@ class WebPushService:
             targets.append(sub)
         elif user_ids:
             wanted = {str(item) for item in user_ids if str(item or "").strip()}
-            # 归属命中 + 历史行（`user_id` 为空）一起推：历史行来自本功能上线前注册的
-            # 设备，单账号部署下它们就是同一个人的手机。**只在有命中时才带上历史行**会让
-            # 那台没再打开过的浏览器永久收不到推送；而多推一次最多收到一个 410 并自动清理。
+            # 归属命中 + 历史行（`user_id` 为空）一起推：历史行来自本功能上线前注册的设备，单账号部署下它们就是同一个人的手机。**只在有命中时才带上历史行**会让那台没再打开过的浏览器永久收不到推送；而多推一次最多收到一个 410 并自动清理。
             targets.extend(sub for sub in self._subscriptions.values() if sub.user_id in wanted or not sub.user_id)
         else:
             targets.extend(self._subscriptions.values())
@@ -1403,8 +1379,7 @@ class WebPushService:
             cached = self._vapid_authorization_cache.get(cache_key)
             if cached is not None and cached[1] > time.time():
                 return cached[0]
-            # 签名是 CPU 密集的椭圆曲线运算，别占住事件循环；同一 audience 的并发投递
-            # 在锁上排队，只有第一个真正签名，其余直接命中缓存。
+            # 签名是 CPU 密集的椭圆曲线运算，别占住事件循环；同一 audience 的并发投递在锁上排队，只有第一个真正签名，其余直接命中缓存。
             authorization = await asyncio.to_thread(
                 build_vapid_authorization,
                 endpoint,
@@ -1481,9 +1456,7 @@ class WebPushService:
 
             status = response.status_code
             if status in PERMANENT_SUBSCRIPTION_STATUSES:
-                # 永久性拒绝：订阅已失效或与当前 VAPID 公钥不再匹配（密钥轮换后浏览器
-                # 会用旧 endpoint 一律 401/403）。必须摘掉，否则每条后续通知都会一直
-                # 重投这些死地址，投递循环持续劣化且永远自愈不了。
+                # 永久性拒绝：订阅已失效或与当前 VAPID 公钥不再匹配（密钥轮换后浏览器会用旧 endpoint 一律 401/403）。必须摘掉，否则每条后续通知都会一直重投这些死地址，投递循环持续劣化且永远自愈不了。
                 logger.info("WebPush 订阅永久失效(%s),自动清理: %s", status, sub.endpoint[:80])
                 await self.unregister_subscription(sub.endpoint)
                 return False
@@ -1495,9 +1468,7 @@ class WebPushService:
                 logger.error("发送 WebPush 失败: HTTP %s %s", status, response.text[:200])
                 return False
             server_delay = parse_retry_after(response.headers.get("Retry-After"))
-            # 服务端明确要求等待的时间超出本次投递的等待预算：把预算全烧在一次注定仍被拒
-            # 的重试上没有意义，不如立刻如实报失败，把时间让给其它通道与后续通知；同时
-            # 按服务端要求把这条订阅压进退避窗口，避免上层重试立刻再撞一次限流。
+            # 服务端明确要求等待的时间超出本次投递的等待预算：把预算全烧在一次注定仍被拒的重试上没有意义，不如立刻如实报失败，把时间让给其它通道与后续通知；同时按服务端要求把这条订阅压进退避窗口，避免上层重试立刻再撞一次限流。
             if server_delay is not None and server_delay > INLINE_RETRY_BUDGET_SECONDS:
                 logger.error(
                     "发送 WebPush 失败(HTTP %s,服务端要求 %ss 后重试,超出本次投递预算 %ss): %s",
@@ -1538,8 +1509,7 @@ class WebPushService:
         都不能以 2xx + ``sent:0`` 冒充「已发送」。
         """
         outcome = await self.send_text(endpoint or "", "这是一条 HomeOS 测试推送")
-        # 用 send_text 的真实投递结果，而不是「订阅还在不在」推断：发送失败
-        # （VAPID 未就绪 / 全部 410 / 退避中）时不能再给用户报“已发送”。
+        # 用 send_text 的真实投递结果，而不是「订阅还在不在」推断：发送失败（VAPID 未就绪 / 全部 410 / 退避中）时不能再给用户报“已发送”。
         delivered = int(outcome.get("delivered") or 0) if isinstance(outcome, dict) else 0
         attempted = int(outcome.get("attempted") or 0) if isinstance(outcome, dict) else 0
         if delivered <= 0:

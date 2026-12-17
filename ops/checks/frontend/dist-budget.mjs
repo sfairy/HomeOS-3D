@@ -1,21 +1,5 @@
 #!/usr/bin/env node
-/**
- * 首屏字节预算门禁：把「不会让任何测试失败、但会让用户多下载」的回归挡住。
- *
- * 为什么需要它：`vite.config.ts` 把 `chunkSizeWarningLimit` 提到 1600KB（为已知的
- * studio chunk 放行），于是「下一个 3D chunk 长到 1.2MB」不会再有任何提示；
- * `ops/checks/frontend/perf-audit.mjs` 只看源码结构、从不看产物字节。
- * 结果是最该守住的指标（首屏要下多少字节）完全没有基线。
- *
- * 判定口径：`index.html` 里**会阻塞首屏**的引用集合 —— `modulepreload` 的 JS、
- * `<script type=module src>`、`<link rel=stylesheet>`。两者都统计原始字节与
- * 已生成的 `.br` sidecar 字节（浏览器实际收到的是后者）。
- *
- * 用法：
- *   node ops/checks/frontend/dist-budget.mjs            # 只报告
- *   node ops/checks/frontend/dist-budget.mjs --check    # 超预算即失败
- *   node ops/checks/frontend/dist-budget.mjs --json     # 机器可读
- */
+/** 首屏字节预算门禁：把「不会让任何测试失败、但会让用户多下载」的回归挡住。 */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'

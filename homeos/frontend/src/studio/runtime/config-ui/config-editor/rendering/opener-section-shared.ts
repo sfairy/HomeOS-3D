@@ -1,9 +1,4 @@
-/**
- * 开门器 / 开窗器配置段的共用拼装。
- *
- * 两边文案不同、预览回调不同，但「动画来源 / 估算 / 行程 / 开度 / 预览」骨架相同；
- * 抽到这里避免两份拷贝漂移。门专属的开关方式仍留在 door-opener-section。
- */
+/** 开门器 / 开窗器配置段的共用拼装。两边文案不同、预览回调不同，但「动画来源 / 估算 / 行程 / 开度 / 预览」骨架相同；抽到这里避免两份拷贝漂移。 */
 
 type OpenerEditorChrome = {
   createElement: <K extends keyof HTMLElementTagNameMap>(
@@ -93,10 +88,7 @@ export function appendTravelAndOpenPercent(
   )
 }
 
-/**
- * 「无位置回报时显示估算动画」；`motionSource=contact` 且本层无接触传感器时提示保留姿态。
- * `trailingHint` 给门点动型补一句说明。
- */
+/** 「无位置回报时显示估算动画」；`motionSource=contact` 且本层无接触传感器时提示保留姿态。`trailingHint` 给门点动型补一句说明。 */
 export function appendEstimateMotionRow(
   deps: OpenerSectionChrome,
   sectionElement: HTMLElement,

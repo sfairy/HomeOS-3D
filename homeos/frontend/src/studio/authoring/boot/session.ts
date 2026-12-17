@@ -38,8 +38,7 @@ export function clearStudioInstance(): void {
   session.renderLoop = null
 }
 
-/** 登记/清空渲染循环句柄。渲染循环在实际创建时才产生，必须能被**后续**更新，
- * 否则 teardown 拿到的是引导时刻的 null，RAF 与定时器会整批泄漏。 */
+/** 登记/清空渲染循环句柄。渲染循环在实际创建时才产生，必须能被**后续**更新，否则 teardown 拿到的是引导时刻的 null，RAF 与定时器会整批泄漏。 */
 export function setStudioRenderLoop(loop: { dispose?: () => void } | null): void {
   session.renderLoop = loop
 }
@@ -49,10 +48,6 @@ export function peekStudioRenderLoop(): { dispose?: () => void } | null {
   return session.renderLoop
 }
 
-/**
- * 模块版本戳：供外部探针与缓存排查读取。
- *
- * 必须由**代码**写入（而不是 `index.html`），否则打包后与构建号会脱钩。
- */
+/** 模块版本戳：供外部探针与缓存排查读取。必须由**代码**写入（而不是 `index.html`），否则打包后与构建号会脱钩。 */
 export const STUDIO_MODULE_VERSION =
   '20260904-local-shadow-edge-v6-depth-precision-v1-model-load-state-v3-floor-scope-v1-ground-grid-v3-depth-fade-v2-local-shadow-depth-v1-export-shadow-quality-v1-base-light-entry-v1-auto-diagram-preview-hd-v1-auto-diagram-floor-v1-20260905-first-light-prewarm-v3-20260905-orbit-architecture-center-v1'

@@ -23,14 +23,7 @@
 </template>
 
 <script setup lang="ts">
-/**
- * ScreensaverClockPanel - 屏保时钟面板组件
- * 功能特性：
- * - 显示当前时间（时:分:秒）
- * - 显示日期和星期
- * - 实时更新
- * - 用于屏保界面
- */
+/** ScreensaverClockPanel - 屏保时钟面板组件功能特性 */
 defineProps({
   /** 屏保配置对象（含 showSeconds/showGregorianDate/showLunar 等开关） */
   ssCfg: { type: Object, required: true },

@@ -110,8 +110,7 @@ class SmartAdvisorUsageHelper:
             with session_factory() as session:
                 self._tz_cache_value = load_home_timezone(session)
         except Exception:
-            # 读不到家庭时区就退回 UTC：跨天/跨小时的统计会整体偏移，
-            # 这是「日报时间对不上」的根因之一，必须留一条可查的日志。
+            # 读不到家庭时区就退回 UTC：跨天/跨小时的统计会整体偏移，这是「日报时间对不上」的根因之一，必须留一条可查的日志。
             logger.warning("读取家庭时区失败，本次退回 UTC 口径（日报/小时统计可能偏移）", exc_info=True)
             self._tz_cache_value = None
         self._tz_cache_at = now
@@ -165,8 +164,7 @@ class SmartAdvisorUsageHelper:
             )
             entities = [*lights, *climates, *media]
             if not entities:
-                # 启动 / 重载 / 关闭窗口内 HA 尚未连上属正常现象，用 INFO 避免误报；
-                # 仅当 HA 已连接却仍取不到实体时才是真正异常，需要 WARN 暴露。
+                # 启动 / 重载 / 关闭窗口内 HA 尚未连上属正常现象，用 INFO 避免误报；仅当 HA 已连接却仍取不到实体时才是真正异常，需要 WARN 暴露。
                 connected = bool(getattr(ha_connector, "is_connected", lambda: False)())
                 if connected:
                     logger.warning(
@@ -255,8 +253,7 @@ class SmartAdvisorUsageHelper:
     ) -> list[dict[str, Any]]:
         """检测遗忘设备：房间灯全关但空调/媒体仍运行（仅 06:00–23:00）。"""
         forgotten: list[dict[str, Any]] = []
-        # 遗忘提醒只在家庭当地 06:00–23:00 生效：容器 UTC 下直接取本机小时会
-        # 让提醒在家人睡觉时弹出、白天却静默。
+        # 遗忘提醒只在家庭当地 06:00–23:00 生效：容器 UTC 下直接取本机小时会让提醒在家人睡觉时弹出、白天却静默。
         hour = self._local_hour()
         if hour < 6 or hour > 23:
             return forgotten
@@ -786,9 +783,7 @@ class AdvisorUsageService:
                 "push_tip": push_tip or self._push_tip,
                 "room_label": self._room_label,
                 "voice_config": lambda: self._app_config.get("voice"),
-                # 实体级 / 自定义 TTS 告警：从配置读，**不能写成 ``list``**（那是类型本身，
-                # 迭代它得到空序列）—— 设置页里配好的规则会 100% 不生效，
-                # 而用户以为自己配上了。
+                # 实体级 / 自定义 TTS 告警：从配置读，**不能写成 ``list``**（那是类型本身，迭代它得到空序列）—— 设置页里配好的规则会 100% 不生效，而用户以为自己配上了。
                 "entity_tts_alerts": lambda: _voice_list(self._app_config.get("voice"), "entityTtsAlerts"),
                 "custom_alerts": lambda: _voice_list(self._app_config.get("voice"), "customTtsAlerts"),
                 "queue_speak": self._queue_speak,
@@ -797,8 +792,7 @@ class AdvisorUsageService:
 
     # 生命周期
     async def start(self) -> None:
-        # HA 全量状态拉取可能长时间阻塞（局域网不可达时受 HTTP 超时约束），
-        # 不能占用启动关键路径：放到后台任务，失败仅告警。
+        # HA 全量状态拉取可能长时间阻塞（局域网不可达时受 HTTP 超时约束），不能占用启动关键路径：放到后台任务，失败仅告警。
         self._boot_task = asyncio.create_task(self._build_room_map_on_boot())
         self._stop = False
         self._task = asyncio.create_task(self._cron_loop())
@@ -864,8 +858,7 @@ class AdvisorUsageService:
             if self._stop:
                 return
             try:
-                # 空映射自愈：启动期 HA 未就绪会留下空映射。
-                # 目录幽灵键自愈：默认 slug 与 HA area 主键混在同一张表时重建。
+                # 空映射自愈：启动期 HA 未就绪会留下空映射。目录幽灵键自愈：默认 slug 与 HA area 主键混在同一张表时重建。
                 mapped_rooms = list(self.usage.room_device_map)
                 catalog_ids = {room.id for room in DEFAULT_ROOM_CATALOG}
                 mixed_catalog = any(room_id in catalog_ids for room_id in mapped_rooms) and any(

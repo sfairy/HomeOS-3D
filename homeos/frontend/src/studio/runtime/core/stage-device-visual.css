@@ -99,7 +99,7 @@
   transform: translate(-50%, -50%);
 }
 
-/* —— Climate / water / bath —— */
+/* Climate / water / bath */
 .interaction3d-stage .i3d-device-drawing--climate {
   width: 168px;
   height: 72px;
@@ -444,7 +444,7 @@
   }
 }
 
-/* —— Cover / airer —— */
+/* Cover / airer */
 .interaction3d-stage .i3d-device-drawing--cover {
   width: 118px;
   height: 86px;
@@ -944,8 +944,7 @@
   border-color: #c9a26d;
 }
 
-/* 上锁 / 解锁途中：锁梁保持抬起并轻微呼吸，明确表达「正在动作」，
-   而不是先摆一个静止的「已上锁」或「已解锁」骗用户。 */
+/* 上锁 / 解锁途中：锁梁保持抬起并轻微呼吸，明确表达「正在动作」，而不是先摆一个静止的「已上锁」或「已解锁」骗用户。 */
 .interaction3d-stage
   :is(.i3d-device-visual[data-lock-state="locking"], .i3d-device-visual[data-lock-state="unlocking"])
   .i3d-device-lock-shackle {

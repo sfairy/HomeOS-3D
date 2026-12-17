@@ -1,8 +1,4 @@
-/**
- * 预览变换缓存：编辑平面视图时，只有「位置/朝向变了」的家具才需要重算。
- * 先 capture 一次基线，plan 时只产出真正移动过的条目，commit 后把基线推进到新状态。
- * 任何签名（除 x/y/rotation 外的字段）变化都会让整批作废。
- */
+/** 预览变换缓存：编辑平面视图时，只有「位置/朝向变了」的家具才需要重算。 */
 export function createPreviewTransformCache() {
   const capturedByRoot = new WeakMap(),
     committedByPlan = new WeakMap(),

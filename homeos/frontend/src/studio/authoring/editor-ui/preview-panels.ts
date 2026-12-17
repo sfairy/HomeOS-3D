@@ -1,20 +1,8 @@
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { lampItemTypeSet } from '../items/item-catalog'
 
-// ===== asset-preview.ts =====
-/**
- * 素材悬停预览的离屏缩略图（`studio-asset-preview.js` 的渲染部分）。
- *
- * 做法是「一个常驻的 224×168 离屏 WebGL 渲染器 + LRU 图片缓存」：
- * 鼠标停在卡片上一会儿才渲染一次，之后命中缓存直接换 `img.src`。
- * 这样既有真实模型缩略图，又不会把 hover 变成连续渲染事故。
- *
- * 三条硬约束：
- * 1. **不能 dispose 共享几何 / 材质**：模型克隆体引用的是外部模型管理器的共享资源，
- * 在这里 dispose 会让编辑区里的同一件家具一起消失。只做 `remove`。
- * 2. **渲染器单例**：每次 hover 建一个 WebGLRenderer 会很快耗尽上下文（浏览器上限约 16 个）。
- * 3. **取景按包围盒**：模型原点各不相同，必须先居中再套正交相机，否则缩略图偏到画外。
- */
+// asset-preview.ts
+/** 素材悬停预览的离屏缩略图（`studio-asset-preview.js` 的渲染部分）。**不能 dispose 共享几何 / 材质**：模型克隆体引用的是外部模型管理器的共享资源，在这里 dispose 会让编辑区里的同一件家具一起消失。 */
 
 /** 缩略图尺寸（与 CSS 一致，`img` 固定 224×168）。 */
 const THUMBNAIL_WIDTH = 224
@@ -99,23 +87,12 @@ interface ModelManagerLike {
   addExternalItemModel: (parent: unknown, item: unknown, options?: unknown) => boolean
 }
 
-/**
- * 缩略图只需要两样东西：外部模型管理器 + 材质取参。
- *
- * **管理器挂在 runtime 上**（`boot` 对象字面量里的 getter），不在 `appCtx` 里。
- * 早先这里按 `appCtx.externalModelRegistry` 取，永远拿不到管理器，
- * 于是每张卡片都走进 `buildFallbackBox` —— 悬停看到的是一块与实物无关的灰盒子。
- */
+/** 缩略图只需要两样东西：外部模型管理器 + 材质取参。 */
 type RuntimeLike = {
   externalModelRegistry?: ModelManagerLike
   /** 与场景里同一套材质取参（场景风格 / 材质风格 / 逐槽覆盖）。 */
   materialLoadOptionsForItem?: (item: unknown) => unknown
-  /**
-   * 程序化件（无 GLB）的真实几何：与场景同一套 `buildItemModel` 分派。
-   *
-   * 没有它时这些卡片只能画一块按尺寸缩放的灰盒子 —— 壁挂炉 / 浴霸 / 吊扇 / 摄像头
-   * 这类「外形全靠几何细节说话」的件，盒子预览等于没有预览。
-   */
+  /** 程序化件（无 GLB）的真实几何：与场景同一套 `buildItemModel` 分派。没有它时这些卡片只能画一块按尺寸缩放的灰盒子 —— 壁挂炉 / 浴霸 / 吊扇 / 摄像头这类「外形全靠几何细节说话」的件，盒子预览等于没有预览。 */
   buildItemModel?: (item: unknown) => unknown
 }
 
@@ -142,8 +119,7 @@ function frameObject(object: THREE.Object3D, modelType = ''): THREE.Orthographic
   const size = box.getSize(new THREE.Vector3())
   object.position.sub(center)
   const extent = Math.max(size.x, size.y, size.z, 0.05) * 1.1
-  // 细高件（旋转楼梯 / 浴霸）按正方形包围盒取景会留大片空白：把视口收进去，
-  // 让缩略图里主体占满画面（上游同一组 zoom 值）。
+  // 细高件（旋转楼梯 / 浴霸）按正方形包围盒取景会留大片空白：把视口收进去，让缩略图里主体占满画面（上游同一组 zoom 值）。
   const zoom = modelType === 'spiral-stairs' || modelType === 'bath-heater' ? 1.65 : 1
   const aspect = THUMBNAIL_WIDTH / THUMBNAIL_HEIGHT
   const halfHeight = extent / zoom
@@ -173,12 +149,7 @@ export function createAssetThumbnailRenderer(runtime: RuntimeLike): AssetThumbna
     return context
   }
 
-  /**
-   * 程序化件：直接借用场景的 `buildItemModel`。
-   *
-   * 只有「没有外部模型」的类型会走到这里；返回空组（比如分派族全未命中）时
-   * 退回按尺寸画的盒子，保证任何一张卡都有预览。
-   */
+  /** 程序化件：直接借用场景的 `buildItemModel`。只有「没有外部模型」的类型会走到这里；返回空组（比如分派族全未命中）时退回按尺寸画的盒子，保证任何一张卡都有预览。 */
   const buildProceduralObject = (item: ThumbnailItem): THREE.Object3D | null => {
     if (typeof runtime.buildItemModel !== 'function') return null
     try {
@@ -205,8 +176,7 @@ export function createAssetThumbnailRenderer(runtime: RuntimeLike): AssetThumbna
     const group = new THREE.Group()
     // 材质取参与场景同源：漏了这一层，缩略图就是默认冷色，和实际摆放的暖木色对不上。
     const loadOptions = runtime.materialLoadOptionsForItem?.(item) ?? {}
-    // 少数类型（电视走程序化机身）即使登记了 GLB 也拒绝挂载：此时退回按尺寸画的盒子，
-    // 至少比例正确，也比「预览暂不可用」更接近实物。
+    // 少数类型（电视走程序化机身）即使登记了 GLB 也拒绝挂载：此时退回按尺寸画的盒子，至少比例正确，也比「预览暂不可用」更接近实物。
     return manager.addExternalItemModel(group, item, loadOptions) ? group : buildFallbackBox(item)
   }
 
@@ -256,17 +226,7 @@ export function createAssetThumbnailRenderer(runtime: RuntimeLike): AssetThumbna
   }
 }
 
-/**
- * 素材库悬停预览（`createAssetPreview` 的对应实现）。
- *
- * 结构与上游一致，五段式：
- * resolve（卡片 → 物件记录） → 延迟 220ms → 渲染缩略图（带缓存） → 填 DOM → 视口内定位
- *
- * 三条与对齐的行为细节：
- * - **220ms** 延迟出现（不是 400ms）：扫过一排卡片不会闪出一串浮层；
- * - **贴卡片右侧**（`rect.right + 10`），左边夹在 `innerWidth - 248`，避免右侧被裁；
- * - **键盘 focus 立即出现**：Tab 到卡片也要能看预览。
- */
+/** 素材库悬停预览（`createAssetPreview` 的对应实现）。**贴卡片右侧**（`rect.right + 10`），左边夹在 `innerWidth - 248`，避免右侧被裁； */
 
 const HOVER_DELAY_MS = 220
 const VIEWPORT_MARGIN_PX = 8
@@ -315,7 +275,7 @@ function assetPreviewImageKey(themeKey: string, record: AssetPreviewRecord): str
   return JSON.stringify([themeKey, rest])
 }
 
-/** 尺寸统一保留 2 位小数：实例尺寸可能是浮点尾巴（0.4583833），直接展示不可读。 */
+/** 尺寸统一保留 2 位小数：实例尺寸可能是浮点尾巴，直接展示不可读。 */
 function meters(value: number): string {
   return (Number.isFinite(Number(value)) ? Number(value) : 0).toFixed(2)
 }
@@ -374,10 +334,7 @@ interface TriggerBinding {
   place: (target: HTMLElement) => void
 }
 
-/**
- * 触发规则：document 级委托 + 220ms 延迟 + focus 立即 + 滚动重定位。
- * 抽成独立函数是为了让 `createAssetPreview` 只负责状态与渲染。
- */
+/** 触发规则：document 级委托 + 220ms 延迟 + focus 立即 + 滚动重定位。抽成独立函数是为了让 `createAssetPreview` 只负责状态与渲染。 */
 function bindPreviewTriggers(binding: TriggerBinding): () => void {
   const { documentNode, panel } = binding
   let timer = 0
@@ -450,9 +407,7 @@ function createPreviewPresenter(
     } catch (error) {
       if (current !== epochOf()) return
       nodes.image.hidden = true
-      // 把「模型还没准备好」与「渲染失败」分成两种状态：前者等模型加载完再悬停一次就会好，
-      // 后者要看 `previewError`（目前只有「预览已释放」这类）。缩略图渲染器抛出的是
-      // `模型尚未就绪` / `模型未就绪`，据此区分。
+      // 把「模型还没准备好」与「渲染失败」分成两种状态：前者等模型加载完再悬停一次就会好，后者要看 `previewError`（目前只有「预览已释放」这类）。缩略图渲染器抛出的是`模型尚未就绪` / `模型未就绪`，据此区分。
       const previewFailureReason = (error as Error)?.message || String(error)
       nodes.status.textContent = /^模型/.test(previewFailureReason) ? '模型未就绪' : '预览暂不可用，移开后可重试'
       panel.dataset.previewError = previewFailureReason
@@ -517,22 +472,8 @@ export function createAssetPreview(options: AssetPreviewOptions): AssetPreview {
   }
 }
 
-// ===== preview-camera-panel.ts =====
-/**
- * 3D 预览的「相机设置」折叠面板（`#preview-camera-panel`）。
- *
- * 上游把投影 / 焦段 / 保存视角 / 旋转 / 重置这一组收进折叠面板，只留一个
- * 「相机设置」按钮在主控件条上 —— 这些是**低频**操作，常驻会把「实时/手动」
- * 这类高频开关挤到看不见。
- *
- * 三条必须保持的行为：
- *
- * 1. `aria-expanded` 与面板 `hidden` **永远同步**：只改其中一个，读屏用户会拿到
- * 「已展开」但屏幕上什么都没有的矛盾状态。
- * 2. 点面板外部**不自动收起**：用户常常要在面板打开时去画布上试角度，
- * 自动收起会让焦段输入框在输入途中消失。
- * 3. `Esc` 收起并把焦点还给按钮（键盘用户不用再 Tab 一整圈找回去）。
- */
+// preview-camera-panel.ts
+/** 3D 预览的「相机设置」折叠面板（`#preview-camera-panel`）。三条必须保持的行为。 */
 
 const TOGGLE_ID = 'preview-camera-toggle'
 const PANEL_ID = 'preview-camera-panel'
@@ -544,11 +485,7 @@ function isPreviewCameraPanelOpen(): boolean {
   return panel ? !panel.hidden : false
 }
 
-/**
- * 设置展开状态（幂等）。
- *
- * 返回最终状态；面板或按钮缺失时返回 `false`（旧 DOM / 嵌入态没有这组控件）。
- */
+/** 设置展开状态（幂等）。返回最终状态；面板或按钮缺失时返回 `false`（旧 DOM / 嵌入态没有这组控件）。 */
 function setPreviewCameraPanelOpen(open: boolean): boolean {
   const panel = document.getElementById(PANEL_ID)
   const toggle = document.getElementById(TOGGLE_ID)
@@ -581,22 +518,8 @@ export function syncCameraFocalAvailability(mode: string): void {
   if (focal) focal.disabled = mode !== 'perspective'
 }
 
-// ===== studio-overlap-picker.ts =====
-/**
- * 重叠物件拾取：光标下有多件重叠时，列出候选让人选，而不是「最上面那件永远赢」。
- *
- * 为什么必须做：户型里沙发与地毯、灯具与家具大面积重叠是常态。命中测试只能返回一个 id，
- * 于是被压在下面的那件**永远选不到** —— 用户以为是坏的，实际是拾取策略的问题。
- *
- * 交互契约：
- * - 只在候选 ≥ 2 时出现；只有一件时保持「点哪选哪」的既有手感。
- * - 换楼层 / 选择变化就关掉：候选集合已经失效，留着会让人选到别层的东西。
- * - 键盘可选：`↑`/`↓` 移，`Enter` 选，`Esc` 关。
- *
- * 结构说明：面板的可变状态收在一个 `PickerContext` 里，所有行为都是模块级函数，
- * 而不是挂在 `createOverlapPicker` 闭包里 —— 闭包版会让单个函数超过 80 行
- * 状态与渲染也就分不开了。
- */
+// studio-overlap-picker.ts
+/** 重叠物件拾取：光标下有多件重叠时，列出候选让人选，而不是「最上面那件永远赢」。为什么必须做：户型里沙发与地毯、灯具与家具大面积重叠是常态。 */
 
 export type OverlapCandidate = {
   id: string
@@ -650,12 +573,7 @@ function placeOverlapPanel(panel: HTMLElement, anchor: { x: number; y: number })
   panel.style.top = `${Math.round(top)}px`
 }
 
-/**
- * 一行的文本（同一句话）：`名称 · 备注 · detail · 已锁定`。
- *
- * 上游把候选拼成**单个文本节点**而不是 `strong + small + span`：浮层只有 2–4 行，
- * 用标题加粗反而让「哪一段是备注」看起来像两种信息层级，且行高被拉高。
- */
+/** 一行的文本（同一句话）：`名称 · 备注 · detail · 已锁定`。上游把候选拼成**单个文本节点**而不是 `strong + small + span`：浮层只有 2–4 行，用标题加粗反而让「哪一段是备注」看起来像两种信息层级，且行高被拉高。 */
 function candidateText(candidate: OverlapCandidate): string {
   const parts = [candidate.label]
   if (candidate.remark) parts.push(candidate.remark)
@@ -738,8 +656,7 @@ function show(ctx: PickerContext, candidates: OverlapCandidate[], anchor: { x: n
 
 export function createOverlapPicker(options: OverlapPickerOptions): OverlapPicker {
   const documentNode = options.host.ownerDocument
-  // 用宿主节点（`#overlap-items`）做面板：另建节点而不 append 会「永远存在内存里」，
-  // 表现为「点击有反应、浮层不出现」。模板里已经带了同名 class，这里只补语义属性。
+  // 用宿主节点（`#overlap-items`）做面板：另建节点而不 append 会「永远存在内存里」，表现为「点击有反应、浮层不出现」。模板里已经带了同名 class，这里只补语义属性。
   const panel = options.host
   panel.setAttribute('role', 'group')
   panel.setAttribute('aria-label', '重叠物件')
@@ -784,27 +701,8 @@ export function createOverlapPicker(options: OverlapPickerOptions): OverlapPicke
   }
 }
 
-// ===== studio-placed-items.ts =====
-/**
- * 「已放置」面板：当前楼层已摆放物品的清单，可搜索、定位、临时隐藏与锁定。
- *
- * 三条设计约束（都来自现场反馈，改动前请先确认）：
- *
- * 1. **隐藏 / 锁定只作用于本次编辑**：它们是编辑期的可视状态，不进户型文档 ——
- * 否则「临时藏起来看看效果」会被当成内容变化写进存档，别人打开就少了几件家具。
- * 2. **清单是纯派生的**：全部内容从 `getState` 现算，面板自己不留副本，
- * 撤销 / 重载 / 换楼层后不会出现「面板里还有、画布上已经没了」的影子行。
- * 3. **重排要保留焦点与滚动**：搜索时逐键重排是必然的，但重排后必须把焦点还给输入框、
- * 把滚动位置还原 —— 否则每敲一个字光标就跳走。
- *
- * 清单按**素材大类**折叠（家居 / 电器 / 庭院 / 灯光 / 自定义，与模型库页签同词表），
- * 且**默认全部收起** —— 一层几十件时先看分类再展开，比一屏滚到底更快。分组由调用方的
- * `groupOf` 现算，面板自己不认识任何分类 id。展开状态同样是会话级的（与隐藏 / 锁定一致，
- * 不进文档）；搜索与「定位到选中项」会自动展开对应分组，否则用户会看到「搜到了却看不见」。
- *
- * 行结构与 CSS 类名是 `studio.css` 的契约（`.placed-item-row` / `.placed-group` 等），
- * 不要就地改名。
- */
+// studio-placed-items.ts
+/** 「已放置」面板：当前楼层已摆放物品的清单，可搜索、定位、临时隐藏与锁定。**重排要保留焦点与滚动**：搜索时逐键重排是必然的，但重排后必须把焦点还给输入框、把滚动位置还原 —— 否则每敲一个字光标就跳走。 */
 
 /** 单件物品的编辑期状态。 */
 type PlacedItemFlags = { hidden: boolean; locked: boolean }
@@ -828,22 +726,14 @@ export type PlacedItemsState = {
   visible: boolean
   /** 物件高度包围盒（排序与行文案共用）；缺省时按 0 排序。 */
   heightBounds?: (item: Record<string, unknown>) => { min: number; max: number; exact: boolean } | null
-  /**
-   * 物品 → 折叠分组（键 / 标题 / 排序位），通常是素材大类。
-   * 缺省时清单退回「不分组」，保持旧调用点的行为；返回 `null` 的个别物品归入「其他」。
-   */
+  /** 物品 → 折叠分组（键 / 标题 / 排序位），通常是素材大类。缺省时清单退回「不分组」，保持旧调用点的行为；返回 `null` 的个别物品归入「其他」。 */
   groupOf?: (item: Record<string, unknown>) => PlacedItemGroup | null
 }
 
 /** 一个折叠分组：`key` 只用于状态与 DOM 标识，`label` 是给用户看的分类名。 */
 type PlacedItemGroup = { key: string; label: string; rank?: number }
 
-/**
- * 分组开合的整体状态，供表头的「全部展开 / 全部收起」按钮同步文案与可用性。
- *
- * `searching` 时分组被强制铺开（否则搜到的东西还藏在收起的分类里），
- * 此时按钮必须禁用 —— 点了也看不到变化，只能算误导。
- */
+/** 分组开合的整体状态，供表头的「全部展开 / 全部收起」按钮同步文案与可用性。`searching` 时分组被强制铺开（否则搜到的东西还藏在收起的分类里），此时按钮必须禁用 —— 点了也看不到变化，只能算误导。 */
 export type PlacedGroupsState = { total: number; expanded: number; searching: boolean }
 
 type PlacedItemsPanelOptions = {
@@ -906,11 +796,7 @@ type PanelContext = {
   documentNode: Document
   rows: Map<string, RowRefs>
   groups: Map<string, GroupRefs>
-  /**
-   * 本次编辑里被**展开**的分类（会话级，不进户型文档）。
-   * 默认是收起的：记「展开」而不是记「收起」，这样分组天然是折叠态，
-   * 且新出现的分类（换层、刚放了几件）也不会因为集合里没有它而被撑开。
-   */
+  /** 本次编辑里被**展开**的分类（会话级，不进户型文档）。默认是收起的：记「展开」而不是记「收起」，这样分组天然是折叠态，且新出现的分类（换层、刚放了几件）也不会因为集合里没有它而被撑开。 */
   expanded: Set<string>
   /** 本次渲染里存在的分组键（按展示顺序）：表头的「全部展开 / 收起」按它算。 */
   groupKeys: string[]
@@ -965,10 +851,7 @@ export function createItemSession(): PlacedItemsSession {
   }
 }
 
-/**
- * 面板上显示的名字：模型库中文名 → 物品自带 name → 类型 id。
- * 灯组里的灯额外带组名（「台灯 · 床头灯组」），否则同款灯具无法区分。
- */
+/** 面板上显示的名字：模型库中文名 → 物品自带 name → 类型 id。灯组里的灯额外带组名（「台灯 · 床头灯组」），否则同款灯具无法区分。 */
 /** 名字来源：既接受「类型 → 名字」的扁平表，也接受目录条目（`{ name }`）。 */
 type NameLookup = Record<string, string | { name?: string } | undefined>
 
@@ -978,14 +861,7 @@ function nameOf(entry: string | { name?: string } | undefined): string {
   return entry?.name ? String(entry.name) : ''
 }
 
-/**
- * 清单里那一行的基础名（未加灯组后缀）。
- *
- * 用户装饰用**模型名**且**优先于目录名**：目录里这类统一叫「自定义」，
- * 目录名优先会让清单里每一件装饰都同名，用户分不出哪个是哪个。
- *
- * 抽成函数是为了不给 `placedItemName` 再加分支。
- */
+/** 清单里那一行的基础名（未加灯组后缀）。用户装饰用**模型名**且**优先于目录名**：目录里这类统一叫「自定义」，目录名优先会让清单里每一件装饰都同名，用户分不出哪个是哪个。 */
 function baseNameOf(item: Record<string, unknown>, type: string, catalog: NameLookup): string {
   const modelName = String(item.name ?? item.modelName ?? '').trim()
   if (type === 'user-decoration' && modelName) return modelName
@@ -1069,15 +945,7 @@ function syncRow(refs: RowRefs, entry: RowEntry, selected: boolean): void {
   }
 }
 
-/**
- * 一个素材大类的折叠容器：标题按钮 + 行容器。
- *
- * 用 `div[role=group]` 而不是 `<section>`：`.library-panel section` 是**面板级**样式
- * （12px 内边距 + 分隔线），分组套上会被撑成一张张小卡片。语义仍由 `role` / `aria-*` 给出。
- *
- * 标题按钮用 `aria-expanded` 表达展开态、用 `.placed-group-rows[hidden]` 收起内容；
- * 面板只保留会话内的展开集合，换层、撤销都不会把「展开」写进文档。
- */
+/** 一个素材大类的折叠容器：标题按钮 + 行容器。 */
 function createGroup(documentNode: Document, key: string): GroupRefs {
   const section = documentNode.createElement('div')
   section.className = 'placed-group'
@@ -1164,12 +1032,7 @@ function spliceInto(host: HTMLElement, nodes: HTMLElement[]): void {
   }
 }
 
-/**
- * 清单顺序 = **楼层内的原始顺序**（直接把 `items` 交给面板，不做排序）。
- *
- * 高度排序只用于重叠浮层的候选（上游 `n0`）：那里是「同一位置压着的几件」，
- * 按高度从低到高才符合叠放直觉；清单是「整层有哪些东西」，保持放置顺序更容易定位。
- */
+/** 清单顺序 = **楼层内的原始顺序**（直接把 `items` 交给面板，不做排序）。高度排序只用于重叠浮层的候选（上游 `n0`）：那里是「同一位置压着的几件」，按高度从低到高才符合叠放直觉；清单是「整层有哪些东西」，保持放置顺序更容易定位。 */
 function entriesOf(ctx: PanelContext, state: PlacedItemsState): RowEntry[] {
   const keyword = ctx.options.search.value.trim().toLocaleLowerCase()
   return state.items.map((item) => buildEntry(ctx, item)).filter((entry) => matchesKeyword(entry, keyword))
@@ -1192,16 +1055,7 @@ function rowNode(ctx: PanelContext, state: PlacedItemsState, entry: RowEntry): H
   return refs.row
 }
 
-/**
- * 按素材大类挂载清单：每个大类一个可折叠的容器，行仍按 id 复用。
- *
- * **默认全部收起**，只有三类情况会铺开：
- * - **搜索中**：命中项还藏在一个收起的分类里等于搜不到，所以搜索期间一律铺开；
- *   搜索清空后回到用户自己的展开集合（`expanded` 没被改写）。
- * - **待定位的选中项**：`render` 已经在挂载前把它的分类放进 `expanded`，
- *   这里读到的就是展开态，`revealSelection` 量到的行框才是有效尺寸。
- * - **用户点过标题**：`toggleGroup` 把 key 加进 `expanded`；表头的「全部展开」同理。
- */
+/** 按素材大类挂载清单：每个大类一个可折叠的容器，行仍按 id 复用。 */
 function mountGroups(ctx: PanelContext, state: PlacedItemsState, entries: RowEntry[]): HTMLElement[] {
   if (ctx.lastFloorId !== state.floorId) {
     ctx.rows.clear()
@@ -1256,20 +1110,12 @@ function revealSelection(ctx: PanelContext, state: PlacedItemsState, entries: Ro
   if (row) revealRow(ctx.options.scrollHost, row)
 }
 
-/**
- * 选中集合的指纹：选中变了才把清单滚到那一行（render 里的 `selectionKey`）。
- * 只比 id 与楼层：位姿变化不该触发滚动，否则拖动家具时清单会一直抖。
- */
+/** 选中集合的指纹：选中变了才把清单滚到那一行（render 里的 `selectionKey`）。只比 id 与楼层：位姿变化不该触发滚动，否则拖动家具时清单会一直抖。 */
 function selectionKeyOf(state: PlacedItemsState): string {
   return `${state.floorId}|${[...state.selectedIds].sort().join(',')}`
 }
 
-/**
- * 「要不要把列表滚到选中行」的置位（`revealSelected` 的前置）。
- *
- * 三种时机：面板刚变成可见、选中集合变化、调用方明确要求跟随。抽成函数是为了不让
- * `render` 多出两个分支（那个函数已经很长）。
- */
+/** 「要不要把列表滚到选中行」的置位（`revealSelected` 的前置）。 */
 function updatePendingReveal(ctx: PanelContext, state: PlacedItemsState, followSelection: boolean | undefined): void {
   if (!ctx.wasVisible) ctx.pendingReveal = state.selectedIds.size > 0
   const nextSelectionKey = selectionKeyOf(state)
@@ -1346,12 +1192,7 @@ function toggleGroup(ctx: PanelContext, key: string): void {
   render(ctx, { followSelection: false })
 }
 
-/**
- * 表头的「全部展开 / 全部收起」：把当前存在的分组一次性开到 / 收到同一个状态。
- *
- * 搜索中不接招 —— 那会儿分组是强制铺开的，写回 `expanded` 只会让搜索清空后的状态
- * 和用户看到的不一致（调用方也会把按钮禁用，这里是第二道保险）。
- */
+/** 表头的「全部展开 / 全部收起」：把当前存在的分组一次性开到 / 收到同一个状态。搜索中不接招 —— 那会儿分组是强制铺开的，写回 `expanded` 只会让搜索清空后的状态和用户看到的不一致（调用方也会把按钮禁用，这里是第二道保险）。 */
 function toggleAllGroups(ctx: PanelContext): void {
   if (groupsStateOf(ctx).searching) return
   const { total, expanded } = groupsStateOf(ctx)
@@ -1372,11 +1213,7 @@ export type PlacedItemsPanel = {
   destroy(): void
 }
 
-/**
- * 渲染「已放置」清单。
- *
- * 内容每次 `update()` 现算；DOM 行按物品 id 复用（`rows` 缓存），避免搜索时重建整列节点。
- */
+/** 渲染「已放置」清单。内容每次 `update()` 现算；DOM 行按物品 id 复用（`rows` 缓存），避免搜索时重建整列节点。 */
 export function createPlacedItemsPanel(options: PlacedItemsPanelOptions): PlacedItemsPanel {
   const documentNode = options.host.ownerDocument
   const empty = documentNode.createElement('p')
@@ -1400,8 +1237,7 @@ export function createPlacedItemsPanel(options: PlacedItemsPanelOptions): Placed
     disposed: false,
   }
   const onSearch = () => {
-    // 搜索输入按 `followSelection:false` 渲染：逐键重排时不该顺手把列表滚走，
-    // 否则每敲一个字滚动位置就跳一次。
+    // 搜索输入按 `followSelection:false` 渲染：逐键重排时不该顺手把列表滚走，否则每敲一个字滚动位置就跳一次。
     render(ctx, { followSelection: false })
   }
   const onPick = (event: Event) => {

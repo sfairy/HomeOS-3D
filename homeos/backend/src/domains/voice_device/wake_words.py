@@ -203,7 +203,7 @@ class WakeWordGateway:
         self._app_config = app_config
         self._http = http
 
-    # ── 网关地址 ──────────────────────────────────────────────
+    # ── 网关地址
     def _gateway_settings(self) -> tuple[str, str]:
         """读网关地址与 secret；未配置或不合法统一抛 503。
 
@@ -228,7 +228,7 @@ class WakeWordGateway:
             raise WakeWordError("音箱网关设置连接未配置。", 503)
         return endpoint, secret
 
-    # ── 读取 / 更新 ──────────────────────────────────────────
+    # ── 读取 / 更新
     def read(self) -> dict[str, Any]:
         status, text = self._request("GET", None)
         if status == 409:
@@ -253,14 +253,12 @@ class WakeWordGateway:
         只会让两边再次不一致。
         """
         current = self.read()
-        # 管理网关变更（多网关切换 / 重置后换 id）：带着旧 id 的写请求必须失败，
-        # 否则会把词表写到另一台网关上。
+        # 管理网关变更（多网关切换 / 重置后换 id）：带着旧 id 的写请求必须失败，否则会把词表写到另一台网关上。
         if expected_gateway_id is not None and str(expected_gateway_id) != str(current.get("gatewayId") or "legacy"):
             raise WakeWordError("管理网关已变更，请刷新后重试。", 409)
         requested = normalize_words(words)
         if expected_version is not None:
-            # 只接受非布尔的整数：字符串 / 布尔会被 ``isinstance(int)`` 判成别的类型而静默
-            # 跳过 CAS —— 那等于把「并发保护」变成「碰运气」，不如直接拒掉。
+            # 只接受非布尔的整数：字符串 / 布尔会被 ``isinstance(int)`` 判成别的类型而静默跳过 CAS —— 那等于把「并发保护」变成「碰运气」，不如直接拒掉。
             if isinstance(expected_version, bool) or not isinstance(expected_version, int):
                 raise WakeWordError("expectedVersion 须为整数版本号", 400)
             if expected_version != current["version"]:
@@ -380,7 +378,7 @@ class WakeWordGateway:
         except Exception as error:  # pragma: no cover - 配置写入自身防御
             logger.warning("唤醒词镜像写入本地配置失败（网关已更新）：%s", error)
 
-    # ── 传输 ─────────────────────────────────────────────────
+    # ── 传输
     def _request(self, method: str, payload: dict[str, Any] | None, *, suffix: str = "") -> tuple[int, str]:
         """向网关发请求；``suffix`` 用于按设备写入（``/{voiceDeviceId}``）。"""
         endpoint, secret = self._gateway_settings()

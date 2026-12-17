@@ -14,10 +14,7 @@
   border-radius: 0;
 }
 
-/* 嵌入侧栏时筛选条收紧一档：
- * 5 个筛选 + 刷新按钮在 300–360px 的侧栏里，用默认 12px 内边距会折成两行，
- * 白吃掉约 32px 列表高度。这里只把 chip 压窄（不改字号），常见组合能回到一行，
- * 真放不下时仍按 wrap 行为换行，不会出现横向滚动条。 */
+/* 嵌入侧栏时筛选条收紧一档：5 个筛选 + 刷新按钮在 300–360px 的侧栏里，用默认 12px 内边距会折成两行，白吃掉约 32px 列表高度。这里只把 chip 压窄（不改字号），常见组合能回到一行，真放不下时仍按 wrap 行为换行，不会出现横向滚动条。 */
 .sec-dash-audit-filters--embed {
   flex-shrink: 0;
   padding: 0 10px 8px;
@@ -28,9 +25,7 @@
   padding: 4px 9px;
 }
 
-/* 嵌入侧栏时刷新按钮降到 28px：它原本是全局 44×44 的图标按钮（触控友好），
- * 但在工具栏里会把整行顶到 44px，并且更容易把筛选 chip 挤成两行。
- * 触屏由 touch-a11y 的 min-inline/block-size 兜底回 44，桌面保持紧凑。 */
+/* 嵌入侧栏时刷新按钮降到 28px：它原本是全局 44×44 的图标按钮（触控友好），但在工具栏里会把整行顶到 44px，并且更容易把筛选 chip 挤成两行。触屏由 touch-a11y 的 min-inline/block-size 兜底回 44，桌面保持紧凑。 */
 .sec-dash-audit-filters--embed .sec-dash-audit-filters__refresh {
   width: 28px;
   height: 28px;
@@ -63,9 +58,7 @@
   overflow: hidden;
 }
 
-/* 只在「面板填充模式」下接管列表尺寸：`.sec-dash-audit-fill` 是 AuditLogPanel 自己的
-   撑满容器。基础态（仪表盘侧栏里的紧凑列表）由 security.css 定义（max-height 220px），
-   这里再写一条无前缀的 `.sec-dash-audit-list` 会把它顶掉 —— 侧栏列表于是不再限高。 */
+/* 只在「面板填充模式」下接管列表尺寸：`.sec-dash-audit-fill` 是 AuditLogPanel 自己的撑满容器。基础态（仪表盘侧栏里的紧凑列表）由 security.css 定义（max-height 220px），这里再写一条无前缀的 `.sec-dash-audit-list` 会把它顶掉 —— 侧栏列表于是不再限高。 */
 .sec-dash-audit-fill > .sec-dash-audit-list {
   flex: 1;
   min-height: 0;
@@ -82,8 +75,7 @@
   max-height: none !important;
   display: grid !important;
   grid-template-columns: minmax(0, 1fr);
-  /* 行高不再无下限地均分：侧栏只有 ~200px 高时，8 行会压到 19px/行，
-     文字与边框直接互相盖住。给出 26px 下限，挤不下就让列表自己滚动。 */
+  /* 行高不再无下限地均分：侧栏只有 ~200px 高时，8 行会压到 19px/行，文字与边框直接互相盖住。给出 26px 下限，挤不下就让列表自己滚动。 */
   grid-template-rows: repeat(var(--audit-rows, 8), minmax(26px, 1fr));
   align-content: start;
   gap: var(--audit-row-gap, 6px);

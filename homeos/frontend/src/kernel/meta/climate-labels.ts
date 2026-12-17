@@ -1,23 +1,4 @@
-/**
- * 气候 / 热水器 / 浴霸的展示标签（叶子常量，无任何 import）。
- *
- * 为什么集中在这里
- * ----------------
- * 这套表原本长在 `@/studio/shared/device/climate.ts`（那个文件同时包含能力归一、温度
- * 回填、命令构造与图标选择），而 `shared/constants/climate-labels.ts` 又有一份
- * `HVAC_MODE_LABELS` 与它部分重叠。同一个模式名在两处出现两个值，就等于「下拉里写制冷、
- * 弹窗里写冷气」这类不一致有了生长空间。
- *
- * 现在：
- * - 通用空调模式以 `HVAC_MODE_LABELS` 为底（与控件下拉一致），`CLIMATE_MODE_LABELS` 只补它
- *   没有的键；
- * - 浴霸 / 热水器是**另一套语义**（同一个 `heat` 在浴霸上是「取暖」、在热水器上是「加热」），
- *   必须各自独立成表，不能合并；
- * - 摆风与位置的文案只服务渲染层，一并放这里，避免它们在设备逻辑文件里继续膨胀。
- *
- * 判据（是否要做业务判断）不要读这些文案：文案是展示层，模式判定走 `normalizeClimateModeKey`
- * 与能力位。
- */
+/** 气候 / 热水器 / 浴霸的展示标签（叶子常量，无任何 import）。浴霸 / 热水器是**另一套语义**（同一个 `heat` 在浴霸上是「取暖」、在热水器上是「加热」），必须各自独立成表，不能合并； */
 
 /** 通用空调 hvac 模式（与控件下拉、属性格式化共用）。 */
 export const HVAC_MODE_LABELS: Record<string, string> = {
@@ -50,12 +31,7 @@ export const PRESET_MODE_LABELS: Record<string, string> = {
   sleep: '睡眠',
 }
 
-/**
- * 空调面板 / 弹窗上的模式文案：`HVAC_MODE_LABELS` 的超集。
- *
- * 多出来的键是 HA 集成常见但不在标准 hvac 列表里的取值（`fan` / `heat_cool` / 预设）以及
- * 离线态占位。以底表展开而不是重抄一遍，保证「同一个模式在两处永远同一个词」。
- */
+/** 空调面板 / 弹窗上的模式文案：`HVAC_MODE_LABELS` 的超集。 */
 export const CLIMATE_MODE_LABELS: Record<string, string> = {
   ...HVAC_MODE_LABELS,
   fan: '送风',
@@ -76,12 +52,7 @@ export const CLIMATE_MODE_LABELS: Record<string, string> = {
   eco_mold_prev: '节能＋防霉',
 }
 
-/**
- * 浴霸模式文案。
- *
- * 浴霸的 `heat` 是「取暖」而不是「制热」，`fan_only` 是「吹风」而不是「送风」——
- * 与空调同键不同义，**不能**复用 `HVAC_MODE_LABELS`。中文键是各家集成直接下发的模式名。
- */
+/** 浴霸模式文案。浴霸的 `heat` 是「取暖」而不是「制热」，`fan_only` 是「吹风」而不是「送风」—— 与空调同键不同义，**不能**复用 `HVAC_MODE_LABELS`。 */
 export const BATH_HEATER_MODE_LABELS: Record<string, string> = {
   off: '关闭',
   heat: '取暖',
@@ -183,12 +154,7 @@ export const HORIZONTAL_SWING_LABELS: Record<string, string> = {
   right: '固定右侧',
 }
 
-/**
- * 横向摆风位置的文案（组合档位用，如 `horizontal_leftmost_and_vertical_swing`）。
- *
- * 与 `HORIZONTAL_SWING_LABELS` 分开：这里是**位置**（固定最左），那边是**摆风动作**（固定左侧），
- * 合成显示时会拼上「＋上下摆动」。
- */
+/** 横向摆风位置的文案（组合档位用，如 `horizontal_leftmost_and_vertical_swing`）。与 `HORIZONTAL_SWING_LABELS` 分开：这里是**位置**（固定最左），那边是**摆风动作**（固定左侧），合成显示时会拼上「＋上下摆动」。 */
 export const HORIZONTAL_POSITION_LABELS: Record<string, string> = {
   horizontal_leftmost: '固定最左',
   horizontal_middle_left: '固定左中',

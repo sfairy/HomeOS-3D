@@ -64,15 +64,7 @@ def valid_base_lighting_by_theme(value: Any) -> bool:
     return all(valid_base_lighting(item) for item in value.values())
 
 
-# ── 柔光范围──────────────────────────────────────────────────────────
-#
-# 把「轻量柔光」的照射范围从 3D 控件 properties 上提到草稿级，按 sceneId 共享：
-#
-# scene.lightRegionOverrides = { <sceneId>: { <regionKey>: descriptor } }
-# scene.lightRangeArchive = { <sceneId>: [ { floorId, itemId, previous, at } ] }
-#
-# 这里只定义**区域描述符**的白名单与区间（键表即白名单），与前端
-# `studio-light-ranges.ts` 的 `normalizeLightRegionDescriptor` 一一对应。
+# ── 柔光范围
 
 #: 绘制页自身的柔光范围所用保留 scene id。
 STUDIO_RANGE_SCENE_ID = "__studio-floorplan__"

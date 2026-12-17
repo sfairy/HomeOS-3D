@@ -1,11 +1,4 @@
-/**
- * 逐灯「长按打开弹窗」的运行时接线（`stage.js` 的 pointerdown 分支）。
- *
- * 从 `stage-handlers.ts` 单独切出来有两个原因：
- * 1. 判定条件有 5 个前置（模块 / 编辑态 / 相机运动 / 调层 / 范围编辑）+ 3 个元素态，
- * 塞回标记创建闭包会把那个已经有 10+ 分支的函数再顶高一档；
- * 2. 这段逻辑只依赖宿主的少量成员，独立成文件后可以直接对着它写断言。
- */
+/** 逐灯「长按打开弹窗」的运行时接线（`stage.js` 的 pointerdown 分支）。 */
 import { lightLongPressSeconds } from '@/studio/shared/util/light-long-press'
 
 /** 长按接线只需要宿主上的这些成员（`StageHandlersHost` 的索引签名满足它）。 */
@@ -24,11 +17,7 @@ export interface MarkerLongPressHost {
   openMarkerPanel: (markerId: string) => void
 }
 
-/**
- * 该标记是否允许长按（`_0x264522`）。
- *
- * 返回 `null` 表示「这一盏不接受长按」，调用方据此不做任何事（也不吞点击）。
- */
+/** 该标记是否允许长按（`_0x264522`）。返回 `null` 表示「这一盏不接受长按」，调用方据此不做任何事（也不吞点击）。 */
 function resolveLongPressLight(host: MarkerLongPressHost, markerId: string) {
   if (!isLongPressModeReady(host)) return null
   const lightEntry = findInteractiveLightEntry(host, markerId)

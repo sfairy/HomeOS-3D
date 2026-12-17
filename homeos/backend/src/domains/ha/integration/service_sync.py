@@ -95,8 +95,7 @@ def _bump_sync_state_catalog(
 class HASyncMixin(HAConnectorHost):
     """关注实体集合维护、全量同步与快照/增量落库、目录计数。"""
 
-    #: 当前连接的 HA 版本号。由 ``HAConnectorService.__init__`` 初始化、本 mixin 的
-    # 同步流程刷新；类体声明只是为了满足 pyright 的实例变量检查（跨 mixin 共享字段）。
+    #: 当前连接的 HA 版本号。由 ``HAConnectorService.__init__`` 初始化、本 mixin 的同步流程刷新；类体声明只是为了满足 pyright 的实例变量检查（跨 mixin 共享字段）。
     ha_version: str | None = None
 
     @asynccontextmanager
@@ -241,16 +240,12 @@ class HASyncMixin(HAConnectorHost):
             if delay:
                 await asyncio.sleep(delay)
             requested = set(pending)
-            # track_fetch_changes 记录本轮请求期间 StateHub 自己发生的变更（事件推送等），
-            # 交给 merge 判断「HA 返回的旧快照」能不能覆盖内存里更新的值。
+            # track_fetch_changes 记录本轮请求期间 StateHub 自己发生的变更（事件推送等），交给 merge 判断「HA 返回的旧快照」能不能覆盖内存里更新的值。
             async with self.state_hub.track_fetch_changes(requested) as invalidated:
                 try:
                     states = await client.fetch_states(requested)
                 except HAClientError as error:
-                    # 兜底：fetch_states 内部已逐实体容错，这里防的是连接级失败（如 Client 建连即失败）。
-                    # 不能把异常抛到实时推送链路上（会拆掉整条 runtime WebSocket）；
-                    # 按「本轮无数据」处理，下面的 returned 为空集，所有实体留在 pending 里退避重试。
-                    # 重试期间只写 DEBUG，三轮都失败才给一行 WARNING：HA 掉线时每轮刷三行太吵。
+                    # 兜底：fetch_states 内部已逐实体容错，这里防的是连接级失败（如 Client 建连即失败）。不能把异常抛到实时推送链路上（会拆掉整条 runtime WebSocket）；按「本轮无数据」处理，下面的 returned 为空集，所有实体留在 pending 里退避重试。
                     if index == len(STATE_FETCH_RETRY_DELAYS):
                         LOGGER.warning(
                             "批量拉取实体状态失败，本轮已跳过（重试 %d 次后仍失败）：%s",
@@ -261,10 +256,7 @@ class HASyncMixin(HAConnectorHost):
                         LOGGER.debug("批量拉取实体状态失败，稍后重试：%s", error)
                     states = []
                 await self.state_hub.merge(states, invalidated=invalidated)
-            # 本轮「请求了但没返回」的实体 = 网络失败，或 HA 侧暂时还没有这个实体（404）。
-            # 必须保留在 pending 里，否则 pending 被清空后立刻 break，退避重试（共 3 轮）
-            # 一次都跑不到——正是「HA 刚启动 / 集成未就绪」最需要重试的时刻。
-            # 注：本层无法区分「已删除」与「尚未注册」，两者都会重试；每实体最多 3 次请求，有界。
+            # 本轮「请求了但没返回」的实体 = 网络失败，或 HA 侧暂时还没有这个实体（404）。必须保留在 pending 里，否则 pending 被清空后立刻 break，退避重试（共 3 轮）一次都跑不到——正是「HA 刚启动 / 集成未就绪」最需要重试的时刻。
             returned = {str(state.get("entity_id") or "") for state in states}
             pending = {entity_id for entity_id in requested if entity_id not in returned}
             if states:
@@ -282,9 +274,7 @@ class HASyncMixin(HAConnectorHost):
             if not pending:
                 break
 
-    # 连接生命周期外发：homeos 侧（app.py）依赖它维护 ``app.state.ha_connected``
-    # 与 ``ha.connected`` / ``ha.disconnected`` / ``ha.reconnecting`` 事件。
-    # 融合后本连接器是唯一 HA 连接，所以它必须是「HA 是否在线」的唯一事实源。
+    # 连接生命周期外发：homeos 侧（app.py）依赖它维护 ``app.state.ha_connected``与 ``ha.connected`` / ``ha.disconnected`` / ``ha.reconnecting`` 事件。融合后本连接器是唯一 HA 连接，所以它必须是「HA 是否在线」的唯一事实源。
 
     def schedule_reconcile(self, connection_id: str) -> None:
         running = getattr(self, "_reconcile_task", None)
@@ -308,8 +298,7 @@ class HASyncMixin(HAConnectorHost):
         except asyncio.CancelledError:
             raise
         except Exception:
-            # 对账失败不是致命错误：连接仍然活着，内存状态仍在实时更新，
-            # 下一轮（或下一次重连）会重新对账。这里只留 DEBUG，避免刷屏。
+            # 对账失败不是致命错误：连接仍然活着，内存状态仍在实时更新，下一轮（或下一次重连）会重新对账。这里只留 DEBUG，避免刷屏。
             LOGGER.debug("HA 周期对账失败，下一轮重试", exc_info=True)
 
     async def sync_once(self, connection_id: str | None = None, reconciled: bool = False) -> dict[str, int]:
@@ -324,8 +313,7 @@ class HASyncMixin(HAConnectorHost):
             await self._run_database(self._mark_sync_started, connection.id)
             started = time.monotonic()
             try:
-                # 整段对账都在「变更追踪」窗口内：期间实时事件带来的状态更新会被记下，
-                # 让 replace 知道哪些实体的内存值比这份快照新，从而不被旧值覆盖。
+                # 整段对账都在「变更追踪」窗口内：期间实时事件带来的状态更新会被记下，让 replace 知道哪些实体的内存值比这份快照新，从而不被旧值覆盖。
                 async with (
                     self.state_hub.track_fetch_changes() as invalidated,
                     self._track_catalog_fetch(connection.id, full=True) as catalog_changes,
@@ -819,8 +807,7 @@ class HASyncMixin(HAConnectorHost):
         added_count = 0
         now = utc_now()
         with self.database.session_factory() as database:
-            # 一次取回本批所有仍需落库的实体行：此前循环里逐条 ``select(HAEntity)``，
-            # 全屋场景变化（几十上百条）在刷盘窗口就是 N 次查询。
+            # 一次取回本批所有仍需落库的实体行：此前循环里逐条 ``select(HAEntity)``，全屋场景变化（几十上百条）在刷盘窗口就是 N 次查询。
             existing: dict[str, HAEntity] = {}
             for chunk in _chunked([entity_id for entity_id, _ in targets]):
                 for record in database.scalars(

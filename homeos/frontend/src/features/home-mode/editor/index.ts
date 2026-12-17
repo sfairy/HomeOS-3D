@@ -1,5 +1,4 @@
-/* ── 原 home-mode-editor.internals.ts 的实现 ── */
-/** composables：自 home-mode.internals.ts 拆出 — 合并自 home-mode-panel.context / useHomeModeActionsSection / useHomeModeEditor 等 */
+/** 家居模式编辑动作与状态聚合。 */
 import { getEntityLeaf } from '@homeos/shared'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { domainIndexToArray } from '@/domain/entity/derived'
@@ -52,9 +51,9 @@ export function useHomeModePanelBridge() {
   return bridge
 }
 
-// ── useHomeModeActionsSection ──
+// useHomeModeActionsSection
 
-// ── useHomeModeEditor ──
+// useHomeModeEditor
 function tabIconFields(icon: string | null | undefined) {
   return { emoji: resolveHomeModeTabEmoji(icon) }
 }

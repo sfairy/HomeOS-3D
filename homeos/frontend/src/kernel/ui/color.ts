@@ -8,11 +8,7 @@ interface Rgb {
   b: number
 }
 
-/**
- * 将十六进制颜色字符串解析为 RGB 对象。
- *
- * 仅接受 6 位 HEX（# 前缀可选）；长度不为 6 或解析失败时返回 null。
- */
+/** 将十六进制颜色字符串解析为 RGB 对象。仅接受 6 位 HEX（# 前缀可选）；长度不为 6 或解析失败时返回 null。 */
 export function hexToRgb(hex: string | undefined | null): Rgb | null {
   const h = (hex || '').replace('#', '')
   if (h.length !== 6) return null
@@ -21,21 +17,12 @@ export function hexToRgb(hex: string | undefined | null): Rgb | null {
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 }
 }
 
-/**
- * HEX（3/6 位）→ RGB 分量，**永不返回 null**：非法输入回落黑。
- *
- * 存在的理由是「调用方拿不到颜色就用黑」这一类分支。这类分支此前在 `domain/entity/control/light` 与
- * studio 的 `editor-utils` 里各自抄了一份**不校验**的解析（`parseInt` 直接切字符串），
- * 非法输入会产出 `NaN` 通道 —— 写进 `style` 后整条声明静默失效（CSS 不报错，界面只是不生效）。
- * 统一到这里后既保留校验，又不逼每个调用方写 null 分支。
- */
+/** HEX（3/6 位）→ RGB 分量，**永不返回 null**：非法输入回落黑。 */
 export function hexToRgbOrBlack(hex: string | undefined | null): Rgb {
   return hexToRgb(normalizeHexColor(hex) ?? hex ?? '') ?? { r: 0, g: 0, b: 0 }
 }
 
-/**
- * 把 HEX 转为 CSS `r, g, b` 通道串，供 `--accent-rgb` 使用。
- */
+/** 把 HEX 转为 CSS `r, g, b` 通道串，供 `--accent-rgb` 使用。 */
 export function hexToRgbChannels(hex: string | null | undefined, fallback = '148, 163, 184'): string {
   const rgb = hexToRgb(normalizeHexColor(hex) || hex || '')
   if (!rgb) return fallback
@@ -67,13 +54,7 @@ const ACCENT_MIN_SURFACE_CONTRAST = 3
 /** 强调色本身作为文字、或强调底上的文字所需的最低对比度（WCAG）。 */
 const ACCENT_MIN_TEXT_CONTRAST = 4.5
 
-/**
- * 把后台 `ui.accentColor` 收敛到可读范围。
- *
- * 强调色同时被用作深色画布上的文字/边框和按钮底色（按钮文字是 `--hos-fg-on-accent`），
- * 单一颜色必须同时满足两侧对比度；否则导航高亮、选中态和主按钮会不可读。
- * 非法或过暗的颜色回落到系统蓝，并在调用侧给出一次警告，不静默接受不可读配置。
- */
+/** 把后台 `ui.accentColor` 收敛到可读范围。强调色同时被用作深色画布上的文字/边框和按钮底色（按钮文字是 `--hos-fg-on-accent`），单一颜色必须同时满足两侧对比度；否则导航高亮、选中态和主按钮会不可读。 */
 export function resolveReadableAccent(
   accent: string | null | undefined,
   fallback = '#0A84FF',
@@ -91,11 +72,7 @@ export function resolveReadableAccent(
   return normalized
 }
 
-/**
- * 十六进制色 → rgba 字符串（供渐变 colorStops 使用）。
- *
- * 仅接受 6 位 HEX（# 前缀可选，允许首尾空白）；非法时原样返回输入。
- */
+/** 十六进制色 → rgba 字符串（供渐变 colorStops 使用）。仅接受 6 位 HEX（# 前缀可选，允许首尾空白）；非法时原样返回输入。 */
 export function hexWithOpacity(hex: string, opacity: number): string {
   const match = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim())
   if (!match) return hex

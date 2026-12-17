@@ -24,7 +24,6 @@ import { logger } from '@/kernel/core/logger'
 import { invalidateSharedFetchPrefix } from '@/kernel/core/poll-scheduler'
 import { computed, ref } from 'vue'
 
-/* ── 原 env-sensor-map-fields.internals.ts 的实现 ── */
 /** 环境传感器 / 快捷规则字段元数据 */
 
 export function getEnvSensorFields() {
@@ -106,7 +105,6 @@ export function getQuickRuleFields() {
   }
 }
 
-/* ── 原 env-sensor-map-util.internals.ts 的实现 ── */
 /** 环境传感器映射：推断与 CSV 工具 */
 
 interface EnvSensorHaEntityAttributes {
@@ -123,7 +121,7 @@ interface EnvSensorHaEntity {
   [key: string]: unknown
 }
 
-// ── env-sensor-map.util ──
+// env-sensor-map.util
 const DEVICE_CLASS_MAP: Record<string, string[]> = {
   temperature: ['temperature'],
   humidity: ['humidity'],
@@ -134,16 +132,7 @@ const DEVICE_CLASS_MAP: Record<string, string[]> = {
 
 const MOTION_DEVICE_CLASSES = new Set(['motion', 'occupancy', 'moving'])
 
-/**
- * 房间关键词表按需构建（首次匹配时才调用 `buildRoomInferKeywordsMap`）。
- *
- * 不能在模块顶层直接调用：本模块与 `@homeos/shared` 的房间目录可能被 rolldown 分到
- * 互相 import 的 shared-* chunk 里（跨 chunk 环）。环内被 import 的模块若尚未求值，
- * 其 `var` 绑定仍是 undefined，而目录函数的默认参数正是该绑定，
- * 于是 `for (const room of catalog)` 抛 `TypeError: e is not iterable`，
- * 整个懒加载 chunk 求值失败（表现为 Uncaught (in promise)）。
- * 延迟到运行时调用可彻底摆脱 chunk 求值顺序依赖。
- */
+/** 房间关键词表按需构建（首次匹配时才调用 `buildRoomInferKeywordsMap`）。不能在模块顶层直接调用：本模块与 `@homeos/shared` 的房间目录可能被 rolldown 分到互相 import 的 shared-* chunk 里（跨 chunk 环）。 */
 let roomKeywordsCache: Record<string, string[]> | null = null
 function getRoomKeywords(): Record<string, string[]> {
   roomKeywordsCache ??= buildRoomInferKeywordsMap()
@@ -255,7 +244,7 @@ function inferEnvSensorMap(
   return { result, matchedCount: matchedEntities.size }
 }
 
-// ── env-sensor-map-csv.util ──
+// env-sensor-map-csv.util
 const CSV_COLUMNS = [
   'roomId',
   'label',
@@ -439,7 +428,6 @@ function ensureSensorMap(map: EnvSensorMap = {}, roomList?: RoomListItem[]): Rec
   return next
 }
 
-/* ── 原 env-sensor-map.internals.ts 的实现 ── */
 /** 环境传感器映射组合式函数 */
 
 /** 环境 IAQ 共享 fetch 缓存前缀（后端 POST /environment/iaq 的 rest 缓存键）。 */

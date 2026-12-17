@@ -1,6 +1,4 @@
-<!--
-  注册中心降级引导。在设置注册中心异常时展示原因与刷新按钮，并引导跳转至高级参数配置。
--->
+<!-- 注册中心降级引导。在设置注册中心异常时展示原因与刷新按钮，并引导跳转至高级参数配置。 -->
 <template>
   <div class="registry-degraded-guide settings-deploy-note settings-deploy-note--amber !mt-4">
     <div class="settings-deploy-note__icon">

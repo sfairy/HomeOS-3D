@@ -1,8 +1,4 @@
-<!--
-  房间面板入口。通过子导航切换两个区段：
-  catalog（HA 区域目录 + 传感器绑定）、scopes（房间配置消费方说明）。
-  页头提供「同步 HA 区域」与保存/取消。
--->
+<!-- 房间面板入口。 -->
 <template>
   <PageShell
     :active-tab="activeTab"
@@ -200,8 +196,7 @@ const roomsFlowSummary = computed(() => {
   return `${n} 房间 · ${pending ? `${pending} 待保存` : '已同步'}`
 })
 
-// 房间顺序：在房间目录的 Tab 上直接拖动（或触屏用两侧箭头）触发，落到本地 sortOrder。
-// HA 区域没有顺序字段，这里只改本项目展示顺序，同步不会覆盖、也不回写 HA。
+// 房间顺序：在房间目录的 Tab 上直接拖动（或触屏用两侧箭头）触发，落到本地 sortOrder。HA 区域没有顺序字段，这里只改本项目展示顺序，同步不会覆盖、也不回写 HA。
 const sortSaving = ref(false)
 
 async function reorderRooms({ fromIndex, toIndex }) {

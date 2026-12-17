@@ -35,7 +35,6 @@ import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { useSettingsSave } from '@/domain/layout/settings-save'
 import { isSystemConfigConflictError, useSystemConfig } from '@/domain/layout/use-system-config'
 
-/* ── 原 voice-alerts.internals.ts 的实现 ── */
 /** 语音告警编辑器 */
 
 interface AlertCatalogEntry {
@@ -213,8 +212,7 @@ export function useVoiceAlertsEditor() {
     applyBuiltinStylesToVoice()
     voiceSaveTip.value = ''
     const ok = await saveVoice()
-    // 成败用独立标志位表达：模板不再靠文案里是否含「失败」二字决定颜色
-    // （改一句提示语就会改一次样式，且本地化后判断直接失效）。
+    // 成败用独立标志位表达：模板不再靠文案里是否含「失败」二字决定颜色（改一句提示语就会改一次样式，且本地化后判断直接失效）。
     voiceSaveFailed.value = !ok
     voiceSaveTip.value = ok ? '语音告警已保存' : '保存失败'
     return ok
@@ -256,7 +254,6 @@ export function useVoiceAlertsEditor() {
   }
 }
 
-/* ── 原 voice-commands.internals.ts 的实现 ── */
 /** 语音设置：指令编辑器（域/实体范围/服务） */
 
 function domainPrefix(domain: string | undefined) {
@@ -342,7 +339,6 @@ export function useVoiceCommandEditor() {
   }
 }
 
-/* ── 原 voice-config.internals.ts 的实现 ── */
 /** 语音系统配置（TTS/STT/告警规则状态） */
 
 interface VoiceCommand {
@@ -394,7 +390,7 @@ interface VoiceConfigState {
   ttsCircuitSeconds: number
 }
 
-// ── useVoiceConfig ──
+// useVoiceConfig
 function normalizeTtsOutputMode(raw: unknown): 'local' | 'ha' | 'auto' {
   if (raw === 'local' || raw === 'auto') return raw
   return 'ha'
@@ -429,12 +425,7 @@ function clampInt(raw: unknown, min: number, max: number, fallback: number): num
   return Math.min(max, Math.max(min, Math.round(value)))
 }
 
-/**
- * 读出服务端 TTS 配置并补齐缺省值。
- *
- * 单独成函数是为了把「一串 `||` 兜底」收在这里：调用点的对象字面量本来已经很难读，
- * 再挂 8 个兜底会让「读配置」和「补默认值」糊在一起。
- */
+/** 读出服务端 TTS 配置并补齐缺省值。单独成函数是为了把「一串 `||` 兜底」收在这里：调用点的对象字面量本来已经很难读，再挂 8 个兜底会让「读配置」和「补默认值」糊在一起。 */
 function readServerTts(
   source: ServerTtsSource,
 ): Pick<
@@ -464,14 +455,7 @@ function readServerTts(
   }
 }
 
-/**
- * 语音配置默认值。
- *
- * `ttsAlerts` 用**工厂**展开 `DEFAULT_VOICE_ALERT_RULES`，不在模块顶层直接 `{...}`：
- * 构建产物里本模块与 voice-alert-catalog 可能落进互相 import 的 chunk 环，环内被 import 的
- * const 在执行前是 `undefined`，对象展开**不报错**、只会让默认告警规则静默变空
- * （症状：设置页语音告警全部默认项消失，无法从报错链定位）。工厂把求值推迟到调用时。
- */
+/** 语音配置默认值。`ttsAlerts` 用**工厂**展开 `DEFAULT_VOICE_ALERT_RULES`，不在模块顶层直接 `{...}`：构建产物里本模块与 voice-alert-catalog 可能落进互相 import 的 chunk 环，环内被 import 的const 在执行前是 `undefined`，对象展开**不报错**、只会让默认告警规则静默变空（症状：设置页语音告警全部默认项消失，无法从报错链定位）。 */
 function defaultVoiceConfig(): VoiceConfigState {
   return {
     ttsEnabled: true,
@@ -806,7 +790,6 @@ export function useVoiceConfig() {
   }
 }
 
-/* ── 原 voice-daily.internals.ts 的实现 ── */
 /** 语音设置：每日顾问文案预设面板 */
 
 interface VoiceDailyFields {
@@ -874,5 +857,4 @@ export function useVoiceDailyAdvisorPanel(voice: Ref<VoiceDailyFields>) {
   }
 }
 
-/* ── 原 voice.internals.ts 的实现 ── */
 /** composables：语音配置 / 每日顾问 / 指令编辑 / 告警编辑 */

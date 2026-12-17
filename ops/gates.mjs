@@ -1,19 +1,5 @@
 #!/usr/bin/env node
-/**
- * 门禁编排器：执行清单 + 并发调度 + 分组输出，CI 与本地共用同一份清单。
- *
- * 三组（与 CI job 一一对应）：static 静态检查（类型/lint/契约/业务自检）、
- * build 产物校验（构建 + 断言 + 压缩）、infra 部署基础设施校验。
- * static 内部再按 TAG_GROUPS 分成 types/lint/contract/business 四类。
- *
- * 跳过规则（必须显式打印，不允许静默成功）：
- *   缺工具 → 本机 SKIP + 安装提示，CI FAIL
- *   ciOnly → 仅 CI 执行，本机 SKIP
- *   脚本 exit 3 → 约定「环境不具备，本机跳过」
- *
- * bun run gate[:build|:infra] [--all] [--tag <类>] [--step <名>] [--list] [--jobs n] [--fail-fast]
- * HOMEOS_GATE_CONTEXT=ci  启用 ciOnly、缺工具即失败
- */
+/** 门禁编排器：执行清单 + 并发调度 + 分组输出，CI 与本地共用同一份清单。 */
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
@@ -50,16 +36,15 @@ const bun = (...args) => ({ cmd: 'bun', args })
 /** 门禁清单：顺序即执行顺序（快而确定在前，构建类最后）。 */
 const GATE_GROUPS = {
   static: [
-    // ---- types -------------------------------------------------------
+    // types
     { name: 'typecheck', ...bun('run', 'typecheck'), serial: true },
     { name: 'typecheck:node', ...bun('run', 'typecheck:node') },
-    // ---- lint --------------------------------------------------------
+    // lint
     { name: 'lint:biome', ...bun('run', 'format:check') },
     // CSS 语法用 esbuild（Biome 不认 Tailwind `@config` / Vue `:deep()`，会与真实产物脱节）
     { name: 'check:css-syntax', ...bun('run', 'check:css-syntax') },
     { name: 'lint:py', ...bun('run', 'lint:py') },
-    // ---- contract ----------------------------------------------------
-    // 入户场景静态资源：真源在 packages/shared/scene/static，两个前端只是 sync 产物
+    // contract 入户场景静态资源：真源在 packages/shared/scene/static，两个前端只是 sync 产物
     { name: 'check:scene', ...bun('run', 'check:scene') },
     // 手抄兜底件 scene-depth.js 与真源漂移会造成开发态/线上动效档位不一致
     { name: 'check:scene-depth-drift', ...bun('run', 'check:scene-depth-drift') },
@@ -100,8 +85,7 @@ const GATE_GROUPS = {
     { name: 'check:vacuum-trace', ...bun('run', 'check:vacuum-trace') },
     // 3D 授权状态机：抖动/临时失败/重试递进（行为契约，typecheck 看不见）
     { name: 'check:display-recovery', ...bun('run', 'check:display-recovery') },
-    // ---- business ----------------------------------------------------
-    // 语义正确性自检（该告警的告警、该静默的静默）
+    // business 语义正确性自检（该告警的告警、该静默的静默）
     { name: 'check:selftests', ...bun('run', 'check:selftests') },
     // 实机验收（服务不可达时 exit 3，显式跳过）
     { name: 'check:acceptance', ...bun('run', 'check:acceptance'), skipExitCodes: [3] },
@@ -288,9 +272,7 @@ function processAlive(pid) {
   }
 }
 
-/* ------------------------------------------------------------------ *
- * 分类（标签）
- * ------------------------------------------------------------------ */
+/* 分类（标签） */
 
 /** static 组的标签分类（供 --tag 过滤/--list 展示），同时是完备性约束（每条步骤必须恰好一类）。 */
 const TAG_GROUPS = {
@@ -345,9 +327,7 @@ function attachTags() {
 
 attachTags()
 
-/* ------------------------------------------------------------------ *
- * 参数
- * ------------------------------------------------------------------ */
+/* 参数 */
 
 /** 逗号分隔的参数值 → 去空数组（`--tag a,b` 与重复 `--tag a --tag b` 等价）。 */
 function splitList(value) {
@@ -451,9 +431,7 @@ function printHelp() {
 `)
 }
 
-/* ------------------------------------------------------------------ *
- * 执行
- * ------------------------------------------------------------------ */
+/* 执行 */
 
 /** 工具是否存在：`<tool> --version` 能起来即算（比 which 跨平台更省事）。 */
 function commandExists(command) {
@@ -688,9 +666,7 @@ async function runGroup(group) {
   return tally.fail === 0
 }
 
-/* ------------------------------------------------------------------ *
- * 入口
- * ------------------------------------------------------------------ */
+/* 入口 */
 
 const options = parseArgs(process.argv.slice(2))
 

@@ -4,12 +4,8 @@ import { getClientDeviceId } from '@/domain/client/system'
 import { getConfigSection } from '@/kernel/config/frontend-config.store'
 import type { EntitySocketSyncState } from '@/kernel/entity'
 
-/* ── 原 entity-ws-subscription.ts 的实现 ── */
-
-// ── entity-ws-subscription.util ──
-/**
- * 按路由与布局计算 WebSocket domain 订阅白名单（null = 订阅全部）
- */
+// entity-ws-subscription.util
+/** 按路由与布局计算 WebSocket domain 订阅白名单（null = 订阅全部） */
 
 const BASE_DOMAINS = ['sun', 'weather', 'person', 'zone']
 
@@ -89,10 +85,7 @@ type LayoutFloatingWidgetRef = {
   config?: Record<string, unknown> | null
 }
 
-/**
- * 订阅计算所需的布局切片（结构类型，兼容完整 UILayoutConfig 与局部投影）。
- * 2D 楼层/热点字段已退役，实体引用只来自顶层浮窗、侧栏组件与顶层统计传感器。
- */
+/** 订阅计算所需的布局切片（结构类型，兼容完整 UILayoutConfig 与局部投影）。2D 楼层/热点字段已退役，实体引用只来自顶层浮窗、侧栏组件与顶层统计传感器。 */
 type LayoutSubscriptionConfig = {
   floatingWidgets?: LayoutFloatingWidgetRef[] | null
   statsSensors?: object | null
@@ -160,10 +153,7 @@ interface LayoutEntityRef {
   type: string | undefined
 }
 
-/**
- * 统一遍历布局中的实体引用位：侧栏组件 / 顶层浮窗 / 顶层统计传感器。
- * 各来源的 ID 提取优先级与历史行为保持一致。
- */
+/** 统一遍历布局中的实体引用位：侧栏组件 / 顶层浮窗 / 顶层统计传感器。各来源的 ID 提取优先级与历史行为保持一致。 */
 function forEachLayoutEntityRef(
   layoutConfig: LayoutSubscriptionConfig | undefined | null,
   cb: (ref: LayoutEntityRef) => void,
@@ -224,14 +214,7 @@ export function getActiveSubscribeDomains(): string[] | null {
   return activeSubscribeDomains
 }
 
-/**
- * 主动声明「按区域 / 设备订阅」的范围（E3）。
- *
- * 墙屏常只负责某一个房间：声明范围后服务端只推这些实体，减少无关推送。
- * 缺省为 null = **不声明**（旧客户端行为，服务端不收窄）—— 与「声明了但为空」
- * 不同：后者表示「范围内没有实体，什么都别推」。这里刻意不做「空数组即清空」的
- * 自动推断，避免误配置导致墙屏整片空白。
- */
+/** 主动声明「按区域 / 设备订阅」的范围（E3）。这里刻意不做「空数组即清空」的自动推断，避免误配置导致墙屏整片空白。 */
 let activeScope: { areaIds: string[]; deviceIds: string[] } | null = null
 
 export function getActiveSubscriptionScope(): { areaIds: string[]; deviceIds: string[] } | null {
@@ -243,9 +226,7 @@ function addPinnedId(ids: Set<string>, raw: unknown): void {
   if (id.includes('.')) ids.add(id)
 }
 
-/**
- * 收集布局上「可见」实体 ID（冷实体 WS pinned：浮窗/统计传感器/侧栏）
- */
+/** 收集布局上「可见」实体 ID（冷实体 WS pinned：浮窗/统计传感器/侧栏） */
 export function collectPinnedEntityIds(layoutConfig: LayoutSubscriptionConfig | undefined): string[] {
   if (!layoutConfig) return []
   const ids = new Set<string>()
@@ -255,10 +236,7 @@ export function collectPinnedEntityIds(layoutConfig: LayoutSubscriptionConfig | 
   return [...ids]
 }
 
-/**
- * 布局可见实体 + 当前活跃弹窗实体 + 本机人来亮屏充电器开关（冷实体 WS pinned 推送）。
- * `activePopupEntityId` 应为栈 A 实体控制或栈 B 媒体全屏打开的 entity_id。
- */
+/** 布局可见实体 + 当前活跃弹窗实体 + 本机人来亮屏充电器开关（冷实体 WS pinned 推送）。`activePopupEntityId` 应为栈 A 实体控制或栈 B 媒体全屏打开的 entity_id。 */
 export function collectWsPinnedEntityIds(
   layoutConfig: LayoutSubscriptionConfig | undefined,
   activePopupEntityId: string | null | undefined,
@@ -271,9 +249,7 @@ export function collectWsPinnedEntityIds(
   return ids
 }
 
-/* ── 原 entity-ws-sync.ts 的实现 ── */
-
-// ── entity-ws-sync.util ──
+// entity-ws-sync.util
 const CHUNK_APPLY_WAIT_MS = 8_000
 
 export function waitForPendingChunkApplies(
@@ -313,15 +289,7 @@ export function resetChunkBaselineTracking(sync: EntitySocketSyncState): void {
   sync.pendingPreChunkDeltas = []
 }
 
-/**
- * 分块批次是否「不完整」（需要 REST 整包回退）。
- *
- * 判据是「收到的实体数不足期望的 90%」：分块是切片而不是承诺，少量实体被权限/域过滤掉
- * 是正常的；差得更多就说明中间丢了 chunk，而 chunk 缺失是**补不回来的** —— 服务端不会再发
- * 一遍，delta 也只会更新到「有基线」的实体，缺的那些会永久停在 unavailable。
- *
- * ``expected`` 为 0 时不做判断（服务端没给总数，无从比较）。
- */
+/** 分块批次是否「不完整」（需要 REST 整包回退）。 */
 export function incrementalBatchIncomplete(expected: number, received: number): boolean {
   if (!(expected > 0)) return false
   return Math.max(0, received) < expected * 0.9

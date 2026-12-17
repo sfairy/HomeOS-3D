@@ -1,15 +1,3 @@
-/**
- * @file HomeClimateChartWidget.vue
- * @module widgets/climate
- * @description 全屋气候图表 Widget：整合头部、加载/空态、图表主体与房间读数摘要，
- *              通过 useHomeClimateChart 驱动多视图温湿度趋势展示。
- * @dependencies
- *  - vue: 提供 ref / computed 响应式 API
- *  - ./home-climate-chart/HomeClimateChartChrome.vue: 图表头部（视图切换 / 状态提示）
- *  - ./home-climate-chart/ChartBody.vue: 图表主体容器
- *  - ./home-climate-chart/HomeClimateChartSummary.vue: 底部逐房间读数摘要
- *  - ./home-climate-chart/useHomeClimateChart: 图表数据与视图状态驱动 composable
- */
 <template>
   <div class="hcc-card widget-glass-card">
     <HomeClimateChartChrome
@@ -32,6 +20,7 @@
 </template>
 
 <script setup lang="ts">
+/** 全屋气候图表 Widget：整合头部、加载/空态、图表主体与房间读数摘要。 */
 import { ref, computed, type ComponentPublicInstance } from 'vue'
 import HomeClimateChartChrome from './home-climate-chart/HomeClimateChartChrome.vue'
 import ChartBody from './home-climate-chart/ChartBody.vue'

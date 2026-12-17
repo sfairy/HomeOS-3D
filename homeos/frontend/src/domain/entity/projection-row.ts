@@ -1,6 +1,4 @@
-/**
- * 列表行展示：优先 EntityProjection
- */
+/** 列表行展示：优先 EntityProjection */
 import { getProjection } from '@/domain/entity/store/projection'
 import type { HaEntityView } from '@/kernel/entity'
 

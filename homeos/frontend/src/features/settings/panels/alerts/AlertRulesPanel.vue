@@ -1,8 +1,4 @@
-<!--
-  告警规则面板入口。通过子导航切换 inbox（应用内规则收件箱+编辑弹窗）、voice（语音告警）、
-  earthquake（地震预警）、dnd（免打扰）四个区段，页头按区段提供不同保存动作。
-  编辑弹窗支持单条件/组合 AND-OR/高级 DSL 三种触发模式与多渠道推送。
--->
+<!-- 告警规则面板入口。 -->
 <template>
   <PageShell
     :active-tab="activeTab"
@@ -76,8 +72,7 @@
 
     <template #overlay>
       <div v-if="editing" ref="editOverlayRef" class="settings-modal-overlay" @click.self="closeEditing">
-        <!-- role/aria-modal 与 Esc、焦点陷阱、背景隔离成套存在：只加 Esc 的浮层在读屏里
-             仍与背景连成一片，只加 role 的浮层键盘 Tab 会跑到后面的设置项上去。 -->
+        <!-- role/aria-modal 与 Esc、焦点陷阱、背景隔离成套存在：只加 Esc 的浮层在读屏里仍与背景连成一片，只加 role 的浮层键盘 Tab 会跑到后面的设置项上去。 -->
         <div
           ref="editPanelRef"
           class="settings-modal-panel alert-edit-modal"

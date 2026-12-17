@@ -93,8 +93,7 @@ async def _collect_condition_context(deps: Any, conditions: list[dict[str, Any]]
     if callable(presence_probe):
         try:
             probed = presence_probe()
-            # 探测回调是 ``Any``：拿到的不是映射就按「不知道」处理（否则 presence
-            # 条件会因为一个形状不符的返回值整组报错，而不是判不满足）。
+            # 探测回调是 ``Any``：拿到的不是映射就按「不知道」处理（否则 presence条件会因为一个形状不符的返回值整组报错，而不是判不满足）。
             presence = probed if isinstance(probed, dict) else {}
         except Exception:  # 在场信息拿不到时按「不知道」处理（presence 条件会判不满足）
             logger.debug("读取在场信息失败，presence 条件按不满足处理", exc_info=True)

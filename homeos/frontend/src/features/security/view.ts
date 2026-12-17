@@ -16,7 +16,7 @@ import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 import { securityCameraEntityIds } from '@/kernel/layout'
 import { countOfflineDevices } from '@/domain/entity/device-group-model'
 
-/* ── 原 security-view-calendar.internals.ts 的实现 ── */
+/* 原 security-view-calendar.internals.ts 的实现 */
 /** 安防页日历：纯日期网格 / 同一天判定（不依赖 Vue） */
 
 type SecurityCalendarDay = {
@@ -67,7 +67,7 @@ export function isSameCalendarDay(left: Date | null | undefined, right: Date | n
   )
 }
 
-/* ── 原 security-view-events.internals.ts 的实现 ── */
+/* 原 security-view-events.internals.ts 的实现 */
 /** 安防页门禁事件：视频 URL / hero 色调等纯辅助 */
 
 export type SecurityDoorEvent = {
@@ -93,7 +93,7 @@ function resolveSecurityHeroTone(armed: boolean, alertCount: number): 'muted' | 
   return 'amber'
 }
 
-/* ── 原 useSecurityView.ts 的实现 ── */
+/* 原 useSecurityView.ts 的实现 */
 
 /** 安防页 Tab ID 常量列表 */
 const SEC_TAB_IDS = ['overview', 'monitor', 'events'] as const

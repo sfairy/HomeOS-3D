@@ -1,9 +1,4 @@
-/**
- * 创作面的**命名与标识**：楼层显示名、材料板名、id / key 生成。
- *
- * 仅依赖自身参数与全局 API（globalThis.crypto / Date / Math）。
- * 同文件里的 `isTurntableRoundTable` 是顺带放在这里的几何判定。
- */
+/** 创作面的**命名与标识**：楼层显示名、材料板名、id / key 生成。仅依赖自身参数与全局 API（globalThis.crypto / Date / Math）。 */
 
 export function isTurntableRoundTable(roundTableItem: any) {
   return roundTableItem?.type === 'rounddiningtableturntable' || roundTableItem?.roundTableTurntable === true

@@ -130,8 +130,7 @@ export function layoutEnvironmentReadings(hostElement: any, requestedColumnCount
       Math.min(filter.length, num || Math.floor((clientWidth + gridColumnGapPx) / (max + gridColumnGapPx))),
     ),
     cellWidthPx = Math.max(1, (clientWidth - (columnCount - 1) * gridColumnGapPx) / columnCount)
-  // 字号解封后要按列数推算容器最小宽度，否则放大字号的读数会被单元格挤掉。
-  // 约 1.2em 一个字符 + 图标与内边距基线 26px + 列间距；列数取用户设定（未填按 1 列）。
+  // 字号解封后要按列数推算容器最小宽度，否则放大字号的读数会被单元格挤掉。约 1.2em 一个字符 + 图标与内边距基线 26px + 列间距；列数取用户设定（未填按 1 列）。
   const estimatedCellFontPx =
       parseFloat(defaultView.getComputedStyle(selector).fontSize) ||
       parseFloat(hostElement.style.fontSize) * 1.1 ||

@@ -31,9 +31,7 @@ class HomeToolsVoiceMixin(HomeToolsHost):
         if action not in ALLOWED_ACTIONS:
             return {"success": False, "message": "action 须为 list / add / replace / remove"}
         if action in WRITE_ACTIONS:
-            # 双重闸门：未绑定执行身份（MCP 网关没绑用户）与普通成员都不能改全屋词表。
-            # 参考实现的 HTTP 写端点同样是 owner-only；工具层如果只看 role，
-            # actor=None 会因「缺省按 ADMIN」被放过，等于给了未绑定通道一个后门。
+            # 双重闸门：未绑定执行身份（MCP 网关没绑用户）与普通成员都不能改全屋词表。参考实现的 HTTP 写端点同样是 owner-only；工具层如果只看 role，actor=None 会因「缺省按 ADMIN」被放过，等于给了未绑定通道一个后门。
             if actor is None:
                 return {
                     "success": False,

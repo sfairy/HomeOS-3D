@@ -1,10 +1,4 @@
-/**
- * 精修件配方共用的构件小工具。
- *
- * 所有配方都按「绝对坐标 + 米」建模，`rebuild-items.mjs` 只负责把包围盒居中、底面落到
- * y=0，并校验与 specs 的尺寸偏差 ≤2%。这里只放**反复出现**的构件，避免每个配方
- * 都重写四腿 / 踢脚 / 抽屉面板的坐标推导。
- */
+/** 精修件配方共用的构件小工具。这里只放**反复出现**的构件，避免每个配方都重写四腿 / 踢脚 / 抽屉面板的坐标推导。 */
 import { box, cylinder, merge, transform } from './primitive-kit.mjs'
 
 /** 盒子：`b(宽, 高, 深, 中心x, 中心y, 中心z)`。 */
@@ -50,10 +44,7 @@ export function pullBar({ length, radius = 0.009, standoff = 0.03, center = [0, 
   ])
 }
 
-/**
- * 非均匀缩放几何（只改 positions，不动 normals —— 用于树冠这类整体轮廓的 squash）。
- * 叶片已经登记 `open-sheet`，法线误差肉眼不可见，换来的轮廓准确度更值。
- */
+/** 非均匀缩放几何（只改 positions，不动 normals —— 用于树冠这类整体轮廓的 squash）。叶片已经登记 `open-sheet`，法线误差肉眼不可见，换来的轮廓准确度更值。 */
 export function axisScale(geometry, [sx, sy, sz]) {
   const positions = geometry.positions.map((value, index) => value * (index % 3 === 0 ? sx : index % 3 === 1 ? sy : sz))
   return { ...geometry, positions }

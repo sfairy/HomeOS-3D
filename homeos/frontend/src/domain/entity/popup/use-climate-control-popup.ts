@@ -1,4 +1,4 @@
-/** - 基于 useEntityPopupBase 获取实时实体，并派生模式/温度/湿度等展示信息。 */
+/** 基于 useEntityPopupBase 获取实时实体，并派生模式/温度/湿度等展示信息。 */
 import { computed } from 'vue'
 import { getEntityDomain } from '@homeos/shared'
 import { Settings, ThermometerSnowflake, Droplets, Fan, Flame, Power } from '@lucide/vue'

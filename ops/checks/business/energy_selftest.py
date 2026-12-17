@@ -35,8 +35,7 @@ def _energy_cost() -> None:
 
     FIXED_CFG = {"pricingMode": "fixed", "fixedPrice": 0.5, "timeOfUseEnabled": False}
 
-    # 峰谷：8–11 与 18–23 为峰（共 8 小时 = 480 分钟），23–7 为谷（480 分钟），
-    # 其余（1440-480-480=480 分钟）为平 —— 三段各占 1/3，正好用来验算。
+    # 峰谷：8–11 与 18–23 为峰（共 8 小时 = 480 分钟），23–7 为谷（480 分钟），其余（1440-480-480=480 分钟）为平 —— 三段各占 1/3，正好用来验算。
     TOU_CFG = {
         "pricingMode": "fixed",
         "timeOfUseEnabled": True,
@@ -86,8 +85,7 @@ def _energy_cost() -> None:
 
     def test_tiered_cost() -> None:
         prices = resolve_prices(TIER_CFG)
-        # 年度第一档 1200 kWh → 月度 100 kWh。用 150 kWh 验证跨档：
-        # 100 × 0.5 + 50 × 0.6 = 80
+        # 年度第一档 1200 kWh → 月度 100 kWh。用 150 kWh 验证跨档：100 × 0.5 + 50 × 0.6 = 80
         check("阶梯月度阈值按年度阈值 / 12", abs(prices["monthlyTier1Kwh"] - 100.0) < 1e-6, str(prices))
         result = cost_of(150, TIER_CFG)
         check("阶梯跨档累加", abs(result["cost"] - 80.0) < 1e-6, str(result))
@@ -625,8 +623,7 @@ def _energy_report_scope() -> None:
         total_owner = report_owner({"primary": "sensor.p", "scope": "total", "day": "", "month": ""})
         check("累计口径主表不做直接读数", total_owner._energy_direct_grain_entities() == set())
 
-        # 绑定读取失败要保守回落到「累计口径」，不能把日表当真值。
-        # ``Any``：这是只提供 ``_resolve_energy_bindings`` 的替身，不是完整的报表宿主。
+        # 绑定读取失败要保守回落到「累计口径」，不能把日表当真值。``Any``：这是只提供 ``_resolve_energy_bindings`` 的替身，不是完整的报表宿主。
         broken: Any = SimpleNamespace()
         broken._resolve_energy_bindings = lambda: (_ for _ in ()).throw(RuntimeError("boom"))
         check("绑定读取失败时保守返回空集", EventLogReportMixin._energy_direct_grain_entities(broken) == set())

@@ -38,9 +38,7 @@ def _app_key(value: Any) -> str:
     return unicodedata.normalize("NFKC", str(value or "")).replace(" ", "").strip().lower()
 
 
-#: 域 → 「活跃」状态集合。值与前端 `favorites-categories.config.ts` 的 `activeStates`
-#: 及 `countQuickAction*` 逐项对齐 —— 两边不一致时，快捷组角标与管家的数字会分叉
-#: （例如 `cover` 的 `opening`、`lock` 的 `unlocking`/`open`、`climate` 的 `idle`）。
+#: 域 → 「活跃」状态集合。值与前端 `favorites-categories.config.ts` 的 `activeStates`及 `countQuickAction*` 逐项对齐 —— 两边不一致时，快捷组角标与管家的数字会分叉（例如 `cover` 的 `opening`、`lock` 的 `unlocking`/`open`、`climate` 的 `idle`）。
 _ACTIVE_STATES: dict[str, frozenset[str]] = {
     "light": frozenset({"on"}),
     "switch": frozenset({"on"}),
@@ -60,11 +58,7 @@ _ACTIVE_COUNTERS: dict[str, str] = {
     "fan": "fans_on",
 }
 
-#: 媒体传输动作 → 允许的「当前状态」集合。
-#:
-#: 与参考实现 ``controlRoomMusic`` 一致：只对**已经在播放 / 暂停**的设备下手，
-#: 避免「说暂停客厅音乐」时把一台待机音箱打开。``play`` 是恢复播放，
-#: ``pause`` / ``next`` / ``previous`` 只在真正播放时有效，``stop`` 两者都接受。
+#: 媒体传输动作 → 允许的「当前状态」集合。与参考实现 ``controlRoomMusic`` 一致：只对**已经在播放 / 暂停**的设备下手，避免「说暂停客厅音乐」时把一台待机音箱打开。
 _ROOM_MEDIA_STATES: dict[str, frozenset[str]] = {
     "play": frozenset({"paused"}),
     "pause": frozenset({"playing", "buffering"}),
@@ -76,8 +70,7 @@ _ROOM_MEDIA_STATES: dict[str, frozenset[str]] = {
 #: 房间音乐定位时排除的媒体类型：电视 / 影片正在播放不算「音乐设备」。
 _ROOM_MEDIA_VIDEO_TYPES = frozenset({"video", "movie", "tvshow", "episode", "channel"})
 
-#: `climate` 的活跃判定独立处理：前端 `countQuickActionClimateActive` 只排除
-#: ``''`` / ``off`` / ``idle``（`unavailable` / `unknown` 会落进排除项）。
+#: `climate` 的活跃判定独立处理：前端 `countQuickActionClimateActive` 只排除``''`` / ``off`` / ``idle``（`unavailable` / `unknown` 会落进排除项）。
 _CLIMATE_INACTIVE_STATES = frozenset({"", "off", "idle", "unavailable", "unknown"})
 
 
@@ -327,8 +320,7 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
         service = _s(args.get("service"))
         entity_id = _s(args.get("entity_id"))
         actual_domain = extract_domain(entity_id) or domain
-        # 服务白名单：与 HTTP /ha/services/call 共用 core/ha_service_catalog，防止 LLM
-        # 说出任意 domain.service（如 light.reload / shell_command.turn_on）直达 HA。
+        # 服务白名单：与 HTTP /ha/services/call 共用 core/ha_service_catalog，防止 LLM说出任意 domain.service（如 light.reload / shell_command.turn_on）直达 HA。
         if not agent_service_allowed(actual_domain, service):
             logger.warning("服务不在白名单,已拒绝: %s.%s (%s)", actual_domain, service, entity_id)
             return self._service_whitelist_error(actual_domain, service)
@@ -371,8 +363,7 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
         if special is not None:
             return special
         try:
-            # 上游已用 ``agent_service_allowed`` 与 ``sanitize_service_data`` 校验过，
-            # 这里只复检服务键（字段口径由 sanitizer 负责，比逐服务白名单更宽）。
+            # 上游已用 ``agent_service_allowed`` 与 ``sanitize_service_data`` 校验过，这里只复检服务键（字段口径由 sanitizer 负责，比逐服务白名单更宽）。
             result = await self._command_proxy.call_service(
                 {
                     "domain": actual_domain,
@@ -578,8 +569,7 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
         if action in ("search_music", "play_music", "play_track", "open_tv_app"):
             return await self._media_extended_action(action, entity_id, args, actor)
         if not entity_id:
-            # 传输类动作允许只给房间：按房间内「正在播放 / 已暂停」的音乐设备定位。
-            # 与参考实现 controlRoomMusic 同一口径 —— 房间唯一命中才执行，多台要求点名。
+            # 传输类动作允许只给房间：按房间内「正在播放 / 已暂停」的音乐设备定位。与参考实现 controlRoomMusic 同一口径 —— 房间唯一命中才执行，多台要求点名。
             if action not in _ROOM_MEDIA_STATES:
                 return {"error": "entity_id 须为 media_player.*；on/off/volume 必须点名实体"}
             entity_id, room_error = await self._room_media_entity(action, args, actor)
@@ -806,8 +796,7 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
                 logger.warning("Agent 媒体 ACL 拒绝: %s %s (%s)", action, target, auth.get("message"))
                 return {"success": False, "blocked": True, "message": auth.get("message")}
             return None
-        # 无具体目标（按房间点歌）：一旦实体级白名单落地，这里必须要求调用方指明实体，
-        # 否则「随便找个房间的音箱播放」会绕过房间 ACL。当前白名单恒为空 → 不触发。
+        # 无具体目标（按房间点歌）：一旦实体级白名单落地，这里必须要求调用方指明实体，否则「随便找个房间的音箱播放」会绕过房间 ACL。当前白名单恒为空 → 不触发。
         if self._read_restrictions(actor) is not None:
             return {
                 "success": False,
@@ -861,8 +850,7 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
         result = self._get_entity_state(entity_id, actor)
         if not isinstance(result, dict) or result.get("error"):
             return result
-        # 快照走同源代理（`/api/camera_proxy/<entity>`），前端直接当图片渲染；
-        # URL 不含 token，可安全写入会话存储。`hb` 参数避免浏览器复用旧帧。
+        # 快照走同源代理（`/api/camera_proxy/<entity>`），前端直接当图片渲染；URL 不含 token，可安全写入会话存储。`hb` 参数避免浏览器复用旧帧。
         stamp = int(time.time() * 1000)
         result["snapshotUrl"] = f"/api/camera_proxy/{entity_id}?hb={stamp}"
         result["snapshotAt"] = stamp

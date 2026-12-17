@@ -226,8 +226,7 @@ def _manual_payment(
         logger.info("标记支付重复提交，已忽略 order=%s status=%s", order.order_no, order.status)
         return order_payload(order)
     session.refresh(order)
-    # 人工入账后必须把渠道二维码关掉：否则客户再扫一次仍能付款，而回调会因为
-    # 「订单已入账」被静默吞掉（只留一条 info 日志），商家收了两次钱却毫不知情。
+    # 人工入账后必须把渠道二维码关掉：否则客户再扫一次仍能付款，而回调会因为「订单已入账」被静默吞掉（只留一条 info 日志），商家收了两次钱却毫不知情。
     if request is not None and order.status != "fulfilled":
         channel_closed = close_order_channel_best_effort(
             request,
@@ -283,10 +282,7 @@ def admin_fulfill(
             ),
         )
     if order.paid_at is None:
-        # 记录线下收款的同时必须把状态推进到 ``paid``：否则履约失败时
-        # ``FAILURE_MARKABLE_STATUSES`` 里没有 ``pending``，那条失败标记是一条空更新
-        # （rowcount 0），订单停在「待付款」，15 分钟后被 ``expire_stale_orders`` 过期，
-        # 已收到的钱从此既不在收入口径里、也不可退款。
+        # 记录线下收款的同时必须把状态推进到 ``paid``：否则履约失败时``FAILURE_MARKABLE_STATUSES`` 里没有 ``pending``，那条失败标记是一条空更新（rowcount 0），订单停在「待付款」，15 分钟后被 ``expire_stale_orders`` 过期，已收到的钱从此既不在收入口径里、也不可退款。
         session.execute(
             update(Order)
             .where(Order.id == order.id)

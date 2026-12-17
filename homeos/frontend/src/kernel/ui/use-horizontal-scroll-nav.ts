@@ -1,4 +1,4 @@
-/** - 检测横向轨道是否溢出，控制左右箭头的显隐。 */
+/** 检测横向轨道是否溢出，控制左右箭头的显隐。 */
 import { ref, watch, nextTick, onMounted, onUnmounted, type Ref } from 'vue'
 
 /** 横向滚动状态快照。 */

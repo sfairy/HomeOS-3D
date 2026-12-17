@@ -1,4 +1,4 @@
-/** - 提供 HA area → 房间目录条目的查找（按 area name / id 匹配 areaPatterns）； */
+/** 提供 HA area → 房间目录条目的查找（按 area name / id 匹配 areaPatterns）。 */
 import {
   DEFAULT_ROOM_CATALOG,
   type EnvSensorMap,

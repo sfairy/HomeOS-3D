@@ -201,8 +201,7 @@ def _interaction3d_media_binding() -> None:
 
 
     def command(**overrides: Any) -> Interaction3dControlRequest:
-        # ``data`` 字段是对象，所以载荷字典不能标成 ``dict[str, str]``；
-        # 用 ``dict[str, Any]`` 描述「字段名 → 任意值」的覆盖写法。
+        # ``data`` 字段是对象，所以载荷字典不能标成 ``dict[str, str]``；用 ``dict[str, Any]`` 描述「字段名 → 任意值」的覆盖写法。
         payload: dict[str, Any] = {
             'domain': 'switch',
             'service': 'turn_on',

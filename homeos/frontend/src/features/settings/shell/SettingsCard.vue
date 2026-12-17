@@ -1,4 +1,3 @@
-/** - 通过 full / elevated / flat / nested / static 等变体切换容器样式； */
 <template>
   <section :class="cardClasses" v-bind="$attrs">
     <slot />
@@ -6,6 +5,7 @@
 </template>
 
 <script setup lang="ts">
+/** 通过 full / elevated / flat / nested / static 变体切换容器样式。 */
 import { computed } from 'vue'
 
 defineOptions({ inheritAttrs: false })

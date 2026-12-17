@@ -69,12 +69,7 @@ export interface ApplyLoadedDraftDeps {
   updateFloorPreviewButtons: any
 }
 
-/**
- * 草稿加载时生效的基础光照：优先**当前预览风格**那一份，老文档回落到文档级 `baseLighting`。
- *
- * 风格来源不直接用 `project.sceneStyle`：编辑器里的预览偏好（localStorage）优先级更高，
- * 与 `#editor-scene-style` 的选择保持一致，否则「选了自然木语但打开是默认光照」。
- */
+/** 草稿加载时生效的基础光照：优先**当前预览风格**那一份，老文档回落到文档级 `baseLighting`。风格来源不直接用 `project.sceneStyle`：编辑器里的预览偏好（localStorage）优先级更高，与 `#editor-scene-style` 的选择保持一致，否则「选了自然木语但打开是默认光照」。 */
 function draftBaseLighting(
   runtime: { appCtx: { sceneStyle: string } },
   project: Record<string, unknown> | null | undefined,
@@ -85,24 +80,12 @@ function draftBaseLighting(
   return byTheme[normalizeSceneStyle(style)] ?? project?.baseLighting
 }
 
-/**
- * 把草稿里的光影模式变成**当前管线**。
- *
- * 只改字段不换管线的话，按钮会显示「轻量柔光」而画面还是标准光影 ——
- * 正是上游注释里说的「切了和没切一样」。抽成函数是为了不给
- * `applyLoadedDraft` 那个超长函数再加一个三元。
- *
- * 顺带把按钮的选中态同步一次：`installLightingRow` 绑定时草稿还没到，读到的是缺省值
- * （标准光影）。不同步的话画面已经是草稿里的「轻量柔光」，按钮却停在「标准光影」——
- * 用户点高亮的那个按钮会被 `readDraftLightingMode === requested` 直接吞掉（看起来
- * 「点了没反应」），只能去点另一个（而那个会触发一次整场景重建）。
- */
+/** 把草稿里的光影模式变成**当前管线**。 */
 function applyDraftLightingMode(deps: ApplyLoadedDraftDeps, isEmbeddedStage: boolean): void {
   const appCtx = deps.appCtx,
     draftMode = appCtx.studioState?.settings?.lightingMode === 'region' ? 'region' : 'standard'
   if (((appCtx.previewLightingMode = draftMode), isEmbeddedStage)) return
-  // 嵌入舞台的管线由 URL 决定（`isEmbedStageMode`），草稿字段对它无效；
-  // 在那里调 `applyLightingPipeline` 会把刚刚建好的区域控制器拆了重建，白丢一次接触阴影预热。
+  // 嵌入舞台的管线由 URL 决定（`isEmbedStageMode`），草稿字段对它无效；在那里调 `applyLightingPipeline` 会把刚刚建好的区域控制器拆了重建，白丢一次接触阴影预热。
   appCtx.applyLightingPipeline?.(draftMode)
   syncLightingRow(deps)
 }
@@ -157,9 +140,7 @@ export async function applyLoadedDraft(deps: ApplyLoadedDraftDeps, draftPayload:
     (appCtx.isExternalModelLoadDeferred = false),
     (window.externalModelLoadsDeferred = false),
     (appCtx.loadedDraft = draftPayload),
-    // C3：GET / 冲突载入 / 只读重试的草稿在这里成为新的版本权威与干净基线。
-    // C4：全量同步载荷（interaction3d 场景）不带 revision —— 保留当前已载入 revision，
-    // 不把保存版本线打回 0（否则下一次 CAS PUT 必然 409）。
+    // C3：GET / 冲突载入 / 只读重试的草稿在这里成为新的版本权威与干净基线。C4：全量同步载荷（interaction3d 场景）不带 revision —— 保留当前已载入 revision，不把保存版本线打回 0（否则下一次 CAS PUT 必然 409）。
     studioDocumentStore.applyLoaded({
       revision:
         typeof draftPayload?.revision === 'number' ? draftPayload.revision : studioDocumentStore.getLoadedRevision(),
@@ -324,11 +305,7 @@ export function rebuildWallIndex(runtime: StudioAppRuntime) {
         remappedAttachment
       )
     },
-    /**
-     * 窗的 `t` 重算之后还要修正**朝向**：合并可能把墙的 start/end 对调，
-     * 位置不变但「内开 / 外开」会翻面（见 `remapWindowOrientation`）。
-     * 只对窗做 —— 门没有 `wallDirection`，栏杆也没有。
-     */
+    /** 窗的 `t` 重算之后还要修正**朝向**：合并可能把墙的 start/end 对调，位置不变但「内开 / 外开」会翻面（见 `remapWindowOrientation`）。只对窗做 —— 门没有 `wallDirection`，栏杆也没有。 */
     remapWindowAttachment = (windowRecord: Record<string, unknown> & { wallId?: string }) => {
       const remappedWindow = remapAttachmentToMergedWall(windowRecord),
         sourceWallRecord = wallByIdBeforeMerge.get(windowRecord.wallId) as WindowWallSegment | undefined,
@@ -795,8 +772,7 @@ export async function flushStudioSaveBeforeTeardown(runtime: StudioAppRuntime): 
     window.HomeOSLog?.error!(flushFailure, { phase: 'studio-teardown-save' })
     // 用户必须看得到：此前只写日志就继续 teardown，这一轮编辑直接消失且毫无提示。
     shellNotify(String(flushFailure?.message || '户型保存失败，本次修改可能未落盘'), 'error')
-    // 必须向上抛：让调用方（StudioView 的 teardown 链）知道这次保存没成功，
-    // 而不是当作已落盘静默释放实例。
+    // 必须向上抛：让调用方（StudioView 的 teardown 链）知道这次保存没成功，而不是当作已落盘静默释放实例。
     throw flushFailure
   }
 }
@@ -932,10 +908,7 @@ export function leaveStudio(runtime: StudioAppRuntime) {
     navigateInShell(runtime.studioBackLinkElement.href)
 }
 
-/**
- * 立即保存（自动保存 / 退出 / 手动保存共用）：闸门在本文件，状态机与退避在 save-store。
- * 在途 PUT 由 save-store 去重；409 / 428 的结果统一在 settleStudioSaveResult 里处理。
- */
+/** 立即保存（自动保存 / 退出 / 手动保存共用）：闸门在本文件，状态机与退避在 save-store。在途 PUT 由 save-store 去重；409 / 428 的结果统一在 settleStudioSaveResult 里处理。 */
 export async function flushAutosave(runtime: StudioAppRuntime): Promise<void> {
   if (
     runtime.isEmbeddedStage ||
@@ -958,18 +931,7 @@ export async function flushAutosave(runtime: StudioAppRuntime): Promise<void> {
   }
 }
 
-/**
- * C4 —— 场景同步接线（task-11）。
- *
- * 约束：
- * 1. 轮询只读运行时快照 `appCtx.studioProject`，**绝不读写** `loadedDraft` / document-store 的
- *    `loadedRevision` / `dirty`：非全量推送只就地更新楼层内容、baseLighting 与楼层名。
- * 2. 全量推送且本地脏时先保存；保存冲突 / 失败时**不覆盖**本地（交给 409 三出口）；
- *    保存成功后本轮载荷已是保存前的陈旧快照，直接丢弃，不用它回滚本地。
- * 3. 本地干净的全量推送由 `readSceneUpdate` 把规范化后的远端载荷交回 stage 的 adopt 流程
- *    （保留相机 / 活动楼层 / 灯光过渡），最终由 `replaceScene` → `applyLoadedDraft` 成为
- *    新保存基线；revision 按“载荷带则用、不带则沿用”处理，绝不打回 0。
- */
+/** C4 —— 场景同步接线（task-11）。轮询只读运行时快照 `appCtx.studioProject`，**绝不读写** `loadedDraft` / document-store 的`loadedRevision` / `dirty`：非全量推送只就地更新楼层内容、baseLighting 与楼层名。 */
 export function sceneSyncFlushIsDirty(runtime: StudioAppRuntime): boolean {
   if (runtime.studioDocumentStore.isDirty()) return true
   const runtimeSaveStore = runtime.studioSaveStore
@@ -1083,13 +1045,7 @@ export function syncStudioHistoryFacade(runtime: StudioAppRuntime) {
   })
 }
 
-/**
- * 复制 / 粘贴按钮的可用性。
- *
- * 选择或剪贴板一变就 patch —— 但**先比对**当前 facade 值，相同则不派发：
- * `refreshStudioUi` 在一次点击里会被调多次，无脑 patch 会让壳层每个事件都整体换一份
- * state 对象，按钮的 `:disabled` 也跟着抖。剪贴板内容不参与比较（不可枚举）。
- */
+/** 复制 / 粘贴按钮的可用性。 */
 export function syncStudioClipboardFacade(runtime: StudioAppRuntime) {
   const canCopy = runtime.collectSelectedPlanItems().length > 0
   const canPaste = runtime.appCtx.clipboardItems.length > 0
@@ -1122,8 +1078,7 @@ export async function applyStudioHistoryDirection(runtime: StudioAppRuntime, dir
     return
   }
   runtime.pendingHistoryScene = null
-  // 补丁是在 `undo()` / `redo()` 内部就地应用的，所以「改前」必须提前拍快照，
-  // 否则撤销重做只能保守地整屏重建（`historyChangePreviewScope` 需要前后两份场景）。
+  // 补丁是在 `undo()` / `redo()` 内部就地应用的，所以「改前」必须提前拍快照，否则撤销重做只能保守地整屏重建（`historyChangePreviewScope` 需要前后两份场景）。
   const previousScene = captureHistoryScene(runtime)
   const historyResult = direction === 'undo' ? historyStore.undo() : historyStore.redo()
   if (!historyResult.ok) {
@@ -1207,13 +1162,7 @@ export function canApplyHistoryPatch(runtime: StudioAppRuntime, documentPatch: D
   }
 }
 
-/**
- * 历史补丁已就地改完文档，这里只同步运行时派生视图（活动楼层场景 / 旋转 / 预览 / 楼层组）。
- *
- * `previousScene` 是补丁应用**之前**的活动楼层场景快照。有了它就能按
- * `historyChangePreviewScope` 精确决定重绘范围：只改备注 / 选择 → `'none'`，改了灯 → `'lights'`，
- * 改了物品 → `'items'`；拿不到快照或判定不出来时退回 `'all'`（保守）。
- */
+/** 历史补丁已就地改完文档，这里只同步运行时派生视图（活动楼层场景 / 旋转 / 预览 / 楼层组）。 */
 export function refreshAfterHistoryChange(
   runtime: StudioAppRuntime,
   documentPatch: DocumentPatch,
@@ -1319,20 +1268,9 @@ export function flushPendingHistory(runtime: StudioAppRuntime) {
   runtime.syncStudioHistoryFacade()
 }
 
-/**
- * `persistence` 域的对外出口：本目录各文件的导出在此汇总。
- *
- * 存在意义：`boot.ts` 是转发层，需要本域的全部实现函数；逐文件 import 会把它
- * 的导入段撑到几百行（拆分子域后一度涨到 126 个 import 块）。按域导入让
- * 「这个域提供什么」在调用点一眼可见，同时把导入行数压回可控范围。
- * 域内文件之间仍直接相对 import，不经 barrel（避免环与无谓的间接层）。
- */
+/** `persistence` 域的对外出口：本目录各文件的导出在此汇总。域内文件之间仍直接相对 import，不经 barrel（避免环与无谓的间接层）。 */
 
-/**
- * Q03：首帧后闲时对近场 lite→full（聚焦类型若有则优先）。
- *
- * 从 `scene-layers-and-floor-build.ts` 的 waitForSceneReady 拆出。
- */
+/** Q03：首帧后闲时对近场 lite→full（聚焦类型若有则优先）。从 `scene-layers-and-floor-build.ts` 的 waitForSceneReady 拆出。 */
 
 type NearbyUpgradeRuntime = {
   /** 嵌入舞台（仪表盘里的 3D）走「近场升级」；编辑器否则走「全量升级」。 */
@@ -1360,16 +1298,7 @@ type NearbyUpgradeRuntime = {
   requestSceneRebuild?: (opts: { force: boolean; externalModelsOnly: boolean; scope: string }) => void
 }
 
-/**
- * 绑定模型变体升级调度；并把同一函数挂到 appCtx 供「运动静止后」复用。
- *
- * 两种口径，取决于跑在哪：
- * - **嵌入舞台**（仪表盘的 3D 面板）：`lite` 优先，等相机靠近 / 聚焦再升 full。
- *   用户是「看状态」不是「挑细节」，而且在几十个组件同屏时要省内存。
- * - **编辑器**：直接全量升 full。俯瞰全屋时相机离家具普遍 >4m，「近场」几乎永不触发，
- *   结果就是编辑时一直看低模（边缘是折线段）—— 用户会以为是被改糊了。
- *   编辑器是「看清楚再动手」的场景，分批升（每轮 3 个）换取不吃掉交互帧。
- */
+/** 绑定模型变体升级调度；并把同一函数挂到 appCtx 供「运动静止后」复用。 */
 export function scheduleNearbyModelUpgradesAfterReady(params: {
   runtime: NearbyUpgradeRuntime
   isSceneStable: () => boolean

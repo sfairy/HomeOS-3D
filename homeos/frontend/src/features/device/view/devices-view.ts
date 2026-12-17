@@ -19,15 +19,11 @@ import { logger } from '@/kernel/core/logger'
 import { appNotify } from '@/kernel/bridge/store-bridge'
 import { hasEntityControlPopup } from '@/domain/entity/popup-registry'
 
-/* ── 原 devices-view-actions.internals.ts 的实现 ── */
 /** /devices 列表：开关类设备服务名解析（纯函数） */
 
 type DeviceToggleCommand = { ok: true; domain: string; service: string } | { ok: false; reason: 'unknown-state' }
 
-/**
- * 根据域与当前状态解析 toggle 要调用的 HA service。
- * cover 状态未知时返回失败；lock 解锁为高危（调用方需二次确认）。
- */
+/** 根据域与当前状态解析 toggle 要调用的 HA service。cover 状态未知时返回失败；lock 解锁为高危（调用方需二次确认）。 */
 function resolveDeviceToggleCommand(domain: string, state: string): DeviceToggleCommand {
   if (domain === 'cover') {
     const service = coverToggleService(state)
@@ -49,7 +45,6 @@ function resolveDeviceToggleCommand(domain: string, state: string): DeviceToggle
   }
 }
 
-/* ── 原 devices-view-filter.internals.ts 的实现 ── */
 /** /devices 内存列表：按域/关键词/状态/房间/排序过滤（纯函数） */
 
 type DevicesMemoryFilterInput = {
@@ -61,9 +56,7 @@ type DevicesMemoryFilterInput = {
   controllableOnly: boolean
 }
 
-/**
- * 对内存态设备列表做前端过滤与排序（REST 分页模式不应调用）。
- */
+/** 对内存态设备列表做前端过滤与排序（REST 分页模式不应调用）。 */
 function filterMemoryDeviceItems(input: DevicesMemoryFilterInput): DeviceListItem[] {
   const q = input.query.trim().toLowerCase()
   const status = input.filter.status
@@ -115,7 +108,6 @@ function filterMemoryDeviceItems(input: DevicesMemoryFilterInput): DeviceListIte
   return result
 }
 
-/* ── 原 devices-view-map.internals.ts 的实现 ── */
 /** /devices：实体行 → DeviceListItem 映射（纯函数） */
 
 const DEVICES_TOGGLE_DOMAINS = new Set(['light', 'switch', 'fan', 'cover', 'lock', 'input_boolean'])
@@ -198,15 +190,7 @@ function mapDeviceEntityRow(
   }
 }
 
-/**
- * `/devices` 页面 URL 筛选的解析（纯函数，不依赖 store / router）。
- *
- * 为什么单独抽出来：这段逻辑有两个容易写错、且**错了也不报错**的地方 ——
- * 一是 query 里的非法值不能静默生效（`?status=whatever` 不该把列表清空），
- * 二是 `controllableOnly` 的连带关闭只能发生在 query **带来新值**的那一次
- * （否则用户手动打开的「仅可控」会被自己的域切换动作关掉）。
- * 放进纯函数后可以用单测钉住，而不是靠点几下看看。
- */
+/** `/devices` 页面 URL 筛选的解析（纯函数，不依赖 store / router）。为什么单独抽出来：这段逻辑有两个容易写错、且**错了也不报错**的地方 —— 一是 query 里的非法值不能静默生效（`?status=whatever` 不该把列表清空），二是 `controllableOnly` 的连带关闭只能发生在 query **带来新值**的那一次（否则用户手动打开的「仅可控」会被自己的域切换动作关掉）。 */
 
 /** query 里允许出现的筛选键。 */
 const DEVICE_QUERY_DOMAIN = 'domain'
@@ -228,12 +212,7 @@ interface DeviceQueryFilters {
   present: boolean
 }
 
-/**
- * 从 URL query 解析出需要应用的筛选。
- *
- * `null` 表示「query 里没有该键」或「值非法」—— 两者对调用方都是「不应用」，
- * 非法值不做任何提示、也不改变现状。
- */
+/** 从 URL query 解析出需要应用的筛选。`null` 表示「query 里没有该键」或「值非法」—— 两者对调用方都是「不应用」，非法值不做任何提示、也不改变现状。 */
 function parseDeviceQueryFilters(query: Record<string, unknown> | undefined): DeviceQueryFilters {
   const rawDomain = readQueryValue(query?.[DEVICE_QUERY_DOMAIN])
   const rawStatus = readQueryValue(query?.[DEVICE_QUERY_STATUS])
@@ -242,12 +221,7 @@ function parseDeviceQueryFilters(query: Record<string, unknown> | undefined): De
   return { domain, status, present: Boolean(domain || status) }
 }
 
-/**
- * 把当前状态回写成 query 键值（用于 `router.replace`）。
- *
- * 默认值（`all` / 空串）返回 `null`，由调用方删除键，而不是写成 `?status=all`：
- * URL 只表达非默认值，链接才短。
- */
+/** 把当前状态回写成 query 键值（用于 `router.replace`）。默认值（`all` / 空串）返回 `null`，由调用方删除键，而不是写成 `?status=all`：URL 只表达非默认值，链接才短。 */
 function toDeviceQueryParams(state: { domain: string; status: DeviceFilterState['status'] }): {
   domain: string | null
   status: string | null
@@ -258,29 +232,11 @@ function toDeviceQueryParams(state: { domain: string; status: DeviceFilterState[
   }
 }
 
-/* ── 原 useDevicesView.ts 的实现 ── */
-
 const FILTER_STORAGE_KEY = 'homeos:devices-filter'
 
-/**
- * `/devices` 的 URL 筛选键。
- *
- * 为什么需要：「设备健康」面板里的「传感器 88」是可点的 —— 点进去必须落到**同一批实体**上。
- * 若 URL 不能表达筛选，这个跳转只能落到「全部实体」，数字与列表对不上，比不能点更糟。
- *
- * 只覆盖 `domain` 与 `status`：其余筛选（房间 / 排序 / 仅可控）是用户在本页自己调的偏好，
- * 进了 URL 会让链接又长又难读。解析与回写在 `devices-view-query.internals.ts`（有单测）。
- */
+/** `/devices` 的 URL 筛选键。若 URL 不能表达筛选，这个跳转只能落到「全部实体」，数字与列表对不上，比不能点更糟。 */
 
-/**
- * /devices 列表 REST 分页回退阈值。
- * 内存态列表在任一实体变更时全量重建 + 中文排序，实体较多时成本显著，
- * 因此比全局 largeEntityThreshold 更早回退到 REST 分页（服务端过滤/排序）。
- *
- * 500 而非 1000：排序结果虽然被 memo 住，但每批 WS 仍要遍历全部实体走一次
- * `mapDeviceEntityRow`（含权限判定与投影回退），1000 个实体时单批已能吃掉一帧预算。
- * 切到 REST 后服务端分页，单次只处理 20~50 行。
- */
+/** /devices 列表 REST 分页回退阈值。 */
 const DEVICES_REST_FALLBACK_THRESHOLD = 500
 
 const DEVICES_VIEW_PAGE_ACCENT_STYLE = {
@@ -339,19 +295,7 @@ export function useDevicesView() {
     }
   })
 
-  /**
-   * 把 query 里的 `domain` / `status` 应用到当前筛选。
-   *
-   * 只在 query 确实**带来新值**时才动手，且此时一并关掉 `controllableOnly`：
-   * 该值默认 `true`，会把传感器 / 二元传感器整类隐藏，而设备健康面板的分解里点的恰恰
-   * 主要就是传感器 —— 不关的话点进去是空列表，「传感器 88」变成「0 项」。
-   *
-   * 反面约束（容易写错的地方）：不要在每次 query 变化时都强制 `controllableOnly = false`。
-   * 本页会把当前域回写到 URL，于是「用户手动打开仅可控 → 切域 Tab → URL 变了」会让
-   * 这个 watcher 再跑一遍，把用户的开关又关掉。因此只在**真正应用了新值**的那一次处理。
-   *
-   * 返回是否真的改动了状态。
-   */
+  /** 把 query 里的 `domain` / `status` 应用到当前筛选。反面约束（容易写错的地方）：不要在每次 query 变化时都强制 `controllableOnly = false`。 */
   function applyQueryFilters(): boolean {
     const { domain, status, present } = parseDeviceQueryFilters(route.query as Record<string, unknown>)
     if (!present) return false
@@ -375,12 +319,7 @@ export function useDevicesView() {
     return true
   }
 
-  /**
-   * 把当前 `domain` / `status` 回写到 URL。
-   *
-   * 单向读 URL 会让链接**说谎**：用户进来后改了域 Tab，地址栏还写着旧域，复制出去就是错的链接。
-   * 因此两个方向都同步，用「值相同就不动」的守卫避免来回触发。
-   */
+  /** 把当前 `domain` / `status` 回写到 URL。因此两个方向都同步，用「值相同就不动」的守卫避免来回触发。 */
   function syncFiltersToQuery() {
     const { domain, status } = toDeviceQueryParams({
       domain: activeDomain.value,
@@ -456,18 +395,11 @@ export function useDevicesView() {
     })
   }
 
-  /**
-   * 排序结果 memo：仅当实体 ID 集合变化时重排，状态变更（epoch 递增）不再触发 O(n log n) 中文排序。
-   * 名称排序不随状态变化，ID 集不变即可安全复用排序结果。
-   */
+  /** 排序结果 memo：仅当实体 ID 集合变化时重排，状态变更（epoch 递增）不再触发 O(n log n) 中文排序。名称排序不随状态变化，ID 集不变即可安全复用排序结果。 */
   let lastSortedIdsKey = ''
   let lastSortedIds: string[] = []
   function memoizedSortedIds(ids: string[]): string[] {
-    // ids 来自派生索引，顺序稳定；以全量 join 签名判断集合是否变化（O(n) 远低于排序 O(n log n)）
-    //
-    // 别再把这行「优化」成 JS 层的逐字符哈希：实测 1000 个 ID 跑 1000 次，
-    // 双 FNV-1a 指纹 31.6ms、原生 join 12.1ms —— V8 的字符串拼接走年轻代，
-    // 比手写 imul 循环快得多，换来的只是「不分配」的心理安慰。
+    // ids 来自派生索引，顺序稳定；以全量 join 签名判断集合是否变化（O(n) 远低于排序 O(n log n)）。别再把这行「优化」成 JS 层的逐字符哈希：实测 1000 个 ID 跑 1000 次，双 FNV-1a 指纹 31.6ms、原生 join 12.1ms —— V8 的字符串拼接走年轻代，比手写 imul 循环快得多，换来的只是「不分配」的心理安慰。
     const key = ids.join('\u0000')
     if (key === lastSortedIdsKey) return lastSortedIds
     lastSortedIdsKey = key
@@ -534,8 +466,7 @@ export function useDevicesView() {
   const selectedIdSet = computed(() => new Set(selectedIds.value))
 
   watch([filtered, activeDomain, query, currentFilter, restPage], () => {
-    // 没有选中项时无事可做：这个 watcher 在每次派生重建（每批 WS）都会触发，
-    // 原实现会无条件新建 Set + 换一次数组引用，把整屏行标记成「选中态可能变了」。
+    // 没有选中项时无事可做：这个 watcher 在每次派生重建（每批 WS）都会触发，原实现会无条件新建 Set + 换一次数组引用，把整屏行标记成「选中态可能变了」。
     if (selectedIds.value.length === 0) return
     const visible = new Set(filtered.value.map((i) => i.entity_id))
     const kept = selectedIds.value.filter((id) => visible.has(id))
@@ -663,8 +594,7 @@ export function useDevicesView() {
         if (!ok) return
       }
       await entitiesStore.callService(command.domain, command.service, device.entity_id, null, false)
-      // 内存模式下乐观更新会即时驱动行状态；REST 分页模式列表来自服务端，
-      // 乐观态不会驱动本列表渲染，成功后刷新当前页保证行状态与服务端一致
+      // 内存模式下乐观更新会即时驱动行状态；REST 分页模式列表来自服务端，乐观态不会驱动本列表渲染，成功后刷新当前页保证行状态与服务端一致
       if (useRestList.value) restRefresh()
     } catch (error) {
       logger.debug('设备切换失败', error)

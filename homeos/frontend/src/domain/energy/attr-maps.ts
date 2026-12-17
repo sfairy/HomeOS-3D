@@ -336,10 +336,7 @@ function balanceAttrKeysFromFields(
   return out
 }
 
-/**
- * 综合 balance 实体上的属性键（entity 模式 attrMap 默认 / 约定模式回退）
- * 对齐 xjele / xjgas / china_comm CT·CU·CM 集成实现。
- */
+/** 综合 balance 实体上的属性键（entity 模式 attrMap 默认 / 约定模式回退）对齐 xjele / xjgas / china_comm CT·CU·CM 集成实现。 */
 export const ENERGY_BALANCE_ATTR_KEYS = {
   grid: {
     dailyNum: ['daily_ele_num'],
@@ -667,10 +664,7 @@ const GAS_WATER_SHARED = [
     defaultAttr: '计费标准',
   },
 ]
-/**
- * 各类别可映射逻辑字段
- * conventionSuffix 对齐 HA 集成 entity_id 后缀（小写）
- */
+/** 各类别可映射逻辑字段conventionSuffix 对齐 HA 集成 entity_id 后缀（小写） */
 export const ENERGY_FIELD_DEFS = {
   grid: [
     {

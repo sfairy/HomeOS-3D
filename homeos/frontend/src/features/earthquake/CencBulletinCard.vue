@@ -1,8 +1,3 @@
-/**
- * @file CencBulletinCard.vue
- * @module components/earthquake
- * @brief 台网核定速报 / 迟到确认——平静科技风公报卡片（轻量关闭，无倒计时/滑动解锁）
- */
 <template>
   <Teleport to="body">
     <Transition name="cenc-fade">
@@ -61,6 +56,7 @@
 </template>
 
 <script setup lang="ts">
+/** 台网核定速报 / 迟到确认公报卡片（轻量关闭，无倒计时/滑动解锁）。 */
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useEarthquakeStore } from '@/domain/earthquake/earthquake.store'
@@ -72,9 +68,7 @@ const { showCencBulletin, cencEvent } = storeToRefs(earthquakeStore)
 const visible = computed(() => showCencBulletin.value && Boolean(cencEvent.value))
 const event = computed(() => cencEvent.value)
 
-// 台网核定速报是「已过强震预警阶段」的补充通报，不是阻断式确认框：
-// 它不该把整页变成模态（后台仍要能用），所以不声明 aria-modal、不锁焦点。
-// 但键盘必须能关掉它 —— Esc 走全局层级栈，与其它浮层同一套优先级规则。
+// 台网核定速报是「已过强震预警阶段」的补充通报，不是阻断式确认框：它不该把整页变成模态（后台仍要能用），所以不声明 aria-modal、不锁焦点。但键盘必须能关掉它 —— Esc 走全局层级栈，与其它浮层同一套优先级规则。
 useEscLayer(visible, () => onDismiss())
 
 const magnitudeText = computed(() => {

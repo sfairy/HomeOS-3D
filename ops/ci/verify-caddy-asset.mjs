@@ -1,19 +1,5 @@
 #!/usr/bin/env node
-/**
- * 校验下载到的 Caddy release 资产（tarball）的 sha256。
- *
- * 为什么单独成文件而不写在 shell 里：`node -e '<script>'` 一旦脚本里出现 `${...}`
- * 就会触发 shellcheck 的 SC2016（单引号内不展开），而禁用该告警又会让「真的写错了
- * 引号」永远看不见。抽成文件后 shell 侧只剩一次带位置参数的调用，两边都干净。
- *
- * 为什么必须校验：这个 tarball 解出来的二进制接下来会被**直接执行**。`gzip -t` 只是
- * 格式检查，挡不住被替换的 release 资产，也挡不住会重打包的 TLS 中间层。
- *
- * 用法：
- *   node ops/ci/verify-caddy-asset.mjs <tarball> <version> <os> <arch>
- *
- * 退出码：0 校验通过；1 摘要不匹配或白名单缺条目（均为 fail-closed）。
- */
+/** 校验下载到的 Caddy release 资产（tarball）的 sha256。为什么必须校验：这个 tarball 解出来的二进制接下来会被**直接执行**。 */
 
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'

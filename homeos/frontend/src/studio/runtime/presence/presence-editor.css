@@ -22,9 +22,7 @@
   flex-direction: column;
   gap: 10px;
 }
-/* 控件统一 32px 高、5px 圆角：与 `.i3d-editor` 里的字段框是同一套值。
-   删除出口（`.i3d-remove-light`）不在这套里 —— 它跟灯光 / 环境标签 / 报警卡片的删除档
-   一样是 40px 高、8px 圆角的实心红块，这里必须排除，否则特异性 (0,2,1) 会把它压回 32/5。 */
+/* 控件统一 32px 高、5px 圆角：与 `.i3d-editor` 里的字段框是同一套值。删除出口（`.i3d-remove-light`）不在这套里 —— 它跟灯光 / 环境标签 / 报警卡片的删除档一样是 40px 高、8px 圆角的实心红块，这里必须排除，否则特异性 (0,2,1) 会把它压回 32/5。 */
 .i3d-presence-editor .presence-bindings button:not(.i3d-remove-light),
 .i3d-presence-editor .presence-controls button:not(.i3d-remove-light),
 .i3d-presence-editor .presence-field input,

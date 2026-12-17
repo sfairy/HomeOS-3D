@@ -1,9 +1,6 @@
-/**
- * 设备画像面板样式（从 SFC 抽出：模板 + 样式合在一个文件会让 .vue 明显变长，
- * 拆成 .css 更好维护；同目录 favorites-hub.css 是同样的做法）。
- */
+/* 设备画像面板样式（从 SFC 抽出：模板 + 样式合在一个文件会让 .vue 明显变长，拆成 .css 更好维护；同目录 favorites-hub.css 是同样的做法）。 */
 
-/* ── 工具条：分段筛选 + 待确认 chip + 搜索 ── */
+/* 工具条：分段筛选 + 待确认 chip + 搜索 */
 .dp-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -132,7 +129,7 @@
   border-color: color-mix(in srgb, var(--hos-color-accent) 45%, transparent);
 }
 
-/* ── 概览统计 ── */
+/* 概览统计 */
 .dp-stats {
   display: flex;
   flex-wrap: wrap;
@@ -182,7 +179,7 @@
   color: var(--set-text-tertiary);
 }
 
-/* ── 房间分组 ── */
+/* 房间分组 */
 .dp-group {
   margin-top: var(--hos-space-lg);
 }
@@ -227,7 +224,7 @@
   list-style: none;
 }
 
-/* ── 设备行 ── */
+/* 设备行 */
 .dp-row {
   display: flex;
   flex-direction: column;
@@ -361,7 +358,7 @@
   background: color-mix(in srgb, var(--hos-color-warning) 12%, transparent);
 }
 
-/* ── 别名 ── */
+/* 别名 */
 .dp-row__aliases {
   display: flex;
   flex-wrap: wrap;
@@ -418,7 +415,7 @@
   opacity: 1;
 }
 
-/* ── 默认设备表单 ── */
+/* 默认设备表单 */
 .dp-form-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.85fr) minmax(0, 0.75fr) minmax(0, 1.4fr);
@@ -477,7 +474,7 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--hos-color-success) 16%, transparent);
 }
 
-/* ── 已配置列表：每行一张内嵌小卡，目标与操作分列 ── */
+/* 已配置列表：每行一张内嵌小卡，目标与操作分列 */
 .dp-defaults {
   display: flex;
   flex-direction: column;
@@ -608,7 +605,7 @@
   border-color: var(--hos-color-danger-line);
 }
 
-/* ── 审计：表头 + 行共用同一套列宽 ── */
+/* 审计：表头 + 行共用同一套列宽 */
 .dp-audit {
   --dp-audit-cols: minmax(0, 1.25fr) minmax(0, 0.95fr) minmax(0, 1.05fr) minmax(0, 0.7fr) 84px;
   display: flex;
@@ -707,7 +704,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── 行内空态：横向一条，不再撑出一大块虚线留白 ── */
+/* 行内空态：横向一条，不再撑出一大块虚线留白 */
 .dp-empty {
   display: flex;
   align-items: center;
@@ -818,7 +815,7 @@
   gap: var(--settings-content-gap, 20px);
 }
 
-/* ── 概览统计条 ── */
+/* 概览统计条 */
 .fav-overview {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -905,7 +902,7 @@
   transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ── 筛选 pill ── */
+/* 筛选 pill */
 .fav-filter-row {
   display: flex;
   align-items: center;
@@ -965,7 +962,7 @@
   border: var(--hos-hairline) solid rgba(var(--page-accent-rgb), 0.22);
 }
 
-/* ── 分类卡片 ── */
+/* 分类卡片 */
 .fav-category-card {
   display: flex;
   flex-direction: column;

@@ -1,24 +1,6 @@
 name: Checks
 
-# 门禁入口（不构建镜像、不推 GHCR）。三个 job 与 `ops/gates.mjs` 的三个组一一对应：
-#
-#   static  → bun run gate:static   类型 / lint / 静态产物一致性 / 依赖锁 / 业务自检
-#   build   → bun run gate:build    前端产物构建 + 结构断言 + 静态产物检查
-#   infra   → bun run gate:infra    shell / workflow / compose / Caddyfile / Cython
-#
-# 单一来源：**清单在 ops/gates.mjs**，这里只负责「装环境 + 按组调用」。改检查只改那一处，
-# 本地 `bun run gate` 与 CI 跑的是同一批命令、同一个顺序 —— 这正是此前缺失的东西：
-# CI 直写 `python3 ops/...`、`package.json` 写 `.venv-store/bin/python ...`，两套解释器与
-# 依赖集，于是「本机绿、干净检出红」只能靠下一次 dispatch 才发现。
-#
-# 触发：
-# - push 到 main / 任何 pull_request：常规门禁（2026-10-31 起；此前只手动，导致
-#   `8d3be3e7` / 2026-10-10 那类「本机绿、干净检出红」只能等发版才暴露）。
-# - workflow_dispatch：Actions 页面 Run workflow。
-# - workflow_call：docker.yml 发版前复用同一份检查，并取用 build job 的前端制品。
-#
-# 本地等价入口：`bun run gate`（默认 static）、`bun run gate:build`、
-# `bun run gate:infra`；`node ops/gates.mjs --list` 打印完整清单。
+# 门禁入口（不构建镜像、不推 GHCR）。
 on:
   push:
     branches: [main]
@@ -35,13 +17,7 @@ permissions:
   contents: read
 
 jobs:
-  # 静态检查：不需要构建产物，几十秒内就能给出「语义回退」的红灯。
-  #
-  # 编排清单在 `ops/gates.mjs`；`node ops/gates.mjs --list --json` 可机器读取。
-  #
-  # `check:image-imports` 与 `check:python-lock` 仍是独立步骤：两者都是纯静态、不联网、不编译，
-  # 却各自守着一个「本地看不出来、发版才炸」的失败面（镜像里的包名改写、依赖锁与
-  # requirements.txt 指纹漂移）。
+  # 静态检查：不需要构建产物，几十秒内就能给出「语义回退」的红灯。`check:image-imports` 与 `check:python-lock` 仍是独立步骤：两者都是纯静态、不联网、不编译，却各自守着一个「本地看不出来、发版才炸」的失败面（镜像里的包名改写、依赖锁与requirements.txt 指纹漂移）。
   static:
     runs-on: ubuntu-24.04
     env:
@@ -68,20 +44,15 @@ jobs:
       - name: Install JS deps
         run: bun install --frozen-lockfile
 
-      # 版本与开发机 `.venv-store` 对齐；`lint:py` 走 `python -m ruff`，所以装进解释器而不是
-      # 只放二进制（node ops/lib/py.mjs -m ruff check .）。
+      # 版本与开发机 `.venv-store` 对齐；`lint:py` 走 `python -m ruff`，所以装进解释器而不是只放二进制（node ops/lib/py.mjs -m ruff check .）。
       - name: Install ruff
         run: pip install "ruff==0.17.6"
 
-      # 内置字体自检要读 woff2 的 cmap（`maintenance_selftest` 里的字形覆盖断言），需要 fontTools +
-      # brotli；两者都不是运行期依赖，所以不在 requirements.txt / requirements.lock 里，
-      # 只由 `homeos/backend/requirements-dev.txt` 声明、在这里按版本装上（与开发机
-      # `.venv-store` 对齐）。漏装不会静默放过：本自检在 CI 上下文里缺工具即失败。
+      # 内置字体自检要读 woff2 的 cmap（`maintenance_selftest` 里的字形覆盖断言），需要 fontTools + brotli；两者都不是运行期依赖，所以不在 requirements.txt / requirements.lock 里，只由 `homeos/backend/requirements-dev.txt` 声明、在这里按版本装上（与开发机`.venv-store` 对齐）。
       - name: Install font tools for font selftest
         run: pip install "fonttools==4.68.0" "brotli==1.2.1"
 
-      # `check:selftests`（业务规则自检）会导入真实后端模块（fastapi / sqlalchemy 在
-      # 导入链上），装开区间的 requirements.txt，不碰 requirements.lock（镜像用的才是那份锁）。
+      # `check:selftests`（业务规则自检）会导入真实后端模块（fastapi / sqlalchemy 在导入链上），装开区间的 requirements.txt，不碰 requirements.lock（镜像用的才是那份锁）。
       - name: Install backend deps for selftests
         run: |
           pip install -r homeos/backend/requirements.txt
@@ -90,12 +61,7 @@ jobs:
       - name: Static gates
         run: bun run gate:static
 
-  # 前端产物构建 + 结构断言。这是整条流水线里**唯一**构建前端的 job：docker.yml 通过
-  # workflow_call 复用它，产物以制品形式交给镜像矩阵。
-  #
-  # 此前是 docker.yml 的 4 个矩阵项各跑一遍同样的构建：既浪费 4 次 bun install + vite，
-  # 又让 amd64 / arm64 各自产出一份前端 —— 前端产物与 CPU 架构无关，却因为「各建各的」
-  # 多出一条「两个架构发布的不是同一个前端」的可能。
+  # 前端产物构建 + 结构断言。
   build:
     runs-on: ubuntu-24.04
     env:
@@ -118,13 +84,7 @@ jobs:
       - name: Build gates
         run: bun run gate:build
 
-      # 两个制品总是上传：本工作流只有 workflow_call（docker.yml 发版取用）与手动 dispatch
-      # 两个入口，两者都需要这份产物。
-      # 拆成 app / store 两个而不是一个：矩阵里 app 项只要 homeos/frontend、store 项只要
-      # homeos-store/frontend，合成一个会让每项都拖上自己用不到的那一半。
-      # 上传的是**目录内容**（path 指向的目录，其内容成为制品根），下载时指到同一个相对路径
-      # 即可原样还原：dist/homeos/frontend 与 dist/homeos-store/frontend 正是 Dockerfile
-      # 在运行阶段 COPY 的位置。
+      # 两个制品总是上传：本工作流只有 workflow_call（docker.yml 发版取用）与手动 dispatch两个入口，两者都需要这份产物。
       - name: Upload app frontend dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -141,17 +101,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # 基础设施配置的静态校验：shell / workflow / compose / Caddyfile / Cython。
-  #
-  # 判定与清单在 `ops/gates.mjs` 的 infra 组与 `ops/ci/`：
-  # - `ops/ci/caddy_validate.sh`：本机有 caddy 就直接用，CI 里按 Dockerfile 的 CADDY_IMAGE
-  #   版本下载（版本单一来源）；
-  # - `ops/ci/compose_public.py`：把注释态的「可选：内置 Caddy 入口」段取消注释 —— 缩进只有
-  #   取消注释后才会被 YAML 解析，写错了平时看不出来；
-  # - Cython 兼容性：Cython 自身也会崩（3.3.0 对「带 dict[...] | None 注解的参数 + or {}
-  #   兜底 + 直接 .items()」抛 TypeError），而源码本身合法。真正的编译只在 docker.yml
-  #   （手动 dispatch）里跑，2026-10-17 的 app 镜像正是本机与当时的门禁全绿、发版才红在
-  #   编译阶段 —— 所以这里只 cythonize、不编译 C，几秒钟。
+  # 基础设施配置的静态校验：shell / workflow / compose / Caddyfile / Cython。Cython 兼容性：Cython 自身也会崩（3.3.0 对「带 dict[...] | None 注解的参数 + or {}兜底 + 直接 .items()」抛 TypeError），而源码本身合法。
   lint-infra:
     runs-on: ubuntu-24.04
     env:
@@ -181,8 +131,7 @@ jobs:
 
       - name: Install shellcheck and actionlint
         env:
-          # tarball 的 sha256：下载源（GitHub Releases）被劫持 / 镜像被替换时，
-          # 版本号仍然对得上，只有内容哈希能发现。升级版本时同步更新这两行。
+          # tarball 的 sha256：下载源（GitHub Releases）被劫持 / 镜像被替换时，版本号仍然对得上，只有内容哈希能发现。升级版本时同步更新这两行。
           SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
           ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
         run: |
@@ -200,8 +149,7 @@ jobs:
           sudo install -m 0755 /tmp/actionlint /usr/local/bin/actionlint
           actionlint --version
 
-      # Cython 版本取自 Dockerfile 的 ARG（与镜像同一份真源）；读不到就是版本单一来源断了，
-      # 必须当场失败 —— 否则 `check:cython` 会拿错版本跑出一片假绿。
+      # Cython 版本取自 Dockerfile 的 ARG（与镜像同一份真源）；读不到就是版本单一来源断了，必须当场失败 —— 否则 `check:cython` 会拿错版本跑出一片假绿。
       - name: Install Cython（版本取自 Dockerfile）
         run: |
           cython_version="$(sed -n 's/^ARG CYTHON_VERSION=//p' Dockerfile | head -n1)"

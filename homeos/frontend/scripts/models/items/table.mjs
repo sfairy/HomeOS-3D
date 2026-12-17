@@ -1,9 +1,4 @@
-/**
- * `table`（2400 × 820 × 1800 mm 四人餐桌）参数化重建。
- *
- * 槽位：0 桌架 / 1 座垫布料 / 2 椅架。
- * 原模型是一块桌板 + 四条腿，椅子被并进同一个盒子，坐高与桌下净空都不存在。
- */
+/** `table`（2400 × 820 × 1800 mm 四人餐桌）参数化重建。 */
 import { merge, transform } from '../lib/primitive-kit.mjs'
 import { b, legs4 } from '../lib/furniture-parts.mjs'
 

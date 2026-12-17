@@ -45,20 +45,17 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LOCK_PATH = REPO_ROOT / "requirements.lock"
 
-#: 参与并集的两个真源。顺序即指纹口径的一部分，**不要重排**（重排会让已有锁的指纹失配，
-#: 而那只是噪音，不是真问题）。
+#: 参与并集的两个真源。顺序即指纹口径的一部分，**不要重排**（重排会让已有锁的指纹失配，而那只是噪音，不是真问题）。
 INPUTS = (
     "homeos/backend/requirements.txt",
     "homeos-store/backend/requirements.txt",
 )
 
 FINGERPRINT_PREFIX = "# inputs-sha256: "
-#: 目标解释器与平台。锁必须覆盖两个架构的 linux 镜像，因此走 uv 的 universal 解析：
-#: 平台专属依赖（uvloop / watchfiles / PyYAML）会带上环境标记，其余解析成唯一 pin。
+#: 目标解释器与平台。锁必须覆盖两个架构的 linux 镜像，因此走 uv 的 universal 解析：平台专属依赖（uvloop / watchfiles / PyYAML）会带上环境标记，其余解析成唯一 pin。
 PYTHON_VERSION = "3.15"
 
-#: 传给 uv 的既有参数。`--no-emit-index-url` 是**必须**的：锁里一旦写死 index-url，
-#: Dockerfile 的 `--pip-index`（镜像站）覆盖就失效了，构建会去连可能不通的 pypi.org。
+#: 传给 uv 的既有参数。`--no-emit-index-url` 是**必须**的：锁里一旦写死 index-url，Dockerfile 的 `--pip-index`（镜像站）覆盖就失效了，构建会去连可能不通的 pypi.org。
 UV_FLAGS = (
     "pip",
     "compile",
@@ -116,7 +113,7 @@ def declared_requirements() -> list[tuple[str, str]]:
             line = raw.strip()
             if not line or line.startswith(("#", "-")):
                 continue
-            # 行内注释：requirements.txt 里只有整行注释，但这里一并容忍 `pkg>=1  # 说明`。
+            # 行内注释：requirements.txt 里只有整行注释，但这里一并容忍 `pkg>=1 # 说明`。
             line = line.split(" #", 1)[0].strip()
             if not line:
                 continue
@@ -322,8 +319,7 @@ def generate(upgrade: bool = False, upgrade_packages: list[str] | None = None) -
         print("[python-lock] 需要 uv：pip install uv（或见 https://docs.astral.sh/uv/）")
         return 1
 
-    # 默认行为是「保留已有 pin」：uv 在输出文件已存在时会把它们当偏好，这样做增量
-    # 重建不会顺带把 starlette 之类的依赖跳到新小版本。安全补丁需要显式升级。
+    # 默认行为是「保留已有 pin」：uv 在输出文件已存在时会把它们当偏好，这样做增量重建不会顺带把 starlette 之类的依赖跳到新小版本。安全补丁需要显式升级。
     upgrade_flags: list[str] = []
     if upgrade:
         upgrade_flags.append("--upgrade")

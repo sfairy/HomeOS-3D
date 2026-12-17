@@ -103,8 +103,7 @@ def _leased(directory: Path, scene_id: str, now: float) -> bool:
         age = now - marker.stat().st_mtime
     except OSError:
         return True
-    # 租约从建标时间起算：进入会话窗口后不能再次 touch，否则每次清理都会把
-    # 过期时间往后推，无引用快照永远不会被回收。
+    # 租约从建标时间起算：进入会话窗口后不能再次 touch，否则每次清理都会把过期时间往后推，无引用快照永远不会被回收。
     return age <= EDITOR_LEASE_SECONDS
 
 

@@ -59,8 +59,7 @@ class WeatherWatchService:
         self._event_bus = event_bus
         self._stop = False
         self._task: asyncio.Task[Any] | None = None
-        #: 已通知预警去重集合（进程内，避免每轮轮询把同一条预警重复推送
-        #: 并重复触发天气联动：空调/关窗等）。
+        #: 已通知预警去重集合（进程内，避免每轮轮询把同一条预警重复推送并重复触发天气联动：空调/关窗等）。
         self._memory_seen: list[str] = []
 
     # 生命周期
@@ -157,10 +156,7 @@ class WeatherWatchService:
                 message,
                 "weather-alert",
                 None,
-                # 去重键走 ``idempotencyKey``，不是 ``entityId``：天气预警不属于任何实体，
-                # 把键塞进 entityId 会让通知行带一个不存在的实体（受限账号看不到、
-                # 界面上显示不可解析的实体标签），而且 24h 幂等完全失效 —— 内存去重集合
-                # 一重启就没了，同一条仍在生效的预警会被反复推送。
+                # 去重键走 ``idempotencyKey``，不是 ``entityId``：天气预警不属于任何实体，把键塞进 entityId 会让通知行带一个不存在的实体（受限账号看不到、界面上显示不可解析的实体标签），而且 24h 幂等完全失效 —— 内存去重集合一重启就没了，同一条仍在生效的预警会被反复推送。
                 {"channels": ["in_app", "socket"], "idempotencyKey": key},
             )
             if self._event_bus is not None:

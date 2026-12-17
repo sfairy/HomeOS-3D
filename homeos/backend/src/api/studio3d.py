@@ -60,9 +60,7 @@ router = APIRouter(prefix="/studio3d", tags=["studio3d"])
 #: 单模型 / 整库上限（对外暴露给前端用于提示；真实判定在 domains.studio3d.models）。
 MAX_STUDIO3D_MODEL_BYTES = MAX_MODEL_BYTES
 MAX_STUDIO3D_MODEL_COUNT = MAX_LIBRARY_MODELS
-#: 上传限制的细项（上游 `uploadLimits`，字段名与前端文案一一对应）。
-#: 全部与 ``model_glb`` 的校验常量同源 —— 前端展示的数值必须就是后端会拒的数值，
-#: 否则用户会看到「说好 6 万面，5 万面却被拒」。
+#: 上传限制的细项（上游 `uploadLimits`，字段名与前端文案一一对应）。全部与 ``model_glb`` 的校验常量同源 —— 前端展示的数值必须就是后端会拒的数值，否则用户会看到「说好 6 万面，5 万面却被拒」。
 MAX_STUDIO3D_MODEL_MESH_PARTS = MAX_PRIMITIVES
 MAX_STUDIO3D_MODEL_IMAGE_SIDE = MAX_IMAGE_SIDE
 MAX_STUDIO3D_MODEL_IMAGE_PIXELS = MAX_IMAGE_PIXELS
@@ -118,8 +116,7 @@ def get_studio3d_draft(request: Request, database: DatabaseSession, _user: Licen
             },
         )
         _delivery_failure_count = 0
-    # 场景里引用的可变素材（user: / studio3d:）：素材管理据此标记「使用中」。
-    # 与素材目录的增删共用一把锁，避免读到「草稿已引用、目录还没登记」的中间态。
+    # 场景里引用的可变素材（user: / studio3d:）：素材管理据此标记「使用中」。与素材目录的增删共用一把锁，避免读到「草稿已引用、目录还没登记」的中间态。
     catalog = request.app.state.asset_catalog
     with catalog.mutation_lock:
         draft['assetIds'] = sorted(studio_asset_ids(draft.get('scene') or {}))
@@ -241,17 +238,14 @@ async def save_studio3d_export(request: Request, database: DatabaseSession, _use
     name = export_service.folder_name(request)
     overwrite = request.headers.get("x-export-overwrite", "").strip().lower() == "true"
     if overwrite:
-        # 覆盖会替换整个文件夹里的图片：正在被仪表盘/户型图/全局弹窗使用的图片
-        # 不能悄悄换掉，否则项目里留下的是「同名不同图」。
+        # 覆盖会替换整个文件夹里的图片：正在被仪表盘/户型图/全局弹窗使用的图片不能悄悄换掉，否则项目里留下的是「同名不同图」。
         usages = await run_in_threadpool(export_service.scan_usages, database, name)
         if usages:
             raise export_service.export_in_use(usages)
     temporary_archive = request.app.state.settings.studio3d_exports_dir / f".upload-{uuid4().hex}.zip"
     written = 0
     try:
-        # 写盘与 fsync 放进工作线程：512MB 的 ZIP 在 eMMC 上 fsync 可以是 0.3–1s，
-        # 而这是单事件循环进程 —— 期间所有 HTTP / WebSocket 帧（每块墙屏）都会被卡住。
-        # `request.stream()` 仍是异步读取（网络侧不能阻塞），只是落盘交给线程。
+        # 写盘与 fsync 放进工作线程：512MB 的 ZIP 在 eMMC 上 fsync 可以是 0.3–1s，而这是单事件循环进程 —— 期间所有 HTTP / WebSocket 帧（每块墙屏）都会被卡住。`request.stream()` 仍是异步读取（网络侧不能阻塞），只是落盘交给线程。
         sink = await asyncio.to_thread(temporary_archive.open, "xb")
         try:
             async for chunk in request.stream():
@@ -267,8 +261,7 @@ async def save_studio3d_export(request: Request, database: DatabaseSession, _use
         if written == 0:
             raise HTTPException(422, "导出 ZIP 为空。")
         entries = await run_in_threadpool(export_service.validate_archive, temporary_archive)
-        # durable_work：客户端中断上传不能留下「staging 已解压、没换上去」的半截导出，
-        # 也不能让调用方以为没发生而重发一次。
+        # durable_work：客户端中断上传不能留下「staging 已解压、没换上去」的半截导出，也不能让调用方以为没发生而重发一次。
         return await durable_work(
             export_service.store_export_package, request, name, overwrite, temporary_archive, entries
         )
@@ -394,10 +387,7 @@ def delete_studio3d_export_folder(request: Request, database: DatabaseSession, _
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# ── 装饰模型库（「自定义」）────────────────────────────────────────────
-#
-# 端点很小，但契约要一致：列表 / 上传 / 改名 / 删除 / 预览下载。上传走**流式**收包
-# （与导出 ZIP 同一模式）：12 MiB 的 GLB 不整包进内存，超限立刻 413 并中断。
+# ── 装饰模型库（「自定义」）
 
 
 def _model_library(request: Request):
@@ -472,8 +462,7 @@ def studio_model_usages(database: Session, asset_id: str) -> list[str]:
             if _document_references_model(document, asset_id):
                 usages.append(project_names.get(project_id, project_id))
     except Exception:
-        # 不 `return []`：早退会把下面的户型草稿 / 删除归档两个面一起跳掉，
-        # 「读不出项目面」于是连带让「户型图绘制」也不再受保护。继续扫剩下的面。
+        # 不 `return []`：早退会把下面的户型草稿 / 删除归档两个面一起跳掉，「读不出项目面」于是连带让「户型图绘制」也不再受保护。继续扫剩下的面。
         _logger.warning("读取项目引用面失败，跳过该引用面", exc_info=True)
     try:
         snapshot = read_snapshot(database)
@@ -483,8 +472,7 @@ def studio_model_usages(database: Session, asset_id: str) -> list[str]:
     except Exception:
         _logger.warning("读取户型图快照失败，跳过该引用面", exc_info=True)
     try:
-        # 删除归档（Studio↔interaction3d 同步文档的 `archive`）：恢复楼层会把旧物件带回来，
-        # 所以它和 `export_service.scan_usages` 一样算引用面。
+        # 删除归档（Studio↔interaction3d 同步文档的 `archive`）：恢复楼层会把旧物件带回来，所以它和 `export_service.scan_usages` 一样算引用面。
         from ..domains.studio3d.draft_repository import read_sync_document
 
         archive = read_sync_document(database).get("archive")
@@ -500,15 +488,13 @@ def list_studio3d_models(request: Request, _viewer: LicensedUser) -> dict:
     library = _model_library(request)
     models = [record.as_payload() for record in library.list_models()]
     return {
-        # `models` 是本仓既有约定；`items` 是上游的键名（同一份数据）。
-        # 两个都下发，前端任选其一都能读，迁移期不需要两边同时改。
+        # `models` 是本仓既有约定；`items` 是上游的键名（同一份数据）。两个都下发，前端任选其一都能读，迁移期不需要两边同时改。
         "models": models,
         "items": models,
         "totalBytes": library.total_bytes(),
         "maxBytes": MAX_STUDIO3D_MODEL_BYTES,
         "maxModels": MAX_STUDIO3D_MODEL_COUNT,
-        # 上游「上传说明」的逐项限制。字段名与前端文案一一对应，
-        # 少一项就会让用户「上传被拒但不知道撞了哪条」。
+        # 上游「上传说明」的逐项限制。字段名与前端文案一一对应，少一项就会让用户「上传被拒但不知道撞了哪条」。
         "maxUploadBytes": MAX_STUDIO3D_MODEL_BYTES,
         "uploadLimits": {
             "triangles": MAX_TRIANGLES,
@@ -551,8 +537,7 @@ async def upload_studio3d_model(request: Request, _user: LicensedUser) -> dict:
     written = 0
     try:
         library.ensure_dirs()
-        # 与导出 ZIP 同口径：网络侧异步读流，落盘 / fsync 进工作线程，避免 32MB GLB
-        # 在慢盘上卡住整条事件循环（墙屏 WebSocket 帧一并卡住）。
+        # 与导出 ZIP 同口径：网络侧异步读流，落盘 / fsync 进工作线程，避免 32MB GLB在慢盘上卡住整条事件循环（墙屏 WebSocket 帧一并卡住）。
         sink = await asyncio.to_thread(temporary.open, "xb")
         try:
             async for chunk in request.stream():
@@ -600,10 +585,6 @@ async def upload_studio3d_model(request: Request, _user: LicensedUser) -> dict:
 @router.delete("/models/{asset_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_studio3d_model(asset_id: str, request: Request, database: DatabaseSession, _user: LicensedUser) -> Response:
     # 被引用的模型不能删（上游 `deleteBlockReason`）。
-    #
-    # 放任删除的后果是**已放置的物件变成 404**：场景里还留着 `assetId`，
-    # 但字节已经没了，3D 画面里那件装饰直接消失，且只能靠用户自己发现。
-    # 所以这里与导出图片同一口径：证明不了「没引用」就不删。
     blocked = studio_model_usages(database, asset_id)
     if blocked:
         raise BusinessException(

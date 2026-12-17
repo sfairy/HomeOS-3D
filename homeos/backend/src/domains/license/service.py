@@ -65,8 +65,7 @@ from ...platform.core.db.database import Database
 from ...platform.core.db.models import LicenseState
 from ...platform.core.runtime.async_work import durable_work
 
-# 事件日志是可选的：由 GlobalLogStore 注入；未注入时授权服务只做本地状态记录，
-# 不阻塞任何流程。
+# 事件日志是可选的：由 GlobalLogStore 注入；未注入时授权服务只做本地状态记录，不阻塞任何流程。
 EventLogLike = Any
 
 logger = logging.getLogger("homeos.license.service")
@@ -125,8 +124,7 @@ class _ObsoleteResponse(Exception):
     """A different local credential generation already owns the row."""
 
 
-#: 心跳间隔下限（秒）等纯计算已移到 ``heartbeat.py``；``service`` 继续对外导出这两个名字，
-#: 既有调用方（``bootstrap`` / 自检脚本）无需改动。
+#: 心跳间隔下限（秒）等纯计算已移到 ``heartbeat.py``；``service`` 继续对外导出这两个名字，既有调用方（``bootstrap`` / 自检脚本）无需改动。
 
 
 def _heartbeat_seconds(raw: Any, default: int = 300) -> int:
@@ -1766,8 +1764,7 @@ class LicenseService:
                 return False
             return granted(lease_features, entitlements, code, now=now)
 
-        # 面板展示「这台上现在可用的码」：租约 features 与权益码的并集，再逐码过同一判定。
-        # 目录里没有的未知码也如实列出（商店签了新码时便于排查），可见性由 allowed 收口。
+        # 面板展示「这台上现在可用的码」：租约 features 与权益码的并集，再逐码过同一判定。目录里没有的未知码也如实列出（商店签了新码时便于排查），可见性由 allowed 收口。
         available_codes = granted_codes | expand(entitlement_codes)
         visible_features = [code for code in sorted(available_codes) if _granted(code)]
         return {
@@ -1914,9 +1911,7 @@ class LicenseService:
             self._record_failure("本地校验", error, sensitive_values=(state.signed_lease,))
             return False
         now = datetime.now(UTC)
-        # 时间回拨只以签名租约为锚：``issuedAt`` 晚于本机就说明本机时钟落后。
-        # 这里不再参考本地 ``last_verified_at`` —— 那是可写列，抹掉它就能让回拨检测失效，
-        # 而签名时间戳必须拿到商店私钥才能伪造。
+        # 时间回拨只以签名租约为锚：``issuedAt`` 晚于本机就说明本机时钟落后。这里不再参考本地 ``last_verified_at`` —— 那是可写列，抹掉它就能让回拨检测失效，而签名时间戳必须拿到商店私钥才能伪造。
         if issued_at > now + timedelta(seconds=self.settings.license_clock_skew_seconds):
             self._record_failure("本地校验", "授权服务器时间明显晚于本机时间，请先校准系统时间。")
             return False
@@ -1957,8 +1952,7 @@ class LicenseService:
 
     def allows(self, feature: str | None = None, *, database=None) -> bool:
         feature_key = feature or "*"
-        # 快路径：最近一次租约身份 + 与 _allow_cache 相同的 2s TTL，命中则不再开
-        # session（否则每条受保护请求都要多读一次 LicenseState）。
+        # 快路径：最近一次租约身份 + 与 _allow_cache 相同的 2s TTL，命中则不再开session（否则每条受保护请求都要多读一次 LicenseState）。
         now = time.monotonic()
         if database is None:
             snapshot = self._identity_snapshot

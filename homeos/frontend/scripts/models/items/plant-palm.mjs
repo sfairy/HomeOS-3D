@@ -1,9 +1,4 @@
-/**
- * `plant-palm`（1083 × 1550 × 1107 mm 散尾葵）参数化重建。
- *
- * 槽位：0 花盆 / 1 托盘 / 2 主干 / 3 叶片 / 4 浅色叶片。
- * 原模型高度只有规格的 70%，且所有叶子共面；这里按「盆 0.42 / 主干到 1.1 / 叶冠到 1.55」重建。
- */
+/** `plant-palm`（1083 × 1550 × 1107 mm 散尾葵）参数化重建。 */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
 import { axisScale, b } from '../lib/furniture-parts.mjs'
 

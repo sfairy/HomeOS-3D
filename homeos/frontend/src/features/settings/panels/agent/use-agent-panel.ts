@@ -52,7 +52,6 @@ import type {
 import { normalizeAgentCompanion, resolveAgentCompanionPosition } from '@/kernel/layout'
 import { readAgentQuickPrompts as AGENT_CHAT_QUICK_PROMPTS } from '../../../../domain/agent/chat'
 
-/* ── 原 agent-panel-chat.internals.ts 的实现 ── */
 /** 智能管家设置面板：对话 / 语音输入 */
 
 export type ChatLogEntry = {
@@ -81,10 +80,7 @@ function useAgentPanelChat(opts: {
   // 对话页与仪表板面板同一口径：回复回来就播报（受 `voice.ttsEnabled` 总开关约束）
   const { speakReply } = useAgentSpeech()
 
-  /**
-   * 会话 id + 气泡记录一起存在 sessionStorage：刷新设置页不会换一条会话，
-   * 后端保存的上文与用户眼前看到的记录才对得上（服务端按 id 取历史，10 分钟 TTL）。
-   */
+  /** 会话 id + 气泡记录一起存在 sessionStorage：刷新设置页不会换一条会话，后端保存的上文与用户眼前看到的记录才对得上（服务端按 id 取历史，10 分钟 TTL）。 */
   const CHAT_SESSION_KEY = 'homeos.agent.settingsChatSession'
   function newSettingsSessionId(): string {
     return `settings-agent-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
@@ -116,16 +112,11 @@ function useAgentPanelChat(opts: {
   const chatInput = ref('')
   const chatting = ref(false)
   const chatLog = ref<ChatLogEntry[]>(
-    // 恢复时清掉流式标记与确认按钮：确认计划只有 60 秒有效，刷新后按钮早已过期，
-    // 保留下来只会让用户点了没反应（或被当成新指令「确认」发出去）。
+    // 恢复时清掉流式标记与确认按钮：确认计划只有 60 秒有效，刷新后按钮早已过期，保留下来只会让用户点了没反应（或被当成新指令「确认」发出去）。
     (storedChat?.log ?? []).map((entry) => ({ ...entry, streaming: false, confirmation: undefined })),
   )
   const chatLogEl = ref<HTMLElement | null>(null)
-  /**
-   * 函数式模板 ref。不用 `ref="chatLogEl"` 字符串形式：模板类型检查不把字符串 ref 当作
-   * 对脚本变量的读取，开启 `noUnusedLocals` 后会误报「声明但未使用」。
-   * 换 `useTemplateRef('chatLogEl')` 同样报 TS6133，别改。
-   */
+  /** 函数式模板 ref。 */
   const bindChatLog = (el: Element | ComponentPublicInstance | null) => {
     chatLogEl.value = el instanceof HTMLElement ? el : null
   }
@@ -338,12 +329,7 @@ function useAgentPanelChat(opts: {
     }
   }
 
-  /**
-   * 清空对话：UI 记录清空的同时删掉服务端会话，并换一条新 sessionId。
-   *
-   * 只清前端数组是不够的：服务端按 sessionId 保存了最近 16 条历史与短时记忆，
-   * 下一句仍会带着「已经清掉」的上文回答，看起来像清空没生效。
-   */
+  /** 清空对话：UI 记录清空的同时删掉服务端会话，并换一条新 sessionId。只清前端数组是不够的：服务端按 sessionId 保存了最近 16 条历史与短时记忆，下一句仍会带着「已经清掉」的上文回答，看起来像清空没生效。 */
   async function clearChatLog() {
     stopChat()
     const previous = chatSessionId.value
@@ -454,7 +440,6 @@ function useAgentPanelChat(opts: {
   }
 }
 
-/* ── 原 agent-panel-helpers.internals.ts 的实现 ── */
 /** 智能管家设置面板：纯辅助 / 常量 */
 
 /** 统计卡片色调（与 FlowStat.vue 的 FlowStatTone 保持对齐） */
@@ -523,14 +508,7 @@ const AGENT_PROVIDER_PRESETS = [
 
 export { readAgentQuickPrompts as AGENT_CHAT_QUICK_PROMPTS } from '../../../../domain/agent/chat'
 
-/**
- * 快捷指令子卡（存在 app config `ui` 分区）的未保存状态与回滚入口。
- *
- * 为什么用模块级状态而不是 props/emits：子卡在「对话」子页里，由面板统一注册
- * 设置页的离开确认（`useRegisterSettingsTabPending('agent', …)`）。如果子卡自己
- * 用同一个 tab id 再注册一次，两个 watch 会互相覆盖 pendingByTab，出现「明明改了
- * 却提示没有未保存」。让子卡只往这两个槽里写状态，注册只发生一次。
- */
+/** 快捷指令子卡（存在 app config `ui` 分区）的未保存状态与回滚入口。 */
 export const agentQuickPromptsDirty = ref(false)
 export const agentQuickPromptsRevert = ref<(() => void) | null>(null)
 
@@ -560,7 +538,6 @@ function toneFromAgentClass(cls: string): FlowStatTone {
   return mapFlowStatTone(cls)
 }
 
-/* ── 原 agent-panel-stats.internals.ts 的实现 ── */
 /** 智能管家设置：模型就绪统计派生 */
 
 type AgentUsageToday = NonNullable<AgentPingResult['usageToday']>
@@ -598,7 +575,7 @@ function useAgentModelStats(opts: {
     return pingInfo.value.ready ? 'agent-stat-val--emerald' : 'agent-stat-val--amber'
   })
 
-  //: 计价来源文案：区分「provider 默认价」与「未知 provider 回退 DeepSeek 估算」
+  // : 计价来源文案：区分「provider 默认价」与「未知 provider 回退 DeepSeek 估算」
   const PRICING_SOURCE_LABELS: Record<string, string> = {
     'provider-default': '官方价',
     'fallback-deepseek': '按 DeepSeek 估算',
@@ -926,14 +903,7 @@ export function useSettingsAgentPanel(props: { activeTab: string }) {
     modelUsagePercent,
   } = useAgentModelStats({ pending, pingInfo, providerLabel })
 
-  /**
-   * 场景语音控制总开关。
-   *
-   * 关闭时**不**清空草稿里的清单：那会让「误触关→再开」在下次保存时静默丢掉
-   * 用户精心勾选的全部场景（数据丢失不可撤销）。保留清单是安全的——后端闸门
-   * `isSceneVoiceAllowed` 要求 `enabled === true` 且实体命中清单才放行，
-   * 总开关关闭时清单一律无效，因此这里是 fail-closed 的，不存在「残留项被静默放行」。
-   */
+  /** 场景语音控制总开关。关闭时**不**清空草稿里的清单：那会让「误触关→再开」在下次保存时静默丢掉用户精心勾选的全部场景（数据丢失不可撤销）。 */
   const sceneVoiceEnabled = computed<boolean>({
     get: () => agentDraft.sceneVoiceControl?.enabled === true,
     set: (enabledValue) => {
@@ -979,11 +949,7 @@ export function useSettingsAgentPanel(props: { activeTab: string }) {
     },
   })
 
-  /**
-   * 悬浮伴侣当前值：没动过表单就读布局里的真实值，动过就读草稿。
-   * 面板可能先于布局加载挂载（硬刷新 /settings），只读草稿会显示成默认值，
-   * 和仪表盘上实际停靠的位置对不上。
-   */
+  /** 悬浮伴侣当前值：没动过表单就读布局里的真实值，动过就读草稿。面板可能先于布局加载挂载（硬刷新 /settings），只读草稿会显示成默认值，和仪表盘上实际停靠的位置对不上。 */
   function effectiveCompanion(): AgentCompanionConfig {
     return companionTouched.value ? normalizeAgentCompanion(agentDraft.companion) : readCompanion()
   }
@@ -1051,15 +1017,12 @@ export function useSettingsAgentPanel(props: { activeTab: string }) {
       apiBase: agentDraft.apiBase,
       model: agentDraft.model,
       language: agentDraft.language,
-      // 只用于本地展示「密钥已就绪」，后端保存时会 pop 掉；一起写入是为了避免保存瞬间
-      // layoutConfig.agentConfig 少一个字段、被全局快照记成「未保存」。
+      // 只用于本地展示「密钥已就绪」，后端保存时会 pop 掉；一起写入是为了避免保存瞬间layoutConfig.agentConfig 少一个字段、被全局快照记成「未保存」。
       apiKeyConfigured: Boolean(String(agentDraft.apiKey || '').trim()) || agentDraft.apiKeyConfigured === true,
       systemPrompt: agentDraft.systemPrompt || '',
       mcpGatewaySecret: agentDraft.mcpGatewaySecret || '',
       mcpActorUserId: agentDraft.mcpActorUserId || '',
-      // 场景语音控制：清单原样保留（含总开关关闭时）。
-      // 放行与否只看 enabled —— 后端闸门 isSceneVoiceAllowed 已强制要求 enabled===true，
-      // 关闭时清单一律无效，因此保留清单不降低安全性，却能避免「误触开关→保存」丢数据。
+      // 场景语音控制：清单原样保留（含总开关关闭时）。放行与否只看 enabled —— 后端闸门 isSceneVoiceAllowed 已强制要求 enabled===true，关闭时清单一律无效，因此保留清单不降低安全性，却能避免「误触开关→保存」丢数据。
       sceneVoiceControl: {
         enabled: agentDraft.sceneVoiceControl?.enabled === true,
         allow: (agentDraft.sceneVoiceControl?.allow ?? []).map((id) => String(id ?? '').trim()).filter(Boolean),
@@ -1219,8 +1182,7 @@ export function useSettingsAgentPanel(props: { activeTab: string }) {
     saving.value = true
     saveTip.value = ''
     try {
-      // 布局未加载完成时 layoutConfig 还是默认值：此时保存会把默认的 provider / model
-      // 写回服务端（apiKey 虽然会被后端密钥兜底保留，其它字段仍会被静默覆盖）。
+      // 布局未加载完成时 layoutConfig 还是默认值：此时保存会把默认的 provider / model 写回服务端（apiKey 虽然会被后端密钥兜底保留，其它字段仍会被静默覆盖）。
       if (!layoutStore.isConfigLoaded) {
         throw new Error('布局尚未加载完成，请稍后再保存')
       }
@@ -1299,12 +1261,7 @@ export function useSettingsAgentPanel(props: { activeTab: string }) {
     },
   )
 
-  /**
-   * 布局加载完成 = 配置真源可用（硬刷新 / 切换显示方案 / 断线后重载）。
-   * 面板可能先于 loadConfig 挂载，此时 readAgent() 读到的是默认值；
-   * 不重读草稿的话，界面会显示默认配置（保存还会把默认值写回服务端）。
-   * 切方案同理：旧方案留下的草稿绝不能跟着存进新方案。
-   */
+  /** 布局加载完成 = 配置真源可用（硬刷新 / 切换显示方案 / 断线后重载）。面板可能先于 loadConfig 挂载，此时 readAgent() 读到的是默认值；不重读草稿的话，界面会显示默认配置（保存还会把默认值写回服务端）。 */
   watch(
     () => layoutStore.isConfigLoaded,
     (loaded) => {
@@ -1318,11 +1275,7 @@ export function useSettingsAgentPanel(props: { activeTab: string }) {
     void refreshChannelStatus()
   })
 
-  /**
-   * 未保存确认：layout 表单 + 快捷指令子卡（app config，另一条保存链路）。
-   * 只在这里注册一次 —— 子卡自己再按同一个 tab id 注册，两个 watch 会互相覆盖
-   * pendingByTab，出现「明明改了却提示没有未保存」。
-   */
+  /** 未保存确认：layout 表单 + 快捷指令子卡（app config，另一条保存链路）。只在这里注册一次 —— 子卡自己再按同一个 tab id 注册，两个 watch 会互相覆盖pendingByTab，出现「明明改了却提示没有未保存」。 */
   useRegisterSettingsTabPending(
     'agent',
     () => pending.value > 0 || agentQuickPromptsDirty.value,

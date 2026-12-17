@@ -1,4 +1,4 @@
-/** - 给"打开即锁滚动"的浮层提供统一的加锁 / 解锁入口。 */
+/** 给"打开即锁滚动"的浮层提供统一的加锁 / 解锁入口。 */
 import { onActivated, onDeactivated, onMounted, onUnmounted, watch, type Ref } from 'vue'
 
 /** 当前持有锁的浮层数量；0 表示未锁。 */

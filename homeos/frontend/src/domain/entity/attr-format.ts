@@ -140,8 +140,7 @@ const FAN_MODE_LABELS: Record<string, string> = {
   off: '关闭',
 }
 
-// PRESET_MODE_LABELS 直接复用 `shared/constants/climate-labels` 的那一份：属性展示与控件
-// 下拉必须对同一个预设给出同一个词，各写一份就是「下拉写强劲、详情写强力」的来源。
+// PRESET_MODE_LABELS 直接复用 `shared/constants/climate-labels` 的那一份：属性展示与控件下拉必须对同一个预设给出同一个词，各写一份就是「下拉写强劲、详情写强力」的来源。
 
 const SWING_MODE_LABELS: Record<string, string> = {
   off: '关',
@@ -385,8 +384,7 @@ function formatSpecialNumber(key: string, value: number, attrs: Record<string, u
     return pct === null ? null : `${pct}%`
   }
   if (key === 'volume_level') {
-    // 与音量滑块 / 乐观预测共用 ``volumeLevelToPercent``：三处各写一遍时
-    // 有的夹取、有的连取整都没有，同一条音量会在不同界面显示成不同百分比。
+    // 与音量滑块 / 乐观预测共用 ``volumeLevelToPercent``：三处各写一遍时有的夹取、有的连取整都没有，同一条音量会在不同界面显示成不同百分比。
     const pct = volumeLevelToPercent(value)
     return pct === null ? null : `${pct}%`
   }
@@ -593,9 +591,7 @@ function tryFormatIsoDateString(key: string, raw: string): string | null {
 }
 
 function resolveAttrUnit(key: string, attrs: Record<string, unknown>): string | null {
-  // 温度键优先按 HA 的温度单位解析：``climate`` 实体给的是 ``temperature_unit``，
-  // 通常**没有** ``unit_of_measurement``；只看后者会让华氏温标下的属性表恒显示 °C，
-  // 与同一页面的温控弹窗（已按 temperature_unit 渲染）互相矛盾。
+  // 温度键优先按 HA 的温度单位解析：``climate`` 实体给的是 ``temperature_unit``，通常**没有** ``unit_of_measurement``；只看后者会让华氏温标下的属性表恒显示 °C，与同一页面的温控弹窗（已按 temperature_unit 渲染）互相矛盾。
   if (TEMPERATURE_ATTR_KEYS.has(key)) {
     const resolved = resolveTemperatureUnit(attrs)
     if (resolved) return resolved

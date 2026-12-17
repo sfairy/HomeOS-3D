@@ -1,15 +1,4 @@
-/**
- * GLB 容器读写与文件清单（**不碰顶点数据**）。
- *
- * 这一层只做三件事，目的是把「只改材质 JSON」和「改几何」彻底分开：
- * 1. 解析 / 写出 GLB 容器（12 字节头 + JSON chunk + BIN chunk）；
- * 2. 原地替换 JSON chunk 时**逐字节保留 BIN chunk** —— 材质回填、槽位改名都属于这一类，
- *    改完的 GLB 与原件只差 JSON 里的那几个字段，几何/animation/extras 一个字节都不动；
- * 3. 递归列模型文件、算模型 id（去掉 `-lite`）。
- *
- * 顶点数据、世界包围盒、拓扑统计走 `model-document.mjs`（glTF-Transform + Draco 解码），
- * 因为 Draco 压缩的 256 个文件必须先解码才拿得到 POSITION。
- */
+/** GLB 容器读写与文件清单（**不碰顶点数据**）。顶点数据、世界包围盒、拓扑统计走 `model-document.mjs`（glTF-Transform + Draco 解码），因为 Draco 压缩的 256 个文件必须先解码才拿得到 POSITION。 */
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -23,10 +12,7 @@ export const modelsDir = path.join(frontendDir, 'public/static/3d-studio/models'
 const scriptsDir = path.resolve(hereDir, '..')
 export const specsDir = path.join(scriptsDir, 'specs')
 
-/**
- * 磁盘上是中文目录 / 中文文件名，代码里是英文 id。翻译表只有一份
- * （`model-asset-folders.ts`），这里按需加载，避免各脚本各写一套正则。
- */
+/** 磁盘上是中文目录 / 中文文件名，代码里是英文 id。翻译表只有一份（`model-asset-folders.ts`），这里按需加载，避免各脚本各写一套正则。 */
 const { modelAssetFolderFromPath, modelAssetIdForStem, isRetiredModelAssetId } = await import(
   pathToFileURL(path.join(frontendDir, 'src/studio/authoring/loaders/external-models/model-asset-folders.ts')).href
 )
@@ -47,13 +33,7 @@ export function listModelFiles(dir = modelsDir, relativePrefix = '') {
   return files.sort()
 }
 
-/**
- * `家居/客厅家具/沙发-lite.glb` → `{ id: 'sofa', variant: 'lite', folder: 'home/living' }`。
- *
- * 磁盘上是中文路径，`folder` / `id` 一律是代码里的英文键（存档、规格与基线都用它）；
- * `folderPath` / `stem` 保留磁盘原名，用于日志和 `git show`。
- * 迁移中途可能还有旧英文目录 / 文件名，`modelAssetIdForStem` 两种都认。
- */
+/** `家居/客厅家具/沙发-lite.glb` → `{ id: 'sofa', variant: 'lite', folder: 'home/living' }`。 */
 export function parseModelPath(relativePath) {
   const slash = relativePath.lastIndexOf('/')
   const folderPath = slash >= 0 ? relativePath.slice(0, slash) : ''
@@ -73,12 +53,7 @@ export function parseModelPath(relativePath) {
 /** 模型静态资源的公共前缀。 */
 const MODELS_URL_PREFIX = '/static/3d-studio/models/'
 
-/**
- * 模型 URL → 英文 id。
- *
- * `.../models/家居/客厅家具/沙发-lite.glb?v=1` → `sofa`；迁移前的
- * `.../models/home/living/sofa-lite.glb` 同样认。不是模型 URL 时返回 `null`。
- */
+/** 模型 URL → 英文 id。 */
 export function modelIdFromUrl(url) {
   if (typeof url !== 'string' || !url.includes(MODELS_URL_PREFIX)) return null
   const tail = decodeURIComponent(url.slice(url.indexOf(MODELS_URL_PREFIX) + MODELS_URL_PREFIX.length).split('?')[0])
@@ -173,9 +148,7 @@ function buildGlbBuffer(json, bin) {
 }
 
 /**
- * 只替换 JSON chunk（BIN 逐字节保留）。
- *
- * `mutate(json)` 直接改传入对象；返回 `false` 表示这一次不动（用于「本来就没问题」的模型）。
+ * 只替换 JSON chunk（BIN 逐字节保留）。`mutate(json)` 直接改传入对象；返回 `false` 表示这一次不动（用于「本来就没问题」的模型）。
  * @returns {{changed: boolean, bytesBefore: number, bytesAfter: number}}
  */
 export function patchGlbJson(filePath, mutate, { dryRun = false } = {}) {
@@ -192,9 +165,7 @@ export function patchGlbJson(filePath, mutate, { dryRun = false } = {}) {
   return { changed: true, bytesBefore: original.length, bytesAfter: next.length }
 }
 
-/* ------------------------------------------------------------------ *
- * 数值工具
- * ------------------------------------------------------------------ */
+/* 数值工具 */
 
 export const round = (value, digits = 4) => Number(Number(value).toFixed(digits))
 export const ratio = (value, total, digits = 3) => (total > 0 ? round(value / total, digits) : 0)

@@ -1,13 +1,4 @@
-<!--
-  @file AnalyticsDashboard.vue
-  @module 设备分析/总览仪表盘
-  @description 设备分析总览仪表盘：通过 Tab 切换总览/活跃度/健康/告警四个子页签，
-               顶部提供时间范围切换（天数）、刷新与导出 CSV。加载/错误/空状态分别处理。
-               所有数据与图表绑定函数由 useDeviceAnalyticsDashboardShell 组合式函数统一管理，
-               子页签点击实体/域时通过 filter-entity/filter-domain 事件冒泡至父级联动筛选。
-  @dependencies vue（toRef）、@lucide/vue、VSkeleton、analytics 子目录四个 Tab 组件、
-                useDeviceAnalyticsDashboardShell。
--->
+<!-- @file AnalyticsDashboard.vue @module 设备分析/总览仪表盘@description 设备分析总览仪表盘：通过 Tab 切换总览/活跃度/健康/告警四个子页签，顶部提供时间范围切换（天数）、刷新与导出 CSV。 -->
 
 <template>
   <div :ref="bindRootRef" class="device-analytics">
@@ -204,11 +195,7 @@ const props = withDefaults(
   },
 )
 
-/**
- * 事件定义：
- * - filter-domain：子页签点击域时冒泡 domain 字符串；
- * - filter-entity：子页签点击实体时冒泡 entity_id。
- */
+/** 事件定义 */
 const emit = defineEmits<{
   'filter-domain': [domain: string]
   'filter-entity': [entityId: string]
@@ -296,8 +283,7 @@ const {
   entityName,
   getDomainLabel,
   formatRuntime,
-  // 分析仪表盘核心组合式函数：统一管理天数、Tab、加载/错误状态、汇总数据、各图表 ref 绑定与刷新/导出。
-  // onFilterDomain/onFilterEntity 回调将子页签的筛选事件桥接为本组件的 emit。
+  // 分析仪表盘核心组合式函数：统一管理天数、Tab、加载/错误状态、汇总数据、各图表 ref 绑定与刷新/导出。onFilterDomain/onFilterEntity 回调将子页签的筛选事件桥接为本组件的 emit。
 } = useDeviceAnalyticsDashboardShell({
   visible: toRef(props, 'visible'),
   onFilterDomain: (domain) => emit('filter-domain', domain),

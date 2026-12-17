@@ -2,8 +2,7 @@ from __future__ import annotations
 
 import re
 
-#: uvicorn 日志器名 → 中文展示名。
-#: 只列 uvicorn 自己的日志树：``uvicorn.access`` 是逐请求的访问日志，其余是它的内部阶段。
+#: uvicorn 日志器名 → 中文展示名。只列 uvicorn 自己的日志树：``uvicorn.access`` 是逐请求的访问日志，其余是它的内部阶段。
 UVICORN_CONTEXT_ZH: dict[str, str] = {
     "uvicorn": "Web服务器",
     "uvicorn.error": "Web服务器",

@@ -106,11 +106,7 @@ class HALiveMixin(HAConnectorHost):
         attempt = 0
         backoff = self._reconnect_base_backoff()
         self._reset_failure_state()
-        # HA 停机 / 网络切换 / 反代重启时，一轮轮重连失败是常态而不是故障：
-        #   - 实时连接被对端关掉、地址连不上，控制台只留一行中文摘要，不打 12k 堆栈；
-        #   - 同一个原因持续存在时每 OFFLINE_LOG_INTERVAL_SECONDS 秒才提示一次
-        #     （退避封顶 10s ≈ 每分钟 6 轮，逐轮打会让控制台变成心跳）；
-        #   - 只有意外异常才保留完整堆栈；堆栈始终由 _log_event 入库。
+        # HA 停机 / 网络切换 / 反代重启时，一轮轮重连失败是常态而不是故障：同一个原因持续存在时每 OFFLINE_LOG_INTERVAL_SECONDS 秒才提示一次（退避封顶 10s ≈ 每分钟 6 轮，逐轮打会让控制台变成心跳）；
         while True:
             connection_id = None
             try:
@@ -121,23 +117,18 @@ class HALiveMixin(HAConnectorHost):
                     continue
                 connection_id = connection.id
                 await self.refresh_persistent_entity_ids(ensure_states=False)
-                # 上一轮遗留的周期对账可能还卡在全量快照上：先取消，避免这次重连同步
-                # 在 _sync_lock 上排队等它跑完。
+                # 上一轮遗留的周期对账可能还卡在全量快照上：先取消，避免这次重连同步在 _sync_lock 上排队等它跑完。
                 await self._cancel_reconcile()
                 fast_reconnect = self._can_fast_reconnect(connection_id)
                 if fast_reconnect:
-                    # 刚同步过、且用压缩状态流：断连窗口内的差异会由
-                    # ``subscribe_entities`` 的首帧全量 + 解码器比对补齐，
-                    # 不必再付一次「建连 + get_states + 注册表 + 大事务」。
+                    # 刚同步过、且用压缩状态流：断连窗口内的差异会由``subscribe_entities`` 的首帧全量 + 解码器比对补齐，不必再付一次「建连 + get_states + 注册表 + 大事务」。
                     record_ha_counter("fast_reconnect")
                     await self._log_event("info", "连接", "快速重连：跳过全量同步，由实时状态流补齐差异")
                     await self._live_connection(connection_id)
-                    # 注册表事件在断连窗口内无法补齐：连上后立刻排一次后台对账刷新目录，
-                    # 不阻塞首帧实时数据。
+                    # 注册表事件在断连窗口内无法补齐：连上后立刻排一次后台对账刷新目录，不阻塞首帧实时数据。
                     self.schedule_reconcile(connection_id)
                 else:
-                    # 全量同步放在实时连接**建立之后**（订阅优先）：反过来先同步再订阅，
-                    # 同步那几秒里发生的状态变更 HA 不会重发，前端就永久停在旧值上。
+                    # 全量同步放在实时连接**建立之后**（订阅优先）：反过来先同步再订阅，同步那几秒里发生的状态变更 HA 不会重发，前端就永久停在旧值上。
                     await self._live_connection(connection_id, bootstrap=True)
                 backoff = self._reconnect_base_backoff()
             except asyncio.CancelledError:
@@ -146,8 +137,7 @@ class HALiveMixin(HAConnectorHost):
                 self._connected = False
                 self._runtime_error = str(error)
                 self.refresh_endpoint_in_background(connection_id)
-                # 计数从「上一次真正连上」起算：断连后看到的是第 1 次重试，不再是进程启动
-                # 以来的累计次数（那会让「第 87 次」这种数字失去意义）。
+                # 计数从「上一次真正连上」起算：断连后看到的是第 1 次重试，不再是进程启动以来的累计次数（那会让「第 87 次」这种数字失去意义）。
                 attempt = 1 if self._failure_kind is None else attempt + 1
                 await self._notify_connection("disconnected", error=str(error))
                 kind = classify_connector_failure(error)
@@ -155,9 +145,7 @@ class HALiveMixin(HAConnectorHost):
                 reason = classify_disconnect_reason(error)
                 first_of_kind = kind != self._failure_kind
                 if first_of_kind and kind != FAILURE_DISCONNECTED:
-                    # 只有原因变了才入库：同一种离线每 10s 记一条，日志页同样会被刷满，
-                    # 而连接状态与 last_error 已由 _safe_record_error 每轮更新。正常断开不算异常，
-                    # 恢复时那条「已连接」success 已经说明了整段经过。
+                    # 只有原因变了才入库：同一种离线每 10s 记一条，日志页同样会被刷满，而连接状态与 last_error 已由 _safe_record_error 每轮更新。正常断开不算异常，恢复时那条「已连接」success 已经说明了整段经过。
                     await self._log_event(
                         "error" if kind == FAILURE_UNEXPECTED else "warning",
                         "连接",
@@ -165,16 +153,14 @@ class HALiveMixin(HAConnectorHost):
                         details=traceback.format_exc(),
                     )
                 self._failure_kind = kind
-                # 本轮实际等待时间：指数退避加抖动。墙屏、手机、家里多个 HomeOS 进程在同一个
-                # HA 重启后往往同时重连，固定间隔会让它们每一轮都撞在一起（同刻 SYN、同刻超时）。
+                # 本轮实际等待时间：指数退避加抖动。墙屏、手机、家里多个 HomeOS 进程在同一个HA 重启后往往同时重连，固定间隔会让它们每一轮都撞在一起（同刻 SYN、同刻超时）。
                 delay = self._next_backoff(backoff)
                 self._log_cycle_failure(error, kind, attempt, delay, first_of_kind, reason=reason)
                 if connection_id:
                     await self._run_database(self._safe_record_error, connection_id, str(error))
                 await asyncio.sleep(delay)
                 await self._notify_connection("reconnecting", attempt=attempt, reason=reason)
-                # 重连退避取自 haConnector（reconnectBaseMs / maxReconnectDelayMs），
-                # 每次失败都重读，用户改参数后下一轮即生效。
+                # 重连退避取自 haConnector（reconnectBaseMs / maxReconnectDelayMs），每次失败都重读，用户改参数后下一轮即生效。
                 backoff = min(backoff * 2, self._reconnect_max_backoff())
 
     def _reset_failure_state(self) -> None:
@@ -191,8 +177,7 @@ class HALiveMixin(HAConnectorHost):
             try:
                 connection = await self._run_database(self._load_connection, connection_id)
             except Exception:
-                # 连上后的日志上下文取不到不影响连接本身，但要留痕：否则「日志里没有连接指纹」
-                # 会被误判成版本采集失效。
+                # 连上后的日志上下文取不到不影响连接本身，但要留痕：否则「日志里没有连接指纹」会被误判成版本采集失效。
                 LOGGER.debug('连接建立后读取 HA 连接快照失败：%s', connection_id, exc_info=True)
                 connection = None
             context |= connection_diagnostic_context(connection)
@@ -336,8 +321,7 @@ class HALiveMixin(HAConnectorHost):
         self.state_hub.source_key = self.cover_memory.connection_scope(connection)
         client = await self.client_for(connection)
         websocket = await client.connect_websocket()
-        # 状态事件先合批再落地：HA 场景切换 / 全屋开关会一次推几十上百条 state_changed，
-        # 逐条各开一次数据库事务 + 逐条广播，读写两端都会被放大成卡顿。
+        # 状态事件先合批再落地：HA 场景切换 / 全屋开关会一次推几十上百条 state_changed，逐条各开一次数据库事务 + 逐条广播，读写两端都会被放大成卡顿。
         events = LiveStateEventQueue(
             lambda changes: self._flush_live_state_changes(connection_id, changes),
             window_seconds=self._live_event_batch_window(),
@@ -345,9 +329,7 @@ class HALiveMixin(HAConnectorHost):
         )
         # ``subscribe_entities`` 只承载状态流，注册表变更仍需单独订阅。
         registry_event_types = tuple(event_type for event_type in LIVE_EVENT_TYPES if event_type != "state_changed")
-        # 注册表事件不能落在收包循环上：HA 重启 / 集成重载时它们成串到达，每条一次事务
-        # + 三次 COUNT + 一次目录广播，会把 recv 循环堵住（实时连接 max_queue 只有 4，
-        # 反压会立刻传回 HA）。这里只入队，由独立 worker 成批落库。
+        # 注册表事件不能落在收包循环上：HA 重启 / 集成重载时它们成串到达，每条一次事务+ 三次 COUNT + 一次目录广播，会把 recv 循环堵住（实时连接 max_queue 只有 4，反压会立刻传回 HA）。这里只入队，由独立 worker 成批落库。
         self._registry_event_queue = asyncio.Queue(maxsize=REGISTRY_EVENT_QUEUE_MAX)
         registry_worker: asyncio.Task[Any] | None = asyncio.create_task(
             self._run_registry_worker(connection_id), name="ha-registry-events"
@@ -382,27 +364,22 @@ class HALiveMixin(HAConnectorHost):
                 finally:
                     await self._stop_handshake_capture(capture_task)
                     capture_task = None
-            # 解码器的比对基线必须是「刚落地的那份快照」：先订阅后同步时它只能在同步之后
-            # 创建，否则首帧全量里的每个实体都会拿旧基线比对失败，等于重连广播一次全屋。
+            # 解码器的比对基线必须是「刚落地的那份快照」：先订阅后同步时它只能在同步之后创建，否则首帧全量里的每个实体都会拿旧基线比对失败，等于重连广播一次全屋。
             if compressed_stream:
-                # 基线还必须属于这条连接：换 HA 之后旧实例的 seed 会把新 HA 的首帧
-                # 全部当成「与快照一致」而抑制掉（见 _can_fast_reconnect）。
+                # 基线还必须属于这条连接：换 HA 之后旧实例的 seed 会把新 HA 的首帧全部当成「与快照一致」而抑制掉（见 _can_fast_reconnect）。
                 seed = self._live_seed if self._live_seed_connection_id == connection_id else {}
                 decoder = CompressedStateDecoder(seed=seed)
                 if shadow_stream:
                     shadow = ShadowStateTracker()
             await self._run_database(self._mark_connected, connection_id)
             self._connected = True
-            # 连上之后按这条连接的凭据重新激活姿态历史：换了 HA 实例就得换一份历史视图，
-            # 同时把作用域同步给 StateHub，迟到的旧连接状态会被 observe 丢弃。
+            # 连上之后按这条连接的凭据重新激活姿态历史：换了 HA 实例就得换一份历史视图，同时把作用域同步给 StateHub，迟到的旧连接状态会被 observe 丢弃。
             await asyncio.to_thread(self.refresh_cover_memory_scope, connection)
             self._runtime_error = None
-            # 真正连上才算恢复：同步成功但 WebSocket 被反代挡住时，失败原因并没有变，
-            # 不该因此每轮都重新打一遍完整说明。
+            # 真正连上才算恢复：同步成功但 WebSocket 被反代挡住时，失败原因并没有变，不该因此每轮都重新打一遍完整说明。
             self._reset_failure_state()
             await self._log_connected(connection_id)
-            # ``connection`` 是本轮建连前读出的快照，首连时 ``ha_version`` 可能还是空的；
-            # 同步流程刚刷新过的内存镜像才是当前值（广播出去前端才有版本可显示）。
+            # ``connection`` 是本轮建连前读出的快照，首连时 ``ha_version`` 可能还是空的；同步流程刚刷新过的内存镜像才是当前值（广播出去前端才有版本可显示）。
             await self._notify_connection(
                 "connected",
                 ha_version=getattr(self, "ha_version", None) or getattr(connection, "ha_version", None),
@@ -418,10 +395,7 @@ class HALiveMixin(HAConnectorHost):
                 try:
                     raw_message = await asyncio.wait_for(websocket.recv(), timeout=wait_seconds)
                 except TimeoutError:
-                    # 周期对账绝不能跑在收包循环上：全量快照是一次「建连 + get_states +
-                    # 3 张注册表 + 全量大事务」，耗时可达数秒。期间不读 socket 会让
-                    # websockets 的 max_queue（4）填满、HA 侧待发队列堆积，轻则事件延迟，
-                    # 重则被判为消费不过来而被动踢连接（→ 又触发一轮全量重建）。
+                    # 周期对账绝不能跑在收包循环上：全量快照是一次「建连 + get_states + 3 张注册表 + 全量大事务」，耗时可达数秒。期间不读 socket 会让websockets 的 max_queue（4）填满、HA 侧待发队列堆积，轻则事件延迟，重则被判为消费不过来而被动踢连接（→ 又触发一轮全量重建）。
                     self.schedule_reconcile(connection_id)
                     reconcile_at = time.monotonic() + self.settings.ha_reconcile_interval_seconds
                     continue
@@ -434,8 +408,7 @@ class HALiveMixin(HAConnectorHost):
                 try:
                     await self._dispatch_message(events, connection_id, message, decoder, shadow)
                 except Exception:
-                    # 同样地：分派失败不能终结收包循环。状态类事件进的是内存队列（不会抛），
-                    # 能抛出来的是注册表落库 —— 下一轮周期对账会把它补回来。
+                    # 同样地：分派失败不能终结收包循环。状态类事件进的是内存队列（不会抛），能抛出来的是注册表落库 —— 下一轮周期对账会把它补回来。
                     LOGGER.warning("HA 实时事件分派失败，已跳过", exc_info=True)
                 if decoder is not None and decoder.needs_resync:
                     decoder.needs_resync = False
@@ -530,8 +503,7 @@ class HALiveMixin(HAConnectorHost):
                 required_event_types={"state_changed"},
                 timeout=self.settings.ha_request_timeout_seconds,
             )
-        # 影子订阅独立 try：它只是诊断用的第二条 state_changed 订阅。挂掉时若走到上面的
-        # 降级分支，就会变成「降级订阅 + 残留影子订阅」两条 state_changed，每条状态被派发两次。
+        # 影子订阅独立 try：它只是诊断用的第二条 state_changed 订阅。挂掉时若走到上面的降级分支，就会变成「降级订阅 + 残留影子订阅」两条 state_changed，每条状态被派发两次。
         if compressed_stream and client.subscribe_entities_shadow:
             try:
                 buffered_events += await client.subscribe_events(
@@ -676,8 +648,7 @@ class HALiveMixin(HAConnectorHost):
             record_ha_counter("handshake_replay_stale")
             return 0
         entity_id = str(change.get("entity_id") or change.get("removed_entity_id") or "")
-        # ① 收包段：HA 触发 → 本进程收到。用事件自带的 time_fired 计算，
-        # 只统计合理区间（时钟偏差 / 补发的旧事件不污染 p99）。
+        # ① 收包段：HA 触发 → 本进程收到。用事件自带的 time_fired 计算，只统计合理区间（时钟偏差 / 补发的旧事件不污染 p99）。
         lag_ms = _event_lag_ms(change.get("time_fired"))
         if lag_ms is not None:
             record_ha_sync_latency("ha_receive", lag_ms)
@@ -803,9 +774,7 @@ class HALiveMixin(HAConnectorHost):
                     catalog = self.control_catalog
                     if catalog is not None:
                         self._control_pool.catalog = catalog.invalidate(entity_id)
-            # 删除事件必须把 id 一并下发：``removed_entity_id`` 原本只在本模块内部使用，
-            # 于是消费端只看到 ``entity_id=None`` 就 return，删除分支永远走不到 ——
-            # HA 里删掉的实体在 L1 / ``/api/state`` / 前端实体表里永久残留。
+            # 删除事件必须把 id 一并下发：``removed_entity_id`` 原本只在本模块内部使用，于是消费端只看到 ``entity_id=None`` 就 return，删除分支永远走不到 —— HA 里删掉的实体在 L1 / ``/api/state`` / 前端实体表里永久残留。
             notify_items.append(
                 {
                     "entity_id": change.get("entity_id") or (removed_entity_id or None),
@@ -851,12 +820,11 @@ class HALiveMixin(HAConnectorHost):
             return
         dwell_ms = max(0.0, (flushed_at - received_at) * 1000)
         record_ha_sync_latency("ha_deferred_dwell", dwell_ms)
-        # 关键域单独记一段：它的窗口是帧级而不是批窗，混在一起会被传感器样本淹没，
-        # 于是「点灯反馈变快了没有」在 /metrics 里看不出来。
+        # 关键域单独记一段：它的窗口是帧级而不是批窗，混在一起会被传感器样本淹没，于是「点灯反馈变快了没有」在 /metrics 里看不出来。
         if entity_domain(change.get("entity_id")) in LIVE_EVENT_CRITICAL_DOMAINS:
             record_ha_sync_latency("ha_deferred_dwell_critical", dwell_ms)
 
-    # ── 注册表事件：入队 + 独立 worker 成批落库 ──────────────────────────
+    # ── 注册表事件：入队 + 独立 worker 成批落库
 
     def _enqueue_registry_event(self, event_type: str, event_data: dict[str, Any]) -> None:
         """把一条注册表事件塞给 worker；队列满时丢最旧（对账会补齐目录）。"""
@@ -927,8 +895,7 @@ class HALiveMixin(HAConnectorHost):
         applied = await self._run_database(self._apply_registry_events_batch, connection_id, batch)
         if not applied:
             return
-        # 无论增量落库是否成功都要广播：注册表变了，房间索引 / 语音快路径的房间缓存
-        # 就必须失效，否则新增「书房灯」后语音指令会一直命中旧缓存。
+        # 无论增量落库是否成功都要广播：注册表变了，房间索引 / 语音快路径的房间缓存就必须失效，否则新增「书房灯」后语音指令会一直命中旧缓存。
         removed_entity_ids: set[str] = set()
         operation = "updated"
         for event_type, event_data, action in applied:
@@ -942,7 +909,7 @@ class HALiveMixin(HAConnectorHost):
         await self._publish_catalog_changed(connection_id, operation)
         self._schedule_registry_refresh(connection_id)
 
-    # ── 压缩流解码器：按实体补基线 ──────────────────────────────────────
+    # ── 压缩流解码器：按实体补基线
 
     async def _heal_decoder_baseline(
         self,
@@ -1043,8 +1010,7 @@ class HALiveMixin(HAConnectorHost):
             emit = getattr(bus, "emit", None) or getattr(bus, "publish", None)
             if not callable(emit):
                 return
-            # event-contract: forward 事件名由调用方（注册表同步各入口）以常量传入，
-            # 实际名字在 ha.* 常量与 lifespan 注册表里，本行只是统一转发。
+            # event-contract: forward 事件名由调用方（注册表同步各入口）以常量传入，实际名字在 ha.* 常量与 lifespan 注册表里，本行只是统一转发。
             result: Any = emit(event_name, payload)
             if inspect.isawaitable(result):
                 await result

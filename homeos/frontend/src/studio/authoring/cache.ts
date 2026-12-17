@@ -42,12 +42,7 @@ function executeTaskWithTimeout(env: any, task: any, { duration, onTimeout }: an
 const CACHE_RECORD_STORE = 'scenes'
 const CACHE_METADATA_STORE = 'metadata'
 
-/**
- * 读回持久缓存并把条目交给 `restore` 还原。
- *
- * 三处缓存的 preload 前置步骤逐句相同：打开库、两次可用性判定、按版本与 TTL 读条目。
- * 两次判定都不能省：第一次挡住库不可用，第二次挡住 await 期间被 dispose 的情况。
- */
+/** 读回持久缓存并把条目交给 `restore` 还原。两次判定都不能省：第一次挡住库不可用，第二次挡住 await 期间被 dispose 的情况。 */
 async function preloadCacheEntries({
   openDatabase,
   isAvailable,
@@ -64,12 +59,7 @@ async function preloadCacheEntries({
   restore(storedEntries)
 }
 
-/**
- * 读取并校验一条持久缓存记录，返回条目数组；不合法返回 null。
- *
- * `maxAgeMs > 0` 时才校验 `created` 的有限性与时效，`0` 表示不设 TTL
- * （几何缓存只按条数/字节淘汰，不按时间过期）。
- */
+/** 读取并校验一条持久缓存记录，返回条目数组；不合法返回 null。`maxAgeMs > 0` 时才校验 `created` 的有限性与时效，`0` 表示不设 TTL（几何缓存只按条数/字节淘汰，不按时间过期）。 */
 function readCacheEntries(
   database: any,
   { storageKey, version, maxAgeMs = 0 }: any,
@@ -94,11 +84,7 @@ function readCacheEntries(
   })
 }
 
-/**
- * 选出应被淘汰的记录键：按 `created` 升序，直到条数与总字节都不超限。
- *
- * 纯函数，便于在不依赖 IndexedDB 的情况下断言边界（空表、刚好等于上限、全部超限）。
- */
+/** 选出应被淘汰的记录键：按 `created` 升序，直到条数与总字节都不超限。纯函数，便于在不依赖 IndexedDB 的情况下断言边界（空表、刚好等于上限、全部超限）。 */
 function selectEvictions(records: any[], { maxEntries, maxBytes }: any): string[] {
   const sorted = [...records].sort((left, right) => left.created - right.created)
   let persistedBytes = sorted.reduce((byteSum, record) => byteSum + record.bytes, 0),
@@ -113,11 +99,7 @@ function selectEvictions(records: any[], { maxEntries, maxBytes }: any): string[
   return evicted
 }
 
-/**
- * 写入一条持久缓存记录并在同一事务内按条数/字节上限淘汰最旧记录。
- *
- * 返回 `Promise<boolean>`：事务 complete 为 true，abort/error 为 false。
- */
+/** 写入一条持久缓存记录并在同一事务内按条数/字节上限淘汰最旧记录。返回 `Promise<boolean>`：事务 complete 为 true，abort/error 为 false。 */
 function writeCacheRecord(
   database: any,
   { storageKey, version, bytes, entries, maxEntries, maxBytes }: any,
@@ -145,13 +127,7 @@ function writeCacheRecord(
   })
 }
 
-/**
- * 把读回的条目对 `[key, value]` 还原进内存缓存。
- *
- * 两处（接触阴影 / 地面反射）的还原循环逐句相同：跳过形状不合法与已存在的条目，
- * `store` 返回 false 或抛异常都记一次 fallback。`hasEntry` 由调用方组合
- * 「内存已缓存」与「本批次已入队」两个条件。
- */
+/** 把读回的条目对 `[key, value]` 还原进内存缓存。两处（接触阴影 / 地面反射）的还原循环逐句相同：跳过形状不合法与已存在的条目，`store` 返回 false 或抛异常都记一次 fallback。 */
 function restoreCacheEntries(entries: any[], { maxEntries, hasEntry, store, onFallback }: any): void {
   for (const entry of entries.slice(0, maxEntries)) {
     if (!Array.isArray(entry) || entry.length !== 2 || hasEntry(entry[0])) continue
@@ -504,13 +480,7 @@ export function createGeometryPersistentCache({ env: env = globalThis, key: key 
   )
 }
 
-/**
- * 「首帧烘焙结果」类持久缓存的公共状态机（接触阴影、地面反射）。
- *
- * 内存里按 LRU 保留快照；`enqueue` 的生产任务要等首帧 `presented()` 之后才在空闲回调里逐个执行，
- * 产出后写入 IndexedDB；`pagehide` 时自动 dispose。
- * 签名可以是字符串，也可以是延迟求值的函数；`done` 在条目结束（写入、作废、被挤出、dispose）时必定调用一次。
- */
+/** 「首帧烘焙结果」类持久缓存的公共状态机（接触阴影、地面反射）。 */
 type IdleSnapshotCacheOptions<TSnapshot> = {
   env?: any
   key?: string
@@ -1027,29 +997,7 @@ export function createModelPersistentCache({
   )
 }
 
-/**
- * 模板缓存版本号：**必须**随运行时材质逻辑的不兼容变更一起跳。
- *
- * `v4`：修掉 `smallcar` 被调色板整块重建（`car_tms` 丢了图集，只剩纯色壳）之后，
- * 旧 `v3` 模板里存的就是那张「没有 `map` 的材质」。这类脏模板能通过 revision 之外
- * 的所有校验，光改代码不会重建它 —— 必须换版本号让它整批失效、重新从 GLB 打包。
- *
- * `v5`：`v4` 是**在 CSP 还没放行 `connect-src blob:` 时**落盘的，那段时间解析 GLB 内嵌
- * 贴图必然失败（GLTFLoader 对贴图错误是静默 `catch → null`），于是 `v4` 里躺着一批
- * `textureImages` 为空、材质缺 `map` 的记录 —— 其中就包括 `smallcar`。它们能通过 v4 的
- * 全部校验，每次都是「缓存命中」，所以光修 CSP 不会让车恢复贴图。跳到 `v5` 让这批
- * 坏模板整体作废，重新从 GLB 打包。
- *
- * `v7`：2026-10-24 那批重建（`kitchensink` / `kitchencooktop` 从 1 个网格拆成 8 个槽位、
- * 15 款庭院植物重出）改了 GLB 字节与产物结构，而模板存的是**几何 + UV + 材质**，
- * 光换 URL 键只能让新请求拿到新字节，本地 IndexedDB 里旧模板仍按旧描述符命中 ——
- * 画面依旧是「三块实心箱子」的水盆柜 / 燃气灶柜。跳版本号让全库模板重新打包。
- *
- * `v8`：小汽车换回 **原始资产**（`car_tms` 图集自带车窗 / 车灯 / 内饰，
- * 车身只有这一个材质），并撤掉期间加过的运行期切分（`smallcar-wheel` / 玻璃舱）。
- * 模板缓存 key 不含 GLB 字节，不跳版本号的话旧模板仍按旧几何命中 ——
- * 画面不会变（这正是之前「代码改了、车还是白的」的原因）。
- */
+/** 模板缓存版本号：**必须**随运行时材质逻辑的不兼容变更一起跳。这类脏模板能通过 revision 之外的所有校验，光改代码不会重建它 —— 必须换版本号让它整批失效、重新从 GLB 打包。 */
 const MODEL_TEMPLATE_REVISION = '20261128-smallcar-upstream-v8'
 
 /** 模板里一个打包属性的最小结构。 */
@@ -1332,23 +1280,12 @@ async function restoreModelTemplate(threeModule: any, template: any, options: an
   }
 }
 
-/**
- * 模型贴图的磁盘缓存：把 GLB 内嵌的图片（PNG/JPEG）从 bufferView 里抠出来，
- * 连同「这张纹理当时挂在哪个 ImageBitmap」一起记下来，
- * 之后模型模板落盘时可以只存图片原始字节，热启动时再解码还原。
- */
+/** 模型贴图的磁盘缓存：把 GLB 内嵌的图片（PNG/JPEG）从 bufferView 里抠出来，连同「这张纹理当时挂在哪个 ImageBitmap」一起记下来，之后模型模板落盘时可以只存图片原始字节，热启动时再解码还原。 */
 const MAX_TEXTURE_DATA_BYTES = 8 * 1024 * 1024,
   MAX_TEXTURE_PIXELS = 4 * 1024 * 1024,
   originalTextureRecord = new WeakMap()
 
-/**
- * 图片字节的 FNV-1a 双哈希指纹（mime/尺寸/长度 + 两个 32 位散列）。
- *
- * 逐字节 `for…of` 会走迭代器协议（每个元素一次 next()），当前实现最容易在主线程上
- * 吃掉 10–25ms（1–3MB 内嵌图）。改成带步长的索引采样：mime + 宽高 + 字节长度已经
- * 唯一确定了「这张图是不是同一张」，采样只用于兜住「同尺寸不同内容」的极小概率，
- * 因此按 16 字节等距取样即可，指纹长度不变、判定语义不变。
- */
+/** 图片字节的 FNV-1a 双哈希指纹（mime/尺寸/长度 + 两个 32 位散列）。 */
 const TEXTURE_HASH_SAMPLE_STRIDE = 16
 
 function textureImageKey(textureImage: any) {
@@ -1369,15 +1306,7 @@ function textureImageKey(textureImage: any) {
     hashB >>> 0,
   ])
 }
-/**
- * 取「已解码图片」的像素尺寸。
- *
- * 为什么不能只认 `<img>`：Chromium / Safari 17+ 下 GLTFLoader 会走 `ImageBitmapLoader`，
- * `texture.image` 是一个 `ImageBitmap`（没有 `tagName` / `complete` / `naturalWidth`）。
- * 旧判定只放行 `IMG`，于是**所有带贴图的模型都记不上账**，`packModelTextures` 随即
- * 抛 `Texture needs the original loader`，整个模板缓存写入被放弃 —— 车、电视这类靠贴图
- * 出图的模型就永远进不了缓存。
- */
+/** 取「已解码图片」的像素尺寸。为什么不能只认 `<img>`：Chromium / Safari 17+ 下 GLTFLoader 会走 `ImageBitmapLoader`，`texture.image` 是一个 `ImageBitmap`（没有 `tagName` / `complete` / `naturalWidth`）。 */
 function decodedImageSize(image: any) {
   if (!image) return null
   if (image.tagName === 'IMG')
@@ -1600,13 +1529,7 @@ function decodeTextureImage(textureImage: any, env: any, valid: any, timeoutMs: 
 }
 /** 贴图解码的并发度：单张解码只占一个 Image 解码任务，4 路足够吃满解码器，又不与首屏其它解码抢带宽。 */
 const TEXTURE_DECODE_CONCURRENCY = 4
-/**
- * 并发解码模板里的全部贴图字节，所有图片共用同一个截止时间。
- *
- * 串行实现里每张图都拿满 timeoutMs，16 张图的最坏耗时就是 16 × timeoutMs（默认 1000ms 即整整 16 秒），
- * 而这段代码挡在模型缓存恢复的首屏路径上，慢一帧都要等。改成按剩余时间派发后整体最坏耗时回到一个
- * timeoutMs；单张解码仍然沿用 decodeTextureImage 里的超时与 valid() 取消校验。
- */
+/** 并发解码模板里的全部贴图字节，所有图片共用同一个截止时间。改成按剩余时间派发后整体最坏耗时回到一个timeoutMs；单张解码仍然沿用 decodeTextureImage 里的超时与 valid() 取消校验。 */
 async function decodeTextureImages(entries: [string, any][], env: any, valid: () => boolean, timeoutMs: any) {
   const deadline = Date.now() + (Number(timeoutMs) || 0),
     decodedByImageUuid: Record<string, any> = {},

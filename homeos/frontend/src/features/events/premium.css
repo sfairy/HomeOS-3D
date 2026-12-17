@@ -1,6 +1,4 @@
-/**
- * 事件历史页 · 域专属样式（壳层见 list-page-dual-pane.css）
- */
+/* 事件历史页 · 域专属样式（壳层见 list-page-dual-pane.css） */
 .events-view {
   --ev-accent: var(--page-accent, #22d3ee);
 }

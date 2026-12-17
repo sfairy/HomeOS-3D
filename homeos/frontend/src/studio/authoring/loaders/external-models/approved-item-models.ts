@@ -33,8 +33,7 @@ const APPROVED_ITEM_META: Record<string, ApprovedItemMeta> = {
     label: '排气扇',
     glyph: '◉',
     subcategory: 'environment',
-    // [宽, 高, 厚]：卡片小字只展示「宽 × 厚」，厚 0.21 是含风管的整机型深
-    // （0.16 只是面板到墙面的距离，强压会把叶轮压扁 25%，见 model-specs.json）。
+    // [宽, 高, 厚]：卡片小字只展示「宽 × 厚」，厚 0.21 是含风管的整机型深（0.16 只是面板到墙面的距离，强压会把叶轮压扁 25%，见 model-specs.json）。
     size: [0.34, 0.34, 0.21],
     small: '0.34 × 0.21m',
     mount: 'wall',
@@ -469,7 +468,7 @@ const APPROVED_ITEM_META: Record<string, ApprovedItemMeta> = {
     elevation: 1.6,
   },
 
-  /* ── 参考模型批（`20261020-reference-v1`） ────────────────────── */
+  /* ── 参考模型批（`20261020-reference-v1`） */
   'loft-bed-circle': {
     label: '圆孔高架床',
     glyph: '▤',
@@ -507,12 +506,11 @@ const APPROVED_ITEM_META: Record<string, ApprovedItemMeta> = {
     assetVersion: REFERENCE_ASSET_VERSION,
   },
 
-  /* ── 批（窄高置物柜） ────────────────────────────────────────── */
+  /* ── 批（窄高置物柜） */
   'slim-recessed-cabinet': {
     label: '窄高置物柜',
     glyph: '▤',
-    // 资源库里它挂在「玄关」组（`data-library-group="entry"`），筛选标签却是 dining；
-    // 这个错位是发布产物的真实状态，照搬，别「修正」。
+    // 资源库里它挂在「玄关」组（`data-library-group="entry"`），筛选标签却是 dining；这个错位是发布产物的真实状态，照搬，别「修正」。
     subcategory: 'dining',
     size: [0.66, 2.6, 0.4],
     small: '独立模型',
@@ -521,12 +519,7 @@ const APPROVED_ITEM_META: Record<string, ApprovedItemMeta> = {
   },
 }
 
-/**
- * **模型变体**：同一个物件类型按样式字段切换 GLB（不进 `APPROVED_ITEM_META`）。
- *
- * 目前只有管线机的「矩形双出水」一款：它由 `pipelineDispenserStyle === "rectangular"`
- * 选中，尺寸取自己的包围盒；原款继续用 `pipelinewaterpurifier`。
- */
+/** **模型变体**：同一个物件类型按样式字段切换 GLB（不进 `APPROVED_ITEM_META`）。目前只有管线机的「矩形双出水」一款：它由 `pipelineDispenserStyle === "rectangular"` 选中，尺寸取自己的包围盒；原款继续用 `pipelinewaterpurifier`。 */
 const APPROVED_ITEM_VARIANTS_META: Record<string, ApprovedItemMeta> = {
   'rectangular-pipeline-dispenser': {
     label: '矩形双出水管线机',
@@ -537,10 +530,7 @@ const APPROVED_ITEM_VARIANTS_META: Record<string, ApprovedItemMeta> = {
     mount: 'wall',
     assetVersion: REFERENCE_ASSET_VERSION,
   },
-  /**
-   * 柜体上下两节变体：由 `cabinetSections === "two-section"` 选中，
-   * 尺寸与整门版一致（换的是门板分缝，不是外包围盒）。
-   */
+  /** 柜体上下两节变体：由 `cabinetSections === "two-section"` 选中，尺寸与整门版一致（换的是门板分缝，不是外包围盒）。 */
   'wardrobe-two-section': {
     label: '衣柜上下两节',
     glyph: '▤',
@@ -566,8 +556,7 @@ function createApprovedAssetDescriptor(
   scaleBasis: [number, number, number],
   assetVersion: string = MODEL_ASSET_CACHE_KEYS.approved,
 ) {
-  // approved 批的 URL 带版本键：GLB 定稿后按批次固定键，用于控制缓存失效。
-  // 参考批（`20261020-reference-v1`）单独带键，旧键的缓存不会串到新字节上。
+  // approved 批的 URL 带版本键：GLB 定稿后按批次固定键，用于控制缓存失效。参考批（`20261020-reference-v1`）单独带键，旧键的缓存不会串到新字节上。
   return Object.freeze({
     url: withModelAssetCacheKey(modelAssetUrl(assetId, 'lite'), assetVersion),
     fallbackUrl: withModelAssetCacheKey(modelAssetUrl(assetId, 'full'), assetVersion),

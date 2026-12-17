@@ -77,8 +77,7 @@ export function createSpeakerPanel({
   const bodyElement = createElement('div', 'i3d-popup-body')
   bodyElement.append(contentElement, actionsElement, settingsElement, errorElement),
     panelElement.append(headingElement, bodyElement)
-  // 来源 / 音效 / 循环等原生长下拉在缩放弹窗里点不中，统一换成主题化 picker
-  // （`speaker-panel.js` 的 `select-picker`）。
+  // 来源 / 音效 / 循环等原生长下拉在缩放弹窗里点不中，统一换成主题化 picker（`speaker-panel.js` 的 `select-picker`）。
   const popupSelects = enhancePopupSelects(panelElement)
   let activeEntity: any = null,
     revisionCount = 0,
@@ -466,13 +465,7 @@ export function createSpeakerPanel({
       browseAbortController === abortController && ((browseAbortController = null), activeEntity && renderPanel())
     }
   }
-  /**
-   * 只刷新进度条与时间文本。
-   *
-   * 播放时 ``position`` 是按 ``media_position_updated_at`` 推算的，必须每秒重算；
-   * 但整面板 ``renderPanel`` 会把标题、封面、每个按钮、下拉选项都重写一遍 ——
-   * 每秒一次的定时器只需要走这一小段。
-   */
+  /** 只刷新进度条与时间文本。播放时 ``position`` 是按 ``media_position_updated_at`` 推算的，必须每秒重算；但整面板 ``renderPanel`` 会把标题、封面、每个按钮、下拉选项都重写一遍 —— 每秒一次的定时器只需要走这一小段。 */
   function renderTimeline(entityState: any) {
     const hasTimeline = entityState.duration !== null && entityState.position !== null
     ;(progressElement.hidden = !hasTimeline || entityState.supports('media_seek')),

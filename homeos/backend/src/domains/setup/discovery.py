@@ -218,7 +218,7 @@ def normalize_subnet(raw: Any) -> ipaddress.IPv4Network | None:
     return network
 
 
-# ===== mDNS =====
+# mDNS
 def _read_name(data: bytes, offset: int) -> tuple[str, int]:
     """读 DNS 名字（支持压缩指针）；返回 ``(name, next_offset)``。"""
     labels: list[str] = []
@@ -356,7 +356,7 @@ async def _mdns_lookup(timeout: float = MDNS_TIMEOUT) -> list[dict[str, Any]]:
     ]
 
 
-# ===== 网段扫描 =====
+# 网段扫描
 async def _probe_host(address: str, port: int = HA_DEFAULT_PORT) -> dict[str, Any] | None:
     """TCP 预检 + ``/api/`` 指纹；命中返回候选，否则 ``None``。"""
     writer: asyncio.StreamWriter | None = None

@@ -1,13 +1,4 @@
-/**
- * `nightstand`（床头柜）参数化重建。
- *
- * 规格：500 × 550 × 420 mm（宽 × 高 × 深），落地件、前朝 +Z。
- * 关键比例：腿高 150（细锥腿，离地通风）、柜体 380、台面 20、抽屉面 140 × 440。
- *
- * 槽位沿用源文件的 `nightstand-material-0..4`，因为 `studio-external-models.ts` 里
- * `furnitureItemType === "nightstand"` 按 `material-2` 下标取台面色，改名会静默失效。
- * 构件分配：0 腿框 / 1 柜体 / 2 台面 / 3 抽屉面 / 4 拉手。
- */
+/** `nightstand`（床头柜）参数化重建。槽位沿用源文件的 `nightstand-material-0..4`，因为 `studio-external-models.ts` 里`furnitureItemType === "nightstand"` 按 `material-2` 下标取台面色，改名会静默失效。 */
 import { box, cylinder, merge, transform } from '../lib/primitive-kit.mjs'
 
 export const spec = {
@@ -25,10 +16,7 @@ const PANEL = 0.018
 /** 柜体比台面浅 20mm：台面前缘出挑，抽屉面 + 拉手在这个出挑里做文章。 */
 const BODY_DEPTH = DEPTH - 0.02
 const BODY_Z = -(DEPTH - BODY_DEPTH) / 2
-/**
- * 构件之间**重叠 2mm** 而不是刚好贴合：贴合会留下「两个面共用一条边」的 T 形接缝，
- * 焊接后就成了非流形边（实测刚好贴合时整件 4 条）。重叠既不留缝，也不产生 3 面共边。
- */
+/** 构件之间**重叠 2mm** 而不是刚好贴合：贴合会留下「两个面共用一条边」的 T 形接缝，焊接后就成了非流形边（实测刚好贴合时整件 4 条）。重叠既不留缝，也不产生 3 面共边。 */
 const OVERLAP = 0.002
 const BODY_BOTTOM = LEG
 const BODY_TOP = HEIGHT - TOP_THICKNESS

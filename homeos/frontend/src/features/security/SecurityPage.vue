@@ -55,9 +55,7 @@
             </button>
           </div>
 
-          <!-- HA / 传感器离线降级提示（全 Tab 可见）。
-               放进已有工具栏行而不是独立一行：出现/消失都不会改变面板高度与页面布局。
-               text 传短摘要（只留原因），完整文案走 detail → tooltip，避免长句被省略号裁掉。 -->
+          <!-- HA / 传感器离线降级提示（全 Tab 可见）。text 传短摘要（只留原因），完整文案走 detail → tooltip，避免长句被省略号裁掉。 -->
           <HaDegradeBanner
             v-if="showSecDegradeBanner"
             class="security-hub__degrade"
@@ -71,7 +69,7 @@
       </div>
 
       <div class="list-page__panel-body security-hub__panel-body" v-scroll-region="'安防面板'">
-        <!-- ====== 总览（仪表盘） ====== -->
+        <!-- 总览（仪表盘） -->
         <div
           v-if="secTab === 'overview'"
           class="flex-1 flex flex-col min-h-0 overflow-hidden animate-fade-in--fast"
@@ -83,7 +81,7 @@
           </div>
         </div>
 
-        <!-- ====== 监控中心（懒加载） ====== -->
+        <!-- 监控中心（懒加载） -->
         <SecurityMonitorPanel
           v-if="secTab === 'monitor'"
           :alert-count="alertCount"
@@ -401,8 +399,7 @@
       </div>
     </section>
 
-    <!-- 全屏查看器：模态语义（role/aria-modal）+ 焦点陷阱 + Esc 关闭 + 引用计数滚动锁。
-         z 轴走 token（--z-modal-root），不再用 z-[9999]/z-[10000] 这类魔法值。 -->
+    <!-- 全屏查看器：模态语义（role/aria-modal）+ 焦点陷阱 + Esc 关闭 + 引用计数滚动锁。z 轴走 token（--z-modal-root），不再用 z-[9999]/z-[10000] 这类魔法值。 -->
     <Transition name="fade">
       <div
         v-if="fullscreenOpen"
@@ -522,11 +519,7 @@ const {
 
 /** 全屏查看器容器 ref：焦点陷阱的边界与首个可聚焦元素（关闭按钮）的落点。 */
 const fullscreenRef = ref(null)
-/**
- * 全屏查看器是否**真的**展示了媒体。
- * 与 `isFullscreenViewer` 分开：打开标记为真但当天的选事件没有画面时不应进入模态语义，
- * 否则会出现「对话框里什么都没有」且焦点被锁。陷阱、滚动锁、Esc 都以它为准。
- */
+/** 全屏查看器是否**真的**展示了媒体。与 `isFullscreenViewer` 分开：打开标记为真但当天的选事件没有画面时不应进入模态语义，否则会出现「对话框里什么都没有」且焦点被锁。 */
 const fullscreenOpen = computed(() => isFullscreenViewer.value && !!dayEvents.value[selectedEventIdx.value])
 /** 对话框可访问名：带当前序号，读屏进入全屏后能立刻知道「在看第几条」。 */
 const fullscreenLabel = computed(
@@ -540,8 +533,7 @@ function closeFullscreen() {
 
 useEscLayer(fullscreenOpen, () => closeFullscreen())
 
-// 焦点陷阱 + 滚动锁（引用计数）：全屏期间 Tab 不会跑到背后的日历/事件列表上，
-// body 也不会被滚动；与同时打开的确认框共享同一把锁，不会提前放行。
+// 焦点陷阱 + 滚动锁（引用计数）：全屏期间 Tab 不会跑到背后的日历/事件列表上，body 也不会被滚动；与同时打开的确认框共享同一把锁，不会提前放行。
 useFocusTrap(fullscreenRef, fullscreenOpen)
 useBackgroundInert(fullscreenRef, fullscreenOpen)
 useBodyScrollLock(fullscreenOpen, '安防全屏查看器')

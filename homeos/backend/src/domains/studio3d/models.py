@@ -40,11 +40,7 @@ MODEL_UUID = re.compile(r"^[0-9a-f]{32}$")
 #: 单个模型的体积上限。12 MiB 足够放一个「家具级」静态装饰，又不至于让首屏拖垮。
 MAX_MODEL_BYTES = 12 * 1024 * 1024
 
-#: 墓碑保留时长。墓碑只为「删除后、草稿还没保存」这段窗口存在（通常几十秒）；
-#: 留 7 天足够覆盖「周五删了、周一回来还在旧草稿里」这种跨周末的情况。
-#:
-#: 不回收的后果是**无界增长**：``total_bytes()`` 只统计存活模型，墓碑既不计入配额、
-#: 也不被任何列表展示，用户删得越多磁盘吃得越多（每个最多 12 MiB）。
+#: 墓碑保留时长。
 TOMBSTONE_TTL_SECONDS = 7 * 24 * 60 * 60
 
 #: 整个库的体积上限（含所有模型）。超过就要求用户先清理，而不是静默失败。
@@ -128,7 +124,7 @@ class ModelLibrary:
         self._index_cache: dict[str, ModelRecord] | None = None
         self._index_mtime: float = -1.0
 
-    # ── 目录 ────────────────────────────────────────────────────────────
+    # ── 目录
     def ensure_dirs(self) -> None:
         """创建目录并收紧权限（0600 文件 / 0700 目录口径与其它数据目录一致）。"""
         self.root.mkdir(parents=True, exist_ok=True)
@@ -147,7 +143,7 @@ class ModelLibrary:
     def tombstone_path(self, asset_id: str) -> Path:
         return self.root / f"{DELETED_PREFIX}{asset_id}{MODEL_SUFFIX}"
 
-    # ── 索引 ────────────────────────────────────────────────────────────
+    # ── 索引
     def _load_index(self) -> dict[str, ModelRecord]:
         try:
             stat = self.index_path.stat()
@@ -202,7 +198,7 @@ class ModelLibrary:
             logger.debug("读取索引 mtime 失败，下一轮将强制重载：%s", self.index_path, exc_info=True)
             self._index_mtime = -1.0
 
-    # ── 查询 ────────────────────────────────────────────────────────────
+    # ── 查询
     def list_models(self) -> list[ModelRecord]:
         with self.mutation_lock:
             records = self._load_index()
@@ -250,7 +246,7 @@ class ModelLibrary:
         except OSError as error:  # pragma: no cover - 磁盘异常
             raise BusinessException(ErrorCode.NOT_FOUND, api_error("STUDIO3D_MODEL_NOT_FOUND"), 404) from error
 
-    # ── 写入 ────────────────────────────────────────────────────────────
+    # ── 写入
     def store(self, asset_id: str, name: str, payload: bytes) -> ModelRecord:
         """落盘一个新模型。调用方已完成结构校验（见 :mod:`model_glb`）。"""
         if not MODEL_UUID.match(asset_id):
@@ -263,10 +259,7 @@ class ModelLibrary:
                 raise BusinessException(ErrorCode.CONFLICT, "模型 id 已存在，请重试上传。", 409)
             if len(records) >= MAX_LIBRARY_MODELS:
                 raise BusinessException(ErrorCode.CONFLICT, "装饰模型数量已达上限，请先删除不用的模型。", 409)
-            # 配额按「存活 + 墓碑」一起算：墓碑同样占着磁盘，只算存活会让
-            # 「上传→删除→再上传」这条路径把磁盘推到配额的数倍（墓碑保留 7 天）。
-            # 超额时先回收一次过期墓碑再判：用户删掉旧模型后应立即有上传空间，
-            # 而不是被迫等 7 天后的周期清理（那把「删除」变成了假动作）。
+            # 配额按「存活 + 墓碑」一起算：墓碑同样占着磁盘，只算存活会让「上传→删除→再上传」这条路径把磁盘推到配额的数倍（墓碑保留 7 天）。超额时先回收一次过期墓碑再判：用户删掉旧模型后应立即有上传空间，而不是被迫等 7 天后的周期清理（那把「删除」变成了假动作）。
             if self.total_bytes() + self.retired_bytes() + len(payload) > MAX_LIBRARY_BYTES:
                 freed = self.purge_retired()
                 if freed:
@@ -330,7 +323,7 @@ class ModelLibrary:
             self._write_index(records)
             return updated
 
-    # ── 恢复 ────────────────────────────────────────────────────────────
+    # ── 恢复
     def recover(self) -> dict[str, int]:
         """启动自愈：补目录、清临时文件、把「索引里有但文件丢了」的条目摘掉。
 
@@ -376,7 +369,7 @@ class ModelLibrary:
         stats["retired"] = self.purge_retired()
         return stats
 
-    # ── 墓碑回收 ────────────────────────────────────────────────────────
+    # ── 墓碑回收
     def purge_retired(self, max_age_seconds: float = TOMBSTONE_TTL_SECONDS) -> int:
         """回收超过保留期的墓碑文件，返回释放的字节数。
 
@@ -401,9 +394,7 @@ class ModelLibrary:
         with self.mutation_lock:
             for candidate in candidates:
                 try:
-                    # 用 st_ctime 而不是 st_mtime：``remove()`` 的 ``os.replace`` 会保留
-                    # 原文件的 mtime（可能是一年前上传的），按 mtime 判断会让「刚删的
-                    # 老模型」当场就被回收，草稿窗口直接失效。
+                    # 用 st_ctime 而不是 st_mtime：``remove()`` 的 ``os.replace`` 会保留原文件的 mtime（可能是一年前上传的），按 mtime 判断会让「刚删的老模型」当场就被回收，草稿窗口直接失效。
                     age = now - candidate.stat().st_ctime
                     if age < max_age_seconds:
                         continue
@@ -417,7 +408,7 @@ class ModelLibrary:
             logger.info("装饰模型库回收墓碑 %d 字节（保留期 %.0f 天）", removed, max_age_seconds / 86400)
         return removed
 
-    # ── 场景引用 ─────────────────────────────────────────────────────────
+    # ── 场景引用
     def missing_scene_models(self, scene_ids: set[str]) -> list[str]:
         """场景引用里「已删除」的模型 id 列表（保存前核对用）。"""
         return sorted(asset_id for asset_id in scene_ids if MODEL_UUID.match(asset_id) and not self.exists(asset_id))

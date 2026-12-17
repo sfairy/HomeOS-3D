@@ -57,21 +57,7 @@ interface SnapSensingOptions {
   snapGrid?: () => boolean
 }
 
-/**
- * 灯带工具条的 DOM。
- *
- * 外层仍是 `div.editor-light-toolbar`（`role=group`、`aria-label=灯光三维操作`），
- * 内部按三行组织：
- * 1. `.editor-light-toolbar-row.is-tools` —— `移动 / 旋转 / 世界轴 / 自身轴`；
- * 2. `.editor-light-toolbar-row.is-axes` —— `旋转轴` 标签 + 三个 `button[data-light-axis]`；
- * 3. `output.editor-light-status` —— 静止高度 / 拖动中的即时读数。
- *
- * 为什么分行：早先用一个 `flex: 0 0 100%` 的空 span 当换行占位，在 `width: max-content`
- * 的容器里它会吃掉全部可用宽度，工具条被撑到画布整宽、两侧留白。真实的行容器让根节点
- * 的宽度只由最宽那一行的内容决定。
- *
- * 这里只建节点、绑最基础的点击回调，不碰状态机。
- */
+/** 灯带工具条的 DOM。 */
 
 interface ToolbarDom {
   root: HTMLElement
@@ -89,13 +75,7 @@ interface ToolbarDom {
 
 const AXIS_ORDER: readonly LightAxis[] = ['rotation', 'verticalRotation', 'stripRollRotation']
 
-/**
- * 轴按钮文案：灯具与三轴物件各用一套说法。
- *
- * 同一根环在两处的语义完全不同：
- * - 灯带：平面方向 / 安装倾斜 / 出光方向（`stripRollRotation`）；
- * - 家具等三轴物件：水平旋转 / 左右倾斜 / 前后俯仰（`rollRotation`）。
- */
+/** 轴按钮文案：灯具与三轴物件各用一套说法。 */
 const STRIP_AXIS_LABELS: Readonly<Record<LightAxis, string>> = {
   rotation: '平面方向',
   verticalRotation: '安装倾斜',
@@ -232,14 +212,7 @@ function createToolbarDom(documentNode: Document, host: HTMLElement, callbacks: 
   }
 }
 
-/**
- * 灯带工具条的交互状态机。
- * 两处交互都要「开始 → 移动 → 结束」三个阶段，且共用同一条提交链路（撤销快照 + 校验）：
- * - 圆环拖动：`ringRayAngle` 累计角度，5°（Alt 1°）吸附；
- * - 移动手柄：`axisRayParameter` 求位移，按轴换算平面位置 / 离地。
- *
- * 状态机只改数值并回调 `onAngle` / `onMovePose`，不碰 DOM 结构。
- */
+/** 灯带工具条的交互状态机。 */
 
 const ANGLE_SNAP_DEGREES = 5
 const ANGLE_SNAP_FINE_DEGREES = 1
@@ -377,10 +350,7 @@ function axisSnapCorrection(
   return (result.delta.x * axis.x + result.delta.y * axis.z) / denominator
 }
 
-/**
- * 移动手柄的一步：轴向位移 → 贴墙/贴边吸附 → 网格量化 → 换算位姿。
- * 命中吸附时不再量化网格（两套都改位移会互相打架）。
- */
+/** 移动手柄的一步：轴向位移 → 贴墙/贴边吸附 → 网格量化 → 换算位姿。命中吸附时不再量化网格（两套都改位移会互相打架）。 */
 function moveDragStep(
   active: Extract<HandleDrag, { kind: 'move' }>,
   ray: Ray,
@@ -462,8 +432,7 @@ function handlePointerEvent(
   phase: 'begin' | 'move' | 'end',
   event: PointerEvent,
 ): void {
-  // 「抬起」必须在投影守卫之前处理：那一帧若相机正好被重建、`pointerRay` 求不出来，
-  // 拖动态会永久卡住（下一次按下会以新的 startT 覆盖，物件就此错位）。
+  // 「抬起」必须在投影守卫之前处理：那一帧若相机正好被重建、`pointerRay` 求不出来，拖动态会永久卡住（下一次按下会以新的 startT 覆盖，物件就此错位）。
   if (phase === 'end') {
     if (!state.drag) return
     state.drag = null
@@ -482,12 +451,7 @@ function handlePointerEvent(
   stepDrag(state.drag, ray, center, event.altKey, options)
 }
 
-/**
- * 取消进行中的拖动：把位姿写回按下前的值，再走同一条提交链路。
- *
- * 只把 `state.drag` 置空是不够的 —— 拖动是「边拖边写」的，直接取消会停在中途的
- * 半成品角度上。`startDegrees` / `startPose` 在 begin 时就已经存好，这里原地回滚。
- */
+/** 取消进行中的拖动：把位姿写回按下前的值，再走同一条提交链路。 */
 function cancelDrag(state: MachineState, options: HandleStateOptions): void {
   const active = state.drag
   if (!active) return
@@ -522,16 +486,7 @@ interface ToolbarOptionDeps {
   commitLights: () => void
 }
 
-/**
- * gizmo 的锚点与世界坐标（圆环中心 / 移动箭头原点都从这里出发）。
- *
- * 高度按物件类型分支：
- * - 灯具 → `elevation`（灯位圆点也在发光面附近，两者才对得上）；
- * - 家具 → 包围盒中点。
- *
- * 灯具若也按 `elevation + height/2` 取中点，浅俯角下圆环会浮到灯体上方几十毫米，
- * 而灯位圆点仍在发光面，看起来就是「圆点和坐标系不是同一个地方」。
- */
+/** gizmo 的锚点与世界坐标（圆环中心 / 移动箭头原点都从这里出发）。 */
 function anchorOf(runtime: StudioAppRuntime, geometry: Geometry, selection: SelectionBridge): Vec3 | null {
   const id = selection.ids()[0]
   const item = id ? findItem(runtime, id) : undefined
@@ -545,13 +500,7 @@ function centerOf(runtime: StudioAppRuntime, geometry: Geometry, selection: Sele
   return anchorOf(runtime, geometry, selection)
 }
 
-/**
- * 圆环半径（米）：**固定 42 屏幕像素**。
- *
- * 用物件尺寸当半径会让大沙发画出直径两三米的环、小台灯缩成一个点；
- * 固定屏幕尺寸后，任何物件在任何相机距离下看到的环都一样大。
- * 像素/米必须在**锚点**上量：同一屏里俯角不同，天花板附近和地面附近的像素/米并不相等。
- */
+/** 圆环半径（米）：**固定 42 屏幕像素**。像素/米必须在**锚点**上量：同一屏里俯角不同，天花板附近和地面附近的像素/米并不相等。 */
 function radiusOf(runtime: StudioAppRuntime, geometry: Geometry, selection: SelectionBridge): number {
   const anchor = anchorOf(runtime, geometry, selection)
   if (!anchor) return 0.3
@@ -567,8 +516,7 @@ function markerOf(
   const id = String(item.id || '')
   const plan = id ? planPointOf(runtime, id) : null
   if (!plan) return null
-  // 锚点是发光面上的点 —— 从安装原点沿发光法线回退 25mm（灯带 40mm）。
-  // 用模型半高会把圆点顶到灯具中段，大俯角下明显偏出灯罩。
+  // 锚点是发光面上的点 —— 从安装原点沿发光法线回退 25mm（灯带 40mm）。用模型半高会把圆点顶到灯具中段，大俯角下明显偏出灯罩。
   const { normalAxis } = lightFrame(item)
   const offset = item.type === 'striplight' ? -0.04 : -0.025
   const world = geometry.toWorld(plan.x, plan.y, plan.elevation)
@@ -717,13 +665,7 @@ export function createToolbarOptions(deps: ToolbarOptionDeps): LightToolbarOptio
   }
 }
 
-/**
- * 灯带 gizmo 的 SVG 视图：圆环 / 箭头 + 手柄 + 灯位圆点。
- * 角度换算、滑杆、提交链路仍在工具条里。
- *
- * 为什么 SVG 而不是 DOM 绝对定位：圆环是二维折线，SVG 的 `path` 一条就够，
- * 用 div 拼 40 段会多出 120 个节点且缩放时线宽会漂。
- */
+/** 灯带 gizmo 的 SVG 视图：圆环 / 箭头 + 手柄 + 灯位圆点。 */
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -757,12 +699,7 @@ interface LightGizmoView {
   dispose: () => void
 }
 
-/**
- * 屏幕坐标 → SVG 属性文本。
- *
- * **不取整**：取整会让灯位圆点只能按 1px 台阶移动，相机连续旋转 / 缩放时整层圆点「一跳一跳」，
- * 而圆环路径是 0.1px 精度 —— 两者一动一静，看起来就是灯光图在抖。浮点写法的浏览器光栅化本来就是抗锯齿的。
- */
+/** 屏幕坐标 → SVG 属性文本。**不取整**：取整会让灯位圆点只能按 1px 台阶移动，相机连续旋转 / 缩放时整层圆点「一跳一跳」，而圆环路径是 0.1px 精度 —— 两者一动一静，看起来就是灯光图在抖。 */
 function pointText(value: number): string {
   return Number.isFinite(value) ? String(value) : '0'
 }
@@ -936,12 +873,7 @@ function renderHandles(
   }
 }
 
-/**
- * 清掉所有手柄节点。
- *
- * 必须有这一支：没有手柄的帧（取消选中、灯具被隐藏）**不能只是跳过渲染** ——
- * 灯位圆点还让 svg 保持可见，上一帧的箭头就会留在画面上「点得到但拖不动」。
- */
+/** 清掉所有手柄节点。必须有这一支：没有手柄的帧（取消选中、灯具被隐藏）**不能只是跳过渲染** —— 灯位圆点还让 svg 保持可见，上一帧的箭头就会留在画面上「点得到但拖不动」。 */
 function hideAllHandles(gizmo: GizmoNodes): void {
   for (const nodes of gizmo.handles.values()) nodes.group.style.display = 'none'
 }
@@ -986,15 +918,7 @@ function createLightGizmoView(options: LightGizmoViewOptions): LightGizmoView {
   }
 }
 
-/**
- * 灯带方向工具条。固定在画布左上角的横排容器，含
- * `移动 / 旋转 / 世界轴 / 自身轴`、三个 `button[data-light-axis]`、`output.editor-light-status`。
- *
- * 本实现的行为约定：
- * - 点轴按钮**直接进入旋转模式**，不再要求先点「旋转」；
- * - 轴的高亮只在旋转模式下成立；
- * - Esc / 工作区切换会**回滚**进行中的拖动。
- */
+/** 灯带方向工具条。 */
 
 interface LightToolbarOptions extends SnapSensingOptions {
   host: HTMLElement
@@ -1028,14 +952,7 @@ function axisValueText(pose: LightPoseLike | null, axis: LightAxis): string {
   return `${editNumberText(((value % 360) + 360) % 360)}°`
 }
 
-/**
- * 轴按钮的态、文案与读数。
- *
- * 显隐规则：
- * - 灯带：平面方向 / 安装倾斜 / 出光方向；
- * - 三轴物件（家具 / 上传模型 / 庭院模型）：水平旋转 / 左右倾斜 / 前后俯仰；
- * - 普通灯具：只有平面方向。
- */
+/** 轴按钮的态、文案与读数。 */
 function syncAxisButtons(
   dom: ToolbarDom,
   pose: LightPoseLike | null,
@@ -1060,12 +977,7 @@ function syncAxisButtons(
   }
 }
 
-/**
- * 按钮态同步。
- * - 轴按钮**永不因模式变灰**：点它本身就是「切到旋转并用这根轴」的入口；
- * - 轴的高亮只在旋转模式下成立；
- * - 不可编辑时全部按钮置灰。
- */
+/** 按钮态同步。 */
 function syncButtons(
   dom: ToolbarDom,
   state: { mode: LightMode; space: LightSpace; axis: LightAxis },
@@ -1171,11 +1083,7 @@ function renderToolbar(
   dom.root.hidden = !isLight && !isThreeAxis
   dom.toolsRow?.toggleAttribute('hidden', !isLight)
   const mode: LightMode = isLight ? state.mode : 'rotate'
-  /*
-   * 轴按钮与圆环必须用**同一个**生效轴：单自由度物件只剩「平面方向」一根环，
-   * 若这里仍传 `state.axis`（默认还是 `stripRollRotation`），那唯一的一根环会被
-   * gizmo 判成「非当前轴」而变灰、不可拖 —— 看起来就是「旋转模式没反应」。
-   */
+  /* 轴按钮与圆环必须用**同一个**生效轴：单自由度物件只剩「平面方向」一根环，若这里仍传 `state.axis`（默认还是 `stripRollRotation`），那唯一的一根环会被gizmo 判成「非当前轴」而变灰、不可拖 —— 看起来就是「旋转模式没反应」。 */
   const rotationAxis: LightAxis = pose.type === 'striplight' || isThreeAxis ? state.axis : 'rotation'
   const editable = options.editable?.() ?? true
   if (isLight || isThreeAxis) {
@@ -1246,8 +1154,7 @@ export function createLightToolbar(options: LightToolbarOptions): LightToolbar {
       const key = `${options.itemId?.() ?? ''}|${String(pose.type ?? '')}`
       if (key !== lastPoseKey) {
         lastPoseKey = key
-        // 灯带默认给「移动」箭头；三轴物件没有箭头，直接进旋转（否则选中家具后
-        // 工具条亮着却没有可拖的东西，要再点一次轴按钮才出现圆环）。
+        // 灯带默认给「移动」箭头；三轴物件没有箭头，直接进旋转（否则选中家具后工具条亮着却没有可拖的东西，要再点一次轴按钮才出现圆环）。
         if (pose.type === 'striplight') state.mode = 'move'
         else if (supportsItemThreeRotation(pose as { type?: string })) {
           state.mode = 'rotate'

@@ -1,9 +1,4 @@
-<!--
-  小部件引擎主面板（Section 级），负责左侧微件目录挑选、右侧面板实例排布
-  （移动/删除/开关可见/打开配置/高度调节）、Hero 三页联动配置。顶部含四步流程条与
-  实例/目录数量统计，使用弹出菜单操作各个实例行。
-  注意事项：快捷按钮至少保留 1 个最多 4 个；高度编辑与配置编辑互斥（仅允许展开一行）。
--->
+<!-- 小部件引擎主面板（Section 级），负责左侧微件目录挑选、右侧面板实例排布（移动/删除/开关可见/打开配置/高度调节）、Hero 三页联动配置。注意事项：快捷按钮至少保留 1 个最多 4 个；高度编辑与配置编辑互斥（仅允许展开一行）。 -->
 <script setup>
 import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import { computed } from 'vue'

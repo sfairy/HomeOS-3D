@@ -76,10 +76,7 @@ interface GeometryDeps {
   liveObject: (id: string) => SceneObjectLike | null
   /** 拾取前确保 id 索引是最新的。 */
   ensureIndex: () => void
-  /**
-   * 叠层宿主（`#preview-3d`）。投影尺寸按它的布局盒算 —— 叠层 SVG 就挂在这里，
-   * 若画布与宿主不等大（工具条占位、缩放壳层），用画布尺寸会让圆点按比例偏移。
-   */
+  /** 叠层宿主（`#preview-3d`）。投影尺寸按它的布局盒算 —— 叠层 SVG 就挂在这里，若画布与宿主不等大（工具条占位、缩放壳层），用画布尺寸会让圆点按比例偏移。 */
   host?: HTMLElement
 }
 
@@ -104,15 +101,7 @@ function floorNodeOf(runtime: StudioAppRuntime) {
   )
 }
 
-/**
- * 楼层坐标系读取器。
- *
- * **不做跨帧缓存**（与 `jl` 一致：它每次现算 origin 与 `matrixWorld`）。
- * 缓存一帧就会过期：`sceneRevisionCount` 只在嵌入舞台递增，编辑器里从不变化，而
- * 「绘制空间 / 移动墙体」会改变模型包围盒中心（`sceneModelOrigin`）。旧 origin 会让
- * 灯位圆点、旋转环、高度手柄与拾取框整体偏移 `Δorigin / ppm`，且不会自愈。
- * 全楼视图里楼层组的 `matrixWorld` 又被总览叠层动画连续改写，同样不能缓存。
- */
+/** 楼层坐标系读取器。全楼视图里楼层组的 `matrixWorld` 又被总览叠层动画连续改写，同样不能缓存。 */
 function createFrameReader(runtime: StudioAppRuntime): { frame: () => FloorFrame; clear: () => void } {
   const clear = (): void => {
     /* 无缓存可清；保留接口以免调用方（提交后 clearCache）还要判空。 */
@@ -183,12 +172,7 @@ function heightBoundsOf(
   return { min: elevation, max: elevation + height, exact: true }
 }
 
-/**
- * 高度包络读取器：按「对象身份 + 根节点世界矩阵」缓存 `heightBoundsOf` 的结果。
- *
- * 逐帧 `traverseVisible` + `Box3.expandByObject` 的代价随选中模型的面片数增长，
- * 而家具子树相对根是静止的：根矩阵没变就没有任何重算的理由。
- */
+/** 高度包络读取器：按「对象身份 + 根节点世界矩阵」缓存 `heightBoundsOf` 的结果。逐帧 `traverseVisible` + `Box3.expandByObject` 的代价随选中模型的面片数增长，而家具子树相对根是静止的：根矩阵没变就没有任何重算的理由。 */
 function createItemHeightBoundsReader(runtime: StudioAppRuntime, liveObject: (id: string) => SceneObjectLike | null) {
   let cached: {
     object: SceneObjectLike | null
@@ -214,13 +198,7 @@ function createItemHeightBoundsReader(runtime: StudioAppRuntime, liveObject: (id
   }
 }
 
-/**
- * 只认「模型包围盒」的高度范围：拿不到对象时返回 `exact:false` 的占位（`min = max = elevation`）。
- *
- * 与 `heightBoundsOf` 的差别：后者会用 `elevation + height` 合成一个「可信」范围供手柄使用；
- * 而清单与重叠浮层的文案要区分「真实几何」与「元数据」—— `Ii` 在模型缓存缺失时
- * 就是 `{min: elevation, max: elevation, exact: false}`，于是行文案回落到类型化离地字段。
- */
+/** 只认「模型包围盒」的高度范围：拿不到对象时返回 `exact:false` 的占位（`min = max = elevation`）。 */
 export function exactHeightBoundsOf(
   runtime: StudioAppRuntime,
   id: string,
@@ -238,15 +216,7 @@ export function exactHeightBoundsOf(
   return bounds ?? { min: elevation, max: elevation, exact: false }
 }
 
-/**
- * 叠层坐标系尺寸（**布局像素**，不是 `getBoundingClientRect` 的视觉像素）。
- *
- * 开启「整页等比缩放」时 `.app-shell` 带 `transform: scale(5)` 之类：画布布局宽仍是
- * 1366，视觉宽只有 ~1025。叠层 SVG 是宿主的绝对定位子元素，`viewBox` 也按
- * `clientWidth/Height` 写，所以叠层坐标必须是布局像素 —— 用 `rect.width` 算投影，
- * 圆点会被压到 5 倍并整体往左上挤（本次的偏移就是这么来的）。
- * `so` 同样取 `#preview-3d.clientWidth / clientHeight`；尺寸为 0 时返回 null。
- */
+/** 叠层坐标系尺寸（**布局像素**，不是 `getBoundingClientRect` 的视觉像素）。叠层 SVG 是宿主的绝对定位子元素，`viewBox` 也按`clientWidth/Height` 写，所以叠层坐标必须是布局像素 —— 用 `rect.width` 算投影，圆点会被压到 5 倍并整体往左上挤（本次的偏移就是这么来的）。 */
 function overlaySizeOf(element: HTMLElement | HTMLCanvasElement): { width: number; height: number } | null {
   const width = element.clientWidth
   const height = element.clientHeight
@@ -268,8 +238,7 @@ function createCameraApi(runtime: StudioAppRuntime, canvas: HTMLCanvasElement, h
   return {
     hostSize: (): { width: number; height: number } => overlaySizeOf(overlayHost) ?? { width: 0, height: 0 },
     overlayToClient(x: number, y: number): { x: number; y: number } {
-      // 布局盒 → 视觉盒是线性映射（整页 scale 后仍然成立），所以按两轴比例分别换算。
-      // 直接用 `x + rect.left` 只在 scale=1 时正确：缩放后叠层坐标比视觉坐标大 1/s 倍。
+      // 布局盒 → 视觉盒是线性映射（整页 scale 后仍然成立），所以按两轴比例分别换算。直接用 `x + rect.left` 只在 scale=1 时正确：缩放后叠层坐标比视觉坐标大 1/s 倍。
       const rect = overlayHost.getBoundingClientRect()
       const size = overlaySizeOf(overlayHost)
       const scaleX = size ? rect.width / size.width : 1
@@ -293,15 +262,11 @@ function createCameraApi(runtime: StudioAppRuntime, canvas: HTMLCanvasElement, h
       if (!camera) return null
       const size = overlaySizeOf(overlayHost)
       if (!size) return null
-      // `Vector3.project` 用的是 `camera.matrixWorldInverse`，它只在 `render()` 或
-      // `updateMatrixWorld()` 里刷新。OrbitControls 直接改 `position` + `lookAt` 后两者
-      // 都还没跑，此时投影出来的是**上一帧的相机**：圆点会滞后一格（拖得越快偏得越多）。
-      // 刷新一次是幂等的（矩阵没变就不重算），代价可忽略。
+      // `Vector3.project` 用的是 `camera.matrixWorldInverse`，它只在 `render()` 或`updateMatrixWorld()` 里刷新。刷新一次是幂等的（矩阵没变就不重算），代价可忽略。
       camera.updateMatrixWorld?.()
       screenPoint.set(world.x, world.y, world.z)
       const projected = screenPoint.project(camera)
-      // 与投影谓词一致：NDC 的 z 出 [-1,1] 说明点在相机后方 / 远裁面外，
-      // 投出来的是镜像坐标，必须丢弃，否则灯位圆点会「跑到户型背后」。
+      // 与投影谓词一致：NDC 的 z 出 [-1,1] 说明点在相机后方 / 远裁面外，投出来的是镜像坐标，必须丢弃，否则灯位圆点会「跑到户型背后」。
       if (!Number.isFinite(projected.x) || !Number.isFinite(projected.y) || projected.z < -1 || projected.z > 1)
         return null
       return { x: ((projected.x + 1) / 2) * size.width, y: ((-projected.y + 1) / 2) * size.height }
@@ -364,14 +329,7 @@ function createGeometry(runtime: StudioAppRuntime, canvas: HTMLCanvasElement, de
     }
   }
 
-  /**
-   * 选中物件的高度包络缓存。
-   *
-   * `heightBoundsOf` 每帧都要对整个子树 `traverseVisible` + `Box3.expandByObject`，
-   * 而叠层刷新挂在主相机出图之后 —— 相机一转就重算一遍。这里按「对象身份 + 根节点
-   * 世界矩阵」缓存：家具子树相对根是静止的，根没动就完全没有重算的理由；
-   * 根动了（拖动 / 聚焦动画）矩阵必然变，立刻失效。
-   */
+  /** 选中物件的高度包络缓存。 */
   const heightBoundsReader = createItemHeightBoundsReader(runtime, deps.liveObject)
   const itemHeightBounds = heightBoundsReader.read
 
@@ -474,10 +432,7 @@ function toggleSelection(runtime: StudioAppRuntime, pick: EditorPick): void {
   runtime.appCtx.selectedItem = next.length ? { kind: 'item', id: next[next.length - 1] } : null
 }
 
-/**
- * 选中之后必须重建场景：选中项要退出合批（`createSelectionRef` 在重建时生效），
- * 否则既没有描边，拖动时也拿不到能实时移动的三维对象。
- */
+/** 选中之后必须重建场景：选中项要退出合批（`createSelectionRef` 在重建时生效），否则既没有描边，拖动时也拿不到能实时移动的三维对象。 */
 function afterSelection(runtime: StudioAppRuntime, state: IndexState): void {
   state.dirty = true
   runtime.requestSceneRebuild?.({ scope: 'items', preserveLightCache: true })
@@ -486,12 +441,7 @@ function afterSelection(runtime: StudioAppRuntime, state: IndexState): void {
   runtime.refreshStudioView?.()
 }
 
-/**
- * 全楼视图轻点进楼层：返回 `true` 表示「这次点击被楼层切换消费掉了」。
- *
- * 只在 `previewFloorMode === 'all'` 且命中的对象属于**其它楼层**时生效；
- * 同层点击仍然按普通选中处理，否则在总览里点自己楼层的家具会突然跳层。
- */
+/** 全楼视图轻点进楼层：返回 `true` 表示「这次点击被楼层切换消费掉了」。只在 `previewFloorMode === 'all'` 且命中的对象属于**其它楼层**时生效；同层点击仍然按普通选中处理，否则在总览里点自己楼层的家具会突然跳层。 */
 function enterPickedFloor(runtime: StudioAppRuntime, pick: EditorPick): boolean {
   if (runtime.getPreviewFloorMode?.() !== 'all') return false
   const activeFloorId = String(runtime.appCtx.activeFloorId || '')
@@ -514,8 +464,7 @@ function enterPickedFloor(runtime: StudioAppRuntime, pick: EditorPick): boolean 
 function createSelectionBridge(runtime: StudioAppRuntime, mapper: () => PlanMapper): SelectionBridge {
   const state: IndexState = { entries: new Map(), dirty: true }
   const select = (pick: EditorPick | null, additive: boolean): void => {
-    // 全楼视图：轻点任意一层的模型 → 直接进入该层。必须早于「选中 item」，
-    // 否则会先选中一个不属于当前层的对象，属性面板与 2D 画布跟着切到别层。
+    // 全楼视图：轻点任意一层的模型 → 直接进入该层。必须早于「选中 item」，否则会先选中一个不属于当前层的对象，属性面板与 2D 画布跟着切到别层。
     if (!additive && pick && enterPickedFloor(runtime, pick)) return
     if (!pick) runtime.refreshSelection()
     else if (additive) toggleSelection(runtime, pick)
@@ -602,12 +551,7 @@ function createTransformOptions({ runtime, geometry, selection }: OverlayOptionD
       }),
     selectedIds: selection.ids,
     select: selection.select,
-    /**
-     * 单件落位：吸附优先，其次网格量化（`dS`）。
-     *
-     * 顺序不能反：先量化再吸附会让「贴墙」永远差半步（量化把物件推离墙面），
-     * 上游同样是「吸附命中就用吸附结果，未命中才量化」。
-     */
+    /** 单件落位：吸附优先，其次网格量化（`dS`）。顺序不能反：先量化再吸附会让「贴墙」永远差半步（量化把物件推离墙面），上游同样是「吸附命中就用吸附结果，未命中才量化」。 */
     resolveMove: (
       id: string,
       start: { x: number; y: number },
@@ -629,8 +573,7 @@ function createTransformOptions({ runtime, geometry, selection }: OverlayOptionD
         return { x: desired.x + snapped.delta.x, y: desired.y + snapped.delta.y, keys: snapped.keys }
       }
       runtime.appCtx.placementGuides = []
-      // 未命中吸附 → 网格量化（上游 `dS()` 的 else 分支：量化的是**累计位移**，
-      // 所以基准是 `start` 而不是当前位置，否则误差会逐帧累积成跳变）。
+      // 未命中吸附 → 网格量化（上游 `dS()` 的 else 分支：量化的是**累计位移**，所以基准是 `start` 而不是当前位置，否则误差会逐帧累积成跳变）。
       const quantized = quantizePlanDelta(
         runtime.appCtx,
         { x: desired.x - start.x, y: desired.y - start.y },
@@ -669,8 +612,7 @@ function createElevationOptions({ runtime, geometry, selection, surfaceIndex }: 
     elevationTargets: (id: string, planX: number, planY: number, elevation: number): ElevationTarget[] =>
       elevationTargetsOf(runtime, geometry, (x, z) => surfaceIndex.surfaceAt(x, z), id, planX, planY, elevation),
     elevationTolerance: () => {
-      // 容差是「屏幕上 13px 对应多少米」，且必须是**竖直**方向的像素/米（`gS`）：
-      // 用相机右向算，俯视/侧视时吸附半径会与上游差好几倍。
+      // 容差是「屏幕上 13px 对应多少米」，且必须是**竖直**方向的像素/米（`gS`）：用相机右向算，俯视/侧视时吸附半径会与上游差好几倍。
       const snapTolerance = Number(runtime.appCtx.studioState.settings?.snapTolerance || 13)
       const id = selection.ids()[0]
       if (!id) return 0
@@ -724,8 +666,7 @@ function orbitPointOf(runtime: StudioAppRuntime, geometry: Geometry, selection: 
     const projected = bounds?.center ? geometry.project(bounds.center) : null
     return projected ? { ...projected, label: '视图中心' } : null
   }
-  // 与灯带 gizmo 的锚点同源（`lS` / `ec`）：灯具在安装高度上，家具取包围盒中点。
-  // 两边取不同的高度，转视角时十字会和圆环明显错开。
+  // 与灯带 gizmo 的锚点同源（`lS` / `ec`）：灯具在安装高度上，家具取包围盒中点。两边取不同的高度，转视角时十字会和圆环明显错开。
   const elevation = isLightItem(item)
     ? Number(plan.elevation || 0)
     : Number(plan.elevation || 0) + Number(item.height || 0) / 2
@@ -747,10 +688,7 @@ function createBindingOptions(deps: OverlayOptionDeps) {
     showToast: (message: string, level?: 'warning' | 'error') => runtime.showToast?.(message, level ?? 'warning'),
     isEditable: () => !runtime.isEmbeddedStage && !runtime.appCtx.isInteractionLocked,
     focusItem: (id: string) => focusSceneItem(runtime, geometry, id),
-    /**
-     * `Alt + 方向键` 的倾斜微调（只对三轴物件生效、走事务、
-     * 写完立刻重算 liveObject 朝向与枢轴 —— 只改状态会让用户以为按键没反应）。
-     */
+    /** `Alt + 方向键` 的倾斜微调（只对三轴物件生效、走事务、写完立刻重算 liveObject 朝向与枢轴 —— 只改状态会让用户以为按键没反应）。 */
     tiltBy: (axis: 'verticalRotation' | 'rollRotation', deltaDegrees: number) => {
       const id = selection.ids()[0]
       const item = id ? findItem(runtime, id) : null
@@ -769,15 +707,12 @@ function createBindingOptions(deps: OverlayOptionDeps) {
             ;(target as Record<string, unknown>)[axis] = next
           }),
       )
-      // 现场对象由 `writeItemState` 统一处理（朝向 + 枢轴补偿）；
-      // 但倾斜会累计平移（每次补偿都相对当前位置），所以这里把它**先拨回锚点**再重算一次，
-      // 避免连按方向键时物件一点点漂走。
+      // 现场对象由 `writeItemState` 统一处理（朝向 + 枢轴补偿）；但倾斜会累计平移（每次补偿都相对当前位置），所以这里把它**先拨回锚点**再重算一次，避免连按方向键时物件一点点漂走。
       const object = selection.liveObject(id) as {
         position?: { set: (x: number, y: number, z: number) => void }
       } | null
       if (object?.position) {
-        // 倾斜补偿是相对当前位置累加的：连按方向键会把物件一点点挪走。
-        // 每次先把现场对象拨回「平面锚点」，再重算朝向与枢轴，位置就不会漂。
+        // 倾斜补偿是相对当前位置累加的：连按方向键会把物件一点点挪走。每次先把现场对象拨回「平面锚点」，再重算朝向与枢轴，位置就不会漂。
         const mapper = geometry.mapper()
         const ppm = Math.max(1e-6, mapper.pixelsPerMeter)
         object.position.set(
@@ -788,8 +723,7 @@ function createBindingOptions(deps: OverlayOptionDeps) {
         applyItemOrientation(object, item)
         applyItemTiltPivot(object, item)
       }
-      // 两个刷新缺一不可：`refreshStudioUi` 更新右侧检查器里的角度读数，
-      // `refreshStudioView` 重绘 2D 平面。只刷平面时数字停在 0，用户会以为按键没生效。
+      // 两个刷新缺一不可：`refreshStudioUi` 更新右侧检查器里的角度读数，`refreshStudioView` 重绘 2D 平面。只刷平面时数字停在 0，用户会以为按键没生效。
       runtime.refreshStudioUi?.()
       runtime.refreshStudioView?.()
     },
@@ -819,13 +753,7 @@ export function modelPendingOf(runtime: StudioAppRuntime): boolean {
   return Number(state.pending || 0) + Number(state.queued || 0) + Number(state.active || 0) > 0
 }
 
-/**
- * 竖直方向的屏幕像素/米：把世界点沿 **+Y** 推 1m 再投影。
- *
- * 离地吸附的容差必须用它（`gS` 就是 `point + (0,1,0)`）：用相机右向算出来的
- * 是水平方向的尺度，俯视时两者相差数倍，吸附半径会明显偏小或偏大。
- * 而高度**手柄的臂长**用的是右向 px/m（上游 `fS`），两者不能混用。
- */
+/** 竖直方向的屏幕像素/米：把世界点沿 **+Y** 推 1m 再投影。离地吸附的容差必须用它（`gS` 就是 `point + (0,1,0)`）：用相机右向算出来的是水平方向的尺度，俯视时两者相差数倍，吸附半径会明显偏小或偏大。 */
 function verticalScreenPixelsPerMeter(geometry: Geometry, world: Vec3): number {
   return projectedPixelsPerMeter(geometry.project, world, { x: world.x, y: world.y + 1, z: world.z })
 }
@@ -874,8 +802,7 @@ function selectedSingleId(selectedIds: string[]): string | null {
   return selectedIds.length === 1 ? selectedIds[0] : null
 }
 
-/** 离地手柄的类型 / 作用域门控（五条并列排除项，单独成函数避免淹没主线）：
- * 必须在素材分类作用域内、非灯具、非庭院绘制、非楼板洞口/平面文字、未被隐藏。 */
+/** 离地手柄的类型 / 作用域门控（五条并列排除项，单独成函数避免淹没主线）：必须在素材分类作用域内、非灯具、非庭院绘制、非楼板洞口/平面文字、未被隐藏。 */
 function heightHandleAllowed(runtime: StudioAppRuntime, item: SceneObjectLike): boolean {
   if (!isItemInLibraryScope(runtime.appCtx, item)) return false
   if (isLightItem(item)) return false
@@ -899,9 +826,7 @@ function readOverlayState(
   if (!heightHandleAllowed(runtime, item)) return null
   const bounds = geometry.itemHeightBounds(id)
   if (!bounds) return null
-  // `fS` 传 `top = true`：手柄锚在**顶面**，不是地面。
-  // 锚在地面会让箭头从物件底部往上长，视觉上像是「从地板伸出来的一根杆」，
-  // 而且抬到 3m 的吸顶灯手柄会贴在地面附近。
+  // `fS` 传 `top = true`：手柄锚在**顶面**，不是地面。锚在地面会让箭头从物件底部往上长，视觉上像是「从地板伸出来的一根杆」，而且抬到 3m 的吸顶灯手柄会贴在地面附近。
   const topPoint = geometry.toWorld(plan.x, plan.y, bounds.max)
   const base = geometry.toWorld(plan.x, plan.y, plan.elevation)
   const handle = heightHandleGeometry(runtime, geometry, topPoint)
@@ -919,8 +844,7 @@ function readOverlayState(
     reason: modelPending ? '模型与灯光正在准备' : '',
     // 竖直轴锚点必须与被拖动的那个点同高（顶面），否则射线参数差会整体偏移。
     axisAvailable: axisAvailableOf(runtime, geometry, topPoint, true),
-    // `editNumberText`：`String(Number(v.toFixed(6)))` —— `0` 显示成 `0 m`，
-    // 而不是 `0.00 m`；`0.54` 也不会被补成 `0.540`。
+    // `editNumberText`：`String(Number(v.toFixed(6)))` —— `0` 显示成 `0 m`，而不是 `0.00 m`；`0.54` 也不会被补成 `0.540`。
     text: `${meaning.label} ${editNumberText(plan.elevation)} m`,
     /** 离地手势的竖直轴锚点（底面中心）：拖动时 world Y 从 elevation 开始算。 */
     basePoint: base,
@@ -943,11 +867,7 @@ function supportOfSurface(runtime: StudioAppRuntime, geometry: Geometry, height:
   })
 }
 
-/**
- * 离地吸附目标：贴合本层地面 + 落台（三角面索引给出的支撑面）。
- *
- * 「只往上吸」：物件从桌面拖走时应该跟手下降，而不是被下方某张桌子吸住。
- */
+/** 离地吸附目标：贴合本层地面 + 落台（三角面索引给出的支撑面）。「只往上吸」：物件从桌面拖走时应该跟手下降，而不是被下方某张桌子吸住。 */
 function elevationTargetsOf(
   runtime: StudioAppRuntime,
   geometry: Geometry,
@@ -1019,19 +939,7 @@ export function isLightItem(item: SceneObjectLike | undefined): boolean {
 
 /** 3D 编辑叠层的兜底看门狗（相机签名 + 降频轮询，只回答「叠层该不该重排」）。 */
 
-/**
- * 相机 / 画布签名：任何一个数变了，叠层的投影就不再成立。
- *
- * 用三组 16 元矩阵（`matrixWorld` / `matrixWorldInverse` / `projectionMatrix`）+ 画布布局尺寸
- * + 场景修订号，比「监听某个事件」可靠 —— OrbitControls 会因相机模式切换被重建、
- * 帧循环有提前 return 的分支、`topRotation` 动画直接改矩阵而不发事件。
- *
- * `projectionMatrix` 不能漏：正交 ↔ 透视、改焦段、`resize` 都只动投影矩阵，
- * `matrixWorld` 可以一个字节都不变。
- *
- * 只做数值比较，不分配对象：调用方传入固定长度的 scratch 数组（3 项标量 + 3×16 矩阵）。
- * 早期版本每 tick 都 `push` 出一个 51 元素数组 —— 看门狗按帧跑，等于每秒 60 次纯分配。
- */
+/** 相机 / 画布签名：任何一个数变了，叠层的投影就不再成立。`projectionMatrix` 不能漏：正交 ↔ 透视、改焦段、`resize` 都只动投影矩阵，`matrixWorld` 可以一个字节都不变。 */
 const SIGNATURE_SCALARS = 3
 const SIGNATURE_LENGTH = SIGNATURE_SCALARS + 3 * 16
 
@@ -1062,9 +970,7 @@ function writeCameraSignature(runtime: StudioAppRuntime, out: number[]): number[
 function signatureChanged(previous: number[], next: number[]): boolean {
   if (previous.length !== next.length) return true
   for (let index = 0; index < next.length; index += 1) {
-    // 相机矩阵有浮点抖动，1e-6 以内视为没动（否则松手后每帧都重排一次叠层）。
-    // 前 3 项是画布宽高与场景修订号（整数），同一容差即可 —— 早期给它们 0.5 的余量，
-    // 顺带把矩阵前三个元素也放过了一次，顶视旋转 90° 那种整元素变化会被吞掉。
+    // 相机矩阵有浮点抖动，1e-6 以内视为没动（否则松手后每帧都重排一次叠层）。前 3 项是画布宽高与场景修订号（整数），同一容差即可 —— 早期给它们 0.5 的余量，顺带把矩阵前三个元素也放过了一次，顶视旋转 90° 那种整元素变化会被吞掉。
     if (Math.abs(previous[index] - next[index]) > 1e-6) return true
   }
   return false
@@ -1144,12 +1050,9 @@ function createOverlayWatchdog(
   function refreshIfCameraMoved(): void {
     writeCameraSignature(runtime, probeSignature)
     if (!signatureChanged(previousSignature, probeSignature)) return
-    // 检测到变化就立刻回到逐帧模式：静置降频只是省唤醒，不能让「画面在动」也按 5Hz 追。
-    // 主相机出图时 `installOverlayRefreshHook` 已经先一步刷过叠层，这里是它的兜底 ——
-    // 兜底最多晚一个轮询间隔（200ms）发现变化，之后按帧跟上，不会持续滞后。
+    // 检测到变化就立刻回到逐帧模式：静置降频只是省唤醒，不能让「画面在动」也按 5Hz 追。主相机出图时 `installOverlayRefreshHook` 已经先一步刷过叠层，这里是它的兜底 —— 兜底最多晚一个轮询间隔（200ms）发现变化，之后按帧跟上，不会持续滞后。
     lastActivityAt = performance.now()
-    // 不在这里改 `previousSignature`：`update()` 会按它自己读到的签名记录，
-    // 这样「本帧已经刷过」时看门狗自动跳过，叠层每帧只写一次 DOM。
+    // 不在这里改 `previousSignature`：`update()` 会按它自己读到的签名记录，这样「本帧已经刷过」时看门狗自动跳过，叠层每帧只写一次 DOM。
     try {
       update()
     } catch (overlayError) {
@@ -1240,19 +1143,11 @@ interface Editor3DOverlayOptions extends DragControllerOptions {
   isEditable: () => boolean
   /** 双击聚焦物件（双击 = 把相机对准它）。 */
   focusItem?: (id: string) => void
-  /**
-   * 拖动期间的「中心十字」锚点（`orbitPoint`）：返回屏幕坐标与文案。
-   * 未提供或不返回时隐藏；文案由调用方区分「物件中心 / 光源中心 / 视图中心」。
-   */
+  /** 拖动期间的「中心十字」锚点（`orbitPoint`）：返回屏幕坐标与文案。未提供或不返回时隐藏；文案由调用方区分「物件中心 / 光源中心 / 视图中心」。 */
   orbitPoint?: () => { x: number; y: number; label: string } | null
   /** 标签避让的障碍物（切换条 / 灯带工具条），坐标相对宿主。 */
   obstacles?: () => Array<{ left: number; right: number; top: number; bottom: number }>
-  /**
-   * 三轴物件的倾斜微调（`Alt + 方向键`）。
-   *
-   * 由宿主提供：倾斜要写文档 + 立即修正现场对象的枢轴，两者都只有装配层拿得到
-   * （`runtime` / `selection`）。
-   */
+  /** 三轴物件的倾斜微调（`Alt + 方向键`）。由宿主提供：倾斜要写文档 + 立即修正现场对象的枢轴，两者都只有装配层拿得到（`runtime` / `selection`）。 */
   tiltBy?: (axis: 'verticalRotation' | 'rollRotation', deltaDegrees: number) => void
   onError?: (message: string) => void
 }
@@ -1284,8 +1179,7 @@ function createOverlayDom(documentNode: Document, host: HTMLElement): OverlayDom
   root.className = 'editor-3d-overlay'
   root.setAttribute('aria-hidden', 'true')
 
-  // 高度箭头：用「按钮 + 内部形状」而不是一个圆点 —— 形状是竖条，
-  // 长度由 `--editor-height-length` 控制，方向由 `--editor-height-angle` 控制。
+  // 高度箭头：用「按钮 + 内部形状」而不是一个圆点 —— 形状是竖条，长度由 `--editor-height-length` 控制，方向由 `--editor-height-angle` 控制。
   const heightArrow = documentNode.createElement('button')
   heightArrow.type = 'button'
   heightArrow.className = 'editor-height-arrow'
@@ -1316,8 +1210,7 @@ function createOverlayDom(documentNode: Document, host: HTMLElement): OverlayDom
 }
 
 function placeHandle(element: HTMLElement, x: number, y: number): void {
-  // 不取整：直接写 `style.left = screen.x + 'px'`。取整会让手柄 / 数值牌
-  // 只能按 1px 台阶跳动，相机连续旋转时与圆环（0.1px 精度）不同步，看起来在抖。
+  // 不取整：直接写 `style.left = screen.x + 'px'`。取整会让手柄 / 数值牌只能按 1px 台阶跳动，相机连续旋转时与圆环（0.1px 精度）不同步，看起来在抖。
   element.style.left = `${Number.isFinite(x) ? x : 0}px`
   element.style.top = `${Number.isFinite(y) ? y : 0}px`
 }
@@ -1349,8 +1242,7 @@ function measureLabel(element: HTMLElement, fallbackWidth: number, fallbackHeigh
   if (cached && cached.measured && cached.text === text) return cached
   const width = element.offsetWidth
   const height = element.offsetHeight
-  // 隐藏（`[hidden]` / `display:none`）时量到 0：这次结果**不能**进缓存，
-  // 否则元素显示之后会一直拿兜底尺寸做避让。此时沿用上一次真实测量值。
+  // 隐藏（`[hidden]` / `display:none`）时量到 0：这次结果**不能**进缓存，否则元素显示之后会一直拿兜底尺寸做避让。此时沿用上一次真实测量值。
   if (!width || !height) {
     return { text, width: cached?.width || fallbackWidth, height: cached?.height || fallbackHeight, measured: false }
   }
@@ -1399,8 +1291,7 @@ function applyOverlayLabels(
   /** 复用上一帧的偏移表（调用方持有）：原地清空重填，避免每帧新建 Map 与 N 个对象。 */
   offsets = new Map<string, { x: number; y: number }>(),
 ): Map<string, { x: number; y: number }> {
-  // 不做 `new Map(placements.map(...))`：这里只需要按已知 id 取两个条目，
-  // 单趟扫描即可，省掉一个 Map + N 个元组数组。
+  // 不做 `new Map(placements.map(...))`：这里只需要按已知 id 取两个条目，单趟扫描即可，省掉一个 Map + N 个元组数组。
   let heightPlacement: EditorLabelPlacement | undefined
   let orbitPlacement: EditorLabelPlacement | undefined
   for (const placement of placements) {
@@ -1414,8 +1305,7 @@ function applyOverlayLabels(
     placeHandle(dom.orbitCaption, orbitPlacement.x, orbitPlacement.y)
     dom.orbitCaption.textContent = orbit.label
   }
-  // 记录「相对锚点」的偏移，下一帧优先保持不动，避免拖动时左右横跳。
-  // 标签与排版结果同序（layoutEditorLabels 每个 label 产出一个 placement），按下标配对。
+  // 记录「相对锚点」的偏移，下一帧优先保持不动，避免拖动时左右横跳。标签与排版结果同序（layoutEditorLabels 每个 label 产出一个 placement），按下标配对。
   offsets.clear()
   const pairCount = Math.min(labels.length, placements.length)
   for (let pairIndex = 0; pairIndex < pairCount; pairIndex++) {
@@ -1512,8 +1402,7 @@ function createHandlers(
 
   const pointerDown = (event: PointerEvent): void => {
     if (!isPrimaryPointer(isDisposed(), options, event)) return
-    // 只记位置 + 亮中心十字，不拾取/不改选中/不 stopPropagation —— 左键必须留给 OrbitControls 转视角
-    // （stopPropagation 后相机再也转不动，灯位圆点走渲染钩子仍跟着走，gizmo 却被打断）。
+    // 只记位置 + 亮中心十字，不拾取/不改选中/不 stopPropagation —— 左键必须留给 OrbitControls 转视角（stopPropagation 后相机再也转不动，灯位圆点走渲染钩子仍跟着走，gizmo 却被打断）。
     showOrbit()
     press = {
       pointerId: event.pointerId,
@@ -1623,8 +1512,7 @@ function createEditor3DOverlay(options: Editor3DOverlayOptions): Editor3DOverlay
     renderOverlay(options, dom, drag, state)
   }
 
-  // 必须挂在宿主捕获阶段（OrbitControls 注册在画布上且先注册，挂画布抢不到；
-  // 宿主是祖先，捕获先跑；这里只记按下点/亮十字不拦截，左键拖动仍是转视角）。
+  // 必须挂在宿主捕获阶段（OrbitControls 注册在画布上且先注册，挂画布抢不到；宿主是祖先，捕获先跑；这里只记按下点/亮十字不拦截，左键拖动仍是转视角）。
   options.host.addEventListener('pointerdown', handlers.pointerDown, { capture: true })
   window.addEventListener('pointermove', drag.move)
   window.addEventListener('pointerup', handlers.pointerUp)
@@ -1760,13 +1648,7 @@ export function cancelEditor3D(appCtx: object): void {
   editor3DBindings.get(appCtx)?.cancel()
 }
 
-/**
- * 灯带高度变化的强度补偿（`lightHeightResponse`）。
- *
- * 面光源越靠近被照面越亮是物理事实，但编辑时用户调的是「离地高度」，不是亮度：
- * 不补偿的话抬高 30cm 会让墙上的光斑突然消失。这里按高度比缩放强度，
- * 并把本次高度记为新的基准（下一次拖动的除数）。
- */
+/** 灯带高度变化的强度补偿（`lightHeightResponse`）。 */
 function compensateStripLightIntensity(object: Record<string, unknown>, nextHeight: number): void {
   const height = Math.max(0.05, Number(nextHeight) || 0)
   type LightNode = { isRectAreaLight?: boolean; intensity?: number; userData?: Record<string, unknown> }
@@ -1820,22 +1702,12 @@ function emptyBinding(): Editor3DBinding {
   return { update: () => {}, cancel: () => {}, isDragging: () => false, dispose: () => {} }
 }
 
-/**
- * 是否有 3D 拖动手势进行中。
- *
- * 平面标尺用它决定是否整层收起（`nS` 的 `On`）：拖动物件时标尺压在
- * 手柄上会既看不清读数、也点不到手柄。
- */
+/** 是否有 3D 拖动手势进行中。平面标尺用它决定是否整层收起（`nS` 的 `On`）：拖动物件时标尺压在手柄上会既看不清读数、也点不到手柄。 */
 export function isEditor3DGestureActive(appCtx: object): boolean {
   return editor3DBindings.get(appCtx)?.isDragging() ?? false
 }
 
-/**
- * 绑定所需的一整套对象：几何、选中桥、台面索引、事务。
- *
- * 抽成函数是为了让 `bindEditor3D` 只做「建叠层 + 挂监听 + 返回」，
- * 不把初始化细节和生命周期混在一起。
- */
+/** 绑定所需的一整套对象：几何、选中桥、台面索引、事务。抽成函数是为了让 `bindEditor3D` 只做「建叠层 + 挂监听 + 返回」，不把初始化细节和生命周期混在一起。 */
 interface BindingCore {
   geometry: Geometry
   selection: SelectionBridge
@@ -1909,8 +1781,7 @@ function createToolbarBinding(runtime: StudioAppRuntime, core: BindingCore) {
         transaction.beginInteraction()
       },
       commitLights: () => {
-        // gizmo 现在也服务家具：家具改的是位置/旋转，走 items 作用域才会重算
-        // 接触阴影与合批；灯具仍按 lights 作用域保留灯光缓存。
+        // gizmo 现在也服务家具：家具改的是位置/旋转，走 items 作用域才会重算接触阴影与合批；灯具仍按 lights 作用域保留灯光缓存。
         const id = selection.ids()[0]
         const item = id ? findItem(runtime, id) : null
         transaction.commit(item && !isLightItem(item) ? 'items' : 'lights')
@@ -1927,16 +1798,14 @@ function bindEditor3D(runtime: StudioAppRuntime): Editor3DBinding {
   const core = createBindingCore(runtime, canvas, host)
   const overlay = createOverlayBinding(runtime, canvas, host, core)
   const toolbar = createToolbarBinding(runtime, core)
-  // previousSignature 只由 update() 写，看门狗只比对 —— 否则渲染末尾与看门狗同帧各写一次 DOM，
-  // 阻尼滑行时两次读相机时间点不同，灯位圆点会在两个位置间闪（旋转/缩放时灯光图抖动的直接原因）。
+  // previousSignature 只由 update() 写，看门狗只比对 —— 否则渲染末尾与看门狗同帧各写一次 DOM，阻尼滑行时两次读相机时间点不同，灯位圆点会在两个位置间闪（旋转/缩放时灯光图抖动的直接原因）。
   const previousSignature: number[] = new Array<number>(SIGNATURE_LENGTH).fill(0)
   writeCameraSignature(runtime, previousSignature)
   let watchdog: OverlayWatchdog | null = null
   const update = (): void => {
     overlay.update()
     toolbar.update()
-    // 签名在**写完**之后记录：`project()` 会刷新 `camera.updateMatrixWorld()`，
-    // 记在前面的签名可能已经过期，下一帧看门狗会再刷一次（多余的一次 DOM 写）。
+    // 签名在**写完**之后记录：`project()` 会刷新 `camera.updateMatrixWorld()`，记在前面的签名可能已经过期，下一帧看门狗会再刷一次（多余的一次 DOM 写）。
     writeCameraSignature(runtime, previousSignature)
     watchdog?.touch()
   }

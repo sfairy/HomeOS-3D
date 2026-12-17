@@ -1,20 +1,5 @@
 #!/usr/bin/env bash
 # HomeOS 部署自检：把「四条地址链路 + 授权状态 + 机器指纹」一次性验完。
-#
-#   bash ops/deploy/preflight.sh                       # 只查本机（同机 compose 默认值）
-#   bash ops/deploy/preflight.sh --app-domain https://homelife.iepose.cn \
-#                                --store-domain https://homelifepay.iepose.cn
-#
-# 为什么要这个脚本：这套部署有四个**不同**的地址（容器出站、浏览器出站、商店对外身份、
-# 主应用对外身份），任何一处填错都会表现成「页面能打开、但某类操作莫名失败」，而日志里
-# 恰好什么都不明显。它们分别踩过的坑：
-#
-#   - 容器出站写成公网域名 → 穿透抖一下，已激活的机器心跳失败、租约到期整机停摆；
-#   - 浏览器出站写成容器服务名 → 登录页「重置商店密码」跳到一个不存在的主机；
-#   - 商店 STORE_BASE_URL 写成 :8802 → 支付回调地址错、同源判定错；
-#   - 主应用 APP_BASE_URL 留空 / 只写了公网域名 → 另一条入口的 WebSocket 被判 Not an accepted origin。
-#
-# 退出码 = 失败项数量（0 表示全部通过）。依赖：docker compose（或 docker-compose）、curl。
 
 set -u
 
@@ -57,9 +42,6 @@ APP_CT="$(svc_container homeos)"
 STORE_CT="$(svc_container homeos-store)"
 
 # 本机局域网 IP：后面既用来比对证书名字，也用来推导「浏览器从内网打开时该拿到哪个商店地址」。
-# `hostname -I` 只有 GNU coreutils 有；macOS 上它直接报 illegal option，于是 LAN_IP 会静默
-# 退化成回环 —— 那会让下面「从本机走内网地址可达」的探测被整段跳过（正是它要发现的那类
-# 故障）。所以 macOS 另给一条取值路径，两条都拿不到时明确说一句，不假装通过。
 detect_lan_ip() {
   local found
   found="$(hostname -I 2>/dev/null | awk '{print $1}')"
@@ -91,8 +73,6 @@ if [ -n "$STORE_CT" ]; then ok "商店容器：$STORE_CT"; else warn "商店容�
 
 head_ "2. 本机端口（不经过任何代理）"
 # 端口能通 ≠ 容器在跑：源码态 `bun run dev` 也监听 8801/8802，而且同样会响应 /healthz。
-# 容器不在时只看 curl，会把「dev 在跑」误判成「容器健康」，然后拿着 compose 的配置去
-# 排查一个其实没部署的东西。所以这里同时看「谁在占端口」。
 port_holder() {
   # 打印「pid <pid> <命令前 60 字>」；查不到输出空串。
   local port="$1" pid
@@ -129,11 +109,7 @@ check_local_port "主应用" "$APP_CT" "$APP_PORT" "/health/ready"
 check_local_port "商店" "$STORE_CT" "$STORE_PORT" "/healthz"
 
 head_ "2a. 宿主端口发布（内网能不能打开，就看这一段）"
-# 「容器内 0.0.0.0 监听」与「从别的设备能连上」是两件事：后者只取决于 compose 把端口发布到
-# 哪个宿主地址。默认 `STORE_BIND:-0.0.0.0` 覆盖所有网卡；但有人为收窄暴露面改成回环，
-# 那时**只有本机能连**，而启动日志里那句「监听 0.0.0.0:8802」说的是容器内视角，看它会绕圈。
-# 注意 Docker 会绕过 ufw / firewalld 直接写 iptables，所以「防火墙没开这个端口」既可能
-# 是没发布，也可能是 NAS 自带的入站管控（飞牛 / 群晖那一类），两者要分开看。
+# 「容器内 0.0.0.0 监听」与「从别的设备能连上」是两件事：后者只取决于 compose 把端口发布到哪个宿主地址。默认 `STORE_BIND:-0.0.0.0` 覆盖所有网卡；但有人为收窄暴露面改成回环，那时**只有本机能连**，而启动日志里那句「监听 0.0.0.0:8802」说的是容器内视角，看它会绕圈。
 check_lan_publish() {
   # $1 = 服务名, $2 = 端口, $3 = 路径, $4 = 修法提示, $5 = 容器名（空 = 未运行）
   local svc="$1" port="$2" path="$3" hint="$4" container="$5" published
@@ -169,9 +145,7 @@ check_lan_publish homeos "$APP_PORT" "/health/ready" \
   "$APP_CT"
 
 head_ "2b. 内置 HTTPS 反代（:8803）"
-# :8803 是**只讲 TLS** 的端口（ops/caddy/app.Caddyfile 只写了 :8803 + tls internal）。
-# 用 http:// 打开一定失败 —— 那不是故障，而是协议用错了；真正会坏的是下面两件事：
-# 反代没起来，或者证书签给的名字与浏览器输入的地址不一致。
+# :8803 是**只讲 TLS** 的端口（ops/caddy/app.Caddyfile 只写了 :8803 + tls internal）。用 http:// 打开一定失败 —— 那不是故障，而是协议用错了；真正会坏的是下面两件事：反代没起来，或者证书签给的名字与浏览器输入的地址不一致。
 if curl -fsSk -m 5 "https://127.0.0.1:8803/health/ready" >/dev/null 2>&1; then
   ok "https://127.0.0.1:8803/health/ready（自签证书，已跳过校验）"
 elif [ -z "$APP_CT" ]; then
@@ -194,8 +168,7 @@ head_ "2c. 备份目录（宿主机可见性）"
 if [ -z "$APP_CT" ]; then
   warn "主应用容器未运行：备份目录 / UI 素材 / 授权公钥这三项都依赖容器内视角，跳过"
 else
-  # 备份默认落在数据卷里，宿主机看不见、只能 docker cp。compose 把 ./backups 挂到
-  # /data/backups，这里确认三件事：挂载在、容器可写、宿主目录不是只读的 root 目录。
+  # 备份默认落在数据卷里，宿主机看不见、只能 docker cp。compose 把 ./backups 挂到/data/backups，这里确认三件事：挂载在、容器可写、宿主目录不是只读的 root 目录。
   BACKUPS_MOUNT="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data/backups"}}{{.Type}} {{.Source}}{{end}}{{end}}' "$APP_CT" 2>/dev/null || true)"
   if [ -z "$BACKUPS_MOUNT" ]; then
     warn "/data/backups 没有独立挂载：备份包只在数据卷里，宿主机看不到（要 shell 拷出用 docker cp）"
@@ -211,8 +184,7 @@ else
   fi
 
   head_ "2d. UI 素材目录（宿主机可替换性）"
-  # 随包素材（图标 / 背景图 / 音效 / Logo）在镜像里是种子 /app/assets-default，compose 把
-  # ./assets 挂到 /app/assets 作为实例目录：换图 / 换音效直接改宿主机文件即可。
+  # 随包素材（图标 / 背景图 / 音效 / Logo）在镜像里是种子 /app/assets-default，compose 把./assets 挂到 /app/assets 作为实例目录：换图 / 换音效直接改宿主机文件即可。
   ASSETS_MOUNT="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/assets"}}{{.Type}} {{.Source}}{{end}}{{end}}' "$APP_CT" 2>/dev/null || true)"
   if [ -z "$ASSETS_MOUNT" ]; then
     warn "/app/assets 没有独立挂载：素材只在镜像里，替换要重建镜像"
@@ -228,8 +200,7 @@ else
   fi
 
   head_ "2e. 授权公钥目录（主应用读哪一份）"
-  # 容器内路径在全部分部署形态下统一为 /data/client-keys：同机部署把商店写出的公钥卷只读
-  # 挂到同一路径，客户机则在数据卷里缓存（首次联网取回，之后可离线）。
+  # 容器内路径在全部分部署形态下统一为 /data/client-keys：同机部署把商店写出的公钥卷只读挂到同一路径，客户机则在数据卷里缓存（首次联网取回，之后可离线）。
   KEYS_DIR="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$APP_CT" 2>/dev/null \
     | awk -F= '/^APP_CLIENT_KEYS_DIR=/{sub(/^APP_CLIENT_KEYS_DIR=/,""); print; exit}')"
   KEYS_DIR="${KEYS_DIR:-/data/client-keys}"
@@ -253,12 +224,7 @@ else
 fi
 
 head_ "2f. 可信代理（隧道 / 反代带来的 X-Forwarded-* 是否被采信）"
-# 隧道 / 反代跑在**宿主机**上、目标是 `http://<宿主局域网IP>:8801|8802` 时，容器看到的
-# TCP 对端不是回环，而是 compose 网桥网关（本文件固定子网 172.28.0.0/24 → 网关 .1）。
-# 网关不在 `*_TRUSTED_PROXIES` 里，应用就**不采信** X-Forwarded-Proto / -For：
-#   · 公网 HTTPS 入口的会话 Cookie 不带 Secure、HSTS 不发；
-#   · 所有经隧道的请求共用一个限流桶（按 IP 的登录/注册限流实际失效）。
-# 目标是回环 127.0.0.1 时这条链路不需要网关（已经是默认值之一）。
+# 隧道 / 反代跑在**宿主机**上、目标是 `http://<宿主局域网IP>:8801|8802` 时，容器看到的 TCP 对端不是回环，而是 compose 网桥网关（本文件固定子网 172.28.0.0/24 → 网关 .1）。目标是回环 127.0.0.1 时这条链路不需要网关（已经是默认值之一）。
 NET_GW="$(docker network inspect homeos-net --format '{{range .IPAM.Config}}{{.Gateway}} {{end}}' 2>/dev/null | awk '{print $1}')"
 if [ -z "$NET_GW" ]; then
   warn "取不到 homeos-net 的网关地址：跳过可信代理核对（容器未起或网络名被改过）"
@@ -318,13 +284,11 @@ if [ -n "$BASE_URL_JSON" ]; then
   ok "base-url：$BASE_URL_JSON"
   case "$BASE_URL_JSON" in
     *'"declared":true'*)
-      # 声明了 STORE_BASE_URL：主应用会原样采信它（优先于任何同机推断），
-      # 所以下面第 6 步三种入口的期望值都是这个地址。
+      # 声明了 STORE_BASE_URL：主应用会原样采信它（优先于任何同机推断），所以下面第 6 步三种入口的期望值都是这个地址。
       DECLARED_STORE_URL="$(printf '%s' "$BASE_URL_JSON" | sed -n 's/.*"baseUrl":"\([^"]*\)".*/\1/p')" ;;
     *) warn "declared=false：商店在回显调用方 Host，公网入口换域名时要留意" ;;
   esac
-  # 端口检查只对**声明值**有意义：declared=false 时回显的是调用方 Host，带端口是正常的
-  # （源码态就是 127.0.0.1:8802），拿它判错会给出一个不存在的配置问题。
+  # 端口检查只对**声明值**有意义：declared=false 时回显的是调用方 Host，带端口是正常的（源码态就是 127.0.0.1:8802），拿它判错会给出一个不存在的配置问题。
   if [ -n "$DECLARED_STORE_URL" ]; then
     case "$DECLARED_STORE_URL" in
       *":$STORE_PORT"*) bad "STORE_BASE_URL 里带了 $STORE_PORT 端口（支付回调 / 同源判定会错）" ;;
@@ -357,12 +321,7 @@ else
 fi
 
 head_ "6. 浏览器视角：商店入口（注册 / 激活 / 商店链接）"
-# 取值口径（见 homeos/backend/src/domains/store/discovery.py）：
-#   1) 显式 APP_STORE_URL 永远优先 —— 两份 compose 默认都写公网商店域名；
-#   2) 未显式配置时，商店声明了 STORE_BASE_URL（declared=true）就原样采信，**声明优先于
-#      任何同机推断**，所以从局域网 IP 打开主应用也还是公网地址；
-#   3) 只有商店**没声明**时，局域网 / 回环访问才拼成同一台机器的 :8802（纯内网现场兜底）。
-# 这里分别用三种 Host 探一次：有公网口径时三者都该是它，没有时才回落到同机端口。
+# 取值口径（见 homeos/backend/src/domains/store/discovery.py）
 
 probe_store_url() {
   # $1 = 说明, $2 = Host 头, $3 = 期望值
@@ -385,8 +344,7 @@ probe_store_url() {
   if curl -fsS -m 8 -o /dev/null "${url%/}/healthz" 2>/dev/null; then
     ok "  这个地址从本机可达"
   elif [ -n "$PUBLIC_STORE_EXPECT" ] && [ "$url" = "$PUBLIC_STORE_EXPECT" ]; then
-    # 公网地址在服务器本机探不到很常见（NAT 回环、穿透客户端不在本机），
-    # 浏览器视角仍以它为准，不当作部署失败。
+    # 公网地址在服务器本机探不到很常见（NAT 回环、穿透客户端不在本机），浏览器视角仍以它为准，不当作部署失败。
     warn "  这台机器上探不到 ${url}（浏览器视角仍以它为准；确认 DNS / 穿透 / 证书即可）"
   else
     bad "  这个地址不可达：浏览器点「商店 / 重置密码」会 404 或超时"
@@ -435,8 +393,7 @@ check_public "主应用" "$APP_DOMAIN" "/health/ready"
 check_public "商店"   "$STORE_DOMAIN" "/healthz"
 if [ -n "$STORE_DOMAIN" ]; then
   keys_code="$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "$STORE_DOMAIN/v2/keys" 2>/dev/null || echo 000)"
-  # 不用 `A && ok || bad`：`ok` 只是 printf，stdout 被关掉（如 `| head`）时会返回非零，
-  # 于是同一项既打 ✓ 又打 ✗，把成功算成失败（SC2015 的正是这个坑）。
+  # 不用 `A && ok || bad`：`ok` 只是 printf，stdout 被关掉（如 `| head`）时会返回非零，于是同一项既打 ✓ 又打 ✗，把成功算成失败（SC2015 的正是这个坑）。
   if [ "$keys_code" = "200" ]; then
     ok "商店公钥 $STORE_DOMAIN/v2/keys"
   else

@@ -1,12 +1,4 @@
-/**
- * 按需驱动的渲染帧循环（`frame-loop`，增加截止时间对齐与休眠）。
- *
- * 与差别：
- * - `alignDeadlines`：把下一帧的定时器对齐到「本次推进间隔 - 一帧」的误差带上，
- * 短间隔（≤100ms）时额外留 1ms 余量，避免 setTimeout 抖动导致的跳帧；
- * - `sleep`：页面不可见时彻底停摆（不清 `pending` 语义之外的唤醒），`setAvailable(true)` 再唤醒；
- * - `stats` / `pending` 保持不变。
- */
+/** 按需驱动的渲染帧循环（`frame-loop`，增加截止时间对齐与休眠）。`alignDeadlines`：把下一帧的定时器对齐到「本次推进间隔 - 一帧」的误差带上，短间隔（≤100ms）时额外留 1ms 余量，避免 setTimeout 抖动导致的跳帧； */
 
 const EARLY_FRAME_TOLERANCE_MS = 1.5
 const DEADLINE_WINDOW_LIMIT_MS = 100

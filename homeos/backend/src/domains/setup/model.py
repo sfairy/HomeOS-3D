@@ -8,9 +8,7 @@
 
 from __future__ import annotations
 
-# ======================================================================
 # account_binding.py
-# ======================================================================
 
 """生活账户绑定类别标签 / 底栏账户引用聚合（对齐 ``@homeos/shared/setup/account-binding-categories.util``）。"""
 
@@ -86,9 +84,7 @@ __all__ = [
     "resolve_account_binding_settings_route",
 ]
 
-# ======================================================================
 # energy_config.py
-# ======================================================================
 
 """跨端最小能源配置契约（对齐 ``@homeos/shared/setup/energy-config.util``）。
 
@@ -179,9 +175,7 @@ __all__ = [
     "normalize_energy_source",
 ]
 
-# ======================================================================
 # hazard_config.py
-# ======================================================================
 
 """危险传感器（烟感 / 燃气 / 水浸）绑定解析与安防告警消息构造。
 
@@ -313,9 +307,7 @@ __all__ = [
     "summarize_hazard_action_failures",
 ]
 
-# ======================================================================
 # bindings_gaps.py
-# ======================================================================
 
 """首装绑定缺口检测与子域归类（对齐 ``@homeos/shared/setup/bindings-gaps.util``）。
 
@@ -527,9 +519,7 @@ def collect_binding_gaps(input_data: dict[str, Any] | None = None) -> list[dict[
     """检测当前配置下的各类首装绑定缺口。"""
     input_config = input_data or {}
     gaps: list[dict[str, Any]] = []
-    # 一律「先绑定再收窄」：写成 `x.get(K) if isinstance(x.get(K), dict) else {}` 时，静态分析
-    # 给出的是 `Any | dict | None`，于是下面每个把 ha_config / stats 传下去的调用都被判成
-    # 类型不匹配（6 条噪声），而 `x.get(K)` 还要读两遍。
+    # 一律「先绑定再收窄」：写成 `x.get(K) if isinstance(x.get(K), dict) else {}` 时，静态分析给出的是 `Any | dict | None`，于是下面每个把 ha_config / stats 传下去的调用都被判成类型不匹配（6 条噪声），而 `x.get(K)` 还要读两遍。
     ha_config_raw = input_config.get("haConfig")
     ha_config: dict[str, Any] = ha_config_raw if isinstance(ha_config_raw, dict) else {}
     stats_raw = input_config.get("statsSensors")
@@ -553,9 +543,7 @@ __all__ = [
     "resolve_binding_gap_section",
 ]
 
-# ======================================================================
 # wizard.py
-# ======================================================================
 
 """首装向导服务（对齐 ``modules/system/setup/wizard.service.ts``）。
 
@@ -794,9 +782,7 @@ class SetupWizardService:
         day_id = str(energy.get("dayMeterEntityId") or "").strip()
         power_id = str(energy.get("mainPowerEntityId") or "").strip()
         circuit_ids = [str(cid).strip() for cid in (energy.get("circuitEntityIds") or []) if str(cid or "").strip()]
-        # 佐证口径同样能「直接读表」：绑了日累计表，当日用量就不必靠差分。
-        # 「哪些粒度能直接读」的规则只在 client_power.energy_meter 里写一份
-        # （_SCOPE_DIRECT_GRAINS），这里只做「主表 ∪ 佐证表」的合并，不再按 scope 分支判断。
+        # 佐证口径同样能「直接读表」：绑了日累计表，当日用量就不必靠差分。「哪些粒度能直接读」的规则只在 client_power.energy_meter 里写一份（_SCOPE_DIRECT_GRAINS），这里只做「主表 ∪ 佐证表」的合并，不再按 scope 分支判断。
         if day_id:
             direct.add("day")
         if month_id:
@@ -866,8 +852,7 @@ class SetupWizardService:
                 missing.append(eid)
             else:
                 _remember_energy_entity(eid, live.get("attributes"), entities, friendly_names)
-        # 口径建议按 entity_id + friendly_name 关键词猜（「日/月/年/累计」），
-        # 猜错用户也能手动改，但省掉让普通用户理解「清零周期」的成本。
+        # 口径建议按 entity_id + friendly_name 关键词猜（「日/月/年/累计」），猜错用户也能手动改，但省掉让普通用户理解「清零周期」的成本。
         hints = self.suggest_energy_scope(list(entities), friendly_names)
         for eid, info in entities.items():
             info["suggestedScope"] = hints.get(eid, "total")

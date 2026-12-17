@@ -1,16 +1,9 @@
 .route-fade-enter-active,
 .route-fade-leave-active {
-  /* 路由壳保持实体渲染，避免 out-in 的透明度熄灭/点亮闪烁。
-     只过渡 transform：透明度参与路由换页会让两层页面同时「呼吸」，
-     且 opacity 动画在合成层上会把整页内容重绘。 */
+  /* 路由壳保持实体渲染，避免 out-in 的透明度熄灭/点亮闪烁。只过渡 transform：透明度参与路由换页会让两层页面同时「呼吸」，且 opacity 动画在合成层上会把整页内容重绘。 */
   transition: transform 0.42s cubic-bezier(0.22, 0.8, 0.2, 1);
   will-change: transform;
-  /*
-   * 默认同进出（无 mode="out-in"）：进出两页会短暂并存。若不脱离文档流，
-   * 两个 height:100% 的 .route-transition-root 会纵向叠成约 200% 高，
-   * 仪表编辑器 ↔ 户型图绘制这类整屏页切换瞬间就会闪一下错位/双页。
-   * Vue 文档对同时进出过渡的标准做法就是绝对定位叠层。
-   */
+  /* 默认同进出（无 mode="out-in"）：进出两页会短暂并存。 */
   position: absolute;
   inset: 0;
   width: 100%;
@@ -30,24 +23,12 @@
   transform: translate3d(-100%, 0, 0);
 }
 
-/**
- * 创作面（编辑器 / 户型图）瞬时换页：离开页立刻从布局摘掉，
- * 与整页跳转一致：避免双页滑动 + 互斥全局 CSS 叠层。
- */
+/* 创作面（编辑器 / 户型图）瞬时换页：离开页立刻从布局摘掉，与整页跳转一致：避免双页滑动 + 互斥全局 CSS 叠层。 */
 .route-cut-leave-active {
   display: none !important;
 }
 
-/**
- * 创作面样式换装的**兜底**闸门（`App.vue` 的 `swapCreatorPageAssets`）。
- *
- * 正常路径不经过这里：守卫把目标页样式以 `media="not all"` 预装并解析完，换装只是把
- * `media` 翻回 `all`，不存在无样式帧。只有预装超时（慢网络 / 首访）才会走到闸门 ——
- * 那时运行时插入的 `<link rel=stylesheet>` 尚未就绪，而它不阻塞绘制，新页面会被
- * spa-shell 的裸样式画出来。pending 期间整块路由内容不可见，样式就绪后再一次性显影。
- *
- * 属性挂在 `<html>` 而不是根 div 上：离开页与进场页是两个兄弟节点，必须一起遮住。
- */
+/* 创作面样式换装的**兜底**闸门（`App.vue` 的 `swapCreatorPageAssets`）。属性挂在 `<html>` 而不是根 div 上：离开页与进场页是两个兄弟节点，必须一起遮住。 */
 html[data-page-assets-pending] .route-transition-root {
   visibility: hidden;
 }
@@ -74,21 +55,7 @@ html[data-page-assets-pending] {
   overflow: hidden;
 }
 
-/**
- * ErrorBoundary 包装层高度透传。
- *
- * App.vue 用 <ErrorBoundary> 包住 router-view，而 ErrorBoundary 默认（未加
- * --fill / --compact 修饰类）只有 min-width:0，不携带任何高度语义。于是
- * .route-transition-root 的 height:100% 与 3D 认证页的 min-height:100% 都失去
- * 可解析的父级高度，整条链塌成 0 高 —— 内容其实已挂载（#app 里有完整 DOM、
- * data-homeos-ready=1、零报错），但屏幕全黑；只有改变窗口尺寸触发重排才偶然恢复。
- *
- * 原 homeos-3d 外壳没有这一层包装，认证页的百分比高度直接挂在 .app-container 上，
- * 因此该断层是两套外壳合并后新增的，需要在这里补齐高度透传（限定 .app-container
- * 直属，避免影响设置页/侧栏等依赖 --fill 的嵌套用法）。
- *
- * position:relative + overflow:hidden：给同时进出的绝对定位路由壳提供定位与裁切上下文。
- */
+/* ErrorBoundary 包装层高度透传。原 homeos-3d 外壳没有这一层包装，认证页的百分比高度直接挂在 .app-container 上，因此该断层是两套外壳合并后新增的，需要在这里补齐高度透传（限定 .app-container 直属，避免影响设置页/侧栏等依赖 --fill 的嵌套用法）。 */
 .app-container > .error-boundary-root,
 .app-container > .error-boundary-root > .error-boundary-root__content {
   position: relative;
@@ -97,10 +64,7 @@ html[data-page-assets-pending] {
   overflow: hidden;
 }
 
-/* 触控判定必须包含 any-pointer: coarse：iPad + 妙控键盘 / Surface 这类混合设备的
-   主指针是 fine 且能 hover，旧的 (pointer: coarse) 不命中，整屏 0.42s 水平滑动的
-   route-fade 会照常上演 —— 两个页面各带一整套 filter/blend 场景同时在场，就是平板端
-   切换时那次明显的闪。any-pointer 只要存在粗指针就成立，与主指针无关。 */
+/* 触控判定必须包含 any-pointer: coarse：iPad + 妙控键盘 / Surface 这类混合设备的主指针是 fine 且能 hover，旧的 (pointer: coarse) 不命中，整屏 0.42s 水平滑动的route-fade 会照常上演 —— 两个页面各带一整套 filter/blend 场景同时在场，就是平板端切换时那次明显的闪。any-pointer 只要存在粗指针就成立，与主指针无关。 */
 @media (pointer: coarse), (any-pointer: coarse), (hover: none) {
   .route-fade-enter-active,
   .route-fade-leave-active {
@@ -155,11 +119,7 @@ html[data-page-assets-pending] {
   }
 }
 
-/**
- * 整屏展示页开关灯背景层（App.vue 仅在 `display` / `homeos` 独立整屏路由挂载）。
- * 这些页面没有主布局壳，整屏即布局区域：fixed 铺满视口，顶栏 / 侧栏 / 浮层 / 3D 场景叠在其上；
- * cover 铺满 + 轻微压暗，保证上层文字与 3D 场景可读。
- */
+/* 整屏展示页开关灯背景层（App.vue 仅在 `display` / `homeos` 独立整屏路由挂载）。这些页面没有主布局壳，整屏即布局区域：fixed 铺满视口，顶栏 / 侧栏 / 浮层 / 3D 场景叠在其上；cover 铺满 + 轻微压暗，保证上层文字与 3D 场景可读。 */
 .homeos-light-backdrop {
   position: fixed;
   inset: 0;
@@ -178,25 +138,7 @@ html[data-page-assets-pending] {
   position: absolute;
 }
 
-/**
- * 总览首页：让「导航 + 户型图 + 侧边栏 + 底部信息栏」四块区域都透出背景图。
- *
- * 背景层已铺满布局区域，但这三块区域默认是高不透明度毛玻璃
- * （tab-bar 0.78 / info-panel 0.82~0.88 / power-panel 0.82）配大半径模糊
- * （72px / 40px / 80px），图几乎被完全挡住。仅在总览首页生效：
- * MainLayout 按 `route.name === 'dashboard'` 给 `.app-shell` 挂
- * `--light-backdrop`，其它页面保持原有玻璃质感。
- *
- * 三条约定（改动时勿破坏）：
- *  1. 必须放在这个**非 scoped** 的全局表里：`.info-panel` / `.info-card` 是子组件
- *     内部元素，挂在 `<style scoped>` 的 main-layout.css 里会被 scope 变换丢弃。
- *  2. 选择器权重保持三档（`.app-shell--light-backdrop` + 容器/元素/复合类），
- *     以压过组件 scoped 样式（`.power-panel[data-v-*]` 等为 0,2,0 权重）。
- *  3. 全部限定在 `.app-shell--light-backdrop` 下，只影响总览首页。
- *
- * 调参提示：alpha 越小、模糊半径越小 → 背景图越清晰、文字对比度越低，反之越糊。
- * 下面是「图能明显透出、文字仍可读」的折中值。
- */
+/* 总览首页：让「导航 + 户型图 + 侧边栏 + 底部信息栏」四块区域都透出背景图。必须放在这个**非 scoped** 的全局表里：`.info-panel` / `.info-card` 是子组件内部元素，挂在 `<style scoped>` 的 main-layout.css 里会被 scope 变换丢弃。 */
 .app-shell--light-backdrop .app-shell__content .tab-bar {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, transparent 38%), rgba(8, 8, 14, 0.58);
   -webkit-backdrop-filter: blur(16px) saturate(150%);
@@ -209,16 +151,7 @@ html[data-page-assets-pending] {
   backdrop-filter: blur(14px) saturate(150%);
 }
 
-/**
- * 卡片不再叠第二层 backdrop-filter。
- *
- * 之前这里是 `blur(8px)`，叠在面板的 `blur(14px)` 之上（嵌套 backdrop-filter）。
- * 卡片只有 16px 内边距，模糊半径大于它到面板边缘的距离，于是四角会同时把
- * 两个方向「面板圆角外的暗背景 + 面板自身投影」吸进来，渲染成四团暗角
- * —— 即「四个角有阴影」。Retina / 高分屏下尤其明显。
- * 磨砂由 .info-panel 单层承担（与 widget-glass.css 同口径），
- * 卡片本身保持透明即可，视觉几乎无差异但不再发暗。
- */
+/* 卡片不再叠第二层 backdrop-filter。 */
 .app-shell--light-backdrop .shell-right-sidebar .info-card {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -248,11 +181,7 @@ html[data-page-assets-pending] {
   }
 }
 
-/**
- * 展示页专用：让整页缩放视口壳层透明，露出上面的整页背景图。
- * 仅在 <html data-display-backdrop="1">（展示页）时生效，管理页保持原有不透明底。
- * （独立整屏大屏不带 .viewport-frame，其 #display-shell 本身已透明。）
- */
+/* 展示页专用：让整页缩放视口壳层透明，露出上面的整页背景图。 */
 html[data-display-backdrop="1"] .viewport-frame {
   background: transparent !important;
 }

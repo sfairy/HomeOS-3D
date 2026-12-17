@@ -1,20 +1,4 @@
-/**
- * 从注册表播种 `specs/model-specs.json`（336 条，一个 GLB 模型一条）。
- *
- * 规格优先级（与计划 §3 一致）：厂商规格 / 国标 > 仓库注册表 > 品类常识 > 目测。
- * 本脚本只负责**注册表这一层**：尺寸取 `ALL_ITEM_MODELS[*].scaleBasis`（324 条），
- * 没有 `scaleBasis` 的取 `itemTypeCatalog` 的 `width/height/depth`，两者都没有的留 null，
- * 由 `specs/spec-overrides.mjs` 里的人工查证件补上。
- *
- * 目录与名字的对应关系刻意建立在**磁盘文件**这一侧：模型 id 是 GLB 文件名主干，
- * 与注册表 key 不必相同（`smallcar` → `car.glb`、`airoutlet` → `air-outlet.glb`），
- * 所以先用 `ALL_ITEM_MODELS[*].url` 反查「哪个 itemType 用哪个文件」。
- *
- * 用法：
- *   bun scripts/models/build-model-specs.mjs            # dry-run，打印覆盖统计
- *   bun scripts/models/build-model-specs.mjs --write     # 写 specs/model-specs.json
- *   bun scripts/models/build-model-specs.mjs --check     # 门禁用：336 条齐全且都有尺寸
- */
+/** 从注册表播种 `specs/model-specs.json`（336 条，一个 GLB 模型一条）。 */
 import fs from 'node:fs'
 import path from 'node:path'
 import { resolveModelFamily } from '../../src/studio/authoring/materials/model-material-roles.ts'
@@ -99,8 +83,7 @@ function seedSpec({
   previousFamily,
 }) {
   const override = specOverrides[id] ?? {}
-  // 旗舰的联网查证与面数预算集中在 `FLAGSHIP_SPECS`：reference 以人工查证件优先，
-  // 手工 override（floor-lamp / tv_standard）里的 reference 再覆盖它。
+  // 旗舰的联网查证与面数预算集中在 `FLAGSHIP_SPECS`：reference 以人工查证件优先，手工 override（floor-lamp / tv_standard）里的 reference 再覆盖它。
   const flagshipSpec = FLAGSHIP_SPECS[id] ?? {}
   const primaryType = itemTypes.includes(id) ? id : itemTypes[0]
   const collectionEntry = collectionModels[id] ?? (primaryType ? collectionModels[primaryType] : undefined)
@@ -109,8 +92,7 @@ function seedSpec({
   const catalogSize = catalogEntry
     ? [round(catalogEntry.width), round(catalogEntry.height), round(catalogEntry.depth)]
     : null
-  // 收藏批（`COLLECTION_MODELS`）是 2026-10 重绘后**新的**尺寸真值：`ALL_ITEM_MODELS` 里
-  // 后写的手工条目会盖掉收藏批描述符（`basin` 就被盖回了旧的 0.88m，而重绘件已是 1.14m）。
+  // 收藏批（`COLLECTION_MODELS`）是 2026-10 重绘后**新的**尺寸真值：`ALL_ITEM_MODELS` 里后写的手工条目会盖掉收藏批描述符（`basin` 就被盖回了旧的 0.88m，而重绘件已是 1.14m）。
   const collectionSize = Array.isArray(collectionEntry?.size) ? collectionEntry.size.map(round) : null
   const registrySize = override.size ?? collectionSize ?? scaleBasis ?? catalogSize
   const sizeSource = override.size
@@ -172,25 +154,12 @@ function seedSpec({
   }
 }
 
-/**
- * 规格表用的材质大类（`plant` / `device` / `sanitary` / `glass` / `textile` /
- * `structure` / `furniture`）。
- *
- * **不要另建一套判断**：审计 / 契约脚本与运行时必须读同一份家族事实，否则
- * `coffeetable` 那种「脚本以为要回填、运行时其实整块重建」的判岔会再次出现。
- * 这里只把运行时的 26 个家族收敛成规格表用的 7 个大类。
- */
+/** 规格表用的材质大类（`plant` / `device` / `sanitary` / `glass` / `textile` / `structure` / `furniture`）。**不要另建一套判断**：审计 / 契约脚本与运行时必须读同一份家族事实，否则`coffeetable` 那种「脚本以为要回填、运行时其实整块重建」的判岔会再次出现。 */
 /** 庭院里的**植被**（其余 `garden-*` 是家具 / 构筑，不能一刀切当植物）。 */
 const GARDEN_VEGETATION_PATTERN =
   /^garden-(tree|conifer|shrub|hedge|bamboo|grass|flower|flowers|vegetable|raised-bed|planter|round-planter|large-planter|planter-square|planter-trough)/
 
-/**
- * 运行时家族 → 规格表大类时**语义不确定**的几族。
- *
- * `media` / `fitness` / `decor` / `pet` 里既有电器（跑步机、长条音响、音箱）
- * 又有纯装饰 / 家具（鼓架、抱枕、猫爬架），规格表的 7 个大类表达不了。
- * 这些族沿用上一版分类，避免把「跑步机」改成家具这类无意义漂移。
- */
+/** 运行时家族 → 规格表大类时**语义不确定**的几族。这些族沿用上一版分类，避免把「跑步机」改成家具这类无意义漂移。 */
 const AMBIGUOUS_FAMILIES = new Set(['media', 'fitness', 'decor', 'pet', 'tableware', 'misc'])
 
 function materialFamilyOf({ id, primaryType, previousFamily }) {
@@ -256,8 +225,7 @@ async function main() {
   const variants = collectModelVariants()
   const files = listModelFiles()
   const specs = []
-  // 上一版分类：未在运行时注册表登记的磁盘条目（重复导出 / 旧名）沿用旧分类，
-  // 避免重新生成时把一批 `misc` 统一改写成 furniture。
+  // 上一版分类：未在运行时注册表登记的磁盘条目（重复导出 / 旧名）沿用旧分类，避免重新生成时把一批 `misc` 统一改写成 furniture。
   const previousFamilies = new Map()
   try {
     const previous = JSON.parse(fs.readFileSync(path.join(specsDir, 'model-specs.json'), 'utf8'))
@@ -305,8 +273,7 @@ async function main() {
     const failures = []
     if (specs.length !== variants.size) failures.push(`specs 条数 ${specs.length} ≠ 模型数 ${variants.size}`)
     if (missing.length) failures.push(`${missing.length} 条缺尺寸：${missing.map((spec) => spec.id).join(', ')}`)
-    // 旗舰清单里可能包含**已退役**的资产（`floor-lamp` 旧件只留作参考、不在注册表里）。
-    // 期望值按「磁盘上真的存在变体」计算，否则退役一件就会把门禁判失败。
+    // 旗舰清单里可能包含**已退役**的资产（`floor-lamp` 旧件只留作参考、不在注册表里）。期望值按「磁盘上真的存在变体」计算，否则退役一件就会把门禁判失败。
     const expectedFlagship = FLAGSHIP_IDS.filter((flagshipId) => variants.has(flagshipId)).length
     const flagged = specs.filter((spec) => spec.flagship).length
     if (flagged !== expectedFlagship)

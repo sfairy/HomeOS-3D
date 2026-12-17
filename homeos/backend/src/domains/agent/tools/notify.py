@@ -16,14 +16,11 @@ NOTIFY_SOURCE = "agent-notify"
 #: 允许模型选择的渠道（与 ``alerts.channels.LAN_NOTIFICATION_CHANNELS`` 对齐的子集）
 ALLOWED_CHANNELS = frozenset({"in_app", "socket", "webpush", "wecom", "email"})
 
-#: 「发到手机」允许的渠道：站内（留一条可查的记录）+ 实时 + 手机推送。
-#: 邮件 / 企微是**群发**通道：用户说「发到我手机上」时把消息抄送全屋邮箱显然不对。
+#: 「发到手机」允许的渠道：站内（留一条可查的记录）+ 实时 + 手机推送。邮件 / 企微是**群发**通道：用户说「发到我手机上」时把消息抄送全屋邮箱显然不对。
 PERSONAL_CHANNELS = frozenset({"in_app", "socket", "webpush"})
 DEFAULT_PERSONAL_CHANNELS = ("in_app", "webpush")
 
-#: 正文上限：与参考实现一致（1500 字）。超长**截断**而不是拒绝 ——
-#: 拒绝会逼模型把同一句话改短再发一遍（多一次推理，且常常改丢关键信息）。
-#: 通知中心的渠道正文上限也是 1500（``notification.dispatch.MAX_TEXT_CHARS``），两处同源。
+#: 正文上限：与参考实现一致（1500 字）。
 MAX_MESSAGE_CHARS = 1500
 #: 标题上限（通知中心列表单行展示）。
 MAX_TITLE_CHARS = 120
@@ -105,14 +102,12 @@ class HomeToolsNotifyMixin(HomeToolsHost):
         if invalid_target is not None:
             return invalid_target
 
-        # 「发到手机」必须先确认真的有一台设备可收：否则回「已提交」而实际什么都没送达，
-        # 用户会在手机上空等（参考实现在这里也是明确失败）。
+        # 「发到手机」必须先确认真的有一台设备可收：否则回「已提交」而实际什么都没送达，用户会在手机上空等（参考实现在这里也是明确失败）。
         if recipients:
             device_error = self._push_device_error(notification, recipients)
             if device_error is not None:
                 return device_error
-            # 个人推送不走外部群发通道（邮件 / 企微）：用户说的是「发到我手机上」。
-            # 模型显式给的渠道仍被尊重，只把群发类剔掉。
+            # 个人推送不走外部群发通道（邮件 / 企微）：用户说的是「发到我手机上」。模型显式给的渠道仍被尊重，只把群发类剔掉。
             channels = [item for item in (channels or DEFAULT_PERSONAL_CHANNELS) if item in PERSONAL_CHANNELS]
 
         opts = _notify_opts(title, channels, args.get("bypass_dnd"))
@@ -186,8 +181,7 @@ class HomeToolsNotifyMixin(HomeToolsHost):
         except Exception as exc:  # pragma: no cover - 通道自身防御
             logger.debug("读取推送设备数失败，跳过检查: %s", exc)
             return None
-        # ``counter`` 取自 getattr，静态类型只看到 ``object`` 返回；按契约只认整数，
-        # 其它类型一律当成「无法判断」放行，不把消息拦掉。
+        # ``counter`` 取自 getattr，静态类型只看到 ``object`` 返回；按契约只认整数，其它类型一律当成「无法判断」放行，不把消息拦掉。
         if not isinstance(raw_count, int):
             return None
         count = raw_count
@@ -215,8 +209,7 @@ def _notify_payload(args: dict[str, Any]) -> tuple[str, str, str, list[str] | No
     message = _s(args.get("message")).strip()
     if not message:
         return "", "", "", None, "消息内容不能为空"
-    # 超长截断而**不**报错：模型收到「太长」只会把同一段话压缩后再发一次，
-    # 既多一轮推理又常把关键信息压没。参考实现同样截断并回 `truncated` 标记。
+    # 超长截断而**不**报错：模型收到「太长」只会把同一段话压缩后再发一次，既多一轮推理又常把关键信息压没。参考实现同样截断并回 `truncated` 标记。
     if len(message) > MAX_MESSAGE_CHARS:
         message = message[: MAX_MESSAGE_CHARS - len(TRUNCATED_SUFFIX)] + TRUNCATED_SUFFIX
     title = _s(args.get("title")).strip()[:MAX_TITLE_CHARS]

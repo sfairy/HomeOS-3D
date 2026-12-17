@@ -1,8 +1,4 @@
-/**
- * 舞台图层与布局同步：环境光层、NAS 浮层、布局度量、可见性门控。
- *
- * 从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageLayersSyncDeps`。
- */
+/** 舞台图层与布局同步：环境光层、NAS 浮层、布局度量、可见性门控。从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageLayersSyncDeps`。 */
 
 import { GENERIC_DEVICE_KINDS, isGenericDeviceKind } from '../../device/device'
 import { isMediaDeviceKind } from '@/studio/bridge/presets'
@@ -167,8 +163,7 @@ export function syncNasOverlayCore(deps: StageLayersSyncDeps) {
         sizeScale: nasSizeScale,
         brightness: nasBrightnessScale,
       })
-    // deps 化后 `Object.values(...)` 的元素类型退化成 unknown（宿主侧靠推断拿到的类型没了），
-    // 显式收窄回「带 sync 的模型助手」——这是本轮 deps 化唯一暴露出的类型洞（6j/7a 同款）。
+    // deps 化后 `Object.values(...)` 的元素类型退化成 unknown（宿主侧靠推断拿到的类型没了），显式收窄回「带 sync 的模型助手」——这是本轮 deps 化唯一暴露出的类型洞（6j/7a 同款）。
     for (const waterHeaterStatus of Object.values(deps.waterHeaterStatusByModelType) as Array<{
       sync: (next: any) => void
     }>)

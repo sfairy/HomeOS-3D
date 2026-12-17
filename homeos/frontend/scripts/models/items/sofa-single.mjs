@@ -1,8 +1,4 @@
-/**
- * `sofa-single`（单人位布艺沙发）参数化重建。
- *
- * 规格 1050 × 820 × 900 mm；与 `sofa` 同一套构件规则，只是去掉中缝坐垫。
- */
+/** `sofa-single`（单人位布艺沙发）参数化重建。规格 1050 × 820 × 900 mm；与 `sofa` 同一套构件规则，只是去掉中缝坐垫。 */
 import { merge, transform } from '../lib/primitive-kit.mjs'
 import { b, legs4 } from '../lib/furniture-parts.mjs'
 

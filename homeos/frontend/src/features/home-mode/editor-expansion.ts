@@ -1,7 +1,3 @@
-/**
- * @file editor-expansion.internals.ts
- * @module frontend/src/features/home-mode/composables
- */
 /** 家居模式编辑器：列表项展开 / focus 高亮 */
 
 import type { MaybeRefOrGetter } from 'vue'

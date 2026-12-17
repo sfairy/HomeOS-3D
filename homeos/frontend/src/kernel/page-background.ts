@@ -1,21 +1,8 @@
-/**
- * 本文件由 2 个模块合并而成（台账见 STRUCTURE-DECISIONS.md §9.2–9.4）。
- *
- * 合并依据：类型契约只被实现文件本身引用（唯一 importer），拆分已成空壳；且布局
- * store 本就直连实现，「store 不依赖实现」的约束早已不成立。原文件：
- *   - page-background.ts（类型契约）
- *   - page-background-impl.ts（预设表 / 归一化 / 取图地址）
- */
+/** 本文件由 2 个模块合并而成（台账见 STRUCTURE-DECISIONS.md §9.2–9.4）。合并依据：类型契约只被实现文件本身引用（唯一 importer），拆分已成空壳；且布局store 本就直连实现，「store 不依赖实现」的约束早已不成立。 */
 import { clampNumberWithFallback } from './format/numeric'
 import { versionedAssetUrl } from './core/asset-version'
 
-/**
- * 页面背景的**纯类型契约**。
- *
- * 放在 `shared/types` 的原因：布局配置（`UILayoutConfig.sidebarBackground`）在 store 层
- * 就要引用它，而 store 层不该依赖 `studio/**` 的实现。实现（预设表 / 归一化 / 取图）
- * 在 `kernel/page-background.ts`，这里只描述形状。
- */
+/** 页面背景的**纯类型契约**。放在 `shared/types` 的原因：布局配置（`UILayoutConfig.sidebarBackground`）在 store 层就要引用它，而 store 层不该依赖 `studio/**` 的实现。 */
 
 /** 背景来源：内置预设 / 自选图片（用户素材）。 */
 export type PageBackgroundSource = 'preset' | 'image'
@@ -23,11 +10,7 @@ export type PageBackgroundSource = 'preset' | 'image'
 /** 布局方式：铺满 / 自由（保留原位置与尺寸）。 */
 export type PageBackgroundLayout = 'fill' | 'free'
 
-/**
- * 组件的像素盒（自由布局）。
- *
- * 位置存在**组件自身 `position`** 上（px），检查器展示时才换算成百分比。
- */
+/** 组件的像素盒（自由布局）。位置存在**组件自身 `position`** 上（px），检查器展示时才换算成百分比。 */
 export type PageBackgroundPosition = {
   x: number
   y: number
@@ -35,12 +18,7 @@ export type PageBackgroundPosition = {
   height: number
 }
 
-/**
- * 旧移植期文档的百分比盒（`properties.position`）。
- *
- * 移植时把位置放在 `properties.position`（0–100 的百分比），与
- * 「组件 `position` + 画布 px」不同。归一化保留它只为**读取旧备份**，新数据不写。
- */
+/** 旧移植期文档的百分比盒（`properties.position`）。 */
 export type PageBackgroundLegacyPosition = {
   x: number
   y: number
@@ -117,12 +95,7 @@ export function createPageBackground(overrides: Partial<PageBackground> = {}): P
   }
 }
 
-/**
- * 透明度归一化：文档是 0–1。
- *
- * 旧移植期文档写的是 0–100（`opacity: 60`），这里按「大于 1 即百分数」折算，
- * 避免导入旧备份后背景变成全透明。
- */
+/** 透明度归一化：文档是 0–1。旧移植期文档写的是 0–100（`opacity: 60`），这里按「大于 1 即百分数」折算，避免导入旧备份后背景变成全透明。 */
 export function normalizePageBackgroundOpacity(value: unknown): number {
   const parsed = typeof value === 'number' ? value : Number(value)
   if (!Number.isFinite(parsed)) return DEFAULT_PAGE_BACKGROUND_OPACITY
@@ -141,12 +114,7 @@ export function pageBackgroundPreset(presetId: unknown) {
   return found ?? PAGE_BACKGROUND_PRESETS[0]
 }
 
-/**
- * 预设的实际图片地址：按容器宽高比挑横 / 竖 / 方三套图。
- *
- * 三档阈值与一致：宽高比 > 1.33 用 landscape，< 5 用 portrait，其余用 square。
- * 这样同一预设在不同形状的容器里都不会被拉伸到失真。
- */
+/** 预设的实际图片地址：按容器宽高比挑横 / 竖 / 方三套图。 */
 export function pageBackgroundPresetSource(presetId: unknown, width = 1600, height = 900): string {
   const ratio = Number(width) / Math.max(1, Number(height))
   const variant = ratio > 1.33 ? 'landscape' : ratio < 0.75 ? 'portrait' : 'square'
@@ -209,12 +177,7 @@ export function normalizePageBackground(raw: unknown): PageBackground {
   }
 }
 
-/**
- * 计算渲染用的 CSS（宿主直接铺到背景层上）。
- *
- * 渲染器改用 `img` / `canvas` 子节点，本函数只保留给侧边栏/测试这类
- * 「没有组件盒」的宿主使用；`box` 缺省时由 CSS 铺满宿主。
- */
+/** 计算渲染用的 CSS（宿主直接铺到背景层上）。渲染器改用 `img` / `canvas` 子节点，本函数只保留给侧边栏/测试这类「没有组件盒」的宿主使用；`box` 缺省时由 CSS 铺满宿主。 */
 export function pageBackgroundCss(
   background: PageBackground,
   imageUrl: string | null,
@@ -242,13 +205,7 @@ export function samePageBackground(left: unknown, right: unknown): boolean {
   return JSON.stringify(normalizePageBackground(left)) === JSON.stringify(normalizePageBackground(right))
 }
 
-/**
- * 从任意值读出「自由布局的像素盒」；非法（缺字段 / 非正尺寸）返回 `undefined`。
- *
- * 唯一实现：检查器（`page-background-inspector`）与渲染层（`page-background-layer`）
- * 原先各有一份逐字相同的版本。两处口径必须一致 —— 一边放宽、一边收紧时，
- * 检查器会显示一个「渲染层拒绝应用」的位置，用户拖动却看不到变化。
- */
+/** 从任意值读出「自由布局的像素盒」；非法（缺字段 / 非正尺寸）返回 `undefined`。两处口径必须一致 —— 一边放宽、一边收紧时，检查器会显示一个「渲染层拒绝应用」的位置，用户拖动却看不到变化。 */
 export function readPosition(value: unknown): PageBackgroundPosition | undefined {
   if (!value || typeof value !== 'object') return undefined
   const source = value as Record<string, unknown>

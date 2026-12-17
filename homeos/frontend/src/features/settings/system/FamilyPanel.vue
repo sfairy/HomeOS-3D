@@ -1,8 +1,4 @@
-<!--
-  家庭面板。展示当前家庭模式与通知设置，支持加载家庭模式与通知配置。
-  版式：顶部「概览」三项运行态（家庭模式 / 勿扰 / 通知）一屏可读；
-        下方「状态详情」按同一顺序拆成三张卡，宽屏三列 / 中宽两列（通知卡占满整行）/ 窄屏单列。
--->
+<!-- 家庭面板。 -->
 <template>
   <PageShell
     :active-tab="activeTab"
@@ -365,7 +361,7 @@ const authStore = useAuthStore()
 const loading = ref(false)
 const loadError = ref('')
 
-// ── 我的资料（显示名 + 头像）────────────────────────────────
+// ── 我的资料（显示名 + 头像）
 const profileName = ref('')
 const profileAvatarPreset = ref(null)
 const profileAvatarImage = ref('')
@@ -606,8 +602,7 @@ async function load(options = {}) {
       fetchNotificationSettings(),
       fetchHomeModeContext(),
     ])
-    // 必须保留整个响应：`activeModes` 才是全部激活模式，只取 `activeMode`
-    // 会把多互斥组里另一个组的激活模式吞掉（界面上看起来只有一个在生效）。
+    // 必须保留整个响应：`activeModes` 才是全部激活模式，只取 `activeMode` 会把多互斥组里另一个组的激活模式吞掉（界面上看起来只有一个在生效）。
     activeMode.value = modeRes.data ?? null
     notifySettings.value = notifyRes.data
     modeContext.value = contextRes.data

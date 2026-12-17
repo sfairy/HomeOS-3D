@@ -1,10 +1,4 @@
-/**
- * 弹窗「附加功能」宿主（上游 `popup-extras.js`）。
- *
- * 把 `createPurifierExtras` 装进弹窗里的 `.i3d-popup-extras.i3d-climate-panel`，
- * 负责按实体跟踪在途请求（`press` 服务 / `scene` 域），避免连点重复下发；
- * 其余排序、缩放、渲染仍由 `createPurifierExtras` 完成。
- */
+/** 弹窗「附加功能」宿主（上游 `popup-extras.js`）。把 `createPurifierExtras` 装进弹窗里的 `.i3d-popup-extras.i3d-climate-panel`，负责按实体跟踪在途请求（`press` 服务 / `scene` 域），避免连点重复下发；其余排序、缩放、渲染仍由 `createPurifierExtras` 完成。 */
 import { createPurifierExtras } from '../climate/climate'
 import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
 

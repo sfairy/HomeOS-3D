@@ -1,20 +1,5 @@
 #!/usr/bin/env bun
-/**
- * 材质覆盖门禁。
- *
- * 钉住四件事（它们坏了都不会编译报错，只会让「材质改了没反应」重新出现）：
- *
- * 1. **主题槽覆盖率**：所有模型槽位里能被主题映射到的比例；
- * 2. **零覆盖模型**：一个槽都映射不到的模型（庭院植被 / 车辆是**故意**不跟主题的，
- *    单独放行，其余必须为 0）；
- * 3. **错配**：`wall` 槽只允许柱体（配墙）与墙本身；`woodDark` 不允许再收庭院铺装；
- * 4. **注册完整性**：每个可摆放模型都必须有材质家族、资产目录 / 中文名、
- *    以及档位组（结构件 / 车辆 / 楼梯显式豁免）。
- *
- * 用法：
- *   bun ops/checks/frontend/material-coverage.mjs          # 只报告
- *   bun ops/checks/frontend/material-coverage.mjs --check   # 超阈值退出 1
- */
+/** 材质覆盖门禁。**零覆盖模型**：一个槽都映射不到的模型（庭院植被 / 车辆是**故意**不跟主题的，单独放行，其余必须为 0）； */
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -59,11 +44,7 @@ const VEGETATION_ROLES = new Set([
   'grassTuft',
   'water',
 ])
-/**
- * 资产目录 / 中文名由**别名或显式 URL**解析的模型（不是缺登记）：
- * 车辆在 `EXTERNAL_ITEM_MODELS` 里写死 URL；柱体形状由 `resolveModelTypeForItem`
- * 归并到 `pillar`；管线机 / 茶吧机 / 出风口由变体函数决定 src。
- */
+/** 资产目录 / 中文名由**别名或显式 URL**解析的模型（不是缺登记）：车辆在 `EXTERNAL_ITEM_MODELS` 里写死 URL；柱体形状由 `resolveModelTypeForItem` 归并到 `pillar`；管线机 / 茶吧机 / 出风口由变体函数决定 src。 */
 const ASSET_RESOLVED_EXEMPT = new Set([
   'smallcar',
   'airoutlet',
@@ -139,12 +120,7 @@ if (unlabeledRoles.length > THRESHOLDS.maxUnlabeledRoles) {
   problems.push(`没有中文名的角色 ${unlabeledRoles.length} 个：${unlabeledRoles.join(', ')}`)
 }
 
-/**
- * 每个主题槽的 `paletteKey`（或备选键）必须在调色板里真实存在。
- *
- * 回归背景：`curtain` / `entryDoorLeaf` 两个键在三套调色板里都不存在，槽位永远吃兜底常量，
- * 换风格主题后窗帘 / 入户门也不跟着变。这里用暖木调色板做代表做一次静态校验。
- */
+/** 每个主题槽的 `paletteKey`（或备选键）必须在调色板里真实存在。 */
 const missingPaletteKeys = Object.values(MATERIAL_THEME_SLOTS)
   .filter((slot) => ![slot.paletteKey, ...slot.fallbackPaletteKeys].some((key) => key in WARM_WOOD_STYLE))
   .map((slot) => `${slot.id}(${slot.paletteKey})`)

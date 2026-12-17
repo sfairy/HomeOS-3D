@@ -122,7 +122,6 @@ def compare(target: AppTarget, db: Path) -> tuple[list[str], list[str]]:
     with sqlite3.connect(f"file:{db}?mode=ro", uri=True) as connection:
         columns, indexes = _db_schema(connection)
 
-    # 1) 表
     for name in sorted(set(models) - {n for n in columns if n not in FRAMEWORK_TABLES}):
         if name not in columns:
             errors.append(f"缺表：{name}（模型里有，库里没有）")
@@ -132,14 +131,13 @@ def compare(target: AppTarget, db: Path) -> tuple[list[str], list[str]]:
     for name in sorted(set(models) & set(columns)):
         table = models[name]
         model_columns = {column.name for column in table.columns}
-        # 2) 列
         for column in sorted(model_columns - columns[name]):
             errors.append(f"{name}: 缺列 {column}")
         for column in sorted(columns[name] - model_columns):
             warnings.append(f"{name}: 多余列 {column}")
-        # 3) 索引
+        # 索引
         model_indexes = {index.name for index in table.indexes if index.name}
-        for index in sorted(model_indexes - indexes.get(name, set())):
+        for index in sorted(model_indexes - indexes.get(name, set())):  # pyright: ignore[reportOperatorIssue]
             errors.append(f"{name}: 缺索引 {index}")
     return errors, warnings
 

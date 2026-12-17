@@ -2,16 +2,7 @@
 import { ChevronRight, Sparkles, X } from '@lucide/vue'
 import { notificationSourceLabel } from '@homeos/shared'
 
-/**
- * 通知行内容（级别图标 + 正文 + 跳转箭头 + 关闭按钮）。
- *
- * 为什么单独成文件：`NotificationCenter` 里「固定分页列表」与「虚拟列表插槽」两处
- * 各写了一遍这 30 行标记 —— 两边的 @click.stop / aria-hidden / 图标尺寸必须一起改，
- * 而它们分处文件两端，改一处漏一处是必然。
- *
- * `icon` / `iconClass` 由调用方传给（而不是这里再算一遍级别映射）：映射表归
- * `useNotificationCenter` 所有，复制到这里就变成「图标改了颜色没改」的第二处真相。
- */
+/** 通知行内容（级别图标 + 正文 + 跳转箭头 + 关闭按钮）。为什么单独成文件：`NotificationCenter` 里「固定分页列表」与「虚拟列表插槽」两处各写了一遍这 30 行标记 —— 两边的 @click.stop / aria-hidden / 图标尺寸必须一起改，而它们分处文件两端，改一处漏一处是必然。 */
 defineProps({
   /** 通知对象（id / level / message / source / time / deliveredAt / actionPrompt） */
   n: { type: Object, required: true },

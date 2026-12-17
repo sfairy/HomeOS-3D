@@ -1,7 +1,4 @@
-/**
- * 后端 /system/config/public 下发的可公开配置分区。
- * 前端启动时拉取，用于初始化各类运行参数（API 超时、缓存策略、UI 缩放等）。
- */
+/** 后端 /system/config/public 下发的可公开配置分区。前端启动时拉取，用于初始化各类运行参数（API 超时、缓存策略、UI 缩放等）。 */
 
 /** 前端运行参数分区 */
 export interface FrontendSection {

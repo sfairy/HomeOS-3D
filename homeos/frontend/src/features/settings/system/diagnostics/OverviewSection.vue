@@ -1,7 +1,4 @@
-<!--
-  诊断总览区段。通过 OrchTabs 切换总览 / 前端性能 / HA 连接 / 配置健康等子页签，
-  展示 KPI、流水线节点、配置健康评分与缺口、连接服务卡片。数据由 useDiagnosticsSection 注入。
--->
+<!-- 诊断总览区段。 -->
 <template>
   <div class="settings-hub-section diag-page">
     <div class="diag-overview-shell">

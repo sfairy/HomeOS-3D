@@ -45,11 +45,6 @@ logger = logging.getLogger("homeos.ui_config")
 _LAYOUT_CONFIG_UPDATED_EVENT = "layout.config.updated"
 
 #: 已解析 layout 的进程内缓存：``project_id -> (原始 JSON 文本, 解析结果)``。
-#:
-#: 设置页与画布每次加载都要读一次 ``ProjectConfig.layout``（几十到几百 KB 的 JSON），
-#: 解析是纯 Python 的 ``json.loads``。键用**原始文本**而不是 ``updatedAt``：文本变了就
-#: 重新解析，永远不会读到过期内容（整库还原、直接改库都不会穿透缓存）。
-#: 上限刻意很小：真实安装只有几个 layout（默认项目 + 各终端），8 条足够。
 _LAYOUT_CACHE_LIMIT = 8
 _layout_cache: dict[str, tuple[str, dict[str, Any]]] = {}
 
@@ -118,9 +113,7 @@ class UiConfigService:
             ui_assets_root or get_ui_assets_dir()
         )
         self._event_bus = event_bus
-        #: ``profiles`` 段的读-改-写互斥。``terminalBindings`` 是**整表替换**（删除绑定也要
-        #: 整表写回），两台终端同时绑定时，后写方会拿自己那份旧快照覆盖先写方，绑定凭空消失。
-        #: 单副本部署（single-process 门禁）下进程内锁就够；临界区只有内存读改写 + 一次落库。
+        #: ``profiles`` 段的读-改-写互斥。``terminalBindings`` 是**整表替换**（删除绑定也要整表写回），两台终端同时绑定时，后写方会拿自己那份旧快照覆盖先写方，绑定凭空消失。
         self._profiles_lock = threading.Lock()
 
     # 内部工具
@@ -131,8 +124,7 @@ class UiConfigService:
             emit_soon = getattr(self._event_bus, "emit_soon", None)
             if callable(emit_soon):
                 try:
-                    # event-contract: forward 名字来自上面的常量元组
-                    # （CONFIG_UPDATED / _LAYOUT_CONFIG_UPDATED_EVENT）。
+                    # event-contract: forward 名字来自上面的常量元组（CONFIG_UPDATED / _LAYOUT_CONFIG_UPDATED_EVENT）。
                     emit_soon(name, *args)
                 except Exception as exc:
                     logger.debug("广播 %s 失败: %s", name, exc)
@@ -506,8 +498,7 @@ class UiConfigService:
 
     async def save_config_from_body(self, project_id: str, body: dict[str, Any]) -> dict[str, Any]:
         body = body or {}
-        # 缺 layout 不能当成「保存空布局」：早期客户端 / 手写请求漏字段时，整份方案会被
-        # 静默清空（且没有版本历史可回滚）。确实要清空必须显式传 ``{"layout": {}}``。
+        # 缺 layout 不能当成「保存空布局」：早期客户端 / 手写请求漏字段时，整份方案会被静默清空（且没有版本历史可回滚）。确实要清空必须显式传 ``{"layout": {}}``。
         if "layout" not in body or body.get("layout") is None or body.get("layout") == "":
             bad_request(api_error("UI_CONFIG_LAYOUT_REQUIRED"))
         layout_raw, parse_error = self.parse_layout_field(body.get("layout"))
@@ -515,9 +506,7 @@ class UiConfigService:
             bad_request(api_error("UI_CONFIG_DATA_INVALID"))
         expected = _parse_expected_updated_at(body.get("expectedUpdatedAt"))
 
-        # 读旧 layout（密钥回填）/ 条件 UPDATE / 建行都是同步 SQLite，慢查询或写锁
-        # 等待会把整个进程的其它请求一起卡住；emit 必须留在事件循环线程（emit_soon
-        # 在无运行循环的工作线程里会静默丢掉事件），因此在 to_thread 返回后再广播。
+        # 读旧 layout（密钥回填）/ 条件 UPDATE / 建行都是同步 SQLite，慢查询或写锁等待会把整个进程的其它请求一起卡住；emit 必须留在事件循环线程（emit_soon在无运行循环的工作线程里会静默丢掉事件），因此在 to_thread 返回后再广播。
         data = await asyncio.to_thread(
             self._save_config_from_body_sync, project_id, layout_raw, expected
         )
@@ -532,8 +521,7 @@ class UiConfigService:
         result = self.save_config_checked(
             project_id, merged_layout, expected_updated_at=expected, emit=False
         )
-        # 保存响应同样脱敏：明文密钥不该回传给浏览器（前端并不消费这份 layout，
-        # 但响应会出现在 devtools / 反代日志里）。
+        # 保存响应同样脱敏：明文密钥不该回传给浏览器（前端并不消费这份 layout，但响应会出现在 devtools / 反代日志里）。
         stored = result.get("layout") if isinstance(result, dict) else None
         data = dict(result) if isinstance(result, dict) else {}
         if isinstance(stored, dict):
@@ -556,8 +544,7 @@ class UiConfigService:
 
     def list_profiles(self) -> list[dict[str, Any]]:
         with self._session_factory() as session:
-            # 不设 limit：profile 列表是「切换/删除」界面的真源，截断后界面上消失的 profile
-            # 依然在库里生效（用户会以为它已被删除），而这是唯一能列出它们的地方。
+            # 不设 limit：profile 列表是「切换/删除」界面的真源，截断后界面上消失的 profile依然在库里生效（用户会以为它已被删除），而这是唯一能列出它们的地方。
             rows = (
                 session.execute(
                     select(ProjectConfig).order_by(ProjectConfig.updated_at.desc())
@@ -581,8 +568,7 @@ class UiConfigService:
         需要含密钥的备份请用独立端点（要求管理员 + 密码复核），不要放宽这里。
         """
         with self._session_factory() as session:
-            # 导出是「备份全部配置」的语义：limit 会让备份悄悄丢掉第 101 个 profile 之后的全部
-            # 内容，而备份文件看上去是完整的（恢复时才发现少了一半）。
+            # 导出是「备份全部配置」的语义：limit 会让备份悄悄丢掉第 101 个 profile 之后的全部内容，而备份文件看上去是完整的（恢复时才发现少了一半）。
             rows = (
                 session.execute(
                     select(ProjectConfig).order_by(ProjectConfig.updated_at.desc())
@@ -621,8 +607,7 @@ class UiConfigService:
         if valid:
             ids = [str(item["projectId"]) for item in valid]
             with self._session_factory() as session:
-                # 这里**不能**加 limit：密钥兜底合并依赖「这些 profile 在库里长什么样」，
-                # 漏掉一个 profile 就会把它的密钥字段当成「没有旧值」而写空（或写进别人的值）。
+                # 这里**不能**加 limit：密钥兜底合并依赖「这些 profile 在库里长什么样」，漏掉一个 profile 就会把它的密钥字段当成「没有旧值」而写空（或写进别人的值）。
                 rows = (
                     session.execute(
                         select(ProjectConfig).where(ProjectConfig.project_id.in_(ids))
@@ -640,9 +625,7 @@ class UiConfigService:
                 logger.warning("跳过损坏的布局配置 projectId=%s", item.get("projectId"))
                 continue
             project_id = str(item["projectId"])
-            # 只在「该 profile 本来就在库里」时做密钥兜底合并。不要回落到 active_layout：
-            # 导入一个全新 profile 时会把**当前激活 profile** 的密钥（HA 令牌 / MCP 网关
-            # 密钥 / SMTP / VAPID 私钥）写进这份导入的配置里 —— 跨 profile 泄漏。
+            # 只在「该 profile 本来就在库里」时做密钥兜底合并。不要回落到 active_layout：导入一个全新 profile 时会把**当前激活 profile** 的密钥（HA 令牌 / MCP 网关密钥 / SMTP / VAPID 私钥）写进这份导入的配置里 —— 跨 profile 泄漏。
             merged = merge_layout_secrets_on_save(layout_obj, existing.get(project_id))
             rows_to_write.append({"projectId": project_id, "layout": merged})
 

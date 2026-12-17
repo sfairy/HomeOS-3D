@@ -1,4 +1,4 @@
-/** 安防 ↔ 家庭模式对照表样式（在 linkage.css 基础上补充） */
+/* 安防 ↔ 家庭模式对照表样式（在 linkage.css 基础上补充） */
 @import "linkage.css";
 .hm-sec-master {
   display: flex;

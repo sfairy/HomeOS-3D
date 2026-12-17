@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-/** - 列表/详情页中以居中模态形式承载单个实体的弹窗组件 */
+/** 列表/详情页中以居中模态形式承载单个实体的弹窗组件 */
 import { computed, provide, watchEffect } from 'vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { resolveEntityPopupComponent } from '@/features/entity/popup-registry'

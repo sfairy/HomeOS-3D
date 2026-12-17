@@ -120,10 +120,7 @@ class ImportAppConfigDto(StrictModel):
 async def get_public_config(request: Request):
     enrichment = getattr(request.app.state, "entity_area", None)
     if enrichment is not None:
-        # 预热只为后续实体列表少一次注册表往返，绝不能让登录 / 首屏等它：
-        # 注册表慢时每次都会吃满等待上限（实测 2s），而响应体并不依赖这份索引。
-        # 走受管任务：旧写法把任务放在局部变量里，事件循环只持弱引用，预热可能被 GC
-        # 打断；受管登记簿同时负责异常留痕（预热失败只影响后续补全，那里另有降级）。
+        # 预热只为后续实体列表少一次注册表往返，绝不能让登录 / 首屏等它：注册表慢时每次都会吃满等待上限（实测 2s），而响应体并不依赖这份索引。走受管任务：旧写法把任务放在局部变量里，事件循环只持弱引用，预热可能被 GC打断；受管登记簿同时负责异常留痕（预热失败只影响后续补全，那里另有降级）。
         background_tasks.spawn(enrichment.ensure_loaded(), label="system.config.area-index-warmup")
 
     app_config = _app_config(request)

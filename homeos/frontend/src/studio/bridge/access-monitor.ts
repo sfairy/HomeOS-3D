@@ -78,8 +78,7 @@ export function createAccessMonitor({
     } catch (grantError: any) {
       if (requestGeneration !== generation || !subscriberSet.size || isSuspended) return
       const status = grantError?.status
-      // 只有「确定性拒绝」或「当前授权已经过期」才改状态：否则一次偶发的校验失败
-      // 会把仍在有效期内的户型打成 unavailable，用户看到的就是莫名被遮挡。
+      // 只有「确定性拒绝」或「当前授权已经过期」才改状态：否则一次偶发的校验失败会把仍在有效期内的户型打成 unavailable，用户看到的就是莫名被遮挡。
       if (status === 401 || status === 403 || !isAllowed()) {
         clearTimer(expiryTimer)
         publishState(

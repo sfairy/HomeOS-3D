@@ -1,23 +1,4 @@
-/**
- * v-scroll-region 指令：给 `overflow: auto` 的容器补上**只在溢出时**生效的
- * `tabindex="0"` + `role="region"` + `aria-label`。
- *
- * 背景（审计 H-I02 · axe `scrollable-region-focusable` · serious）：
- * `.list-page__panel-body`、`.power-panel__body` 这类容器内容一多就只能靠滚轮/触屏滚，
- * 纯键盘用户**没法把焦点放进去**，等于内容被吞掉。
- *
- * 为什么做成指令而不是 composable：需要补的有 4 个页面各自的模板容器，逐个绑 ref
- * 再手动补 tabindex / role / aria-label，等于把同一段逻辑抄 4 遍，
- * 而且新写的列表页不会自动带上。指令把「测溢出 → 开关属性」收在一处，
- * 模板侧只加一个 `v-scroll-region="'设备列表'"`。
- *
- * 不要再加第二份「测溢出」的实现（例如 composable 版 `useScrollableRegion`）：
- * 两份实现必然漂移。将来真需要读 `isScrollable` 做滚动提示 / 渐隐，直接扩这个指令。
- *
- * 用法：
- *   <div class="list-page__panel-body" v-scroll-region="'模式变更日志'">…</div>
- *   <div class="power-panel__body" v-scroll-region="{ label: '首页卡片', axis: 'both' }">…</div>
- */
+/** v-scroll-region 指令：给 `overflow: auto` 的容器补上**只在溢出时**生效的`tabindex="0"` + `role="region"` + `aria-label`。不要再加第二份「测溢出」的实现（例如 composable 版 `useScrollableRegion`）：两份实现必然漂移。 */
 import type { ObjectDirective } from 'vue'
 
 /** 亚像素取整会让 scrollHeight 比 clientHeight 大 1px，留出容差。 */
@@ -37,14 +18,7 @@ type ScrollRegionEl = HTMLElement & {
   __scrollRegionMutation?: MutationObserver
   /** 当前是否已挂上可聚焦语义，避免每帧重复写 DOM。 */
   __scrollRegionActive?: boolean
-  /**
-   * 当前绑定的参数（label / axis）。
-   *
-   * 必须存在元素上而不是闭包里：两个观察器在 `mounted` 时创建、之后不再重建，
-   * 闭包捕获的是**首次**绑定值。页签切换 / 文案变更后，`updated` 只改一次属性，
-   * 但随后内容再溢出时观察器仍会用旧 label 把 `aria-label` 覆盖回去 —— 读屏念的
-   * 是上一个页签的区域名。观察器统一从 `el.__scrollRegionOptions` 读，永远是最新的。
-   */
+  /** 当前绑定的参数（label / axis）。必须存在元素上而不是闭包里：两个观察器在 `mounted` 时创建、之后不再重建，闭包捕获的是**首次**绑定值。 */
   __scrollRegionOptions?: ScrollRegionBinding
 }
 
@@ -54,12 +28,7 @@ function normalize(bindingValue: unknown): ScrollRegionBinding {
   return { label: value?.label || '可滚动区域', axis: value?.axis ?? 'vertical' }
 }
 
-/**
- * 测一次并同步属性。
- *
- * 只在**真的溢出**时挂 `tabindex`：给一个只溢出 2px、键盘用户根本不需要滚的容器常驻
- * `tabindex="0"`，只是往 Tab 序列里塞一个毫无作用的停靠点，反而拉长到主内容的路径。
- */
+/** 测一次并同步属性。只在**真的溢出**时挂 `tabindex`：给一个只溢出 2px、键盘用户根本不需要滚的容器常驻`tabindex="0"`，只是往 Tab 序列里塞一个毫无作用的停靠点，反而拉长到主内容的路径。 */
 function sync(el: ScrollRegionEl, options: ScrollRegionBinding): void {
   const vertical = el.scrollHeight - el.clientHeight > OVERFLOW_TOLERANCE_PX
   const horizontal = options.axis === 'both' && el.scrollWidth - el.clientWidth > OVERFLOW_TOLERANCE_PX
@@ -97,9 +66,7 @@ function attach(el: ScrollRegionEl, options: ScrollRegionBinding): void {
     el.__scrollRegionResize.observe(el)
   }
   if (typeof MutationObserver !== 'undefined') {
-    // `characterData` 覆盖「同一行文本变长撑高」；子节点增删覆盖异步列表追加。
-    // 回调必须经 rAF 合并：`sync()` 读 `scrollHeight/clientHeight`，而虚拟列表在滚动时
-    // 每帧都会改子节点 —— 直接同步读会把「滚动帧」变成「强制布局帧」。
+    // `characterData` 覆盖「同一行文本变长撑高」；子节点增删覆盖异步列表追加。回调必须经 rAF 合并：`sync()` 读 `scrollHeight/clientHeight`，而虚拟列表在滚动时每帧都会改子节点 —— 直接同步读会把「滚动帧」变成「强制布局帧」。
     let mutationFrameHandle: number | null = null
     el.__scrollRegionMutation = new MutationObserver(() => {
       if (mutationFrameHandle !== null) return
@@ -121,13 +88,7 @@ function detach(el: ScrollRegionEl): void {
   delete el.__scrollRegionMutation
 }
 
-/**
- * 指令定义。
- *
- * - `mounted`：装观察器并测一次
- * - `updated`：label 可能随语言/页签变化，重测并刷新文案
- * - `beforeUnmount`：断开观察器（属性随节点一起消失，无需清理）
- */
+/** 指令定义。 */
 export const scrollRegion: ObjectDirective<HTMLElement, string | ScrollRegionBinding> = {
   mounted(el, binding) {
     attach(el as ScrollRegionEl, normalize(binding.value))
@@ -144,8 +105,7 @@ export const scrollRegion: ObjectDirective<HTMLElement, string | ScrollRegionBin
   },
 }
 
-// 模板里的 `v-scroll-region` 需要向 Vue 注册全局指令类型：Content Mapper（TS 7）会逐个
-// 检查模板指令是否已声明，未注册的指令会直接报错。
+// 模板里的 `v-scroll-region` 需要向 Vue 注册全局指令类型：Content Mapper（TS 7）会逐个检查模板指令是否已声明，未注册的指令会直接报错。
 declare module 'vue' {
   interface GlobalDirectives {
     /** 见本文件顶部说明。 */

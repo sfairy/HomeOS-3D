@@ -1,7 +1,4 @@
-<!--
-  天气绑定分区。绑定 HA 气象实体（weather.*），大屏据此读取天气，并按同前缀自动
-  匹配 AQI、生活指数与预警传感器；以流程概览展示绑定状态。
--->
+<!-- 天气绑定分区。绑定 HA 气象实体（weather.*），大屏据此读取天气，并按同前缀自动匹配 AQI、生活指数与预警传感器；以流程概览展示绑定状态。 -->
 <template>
   <div class="settings-hub-section weather-bind-hub">
     <SettingsCard static>
@@ -80,12 +77,7 @@ const weatherEntityId = defineModel('weatherEntityId', { type: String, default: 
 
 const entitiesStore = useEntitiesStore()
 
-/**
- * 已绑定气象实体的展示名。
- *
- * 界面上不印 `weather.wulumuqi` 这种实体 ID（ID 对用户没有语义，用户反馈过）；
- * 名字只取 HA 的 `friendly_name`，取不到时给「名称暂不可用」，ID 交给悬停提示。
- */
+/** 已绑定气象实体的展示名。界面上不印 `weather.wulumuqi` 这种实体 ID（ID 对用户没有语义，用户反馈过）；名字只取 HA 的 `friendly_name`，取不到时给「名称暂不可用」，ID 交给悬停提示。 */
 const weatherEntityName = computed(() => {
   const entityId = weatherEntityId.value?.trim()
   if (!entityId) return ''

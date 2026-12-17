@@ -1,24 +1,6 @@
-<!--
- * 组件：SecurityModesLinkageSection.vue
- *
- * 所属模块：frontend / src / features / settings / automate
- * 职责：全屋联动面板入口。组合概览 Hero、Tab（人员判定 / 安防↔家庭模式 / 跨模块联动）
- *      与对应子面板，并复用 presence / linkage composable 提供数据与回调。
- * 关键依赖：
- *  - usePresenceEntityConfig：人员配置加载/保存/刷新
- *  - useSecurityLinkage：联动预设与开关
- *  - useSettingsSecurityModesLinkageDisplay：派生人员计数与展示标签
- *  - linkage 子组件：Hero / Presence / HomeModeMatrix / Automation / LoadErrorBanner
- * 数据来源：presence / linkage composable + 各子组件内部状态
--->
+<!-- 组件：SecurityModesLinkageSection.vue -->
 <script setup>
-/**
- * 所属模块：frontend/features/settings/automate
- * 职责：渲染 SecurityModesLinkageSection 设置页视图，整合子组件与业务数据。
- * 关键依赖：Pinia 全局状态、页面级子组件与 API services。
- * 约定：- 页面通过 onMounted 拉取数据，卸载时清理副作用；
- *  - 与子组件通信走 props/emit，不在视图层内直接写业务逻辑。
- */
+/** 所属模块：frontend/features/settings/automate 职责：渲染 SecurityModesLinkageSection 设置页视图，整合子组件与业务数据。 */
 import { computed, onMounted, ref } from 'vue'
 import { Users, Home, Link2 } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'

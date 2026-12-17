@@ -100,13 +100,7 @@ function clearPreview() {
   previewKeys.clear();
 }
 
-/**
- * 预览只跟随「覆盖项」。
- *
- * resolveTokens() 的自有属性只有自定义主色的覆盖令牌（默认配色是空表，基线值挂在原型链上），
- * 所以从自定义色切回默认时 Object.entries 拿到的是空表 —— 必须先撤掉上一轮 setProperty 的内联变量，
- * 否则色板会一直残留自定义主色，直到组件卸载。
- */
+/** 预览只跟随「覆盖项」。resolveTokens() 的自有属性只有自定义主色的覆盖令牌（默认配色是空表，基线值挂在原型链上），所以从自定义色切回默认时 Object.entries 拿到的是空表 —— 必须先撤掉上一轮 setProperty 的内联变量，否则色板会一直残留自定义主色，直到组件卸载。 */
 watch(tokens, (next) => {
   clearPreview();
   applyPreview(next);
@@ -151,12 +145,7 @@ function setPresetRef(el: unknown, index: number) {
   else presetButtons.delete(index);
 }
 
-/**
- * roving tabindex：整个 radiogroup 只占一个 Tab 站。
- *
- * role=radio 的语义是「一组里单选」，用 Tab 逐个走完五个预设会和读屏/浏览器的预期打架；
- * 正确做法是 Tab 进组、方向键在组内移动并即时选中（WAI-ARIA radio group 模式）。
- */
+/** roving tabindex：整个 radiogroup 只占一个 Tab 站。role=radio 的语义是「一组里单选」，用 Tab 逐个走完五个预设会和读屏/浏览器的预期打架；正确做法是 Tab 进组、方向键在组内移动并即时选中（WAI-ARIA radio group 模式）。 */
 function presetTabIndex(index: number): number {
   const active = PRESETS.findIndex((item) => item.id === draft.value.preset);
   return index === (active >= 0 ? active : 0) ? 0 : -1;

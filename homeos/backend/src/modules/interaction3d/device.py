@@ -44,10 +44,7 @@ INDOOR_PLANT_MODEL_TYPES = (
     "flower-hydrangea",
 )
 
-#: 设备型号档案：集合名、场景模型类型、展示名。
-#:
-#: ``collection`` 必须与 ``devices`` 分区里的集合名一致（前端按它读数据）；
-#: ``model_types`` 只出现在「一个集合收纳多种场景模型」的类别上。
+#: 设备型号档案：集合名、场景模型类型、展示名。``collection`` 必须与 ``devices`` 分区里的集合名一致（前端按它读数据）；``model_types`` 只出现在「一个集合收纳多种场景模型」的类别上。
 DEVICE_PROFILES: dict[str, dict[str, Any]] = {
     "smallcar": {
         "collection": "cars",
@@ -104,8 +101,7 @@ DEVICE_PROFILES: dict[str, dict[str, Any]] = {
         "label": "机柜",
     },
     "humidifier": {"collection": "humidifiers", "model_type": "humidifier", "label": "加湿器"},
-    # 取暖器 / 除湿机 / 电动阀门。三者都复用「主实体 + 附加功能」的通用家电面板，
-    # 没有独立的渲染形态（不新增 climate kind，故 ``check:parity`` 不受影响）。
+    # 取暖器 / 除湿机 / 电动阀门。三者都复用「主实体 + 附加功能」的通用家电面板，没有独立的渲染形态（不新增 climate kind，故 ``check:parity`` 不受影响）。
     "heater": {"collection": "heaters", "model_type": "heater", "label": "取暖器"},
     "dehumidifier": {
         "collection": "dehumidifiers",
@@ -168,8 +164,7 @@ DEVICE_PROFILES: dict[str, dict[str, Any]] = {
         "label": "破壁机",
     },
     "microwave": {"collection": "microwaves", "model_type": "microwave", "label": "微波炉"},
-    # 游戏机：Switch 的主实体是 ``sensor.*``（nxapi presence），PlayStation 是 ``media_player.*``。
-    # 两者共用一套「唤醒 / 休眠 / 切换游戏」的主面板，差异只在实体域。
+    # 游戏机：Switch 的主实体是 ``sensor.*``（nxapi presence），PlayStation 是 ``media_player.*``。两者共用一套「唤醒 / 休眠 / 切换游戏」的主面板，差异只在实体域。
     "switch-console": {
         "collection": "switchConsoles",
         "model_type": "switch-console",
@@ -243,8 +238,7 @@ SMALLCAR_EXTRA_FIELDS = frozenset(
         "tirePressure",
         # 车辆标签与车模共用点击开关（`clickAction` 只在开关打开时生效）。
         "interactionEnabled",
-        # 在家 / 离家（驶离与倒回）与四门两舱的开合绑定。
-        # 不放进白名单的话前端一保存就被 422 拒绝 —— 这三个字段是本轮新增的唯一数据面。
+        # 在家 / 离家（驶离与倒回）与四门两舱的开合绑定。不放进白名单的话前端一保存就被 422 拒绝 —— 这三个字段是本轮新增的唯一数据面。
         "presenceEntityId",
         "presenceStates",
         "openings",
@@ -343,8 +337,7 @@ TIRE_PRESSURE_MODE_ENUM = EnumSpec("mode", TIRE_PRESSURE_MODES, "compact")
 #: 四个轮位的键（左前 / 右前 / 左后 / 右后）。
 TIRE_PRESSURE_WHEEL_KEYS = frozenset({"fl", "fr", "rl", "rr", "front", "rear"})
 TIRE_PRESSURE_SENSOR = re.compile(r"sensor\.[a-z0-9_]+")
-#: 字号与背景不透明度边界：字号只要求 > 0（不设上限，与卡片字号同口径），
-#: 不透明度是 0–1 闭区间。
+#: 字号与背景不透明度边界：字号只要求 > 0（不设上限，与卡片字号同口径），不透明度是 0–1 闭区间。
 TIRE_PRESSURE_POSITIVE_FIELDS = ("fontSize",)
 TIRE_PRESSURE_UNIT_FIELDS = ("opacity",)
 #: 状态灯文案与附加控制标签上限。
@@ -715,23 +708,14 @@ def _validate_tire_pressure(ctx: ValidationContext, item: dict, fail) -> None:
 
 
 def _validate_computer_bindings(ctx: ValidationContext | None, item: dict, fail) -> None:
-    #: 电脑专有：电源实体与屏幕图。
-    #:
-    #: 电源实体是"通用电源键"的唯一来源，域不做限制（用户可能接插座/开关/自定义实体），
-    #: 但必须是合法的 ``domain.object_id``；屏幕图只接受用户上传素材 id。
-    #:
-    #: ``ctx`` 与同级校验器保持同一签名，但这里**不读取它**（所有判定都是纯模式匹配），
-    #: 因此允许传 ``None`` —— 单测就是这么用的。
+    #: 电脑专有：电源实体与屏幕图。电源实体是"通用电源键"的唯一来源，域不做限制（用户可能接插座/开关/自定义实体），但必须是合法的 ``domain.object_id``；屏幕图只接受用户上传素材 id。
     if "powerEntityId" in item and (
         not isinstance(item["powerEntityId"], str)
         or (item["powerEntityId"] and ENTITY_ID_PATTERN.fullmatch(item["powerEntityId"]) is None)
     ):
         fail()
     screen_image = item.get("screenImage", "")
-    # 屏幕图有两种历史形状：早期落库的是 ``"user:<32hex>"`` 字符串，编辑器当前写的是
-    # ``{"assetId": "user:<32hex>"}`` 对象（运行时 ``device.ts`` 也按 ``.assetId`` 读）。
-    # 只接受对象时前端每次上传都 422；只接受字符串时运行时读不到。这里归一化落库，
-    # 两种形状都接受，但对象只允许这一个键，避免夹带任意字段。
+    # 屏幕图有两种历史形状：早期落库的是 ``"user:<32hex>"`` 字符串，编辑器当前写的是``{"assetId": "user:<32hex>"}`` 对象（运行时 ``device.ts`` 也按 ``.assetId`` 读）。这里归一化落库，两种形状都接受，但对象只允许这一个键，避免夹带任意字段。
     if isinstance(screen_image, dict):
         if set(screen_image) != {"assetId"}:
             fail()
@@ -823,8 +807,7 @@ def _validate_device_extras(ctx: ValidationContext, item: dict, fail, model_type
     # 多设备实体：``extraDevices`` 与 ``extraControls.sourceDeviceId`` 必须互相印证。
     validate_extra_sources(item, fail)
     validate_device_status_rules(status_rules, fail)
-    # 床与沙发不参与状态灯：模型上不画指示灯，配置里带了规则就直接拒绝，
-    # 避免前端删掉 statusIndicator 后仍残留一份「看起来生效、实际不渲染」的规则。
+    # 床与沙发不参与状态灯：模型上不画指示灯，配置里带了规则就直接拒绝，避免前端删掉 statusIndicator 后仍残留一份「看起来生效、实际不渲染」的规则。
     if model_type in STATUS_INDICATOR_DISABLED_MODELS and status_rules:
         fail()
     if model_type == "solar-panel":

@@ -1,14 +1,4 @@
-<!--
-  智能管家面板入口。通过子导航切换 model（大模型接口配置+凭据+检测）、
-  scene-voice（HA 场景 / 脚本语音控制允许清单，默认全禁）、device-scope（设备白名单）、
-  proactive（周期巡检 + 无人空转看门狗）、policies（家规）、schedules（计划任务）、
-  diagnostics（诊断日志）、memory（长期记忆）、learning（学习调优 / 习惯 / 意图门回放）、
-  channels（消息通道，委托给 ChannelsSection）、chat（管家对话调试）区段。
-  页头提供保存/取消；演示模式（未配置密钥）禁用对话并提示。
-  家规与计划任务走独立即时 CRUD，不进布局保存，因此不参与 pending 计算。
-  子导航 12 个分区单行横滑，激活项自动居中，← / → / Home / End 可切换；
-  当前分区写入 ?tab=agent&section=xxx，刷新或分享链接可直达，切区段时内容区回到顶部。
--->
+<!-- 智能管家面板入口。 -->
 <template>
   <PageShell
     :active-tab="activeTab"
@@ -1208,10 +1198,7 @@ const {
   chatPlaceholder,
 } = useSettingsAgentPanel(props)
 
-/**
- * 已打开过的区段：家规 / 计划任务挂载即请求接口，未访问过就不挂载，
- * 避免每次进入智能管家都白打两个请求；打开后保持挂载以留住表单草稿。
- */
+/** 已打开过的区段：家规 / 计划任务挂载即请求接口，未访问过就不挂载，避免每次进入智能管家都白打两个请求；打开后保持挂载以留住表单草稿。 */
 const activatedSections = ref<Set<string>>(new Set(['model']))
 
 // 主动巡检手动触发：只用于保存后立刻验证通知链路（免打扰 / 冷却中会跳过）
@@ -1276,13 +1263,7 @@ watch(section, (value) => {
   }
 })
 
-/**
- * 反向同步：`?section=` 变化时切到对应子页。
- *
- * 面板由 `SettingsPage` 以 `:key="resolvedTab"` + `keep-alive` 渲染，**已经在场时不会重挂**，
- * 所以从别处点「消息通道」深链过来只有 query 变、上面的初始化块不会重跑 —— 子导航会停在
- * 旧区段，浏览器前进/后退也一样被忽略。
- */
+/** 反向同步：`?section=` 变化时切到对应子页。面板由 `SettingsPage` 以 `:key="resolvedTab"` + `keep-alive` 渲染，**已经在场时不会重挂**，所以从别处点「消息通道」深链过来只有 query 变、上面的初始化块不会重跑 —— 子导航会停在旧区段，浏览器前进/后退也一样被忽略。 */
 watch(
   () => route.query.section,
   (value) => {

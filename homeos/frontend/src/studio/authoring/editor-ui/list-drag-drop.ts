@@ -1,8 +1,4 @@
-/** 列表拖拽落点判定（灯光分组 / 区域列表的 drag 命中）。
- *
- * 从 `../studio-app.ts` 的巨型闭包抽出（P4 拆单体）：纯几何判定 + 落点语义，无闭包捕获、
- * 无外部状态读写。
- */
+/** 列表拖拽落点判定（灯光分组 / 区域列表的 drag 命中）。从 `../studio-app.ts` 的巨型闭包抽出（P4 拆单体）：纯几何判定 + 落点语义，无闭包捕获、无外部状态读写。 */
 const isPointOverRect = (pointX: any, pointY: any, targetRect: any, verticalPadding = 2) =>
   !!targetRect &&
   pointX >= targetRect.left &&

@@ -1,9 +1,4 @@
-/**
- * `tvstand`（1800 × 480 × 420 mm 双抽电视柜）参数化重建。
- *
- * 槽位：0 柜体框架 / 1 接触阴影 / 2 台面与抽屉面板。
- * 原模型高 480、深 420 的盒子只有 12 个面，抽屉缝与踢脚线全靠贴图。
- */
+/** `tvstand`（1800 × 480 × 420 mm 双抽电视柜）参数化重建。 */
 import { merge } from '../lib/primitive-kit.mjs'
 import { b, legs4 } from '../lib/furniture-parts.mjs'
 

@@ -1,15 +1,13 @@
-/* 布局与主题见 list-page-views.css / devices-theme.css
-   此处仅注入页面主色派生变量 + 语义色 + 焦点/hover 反馈。 */
+/* 布局与主题见 list-page-views.css / devices-theme.css 此处仅注入页面主色派生变量 + 语义色 + 焦点/hover 反馈。 */
 
-/* ── 键盘焦点可见性：使用页面主色 outline ──
-   覆盖设备页内所有可交互元素（搜索框、chip、tab、列表行、批量按钮）。 */
+/* ── 键盘焦点可见性：使用页面主色 outline ── 覆盖设备页内所有可交互元素（搜索框、chip、tab、列表行、批量按钮）。 */
 .devices-view :focus-visible {
   outline: 2px solid var(--hos-color-accent);
   outline-offset: 2px;
   border-radius: 6px;
 }
 
-/* ── 搜索/筛选 chip 的 hover/active 反馈跟随主题色 ── */
+/* 搜索/筛选 chip 的 hover/active 反馈跟随主题色 */
 .devices-view .list-page__chip--btn {
   transition:
     background var(--hos-dur-fast) var(--hos-ease-standard),
@@ -25,14 +23,14 @@
     color var(--hos-dur-fast) var(--hos-ease-standard);
 }
 
-/* ── 域 tab 切换 hover 反馈（未选中态轻微高亮） ── */
+/* 域 tab 切换 hover 反馈（未选中态轻微高亮） */
 .devices-view .list-page__tab:not(.list-page__tab--on):hover {
   background: var(--hos-color-accent-soft);
   border-color: var(--hos-color-accent-line);
   color: var(--hos-color-accent);
 }
 
-/* ── 全选按钮 active 反馈 ── */
+/* 全选按钮 active 反馈 */
 .devices-view .devices-view__select-all {
   transition:
     background var(--hos-dur-fast) var(--hos-ease-standard),
@@ -46,16 +44,14 @@
   transform: scale(0.97);
 }
 
-/* 触屏：原生复选框视觉尺寸保持 15px，但把外层 label 的命中区抬到 44px。
-   （复选框本身是原生控件，不适合拉伸视觉尺寸。） */
+/* 触屏：原生复选框视觉尺寸保持 15px，但把外层 label 的命中区抬到 44px。（复选框本身是原生控件，不适合拉伸视觉尺寸。） */
 @media (pointer: coarse), (hover: none) {
   .device-filter__check {
     min-height: var(--hos-control-h-lg);
   }
 }
 
-/* ── 列表行 hover 已在 list-page-views.css 跟随 --hos-color-accent ──
-   这里补充 active 态的轻微下压反馈。 */
+/* ── 列表行 hover 已在 list-page-views.css 跟随 --hos-color-accent ── 这里补充 active 态的轻微下压反馈。 */
 .devices-view .list-page__row {
   transition:
     background var(--hos-dur-fast) var(--hos-ease-standard),
@@ -100,7 +96,7 @@
   white-space: nowrap;
 }
 
-/* ── 响应式梯度：1440 / 1024 / 640，避免仅一个 900px 断点造成中间尺寸拥挤 ── */
+/* 响应式梯度：1440 / 1024 / 640，避免仅一个 900px 断点造成中间尺寸拥挤 */
 @container hos-canvas (min-width: 1440px) {
   .devices-view__hero-toolbar {
     gap: 16px;

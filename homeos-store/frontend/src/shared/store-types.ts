@@ -1,9 +1,4 @@
-/**
- * 商店前台共享领域类型（API JSON 的宽松形状）。
- *
- * 命名说明：文件名带 `-types` 以区别于 Pinia store（`shared/session.ts` 等）。
- * 历史：曾是 `shared/store.ts`，与 store 同名容易误读成「Pinia store」。
- */
+/** 商店前台共享领域类型（API JSON 的宽松形状）。 */
 
 import { retryAfterSeconds, withRetryHint } from "./api/error";
 
@@ -165,8 +160,7 @@ export interface StoreConfiguration {
 
 export function errorMessage(error: unknown, fallback = "请求失败"): string {
   if (error instanceof Error && error.message) {
-    // 限流提示在这里统一补齐等待时间：所有页面都经由 `errorMessage()` 展示错误，
-    // 把 `Retry-After` 的消费放在这里，就不必每个 catch 各写一遍。
+    // 限流提示在这里统一补齐等待时间：所有页面都经由 `errorMessage()` 展示错误，把 `Retry-After` 的消费放在这里，就不必每个 catch 各写一遍。
     return withRetryHint(error.message, retryAfterSeconds(error));
   }
   if (typeof error === "string" && error) return error;

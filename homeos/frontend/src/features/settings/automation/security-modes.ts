@@ -68,10 +68,9 @@ import { formatPresenceBadgeSummary } from '@/domain/presence/display'
 import { sanitizePresencePersonsForSave } from '@/domain/presence/person'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 
-/* ── 原 security-modes-core.internals.ts 的实现 ── */
 /** composables：安防模式核心逻辑 */
 
-// ── useSecurityModes ──
+// useSecurityModes
 const EMERGENCY_TAB = 'emergency'
 
 export function useSecurityModes() {
@@ -85,7 +84,7 @@ export function useSecurityModes() {
   )
   const isEmergencyTab = computed(() => activeSmTab.value === EMERGENCY_TAB)
 
-  // --- 脏检测：统一接入 useSettingsPendingChanges ---
+  // 脏检测：统一接入 useSettingsPendingChanges
   const initialSecurityConfig = ref(null)
   const {
     pendingCount: pendingChanges,
@@ -332,10 +331,7 @@ export function useSecurityModes() {
     })
   }
 
-  /**
-   * 保存前清洗动作：统计缺实体/缺服务的条目并合并完全重复的动作。
-   * 返回 invalid>0 时调用方必须中止保存（后端会静默跳过这些动作）。
-   */
+  /** 保存前清洗动作：统计缺实体/缺服务的条目并合并完全重复的动作。返回 invalid>0 时调用方必须中止保存（后端会静默跳过这些动作）。 */
   function sanitizeActionsForSave(): { invalid: number; duplicates: number } {
     let invalid = 0
     let duplicates = 0
@@ -402,8 +398,7 @@ export function useSecurityModes() {
     chrome.notify('安防场景已保存', 'success')
   }
 
-  // 初始化：在 pause 期间预写 ensureSecurityEmergency / securityModeLinks 默认结构，
-  // 再 sync 快照，避免 computed 首次求值时产生的默认值写入被误判为脏。
+  // 初始化：在 pause 期间预写 ensureSecurityEmergency / securityModeLinks 默认结构，再 sync 快照，避免 computed 首次求值时产生的默认值写入被误判为脏。
   onMounted(() => {
     pauseGlobalPendingChanges()
     ensureSecurityEmergency()
@@ -414,8 +409,7 @@ export function useSecurityModes() {
     resumeGlobalPendingChanges()
   })
 
-  // 配置未加载完成时拍的基线可能是空结构：加载完成后重拍一次，
-  // 否则整页会被误判为「已修改」，保存按钮常亮且取消会写回空配置。
+  // 配置未加载完成时拍的基线可能是空结构：加载完成后重拍一次，否则整页会被误判为「已修改」，保存按钮常亮且取消会写回空配置。
   watch(
     () => layoutStore.isConfigLoaded,
     (loaded) => {
@@ -471,7 +465,6 @@ export function useSecurityModes() {
   }
 }
 
-/* ── 原 security-modes-emergency.internals.ts 的实现 ── */
 /** 安防模式：紧急场景配置 */
 
 function useSecurityModesEmergency() {
@@ -479,8 +472,7 @@ function useSecurityModesEmergency() {
   const layoutStore = useLayoutStore()
   const chrome = useChromeStore()
 
-  /* 逻辑在 domain/layout/security-emergency.ts，这里只把自己的 layoutConfig 绑上去；
-     对外仍暴露无参形式（安全模式主 composable 会解构后调用）。 */
+  /* 逻辑在 domain/layout/security-emergency.ts，这里只把自己的 layoutConfig 绑上去；对外仍暴露无参形式（安全模式主 composable 会解构后调用）。 */
   const ensureSecurityEmergency = () => ensureSecurityEmergencyConfig(layoutStore.layoutConfig)
 
   const emergencyConfig = computed(() => ensureSecurityEmergency())
@@ -646,7 +638,6 @@ function useSecurityModesEmergency() {
   }
 }
 
-/* ── 原 security-modes-extras.internals.ts 的实现 ── */
 /** 安防：全屋断电等扩展 */
 
 type WholeHomeOffDomainKey = 'lights' | 'covers' | 'climate' | 'switches'
@@ -771,7 +762,6 @@ export function useWholeHomeOffRecommend() {
   }
 }
 
-/* ── 原 security-modes-hazard.internals.ts 的实现 ── */
 /** 安防：危险品/隐患绑定 */
 
 interface HazardBindingsSectionModels {
@@ -1021,7 +1011,6 @@ export function useHazardBindingsSection(models: HazardBindingsSectionModels) {
   }
 }
 
-/* ── 原 security-modes-linkage.internals.ts 的实现 ── */
 /** composables：安防联动配置与展示 */
 
 /** useSecurityLinkage：函数，按签名入参返回处理结果。 */
@@ -1177,7 +1166,7 @@ export function useSecurityLinkage() {
   }
 }
 
-// ── useSettingsSecurityModesLinkageDisplay ──
+// useSettingsSecurityModesLinkageDisplay
 const PRESET_ICONS: Record<string, typeof Lamp> = { Lamp, Home }
 
 /** useSettingsSecurityModesLinkageDisplay：函数，按签名入参返回处理结果。 */

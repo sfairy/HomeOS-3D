@@ -109,10 +109,7 @@ async def upload_font(request: Request, _user: LicensedUser) -> dict:
         raise HTTPException(status_code=422, detail="字体文件名无效。") from error
     if not _valid_upload_name(filename) or Path(filename).suffix.lower() not in FONT_TYPES:
         raise HTTPException(status_code=422, detail="字体文件名无效。")
-    # 32 MB 字体不再整个读进内存：流式落到临时名，超限/断流自动清理。
-    # `FontStore.save` 仍然收 bytes（它要做字形校验），所以这里读回落盘结果 ——
-    # 差别是「先落盘再读」把峰值内存从「并发数 × 32 MB」压回单份文件。
-    # 读文件本身也要离线程跑：32 MB 的同步读在事件循环上会卡住所有并发请求。
+    # 32 MB 字体不再整个读进内存：流式落到临时名，超限/断流自动清理。`FontStore.save` 仍然收 bytes（它要做字形校验），所以这里读回落盘结果 ——差别是「先落盘再读」把峰值内存从「并发数 × 32 MB」压回单份文件。
     spooled = await spool_upload(
         request,
         _font_staging_path(filename),

@@ -167,8 +167,7 @@ const ENTITY_PICKER_DEVICE_WORDING: Readonly<Record<string, { title: string; emp
     title: '选择开窗器实体',
     emptyText: '没有匹配的开窗器，请检查 cover 实体及搜索条件',
   },
-  // 开门器允许 cover 与 switch，文案里必须同时点名，否则用 switch 的人
-  // 会以为「没有匹配的实体」是设备没接入，而不是筛选口径不同。
+  // 开门器允许 cover 与 switch，文案里必须同时点名，否则用 switch 的人会以为「没有匹配的实体」是设备没接入，而不是筛选口径不同。
   'door-opener': {
     title: '选择开门器实体',
     emptyText: '没有匹配的开门器，请检查 cover 或 switch 实体及搜索条件',
@@ -218,8 +217,7 @@ const ENTITY_PICKER_DEVICE_WORDING: Readonly<Record<string, { title: string; emp
     title: '选择 NAS 指示灯状态实体（旧版兼容）',
     emptyText: '没有匹配的开关或二元传感器',
   },
-  // 媒体设备（电视 / 投影仪）按种类各给一份文案：两者共用弹窗与绑定流程，
-  // 但一个看屏幕、一个只看指示灯，说成「电视」会让投影仪用户找不到入口。
+  // 媒体设备（电视 / 投影仪）按种类各给一份文案：两者共用弹窗与绑定流程，但一个看屏幕、一个只看指示灯，说成「电视」会让投影仪用户找不到入口。
   television: {
     title: '选择电视媒体实体（Apple TV）',
     emptyText: '没有匹配的媒体播放器，请先在 Home Assistant 接入 Apple TV',
@@ -238,12 +236,7 @@ const ENTITY_PICKER_DEVICE_WORDING: Readonly<Record<string, { title: string; emp
   },
 })
 
-/**
- * 同一分区内按用途挑实体的「角色」文案；顺序即优先级（与一致）。
- *
- * `beforeDeviceKind` 的两个门锁角色必须排在设备种类**之前**：门锁分区的
- * `deviceKind` 也是 `device-status`，排后面会让它拿到通用状态文案。
- */
+/** 同一分区内按用途挑实体的「角色」文案；顺序即优先级（与一致）。`beforeDeviceKind` 的两个门锁角色必须排在设备种类**之前**：门锁分区的`deviceKind` 也是 `device-status`，排后面会让它拿到通用状态文案。 */
 const ENTITY_PICKER_ROLE_WORDING: ReadonlyArray<{
   flag: string
   title: string
@@ -284,10 +277,7 @@ const ENTITY_PICKER_ROLE_WORDING: ReadonlyArray<{
   },
 ])
 
-/**
- * 解析实体选择器文案。`flags` 里的键就是调用点上那几个 `isXxxEntity` 判定，
- * 值为 `true` 时命中对应角色分支。
- */
+/** 解析实体选择器文案。`flags` 里的键就是调用点上那几个 `isXxxEntity` 判定，值为 `true` 时命中对应角色分支。 */
 function entityPickerWording(options: {
   deviceKind?: string
   environmentSensorKey?: string | null
@@ -411,11 +401,7 @@ export function createInteraction3dEditorPickers({
       currentElement
     )
   }
-  /**
-   * 「整台设备 → 多实体」类绑定（扫地机 / NAS）共用同一套选择器：载入设备目录、把 profile 摊成
-   * 下拉项（名称/房间/集成/实体 ID 都可搜）、选中后回传整份 profile。域、图标、文案、清除按钮
-   * 文案与选项名装饰全部由调用方传入，两份原本逐行相同的流程只保留一份。
-   */
+  /** 「整台设备 → 多实体」类绑定（扫地机 / NAS）共用同一套选择器：载入设备目录、把 profile 摊成下拉项（名称/房间/集成/实体 ID 都可搜）、选中后回传整份 profile。域、图标、文案、清除按钮文案与选项名装饰全部由调用方传入，两份原本逐行相同的流程只保留一份。 */
   async function openDeviceProfileEntityPicker({
     listProfiles: listDeviceProfiles,
     formatOptionName: formatDeviceOptionName,
@@ -485,10 +471,7 @@ export function createInteraction3dEditorPickers({
     })
   }
   return {
-    /**
-     * 独立 HA 实体多选（上游 `pickers.extraEntities`）。
-     * 直接选实体、不需要设备归属；选中后由调用方写成 `independent: true` 的附加卡片。
-     */
+    /** 独立 HA 实体多选（上游 `pickers.extraEntities`）。直接选实体、不需要设备归属；选中后由调用方写成 `independent: true` 的附加卡片。 */
     async extraEntities({
       trigger: entityTrigger,
       title: entityPickerTitle = '添加独立实体',
@@ -593,8 +576,7 @@ export function createInteraction3dEditorPickers({
       dialog.showModal?.()
       return { close: closePicker }
     },
-    // 触发按钮的展示名：优先走实体所属设备名（`formatEntityPrimaryName`），
-    // 没有注入格式化器时退回实体自身名称。**不回落实体 ID**：调用方会给占位文案。
+    // 触发按钮的展示名：优先走实体所属设备名（`formatEntityPrimaryName`），没有注入格式化器时退回实体自身名称。**不回落实体 ID**：调用方会给占位文案。
     entityLabel(entity: any) {
       return entity ? entityPickerLabel?.(entity) || entity.name || '' : ''
     },
@@ -1001,8 +983,7 @@ export function createInteraction3dEditorPickers({
         isDeviceStatusEntity = entityDeviceKind === 'device-status',
         isLockDoorEntity = entityDeviceKind === 'lock-door',
         isLockBatteryEntity = entityDeviceKind === 'lock-battery',
-        // 媒体设备的「媒体实体」与「电源实体」两种角色：按种类前缀判定，
-        // 新增一种媒体设备只需在 profiles 里加一行，这里不用再改。
+        // 媒体设备的「媒体实体」与「电源实体」两种角色：按种类前缀判定，新增一种媒体设备只需在 profiles 里加一行，这里不用再改。
         isMediaDeviceEntity = isMediaDeviceKind(entityDeviceKind),
         isMediaPowerEntity = isMediaPowerEntityKind(entityDeviceKind),
         isComputerPowerEntity = entityDeviceKind === 'computer-power',
@@ -1018,10 +999,7 @@ export function createInteraction3dEditorPickers({
           script: 2,
           button: 1,
         },
-        // 报警（水浸 / 烟雾 / 天然气）实体的来源域不定：`binary_sensor` / `sensor` / `event`
-        // 都可能是触发来源，所以 dist 给的是「任意域」+ 调用方 `entityFilter` 收口。
-        // 本仓暂无调用方（报警实体走 `pickers.alarm`），按 dist 补齐这条分支，避免日后接进来时
-        // 静默落到链尾的 `^(light|switch)\.`（`weather` / `nas` 漏分支就是这么翻车的）。
+        // 报警（水浸 / 烟雾 / 天然气）实体的来源域不定：`binary_sensor` / `sensor` / `event` 都可能是触发来源，所以 dist 给的是「任意域」+ 调用方 `entityFilter` 收口。本仓暂无调用方（报警实体走 `pickers.alarm`），按 dist 补齐这条分支，避免日后接进来时静默落到链尾的 `^(light|switch)\.`（`weather` / `nas` 漏分支就是这么翻车的）。
         entityIdPattern = isComputerPowerEntity
           ? /^(switch|input_boolean)\.[a-z0-9_]+$/
           : entityDeviceKind === 'weather'

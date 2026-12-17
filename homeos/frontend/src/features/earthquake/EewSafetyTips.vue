@@ -1,4 +1,3 @@
-/** - 在地震预警覆盖层中展示四条核心避险要领（保持冷静 / 躲避桌底 / 远离窗户 / 严禁电梯） */
 <template>
   <div class="eew-safety" :class="{ 'eew-safety--compact': compact }">
     <!-- 使用 label 作为 key：同一条避险提示在重渲染时保持节点稳定 -->
@@ -12,6 +11,7 @@
 </template>
 
 <script setup lang="ts">
+/** 地震预警覆盖层四条核心避险要领：保持冷静 / 躲避桌底 / 远离窗户 / 严禁电梯。 */
 import { Ban, Heart, Shield, TriangleAlert } from '@lucide/vue'
 
 /**

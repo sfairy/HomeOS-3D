@@ -1,30 +1,5 @@
 <script setup lang="ts">
-/**
- * 设备健康：离线设备与可用固件更新。
- *
- * 之所以单独做一个区块：``/system/device-health/summary`` 之前**没有任何前端消费者** ——
- * 后端算出了「离线 N 台 / 有 M 个更新」，界面上却无处可看。固件更新也只做了检测、
- * 没有安装入口，等于半个功能。
- *
- * ## 视觉：必须用 `SettingsCard`，不要手写容器
- *
- * 本区段挂在「诊断」页里，同级卡片（`OverviewSection` 的四张卡）都是
- * `<SettingsCard full static extra-class="...">` → `hos-panel--glass`（20px 圆角、
- * accent 光晕、分层阴影、backdrop blur）。
- *
- * 第一版这里是手写的 `<section>`：14px 圆角、纯 `surface-1` 平面底、无阴影 —— 于是它在同一屏里
- * 看起来「像另一套产品」。**面板 chrome 一律交给设计系统**，本文件只写内部布局
- * （KPI 行、域 chip、样本行），不覆盖 border / background / radius / shadow。
- *
- * ## 信息层级
- *
- * 1. **KPI 行**（22px 数字）：离线台数 / 固件待更新 / 实体总数。数字是主角 ——
- *    第一版把 15px 计数挤在分组标题右侧，扫一眼读不到。
- * 2. **域分解 chip**：可点，跳到 `/devices?domain=…&status=offline` 的同一批实体。
- * 3. **样本列表**：采样上限 8，只展示前几条；差额明确写出，别让「9」被读成「3」。
- *
- * 安装是**破坏性**动作：只逐个安装（不做批量），点击后二次确认，失败原样展示 HA 的错误。
- */
+/** 设备健康：离线设备与可用固件更新。视觉：必须用 `SettingsCard`，不要手写容器：本区段挂在「诊断」页里，同级卡片（`OverviewSection` 的四张卡）都是`<SettingsCard full static extra-class="...">` → `hos-panel--glass`（20px 圆角、accent 光晕、分层阴影、backdrop blur）。 */
 import { computed, onMounted, ref } from 'vue'
 import { Download, RefreshCw, WifiOff } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
@@ -92,12 +67,7 @@ interface RowEntry {
   kind: 'offline' | 'firmware'
 }
 
-/**
- * 合并成一个列表：离线在前（要处理的问题），固件在后（有安装按钮）。
- *
- * 离线优先给它更多名额（最多 4 行），剩余给固件 —— 固件通常只有个位数，
- * 而离线动辄几十上百，平分会把有用的那几行挤掉。
- */
+/** 合并成一个列表：离线在前（要处理的问题），固件在后（有安装按钮）。离线优先给它更多名额（最多 4 行），剩余给固件 —— 固件通常只有个位数，而离线动辄几十上百，平分会把有用的那几行挤掉。 */
 const rows = computed<RowEntry[]>(() => {
   const offlineQuota = Math.min(offline.value.samples.length, firmware.value.count > 0 ? 4 : ROW_LIMIT)
   const picked: RowEntry[] = []
@@ -278,13 +248,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/**
- * 只写内部布局。
- *
- * 面板 chrome（圆角 / 背景 / 阴影 / 边框 / 内外边距）一律由 `SettingsCard` +
- * `hos-panel` 提供 —— 那是本页其他卡片用的同一套。任何一处在这里重声明背景或圆角，
- * 都会让这块重新「看起来像另一套产品」，也正是第一版的问题所在。
- */
+/* 只写内部布局。 */
 .device-health {
   display: flex;
   flex-direction: column;
@@ -330,13 +294,12 @@ onMounted(() => {
   color: var(--hos-color-success);
 }
 
-/* ── KPI 行：数字是主角 ── */
+/* KPI 行：数字是主角 */
 .device-health__kpis {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  /* 用列间距而不是竖分隔线：窄容器换行时，行尾那条分隔线会变成一段悬空的短线
-     （CSS 无法判断「自己是不是这一行的最后一个」）。数字本身 22px 足够分组。 */
+  /* 用列间距而不是竖分隔线：窄容器换行时，行尾那条分隔线会变成一段悬空的短线（CSS 无法判断「自己是不是这一行的最后一个」）。数字本身 22px 足够分组。 */
   gap: var(--hos-space-3) var(--hos-space-6);
 }
 
@@ -384,7 +347,7 @@ onMounted(() => {
   color: var(--hos-text-tertiary);
 }
 
-/* ── 域分解 chip（可点） ── */
+/* 域分解 chip（可点） */
 .device-health__breakdown {
   display: flex;
   flex-wrap: wrap;
@@ -439,7 +402,7 @@ onMounted(() => {
   color: var(--hos-text-faint);
 }
 
-/* ── 样本列表 ── */
+/* 样本列表 */
 .device-health__list {
   display: flex;
   flex-direction: column;

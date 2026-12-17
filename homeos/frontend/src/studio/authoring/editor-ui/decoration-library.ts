@@ -1,8 +1,4 @@
-/**
- * 「自定义」面板控制器：列出 / 上传 / 删除 / 拖入装饰模型。
- * 必须保持：① 额度来自服务端；② 失败要能看见（状态行写具体原因）；③ 本模块只做库管理，
- * 当前 addExternalItemModel 只按类型查静态模型表，卡片暂不可拖。
- */
+/** 「自定义」面板控制器：列出 / 上传 / 删除 / 拖入装饰模型。必须保持：① 额度来自服务端；② 失败要能看见（状态行写具体原因）；③ 本模块只做库管理，当前 addExternalItemModel 只按类型查静态模型表，卡片暂不可拖。 */
 
 import type { StudioAppRuntime } from '../app-runtime/contract'
 import {
@@ -28,17 +24,7 @@ const LIST_SELECTOR = '[data-decoration-list]'
 const STATUS_SELECTOR = '.decoration-status'
 const UPLOAD_SELECTOR = '[data-decoration-upload]'
 
-/**
- * 一次会话内的库状态（避免每次切分类都重复请求）。
- *
- * `bound` 必须随卸载复位：它守的是「面板元素只绑一次」，但 `#decoration-library` 位于
- * `StudioView.vue`，进出路由会连同元素一起销毁重建。只在首次绑定的写法会让**二次进入**
- * 时新面板拿不到任何点击/拖拽处理（`bound` 仍是 true），同时旧的两条 `document` 监听
- * 还握着上一轮的 `runtime` 与 `panel`。
- *
- * 这两条 `document` 监听注册在**用户点击分类页签时**（引导窗口之外），
- * 因此 `legacy-scope` 的窗口接管抓不到它们 —— 只能靠这里显式登记与释放。
- */
+/** 一次会话内的库状态（避免每次切分类都重复请求）。`bound` 必须随卸载复位：它守的是「面板元素只绑一次」，但 `#decoration-library` 位于`StudioView.vue`，进出路由会连同元素一起销毁重建。 */
 const panelState: {
   library: DecorationLibraryState | null
   bound: boolean
@@ -53,12 +39,7 @@ function invalidate(): void {
   panelState.library = null
 }
 
-/**
- * 释放本次会话的绑定与缓存：由工作室 teardown 调用。
- *
- * 只解挂 `document` 上那两条（元素级的随元素销毁），并把 `bound` 复位，
- * 使下次进入路由能重新绑定新面板。
- */
+/** 释放本次会话的绑定与缓存：由工作室 teardown 调用。只解挂 `document` 上那两条（元素级的随元素销毁），并把 `bound` 复位，使下次进入路由能重新绑定新面板。 */
 export function disposeDecorationLibrary(): void {
   panelState.bindingController?.abort()
   panelState.bindingController = null
@@ -76,13 +57,7 @@ function decorationSizeLabel(bytes: number): string {
   return mib >= 1 ? `${mib.toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
 
-/**
- * 状态行文案。
- *
- * 空库时给一句**引导**（上游原文：「上传一个 GLB 后，即可将它放进户型。」）——
- * 比「已上传 0 件」有用得多：新用户看到的是下一步该做什么，而不是一个为零的计数。
- * 有条目时报条数与额度占用百分比（用户关心「还能不能传」，不是精确字节数）。
- */
+/** 状态行文案。有条目时报条数与额度占用百分比（用户关心「还能不能传」，不是精确字节数）。 */
 function decorationStatusText(library: DecorationLibraryState): string {
   if (library.models.length > 0) return ''
   return '上传一个 GLB 后，即可将它放入户型。'
@@ -93,9 +68,7 @@ function decorationUploadBlocked(library: DecorationLibraryState): boolean {
   return library.maxModels > 0 && library.models.length >= library.maxModels
 }
 
-/**
- * 刷新面板：首次调用会绑定上传/删除事件，之后只重建卡片。
- */
+/** 刷新面板：首次调用会绑定上传/删除事件，之后只重建卡片。 */
 export async function refreshDecorationLibrary(runtime: StudioAppRuntime): Promise<void> {
   const panel = document.getElementById(PANEL_ID)
   if (!panel) return
@@ -129,12 +102,7 @@ function bindPanelOnce(runtime: StudioAppRuntime, panel: HTMLElement): void {
   bindCardDrag(panel)
 }
 
-/**
- * 卡片拖拽：把 assetId 写进**专用 MIME**（上游 `x-ha-bridge-3d-item`）。
- *
- * 不能复用资源库的 `application/x-homeos-item`：那个通道的有效负载是**类型名**，
- * 画布会拿它去 `itemTypeCatalog` 查尺寸，传 assetId 过去只会建出一件未知类型的空物体。
- */
+/** 卡片拖拽：把 assetId 写进**专用 MIME**（上游 `x-ha-bridge-3d-item`）。不能复用资源库的 `application/x-homeos-item`：那个通道的有效负载是**类型名**，画布会拿它去 `itemTypeCatalog` 查尺寸，传 assetId 过去只会建出一件未知类型的空物体。 */
 function bindCardDrag(panel: HTMLElement): void {
   panel.addEventListener('dragstart', (dragEvent) => {
     const target = dragEvent.target
@@ -146,20 +114,10 @@ function bindCardDrag(panel: HTMLElement): void {
   })
 }
 
-/**
- * 面板内的点击分派（三路，顺序有讲究）。
- *
- * 1. 菜单项「删除模型」→ 确认后删除；
- * 2. 「管理」按钮 → 在该按钮下方打开菜单（**不是**直接删除，删除是菜单里的一项）；
- * 3. 卡片本体 → 放置。
- *
- * 为什么必须先判菜单项：菜单挂在 `document.body`（`position: fixed`），
- * 它的点击会冒泡到 `document` 而不是面板；只有把它挂在面板上才会有这个顺序问题。
- */
+/** 面板内的点击分派（三路，顺序有讲究）。为什么必须先判菜单项：菜单挂在 `document.body`（`position: fixed`），它的点击会冒泡到 `document` 而不是面板；只有把它挂在面板上才会有这个顺序问题。 */
 function bindPanelClicks(runtime: StudioAppRuntime, panel: HTMLElement): void {
   const menu = document.querySelector<HTMLElement>('[data-decoration-menu]')
-  // 菜单必须挂到 document.body：.library-panel 带 transform（折叠/展开过渡），
-  // 会成为 fixed 的包含块并裁切菜单，让按视口坐标写入的 left/top 整体错位。
+  // 菜单必须挂到 document.body：.library-panel 带 transform（折叠/展开过渡），会成为 fixed 的包含块并裁切菜单，让按视口坐标写入的 left/top 整体错位。
   if (menu && menu.parentElement !== document.body) document.body.append(menu)
   panelState.boundMenu = menu
   panel.addEventListener('click', (clickEvent) => {
@@ -196,15 +154,7 @@ function bindPanelClicks(runtime: StudioAppRuntime, panel: HTMLElement): void {
   bindMenuAction(runtime, panel, menu)
 }
 
-/**
- * 菜单的两个额外入口：右键与键盘。
- *
- * 抽成独立函数而不是塞进 `bindPanelClicks`：那个函数已在复杂度上限附近，
- * 多两个 `if` 就会顶破基线（实测 gt10 从 0 涨到 1）。
- *
- * - 右键卡片 → 在**指针位置**开菜单（上游 `contextmenu` 处理器同口径）；
- * - `ContextMenu` 键 / `Shift+F10` → 在按钮位置开菜单（纯键盘用户的唯一入口）。
- */
+/** 菜单的两个额外入口：右键与键盘。 */
 function bindMenuOpeners(panel: HTMLElement, menu: HTMLElement | null): void {
   panel.addEventListener('contextmenu', (contextMenuEvent) => {
     const card = closestDecorativeCard(contextMenuEvent.target)
@@ -227,16 +177,7 @@ function closestDecorativeCard(target: EventTarget | null): HTMLElement | null {
   return target instanceof Element ? target.closest<HTMLElement>('[data-place-decoration]') : null
 }
 
-/**
- * 打开菜单。
- *
- * 两个入口共用：点「管理」按钮 → 贴在按钮右下；右键卡片 → 贴在**指针位置**
- * （上游同样优先用 `clientX/clientY`，取不到才回落到卡片矩形）。
- * 越界时左移/上翻，保证菜单始终在视口内。
- *
- * `anchor` 只用来取 assetId 与「展开态」标记 —— 右键时触发的是放置按钮，
- * 它没有 `aria-expanded`，下面的 `setAttribute` 会落在它身上（读屏能读出来「已展开」）。
- */
+/** 打开菜单。越界时左移/上翻，保证菜单始终在视口内。 */
 function openDecorationMenu(
   menu: HTMLElement | null,
   anchor: HTMLElement,
@@ -258,12 +199,7 @@ function openDecorationMenu(
   menu.querySelector<HTMLElement>('[data-delete-decoration]')?.focus({ preventScroll: true })
 }
 
-/**
- * 关闭菜单并复位展开态。
- *
- * 展开态可能落在两个元素上：点「管理」时是管理按钮，右键/键盘时是放置按钮
- * （`openDecorationMenu` 把标记写在传入的 anchor 上），所以两个选择器都要复位。
- */
+/** 关闭菜单并复位展开态。展开态可能落在两个元素上：点「管理」时是管理按钮，右键/键盘时是放置按钮（`openDecorationMenu` 把标记写在传入的 anchor 上），所以两个选择器都要复位。 */
 function closeDecorationMenu(menu: HTMLElement | null, { restoreFocus = false } = {}): void {
   if (!menu || menu.hidden) return
   const assetId = menu.dataset.currentAssetId
@@ -307,12 +243,7 @@ function bindMenuAction(runtime: StudioAppRuntime, panel: HTMLElement, menu: HTM
   )
 }
 
-/**
- * 该模型是否仍被本项目的户型引用（上游 deleteBlockReason）。
- *
- * 返回引用处数；> 0 时不允许删除。放任删除的后果：场景里还留着 assetId、字节已没 →
- * 装饰在 3D 里直接消失（表现为 404）。只看当前项目的楼层，跨项目引用由后端 409 兜住。
- */
+/** 该模型是否仍被本项目的户型引用（上游 deleteBlockReason）。 */
 function decorationUsageCount(runtime: StudioAppRuntime, assetId: string): number {
   const floors = runtime.appCtx.studioProject?.floors || []
   let count = 0
@@ -330,8 +261,7 @@ function decorationUsageCount(runtime: StudioAppRuntime, assetId: string): numbe
 
 async function confirmAndRemove(runtime: StudioAppRuntime, assetId: string, panel: HTMLElement): Promise<void> {
   const name = panelState.library?.models.find((entry) => entry.assetId === assetId)?.name || '这个模型'
-  // 先判引用再弹确认框（上游同样顺序）：让用户看到「为什么不能删」，
-  // 而不是先确认再报错——那会让人以为删除失败是网络问题。
+  // 先判引用再弹确认框（上游同样顺序）：让用户看到「为什么不能删」，而不是先确认再报错——那会让人以为删除失败是网络问题。
   const usedCount = decorationUsageCount(runtime, assetId)
   if (usedCount > 0) {
     writeStatus(panel, `「${name}」已被户型引用 ${usedCount} 处，请先删除这些物件再删模型。`, true)
@@ -350,15 +280,7 @@ async function confirmAndRemove(runtime: StudioAppRuntime, assetId: string, pane
   await removeModel(assetId, panel)
 }
 
-/**
- * 把一件装饰放到户型里（上游行为：「已上传，选择模型即可放置」）。
- *
- * 三步的顺序是有意的：
- * 1. **先注册模型 URL** —— 建场景时 `resolveModelTypeForItem` 要靠这条登记把
- * `user-decoration` 映射到 `model:<assetId>`，没注册就会得到一件看不见的物品；
- * 2. 再建物品记录（尺寸用保守占位，真实包围盒由加载后的模型写回）；
- * 3. 最后落到当前视图中心，失败也要把状态行说清楚。
- */
+/** 把一件装饰放到户型里（上游行为：「已上传，选择模型即可放置」）。 */
 async function placeDecoration(runtime: StudioAppRuntime, panel: HTMLElement, assetId: string): Promise<void> {
   const model = panelState.library?.models.find((entry) => entry.assetId === assetId)
   if (!model) {
@@ -397,12 +319,7 @@ async function reloadInto(panel: HTMLElement): Promise<void> {
   }
 }
 
-/**
- * 打开「上传说明」并填入额度行。
- *
- * 额度行在库里没有数据时不显示（而不是显示 0）：还没读到上限时写「0 件」会让人以为
- * 一件都不能传。
- */
+/** 打开「上传说明」并填入额度行。额度行在库里没有数据时不显示（而不是显示 0）：还没读到上限时写「0 件」会让人以为一件都不能传。 */
 function openHelpDialog(): void {
   const dialog = document.getElementById('decoration-upload-dialog') as HTMLDialogElement | null
   if (!dialog) return
@@ -417,23 +334,7 @@ function openHelpDialog(): void {
   else dialog.open = true
 }
 
-/**
- * 额度行的正文（无上限时返回空串 → 整行隐藏）。
- *
- * 逐条对齐上游「上传说明」的文案与分组：
- *
- * ```
- * 单个文件最多 12 MiB
- * 三角面最多 60,000 个 · 网格部件最多 4,096 个
- * 节点（含分组）最多 2,048 个
- * 最多 32 张贴图，单张长边最多 2,048 像素
- * 贴图合计最多 16,777,216 像素
- * ```
- *
- * 少列一条的后果是「上传失败但不知道为什么」—— 用户只看到「模型不合规」，
- * 而真正撞的是某条没写出来的限制。数字用千分位（与上游 `toLocaleString` 一致），
- * 六位数以上不加分隔很难一眼读出量级。
- */
+/** 额度行的正文（无上限时返回空串 → 整行隐藏）。 */
 function decorationLimitsText(library: DecorationLibraryState): string {
   const lines = [
     singleFileLine(library),
@@ -479,11 +380,7 @@ function texturePixelsLine(limits: DecorationLibraryState['uploadLimits']): stri
   return limits.imagePixels > 0 ? `贴图合计最多 ${formatCount(limits.imagePixels)} 像素` : ''
 }
 
-/**
- * 库级用量（「最多 N 件；合计不超过 M MB。当前 X 件，占用 Y。」）。
- *
- * 与上面几行不是同一问题：那些说「单个模型能多大」，这条说「还能传几个」。
- */
+/** 库级用量（「最多 N 件；合计不超过 M MB。当前 X 件，占用 Y。」）。与上面几行不是同一问题：那些说「单个模型能多大」，这条说「还能传几个」。 */
 function libraryUsageLine(library: DecorationLibraryState): string {
   const limits: string[] = []
   if (library.maxModels > 0) limits.push(`最多 ${library.maxModels} 件`)
@@ -497,12 +394,7 @@ function formatCount(value: number): string {
   return Math.round(value).toLocaleString('zh-CN')
 }
 
-/**
- * 选文件并上传。
- *
- * 用临时 `<input type=file>` 而不是常驻隐藏 input：常驻 input 在切换分类后仍保留
- * 上次的文件，用户再次点上传会「没有任何反应」（change 不触发）。
- */
+/** 选文件并上传。用临时 `<input type=file>` 而不是常驻隐藏 input：常驻 input 在切换分类后仍保留上次的文件，用户再次点上传会「没有任何反应」（change 不触发）。 */
 function pickAndUpload(runtime: StudioAppRuntime, panel: HTMLElement): void {
   const library = panelState.library
   if (library && decorationUploadBlocked(library)) {
@@ -546,8 +438,7 @@ function renderCards(panel: HTMLElement, library: DecorationLibraryState): void 
   registerDecorationModelNames(library.models)
   const list = panel.querySelector<HTMLElement>(LIST_SELECTOR)
   if (!list) return
-  // 空库不插占位卡片：上游只用状态行给引导（「上传一个 GLB 后，即可将它放进户型。」）。
-  // 这里再放一段占位文案等于同一句话出现两次。
+  // 空库不插占位卡片：上游只用状态行给引导（「上传一个 GLB 后，即可将它放进户型。」）。这里再放一段占位文案等于同一句话出现两次。
   const cards = library.models.map((model) => createCard(model))
   list.replaceChildren(...cards)
   // 名称溢出时悬停滚动；`prefers-reduced-motion` 下不动（见模块内说明）。
@@ -572,9 +463,7 @@ function createCard(model: DecorationModel): HTMLElement {
   placeButton.setAttribute('aria-expanded', 'false')
   placeButton.title = `${model.name} · ${decorationSizeLabel(model.bytes)}`
   placeButton.setAttribute('aria-label', `放置模型 ${model.name}`)
-  // 名称是**滚动窗口**（上游 `asset-name-window` / `asset-name-text`）：
-  // 外层限宽 overflow:hidden，内层 max-content 单行 —— 长名悬停时横向滚动，
-  // 而不是被省略号吃掉（「3D打印机-lite」截成「3D…」等于没法认）。
+  // 名称是**滚动窗口**（上游 `asset-name-window` / `asset-name-text`）：外层限宽 overflow:hidden，内层 max-content 单行 —— 长名悬停时横向滚动，而不是被省略号吃掉（「3D打印机-lite」截成「3D…」等于没法认）。
   const nameWindow = document.createElement('span')
   nameWindow.className = 'asset-name-window'
   const nameText = document.createElement('b')
@@ -596,10 +485,7 @@ function createCard(model: DecorationModel): HTMLElement {
   return card
 }
 
-/**
- * 写状态行。`isError` 加 `.error` 类（上游同一个类名）：
- * 失败必须与「正在读取…」视觉可分，否则用户会以为还在加载。
- */
+/** 写状态行。`isError` 加 `.error` 类（上游同一个类名）：失败必须与「正在读取…」视觉可分，否则用户会以为还在加载。 */
 function writeStatus(panel: HTMLElement, text: string, isError = false): void {
   const status = panel.querySelector<HTMLElement>(STATUS_SELECTOR)
   if (!status) return
@@ -612,8 +498,5 @@ function isElement(value: HTMLElement | null): value is HTMLElement {
   return value !== null
 }
 
-/**
- * 装饰库文案：**唯一来源**在 `authoring/items/user-decorations.ts`。
- * 这里重导出而不是再定义一份 —— 两份必然漂移（附录十七的教训）。
- */
+/** 装饰库文案：**唯一来源**在 `authoring/items/user-decorations.ts`。这里重导出而不是再定义一份 —— 两份必然漂移（附录十七的教训）。 */
 export { DECORATION_COPY } from '../items/user-decorations'

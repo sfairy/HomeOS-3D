@@ -408,7 +408,7 @@ export function useNotificationCenter() {
     }
   }
 
-  // ── 游标分页（「加载更多」）──────────────────────────────────
+  // 游标分页（「加载更多」）
   /** 下一页的游标：`null` = 还没有翻过页，也 = 没有更多。 */
   const nextBefore = ref<string | null>(null)
   const hasMore = ref(false)

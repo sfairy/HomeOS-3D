@@ -1,16 +1,7 @@
-# HomeOS 授权商店 —— OpenResty / Nginx 公网入口示例
-#
-# 用途：把 https://homelifepay.iepose.cn 转到宿主机的商店容器（127.0.0.1:8802）。
-# 客户机 docker-compose.app.yml 把商店地址写死成这个域名，它既是容器出站也是浏览器商店入口。
-# 少了这一段，域名返回 OpenResty 自己的 404（不是商店 JSON 404），客户机全部取公钥/激活/验证码失败。
-#
-# 放置方式：直接并进 nginx.conf http {}，或放到 conf.d/ 目录（OpenResty 默认 include conf.d/*.conf）。
-# 前置条件：域名 A/AAAA 指向公网 IP；80/443 已放行且没有别的 server 块先匹配（default_server 抢走域名是最常见的「配了却不生效」原因）；证书路径改成你自己的。
-#
-# ⚠ 关键三条（少任何一条都会出问题）：
-#   Host              必须原样透传 —— 同源校验、商店自报对外地址都按它比对；
-#   X-Forwarded-Proto 必须是 https —— 少了它商店会以为自己在 http 上；
-#   client_max_body_size 要 ≥ 16 MiB —— 否则后台上传商品图在入口就被 413 拦掉，商店日志什么都看不到。
+# HomeOS 授权商店 —— OpenResty / Nginx 公网入口示例：把 https://homelifepay.iepose.cn 转到宿主机商店容器（127.0.0.1:8802）。
+# 客户机 docker-compose.app.yml 的商店地址写死为该域名；缺少此段会返回 OpenResty 404，导致取公钥/激活/验证码失败。
+# 放置：并进 nginx.conf http {} 或 conf.d/；前置条件：域名 A/AAAA 指向公网 IP、80/443 放行且无其它 server 块先匹配（default_server 抢域名最常见）、证书路径改为自己的。
+# 关键三条：Host 必须原样透传 `$http_host`（同源校验/对外地址）；X-Forwarded-Proto 必须是 https；client_max_body_size ≥ 16 MiB（否则商品图上传 413，见 security/body_guard.py）。
 
 upstream homeos_store_upstream {
 	server 127.0.0.1:8802;
@@ -44,7 +35,7 @@ server {
 	ssl_certificate_key /etc/nginx/ssl/homelifepay.iepose.cn.key;
 	ssl_protocols TLSv1.2 TLSv1.3;
 
-	# client_max_body_size 必须 ≥ 商店的 16 MiB multipart 上限（security/body_guard.py）。
+	# 必须 ≥ 商店 16 MiB multipart 上限（security/body_guard.py）。
 	client_max_body_size 16m;
 
 	proxy_connect_timeout 10s;
@@ -54,8 +45,7 @@ server {
 	location / {
 		proxy_pass http://homeos_store_upstream;
 
-		# 必须：同源校验读 Host 且用 $http_host 带端口（避免 403）；
-		# X-Forwarded-Proto 必须是 https，否则商店判成 http。
+		# Host 用 $http_host 带端口（避免同源校验 403）；X-Forwarded-Proto 必须是 https。
 		proxy_set_header Host              $http_host;
 		proxy_set_header X-Forwarded-Proto $scheme;
 		proxy_set_header X-Real-IP         $remote_addr;
@@ -66,18 +56,6 @@ server {
 	}
 }
 
-# ── 如果 OpenResty 跑在容器里 ──
-#   1. 把 upstream 改成 server homeos-store:8802;
-#   2. 让容器加入 homeos-net 网络；
-#   3. STORE_TRUSTED_PROXIES 已包含 docker 网段，不用再改。
-#
-# 验证清单：
-#   curl -fsS https://homelifepay.iepose.cn/healthz
-#   curl -fsS https://homelifepay.iepose.cn/store/v1/base-url
-#        → {"baseUrl":"https://homelifepay.iepose.cn","declared":true}
-#   curl -fsS https://homelifepay.iepose.cn/v2/keys | head -c 200
-#   curl -sS -o /dev/null -w '%{http_code}\n' https://homelifepay.iepose.cn/setup
-#
-# 反向自检（外网执行，必须超时）：
-#   curl -m 5 http://<公网IP>:8802/healthz
-#   curl -m 5 -k https://<公网IP>:8804/healthz
+# 容器内运行：upstream 改 server homeos-store:8802，加入 homeos-net；STORE_TRUSTED_PROXIES 已含 docker 网段。
+# 验证：`curl -fsS https://homelifepay.iepose.cn/healthz`、`/store/v1/base-url`（应返回 `{"baseUrl":"https://homelifepay.iepose.cn","declared":true}`）、`/v2/keys`、`/setup`。
+# 反向自检（外网执行，必须超时）：`curl -m 5 http://<公网IP>:8802/healthz`、`curl -m 5 -k https://<公网IP>:8804/healthz`。

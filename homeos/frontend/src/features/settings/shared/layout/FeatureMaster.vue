@@ -1,7 +1,4 @@
-<!--
-  设置页功能总开关条。位于 FlowBand 下方，展示功能图标、标题、提示文案与 #actions 插槽（开关/按钮），
-  按色调（tone）与激活态（active）高亮。勿放入 SettingsFlowBand 内。
--->
+<!-- 设置页功能总开关条。 -->
 <template>
   <div
     class="settings-feature-master"

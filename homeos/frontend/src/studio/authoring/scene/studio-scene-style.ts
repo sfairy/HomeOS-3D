@@ -41,8 +41,7 @@ export const WARM_WOOD_STYLE = Object.freeze({
 })
 export function decorateWarmFloor(material: any, style: any) {
   if (!style.warmWood) return
-  // 自然木语用胡桃色 + 更窄的板宽与更密的木纹；暖阳原木保持浅橡木。共用同一段 shader 结构，
-  // 只换常量 —— 两套 GLSL 各自演化的话，改一处必然忘另一处。
+  // 自然木语用胡桃色 + 更窄的板宽与更密的木纹；暖阳原木保持浅橡木。共用同一段 shader 结构，只换常量 —— 两套 GLSL 各自演化的话，改一处必然忘另一处。
   const isNatural = style.naturalWood === true,
     plankWidth = isNatural ? '0.19' : '0.28',
     plankLength = isNatural ? '1.80' : '2.40',

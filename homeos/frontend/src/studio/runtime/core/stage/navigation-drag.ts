@@ -1,15 +1,8 @@
-/**
- * 导航拖拽绑定：把导航控件的指针拖动接到位置回写上。
- *
- * 从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageNavigationDragDeps`。
- */
+/** 导航拖拽绑定：把导航控件的指针拖动接到位置回写上。从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageNavigationDragDeps`。 */
 
 import { postHostMessage } from './stage-shared'
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
- * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
- * 薄转发器，调用点零改写（函数声明保持提升语义）。族内互调留在模块内，不进依赖袋。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名薄转发器，调用点零改写（函数声明保持提升语义）。 */
 interface StageNavigationDragDeps {
   options: any
   navigationEditing: any

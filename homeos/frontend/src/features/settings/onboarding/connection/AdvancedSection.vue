@@ -1,10 +1,4 @@
-<!--
-  系统连接大类下的 HA WebSocket 集群角色高级入口展示卡，显示当前连接模式
-  （standalone/主节点/只读从节点）与徽标，下方提供 4 个跳转到细颗粒高级参数页面的
-  RouterLink：HA 连接器、WebSocket 推送、状态缓存、运维清理。
-  注意事项：普通用户不可见部分高级参数页面（仅 admin 可编辑运维清理项）；链接
-  路由失败时由 Vue Router 统一跳 404。
--->
+<!-- 系统连接大类下的 HA WebSocket 集群角色高级入口展示卡，显示当前连接模式（standalone/主节点/只读从节点）与徽标，下方提供 4 个跳转到细颗粒高级参数页面的RouterLink：HA 连接器、WebSocket 推送、状态缓存、运维清理。注意事项：普通用户不可见部分高级参数页面（仅 admin 可编辑运维清理项）；链接路由失败时由 Vue Router 统一跳 404。 -->
 <template>
   <div class="settings-conn-advanced">
     <div class="settings-conn-advanced__head">

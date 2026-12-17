@@ -1,6 +1,4 @@
-/**
- * 仪表盘编辑器壳层状态（不镜像整份 document JSON）。
- */
+/** 仪表盘编辑器壳层状态（不镜像整份 document JSON）。 */
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'

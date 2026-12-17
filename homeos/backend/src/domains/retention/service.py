@@ -53,53 +53,32 @@ DB_MAINTENANCE_LOCK_KEY = "db-maintenance"
 #: 维护锁 TTL（30 分钟，覆盖整轮清理）。
 DB_MAINTENANCE_LOCK_TTL_MS = 30 * 60_000
 
-#: 单表单轮最多删多少批：写入方持续产生「已过保留期」的行时，删除循环否则永不返回，
-#: 会把维护锁一直占着、面板也永远拿不到结果。
+#: 单表单轮最多删多少批：写入方持续产生「已过保留期」的行时，删除循环否则永不返回，会把维护锁一直占着、面板也永远拿不到结果。
 _MAX_DELETE_BATCHES = 10_000
 #: 单表单轮清理的时间上限（秒）：到点先在批次之间收尾，剩下的留给下一轮。
 _DELETE_TIME_BUDGET = 120.0
 
-#: 清理后附加维护策略（B14）：
-#: - ``incremental``（默认）：``PRAGMA incremental_vacuum`` + ``PRAGMA optimize`` +
-#:   ``ANALYZE event_logs`` + 被动 WAL checkpoint。只把删除留下的空闲页还给文件系统，
-#:   不重写整库、不长时间持锁。前提是库的 auto_vacuum=INCREMENTAL；老库是 0 时会
-#:   自动跳过并告警一次（需一次性 ``PRAGMA auto_vacuum=INCREMENTAL; VACUUM``）；
-#: - ``light``：不做增量回收，只 optimize/analyze/checkpoint —— **不还任何空间**，
-#:   原先的默认值，日志库因此长期沉淀空洞（实测 1.4 GB 里 768 MB 是空洞）；
-#: - ``full``：旧行为，整库 ``VACUUM``（排障/手动维护时用）；
-#: - ``off``：只删数据，不做任何附加维护。
+#: 清理后附加维护策略（B14）
 RETENTION_VACUUM_MODE_ENV = "HOMEOS_RETENTION_VACUUM_MODE"
 RETENTION_VACUUM_MIN_ROWS_ENV = "HOMEOS_RETENTION_VACUUM_MIN_ROWS"
 #: 本轮删除达到多少行才触发附加维护（默认 1000 行）。
 DEFAULT_VACUUM_MIN_ROWS = 1000
 #: 未配置时的维护策略：``incremental``。
-#:
-#: 为什么不再默认 ``light``：light 只做 optimize/analyze/checkpoint，**一行空间都不还**。
-#: 而日志库的体积主体是设备时序（170 万行 / 1.4 GB 量级），保留策略每轮删数千行，
-#: 空闲页于是永久沉淀——实测一个 1.4 GB 的库里有 768 MB 是空洞（占 49.7%）。
-#: incremental 只在 auto_vacuum≠0 的库上执行（老库由 ``_auto_vacuum_ready`` 拦下并告警），
-#: 且不重写整库、不长时间持锁，因此把它作为默认。
 DEFAULT_VACUUM_MODE = "incremental"
 _VACUUM_MODES = frozenset({"light", "incremental", "full", "off"})
 
 _RETENTION_MODELS: dict[str, tuple[Any, str, str]] = {
-    # (ORM 模型, 物理表名, 时间列)。时间列不能统一假设成 ``createdAt``：
-    # 时序表用的是 ``changedAt``，写错名字会让清理静默删 0 行。
+    # (ORM 模型, 物理表名, 时间列)。时间列不能统一假设成 ``createdAt``：时序表用的是 ``changedAt``，写错名字会让清理静默删 0 行。
     "eventLog": (EventLog, "event_logs", "createdAt"),
     "notification": (Notification, "notifications", "createdAt"),
     "securityEvent": (SecurityEvent, "security_events", "createdAt"),
     "deviceTimeline": (AgentContextTimeline, "agent_context_timeline", "changedAt"),
 }
 
-#: 日志库（log DB）里的表：附加维护跑在 ``_log_session_factory`` 那个库上，所以触发量
-#: 只能统计这几张表。``notification`` 在主库，不算进来。
-#: 为什么必须含 ``deviceTimeline``：它才是日志库的体积主体（实测 170 万行 / 1.4 GB），
-#: 而 ``eventLog`` 只有万行级。只盯着 eventLog 时，时序表的删除（每轮数千行）永远
-#: 达不到 1000 行阈值 → 附加维护从不执行 → 删除留下的空闲页永久沉淀。
+#: 日志库（log DB）里的表：附加维护跑在 ``_log_session_factory`` 那个库上，所以触发量只能统计这几张表。为什么必须含 ``deviceTimeline``：它才是日志库的体积主体（实测 170 万行 / 1.4 GB），而 ``eventLog`` 只有万行级。
 _LOG_DB_RETENTION_KEYS: tuple[str, ...] = ("eventLog", "securityEvent", "deviceTimeline")
 
-#: 清理结果里的键 → 中文短名。直接打 ``dict`` 会变成 ``{'eventLog': 1}``，
-#: 读日志的人还得在脑子里翻译一遍键名。
+#: 清理结果里的键 → 中文短名。直接打 ``dict`` 会变成 ``{'eventLog': 1}``，读日志的人还得在脑子里翻译一遍键名。
 _CLEANUP_LABELS: dict[str, str] = {
     "eventLog": "事件日志",
     "notification": "通知记录",
@@ -171,8 +150,7 @@ def resolve_vacuum_min_rows() -> int:
     return value if value > 0 else DEFAULT_VACUUM_MIN_ROWS
 
 
-#: ``auto_vacuum=0`` 的告警只打一次：每轮清理都吼一遍只会把日志刷满，而它要么已经被
-#: 人工修好，要么同一句话重复一万遍也没人看。
+#: ``auto_vacuum=0`` 的告警只打一次：每轮清理都吼一遍只会把日志刷满，而它要么已经被人工修好，要么同一句话重复一万遍也没人看。
 _AUTO_VACUUM_WARNED = False
 
 
@@ -240,10 +218,6 @@ class DatabaseRetentionService:
     ) -> None:
         self._session_factory = session_factory
         #: DB 清理之后顺带跑的「无库维护」任务（返回释放字节数）。
-        #:
-        #: 为什么挂在这条循环上：磁盘类垃圾（GLB 墓碑、派生图片缓存）需要的是**周期性**
-        #: 触发，而进程可能几个月不重启。另起一条 asyncio 循环要为它多抄一遍首延迟 /
-        #: 停止 / 锁语义，收益却只有一个 `purge_retired()` 调用。
         self._maintenance_hooks = tuple(maintenance_hooks or ())
         #: 日志库会话（``event_logs`` / 小时汇总 / 设备时序）。未传时回退主库。
         self._log_session_factory = log_session_factory or session_factory
@@ -490,8 +464,7 @@ class DatabaseRetentionService:
         """完整一轮清理：DB 分批删除（线程）+ 磁盘维护钩子。"""
         result = await asyncio.to_thread(self.run_cleanup)
         self._persist_cleanup_stats(result)
-        # 磁盘维护失败绝不能影响「数据库都清完了」这个结果：单独兜住异常并只记日志，
-        # 否则一轮墓碑回收的 OSError 会让面板上的清理统计整轮丢失。
+        # 磁盘维护失败绝不能影响「数据库都清完了」这个结果：单独兜住异常并只记日志，否则一轮墓碑回收的 OSError 会让面板上的清理统计整轮丢失。
         for hook in self._maintenance_hooks:
             try:
                 freed = await asyncio.to_thread(hook)
@@ -538,10 +511,7 @@ class DatabaseRetentionService:
             except Exception as exc:
                 logger.warning("清理 %s 失败: %s", key, exc)
 
-        # 日志库大批量删除后做附加维护（默认轻量：optimize/analyze/被动 checkpoint，
-        # 不再每次整库 VACUUM；策略见 HOMEOS_RETENTION_VACUUM_MODE）。
-        # 触发量按**日志库**的删除总量算：``deviceTimeline`` 每轮删数千行，而
-        # ``eventLog`` 常为个位数；只统计后者会让阈值永远打不到（见 _LOG_DB_RETENTION_KEYS）。
+        # 日志库大批量删除后做附加维护（默认轻量：optimize/analyze/被动 checkpoint，不再每次整库 VACUUM；策略见 HOMEOS_RETENTION_VACUUM_MODE）。触发量按**日志库**的删除总量算：``deviceTimeline`` 每轮删数千行，而``eventLog`` 常为个位数；只统计后者会让阈值永远打不到（见 _LOG_DB_RETENTION_KEYS）。
         self._maintain_log_database(sum(deleted.get(key, 0) for key in _LOG_DB_RETENTION_KEYS))
         self._prune_event_stats_rollup()
         self._prune_energy_hourly()
@@ -582,9 +552,7 @@ class DatabaseRetentionService:
         cutoff_hour = cutoff.strftime("%Y-%m-%d %H")
         try:
             with self._log_session_factory() as session:
-                # 先把历史行的空 ``bucketUtc`` 补上：空串在字符串比较下恒小于 cutoff，
-                # 第一轮清理就会把它们整批删掉，而 ``ensure_backfilled`` 只在整表为空时
-                # 才回填 —— 部分误删不可自愈。
+                # 先把历史行的空 ``bucketUtc`` 补上：空串在字符串比较下恒小于 cutoff，第一轮清理就会把它们整批删掉，而 ``ensure_backfilled`` 只在整表为空时才回填 —— 部分误删不可自愈。
                 backfill_missing_bucket_utc(session)
                 session.commit()
                 removed = prune_before(session, cutoff_hour)

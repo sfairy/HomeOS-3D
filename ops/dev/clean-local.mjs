@@ -1,16 +1,4 @@
-/**
- * 在部署或发布前移除本地构建/运行时的临时产物。
- *
- * 用法：
- *   bun ops/dev/clean-local.mjs            # 仅构建缓存与工具缓存（安全）
- *   bun ops/dev/clean-local.mjs --dry-run  # 只打印将删除的路径，不落盘
- *   bun ops/dev/clean-local.mjs --all      # 再移除 node_modules / .venv-store / __pycache__
- *                                          # （不删 assets-default/ 种子素材）
- *
- * 绝不删除 .env / backend/.env（本地密钥），也不清理 homeos/data、homeos-store/data、
- * homeos/backups（运行期数据与现场备份）。这些删了就不可再生，不属于「清理」范围。
- * 始终从仓库根目录解析路径（而非 process.cwd()）。
- */
+/** 在部署或发布前移除本地构建/运行时的临时产物。 */
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -34,8 +22,7 @@ const DIRS = [
   // Python 工具缓存（.venv-store 本身只在 --all 时删）。
   '.ruff_cache',
   'homeos/backend/.ruff_cache',
-  // `sync:scene` 的生成物：真源在 packages/shared/scene/static，下一次 dev / build 会重铺。
-  // 只列生成出来的四张表与字体目录 —— 同目录的 scene-depth.js 是手抄兜底件，必须留在库里。
+  // `sync:scene` 的生成物：真源在 packages/shared/scene/static，下一次 dev / build 会重铺。只列生成出来的四张表与字体目录 —— 同目录的 scene-depth.js 是手抄兜底件，必须留在库里。
   'homeos/frontend/public/static/auth/scene/fonts.css',
   'homeos/frontend/public/static/auth/scene/page.css',
   'homeos/frontend/public/static/auth/scene/panel.css',
@@ -118,12 +105,7 @@ function pruneEmptyDirs(scanRoots) {
   return n
 }
 
-/**
- * 递归移除所有 `__pycache__`（仅 `--all`）。
- *
- * 编译产物没有跨机器意义，干净检出后第一次跑 Python 就会重新生成；但 `--all` 之外
- * 留在盘上能省下反复编译的时间，所以默认不清。
- */
+/** 递归移除所有 `__pycache__`（仅 `--all`）。编译产物没有跨机器意义，干净检出后第一次跑 Python 就会重新生成；但 `--all` 之外留在盘上能省下反复编译的时间，所以默认不清。 */
 function removePycache() {
   const found = []
 

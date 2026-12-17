@@ -49,8 +49,7 @@ from ..platform.security.csrf import CsrfMiddleware
 
 logger = logging.getLogger("homeos.app")
 
-#: 生产环境下 5xx 对外统一的文案。与 ``exception_handlers`` 里那份必须一致 ——
-#: 它是给用户看的最后一道兜底，不能把异常类型 / 路径 / SQL 片段泄到浏览器。
+#: 生产环境下 5xx 对外统一的文案。与 ``exception_handlers`` 里那份必须一致 ——它是给用户看的最后一道兜底，不能把异常类型 / 路径 / SQL 片段泄到浏览器。
 _SENSITIVE_5XX_MESSAGE = "服务器内部错误"
 
 #: 程序版本（响应头用）。只读一次：镜像里 `_version` 是烘入的常量，不会运行期变化。
@@ -148,8 +147,7 @@ class RequestDiagnosticsMiddleware(_HttpPassthroughMiddleware):
         try:
             await self.app(scope, receive, send_wrapper)
         finally:
-            # 诊断落日志失败绝不能改变响应结果：停机窗口里队列/线程池已收尾时，
-            # 这里抛出去只会把一个正常返回变成 500。
+            # 诊断落日志失败绝不能改变响应结果：停机窗口里队列/线程池已收尾时，这里抛出去只会把一个正常返回变成 500。
             try:
                 await self._finish(
                     scope,
@@ -248,8 +246,7 @@ class RequestDiagnosticsMiddleware(_HttpPassthroughMiddleware):
     async def _flush_deferred(store: Any, request: Request, context: dict) -> None:
         queued = getattr(request.state, DEFERRED_KEY, None)
         dropped = int(getattr(request.state, "deferred_diagnostics_dropped", 0) or 0)
-        # 逐条写时把请求上下文隔离掉：这些事件自带 `context` 快照，若继续继承
-        # `event_context`，后续记录的 requestId 会被串到别的请求上。
+        # 逐条写时把请求上下文隔离掉：这些事件自带 `context` 快照，若继续继承`event_context`，后续记录的 requestId 会被串到别的请求上。
         for item in queued or []:
             token = event_context.set({})
             try:
@@ -344,15 +341,12 @@ class LicenseGuardMiddleware:
             return
         if service is not None and self.settings.license_required:
             if not exempt:
-                # 用 ``api`` 能力码而不是裸 ``allows()``：按商店的能力目录，``api`` 就是
-                # 「登录后读写业务数据的通用接口，其余能力码的前置条件」。
-                # 先读纯内存缓存；未命中才把同步 SQLAlchemy 读放到线程池。
+                # 用 ``api`` 能力码而不是裸 ``allows()``：按商店的能力目录，``api`` 就是「登录后读写业务数据的通用接口，其余能力码的前置条件」。先读纯内存缓存；未命中才把同步 SQLAlchemy 读放到线程池。
                 allowed = service.cached_allows(feature_codes.FEATURE_API)
                 if allowed is None:
                     allowed = await asyncio.to_thread(service.allows, feature_codes.FEATURE_API)
                 if not allowed:
-                    # 租约刚过期（宽限窗口内）只降级编辑类能力：设备控制与实时状态仍可用，
-                    # 否则家里断网几天就整台设备停摆（见 LICENSE_EXPIRED_GRACE_PREFIXES）。
+                    # 租约刚过期（宽限窗口内）只降级编辑类能力：设备控制与实时状态仍可用，否则家里断网几天就整台设备停摆（见 LICENSE_EXPIRED_GRACE_PREFIXES）。
                     if await asyncio.to_thread(service.expired_grace_active) and is_expired_grace_path(
                         path, request.method
                     ):
@@ -427,9 +421,7 @@ class SecurityHeadersMiddleware:
             await self.app(scope, receive, send)
             return
 
-        # HSTS 只在"浏览器确实走 HTTPS"时下发：除显式 `COOKIE_SECURE=true` 外，
-        # 还要认可信代理送来的 `X-Forwarded-Proto: https`（auto 模式的正常部署形态）。
-        # 明文 HTTP 下发 HSTS 会让浏览器把该主机钉死，是比漏发更糟的故障。
+        # HSTS 只在"浏览器确实走 HTTPS"时下发：除显式 `COOKIE_SECURE=true` 外，还要认可信代理送来的 `X-Forwarded-Proto: https`（auto 模式的正常部署形态）。明文 HTTP 下发 HSTS 会让浏览器把该主机钉死，是比漏发更糟的故障。
         secure_transport = is_https_deploy_mode() or is_request_secure(Request(scope))
 
         async def send_wrapper(message: Any) -> None:
@@ -498,9 +490,7 @@ class BackupMaintenanceASGI:
 
 def register_early_middleware(app: FastAPI, settings: Settings) -> None:
     """授权门禁 / 安全头（在业务路由之前注册）。"""
-    # 注册顺序：先内后外（add_middleware 每次插到最外）。
-    # 请求诊断放在最外层（见 register_outer_middleware），这样 CSRF / CORS / 请求体门禁
-    # 与这里的授权门禁的拒绝都能被归因。
+    # 注册顺序：先内后外（add_middleware 每次插到最外）。请求诊断放在最外层（见 register_outer_middleware），这样 CSRF / CORS / 请求体门禁与这里的授权门禁的拒绝都能被归因。
     app.add_middleware(LicenseGuardMiddleware, settings=settings)
     app.add_middleware(SecurityHeadersMiddleware)
 
@@ -612,13 +602,9 @@ def register_outer_middleware(app: FastAPI, settings: Settings) -> None:
         header_name=settings.csrf_header_name,
     )
     app.add_middleware(CorsMiddleware)
-    # 文本 gzip：只压已校验的静态文本前缀，补 Vary 并降弱 ETag（见 text_compression）。
-    # 媒体长连接前缀走 excluded_prefixes，不缓冲首帧。
+    # 文本 gzip：只压已校验的静态文本前缀，补 Vary 并降弱 ETag（见 text_compression）。媒体长连接前缀走 excluded_prefixes，不缓冲首帧。
     app.add_middleware(TextGZipMiddleware, excluded_prefixes=_GZIP_SKIP_PREFIXES)
-    # 对齐 Nest body-parser limit：公共端点 1MB、其余 50MB。
-    # 但「其余 50MB」不能一刀切：有些端点的处理器自己就声明了更大的上限（3D 草稿 64MB、
-    # 导出包 512MB），门禁不放行的话那些上限永远走不到，用户拿到的是与「文件太大」无关的
-    # 413。覆盖表的数值取自平台层单一来源，与处理器用的是同一个数字。
+    # 对齐 Nest body-parser limit：公共端点 1MB、其余 50MB。但「其余 50MB」不能一刀切：有些端点的处理器自己就声明了更大的上限（3D 草稿 64MB、导出包 512MB），门禁不放行的话那些上限永远走不到，用户拿到的是与「文件太大」无关的413。
     app.add_middleware(
         BodyLimitMiddleware,
         public_max_bytes=settings.public_body_limit_bytes,
@@ -630,6 +616,5 @@ def register_outer_middleware(app: FastAPI, settings: Settings) -> None:
     app.add_middleware(HttpTimingMiddleware)
     # 诊断再外一层：既能给上面所有中间件补齐 ``X-Request-ID``，又能看见它们自己的拒绝响应。
     app.add_middleware(RequestDiagnosticsMiddleware)
-    # 兜底出口必须在最外层：``@app.exception_handler(Exception)`` 只覆盖路由内部，
-    # 中间件自己抛的异常否则会漏成裸 500（见 ``UnhandledExceptionShield``）。
+    # 兜底出口必须在最外层：``@app.exception_handler(Exception)`` 只覆盖路由内部，中间件自己抛的异常否则会漏成裸 500（见 ``UnhandledExceptionShield``）。
     app.add_middleware(UnhandledExceptionShield)

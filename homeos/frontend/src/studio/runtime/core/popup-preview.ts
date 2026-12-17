@@ -18,10 +18,7 @@ interface PopupPreviewPlacement extends PopupPlacement {
   panelHeight: number
 }
 
-/**
- * 预览用的弹窗摆放：`showHeightLimit` 时面板高度压到画布最大高度以内，
- * 长内容在面板内部滚动；摄像头弹窗在不显示高度上限时按内容高度收口。
- */
+/** 预览用的弹窗摆放：`showHeightLimit` 时面板高度压到画布最大高度以内，长内容在面板内部滚动；摄像头弹窗在不显示高度上限时按内容高度收口。 */
 function popupPreviewPlacement(
   kind: string,
   width: number,
@@ -53,10 +50,7 @@ function popupPreviewPlacement(
   }
 }
 
-/**
- * 拖动「最大高度」滑条时的高度草稿：高度变化后保持面板中心不动，
- * 换算成 `y` 百分比写回设置，避免滑条一拖面板就跳到别处。
- */
+/** 拖动「最大高度」滑条时的高度草稿：高度变化后保持面板中心不动，换算成 `y` 百分比写回设置，避免滑条一拖面板就跳到别处。 */
 export function popupHeightDraft(
   kind: string,
   width: number,
@@ -106,12 +100,7 @@ export function createPopupLayoutPreview(hostElement: any, getLayout: any, onClo
   let currentKind = 'general',
     currentSettings: PopupPreviewSettings = {},
     currentOptions: PopupPreviewOptions = { showHeightLimit: true }
-  /**
-   * 布局预览的面板底色按 `--i3d-panel-opacity` 画（runtime.css 的 `.i3d-popup-preview` 与
-   * stage.css 的真面板同一枚变量）。但舞台那枚变量由 stage.ts 在**舞台帧里**注入，预览挂在
-   * 编辑器页面，没有任何人替它写 —— 不写就永远停在 CSS 兜底的 0.74，「弹窗透明度」滑条
-   * 于是调了也看不出变化。这里按 settings 自己写一次，与真面板同口径（百分比 → 0–1）。
-   */
+  /** 布局预览的面板底色按 `--i3d-panel-opacity` 画（runtime.css 的 `.i3d-popup-preview` 与stage.css 的真面板同一枚变量）。 */
   const applyPopupOpacity = () => {
     const opacityPercent = Number.isFinite(currentSettings?.opacity)
       ? Math.max(0, Math.min(100, Number(currentSettings.opacity)))

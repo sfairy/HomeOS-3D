@@ -1,4 +1,4 @@
-/* ── 原 布局层基础状态与持久化 key 的实现 ── */
+/* 原 布局层基础状态与持久化 key 的实现 */
 import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
 
 import { WIDGET_REGISTRY_META } from '@/kernel/registry/widget-registry-meta'

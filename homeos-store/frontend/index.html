@@ -7,12 +7,9 @@
   <meta name="description" content="注册账号、购买授权与管理激活设备">
   <link rel="icon" type="image/png" href="/store-static/favicon-rounded.png">
   <title>HomeOS 授权服务 · HomeOS 授权中心</title>
-  <!-- 设计令牌必须最先加载：store-critical / theme 里大量 --hb-* 派生值建立在 canonical 令牌之上。
-       源文件在 packages/shared/src/styles/，本文件只是 1 行 @import 转发（见 src/styles/design-tokens.css）。 -->
+  <!-- 设计令牌必须最先加载：store-critical / theme 里大量 --hb-* 派生值建立在 canonical 令牌之上。源文件在 packages/shared/src/styles/，本文件只是 1 行 @import 转发（见 src/styles/design-tokens.css）。 -->
   <link rel="stylesheet" href="/src/styles/design-tokens.css">
-  <!-- 首屏关键样式内联：首帧只需要 design-tokens 与 theme.css 两张阻塞样式表。
-       骨架（深墨底 + 呼吸圆环）内联在这里，保证模块脚本与其余样式表到达前不是纯黑一片。
-       与 public/static/store-critical.css 同源，那份文件留给旧缓存里的外壳引用。 -->
+  <!-- 首屏关键样式内联：首帧只需要 design-tokens 与 theme.css 两张阻塞样式表。 -->
   <style>
     html { color-scheme: dark; background: #050912; }
     body { margin: 0; background: #050912; }
@@ -25,33 +22,12 @@
     @keyframes hb-boot-spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .hb-boot-shell__ring { animation: none; } }
   </style>
-  <!-- 首帧视觉基线：theme.css 是 --hb-* 令牌的唯一定义处，必须阻塞（后台 admin.css 由 App.vue
-       动态注入，也依赖它先到位）；其余业务样式改为 media=print 先下载、加载完成后切回 all。 -->
+  <!-- 首帧视觉基线：theme.css 是 --hb-* 令牌的唯一定义处，必须阻塞（后台 admin.css 由 App.vue 动态注入，也依赖它先到位）；其余业务样式改为 media=print 先下载、加载完成后切回 all。 -->
   <link rel="stylesheet" href="/store-static/theme.css">
-  <!-- 品牌字 Orbitron 提前拉：场景里的 HomeOS 标记用它，`swap` + preload 保证首帧即最终字形。
-       正文/UI 字体在 scene/fonts.css 里是 `optional`（慢网用系统字，不闪字宽）。 -->
+  <!-- 品牌字 Orbitron 提前拉：场景里的 HomeOS 标记用它，`swap` + preload 保证首帧即最终字形。正文/UI 字体在 scene/fonts.css 里是 `optional`（慢网用系统字，不闪字宽）。 -->
   <link rel="preload" href="/store-static/scene/fonts/orbitron-700-latin.woff2" as="font"
     type="font/woff2" crossorigin>
-  <!-- 图标字体子集（50 个字形 / 9,552B，由 scripts/build-font-subset.mjs 从完整字体生成）。
-       完整 font.woff2 634,548B 仍留在 @font-face 的 src 里兜底，但 woff2 可用时不会被请求。
-       preload 是为了让子集与 font.min.css 同时到达：那张表是 media=print 延后加载的，
-       不预载的话图标会在样式揭幕后再多一跳。
-       但只有**真正渲染 FA 图标**的页面才值得预载：在无图标的页面 preload 出去的东西永远
-       没人取用，Chrome 会在 load 之后报 "preloaded using link preload but not used"。
-       所以在 head 里同步按路径决定要不要发这条 preload —— 等 main.ts / 路由跑起来再判断，
-       请求早就发出去了。
-
-       路由 × 图标（逐条 grep 核过，`fa-duotone|fa-regular|fa-solid`）：
-         用   /                        HomeView（自身 0，子组件 HomeHero/HomeCta/CapabilityIndex 共 18）
-         用   /item/:productId        ItemView 10
-         用   /user/dashboard/index   AccountView 8
-         不用 /products               ProductsView 0（无子组件）
-         不用 /user/referrals         ReferralsView 0（无子组件）
-         不用 /admin/* /setup /user/authentication/*（后台是内联 SVG，FA 只用于 DataTable 错误行）
-       新增路由或给某页加图标时，重新跑一遍上面的 grep 再改这份名单：
-         grep -rc 'fa-duotone\|fa-regular\|fa-solid' homeos-store/frontend/src/features/storefront
-       名单错了的后果不对称：漏掉一个「用图标」的页面 = 图标晚一跳；多加一个「不用图标」的
-       页面 = 控制台常驻一条未使用警告 + 白下 9.5KB。 -->
+  <!-- 图标字体子集（50 个字形 / 9,552B，由 scripts/build-font-subset.mjs 从完整字体生成）。 -->
   <script nonce="{{NONCE}}">
     (function () {
       // 只有以下页面不渲染 FA 图标，其余一律预载。
@@ -83,11 +59,9 @@
   <link rel="stylesheet" href="/store-static/scene/panel.css" media="print" data-defer-style>
   <link rel="stylesheet" href="/store-static/store-shell.css" media="print" data-defer-style>
   <link rel="stylesheet" href="/store-static/store.css" media="print" data-defer-style>
-  <!-- 首页专属样式（store-home.css）由服务端按请求路径注入：只有 / 会输出这张表。
-       其余路由（商品 / 详情 / 账号 / 后台 / 初始化）零引用，不必为它多付 28 KB。 -->
+  <!-- 首页专属样式（store-home.css）由服务端按请求路径注入：只有 / 会输出这张表。其余路由（商品 / 详情 / 账号 / 后台 / 初始化）零引用，不必为它多付 28 KB。 -->
   <!--{{ROUTE_STYLES}}-->
-  <!-- 焦点环 / 44px 触控目标 / reduced-motion / 高对比度基线：必须排在业务样式之后，
-       否则会被主题里的 outline:none 与固定高度盖掉。 -->
+  <!-- 焦点环 / 44px 触控目标 / reduced-motion / 高对比度基线：必须排在业务样式之后，否则会被主题里的 outline:none 与固定高度盖掉。 -->
   <link rel="stylesheet" href="/src/styles/touch-a11y.css">
   <!-- 没有 JS（或 nonce 被 CSP 拦掉）时退回同步加载：这些样式一次到位，只是不再省首帧。 -->
   <noscript>
@@ -100,12 +74,7 @@
     <link rel="stylesheet" href="/store-static/store.css">
     <style>#store-boot-shell{display:none!important}</style>
   </noscript>
-  <!-- CSP 的 script-src 只按 nonce 放行、没有 script-src-attr，所以不能用 onload= 内联事件。
-       揭幕策略：**等全部到位、一帧内一次切完**。
-       改造前是「每张表 load 就单独 media=all」—— 8 张表各触发一次样式重算 + 重画，
-       慢机型上就是肉眼可见的「先只有 theme.css 的排版，再一步步变成完整样式」。
-       现在：所有表 load/error（或 5s 硬上限）→ 同一个任务里全部切 all →
-       置 `html[data-styles-ready]`，供 main.ts 判断「可以揭掉占位壳了」。 -->
+  <!-- CSP 的 script-src 只按 nonce 放行、没有 script-src-attr，所以不能用 onload= 内联事件。 -->
   <script nonce="{{NONCE}}">
     (function () {
       var links = document.querySelectorAll("link[data-defer-style]");
@@ -142,8 +111,7 @@
       }, 5000);
     })();
   </script>
-  <!-- 站点配色覆盖：后端把它换成 `/store-appearance.css` 的 <link>。
-       必须排在所有样式表之后 —— 同为 :root 的令牌，后加载的赢。 -->
+  <!-- 站点配色覆盖：后端把它换成 `/store-appearance.css` 的 <link>。必须排在所有样式表之后 —— 同为 :root 的令牌，后加载的赢。 -->
   <!--{{APPEARANCE}}-->
 </head>
 <body>

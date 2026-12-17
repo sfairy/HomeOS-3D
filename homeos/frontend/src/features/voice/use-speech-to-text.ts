@@ -1,4 +1,4 @@
-/** - 按设置 voice.sttMode 走浏览器 Web Speech、HA STT 或自动回退； */
+/** 按设置 voice.sttMode 走浏览器 Web Speech、HA STT 或自动回退； */
 import { computed, onUnmounted, ref } from 'vue'
 import { transcribeVoice } from '@/kernel/http/system-api'
 import { getConfigSection, onConfigChange } from '@/kernel/config/frontend-config.store'
@@ -17,13 +17,7 @@ function isSecureMicContext() {
   return typeof window !== 'undefined' && window.isSecureContext
 }
 
-/**
- * 非安全上下文下麦克风必被浏览器拦截。
- *
- * 必须给出**可照做的地址**：本项目的镜像内置了 https 入口（8803 → 8801），内网直连时
- * 把 `http://<IP>:8801` 换成 `https://<同一IP>:8803` 即可（自签证书首次点「继续前往」）。
- * 只写「请改用 HTTPS」的话，用户往往不知道同一台机器上就有这个入口。
- */
+/** 非安全上下文下麦克风必被浏览器拦截。必须给出**可照做的地址**：本项目的镜像内置了 https 入口（8803 → 8801），内网直连时把 `http://<IP>:8801` 换成 `https://<同一IP>:8803` 即可（自签证书首次点「继续前往」）。 */
 function insecureMicMessage() {
   return (
     '当前不是安全连接（需 HTTPS 或 localhost），浏览器会拦截麦克风。' +

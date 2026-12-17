@@ -1,8 +1,4 @@
-<!--
-  WeatherForecast.vue / components/widgets/weather
-  天气预报扩展卡：展示 HA weather 实体未来多日最高/最低温、天气状态图标、
-  降水概率与风力，支持按天点击展开 3 小时间隔细分。
--->
+<!-- WeatherForecast.vue / components/widgets/weather 天气预报扩展卡：展示 HA weather 实体未来多日最高/最低温、天气状态图标、降水概率与风力，支持按天点击展开 3 小时间隔细分。 -->
 <template>
   <div class="weather-forecast widget-glass-card">
     <div v-if="!embedded" class="wf-header">
@@ -56,16 +52,16 @@
  * @file Forecast.vue
  * @module widgets/weather
  * @description 气象趋势部件：7 天天气预报的简洁列表展示，
- *              每 30 分钟自动刷新一次预报数据，支持多种天气状况的图标映射和颜色方案。
+ * 每 30 分钟自动刷新一次预报数据，支持多种天气状况的图标映射和颜色方案。
  * @dependencies
- *  - vue: computed/onMounted/watch 响应式与生命周期
- *  - vue-router: RouterLink 路由跳转
- *  - @lucide/vue: 多种天气图标
- *  - @/shared/widget/composables/useScheduledPoll: 定时轮询
- *  - @/stores/entities.store: 实体状态
- *  - @/composables/entity/useWeatherEntity: 天气实体 composable
- *  - @/domain/weather/labels: 天气状态标签与视觉键
- *  - @/shared/utils/format/locale-format.util: 本地日期格式化
+ * - vue: computed/onMounted/watch 响应式与生命周期
+ * - vue-router: RouterLink 路由跳转
+ * - @lucide/vue: 多种天气图标
+ * - @/shared/widget/composables/useScheduledPoll: 定时轮询
+ * - @/stores/entities.store: 实体状态
+ * - @/composables/entity/useWeatherEntity: 天气实体 composable
+ * - @/domain/weather/labels: 天气状态标签与视觉键
+ * - @/shared/utils/format/locale-format.util: 本地日期格式化
  */
 import { weatherStateLabel, weatherVisualKey } from '@/domain/weather/labels'
 import { formatLocaleDate } from '@/kernel/format/text'

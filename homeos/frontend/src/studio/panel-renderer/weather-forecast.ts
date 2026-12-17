@@ -1,10 +1,4 @@
-/**
- * 天气预报弹窗。
- *
- * 上游把「实体当前状态」与「预报数据」分成两条来源：弹窗骨架立刻用实体属性渲染，
- * 预报数据按 `daily` / `hourly` / `twice_daily` 三种类型按需拉取并缓存。
- * 后端 `/api/v1/ha/weather/forecast` 会按类型做上限裁剪，这里只负责缓存与竞态取消。
- */
+/** 天气预报弹窗。后端 `/api/v1/ha/weather/forecast` 会按类型做上限裁剪，这里只负责缓存与竞态取消。 */
 import { meteoconUrl, weatherVisual } from './controls/weather-chart-runtime'
 import { withRequestTimeout } from '@/studio/shared/util/request-timeout'
 

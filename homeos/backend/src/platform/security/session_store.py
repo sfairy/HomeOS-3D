@@ -44,8 +44,7 @@ def create_login_session(
     调用方负责 ``session.commit()``（与业务写入放在同一事务里）。
     """
     token = new_session_token()
-    # 来源 IP 必须与限流/MCP 共用同一份可信代理判据：反代部署下直接取 TCP 对端
-    # 会把每条会话都记成代理地址，审计失去意义。
+    # 来源 IP 必须与限流/MCP 共用同一份可信代理判据：反代部署下直接取 TCP 对端会把每条会话都记成代理地址，审计失去意义。
     ip_address = client_ip_from_request(request) or ""
     session.add(
         LoginSession(
@@ -88,9 +87,7 @@ def resolve_login_session(
         session.commit()
     user = session.get(User, record.user_id)
     if user is None or not user.is_active:
-        # 账号已删除或已停用：会话必须立即失效。这里刻意重查 ``is_active`` —— 否则停用
-        # 只在会话自然到期后才生效，被停用的账号在到期前仍能正常访问与订阅推送。
-        # 会话吊销（吊销函数按 user_id 清库）也只对「重查状态」的解析路径有意义。
+        # 账号已删除或已停用：会话必须立即失效。这里刻意重查 ``is_active`` —— 否则停用只在会话自然到期后才生效，被停用的账号在到期前仍能正常访问与订阅推送。
         session.delete(record)
         session.commit()
         return None
@@ -149,16 +146,14 @@ def set_session_cookie(
 
 
 def clear_session_cookie(response: Response, settings, request: Request) -> None:
-    # 与 set_session_cookie 的 Secure/SameSite 对齐：两处必须同源解析，否则
-    # HTTPS 下写入的是 Secure Cookie、删除时声明非 Secure，属性对不上。
+    # 与 set_session_cookie 的 Secure/SameSite 对齐：两处必须同源解析，否则HTTPS 下写入的是 Secure Cookie、删除时声明非 Secure，属性对不上。
     secure = resolve_session_cookie_secure(request)
     response.delete_cookie(
         settings.cookie_name,
         path="/",
         secure=secure,
         samesite="lax",
-        # 删除时也必须带同一个 domain：Cookie 的匹配键是 (name, domain, path)，
-        # 漏掉 domain 删的是 host-only 那个，带域的那个会留下来继续生效。
+        # 删除时也必须带同一个 domain：Cookie 的匹配键是 (name, domain, path)，漏掉 domain 删的是 host-only 那个，带域的那个会留下来继续生效。
         domain=getattr(settings, "cookie_domain", None) or None,
     )
 

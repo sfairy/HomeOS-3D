@@ -1,11 +1,4 @@
-/**
- * Tailwind CSS 配置
- *
- * 只保留模板里实际用到的主题扩展：`animate-shake` / `animate-fade-in` / `animate-scale-in`
- * 三个动画（同名类在 main.css 等处另有定义，两份关键帧并存，删掉这里会改变层叠结果）。
- *
- * 覆盖 Tailwind 的 darkMode 为 'class' 模式（手动切换）
- */
+/** Tailwind CSS 配置只保留模板里实际用到的主题扩展：`animate-shake` / `animate-fade-in` / `animate-scale-in` 三个动画（同名类在 main.css 等处另有定义，两份关键帧并存，删掉这里会改变层叠结果）。覆盖 Tailwind 的 darkMode 为 'class' 模式（手动切换） */
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{vue,js,ts,jsx,tsx}'],

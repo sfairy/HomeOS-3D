@@ -1,4 +1,4 @@
-/** - 只在「干净」时挂深 watch：脏了之后继续整树遍历纯属浪费 */
+/** 只在「干净」时挂深 watch：脏了之后继续整树遍历纯属浪费 */
 import { watch, type Ref } from 'vue'
 import type { UILayoutConfig } from '@/kernel/layout-config'
 

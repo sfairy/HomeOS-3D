@@ -178,9 +178,7 @@ class CompressedStateDecoder:
         self._initialized = False
         #: 出现无法解释的增量（基线缺失）时置位，由调用方处理（见 ``take_missing_baseline``）。
         self.needs_resync = False
-        #: 缺**基线**的实体：压缩帧只有 diff，没有上一份完整状态就还原不出 old_state /
-        #: 属性增量。调用方按这个集合做**定向**补齐（REST 单实体），不要为了一两个实体
-        #: 就整轮全量对账 —— 那会把「一条异常帧」放大成「周期全量同步」。
+        #: 缺**基线**的实体：压缩帧只有 diff，没有上一份完整状态就还原不出 old_state /属性增量。调用方按这个集合做**定向**补齐（REST 单实体），不要为了一两个实体就整轮全量对账 —— 那会把「一条异常帧」放大成「周期全量同步」。
         self.missing_baseline: set[str] = set()
         #: 统计：解码的帧数 / 实体数，便于和影子订阅对账。
         self.frames = 0
@@ -225,8 +223,7 @@ class CompressedStateDecoder:
             if seeded is not None and self._matches_seed(full, seeded):
                 # 与订阅前的全量快照一致：下游已经有这份状态，不必再派发一次。
                 continue
-            # 首帧之后的新增实体没有「旧值」可言；首帧里变化的实体也拿不到完整旧值，
-            # 统一按 old=None 处理（下游会按「新状态」覆盖，语义正确）。
+            # 首帧之后的新增实体没有「旧值」可言；首帧里变化的实体也拿不到完整旧值，统一按 old=None 处理（下游会按「新状态」覆盖，语义正确）。
             emitted.append(_state_message(str(entity_id), None, full))
         if not self._initialized:
             # 首帧（全量）之后，seed 里剩下的实体就是订阅窗口内被删除/禁用的。
@@ -269,9 +266,7 @@ class CompressedStateDecoder:
             entity_id = str(entity_id)
             previous = self._states.get(entity_id)
             if previous is None:
-                # 没有基线就没法还原 old_state / 合并属性增量。静默跳过会让下游
-                # 永远停在旧值，所以记下实体，交给调用方按实体定向补齐
-                # （``take_missing_baseline`` / ``adopt``），补齐失败才退化成全量对账。
+                # 没有基线就没法还原 old_state / 合并属性增量。静默跳过会让下游永远停在旧值，所以记下实体，交给调用方按实体定向补齐（``take_missing_baseline`` / ``adopt``），补齐失败才退化成全量对账。
                 self.missing_baseline.add(entity_id)
                 self.needs_resync = True
                 LOGGER.debug('HA 压缩状态缺少基线，将按实体补齐：%s', entity_id)
@@ -313,8 +308,7 @@ class CompressedStateDecoder:
         self._seed.pop(entity_id, None)
         self.missing_baseline.discard(entity_id)
         self.entities += 1
-        # old=None：这份状态来自 HA 的权威读取，下游按「新值」覆盖即可（L1 侧另有
-        # ``last_updated`` 单调守卫，晚到更旧的帧会被拒）。
+        # old=None：这份状态来自 HA 的权威读取，下游按「新值」覆盖即可（L1 侧另有``last_updated`` 单调守卫，晚到更旧的帧会被拒）。
         return _state_message(entity_id, None, full)
 
 

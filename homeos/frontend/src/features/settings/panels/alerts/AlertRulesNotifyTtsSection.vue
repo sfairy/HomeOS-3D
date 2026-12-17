@@ -1,7 +1,4 @@
-<!--
-  通知播报规则区段。为自定义应用通知配置 TTS 话术，支持按级别/关键词匹配后用模板合成播报文本。
-  提供规则列表的增删、启用切换、名称编辑与变量插入。
--->
+<!-- 通知播报规则区段。 -->
 <template>
   <div class="alert-notify-tts space-y-3">
     <SettingsCard static extra-class="arn-workspace">

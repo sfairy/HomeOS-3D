@@ -5,9 +5,7 @@ import { getEntityDomain, DEFAULT_CRITICAL_DOMAINS, sortEntitiesBySyncPriority }
 import { collectPinnedEntityIds, resolveSubscribeDomains } from '@/domain/entity/ws-subscription'
 import type { HaEntityState } from '@/kernel/entity'
 
-/**
- * 实体 WS/REST 回退失败时的统一日志与节流 toast
- */
+/** 实体 WS/REST 回退失败时的统一日志与节流 toast */
 
 let lastFallbackNotifyAt = 0
 const FALLBACK_NOTIFY_COOLDOWN_MS = 60_000

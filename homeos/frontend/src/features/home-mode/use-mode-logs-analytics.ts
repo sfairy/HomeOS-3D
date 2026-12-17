@@ -1,6 +1,4 @@
-/**
- * 模式触发日志前端图表构建
- */
+/** 模式触发日志前端图表构建 */
 import {
   hubChartBase,
   hubChartGrid,

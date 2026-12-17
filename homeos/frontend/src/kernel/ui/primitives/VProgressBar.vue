@@ -1,4 +1,3 @@
-/** 支持多种配色变体、危险/警告态自动发光、键盘控制（方向键/Home/End）与 ARIA 无障碍。 */
 <template>
   <div
     :class="[
@@ -33,6 +32,7 @@
 </template>
 
 <script setup>
+/** 进度条：支持多种配色变体、危险/警告态自动发光、键盘控制（方向键/Home/End）与 ARIA 无障碍。 */
 import { computed, ref } from 'vue'
 import { normalizeProgressPct } from '@/kernel/ui/progress-bar-gradient'
 import { progressFillStyle } from '@/kernel/ui/progress-bar'
@@ -46,7 +46,7 @@ const props = defineProps({
   min: { type: Number, default: 0 },
   /** 最大值 */
   max: { type: Number, default: 100 },
-  /** accent | success | warn | danger | budget | balance | resource | … */
+  /** 配色变体（accent / success / warn / danger / budget / balance / resource 等） */
   variant: { type: String, default: 'accent' },
   /** 自定义填充起始色 */
   color: { type: String, default: '' },

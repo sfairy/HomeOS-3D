@@ -1,7 +1,4 @@
-<!--
-  设置页范围滑杆字段。双滑杆选取 [min, max] 区间，支持步进吸附、数值输入、单位显示、
-  隐藏极端值。用于免打扰时段、阈值区间等场景。
--->
+<!-- 设置页范围滑杆字段。 -->
 <template>
   <div :class="rootClass">
     <div v-if="showHead" class="settings-range-field__head">

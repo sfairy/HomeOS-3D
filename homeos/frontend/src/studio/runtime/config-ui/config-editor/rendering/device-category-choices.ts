@@ -1,7 +1,4 @@
-/**
- * 设备类别的分组与图标（原「设备类别弹窗」已并入 `openConfigurationPicker`，
- * 这里只剩纯数据，供类别选择器的分组与 `configurationProgress` 复用）。
- */
+/** 设备类别的分组与图标（原「设备类别弹窗」已并入 `openConfigurationPicker`，这里只剩纯数据，供类别选择器的分组与 `configurationProgress` 复用）。 */
 
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../../../device/device'
 import { MEDIA_DEVICE_KINDS, mediaDeviceProfile } from '@/studio/bridge/presets'
@@ -21,8 +18,7 @@ const FIXED_DEVICE_CATEGORIES: Readonly<Record<string, DeviceCategoryProfile>> =
   ),
   speaker: Object.freeze({ label: '智能音响', icon: 'mdi:speaker' }),
   'water-heater': Object.freeze({ label: '热水器', icon: 'mdi:water-boiler' }),
-  // 取暖壁挂炉：走 climate 主实体，但没有卡片的「集合」概念，
-  // 所以登记为固定类别（不走 generic 目录），配置段见 `boiler-section.ts`。
+  // 取暖壁挂炉：走 climate 主实体，但没有卡片的「集合」概念，所以登记为固定类别（不走 generic 目录），配置段见 `boiler-section.ts`。
   'heating-boiler': Object.freeze({ label: '取暖壁挂炉', icon: 'mdi:water-boiler' }),
   airer: Object.freeze({ label: '晾衣架', icon: 'mdi:hanger' }),
 })
@@ -119,8 +115,7 @@ export function deviceCategoryGroups(): Array<[string, string[]]> {
           }),
         ] as [string, string[]],
     ).filter(([, groupKinds]) => groupKinds.length),
-    // 环境页型号（`page: 'environment'`，加湿器 / 除湿机 / 取暖器 / 香氛机）只在「环境类别」里出现，
-    // 不能落进「其他设备」——与上游设备类别分组保持一致。
+    // 环境页型号（`page: 'environment'`，加湿器 / 除湿机 / 取暖器 / 香氛机）只在「环境类别」里出现，不能落进「其他设备」——与上游设备类别分组保持一致。
     leftoverKinds = [
       'nas',
       ...MEDIA_DEVICE_KINDS,
@@ -130,8 +125,7 @@ export function deviceCategoryGroups(): Array<[string, string[]]> {
       ...GENERIC_DEVICE_KINDS.filter((deviceKind) => genericDeviceProfile(deviceKind)?.page !== 'environment'),
     ].filter((deviceKind) => !groupedKinds.has(deviceKind))
   if (leftoverKinds.length) {
-    // 合并进静态的「其他设备」分组，而不是再 push 一个同名分组——
-    // 否则弹窗里会出现两个「其他设备」标题（未分组型号如 sofa 会被单独成组）。
+    // 合并进静态的「其他设备」分组，而不是再 push 一个同名分组—— 否则弹窗里会出现两个「其他设备」标题（未分组型号如 sofa 会被单独成组）。
     const otherDeviceGroup = groups.find(([groupLabel]) => groupLabel === OTHER_DEVICE_GROUP_LABEL)
     if (otherDeviceGroup) otherDeviceGroup[1].push(...new Set(leftoverKinds))
     else groups.push([OTHER_DEVICE_GROUP_LABEL, [...new Set(leftoverKinds)]])

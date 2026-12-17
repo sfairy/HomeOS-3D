@@ -71,7 +71,7 @@ def _agent_media_wake_tools() -> None:
         return {"entity_id": entity_id, "state": value, "attributes": {"media_content_type": content_type}}
 
 
-    # ── 房间音乐定位 ────────────────────────────────────────────
+    # ── 房间音乐定位
     playing = {"media_player.living": state("media_player.living", "playing")}
     tools = media_tools(playing, [area("living", "客厅", ["media_player.living"])])
     entity_id, error = asyncio.run(tools._room_media_entity("pause", {"area_name": "客厅"}, None))
@@ -99,7 +99,7 @@ def _agent_media_wake_tools() -> None:
     _entity_id, error = asyncio.run(restricted._room_media_entity("pause", {"area_id": "living"}, None))
     check("读路径 ACL 过滤", error is not None)
 
-    # ── 最近入库 ───────────────────────────────────────────────
+    # ── 最近入库
     class FakeMedia:
         def list_arrivals(self, limit: int = 50):
             return [
@@ -117,7 +117,7 @@ def _agent_media_wake_tools() -> None:
     tools._media_service = None
     check("媒体服务缺失时明确失败", tools._media_list_recent_arrivals({}).get("success") is False)
 
-    # ── 唤醒词管理 ─────────────────────────────────────────────
+    # ── 唤醒词管理
     class FakeGateway:
         def __init__(self) -> None:
             self.calls: list[tuple[str, Any]] = []
@@ -271,8 +271,7 @@ def _agent_tool_gate() -> None:
 
     def test_filter_effective_calls_invariant() -> None:
         """追加进上下文的集合必须与真正执行/回填 tool 回复的集合一致。"""
-        # 用 ``LlmToolCall`` 真实类型构造：只有三个字段，构造成本极低，且能保证替身与
-        # 生产代码的字段名永远对齐（``SimpleNamespace`` 拼错字段不会报错）。
+        # 用 ``LlmToolCall`` 真实类型构造：只有三个字段，构造成本极低，且能保证替身与生产代码的字段名永远对齐（``SimpleNamespace`` 拼错字段不会报错）。
         mixed: list[Any] = [
             LlmToolCall(id="call-1", name="control_device", arguments={"entity_id": "light.a", "service": "turn_on"}),
             LlmToolCall(id="call-2", name="control_device", arguments={}),  # 缺 entity_id
@@ -349,7 +348,7 @@ def _aliyun_tts() -> None:
         raise AssertionError(f"{name} 失败：预期抛错但没有")
 
 
-    # ── 端点与解析 ──────────────────────────────────────────────
+    # ── 端点与解析
     endpoint = aliyun.build_endpoint("llm-abc123")
     check("端点拼接", endpoint == (
         "https://llm-abc123.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer"
@@ -366,13 +365,13 @@ def _aliyun_tts() -> None:
     check("音频分片解码", aliyun._decode_audio(audio) == b"mp3-bytes")
     expect_error(lambda: aliyun._decode_audio("@@@"), "坏 base64 被拒")
 
-    # ── 缓存键 ─────────────────────────────────────────────────
+    # ── 缓存键
     base = TtsOptions(engine=ENGINE_ALIYUN, model=ALIYUN_DEFAULT_MODEL, workspace_id="llm-a")
     other = TtsOptions(engine=ENGINE_ALIYUN, model=ALIYUN_DEFAULT_MODEL, workspace_id="llm-b")
     check("百炼缓存键含引擎", base.cache_engine().startswith("aliyun:"))
     check("不同业务空间不共用缓存", base.cache_engine() != other.cache_engine())
 
-    # ── 配置归一 ───────────────────────────────────────────────
+    # ── 配置归一
     options = build_tts_options(
         {"ttsEngine": "aliyun", "ttsModel": "tts-1", "ttsWorkspaceId": "llm-a", "ttsApiKey": "sk-x"},
         env={},
@@ -380,7 +379,7 @@ def _aliyun_tts() -> None:
     check("切百炼时替换 OpenAI 默认模型", options.model == ALIYUN_DEFAULT_MODEL)
     check("业务空间进配置", options.workspace_id == "llm-a")
 
-    # ── 合成前置校验（不发网络请求）───────────────────────────
+    # ── 合成前置校验（不发网络请求）
     provider = aliyun.AliyunTtsProvider()
     expect_error(
         lambda: asyncio.run(provider.synthesize("你好", workspace_id="llm-a", api_key="")),
@@ -391,7 +390,7 @@ def _aliyun_tts() -> None:
         "合成时校验业务空间",
     )
 
-    # ── 熔断时长 ───────────────────────────────────────────────
+    # ── 熔断时长
     service = TtsService(app_config=FakeSectionConfig("voice", {"ttsCircuitSeconds": 45}))
     check("熔断时长读配置", service.circuit_seconds() == 45)
     service_high = TtsService(app_config=FakeSectionConfig("voice", {"ttsCircuitSeconds": 9999}))
@@ -464,8 +463,7 @@ def _model_connection() -> None:
 
 
     def run_endpoint(payload: dict[str, Any]) -> dict[str, Any]:
-        # 端点只要 ``request.app.state.agent_config`` 与 ``response.headers``：这两个替身
-        # 刻意标注成 ``Any``，否则每个调用点都要满足 ``Request`` / ``Response`` 的全部成员。
+        # 端点只要 ``request.app.state.agent_config`` 与 ``response.headers``：这两个替身刻意标注成 ``Any``，否则每个调用点都要满足 ``Request`` / ``Response`` 的全部成员。
         request: Any = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(agent_config=FakeAgentConfig())))
         response: Any = SimpleNamespace(headers={})
         return asyncio.run(agent_api.test_model_connection(agent_api.ModelTestDto(**payload), request, response, None))
@@ -485,9 +483,7 @@ def _model_connection() -> None:
         == "missingKey",
     )
 
-    # 内网 + 无密钥必须**通过闸门**走到真实探测。这里不复用真实网络：
-    # 自检在门禁里与其他 4 个作业并行执行，一次真实出网请求既慢又不稳定（会 flaky），
-    # 而这条断言要证明的只是「没有被 missingKey 拦下」，用替身把探测结果固定住即可。
+    # 内网 + 无密钥必须**通过闸门**走到真实探测。这里不复用真实网络：自检在门禁里与其他 4 个作业并行执行，一次真实出网请求既慢又不稳定（会 flaky），而这条断言要证明的只是「没有被 missingKey 拦下」，用替身把探测结果固定住即可。
     class _ProbeSpy:
         """记录是否被调用，并返回固定状态词。"""
 
@@ -853,10 +849,6 @@ def _voice_device() -> None:
         direct_host = Host()
 
         # 显式口令：入口处直接返回，不经过 LLM。
-        # ``_voice_end_reply`` / ``_attach_voice_end`` 是实例方法，这里以未绑定函数调用并传一个
-        # 只实现所需成员（``_sessions`` / ``_short_term`` / 收麦正则）的替身；``Host`` 与
-        # ``AgentService`` 必然不兼容，所以在**传参处** cast，而不是把 ``host`` 本身声明成
-        # ``AgentService`` —— 后者会让下面读 ``host._sessions.cleared`` 变成属性错误。
         direct = AgentService._voice_end_reply(cast(AgentService, direct_host), "退下", options, "voice:s1")
         check("「退下」直接收麦", direct is not None and direct.reply == "")
         check(

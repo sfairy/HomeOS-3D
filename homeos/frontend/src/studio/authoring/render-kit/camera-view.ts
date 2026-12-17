@@ -23,9 +23,7 @@ export function cameraSettings(runtime: StudioAppRuntime) {
 export function getCameraMode(runtime: StudioAppRuntime) {
   const settingsMode = runtime.cameraSettings()?.cameraMode
   if (settingsMode === 'perspective' || settingsMode === 'orthographic') return settingsMode
-  // 设置还没就绪（草稿未加载）时不能再编一个默认值：直接问相机对象。
-  // 否则会出现「按钮说透视、画面是正交」，而 `setCameraMode` 的模式比对是看相机的，
-  // 两者不一致时按钮点了像没反应。
+  // 设置还没就绪（草稿未加载）时不能再编一个默认值：直接问相机对象。否则会出现「按钮说透视、画面是正交」，而 `setCameraMode` 的模式比对是看相机的，两者不一致时按钮点了像没反应。
   return runtime.appCtx?.threeCamera && !runtime.appCtx.threeCamera.isPerspectiveCamera ? 'orthographic' : 'perspective'
 }
 
@@ -49,8 +47,7 @@ export function getCameraFocalLength(runtime: StudioAppRuntime) {
 export function syncCameraModeControls(runtime: StudioAppRuntime, cameraMode = runtime.getCameraMode()) {
   for (const cameraModeButton of runtime.cameraModeControls) {
     const isCameraModeActive = cameraModeButton.dataset.cameraMode === cameraMode
-    // 选中态与 `aria-pressed` 必须同帧落盘：导出弹窗里的投影按钮没有 `aria-pressed`，
-    // 读屏用户会一直拿到「都没选」的状态（预览头部的按钮本来就有这个属性）。
+    // 选中态与 `aria-pressed` 必须同帧落盘：导出弹窗里的投影按钮没有 `aria-pressed`，读屏用户会一直拿到「都没选」的状态（预览头部的按钮本来就有这个属性）。
     cameraModeButton.classList.toggle('active', isCameraModeActive)
     cameraModeButton.setAttribute('aria-pressed', String(isCameraModeActive))
   }
@@ -143,13 +140,7 @@ export function adjustFrameSize(
   )
 }
 
-/**
- * 正交视锥的**短边**（世界单位，米）—— 唯一的 frameSize 语义。
- *
- * 正交相机上直接读 `userData.frameSize`（它由 `applyOrthoFrame` 写入，与 zoom 无关）；
- * 透视相机则由「可见高 × min(1, 宽高比)」推导。写入侧一律用本函数，
- * 恢复侧一律交给 `applyOrthoFrame` + 相机 zoom，不要再出现「除以 zoom」的第二套值。
- */
+/** 正交视锥的**短边**（世界单位，米）—— 唯一的 frameSize 语义。 */
 export function computeFrameSize(runtime: StudioAppRuntime, frameCamera: any, frameTarget: any) {
   const storedFrameSize = Number(frameCamera?.userData?.frameSize)
   if (frameCamera?.isOrthographicCamera && Number.isFinite(storedFrameSize) && storedFrameSize > 0)

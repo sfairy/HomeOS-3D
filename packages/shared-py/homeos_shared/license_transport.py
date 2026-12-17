@@ -5,8 +5,7 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-#: 传输协议标识：同时参与 HKDF 的 info 与 AES-GCM 的 AAD。
-#: 改名 = 与在役客户端 / 服务端不兼容（两侧同时升级才有意义，且必须成对）。
+#: 传输协议标识：同时参与 HKDF 的 info 与 AES-GCM 的 AAD。改名 = 与在役客户端 / 服务端不兼容（两侧同时升级才有意义，且必须成对）。
 PROTOCOL = b'homeos-license-transport-v1'
 
 #: 方向标记：同一把一次性密钥下用不同 AAD 绑死方向，防"把响应当请求重放"。
@@ -52,10 +51,7 @@ def b64url_decode(encoded: Any) -> bytes:
     """
     if not isinstance(encoded, str):
         raise TypeError(f'需要字符串，实际是 {type(encoded).__name__}')
-    # 用 b64decode(altchars='-_', validate=True) 而不是 urlsafe_b64decode：后者没有
-    # validate 参数（新版本也没有），非法字符会被静默丢弃（"abc@" 解成 b'abc'），
-    # 与上面 docstring「非法编码抛 ValueError」的契约不符。binascii.Error 是 ValueError
-    # 子类，各端的 ValueError → 400 翻译保持不变。
+    # 用 b64decode(altchars='-_', validate=True) 而不是 urlsafe_b64decode：后者没有validate 参数（新版本也没有），非法字符会被静默丢弃（"abc@" 解成 b'abc'），与上面 docstring「非法编码抛 ValueError」的契约不符。binascii.Error 是 ValueError子类，各端的 ValueError → 400 翻译保持不变。
     return base64.b64decode(
         encoded + '=' * (-len(encoded) % 4), altchars=b'-_', validate=True
     )

@@ -60,24 +60,16 @@ except ImportError:  # pragma: no cover - 依赖缺失的降级路径
     orjson = None  # type: ignore[assignment]
     logger.debug("orjson 未安装，事件日志行编码回退标准库")
 
-#: `clear_all_records` 的批数上限（批大小见 ops 的 `retentionDeleteBatchSize`，默认 800）。
-#: 触顶不是错误（库里可能真有上百万行），但必须把 `complete=False` 如实返回给调用方。
+#: `clear_all_records` 的批数上限（批大小见 ops 的 `retentionDeleteBatchSize`，默认 800）。触顶不是错误（库里可能真有上百万行），但必须把 `complete=False` 如实返回给调用方。
 CLEAR_ALL_MAX_BATCHES = 500
 
-#: `clear_all_records` 的时间预算（秒）：超过就返回 `complete=False`。
-#: 前端请求与反代通常 30–60 秒超时，卡到超时连「删了多少行」都拿不到。
+#: `clear_all_records` 的时间预算（秒）：超过就返回 `complete=False`。前端请求与反代通常 30–60 秒超时，卡到超时连「删了多少行」都拿不到。
 CLEAR_ALL_TIME_BUDGET_SECONDS = 20.0
 
-#: 能耗旁路缓冲上限。电表读数抖动不会无限堆积；超限丢最旧的一条，
-#: 差分口径下只损失一次增量精度，周期读数（max）不受影响。
+#: 能耗旁路缓冲上限。电表读数抖动不会无限堆积；超限丢最旧的一条，差分口径下只损失一次增量精度，周期读数（max）不受影响。
 ENERGY_BUFFER_MAX = 2000
 
 #: 保留天数缓存有效期（秒）。
-#:
-#: `/events`、`/events/meta`、`/events/timeline`、`/events/stats` 每个请求都要读一次
-#: `system_configs.data` 全量 JSON 才能拿到保留天数；一次时间线查询内还会再取一次
-#: （路由取 meta 一次 + `query_timeline_events` 内部一次）。保留天数只在用户改设置时
-#: 变化，5 秒的窗口与 `domains/security/panel.py` 的配置缓存同一量级。
 RETENTION_CACHE_TTL_SECONDS = 5.0
 
 
@@ -121,9 +113,6 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
     ) -> None:
         self._database = database
         #: 日志库（``homeos-logs.db``）：``event_logs`` 与小时汇总只住在这里。
-        #: 配置读取（``system_configs``）和能耗日/月聚合仍走主库 —— 一次记账跨两个库
-        #: 的取舍见 ``platform/core/db/log_database`` 的模块说明。
-        #: 未传时回退主库：自检与单文件部署只有一份库，行为与拆分前一致。
         self._log_database = log_database or database
         self._is_leader = is_leader or (lambda: True)
         self._is_entity_syncable = is_entity_syncable or (lambda _entity_id: True)
@@ -135,37 +124,26 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
         self._energy_circuit_entities = energy_circuit_entities or set
         self._buffer: list[dict[str, Any]] = []
         #: 能耗旁路缓冲：电表读数**不受**「事件日志显示过滤」约束。
-        #:
-        #: 电表全是 ``sensor.*``，而默认 ``eventLogRecordBlockDomains`` 含 ``sensor``
-        #: （用户为了压掉传感器刷屏普遍会加上它）。两者共用同一份过滤条件时，能耗实时
-        #: 记账会被整体掐断：``event_logs`` 里一条 ``sensor.*`` 都没有，日/月用量永远
-        #: 不增，``/events/reports/compare?metric=energy`` 恒为 0。这里把「记账」与
-        #: 「显示」拆成两个缓冲：显示过滤挡不住的，记账照样进行。
         self._energy_buffer: list[dict[str, Any]] = []
-        #: 能耗旁路的批内去重键。显示行有唯一索引兜底，能耗侧是 ``+=`` 累加 ——
-        #: 上游重复投递（对账撞窗口、集成重连补发）会**永久多计**，必须自己拦。
+        #: 能耗旁路的批内去重键。显示行有唯一索引兜底，能耗侧是 ``+=`` 累加 ——上游重复投递（对账撞窗口、集成重连补发）会**永久多计**，必须自己拦。
         self._energy_seen: set[tuple[str, Any]] = set()
         self._flush_timer: asyncio.TimerHandle | None = None
-        #: 在途的异步 flush 任务。不持有引用时任务只被事件循环弱引用，长耗时写库期间
-        #: 可能被 GC 掉（协程在 __del__ 里报 "Task was destroyed but it is pending"），
-        #: 停机时也无从等待 —— 最后一小批日志会随进程退出丢掉。
+        #: 在途的异步 flush 任务。不持有引用时任务只被事件循环弱引用，长耗时写库期间可能被 GC 掉（协程在 __del__ 里报 "Task was destroyed but it is pending"），停机时也无从等待 —— 最后一小批日志会随进程退出丢掉。
         self._flush_tasks: set[asyncio.Task[None]] = set()
-        #: 停机标记：aclose 之后不再接受新的定时/立即刷盘，避免定时器在数据库
-        #: dispose 之后才触发。
+        #: 停机标记：aclose 之后不再接受新的定时/立即刷盘，避免定时器在数据库dispose 之后才触发。
         self._closing = False
         self._loop: asyncio.AbstractEventLoop | None = None
         self._dropped_events = 0
         #: 批量写入与「清空全部」串行化用的跨线程锁（两者都跑在工作线程里）。
         self._write_lock = threading.Lock()
-        #: 清空世代。写批次提交前比对世代，若期间发生过清空就丢弃该批 —— 否则一个在
-        #: 清空之前抓取的批次会在删除之后提交，把刚清掉的记录重新写回去。
+        #: 清空世代。写批次提交前比对世代，若期间发生过清空就丢弃该批 —— 否则一个在清空之前抓取的批次会在删除之后提交，把刚清掉的记录重新写回去。
         self._clear_epoch = 0
         self._ops: dict[str, Any] = dict(DEFAULT_OPS)
         #: 保留天数短缓存：(采样时刻, 天数)。见 ``RETENTION_CACHE_TTL_SECONDS``。
         self._retention_cache: tuple[float, int] | None = None
         self._load_ops()
 
-    # ---- 配置 ----
+    # 配置
     def _load_ops(self) -> dict[str, Any]:
         try:
             with self._database.session_factory() as session:
@@ -185,7 +163,7 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
             "tier_c_sample_rate": float(self._ops.get("eventLogTierCSampleRate") or 0),
         }
 
-    # ---- 保留策略 / meta ----
+    # 保留策略 / meta
     def get_retention_days(self) -> int:
         cached = self._retention_cache
         now = time.monotonic()
@@ -227,12 +205,10 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
                 continue
             if not self._is_entity_syncable(entity_id):
                 continue
-            # 从属进程不记账：能耗与事件日志一样是「只由 leader 写」，
-            # 否则多进程部署下每块电表会被重复累计 N 次。
+            # 从属进程不记账：能耗与事件日志一样是「只由 leader 写」，否则多进程部署下每块电表会被重复累计 N 次。
             if not self._is_leader():
                 continue
-            # 能耗记账必须先于「显示过滤」：电表是 sensor.*，被默认域黑名单挡住之后
-            # 就再也进不了 _apply_energy_side_effects，日/月用量与能耗报表会一直是 0。
+            # 能耗记账必须先于「显示过滤」：电表是 sensor.*，被默认域黑名单挡住之后就再也进不了 _apply_energy_side_effects，日/月用量与能耗报表会一直是 0。
             self._collect_energy_row(event, entity_id)
             if not is_event_log_recordable(entity_id, record_filter):
                 continue
@@ -294,10 +270,7 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
             return
         # 与显示行同一去重键：同批里同一实体的同一时刻只记一次。
         created_at = _resolve_event_occurred_at(event)
-        # 键里**不能**带序列化后的状态：那会把每条读数变成唯一键（created_at 本就不同），
-        # 去重永远不命中，集合只增不减 —— 3 个电表 1Hz 就是每天 26 万条、40–60MB。
-        # 同时去掉每条事件的 ``json.dumps(sort_keys=True)``：这是记账热路径上的纯 CPU 开销。
-        # 去重集合的生命周期就是「一批」，见 ``flush()`` 的 finally。
+        # 键里**不能**带序列化后的状态：那会把每条读数变成唯一键（created_at 本就不同），去重永远不命中，集合只增不减 —— 3 个电表 1Hz 就是每天 26 万条、40–60MB。
         dedupe_key = (entity_id, created_at)
         if dedupe_key in self._energy_seen:
             logger.debug("能耗旁路：批内重复读数已跳过 %s", entity_id)
@@ -311,8 +284,7 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
                 "created_at": created_at,
             }
         )
-        # 上界与显示缓冲同量级：能量表读数抖动不会无限堆积（超限丢最旧的，
-        # 差值口径下丢中间读数只影响一次增量精度，不影响周期读数）。
+        # 上界与显示缓冲同量级：能量表读数抖动不会无限堆积（超限丢最旧的，差值口径下丢中间读数只影响一次增量精度，不影响周期读数）。
         if len(self._energy_buffer) > ENERGY_BUFFER_MAX:
             self._energy_buffer.pop(0)
 
@@ -441,9 +413,7 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
         try:
             await asyncio.to_thread(self._write_batch, batch, epoch, energy_batch)
         except asyncio.CancelledError:
-            # 取消可能发生在 executor 真正提交之前（此时一条都没写），也可能
-            # 发生在写库途中，不能假定这一批已经落盘；回灌后由下一次 flush 负责。
-            # 不在这里重排定时器：取消通常意味着循环/进程正在收尾。
+            # 取消可能发生在 executor 真正提交之前（此时一条都没写），也可能发生在写库途中，不能假定这一批已经落盘；回灌后由下一次 flush 负责。不在这里重排定时器：取消通常意味着循环/进程正在收尾。
             room = self._requeue_failed_batch(batch, energy_batch)
             if room > 0:
                 logger.warning("事件日志刷盘被取消，已回灌 %s 条", min(room, len(batch)))
@@ -460,8 +430,7 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
                 self._dropped_events += len(batch)
                 logger.error("事件日志批量写入失败且缓冲区满: %s", error)
         finally:
-            # 去重集合只服务于「本批」：不清空就是无界增长（键含 created_at，永不复用）。
-            # 回灌路径也一样要清 —— 回灌的那几条重新入队时已经带着最新 created_at。
+            # 去重集合只服务于「本批」：不清空就是无界增长（键含 created_at，永不复用）。回灌路径也一样要清 —— 回灌的那几条重新入队时已经带着最新 created_at。
             self._energy_seen.clear()
 
     def _write_batch(
@@ -472,16 +441,7 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
     ) -> None:
         if batch:
             self._write_display_rows(batch, epoch)
-        # 能耗记账与「事件日志显示」无关，也不受清空世代影响：用户清空日志不该
-        # 让日/月用量凭空少掉一批读数。``energy_batch`` 为空时回退用显示批次
-        # （测试与直接调用不走独立记账）。
-        #
-        # ⚠ 这一段**绝不能**把异常抛给 ``flush``：显示行在上面已经 commit 了，冒泡出去
-        # 会被当成「整批没写成」而回灌，下一轮把同一批显示行再写一遍 —— 11-18 → 11-21
-        # 的 1200 万行重复就是这样滚出来的（当时异常来自 energy 路径，而它那时只在内部
-        # try 里兜了写库部分，``accumulate_energy_totals`` 在 try 之外）。
-        # ``_apply_energy_side_effects`` 自身已全量兜底，这里再加一道，保证「记账失败
-        # 只损失记账」不被下一次改动破坏。
+        # 能耗记账与「事件日志显示」无关，也不受清空世代影响：用户清空日志不该让日/月用量凭空少掉一批读数。
         side_effects = energy_batch or batch
         if side_effects:
             try:
@@ -491,14 +451,11 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
 
     def _write_display_rows(self, batch: list[dict[str, Any]], epoch: int) -> None:
         with self._write_lock:
-            # 世代比对与提交必须在同一把锁内：否则「比对通过 → 清空删除 → 本批提交」
-            # 仍会把过时的记录写回一个刚被清空的库，而接口已经报过 complete。
+            # 世代比对与提交必须在同一把锁内：否则「比对通过 → 清空删除 → 本批提交」仍会把过时的记录写回一个刚被清空的库，而接口已经报过 complete。
             if epoch != self._clear_epoch:
                 logger.info("清空事件日志期间丢弃过时批次 %s 条", len(batch))
                 return
-            # 逐批内去重：同一 (实体, 时刻, 变化) 在一批里出现多次只写一条。
-            # 上游在「同一批被重复投递」时（例如对账与 state_changed 撞在同一窗口）会
-            # 给出重复条目；不去重就等比例放大表体积，而这类行对分析没有新信息。
+            # 逐批内去重：同一 (实体, 时刻, 变化) 在一批里出现多次只写一条。上游在「同一批被重复投递」时（例如对账与 state_changed 撞在同一窗口）会给出重复条目；不去重就等比例放大表体积，而这类行对分析没有新信息。
             deduped: list[dict[str, Any]] = []
             seen: set[tuple[str, str, str]] = set()
             for row in batch:
@@ -510,16 +467,12 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
             if len(deduped) < len(batch):
                 logger.debug("事件日志批次内去重：%s → %s 条", len(batch), len(deduped))
             with self._log_database.session_factory() as session:
-                # 多行一条语句 + `ON CONFLICT DO NOTHING RETURNING`：
-                # 被库级唯一索引挡掉的重复行不会返回，因此汇总表只统计**真正落库**的行
-                # （否则「重试 → 汇总虚高」会替代「重试 → 原始表爆表」，只是换了张表出问题）。
+                # 多行一条语句 + `ON CONFLICT DO NOTHING RETURNING`：被库级唯一索引挡掉的重复行不会返回，因此汇总表只统计**真正落库**的行（否则「重试 → 汇总虚高」会替代「重试 → 原始表爆表」，只是换了张表出问题）。
                 rows_to_insert = [
                     {
                         "entity_id": row["entity_id"],
                         "domain": get_entity_domain(row["entity_id"]) or "",
-                        # 列里存的是 JSON 文本：orjson 与标准库在这类小 dict 上输出逐字节
-                        # 一致（`ensure_ascii=False` 对应 orjson 的 UTF-8 输出），但快 3-5 倍。
-                        # 批大小 200–1000 时这是写入路径上最实在的一处 CPU 节省。
+                        # 列里存的是 JSON 文本：orjson 与标准库在这类小 dict 上输出逐字节一致（`ensure_ascii=False` 对应 orjson 的 UTF-8 输出），但快 3-5 倍。批大小 200–1000 时这是写入路径上最实在的一处 CPU 节省。
                         "old_state": None if row["old_state"] is None else _encode_state(row["old_state"]),
                         "new_state": None if row["new_state"] is None else _encode_state(row["new_state"]),
                         "state_diff": row["state_diff"],
@@ -617,8 +570,7 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
         max_take = meta["timelineLimit"] if meta["timelineLimit"] > 0 else 80
         take = min(max(int(limit or 60), 1), max_take)
         with self._log_database.session_factory() as session:
-            # ``include_full_state`` 才需要 oldState / newState 两个 Text 列；
-            # 默认路径只读四列（见 HISTORY_COLUMNS）。
+            # ``include_full_state`` 才需要 oldState / newState 两个 Text 列；默认路径只读四列（见 HISTORY_COLUMNS）。
             columns = (
                 (
                     EventLog.id,
@@ -653,8 +605,7 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
         window_hours = self._clamp_query_hours(hours, 24)
         since = now - timedelta(hours=window_hours)
         granularity = resolve_event_log_time_granularity(window_hours)
-        # 报表读**小时汇总表**，不再对原始行做三次 GROUP BY：分桶键是预聚合好的
-        # 家庭时区文本，既不需要 `datetime()` 包裹索引列，也没有整窗口物化排序。
+        # 报表读**小时汇总表**，不再对原始行做三次 GROUP BY：分桶键是预聚合好的家庭时区文本，既不需要 `datetime()` 包裹索引列，也没有整窗口物化排序。
         ensure_backfilled(
             self._log_database.session_factory, resolve_business_timezone(resolve_ops_timezone_name(self._ops))
         )
@@ -711,9 +662,7 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
                 session.commit()
                 if len(ids) < batch_size:
                     break
-                # 时间预算：表可能有上千万行，前端的请求/代理会在 30–60 秒超时。
-                # 到点就如实返回 ``complete=False``，由界面再发起一次，而不是让请求
-                # 挂在「看起来卡死」的状态直到被代理掐断（那样连 deelte 数都拿不到）。
+                # 时间预算：表可能有上千万行，前端的请求/代理会在 30–60 秒超时。到点就如实返回 ``complete=False``，由界面再发起一次，而不是让请求挂在「看起来卡死」的状态直到被代理掐断（那样连 deelte 数都拿不到）。
                 if time.monotonic() > deadline:
                     logger.info(
                         "清空事件日志达到时间上限（%s 秒），本轮删除 %s 行，剩余留待下次",

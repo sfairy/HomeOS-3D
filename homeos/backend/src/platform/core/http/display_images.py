@@ -36,8 +36,7 @@ from pathlib import Path
 
 logger = logging.getLogger("homeos.display_images")
 
-#: 目标边长上限（与前端 `displaySize` 的 1–4096 一致）。超过就夹到 4096：
-#: 再大对屏幕没有意义，却会让服务端解码一整张原图。
+#: 目标边长上限（与前端 `displaySize` 的 1–4096 一致）。超过就夹到 4096：再大对屏幕没有意义，却会让服务端解码一整张原图。
 MAX_EDGE = 4096
 
 #: 源图像素上限（宽 × 高）。超过直接回落原图：解码这么一张图的内存代价比省下的带宽大。

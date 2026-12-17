@@ -1,13 +1,5 @@
 <script setup lang="ts">
-/**
- * 编辑器浮层壳（右键菜单 / 大图预览 / 全局取色器 / 户型图自动灯光面板）。
- *
- * 从 `entries/EditorView.vue` 模板整段切出（`studio_template_seam` 一次性脚本（已随 2026-11-28 瘦身删除））。
- * 这些段落是**引擎命令式填充的静态 DOM 契约**（`getElementById` / `querySelector`），
- * 零 Vue 指令，故无需 props / emits；用多根模板渲染，DOM 结构与切片前一致（不新增包裹元素）。
- *
- * 改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。
- */
+/** 编辑器浮层壳（右键菜单 / 大图预览 / 全局取色器 / 户型图自动灯光面板）。改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。 */
 </script>
 
 <template>
@@ -38,10 +30,7 @@
     <div id="global-color-picker" class="global-color-picker" role="dialog" aria-label="颜色选择器" hidden>
         <div id="global-color-picker-sv" class="global-color-picker-sv" aria-label="选择颜色饱和度和亮度"><i
                 id="global-color-picker-marker"></i></div>
-        <!--
-          色相轨道套统一滑轨外壳（`hb-aligned-range` + `hb-rail-shell`），
-          几何与拇指全部来自 `range-control.css` 的 `--hb-rail-*`，不再各写一份。
-        -->
+        <!-- 色相轨道套统一滑轨外壳（`hb-aligned-range` + `hb-rail-shell`），几何与拇指全部来自 `range-control.css` 的 `--hb-rail-*`，不再各写一份。 -->
         <span class="global-color-picker-hue-rail hb-aligned-range hb-rail-shell">
             <input id="global-color-picker-hue" class="global-color-picker-hue" type="range" min="0" max="360"
                 step="1" aria-label="色相">

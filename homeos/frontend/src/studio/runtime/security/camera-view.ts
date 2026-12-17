@@ -1,10 +1,4 @@
-/**
- * 摄像头动态视野渲染器（`camera-view.js`）。
- *
- * 镜头前方铺一张扇形着色器网格：半透明底色 + 沿距离推进的双波光带，
- * 用楼板墙体做二维射线裁剪，避免视野穿墙；渲染对象挂在 `overlayScene`，
- * 不参与拾取、不写深度，只作为环境示意。
- */
+/** 摄像头动态视野渲染器（`camera-view.js`）。镜头前方铺一张扇形着色器网格：半透明底色 + 沿距离推进的双波光带，用楼板墙体做二维射线裁剪，避免视野穿墙；渲染对象挂在 `overlayScene`，不参与拾取、不写深度，只作为环境示意。 */
 import { createAnimationCadence } from '../core/animation-work'
 import { cameraSourceConfigured } from '../camera/camera'
 import { cameraViewSettings, type CameraViewSettings } from './camera-view-settings'
@@ -171,12 +165,7 @@ function buildCameraViewGeometry(THREE: any, worldMatrix: any, settings: CameraV
   return geometry
 }
 
-/**
- * 创建摄像头视野控制器。
- *
- * `findCamera(root, revision, binding)` 返回绑定对应的摄像头模型节点；
- * `isVisible(model, localSphere)` 用视锥剔除防止视野网格在镜头外仍被绘制。
- */
+/** 创建摄像头视野控制器。`findCamera(root, revision, binding)` 返回绑定对应的摄像头模型节点；`isVisible(model, localSphere)` 用视锥剔除防止视野网格在镜头外仍被绘制。 */
 export function createCameraViews(
   host: CameraViewHost,
   {
@@ -381,10 +370,7 @@ export function createCameraViews(
   }
 }
 
-/**
- * 按楼层 + 模型 ID 索引场景里的摄像头模型（对应上游 stage 的 `tc()`）。
- * 场景根或 revision 变化时清空缓存；`environmentModelType === 'camera'` 由场景装配写入。
- */
+/** 按楼层 + 模型 ID 索引场景里的摄像头模型（对应上游 stage 的 `tc()`）。场景根或 revision 变化时清空缓存；`environmentModelType === 'camera'` 由场景装配写入。 */
 export function createCameraModelLookup() {
   let cachedRoot: any,
     cachedRevision: any,

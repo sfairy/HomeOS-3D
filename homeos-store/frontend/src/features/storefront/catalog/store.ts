@@ -38,13 +38,7 @@ export const useCatalogStore = defineStore("catalog", () => {
 
   const addonProducts = computed(() => products.value.filter((item) => ADDON_TYPES.includes(item.productType || "")));
 
-  /**
-   * 每份授权已拥有的功能码，一次分桶。
-   *
-   * 「增量包能不能买」要逐商品看「它要求的功能码里还有没有没拥有的」，而那要按每份
-   * 授权判断。原先在商品循环里现场过滤整份 entitlements，是 O(商品 × 授权 × 权益)；
-   * 分桶后每份授权只扫一遍，商品循环里退化成查表。
-   */
+  /** 每份授权已拥有的功能码，一次分桶。「增量包能不能买」要逐商品看「它要求的功能码里还有没有没拥有的」，而那要按每份授权判断。 */
   const ownedCodesByLicense = computed(() => {
     const map = new Map<string, Set<string>>();
     for (const item of session.entitlements) {
@@ -69,12 +63,7 @@ export const useCatalogStore = defineStore("catalog", () => {
     }),
   );
 
-  /**
-   * 功能码 → 可单独购买它的商品。
-   *
-   * 一个增量包只对应一个模块码是当前运营口径；同一码被多个商品覆盖时取目录顺序里
-   * 第一个**在售**的，保证「首页价格」与「商品列表第一张卡」永远一致。
-   */
+  /** 功能码 → 可单独购买它的商品。一个增量包只对应一个模块码是当前运营口径；同一码被多个商品覆盖时取目录顺序里第一个**在售**的，保证「首页价格」与「商品列表第一张卡」永远一致。 */
   const addonByFeatureCode = computed(() => {
     const map = new Map<string, StoreProduct>();
     for (const product of addonProducts.value) {

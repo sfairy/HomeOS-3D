@@ -107,7 +107,7 @@ class VoiceDeviceService:
     def __init__(self, session_factory: Any) -> None:
         self._session_factory = session_factory
 
-    # ── 配对码 ────────────────────────────────────────────────
+    # ── 配对码
     def create_pairing(self, member_id: str | None = None) -> dict[str, Any]:
         """生成一次性配对码（10 分钟）。未指定成员时用唯一管理员。"""
         code = _secret()
@@ -115,11 +115,7 @@ class VoiceDeviceService:
         expires = now + PAIRING_TTL
         with self._session_factory() as session:
             member = self._resolve_member(session, member_id)
-            # 过期未消费的配对码**整行删除**，不要只把 pairingHash 置 NULL。
-            #
-            # 置 NULL 看着更"温和"，实际会留下一堆永远无法再被使用的死行：既没有凭证
-            # （不在设备列表里）、也没有配对码（不可能被消费），只是把表撑大；而且它们
-            # 和「设备已吊销」在数据上无从区分，排查时会误导。
+            # 过期未消费的配对码**整行删除**，不要只把 pairingHash 置 NULL。置 NULL 看着更"温和"，实际会留下一堆永远无法再被使用的死行：既没有凭证（不在设备列表里）、也没有配对码（不可能被消费），只是把表撑大；而且它们和「设备已吊销」在数据上无从区分，排查时会误导。
             session.execute(
                 delete(VoiceDeviceGrant).where(
                     VoiceDeviceGrant.pairing_hash.is_not(None),
@@ -160,7 +156,7 @@ class VoiceDeviceService:
                 return row
         return active[0]
 
-    # ── 列表 / 授权开关 ────────────────────────────────────────
+    # ── 列表 / 授权开关
     def list_devices(self) -> list[dict[str, Any]]:
         """已配对（有设备凭证且未吊销）的音箱列表。"""
         with self._session_factory() as session:
@@ -253,7 +249,7 @@ class VoiceDeviceService:
             ).first()
             return parse_notify_member_ids(row.notify_member_ids) if row is not None else []
 
-    # ── 配对 / 续期 / 吊销 ────────────────────────────────────
+    # ── 配对 / 续期 / 吊销
     def pair(self, code: Any, gateway_id: Any, device_id: Any) -> dict[str, Any]:
         """用配对码换设备凭证；同设备旧授权一并吊销。"""
         if (
@@ -408,7 +404,7 @@ class VoiceDeviceService:
         grant = self.authorize("credentialHash", token)
         return self.revoke(grant["id"])
 
-    # ── 给工具层用的收件人解析 ────────────────────────────────
+    # ── 给工具层用的收件人解析
     def find_member_by_name(self, needle: str) -> tuple[dict[str, Any] | None, str | None]:
         """按显示名 / 用户名找成员：精确优先，再退到包含匹配。
 

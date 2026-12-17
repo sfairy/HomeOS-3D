@@ -1,7 +1,3 @@
-/**
- * @file home-mode-panel-derived.internals.ts
- * @module frontend/src/features/home-mode
- */
 /** 家庭模式面板派生状态 */
 import { computed, ref } from 'vue'
 import { CalendarDays, Link2, Radio, Users, Zap } from '@lucide/vue'

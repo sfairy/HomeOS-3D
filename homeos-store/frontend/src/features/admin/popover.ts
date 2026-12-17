@@ -67,8 +67,7 @@ export function showPopoverIfPossible(node: HTMLElement | null | undefined): voi
     try {
       target.showPopover();
     } catch (error) {
-      // 重复 `showPopover()` 会抛 InvalidStateError。可降级（它本来就已经开着），
-      // 但要留痕：真出别的问题时，这里不记日志的话看起来就像「弹层无故不出现」。
+      // 重复 `showPopover()` 会抛 InvalidStateError。可降级（它本来就已经开着），但要留痕：真出别的问题时，这里不记日志的话看起来就像「弹层无故不出现」。
       reportBestEffort("popover 打开（可能已处于打开状态）", error);
     }
   }

@@ -1,4 +1,3 @@
-/** - 基于 AnchoredPopupShell 渲染 media_player 域控制面板 */
 <template>
   <AnchoredPopupShell
     :x-pct="xPct"
@@ -202,15 +201,8 @@
 </template>
 
 <script setup>
-/**
- * MediaPlayerPopup - 媒体播放器弹窗组件
- * 功能特性：
- * - 播放/暂停控制
- * - 音量调节
- * - 曲目切换
- * - 显示当前播放信息
- * - 弹出式面板
- */
+/** 基于 AnchoredPopupShell 渲染 media_player 域控制面板。 */
+/** MediaPlayerPopup - 媒体播放器弹窗组件功能特性 */
 import { ref, computed } from 'vue'
 import { Music, SkipBack, SkipForward, Pause, Play, Volume2, VolumeX, Repeat, Shuffle, Maximize2 } from '@lucide/vue'
 import AnchoredPopupShell from '@/features/entity/popups/AnchoredPopupShell.vue'

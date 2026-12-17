@@ -57,11 +57,7 @@ export function showLightGroupActionMenu(runtime: StudioAppRuntime, lightGroupRo
 
 export function deleteLightGroup(runtime: StudioAppRuntime, lightGroupToDelete: any) {
   if (!lightGroupToDelete || runtime.appCtx.studioState.lightGroups.length <= 1) return
-  /**
-   * 锁定守卫：组内有已锁定的灯时拒绝删除。
-   * 「已放置」面板把锁当作「别动它」的承诺，删灯组会把锁定件一起删掉，
-   * 那是用户明确要求不要发生的事，所以这里必须挡下来而不是弹二次确认。
-   */
+  /** 锁定守卫：组内有已锁定的灯时拒绝删除。「已放置」面板把锁当作「别动它」的承诺，删灯组会把锁定件一起删掉，那是用户明确要求不要发生的事，所以这里必须挡下来而不是弹二次确认。 */
   const lockedLampInGroup = runtime.appCtx.studioState.items.some(
     (groupLamp) =>
       lampItemTypeSet.has(groupLamp.type) &&
@@ -391,15 +387,7 @@ export function composeLightGroupKey(runtime: StudioAppRuntime, groupKeyFloor: a
   return runtime.getPreviewFloorMode() === 'all' ? composeKey(groupKeyFloor, groupKeyGroup) : groupKeyGroup
 }
 
-/**
- * 灯位条目缓存（结构级）。
- *
- * 条目列表只由「楼层 / 分组的结构」决定：亮度这类逐灯属性消费者会从条目引用上实时读，
- * 不需要重建列表。而这条调用链是热路径：
- * `areLightsEnabled() → canRenderScene() → assessRenderBudget() → collectActiveLightEntries()
- * → collectLampEntries()`，一次拖动里每帧被触发 2–4 次，每次都要 flatMap 全部楼层的
- * 全部物件再筛灯具 —— 户型越大越贵，且全是可直接复用的临时对象。
- */
+/** 灯位条目缓存（结构级）。 */
 let lampEntriesSignature = {
   revision: -1 as number,
   floorMode: null as unknown,

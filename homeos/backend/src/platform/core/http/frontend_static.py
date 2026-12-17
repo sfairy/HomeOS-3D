@@ -20,28 +20,21 @@ from __future__ import annotations
 import re
 from pathlib import PurePosixPath
 
-#: 由 ``spa_static._mount_frontend_build_dirs`` 挂载的 vite 构建产物目录。
-#: 哈希 chunk 与 public 静态资源同处 ``/static`` 下（``static/assets/**``），与商店同构。
+#: 由 ``spa_static._mount_frontend_build_dirs`` 挂载的 vite 构建产物目录。哈希 chunk 与 public 静态资源同处 ``/static`` 下（``static/assets/**``），与商店同构。
 STATIC_MOUNT_PREFIX = "/static"
 MODULES_MOUNT_PREFIX = "/modules"
 
 #: 内置 3D 素材的**路由**前缀（``api/assets.py`` 的 ``/assets/builtin/{path}``）。
-#: 它不再是产物挂载点 —— 根级 ``dist/<项目>/frontend/assets`` 已随 chunk 迁入
-#: ``static/assets`` 而消失，``/assets`` 下只剩这一条 API 路由。
-#: 仍留在下面的豁免元组里：未激活 / 未登录时展示页的 3D 场景也要能取内置素材。
 ASSETS_MOUNT_PREFIX = "/assets"
 
-#: 由 ``spa_static._mount_replaceable_asset_dirs`` 挂载 / 登记的可替换素材目录
-#: （背景图 / 音效 / Logo；用户上传的版本优先于随包默认素材）。
+#: 由 ``spa_static._mount_replaceable_asset_dirs`` 挂载 / 登记的可替换素材目录（背景图 / 音效 / Logo；用户上传的版本优先于随包默认素材）。
 BACKGROUNDS_MOUNT_PREFIX = "/backgrounds"
 SOUNDS_MOUNT_PREFIX = "/sounds"
 LOGO_MOUNT_PREFIX = "/logo"
 #: 内置仪表盘字体（只读，``assets-default/fonts``）；用户上传字体走 ``/api/v1/fonts/user``。
 FONTS_MOUNT_PREFIX = "/fonts-static"
 
-#: 全部静态挂载前缀（授权门禁据此整体豁免，见模块 docstring）。
-#: 注意 ``/assets`` 一项现在只覆盖内置素材路由，真正的产物挂载点只有 ``/static``
-#: 与 ``/modules`` —— 哈希 chunk 已并入 ``/static/assets/**``。
+#: 全部静态挂载前缀（授权门禁据此整体豁免，见模块 docstring）。注意 ``/assets`` 一项现在只覆盖内置素材路由，真正的产物挂载点只有 ``/static``与 ``/modules`` —— 哈希 chunk 已并入 ``/static/assets/**``。
 FRONTEND_STATIC_MOUNT_PREFIXES = (
     STATIC_MOUNT_PREFIX,
     ASSETS_MOUNT_PREFIX,
@@ -62,11 +55,7 @@ FRONTEND_STATIC_ROOT_FILES = frozenset(
     (MANIFEST_PATH, SERVICE_WORKER_PATH, FAVICON_PATH, *APPLE_TOUCH_ICON_PATHS)
 )
 
-#: 前端产物后缀。用途有二，但语义同一个「这串地址是产物、不是页面路由」：
-#: ① SPA catch-all 见到这些后缀必须 404，绝不能回 ``index.html``（否则模块拿到 HTML
-#:    会以 ``Strict MIME`` 报错）；
-#: ② 授权门禁万一拦下这类路径，说明必然白屏，要单独告警（见 ``bootstrap/middleware.py``）。
-#: 三个调用点共用这一份，避免各自维护后漂移 —— 本模块顶部的注释说的就是这类漂移事故。
+#: 前端产物后缀。用途有二，但语义同一个「这串地址是产物、不是页面路由」：① SPA catch-all 见到这些后缀必须 404，绝不能回 ``index.html``（否则模块拿到 HTML会以 ``Strict MIME`` 报错）；② 授权门禁万一拦下这类路径，说明必然白屏，要单独告警（见 ``bootstrap/middleware.py``）。
 FRONTEND_ASSET_SUFFIXES = frozenset(
     {
         ".js",
@@ -90,9 +79,7 @@ FRONTEND_ASSET_SUFFIXES = frozenset(
 )
 
 
-#: 认证场景样式四片：只在登录 / 注册 / 激活 / 找回密码等入户页面需要。
-#: 已登录的总览与 3D 舞台不挂这四片（合计约 125KB / 37KB gzip，且全部 render-blocking），
-#: 运行时由 `page-assets.ts` 按路由幂等挂载/卸载，因此服务端剥离不会破坏后续跳转。
+#: 认证场景样式四片：只在登录 / 注册 / 激活 / 找回密码等入户页面需要。已登录的总览与 3D 舞台不挂这四片（合计约 125KB / 37KB gzip，且全部 render-blocking），运行时由 `page-assets.ts` 按路由幂等挂载/卸载，因此服务端剥离不会破坏后续跳转。
 AUTH_SCENE_STYLESHEET_PATHS = (
     "/static/auth/scene/fonts.css",
     "/static/auth/scene/page.css",
@@ -115,16 +102,11 @@ _AUTH_PAGE_PATHS = frozenset(
 _AUTH_STYLESHEET_LINK_RE = re.compile(
     r"\s*<link\b(?=[^>]*\brel=\"stylesheet\")(?=[^>]*\bhref=\"(?:"
     + "|".join(re.escape(path) for path in AUTH_SCENE_STYLESHEET_PATHS)
-    # ``(?:\?[^"]*)?``：构建期会给稳定 URL 补 ``?v=<revision>``（见
-    # ``platform/core/frontend_resources.py``）。不放宽的话，升级后外壳里的四片
-    # 会从「可剥离」变成「永远剥不掉」，已登录页会白白加载整片认证场景样式。
+    # ``(?:\?[^"]*)?``：构建期会给稳定 URL 补 ``?v=<revision>``（见``platform/core/frontend_resources.py``）。不放宽的话，升级后外壳里的四片会从「可剥离」变成「永远剥不掉」，已登录页会白白加载整片认证场景样式。
     + r")(?:\?[^\"]*)?\")[^>]*>"
 )
 
 #: 品牌字 Orbitron 的 preload（`<link rel="preload" as="font">`，见 frontend/index.html）。
-#: **它只服务认证场景四片里的 `scene.css`**（`--hos-font-brand` 唯一使用点）。
-#: 四片被剥离后，预载下来的字体在整个文档里没有任何消费者，浏览器在 load 后几秒必定报
-#: 「preloaded but not used within a few seconds」—— 预载白下载 15KB，还带一条控制台噪音。
 AUTH_SCENE_FONT_PRELOAD_PREFIX = "/static/auth/scene/fonts/"
 
 _AUTH_FONT_PRELOAD_LINK_RE = re.compile(
@@ -165,8 +147,7 @@ def is_frontend_static_path(path: str) -> bool:
     return path.startswith(tuple(f"{prefix}/" for prefix in FRONTEND_STATIC_MOUNT_PREFIXES))
 
 
-#: 不属于 SPA 页面、也不在 ``/api/`` 之下的端点前缀（socket.io 由外层 ASGI 组合直接处理，
-#: 永远不该回 HTML；授权门禁对它的约束走 WebSocket 握手检查）。
+#: 不属于 SPA 页面、也不在 ``/api/`` 之下的端点前缀（socket.io 由外层 ASGI 组合直接处理，永远不该回 HTML；授权门禁对它的约束走 WebSocket 握手检查）。
 NON_SPA_ENDPOINT_PREFIXES = ("/api/", "/socket.io")
 
 

@@ -28,8 +28,7 @@ _ON_OFF_DOMAINS = frozenset(
     {"light", "switch", "fan", "input_boolean", "humidifier", "siren", "automation"}
 )
 
-#: 数值属性容差：注册表里的 0–255 亮度、0–100 百分比、温度、音量各有精度差异，
-#: 严格相等会把正常的四舍五入判成失败。
+#: 数值属性容差：注册表里的 0–255 亮度、0–100 百分比、温度、音量各有精度差异，严格相等会把正常的四舍五入判成失败。
 _NUMERIC_TOLERANCE = {
     "brightness": 4.0,
     "percentage": 2.0,

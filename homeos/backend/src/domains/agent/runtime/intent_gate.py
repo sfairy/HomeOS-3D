@@ -296,33 +296,32 @@ def classify(text: str) -> IntentVerdict:
         return IntentVerdict(NONE)
     normalized = _strip(raw)
 
-    # 1) 一次性相对延时：这是「现在就要建任务」，不是规则型思考。
+    # 一次性相对延时：这是「现在就要建任务」，不是规则型思考。
     if _ONE_TIME_DELAY_RE.search(normalized):
-        # 但若同时含「每天 / 每次」等周期词，说明是周期规则（「每天 10 分钟后」罕见，
-        # 仍按 RULE 处理更安全）。
+        # 但若同时含「每天 / 每次」等周期词，说明是周期规则（「每天 10 分钟后」罕见，仍按 RULE 处理更安全）。
         habit_text = _without_relative_delay(normalized)
         if not any(_lexicon_hit(habit_text, kind) for kind in ("HABIT", "TIME")) or not any(
             word in habit_text for word in ("每天", "每晚", "每周", "每次", "总是")
         ):
             return IntentVerdict(NONE, "one_time_relative_delay")
 
-    # 2) 只有时间词、没有日程语汇：属于「晚上」这类模糊时段，先澄清。
+    # 只有时间词、没有日程语汇：属于「晚上」这类模糊时段，先澄清。
     if _has_time_only(normalized) and not _has_schedule_word(normalized):
         if not _is_immediate_template(normalized):
             return IntentVerdict(AMBIGUOUS, "time_of_day_ambiguous")
 
-    # 3) 动态词表：HABIT 先剔除相对延时再匹配。
+    # 动态词表：HABIT 先剔除相对延时再匹配。
     for kind in ("TIME", "HABIT", "EVENT", "COND", "STATE"):
         probe = _without_relative_delay(normalized) if kind == "HABIT" else normalized
         if _lexicon_hit(probe, kind):
             # 「每天/提醒我」这类没有动作也算规则；有动作更是规则。
             return IntentVerdict(RULE, f"dynamic:{kind}")
 
-    # 4) 立即执行模板。
+    # 立即执行模板。
     if _is_immediate_template(normalized):
         return IntentVerdict(IMMEDIATE, "immediate_template")
 
-    # 5) 有动作动词但模板没吃掉 → 残句，需要澄清。
+    # 有动作动词但模板没吃掉 → 残句，需要澄清。
     if _has_action_verb(normalized):
         return IntentVerdict(AMBIGUOUS, "action_verb_with_unmatched_residual")
 

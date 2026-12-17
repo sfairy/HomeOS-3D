@@ -51,10 +51,7 @@ function configListProgress(host: PickerEditorHost): ConfigurationProgress {
   return kindConfigurationProgress(host, host.deviceKind)
 }
 
-/**
- * 把进度行挂到列表容器上。`container` 一定是列表所在的 section：`.i3d-compact-list`
- * 与 `.i3d-security-model-list` 都是双列网格，样式里已让计数行独占一行。
- */
+/** 把进度行挂到列表容器上。`container` 一定是列表所在的 section：`.i3d-compact-list` 与 `.i3d-security-model-list` 都是双列网格，样式里已让计数行独占一行。 */
 export function appendConfigurationCounts(
   container: Element,
   progress: ConfigurationProgress,

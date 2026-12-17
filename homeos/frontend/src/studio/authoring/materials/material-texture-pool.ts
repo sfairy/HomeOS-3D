@@ -1,14 +1,4 @@
-/**
- * 材质贴图池（上游 `material-texture-pool.js`）。
- *
- * 一张贴图会被**很多**材质引用（同一种木纹铺在地板、柜体、踢脚线上）。池子做两件事：
- *
- * 1. **去重**：按 `textureId` 只建一条 `THREE.Texture`，多个材质共享；
- * 2. **租约**：材质释放时 `release(id)`，引用计数归零才 `dispose`。
- *
- * 只走 `map`（颜色贴图）。法线/粗糙度贴图暂不做：内置材质库都只有一张图，
- * 单图 PBR 在观感上已经足够，而多图会让「8 个采样器上限」提前撞到。
- */
+/** 材质贴图池（上游 `material-texture-pool.js`）。 */
 
 interface MaterialTextureLease {
   /** 贴图**加载完成**后才 resolve（不是「已创建」）。 */
@@ -39,13 +29,7 @@ function materialTextureURL(
   return `/static/3d-studio/materials/library/textures/${slug}.webp${suffix}`
 }
 
-/**
- * 内置纹理的 `sha256` 版本号（懒加载一次）。
- *
- * 内置纹理重新生成后路径不变，不带版本号时浏览器会继续命中文档缓存里的旧图 ——
- * 现场表现就是「材质库换了一批图，3D 里还是旧的」。后端 API 的 `url` 已带
- * `?v=<sha16>`，这条路径（3D 内部的贴图池）此前绕过了它。
- */
+/** 内置纹理的 `sha256` 版本号（懒加载一次）。 */
 let builtinVersionById: Map<string, string> | null = null
 let builtinVersionRequested = false
 
@@ -98,8 +82,7 @@ export function createMaterialTexturePool({
   function acquire(three: any, textureId: string): MaterialTextureLease {
     let entry = entries.get(textureId)
     if (!entry) {
-      // 加载完成、失败、被取消都只结算一次；`TextureLoader.load` 的 onError 不会给纹理，
-      // 这里把它转成一个 reject，让调用方能退回基色（而不是静默拿一张空图）。
+      // 加载完成、失败、被取消都只结算一次；`TextureLoader.load` 的 onError 不会给纹理，这里把它转成一个 reject，让调用方能退回基色（而不是静默拿一张空图）。
       let settleResolve: (texture: any) => void = () => {}
       let settleReject: (error: unknown) => void = () => {}
       const loadPromise = new Promise<any>((resolve, reject) => {
@@ -160,8 +143,7 @@ export function createMaterialTexturePool({
     acquire,
     async preload(three: any, textureIds: string[]) {
       const pending = [...new Set(textureIds)].filter((id) => id && !entries.has(id)).map((id) => acquire(three, id))
-      // 预取要**持有**租约，直到下载真正结束：早期实现立刻 `release()`，
-      // 引用计数归零会把还在下载的条目 dispose 掉，预取等于什么都没做。
+      // 预取要**持有**租约，直到下载真正结束：早期实现立刻 `release()`，引用计数归零会把还在下载的条目 dispose 掉，预取等于什么都没做。
       try {
         return await Promise.all(pending.map((lease) => lease.promise))
       } finally {

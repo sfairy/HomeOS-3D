@@ -30,8 +30,7 @@ router = APIRouter(prefix="/store/v1/setup", tags=["setup"])
 
 
 class SetupAdminRequest(BaseModel):
-    #: 登录账号名：与商店注册同口径（3–64 位，不含 ``@`` 与空白）。
-    #: 建好的管理员同时也是商店用户，之后可像普通用户一样用账号名或邮箱登录前台。
+    #: 登录账号名：与商店注册同口径（3–64 位，不含 ``@`` 与空白）。建好的管理员同时也是商店用户，之后可像普通用户一样用账号名或邮箱登录前台。
     username: str = Field(min_length=3, max_length=64)
     email: str = Field(min_length=3, max_length=255)
     password: StrongPassword
@@ -40,8 +39,7 @@ class SetupAdminRequest(BaseModel):
 
     @model_validator(mode="after")
     def normalize(self) -> SetupAdminRequest:
-        # 清洗口径与注册完全一致（`RegisterRequest.validate_register`）：
-        # 非法账号（含 @ / 空白 / 控制字符）在这里就 422，不等到 insert 撞库再报。
+        # 清洗口径与注册完全一致（`RegisterRequest.validate_register`）：非法账号（含 @ / 空白 / 控制字符）在这里就 422，不等到 insert 撞库再报。
         try:
             self.username = normalize_username(self.username)
         except ValueError as error:
@@ -70,8 +68,7 @@ SETUP_SERVICE_UNAVAILABLE = "初始化服务未就绪，请重启商店服务后
 @router.get("/status", include_in_schema=False)
 def setup_status(request: Request, session: DbSession) -> dict:
     guard = getattr(request.app.state, "setup_guard", None)
-    # local_access 只在运维显式允许本机免密钥时才为真（见 SetupGuard.local_access 的说明）：
-    # 否则界面会声称「不用填密钥」，而 POST 却要密钥。
+    # local_access 只在运维显式允许本机免密钥时才为真（见 SetupGuard.local_access 的说明）：否则界面会声称「不用填密钥」，而 POST 却要密钥。
     local_access = bool(guard is not None and guard.local_access(request))
     if admin_exists(session):
         return {
@@ -257,8 +254,7 @@ def setup_admin(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=SETUP_SERVICE_UNAVAILABLE,
         )
-    # 先过守卫、再动输入：未通过引导密钥的调用方不该问出「管理员是否已存在」，
-    # 也不该问出某个邮箱 / 账号名是否已被占用。
+    # 先过守卫、再动输入：未通过引导密钥的调用方不该问出「管理员是否已存在」，也不该问出某个邮箱 / 账号名是否已被占用。
     guard.authorize(request, payload.setup_token)
     email = _validate_setup_admin_input(payload, session)
 
@@ -317,7 +313,6 @@ def setup_admin(
         },
         status_code=status.HTTP_201_CREATED,
     )
-    # 与 `/store/v1/auth/login` 口径一致：会话 cookie 之外还要写 hint cookie。
-    # 少了它，初始化完成后首屏之前的外壳读不到登录态，会先闪一帧游客导航。
+    # 与 `/store/v1/auth/login` 口径一致：会话 cookie 之外还要写 hint cookie。少了它，初始化完成后首屏之前的外壳读不到登录态，会先闪一帧游客导航。
     _set_session_cookies(request, response, token=token, hint="unlicensed")
     return response

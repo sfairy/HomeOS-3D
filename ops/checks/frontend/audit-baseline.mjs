@@ -1,16 +1,5 @@
 #!/usr/bin/env node
-/**
- * 审计基线快照：跑完三个审计器，把各自的 meta 汇总成一份 `baseline.json`。
- *
- * 用途只有一个：Phase 4/5 的优化要能拿出**前后对比**。没有基线，所谓「CSS 变小了」
- * 就只是感觉。这里固定记录体积、请求面、问题计数三类数字。
- *
- * 用法：
- *   node ops/checks/frontend/audit-baseline.mjs            # 采集
- *   node ops/checks/frontend/audit-baseline.mjs --diff     # 与上一次基线对比
- *
- * 注意：`docs/` 在 .gitignore 里，基线产物不入库；换机器需要重新采集一次。
- */
+/** 审计基线快照：跑完三个审计器，把各自的 meta 汇总成一份 `baseline.json`。 */
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

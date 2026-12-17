@@ -30,13 +30,7 @@ export interface SettingsLockStatus {
   unlocked: boolean
 }
 
-/**
- * 读取设置锁状态。
- *
- * 这是**唯一权威**来源：布局里的 `settingsLock.enabled` 只是便于离线路由的副本，
- * 而布局本身可被任意写接口改写（``/config/project/*`` 不受设置锁约束，见后端注释），
- * 拿它当门禁等于「把锁的开关也交给被锁的人」。
- */
+/** 读取设置锁状态。这是**唯一权威**来源：布局里的 `settingsLock.enabled` 只是便于离线路由的副本，而布局本身可被任意写接口改写（``/config/project/*`` 不受设置锁约束，见后端注释），拿它当门禁等于「把锁的开关也交给被锁的人」。 */
 export function fetchSettingsLockStatus(config?: AxiosRequestConfig) {
   return apiGet<SettingsLockStatus>('/settings-lock/status', config)
 }
@@ -189,12 +183,7 @@ export function deleteServerBackupFile(name: string, config?: AxiosRequestConfig
   })
 }
 
-/**
- * 还原指定全量备份文件（含数据库）。
- *
- * 需 `confirm=true` **且**提供当前管理员密码：这条接口会用备份包整体覆盖数据库
- * （含账号与素材），仅凭登录态不足以执行。商业授权不参与还原，保持本机恢复前状态。
- */
+/** 还原指定全量备份文件（含数据库）。需 `confirm=true` **且**提供当前管理员密码：这条接口会用备份包整体覆盖数据库（含账号与素材），仅凭登录态不足以执行。 */
 export function restoreServerBackupFile(
   body: { name: string; confirm: boolean; adminPassword: string },
   config?: AxiosRequestConfig,
@@ -325,12 +314,7 @@ type ZombieBindingItem = {
   location: string
 }
 
-/**
- * 本次扫描状态。
- *
- * `skipped` 表示 HA 尚未同步、根本没有检查；`partial` 表示只对照了状态库，
- * 结果可能不完整。两者都不能当成「没有僵尸」。
- */
+/** 本次扫描状态。两者都不能当成「没有僵尸」。 */
 type ZombieScanInfo = {
   status: 'ok' | 'skipped' | 'partial'
   reason?: string

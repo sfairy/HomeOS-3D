@@ -1,22 +1,6 @@
-<!--
- * 组件：AutomationSection.vue
- *
- * 所属模块：frontend / src / features / settings / automate / linkage
- * 职责：全屋联动「跨模块联动」面板。展示联动预设卡片（离家布防等）与人员布防自动化开关，
- *      点击即写入系统配置；底部提供相关高级参数跳转入口。
- * 关键依赖：
- *  - SectionHead：分区标题
- *  - SETTINGS_ROUTES：参数路由
- * 数据来源：父级透传的 linkageSecurity / 预设 / 开关与参数行 + presetIcon / paramRoute 回调
--->
+<!-- 组件：AutomationSection.vue -->
 <script setup>
-/**
- * 所属模块：frontend/features/settings/automate/linkage
- * 职责：渲染全屋联动跨模块联动面板，整合子组件与业务数据。
- * 关键依赖：Pinia 全局状态、页面级子组件与 API services。
- * 约定：- 开关写入通过 emit 上抛，由父级 composable 统一持久化；
- *  - 与子组件通信走 props/emit，不在视图层内直接写业务逻辑。
- */
+/** 所属模块：frontend/features/settings/automate/linkage 职责：渲染全屋联动跨模块联动面板，整合子组件与业务数据。 */
 import { RouterLink } from 'vue-router'
 import { Link2, ChevronRight, Loader2 } from '@lucide/vue'
 import SectionHead from '@/features/settings/shared/layout/SectionHead.vue'
@@ -32,7 +16,7 @@ defineProps({
   presetIcon: { type: Function, required: true },
   paramRoute: { type: Function, required: true },
   hideHead: { type: Boolean, default: false },
-  //: 是否在 footer 露出「自动化草案」入口（同一设置页内的相邻 tab 已可见时可关掉）。
+  // : 是否在 footer 露出「自动化草案」入口（同一设置页内的相邻 tab 已可见时可关掉）。
   showDraftsLink: { type: Boolean, default: true },
 })
 

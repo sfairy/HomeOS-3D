@@ -1,30 +1,5 @@
 #!/usr/bin/env bun
-/**
- * 模型目录中文布局校验 / 迁移。
- *
- * 3D Studio 的模型按模型库类目分两级中文目录（`家居/客厅家具/沙发-lite.glb`），
- * 映射的唯一真值是 `src/studio/authoring/loaders/external-models/model-asset-folders.ts`：
- * 英文分区 id → 中文目录（`MODEL_FOLDER_PATHS`）、英文模型 id → 中文文件名主干
- * （`model-file-names.generated.ts`）。本脚本用同一张表校验磁盘布局，并（`--write`）
- * 把文件搬进对应目录，避免手工 `mv` 出现「文件搬了、URL 没改」或
- * 「注册表登记了、文件还在旧目录」这类半迁移状态。
- *
- * 用法（仓库根目录）：
- * ```bash
- * bun homeos/frontend/scripts/models/organize-models.mjs            # 只校验，等同 --check
- * bun homeos/frontend/scripts/models/organize-models.mjs --check    # 校验（门禁用）
- * bun homeos/frontend/scripts/models/organize-models.mjs --write    # 打印清单后迁移
- * bun homeos/frontend/scripts/models/organize-models.mjs --json     # 机读结果
- * ```
- *
- * 校验项：
- * 1. 映射表里没有重复 id、没有指向不存在文件的 id；
- * 2. 磁盘上每个 GLB 都能解析回已登记的 id（新增模型忘了登记会在这里失败）；
- * 3. 每个文件都在映射指定的中文目录、且用的是中文文件名；
- * 4. `-lite` / 完整件的成对与否只作提示（有些款天生单件）；
- * 5. 注册表（`ALL_ITEM_MODELS` / `EXTERNAL_ITEM_MODELS` / `COLLECTION_MODELS`）引用的每个
- *    GLB 文件名主干都能解析回 id —— 这一条防的是「URL 拼错但文件存在」。
- */
+/** 模型目录中文布局校验 / 迁移。本脚本用同一张表校验磁盘布局，并（`--write`）把文件搬进对应目录，避免手工 `mv` 出现「文件搬了、URL 没改」或「注册表登记了、文件还在旧目录」这类半迁移状态。 */
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -67,12 +42,7 @@ function listGlbFiles(dir, relativePrefix = '') {
   return files.sort()
 }
 
-/**
- * `家居/客厅家具/沙发-lite.glb` → `{ id: 'sofa', variant: 'lite', folder: 'home/living' }`。
- *
- * `folder` / `id` 是代码里的英文键；`folderPath` / `stem` 是磁盘上的中文。
- * 迁移中途可能同时存在旧英文目录/文件名，`modelAssetIdForStem` 两种都认。
- */
+/** `家居/客厅家具/沙发-lite.glb` → `{ id: 'sofa', variant: 'lite', folder: 'home/living' }`。 */
 function parseModelPath(relativePath) {
   const slash = relativePath.lastIndexOf('/')
   const folderPath = slash >= 0 ? relativePath.slice(0, slash) : ''
@@ -114,7 +84,7 @@ const errors = []
 const warnings = []
 const moves = []
 
-/* -------------------------------- 1. 映射表自检 -------------------------------- */
+/* 映射表自检 */
 
 const folderByMappedId = new Map()
 for (const [folder, assetIds] of Object.entries(MODEL_ASSETS_BY_FOLDER)) {
@@ -128,7 +98,7 @@ for (const [folder, assetIds] of Object.entries(MODEL_ASSETS_BY_FOLDER)) {
   }
 }
 
-/* -------------------------------- 2. 磁盘扫描 --------------------------------- */
+/* 磁盘扫描 */
 
 const files = listGlbFiles(modelsDir)
 const filesById = new Map()
@@ -154,8 +124,7 @@ for (const [assetId, entry] of filesById) {
     continue
   }
   if (entry.variants.has('lite') !== entry.variants.has('full')) {
-    // 少数款只有单件（`suv` / `scooter` 只有降面版，`floating-stairs` / `floor-lamp` 只有完整件），
-    // 不是错误，但要在输出里露出来，避免以后误以为成对文件丢了。
+    // 少数款只有单件（`suv` / `scooter` 只有降面版，`floating-stairs` / `floor-lamp` 只有完整件），不是错误，但要在输出里露出来，避免以后误以为成对文件丢了。
     warnings.push(`\`${assetId}\` 只有一个变体（${entry.variants.has('lite') ? '-lite' : '完整件'}）`)
   }
   for (const [variant, relativePath] of entry.variants) {
@@ -164,7 +133,7 @@ for (const [assetId, entry] of filesById) {
   }
 }
 
-/* ------------------------------ 3. 注册表 URL 自检 ------------------------------ */
+/* 注册表 URL 自检 */
 
 /** 从描述符里取出 GLB 文件名主干（去掉目录、`-lite` 后缀与 `?v=` 查询串）。 */
 function urlStem(url) {
@@ -208,7 +177,7 @@ for (const collectionId of Object.keys(COLLECTION_MODELS)) {
   }
 }
 
-/* --------------------------------- 4. 输出 / 迁移 -------------------------------- */
+/* 输出 / 迁移 */
 
 const summary = {
   modelsDir: path.relative(repoRoot, modelsDir),

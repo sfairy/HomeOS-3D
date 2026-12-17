@@ -1,19 +1,4 @@
-/**
- * 编辑器浮层定位（`editor-floating-layout`）。
- *
- * 浮层定位是「各写一遍」：选择器一套、图片/图标菜单各一套，都是直接读
- * `window.innerWidth / innerHeight` 再 clamp。问题有三个：
- *
- * 1. **弹窗是缩放容器**：浮层挂在 `body` 上，用视口坐标定位却按缩放后的矩形算宽度，
- * 缩放到 0.6 时菜单会偏移半个按钮；
- * 2. **弹窗可能已关闭**：触发器还 `isConnected`，但祖先 `<dialog>` 已经 `close`，
- * 浮层会飘在页面上不消失；
- * 3. **没有任何可见性守卫**：`[hidden]` / `[inert]` / `display:none` / 后台标签页都不判，
- * 定时器继续跑 rAF。
- *
- * 这里把「可见性判定 + 容器内 clamp + 跟随锚点 + 单例」收成一份。定位计算是纯函数
- * （`floatingVisibilityProblem` / `clampFloatingRect`），单测不需要 DOM 布局。
- */
+/** 编辑器浮层定位（`editor-floating-layout`）。 */
 
 interface FloatingRect {
   left: number
@@ -93,11 +78,7 @@ function floatingViewport(
   )
 }
 
-/**
- * 锚点是否还有资格继续显示浮层。返回 `null` 表示可见；否则返回原因（调用方据此关闭）。
- *
- * 纯 DOM 读取，不写样式，便于单测与「先判再算」。
- */
+/** 锚点是否还有资格继续显示浮层。返回 `null` 表示可见；否则返回原因（调用方据此关闭）。 */
 function floatingVisibilityProblem(
   anchor: HTMLElement | null | undefined,
   ownerDocument: Document = globalThis.document,
@@ -191,10 +172,7 @@ interface FloatingMenuOptions {
   scaleToAnchor?: boolean
 }
 
-/**
- * 一次性定位（不做 rAF 跟随）：图标/资产/实体菜单每帧由调用方主动调用，
- * 这里只负责「守卫 + 容器内 clamp + 翻转 + 宽度/高度写回」。
- */
+/** 一次性定位（不做 rAF 跟随）：图标/资产/实体菜单每帧由调用方主动调用，这里只负责「守卫 + 容器内 clamp + 翻转 + 宽度/高度写回」。 */
 export function positionFloatingMenu({
   anchor,
   panel,
@@ -359,18 +337,13 @@ export function createFloatingLayout({
       return false
     }
     if (measureContentWidth) panel.style.width = 'max-content'
-    // 面板尺寸只能读布局像素（`offset*` / `scroll*`）。本函数每帧都会给面板写一个
-    // `transform: scale(scaleX, scaleY)`，再拿 `getBoundingClientRect()` 去量，就把上一帧
-    // 写进去的缩放又量了一遍：`maxHeight` 每帧乘一次 `scaleY`，容器缩到 0.8 倍时几十毫秒
-    // 内就把下拉菜单压成一条十几像素的缝（缩放容器里「点了没反应」的真正原因）。
+    // 面板尺寸只能读布局像素（`offset*` / `scroll*`）。本函数每帧都会给面板写一个`transform: scale(scaleX, scaleY)`，再拿 `getBoundingClientRect()` 去量，就把上一帧写进去的缩放又量了一遍：`maxHeight` 每帧乘一次 `scaleY`，容器缩到 0.8 倍时几十毫秒内就把下拉菜单压成一条十几像素的缝（缩放容器里「点了没反应」的真正原因）。
     const anchorRect = anchor.getBoundingClientRect(),
       layoutWidth = anchor.offsetWidth || anchorRect.width || 1,
       layoutHeight = anchor.offsetHeight || anchorRect.height || 1,
       scaleX = scaleToAnchor ? anchorRect.width / layoutWidth || 1 : 1,
       scaleY = scaleToAnchor ? anchorRect.height / layoutHeight || 1 : 1,
-      // 内容宽/高按布局像素读，再乘回缩放换成视觉像素给 clampFloatingRect 算位置。
-      // 高度取 `scrollHeight`（自然内容高）而不是 `offsetHeight`：上一帧写进去的
-      // `max-height` 会把 `offsetHeight` 夹住，空间一时不够（翻转/动画中途）就再也长不回来。
+      // 内容宽/高按布局像素读，再乘回缩放换成视觉像素给 clampFloatingRect 算位置。高度取 `scrollHeight`（自然内容高）而不是 `offsetHeight`：上一帧写进去的`max-height` 会把 `offsetHeight` 夹住，空间一时不够（翻转/动画中途）就再也长不回来。
       panelLayoutWidth = panel.scrollWidth || panel.offsetWidth || 0,
       panelLayoutHeight = panel.scrollHeight || panel.offsetHeight || 0,
       rawWidth = matchAnchorWidth
@@ -396,8 +369,7 @@ export function createFloatingLayout({
       dismiss()
       return false
     }
-    // `placement` 是视觉像素（视口坐标），面板自身还挂着 `scale(scaleX)`，所以布局宽度
-    // 要除回去，否则缩放容器里的菜单会比触发按钮窄一圈。
+    // `placement` 是视觉像素（视口坐标），面板自身还挂着 `scale(scaleX)`，所以布局宽度要除回去，否则缩放容器里的菜单会比触发按钮窄一圈。
     panel.style.width = `${placement.width / scaleX}px`
     panel.style.maxHeight = `${placement.maxHeight / scaleY}px`
     panel.style.left = `${placement.left}px`
@@ -486,15 +458,7 @@ function ratio(value: unknown, fallback = 1) {
   return Number.isFinite(numericValue) && numericValue > 0 ? numericValue : fallback
 }
 
-/**
- * 找到浮层所在的缩放容器（最近一个有 `transform`/`contain` 的祖先），
- * 把它的可视区换算成视口坐标的边界。
- *
- * 为什么不能直接用 `getBoundingClientRect()`：容器缩放到 0.6 时，锚点矩形
- * 已经是缩放后的尺寸，而菜单是按 CSS 像素（布局像素）排版的，两者差一个
- * `rect.width / offsetWidth`。只有把这个比例和容器原点一起带出来，
- * 菜单才能既不偏移也不变形。
- */
+/** 找到浮层所在的缩放容器（最近一个有 `transform`/`contain` 的祖先），把它的可视区换算成视口坐标的边界。为什么不能直接用 `getBoundingClientRect()`：容器缩放到 0.6 时，锚点矩形已经是缩放后的尺寸，而菜单是按 CSS 像素（布局像素）排版的，两者差一个`rect.width / offsetWidth`。 */
 function editorFloatingSpace(element: HTMLElement): FloatingSpace {
   const ownerDocument = element.ownerDocument || globalThis.document,
     view = ownerDocument.defaultView,
@@ -587,14 +551,7 @@ interface ScaledPopupPlacement {
   above: boolean
 }
 
-/**
- * 缩放下拉菜单的定位（`createScaledPopupMenu` 的几何部分，纯函数）。
- *
- * 与 `clampFloatingRect` 的区别：这里的输入输出都是**布局像素**，`bounds`
- * 与 `anchorRect` 是视口坐标，`scaleX/scaleY` 把两者换算一遍。缩放容器里
- * 直接用 `clampFloatingRect` 会把菜单排成「锚点视觉宽」再被 CSS 缩放一次，
- * 结果是 0.6 倍弹窗里菜单只有 0.36 倍宽。
- */
+/** 缩放下拉菜单的定位（`createScaledPopupMenu` 的几何部分，纯函数）。 */
 function scaledPopupPlacement({
   anchorRect,
   bounds,
@@ -648,12 +605,7 @@ interface ScaledPopupMenuOptions {
   gap?: number
 }
 
-/**
- * 把缩放容器里的下拉菜单摆到锚点旁边并补上缩放（`createScaledPopupMenu`）。
- *
- * 返回 `false` 表示锚点已不可见（弹窗关闭 / 后台标签页 / 脱离 DOM），
- * 调用方应把浮层收起。
- */
+/** 把缩放容器里的下拉菜单摆到锚点旁边并补上缩放（`createScaledPopupMenu`）。返回 `false` 表示锚点已不可见（弹窗关闭 / 后台标签页 / 脱离 DOM），调用方应把浮层收起。 */
 export function positionScaledPopupMenu(
   anchor: HTMLElement,
   panel: HTMLElement,

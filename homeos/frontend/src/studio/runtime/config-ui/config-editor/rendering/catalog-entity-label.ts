@@ -1,15 +1,4 @@
-/**
- * 3D 配置面板（`openInteraction3dEditor`）里的实体展示名。
- *
- * 面板上的绑定按钮与 `select` 选项都该印**名字**：`weather.wulumuqi` /
- * `light.ke_ting_2` 这类实体 ID 对用户没有语义（用户明确反馈过）。ID 只允许出现在
- * `title` 与下拉列表的次级行，供排障与消歧。
- *
- * 解析顺序：实时 `friendly_name` → 实体目录里的 `name` / `original_name` → 实体所属
- * 设备名（HA 的 `has_entity_name` 实体自身常常没有名字）。**实体名严格优先于设备名**：
- * 同一台设备的多个实体（烟雾 / 电量 / 工作状态）如果都印设备名，按钮会无法区分。
- * 都解析不到时返回空串，由调用方给占位文案。
- */
+/** 3D 配置面板（`openInteraction3dEditor`）里的实体展示名。 */
 
 /** 读一个实体在面板目录里的展示名；找不到 / 只能拿到实体 ID 时返回空串。 */
 export function catalogEntityLabel(editorHost: any, entityId: unknown): string {

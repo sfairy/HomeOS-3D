@@ -1,10 +1,4 @@
-/**
- * HA 实体目录严格分页读取（上游 `ha-entity-catalog.js`）。
- *
- * 校验 `total/limit/offset/items` 的合法性与实体去重，并在跨页时比对
- * `catalogSource` / `catalogRevision` / `viewerScopeRevision` 快照：
- * 目录在翻页途中变化时抛出带 code 的错误，由调用方重试。
- */
+/** HA 实体目录严格分页读取（上游 `ha-entity-catalog.js`）。校验 `total/limit/offset/items` 的合法性与实体去重，并在跨页时比对`catalogSource` / `catalogRevision` / `viewerScopeRevision` 快照：目录在翻页途中变化时抛出带 code 的错误，由调用方重试。 */
 export type EntityCatalogPage = {
   items?: unknown
   total?: unknown

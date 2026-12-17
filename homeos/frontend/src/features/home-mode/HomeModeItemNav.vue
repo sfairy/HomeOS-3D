@@ -1,8 +1,4 @@
-<!--
-  家庭模式设置子页的侧边条目导航子组件，以按钮行列出全部模式条目并高亮当前
-  选中项，支持激活切换后将对应行平滑滚入可视区。头部显示条目计数与单位文案。
-  注意事项：激活索引变化后通过 scrollIntoView 平滑滚动；placeholder 条目样式会弱化。
--->
+<!-- 家庭模式设置子页的侧边条目导航子组件，以按钮行列出全部模式条目并高亮当前选中项，支持激活切换后将对应行平滑滚入可视区。 -->
 <template>
   <nav class="hm-item-nav" role="tablist" :aria-label="ariaLabel">
     <p class="hm-item-nav__head">

@@ -283,11 +283,9 @@ class AgentService:
     ) -> AgentChatResponse:
         """智能管家对话主入口（支持连续对话）。"""
         history = history or []
-        # Agent 专属设备白名单先叠加到执行身份（与登录用户 ACL 取交集），
-        # 后续工具读取 / 控制都走同一份 restrictions
+        # Agent 专属设备白名单先叠加到执行身份（与登录用户 ACL 取交集），后续工具读取 / 控制都走同一份 restrictions
         actor = await self._scope_actor(options.actor if options is not None else None)
-        # 会话 key 先按登录身份隔离，再进入会话存储 / 短时记忆；
-        # 后续所有读写（含 _chat_internal 里的 clear）都必须用这个作用域化后的 key
+        # 会话 key 先按登录身份隔离，再进入会话存储 / 短时记忆；后续所有读写（含 _chat_internal 里的 clear）都必须用这个作用域化后的 key
         session_id = self._scope_session_id(options)
         scoped_options = (
             AgentChatOptions(
@@ -302,8 +300,7 @@ class AgentService:
             if options is not None
             else None
         )
-        # 语音「自然结束」先于一切处理：它既不该进 LLM，也不该消耗一次工具调用。
-        # 语音授权 id 挂在执行身份上：工具层（`send_notification`）据此取音箱的默认接收人。
+        # 语音「自然结束」先于一切处理：它既不该进 LLM，也不该消耗一次工具调用。语音授权 id 挂在执行身份上：工具层（`send_notification`）据此取音箱的默认接收人。
         if scoped_options is not None and scoped_options.voice_grant_id and actor is not None:
             actor = AgentActor(
                 restrictions=actor.restrictions,
@@ -336,16 +333,14 @@ class AgentService:
         state = {"short_term_reset": False}
         result = await self._chat_internal(user_message, effective_history, scoped_options, state)
         self._attach_tts(result)
-        # 「晚安」是「先执行睡眠场景，再收麦」：场景要照常跑（不能像「退下」那样提前返回），
-        # 但这一轮不该留在会话里 —— 音箱已经结束对话了。
+        # 「晚安」是「先执行睡眠场景，再收麦」：场景要照常跑（不能像「退下」那样提前返回），但这一轮不该留在会话里 —— 音箱已经结束对话了。
         if self._attach_voice_end(result, user_message, scoped_options, session_id):
             return result
         # 记录本轮上下文（清除记忆口令除外），供后续指令补全实体 / 意图
         if session_id and user_message.strip() != self._L.clear_memory:
             session_summary = self._build_session_summary(result)
             self._sessions.push_turn(session_id, user_message, session_summary)
-            # 短时记忆同样记录一轮；但确定性路径已重置上下文时跳过，
-            # 避免把上一意图重新写回窗口
+            # 短时记忆同样记录一轮；但确定性路径已重置上下文时跳过，避免把上一意图重新写回窗口
             if not state["short_term_reset"]:
                 self._short_term.append_turn(
                     session_id,
@@ -532,7 +527,7 @@ class AgentService:
             # 因果链 id：同一轮里的缓存命中、工具调用、时序事件、实证记录共用它。
             context_id=uuid4().hex,
         )
-        # 1) 纠正 / 清除记忆口令：命中则直接返回系统回复，不走后续流程
+        # 纠正 / 清除记忆口令：命中则直接返回系统回复，不走后续流程
         memory_reply = await self._handle_memory_command(ctx)
         if memory_reply is not None:
             return memory_reply
@@ -546,20 +541,19 @@ class AgentService:
         choice_reply = await self._serve_media_choice(ctx)
         if choice_reply is not None:
             return choice_reply
-        # 2) 命令缓存命中：已确认直接执行工具；待确认则提示用户确认，不直接执行
+        # 命令缓存命中：已确认直接执行工具；待确认则提示用户确认，不直接执行
         cached_reply = await self._serve_cached_command(ctx)
         if cached_reply is not None:
             return cached_reply
-        # 3) 查询快路径：温度 / 湿度询问直接读传感器回复
+        # 查询快路径：温度 / 湿度询问直接读传感器回复
         query_reply = await self._serve_query_fast_path(ctx)
         if query_reply is not None:
             return query_reply
-        # 4) 控制快路径：规则解析为 control_device / control_room / activate_scene 直接执行
+        # 控制快路径：规则解析为 control_device / control_room / activate_scene 直接执行
         control_reply = await self._serve_control_fast_path(ctx)
         if control_reply is not None:
             return control_reply
-        # 5) 兜底：构造 LLM 对话，进入 tool-calling 多轮循环
-        #    额度用尽时不再请求上游：缓存 / 快路径已在上面先行，常用控制指令仍可用
+        # 兜底：构造 LLM 对话，进入 tool-calling 多轮循环额度用尽时不再请求上游：缓存 / 快路径已在上面先行，常用控制指令仍可用
         budget_reply = self._serve_budget_guard(ctx)
         if budget_reply is not None:
             return budget_reply
@@ -588,10 +582,7 @@ class AgentService:
             return
         verdict = intent_gate.classify(ctx.user_message)
         ctx.intent_verdict = verdict.verdict
-        # enforce：RULE / AMBIGUOUS 一律禁用控制类快路径、缓存与工具；
-        # NONE（问答）不受影响，否则「今天天气」也会被拦。
-        # 用户明确说「现在就执行」时视为一次性指令：这是被拦后给出的出口，
-        # 否则「每天晚上关灯…现在就执行一次」这类补充说明仍会被同一条规则拦住。
+        # enforce：RULE / AMBIGUOUS 一律禁用控制类快路径、缓存与工具；NONE（问答）不受影响，否则「今天天气」也会被拦。用户明确说「现在就执行」时视为一次性指令：这是被拦后给出的出口，否则「每天晚上关灯…现在就执行一次」这类补充说明仍会被同一条规则拦住。
         explicit_now = bool(_EXPLICIT_NOW.search(ctx.user_message))
         ctx.control_blocked = mode == intent_gate.MODE_ENFORCE and verdict.is_rule_like and not explicit_now
         if verdict.verdict != intent_gate.NONE:
@@ -707,8 +698,7 @@ class AgentService:
         return AgentChatResponse(
             reply=self._batch_confirm_prompt(summary),
             speak=True,
-            # 「等你确认」与「做完了 / 失败了」是三种不同反馈：确认提示用单音，
-            # 用户不看屏幕也能听出这一句是在等回复，而不是已经执行完。
+            # 「等你确认」与「做完了 / 失败了」是三种不同反馈：确认提示用单音，用户不看屏幕也能听出这一句是在等回复，而不是已经执行完。
             outcome="answer",
             earcon="confirm",
             provider="fast-path",
@@ -745,8 +735,7 @@ class AgentService:
             tool_result = await self._call_tool(ctx, tool_name, tool_args)
             if isinstance(tool_result, dict):
                 snapshot.extend(tool_result.get("snapshot") or [])
-                # 摄像头查询可能和批量控制同批暂存：确认后执行时也要把快照带回去，
-                # 否则用户点了「确认」，图片却凭空消失。
+                # 摄像头查询可能和批量控制同批暂存：确认后执行时也要把快照带回去，否则用户点了「确认」，图片却凭空消失。
                 snapshot_url = tool_result.get("snapshotUrl")
                 if isinstance(snapshot_url, str) and snapshot_url:
                     ctx.attachments = [
@@ -1030,8 +1019,7 @@ class AgentService:
         错误当作普通结果处理（删缓存、降级、回填给模型收尾），抛异常会变成 500。
         """
         payload = args if isinstance(args, dict) else {}
-        # 自动化草案：用服务端作用域会话 key 补齐幂等/隔离字段。模型不知道真实 session_id，
-        # 不注入的话所有草案都会落到 "default"，跨会话串味且无法按会话限流。
+        # 自动化草案：用服务端作用域会话 key 补齐幂等/隔离字段。模型不知道真实 session_id，不注入的话所有草案都会落到 "default"，跨会话串味且无法按会话限流。
         if name == "automation_draft_create" and not payload.get("sessionKey") and not payload.get("session_key"):
             payload = {**payload, "sessionKey": ctx.session_id or "default"}
         # 意图门 enforce：控制类工具统一拒绝（LLM 可能仍会尝试调用）。
@@ -1173,8 +1161,7 @@ class AgentService:
         media = self._media
         if media is None:
             return None
-        # 选择槽位是上一轮点歌的延续（可能跨请求）：没有绑定身份时必须 fail-closed，
-        # 否则任何未鉴权的通道都能借「播放第二个版本」直接控制音箱、绕开 ACL 与审计。
+        # 选择槽位是上一轮点歌的延续（可能跨请求）：没有绑定身份时必须 fail-closed，否则任何未鉴权的通道都能借「播放第二个版本」直接控制音箱、绕开 ACL 与审计。
         if ctx.actor is None:
             slot.clear(ctx.session_id)
             return self._empty_system_reply(
@@ -1268,10 +1255,7 @@ class AgentService:
             self._cmd_cache.confirm(ctx.user_message, ctx.actor.user_id if ctx.actor else None)
             total_ms = now_ms() - ctx.start_ms
             logger.info("缓存待确认,提示用户确认: %s total=%sms", cached.tool_name, total_ms)
-            # 刻意**不带** ``confirmation`` 载荷：确认机制是「再说一次即可执行」，
-            # 而 ``confirmation`` 会让前端渲染「确认 / 取消」按钮 —— 点下去只是把
-            # 「确认」当成一句新消息发给 LLM，什么也不会发生（``取消`` 同理，而且这里
-            # 已经先 confirm 过了，取消也回不去）。没有按钮，提示文案才是唯一入口。
+            # 刻意**不带** ``confirmation`` 载荷：确认机制是「再说一次即可执行」，而 ``confirmation`` 会让前端渲染「确认 / 取消」按钮 —— 点下去只是把「确认」当成一句新消息发给 LLM，什么也不会发生（``取消`` 同理，而且这里已经先 confirm 过了，取消也回不去）。没有按钮，提示文案才是唯一入口。
             return AgentChatResponse(
                 reply=self._L.cache_confirm_prompt.replace("{tool}", cached.tool_name),
                 speak=True,
@@ -1420,8 +1404,7 @@ class AgentService:
             return self._stage_batch(ctx, [(tool_name, tool_args)], summary)
         tool_result = await self._call_tool(ctx, tool_name, tool_args)
         ctx.tool_ms = now_ms() - s0
-        # 点歌多版本：不能只回一个空成功/失败 —— 用户看不到候选就没法说「第二个」。
-        # 候选已由 `_call_tool` 存进候选槽，这里把名字念出来。
+        # 点歌多版本：不能只回一个空成功/失败 —— 用户看不到候选就没法说「第二个」。候选已由 `_call_tool` 存进候选槽，这里把名字念出来。
         if (
             tool_name == "media_control"
             and isinstance(tool_result, dict)
@@ -1518,10 +1501,6 @@ class AgentService:
                 loop.speak = True
                 break
             # 先过滤再追加：assistant 消息里出现的每个 tool_call id 都必须有对应的 tool 回复。
-            # 旧顺序是先追加**全部** id、再过滤执行 —— 混合批里被过滤掉的 id 永远等不到
-            # 回复，下一轮被上游判为「缺少 tool 结果」直接 400，而设备其实已经被控制过了。
-            # ``_filter_effective_calls`` 在全被过滤时退回原列表，因此追加的集合与真正
-            # 执行、真正回填 tool 消息的集合始终一致。
             calls = _filter_effective_calls(chat_result.tool_calls)
             messages.append(
                 LlmMessage(
@@ -1530,10 +1509,7 @@ class AgentService:
                     tool_calls=calls,
                 )
             )
-            # 多设备 / 整房间批量控制：暂停执行，先向用户确认。
-            # 判定只看控制类调用，但暂存的是**全部**调用：LLM 常把「关灯 + 顺便看看湿度」
-            # 放进同一批，只暂存控制项会让查询结果凭空消失；只按全批判断又会让混合批
-            # 完全跳过确认（控制项被顺手执行）。
+            # 多设备 / 整房间批量控制：暂停执行，先向用户确认。判定只看控制类调用，但暂存的是**全部**调用：LLM 常把「关灯 + 顺便看看湿度」放进同一批，只暂存控制项会让查询结果凭空消失；只按全批判断又会让混合批完全跳过确认（控制项被顺手执行）。
             control_calls = [call for call in calls if call.name in CONTROL_TOOL_NAMES]
             if _needs_batch_confirmation(control_calls):
                 plan = [(call.name, dict(call.arguments or {})) for call in calls]
@@ -1585,8 +1561,7 @@ class AgentService:
         """构造 LLM 首轮消息：system + 按字符预算选取的历史 + 当前输入。"""
         # 历史按字符预算（而非固定条数）从新到旧选取，单条限长后再累计
         prior = _select_prior_history(history)
-        # 别名只展开当前输入，不改写历史：历史里的原话是用户真实说过的内容，
-        # 改写会让模型看到「用户从没说过」的句子，也让后续纠正指令对不上原文。
+        # 别名只展开当前输入，不改写历史：历史里的原话是用户真实说过的内容，改写会让模型看到「用户从没说过」的句子，也让后续纠正指令对不上原文。
         current = user_message
         if self._memory is not None and ctx is not None:
             aliases = self._memory.alias_map(self._memory_scope(ctx))
@@ -1642,8 +1617,7 @@ class AgentService:
             loop.prompt_tokens += round_prompt_tokens
             loop.completion_tokens += chat_result.usage.completion_tokens
             loop.cached_tokens += chat_result.usage.cached_tokens or 0
-            # 两层口径：本轮请求超限说明上下文本身已经放不下，必须中止；
-            # 整轮累计超限是成本兜底。混用会把「多轮重复下发 schema」误判成上下文过大。
+            # 两层口径：本轮请求超限说明上下文本身已经放不下，必须中止；整轮累计超限是成本兜底。混用会把「多轮重复下发 schema」误判成上下文过大。
             if round_prompt_tokens > MAX_PROMPT_TOKENS_PER_REQUEST:
                 logger.warning(
                     "Agent 单次上下文超限中止: rounds=%s roundPromptTokens=%s>%s",
@@ -1765,9 +1739,7 @@ class AgentService:
             earcon = "error"
         else:
             earcon = None
-        # 成功的控制类指令回写缓存（LLM 路径默认待确认，需二次命中才确认）。
-        # 名单与执行 / 审计共用 CONTROL_TOOL_NAMES：只写这 3 个会让「把亮度调到 30%」
-        # 这类高频指令每次都要重跑 LLM。
+        # 成功的控制类指令回写缓存（LLM 路径默认待确认，需二次命中才确认）。名单与执行 / 审计共用 CONTROL_TOOL_NAMES：只写这 3 个会让「把亮度调到 30%」这类高频指令每次都要重跑 LLM。
         if loop.outcome == "success" and ctx.tool_trace:
             last = ctx.tool_trace[-1]
             if last["name"] in CONTROL_TOOL_NAMES:

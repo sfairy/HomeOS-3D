@@ -1,14 +1,4 @@
-/**
- * 参数化几何基元：30 款精修件的重建配方只写「尺寸 + 构件」，出网格交给这里。
- *
- * 为什么自己写在 glTF accessor 层而不是用 three.js 的 BoxGeometry：
- * 1. 需要精确的米制尺寸和**硬边**法线（一个盒子 24 顶点，不是 8 个顶点共享法线）；
- * 2. 需要按「槽位 → 连续网格」分组，一个材质一组 primitive，禁止空槽位；
- * 3. 不引入 three 的运行时依赖，脚本可以直接跑在 bun 里。
- *
- * 坐标约定（与现有资产一致，已实测）：+Y 向上、+Z 朝前（椅子/床/电视的正面朝 +Z，
- * 靠背在 -Z），原点在**底面中心**（y=0 落地）。
- */
+/** 参数化几何基元：30 款精修件的重建配方只写「尺寸 + 构件」，出网格交给这里。需要按「槽位 → 连续网格」分组，一个材质一组 primitive，禁止空槽位； */
 
 const TAU = Math.PI * 2
 
@@ -169,8 +159,7 @@ export function cylinder({
 }
 
 /**
- * 旋转体（lathe）：把一条 `[半径, 高度]` 剖面绕 Y 轴旋成回转面。
- * 每条剖面段独立成环，段与段之间硬边 —— 盆沿、灯罩的折角才不会糊掉。
+ * 旋转体（lathe）：把一条 `[半径, 高度]` 剖面绕 Y 轴旋成回转面。每条剖面段独立成环，段与段之间硬边 —— 盆沿、灯罩的折角才不会糊掉。
  * @param {{profile:number[][], segments?:number, center?:number[], closeBottom?:boolean, closeTop?:boolean}} options
  */
 export function lathe({ profile, segments = 32, center = [0, 0, 0], closeBottom = false, closeTop = false }) {

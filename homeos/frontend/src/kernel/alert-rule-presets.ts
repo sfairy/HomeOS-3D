@@ -25,16 +25,7 @@ export interface AlertRulePreset {
   messageTemplate: string
 }
 
-/**
- * 内置场景模板列表（顺序即弹窗展示顺序）。
- *
- * 冷却周期设计：
- * - 门铃访客：0（事件型，不做抑制，确保每次按下都通知）
- * - 门窗安防：5 分钟（防止门窗反复开合刷屏）
- * - 水浸/烟雾：10 分钟
- * - 大风预警：30 分钟
- * - 设备低电量：720 分钟（12 小时，小时级冷却示例）
- */
+/** 内置场景模板列表（顺序即弹窗展示顺序）。门窗安防：5 分钟（防止门窗反复开合刷屏） */
 export const ALERT_RULE_PRESETS: AlertRulePreset[] = [
   {
     id: 'doorbell',

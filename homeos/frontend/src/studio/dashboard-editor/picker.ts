@@ -108,8 +108,7 @@ export function createEditorAssetToolbar({
       (uploadButton.textContent = '上传'),
       uploadButton.setAttribute('title', USER_IMAGE_HINT),
       uploadButton.addEventListener('click', () => getUploadInput(state).click())
-    // 上传口径与失败反馈统一来自 `user-image-upload`：提示语、busy 禁用、
-    // 「图已传上去但目录没刷新」时的重试入口都在这里呈现。
+    // 上传口径与失败反馈统一来自 `user-image-upload`：提示语、busy 禁用、「图已传上去但目录没刷新」时的重试入口都在这里呈现。
     const uploadHintElement = ownerDocument.createElement('p')
     ;(uploadHintElement.className = 'asset-upload-hint'), (uploadHintElement.textContent = USER_IMAGE_HINT)
     const uploadStatusElement = ownerDocument.createElement('p')
@@ -125,8 +124,7 @@ export function createEditorAssetToolbar({
       }),
       (retryUploadButton.hidden = true)
     const syncUploaderState = (uploaderState: AssetUploaderState | null = getUploaderState?.()) => {
-      // 进度与失败共用一行状态位：有错误时错误优先（用户此刻只需要知道为什么没传上），
-      // 否则显示「正在上传 x/n…关闭窗口后会继续上传」这类过程信息。
+      // 进度与失败共用一行状态位：有错误时错误优先（用户此刻只需要知道为什么没传上），否则显示「正在上传 x/n…关闭窗口后会继续上传」这类过程信息。
       const uploaderStatusText = uploaderState?.error || uploaderState?.message || ''
       ;(uploadButton.disabled = Boolean(uploaderState?.busy)),
         (uploadStatusElement.hidden = !uploaderStatusText),
@@ -345,12 +343,7 @@ export function createEditorPickerLifecycle({
           !getEntitiesLoaded() || !hostElement?.isConnected || !canProceed() || onReady()
         })
         .catch((loadError) => {
-          /*
-           * 来源变化时给一句明确的解释。
-           *
-           * 换 HA 后旧来源的实体目录请求会以 `HA_SOURCE_CHANGED` 失败；此时笼统报
-           * 「加载失败」会让用户以为是网络问题，而实际只需要重新打开选择器。
-           */
+          /* 来源变化时给一句明确的解释。换 HA 后旧来源的实体目录请求会以 `HA_SOURCE_CHANGED` 失败；此时笼统报「加载失败」会让用户以为是网络问题，而实际只需要重新打开选择器。 */
           hasExistingPromise || reportError(haSourceChangedMessage(loadError, 'picker') || loadError)
         })
         .finally(() => {

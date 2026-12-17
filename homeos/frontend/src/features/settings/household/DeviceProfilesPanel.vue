@@ -1,10 +1,4 @@
-<!--
-  设备画像：媒体 / 空调 / 热水器的类型确认、别名、房间默认设备与人工确认审计。
-
-  排版对齐设置中心其它面板：卡片 = CardIntro（图标球 + 眉标 + 标题 + 说明），
-  工具条 = 分段筛选 + 开关 chip + 搜索框，列表 = 房间分组 + 单行「身份 / 状态 / 类型 / 操作」。
-  空调形态无法从实体属性可靠推断，后端强制「必须人工确认」，这里就是那个确认入口。
--->
+<!-- 设备画像：媒体 / 空调 / 热水器的类型确认、别名、房间默认设备与人工确认审计。空调形态无法从实体属性可靠推断，后端强制「必须人工确认」，这里就是那个确认入口。 -->
 <template>
   <PageShell
     :active-tab="activeTab"
@@ -313,12 +307,7 @@ const onlyPending = ref(false)
 /** 域筛选：'' = 全部 */
 const domainFilter = ref('')
 
-/**
- * 不在线设备数。
- *
- * 按**设备**去重：一台热泵常同时暴露 `climate.*` 与 `water_heater.*` 两条画像实体，
- * 全部不可用时按实体数会写成「2 不在线」而其实只有一台机器。
- */
+/** 不在线设备数。按**设备**去重：一台热泵常同时暴露 `climate.*` 与 `water_heater.*` 两条画像实体，全部不可用时按实体数会写成「2 不在线」而其实只有一台机器。 */
 const offlineCount = computed(() =>
   countOfflineDevices(
     profiles.value.filter((item) => !item.available).map((item) => item.entityId),
@@ -501,10 +490,7 @@ async function confirm(item, kind) {
   }
 }
 
-/** 批量确认：按类型分组后走批量接口（一次请求确认多台，比逐台往返快得多）。
- *
- * 只处理「规则已给出明确类型且在线」的设备；服务端逐台复用单台确认的校验与审计，
- * 失败的单台会列在 `failed` 里（不阻断其余）。 */
+/** 批量确认：按类型分组后走批量接口（一次请求确认多台，比逐台往返快得多）。只处理「规则已给出明确类型且在线」的设备；服务端逐台复用单台确认的校验与审计，失败的单台会列在 `failed` 里（不阻断其余）。 */
 /** 按 kind 分组（批量接口一次只接受一个 kind）。 */
 function groupByKind(items) {
   const byKind = new Map()
@@ -534,11 +520,7 @@ async function confirmKindBatch(kind, items) {
   }
 }
 
-/**
- * 批量确认：按类型分组后走批量接口（一次请求确认多台，比逐台往返快得多）。
- *
- * 只处理「规则已给出明确类型且在线」的设备；服务端逐台复用单台确认的校验与审计，
- * 失败的单台会列在 `failed` 里（不阻断其余）。 */
+/** 批量确认：按类型分组后走批量接口（一次请求确认多台，比逐台往返快得多）。只处理「规则已给出明确类型且在线」的设备；服务端逐台复用单台确认的校验与审计，失败的单台会列在 `failed` 里（不阻断其余）。 */
 async function confirmAllAuto() {
   const targets = [...autoConfirmable.value]
   if (!targets.length) return

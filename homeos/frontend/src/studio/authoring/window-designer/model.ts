@@ -1,15 +1,4 @@
-/**
- * 自定义窗型的 3D 构建：把一棵分格树变成窗框 + 玻璃 + 可动窗扇。
- *
- * 与普通窗（{@link windowGeometryParts}）的差别：
- * - 每个窗格各自有内嵌边框，分隔线本身也是实体，所以能从任意角度看到「凹进去的玻璃」；
- * - 平开 / 上悬 / 下悬的窗扇挂在一个 `Group` 上，绕铰链轴旋转，铰链位置由
- * {@link windowHinge} 按「内开/外开 + 左/右（上/下）铰」算出来；
- * - 推拉组拆成 N 个小面板，各自沿 x 轴平移，面板间留 25 mm 重叠遮缝。
- *
- * 每个可动件都在 `userData.windowMotion` 里留下行程信息，运行期的
- * `window-motion` 只读这份数据，不再关心窗格是怎么画的。
- */
+/** 自定义窗型的 3D 构建：把一棵分格树变成窗框 + 玻璃 + 可动窗扇。每个可动件都在 `userData.windowMotion` 里留下行程信息，运行期的`window-motion` 只读这份数据，不再关心窗格是怎么画的。 */
 
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 
@@ -56,10 +45,7 @@ interface CustomWindowOptions {
   frameDepth?: number
 }
 
-/**
- * 铰链轴与旋转角：返回 `pivot`（相对窗格中心的偏移）、`center`（窗格中心相对枢轴）
- * 与 `angle`（弧度，带正负方向）。
- */
+/** 铰链轴与旋转角：返回 `pivot`（相对窗格中心的偏移）、`center`（窗格中心相对枢轴）与 `angle`（弧度，带正负方向）。 */
 function windowHinge(
   leaf: WindowLeaf,
   width: number,
@@ -104,12 +90,7 @@ function frameParts(
   ]
 }
 
-/**
- * 在已经定位到墙上的 `group` 里画出整扇自定义窗。
- *
- * 返回控制柄：`setPositions([0..100, ...])` 按窗格顺序（先序遍历的叶子顺序）摆姿态。
- * 设计不合法时抛错 —— 调用方负责回退到普通窗，不要让整层楼消失。
- */
+/** 在已经定位到墙上的 `group` 里画出整扇自定义窗。返回控制柄：`setPositions([0..100, ...])` 按窗格顺序（先序遍历的叶子顺序）摆姿态。 */
 export function addCustomWindow(options: CustomWindowOptions): {
   motions: WindowMotion[]
   getPositions: () => number[]

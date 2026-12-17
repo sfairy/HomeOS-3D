@@ -203,8 +203,7 @@ _CONTEXT_ZH: dict[str, str] = {
     "homeos.interaction3d": "3D交互",
 }
 
-# uvicorn 文案与上下文名的真源在共享包（商店侧启动日志用同一份规则，避免一边中文一边英文）
-# 见 ``homeos_shared/uvicorn_messages.py``：那边只放翻译规则，装配（handler / 颜色 / 进程身份）在这里。
+# uvicorn 文案与上下文名的真源在共享包（商店侧启动日志用同一份规则，避免一边中文一边英文）见 ``homeos_shared/uvicorn_messages.py``：那边只放翻译规则，装配（handler / 颜色 / 进程身份）在这里。
 
 
 def localize_logger_context(name: str) -> str:
@@ -369,8 +368,7 @@ class NestStyleFormatter(logging.Formatter):
                 payload["traceId"] = trace_id
             return json.dumps(payload, ensure_ascii=False)
 
-        # 对齐 Nest ``formatPid``：``[<prefix>] <pid>  - ``（``-`` 前两个空格、尾随一个空格），
-        # 且整段用级别色着色
+        # 对齐 Nest ``formatPid``：``[<prefix>] <pid> - ``（``-`` 前两个空格、尾随一个空格），且整段用级别色着色
         level_color = _LEVEL_COLOR.get(label)
         head = f"{self._paint(f'[{self._app}] {self._pid}  - ', level_color)}"
         # 对齐 Nest：时间戳不着色
@@ -398,8 +396,7 @@ _UVICORN_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access")
 def _attach_handler(logger: logging.Logger, level: int, color: bool) -> None:
     if any(getattr(handler, _HANDLER_FLAG, False) for handler in logger.handlers):
         return
-    # 接管：移除 uvicorn（reload 场景）预先装配的默认 handler，
-    # 否则访问日志会被默认格式与 Nest 格式各打一份。
+    # 接管：移除 uvicorn（reload 场景）预先装配的默认 handler，否则访问日志会被默认格式与 Nest 格式各打一份。
     for handler in list(logger.handlers):
         logger.removeHandler(handler)
     handler = logging.StreamHandler(sys.stdout)
@@ -429,8 +426,7 @@ def configure_app_logging() -> logging.Logger:
     access_filter = install_http_access_log_filter()
     # WebSocket 握手行：uvicorn 写在 uvicorn.error 上，按「来源 IP + 路径 + 结果」折叠重复重连。
     install_websocket_handshake_log_filter()
-    # 关停期噪音：Ctrl+C 后 uvicorn 会把「lifespan 任务被取消」的堆栈当正文打成 ERROR，
-    # 看着像崩溃，其实进程已正常退出（判定见 shutdown_noise）。
+    # 关停期噪音：Ctrl+C 后 uvicorn 会把「lifespan 任务被取消」的堆栈当正文打成 ERROR，看着像崩溃，其实进程已正常退出（判定见 shutdown_noise）。
     install_shutdown_noise_filter()
     if access_filter.mode == MODE_OFF:
         # 全静默：直接抬高访问日志器级别，连格式化都省掉

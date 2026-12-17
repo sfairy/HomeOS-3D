@@ -1,12 +1,4 @@
-/**
- * 叠层避让的障碍物登记表。
- *
- * 3D 标签（`.editor-3d-label`）与标尺标签都要避开「可点击但不在同一个坐标系里」的元素：
- * 工作区切换条、灯带工具条。它们分别由不同模块创建，直接在两边互相 import 会形成环
- * （`studio-workspace-view` → `editor-3d-wiring` → `studio-workspace-view`）。
- *
- * 这里只放一个 WeakMap：创建方 `register`，使用方 `collect`。两边都只依赖本模块。
- */
+/** 叠层避让的障碍物登记表。 */
 type OverlayObstacleRect = { left: number; right: number; top: number; bottom: number }
 type OverlayObstacleProvider = (root: HTMLElement) => OverlayObstacleRect[]
 

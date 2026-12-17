@@ -1,8 +1,4 @@
-<!--
-  人工确认审计：谁在什么时候把哪台设备改成了什么（撤销确认也留痕）。
-
-  从 SettingsDeviceProfilesPanel 拆出：这块只读、自带分页与刷新，与画像列表互不依赖。
--->
+<!-- 人工确认审计：谁在什么时候把哪台设备改成了什么（撤销确认也留痕）。从 SettingsDeviceProfilesPanel 拆出：这块只读、自带分页与刷新，与画像列表互不依赖。 -->
 <template>
   <SettingsCard full static extra-class="dp-card">
     <CardIntro

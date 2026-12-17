@@ -76,16 +76,13 @@ class TtsSpeakService:
     def speak_cooldown_min(self) -> float:
         """自动播报去重窗口（分钟）；0 表示不限制。"""
         raw = self._other().get("speakCooldownMin")
-        # 未配置（``None``）就是「不去重」，直接返回 0：让它落到 ``float(None)`` 再靠
-        # except 兜住，会让「没配这一项」和「配错了」共用同一条 WARNING —— 前者是常态，
-        # 天天告警只会把真正的脏配置埋掉。
+        # 未配置（``None``）就是「不去重」，直接返回 0：让它落到 ``float(None)`` 再靠except 兜住，会让「没配这一项」和「配错了」共用同一条 WARNING —— 前者是常态，天天告警只会把真正的脏配置埋掉。
         if raw is None:
             return 0.0
         try:
             return max(0.0, float(raw))
         except (TypeError, ValueError):
-            # 配置里写成 "5分钟" 之类的脏值：按「不去重」处理，并留一条可排查的日志，
-            # 否则用户会以为去重开关失效而没有线索。
+            # 配置里写成 "5分钟" 之类的脏值：按「不去重」处理，并留一条可排查的日志，否则用户会以为去重开关失效而没有线索。
             logger.warning("播报去重窗口配置非法，按 0（不去重）处理: %r", raw, exc_info=True)
             return 0.0
 
@@ -150,8 +147,7 @@ class TtsSpeakService:
             return {"success": False, "message": "播报内容为空"}
         media_player = str((opts or {}).get("mediaPlayer") or "").strip() or self.get_configured_media_player()
         if not media_player:
-            # 结果里已经带了「去设置里填写音箱」的提示，日志再刷 WARNING 只是重复；
-            # 真正排查没声音时开 DEBUG 即可。
+            # 结果里已经带了「去设置里填写音箱」的提示，日志再刷 WARNING 只是重复；真正排查没声音时开 DEBUG 即可。
             logger.debug("TTS 跳过播报：未配置播报音箱（%s）", text[:24])
             return {
                 "success": False,
@@ -172,25 +168,21 @@ class TtsSpeakService:
         else:
             media_players = self.get_configured_media_players()
         if not media_players:
-            # 结果里已经带了「去设置里填写音箱」的提示，日志再刷 WARNING 只是重复；
-            # 真正排查没声音时开 DEBUG 即可。
+            # 结果里已经带了「去设置里填写音箱」的提示，日志再刷 WARNING 只是重复；真正排查没声音时开 DEBUG 即可。
             logger.debug("TTS 跳过播报：未配置播报音箱（%s）", text[:24])
             return {
                 "success": False,
                 "message": "未配置 TTS 播报音箱，请在设置 → 语音中填写默认播报音箱",
             }
 
-        # 逐音箱隔离失败：一个音箱或 HA 抖动不该让整场广播变成 500，也不该留下没人 await
-        # 的兄弟协程（它们会在接口已经返回失败之后继续出声）。
+        # 逐音箱隔离失败：一个音箱或 HA 抖动不该让整场广播变成 500，也不该留下没人 await的兄弟协程（它们会在接口已经返回失败之后继续出声）。
         results = await asyncio.gather(
             *(self._speak_to_single(player_id, text) for player_id in media_players),
             return_exceptions=True,
         )
         normalised: list[dict[str, Any]] = []
         for item in results:
-            # 必须用 ``BaseException`` 而不是 ``Exception``：``gather(return_exceptions=True)``
-            # 在子任务被取消时返回 ``CancelledError``，它不是 ``Exception`` 的子类，
-            # 漏判会让下面的 ``r.get(...)`` 对异常对象调用而抛 AttributeError。
+            # 必须用 ``BaseException`` 而不是 ``Exception``：``gather(return_exceptions=True)``在子任务被取消时返回 ``CancelledError``，它不是 ``Exception`` 的子类，漏判会让下面的 ``r.get(...)`` 对异常对象调用而抛 AttributeError。
             if isinstance(item, BaseException):
                 logger.warning("TTS 单音箱播报异常: %s", item)
                 normalised.append({"success": False, "message": str(item)})
@@ -228,8 +220,7 @@ class TtsSpeakService:
         try:
             tts_entity = await self._resolve_tts_entity()
         except Exception as exc:
-            # 解析失败（HA 不可达）必须落在这个音箱自己的失败里：抛出去会让整个
-            # gather 中断，其它音箱的协程变成没人 await 的孤儿。
+            # 解析失败（HA 不可达）必须落在这个音箱自己的失败里：抛出去会让整个gather 中断，其它音箱的协程变成没人 await 的孤儿。
             errors.append(f"tts 实体解析失败: {exc}")
             tts_entity = ""
         if tts_entity:

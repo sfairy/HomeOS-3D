@@ -1,10 +1,4 @@
-/**
- * 贴图采样质量的唯一出口：各向异性、色彩空间在**首次上传前**一次定好。
- *
- * three 只在纹理上传时读取 `anisotropy`；上传后再改必须 `needsUpdate = true`，
- * 等于整张图重新 texImage2D + 重建 mipmap。所以运动起止绝不能切全场纹理的档位
- * （4 ↔ 16）：每次起步/停下都会变成一轮全量重传，拖拽首帧直接卡住。
- */
+/** 贴图采样质量的唯一出口：各向异性、色彩空间在**首次上传前**一次定好。three 只在纹理上传时读取 `anisotropy`；上传后再改必须 `needsUpdate = true`，等于整张图重新 texImage2D + 重建 mipmap。 */
 
 /** 各向异性上限：8 已覆盖掠射角地面的主要收益，16 在墙板 GPU 上只多花带宽。 */
 const TEXTURE_ANISOTROPY_CAP = 8
@@ -59,10 +53,7 @@ export function textureAnisotropyFor(rendererOrMax: RendererLike | number): numb
   return Math.min(Math.max(1, Number(deviceMax) || 1), TEXTURE_ANISOTROPY_CAP)
 }
 
-/**
- * 新建纹理时调用：设各向异性；`colorSpace` 给定时一并写入
- * （颜色贴图传 `three.SRGBColorSpace`，数据贴图不传、保持 three 默认的 NoColorSpace）。
- */
+/** 新建纹理时调用：设各向异性；`colorSpace` 给定时一并写入（颜色贴图传 `three.SRGBColorSpace`，数据贴图不传、保持 three 默认的 NoColorSpace）。 */
 export function applyTextureQuality<T extends TextureLike>(
   texture: T,
   rendererOrMax: RendererLike | number,
@@ -73,12 +64,7 @@ export function applyTextureQuality<T extends TextureLike>(
   return texture
 }
 
-/**
- * 给一棵节点树里的材质贴图补齐各向异性（只升不降，不设 `needsUpdate`）。
- *
- * 用于模型加载完成、场景版本变化后的首帧之前：此时纹理尚未上传，改值零成本；
- * 已上传的纹理只是把值记下，等它下一次因别的原因重传时生效，绝不主动触发重传。
- */
+/** 给一棵节点树里的材质贴图补齐各向异性（只升不降，不设 `needsUpdate`）。用于模型加载完成、场景版本变化后的首帧之前：此时纹理尚未上传，改值零成本；已上传的纹理只是把值记下，等它下一次因别的原因重传时生效，绝不主动触发重传。 */
 export function applyTreeTextureAnisotropy(root: TraversableLike, anisotropy: number): number {
   let updated = 0
   root?.traverse?.((node) => {

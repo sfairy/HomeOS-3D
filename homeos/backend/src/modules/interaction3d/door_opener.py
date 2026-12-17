@@ -137,8 +137,7 @@ def _check_identity(item: dict) -> None:
     model_id = item["modelId"]
     if _DOOR_MODEL_PATTERN.fullmatch(model_id) is not None:
         return
-    # 裸门 id（不含冒号）也接受：与 ``lock.py`` 的写入路径一致，由上层补 ``door:`` 前缀。
-    # 含冒号的其它身份（``wall:`` / ``window:``）必须拒绝 —— 那是别的控件的宿主。
+    # 裸门 id（不含冒号）也接受：与 ``lock.py`` 的写入路径一致，由上层补 ``door:`` 前缀。含冒号的其它身份（``wall:`` / ``window:``）必须拒绝 —— 那是别的控件的宿主。
     if ":" not in model_id and _BARE_DOOR_ID_PATTERN.fullmatch(model_id) is not None:
         return
     _fail_door_opener()
@@ -172,8 +171,7 @@ def _check_switch_contract(item: dict) -> None:
     entity_id = item.get("entityId")
     if not entity_id:
         _fail_door_opener("请为开门器选择开关实体。")
-    # 上游文案是「选择可动门模型，再绑定 cover 或 switch 实体」—— 两种都合法：
-    # ``switch`` 走两态 + 开关方式；``cover`` 自带行程，不需要开关方式。
+    # 上游文案是「选择可动门模型，再绑定 cover 或 switch 实体」—— 两种都合法：``switch`` 走两态 + 开关方式；``cover`` 自带行程，不需要开关方式。
     if not isinstance(entity_id, str) or _DOOR_ENTITY_PATTERN.fullmatch(entity_id) is None:
         _fail_door_opener("开门器只支持 switch 或 cover 域实体。")
     switch_mode = item.get("switchMode", "maintained")

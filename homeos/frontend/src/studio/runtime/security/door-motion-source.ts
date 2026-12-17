@@ -10,12 +10,7 @@ function normalizeDoorMotionSource(motionSource: unknown): DoorMotionSource {
     : 'auto'
 }
 
-/**
- * 旧文档的 `doorSource` → 新口径。
- *
- * `single-event` / `dual-event` 都是「靠事件实体判断开合」，语义上归 `contact`；
- * 其余（含缺省）交给 `auto` 自己挑。
- */
+/** 旧文档的 `doorSource` → 新口径。`single-event` / `dual-event` 都是「靠事件实体判断开合」，语义上归 `contact`；其余（含缺省）交给 `auto` 自己挑。 */
 function legacyMotionSource(doorSource: unknown): DoorMotionSource {
   return doorSource === 'single-event' || doorSource === 'dual-event' ? 'contact' : 'auto'
 }
@@ -33,12 +28,7 @@ export type DoorOpenerMotionBinding = {
   estimateMotion?: boolean
 }
 
-/**
- * 从设备态拼开门器一路读数（不依赖 cover 大模块，避免与 security 环依赖）。
- *
- * - `cover.*`：优先 `current_position`；否则在允许估算时用 open/closed。
- * - `switch.*`：按 `switchOpenState` 把 on/off 映射成全开或全关比例。
- */
+/** 从设备态拼开门器一路读数（不依赖 cover 大模块，避免与 security 环依赖）。`cover.*`：优先 `current_position`；否则在允许估算时用 open/closed。 */
 export function doorOpenerReading(
   opener: DoorOpenerMotionBinding | null | undefined,
   states: Record<string, any> | Map<string, any> = {},
@@ -88,16 +78,7 @@ type DoorMotionResolution = {
   automatic: boolean
 }
 
-/**
- * 决定这扇门用哪一路驱动。
- *
- * `auto` 的优先级与开窗器同口径：**有位置回报的优先**。门机（开窗器式行程）能给出
- * 连续位置，门磁只有开/关两态，所以 `opener` 有确定读数时优先用它 —— 门半开时
- * 只有门机能如实表现。
- *
- * 显式选了某一路但该路没绑定时**不静默回退**：返回 `none`，让面板显示
- * 「门扇动画会保留当前姿态」而不是偷偷换成另一路（那样用户会以为配置生效了）。
- */
+/** 决定这扇门用哪一路驱动。 */
 export function resolveDoorMotion(
   doorConfig: {
     motionSource?: unknown

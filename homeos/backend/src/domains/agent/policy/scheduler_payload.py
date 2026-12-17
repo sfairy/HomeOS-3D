@@ -63,8 +63,7 @@ def apply_schedule(
             return {"ok": False, "message": "delayMinutes 不是有效数字"}
         row.run_at = now_naive() + timedelta(minutes=delay)
     if row.run_at is None:
-        # 更新成 ONCE 但既没给 runAt 也没给 delayMinutes（例如从 cron 切过来）：
-        # 过去会把 run_at/next_run_at 一起写成 None 并回 ok:True，任务直接变成死任务。
+        # 更新成 ONCE 但既没给 runAt 也没给 delayMinutes（例如从 cron 切过来）：过去会把 run_at/next_run_at 一起写成 None 并回 ok:True，任务直接变成死任务。
         return {"ok": False, "message": "一次性任务需要 runAt 或 delayMinutes"}
     row.cron = ""
     row.next_run_at = row.run_at

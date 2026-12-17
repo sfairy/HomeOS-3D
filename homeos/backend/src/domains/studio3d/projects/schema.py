@@ -10,12 +10,6 @@ from ....platform.core.db.models import new_uuid, utc_now
 
 
 # 3D Studio 数据面（项目 / HA 目录 / 全局弹窗）
-#
-# 表名与列名一律保持 homeos-3d 的 snake_case：移植来的 ha/**、panel/**、
-# modules/interaction3d/** 与 api/{projects,studio3d,assets,...}.py 直接按属性名访问，
-# 无需改写；同时便于一次性导入 homeos-3d 的 app.db 数据。
-# 注意：`User` / `LoginSession` / `LicenseState` 与 homeos-3d 同名但沿用 homeos 既有表，
-# 因此这里的 FK 指向的是 homeos 的 `users`。
 class Project(Base):
     """Studio 项目（一个项目对应一套可编辑 / 可展示的 3D 仪表盘）。"""
 

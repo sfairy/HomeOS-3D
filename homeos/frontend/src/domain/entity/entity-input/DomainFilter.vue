@@ -57,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-/** - 渲染「全部类型 / 各域」下拉按钮，点击切换域名筛选； */
+/** 渲染「全部类型 / 各域」下拉按钮，点击切换域名筛选。 */
 import type { CSSProperties, VNodeRef } from 'vue'
 
 const props = defineProps<{

@@ -1,4 +1,4 @@
-<!--「备份与恢复」弹窗：创建 / 恢复双 Tab，密码加密 .habackup。-->
+<!-- 「备份与恢复」弹窗：创建 / 恢复双 Tab，密码加密 .habackup。 -->
 <template>
   <Teleport :to="teleportTarget" :disabled="teleportDisabled">
   <dialog
@@ -418,9 +418,7 @@ async function runRestore() {
       acknowledgeMissingSecrets: acknowledgeMissingSecrets.value,
     })
     ticket.value = ''
-    // 恢复后登录会话已被清空：不能原地 reload（深链接会撞上授权门禁的 JSON 401，
-    // 屏幕上是「一段代码」），直接送去登录 / 激活引导页。商业授权在恢复时按本机原样写回，
-    // 已激活的机器不会因此掉授权。
+    // 恢复后登录会话已被清空：不能原地 reload（深链接会撞上授权门禁的 JSON 401，屏幕上是「一段代码」），直接送去登录 / 激活引导页。商业授权在恢复时按本机原样写回，已激活的机器不会因此掉授权。
     const destination = await resolvePostRestoreDestination()
     setMessage(destination.message, 'success')
     navigateAfterRestore(destination)

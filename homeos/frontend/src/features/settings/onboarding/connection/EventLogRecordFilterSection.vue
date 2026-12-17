@@ -1,11 +1,4 @@
-<!--
-  系统连接大类下的事件日志记录过滤配置面板，控制 HomeOS 要持久化到 SQLite 的
-  HA 事件实体范围与域名白/黑名单。顶部为开/关大开关，中部为 allow_domains /
-  block_domains 两档模式切换、域名快速预设、多选实体屏蔽，并展示近期记录数量
-  与性能洞察推荐卡。
-  注意事项：allow_domains 模式仅会保存勾选的域名（白名单），block_domains 模式为
-  黑名单排除；调整后需点击底部保存按钮才会持久化到后端。
--->
+<!-- 系统连接大类下的事件日志记录过滤配置面板，控制 HomeOS 要持久化到 SQLite 的HA 事件实体范围与域名白/黑名单。注意事项：allow_domains 模式仅会保存勾选的域名（白名单），block_domains 模式为黑名单排除；调整后需点击底部保存按钮才会持久化到后端。 -->
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { FileText, Loader2, CheckCircle2, AlertCircle, ShieldOff, Ban, ListFilter, Save } from '@lucide/vue'

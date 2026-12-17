@@ -1,4 +1,4 @@
-/* ── 原 useHazardBindingStatus.ts 的实现 ── */
+/* 原 useHazardBindingStatus.ts 的实现 */
 import { computed, type Ref } from 'vue'
 import { collectHazardBindingSummary, collectHazardWatchedEntityIds, type HazardSensorKind } from '@homeos/shared'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'

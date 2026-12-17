@@ -1,7 +1,4 @@
-<!--
-  智能管家「计划任务」区段：一次性 / 每天 / cron 定时执行设备动作。
-  列表与执行日志走独立即时 CRUD（不进布局保存），因此不参与设置页的 pending 计算。
--->
+<!-- 智能管家「计划任务」区段：一次性 / 每天 / cron 定时执行设备动作。列表与执行日志走独立即时 CRUD（不进布局保存），因此不参与设置页的 pending 计算。 -->
 <template>
   <section class="settings-hub-section">
     <SettingsCard static extra-class="agent-scene-voice-workspace">
@@ -224,11 +221,7 @@ const logTaskName = ref('')
 const logsSeq = createFetchSequence()
 /** 正在「执行一次」的任务 id（同一时间只跑一条，避免连点） */
 const runningId = ref('')
-/**
- * 非设备任务（场景 / 家庭模式）的原始动作。
- * 这类任务由语音创建，表单只能改名称与时间；重存时要把原动作原样带回，
- * 否则会被写成 ``control_device`` + 空 entity_id，等于把任务改坏。
- */
+/** 非设备任务（场景 / 家庭模式）的原始动作。这类任务由语音创建，表单只能改名称与时间；重存时要把原动作原样带回，否则会被写成 ``control_device`` + 空 entity_id，等于把任务改坏。 */
 const lockedAction = ref<{ label: string; tool: string; args: Record<string, unknown> } | null>(null)
 
 const form = reactive({
@@ -250,12 +243,7 @@ function scheduleLabel(task: AgentScheduledTask): string {
   return `一次性 ${formatTime(task.runAt)}`
 }
 
-/**
- * 场景 / 家庭模式任务的展示文案；设备任务返回 null（表单走设备选择器）。
- *
- * 这类任务只能由语音创建（设置页没有场景 / 模式选择器），但它们会出现在同一个列表里：
- * 不认出来就会在「编辑 → 保存」时被改写成 ``control_device`` + 空 entity_id。
- */
+/** 场景 / 家庭模式任务的展示文案；设备任务返回 null（表单走设备选择器）。这类任务只能由语音创建（设置页没有场景 / 模式选择器），但它们会出现在同一个列表里：不认出来就会在「编辑 → 保存」时被改写成 ``control_device`` + 空 entity_id。 */
 function describeNonDeviceAction(
   actionTool: string,
   args: Record<string, unknown>,
@@ -488,8 +476,7 @@ async function loadLogs(taskId: string) {
   logTaskName.value = tasks.value.find((item) => item.id === taskId)?.name ?? ''
   try {
     const next = await listAgentScheduleLogs(taskId, 20)
-    // 连点两个任务的「日志」时，先发的请求可能后到：不守序号就会把 A 的日志
-    // 挂在 B 的标题下面。
+    // 连点两个任务的「日志」时，先发的请求可能后到：不守序号就会把 A 的日志挂在 B 的标题下面。
     if (!logsSeq.isCurrent(seq)) return
     logs.value = next
   } catch (error) {

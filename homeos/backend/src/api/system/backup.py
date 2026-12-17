@@ -119,8 +119,7 @@ async def restore_server_backup_file(
             status_code=503,
             content={"detail": "正在恢复业务数据，请稍候…"},
         )
-    # 覆盖数据库前重验当前管理员密码（含失败限流）：与 /backups/restore 同一道门，
-    # 且必须在置 maintenance 之前完成，否则密码校验期间的并发请求会被误判为"正在恢复"。
+    # 覆盖数据库前重验当前管理员密码（含失败限流）：与 /backups/restore 同一道门，且必须在置 maintenance 之前完成，否则密码校验期间的并发请求会被误判为"正在恢复"。
     password_error = await verify_admin_password(request, user, payload.adminPassword)
     if password_error is not None:
         return password_error
@@ -135,8 +134,7 @@ async def restore_server_backup_file(
             {"confirm": payload.confirm is True},
             dispose=(lambda: dispose_databases(request.app)) if database is not None else None,
         )
-        # 与 /backups/restore 对齐：refresh 必须在 maintenance 窗口内完成，
-        # 否则新库已切换而进程内配置/HA 仍是旧的，并发请求会脏读脏写。
+        # 与 /backups/restore 对齐：refresh 必须在 maintenance 窗口内完成，否则新库已切换而进程内配置/HA 仍是旧的，并发请求会脏读脏写。
         await refresh_runtime_after_restore(request.app)
         if gate is not None:
             await gate.prune_rollbacks_async()

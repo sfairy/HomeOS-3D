@@ -1,15 +1,4 @@
-/**
- * 展示页启动期预取层：在 3D 引导模块求值前，把草稿与资源清单的请求先发出去。
- *
- * 由 `DisplayView.vue` 在 `onMounted` 调 `bootDisplayStartup()`、`onBeforeUnmount` 调
- * `teardownDisplayStartup()`：
- *  - 目标路径（`/homeos/:name` vs `/display/:projectId`）在 boot 时才读取 —— 视图现在是
- *    可重入路由，同一份模块可能先后服务不同项目，import 期定死的 `basePath` 会取到上一个；
- *  - 预取缓存（`requestsByKey`）与在途请求在 teardown 时清空/中断，避免把上一个项目的
- *    草稿响应交给下一个视图（`take()` 是「取走即删」，重入时重新预取即可）。
- *
- * 对外契约：`window.HomeOSDisplayStartup = { take(requestUrl) }`（`display.ts` 依赖）。
- */
+/** 展示页启动期预取层：在 3D 引导模块求值前，把草稿与资源清单的请求先发出去。预取缓存（`requestsByKey`）与在途请求在 teardown 时清空/中断，避免把上一个项目的草稿响应交给下一个视图（`take()` 是「取走即删」，重入时重新预取即可）。 */
 let disposeActiveStartup: (() => void) | null = null
 
 /** 起一次展示页预取（重复调用会先回收上一次）。非展示路径下是空操作。 */
@@ -34,8 +23,7 @@ export function bootDisplayStartup(): void {
     const abortController = new AbortController(),
       abortTimer = setTimeout(() => abortController.abort(), 20000)
     activeControllerSet.add(abortController)
-    // 草稿与素材清单是稳定文档：保留浏览器缓存并让 ETag/304 决定是否重下；
-    // 其它启动请求仍带时间戳绕缓存，避免读到上个项目的状态。
+    // 草稿与素材清单是稳定文档：保留浏览器缓存并让 ETag/304 决定是否重下；其它启动请求仍带时间戳绕缓存，避免读到上个项目的状态。
     const conditionalRequest =
       /^\/projects\/[^/?#]+\/draft$/.test(endpoint) ||
       ['/assets/version', '/assets/builtin', '/assets/user'].includes(endpoint)

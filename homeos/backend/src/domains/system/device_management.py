@@ -311,8 +311,7 @@ class DeviceManagementService:
         cfg = layout.get("haConfig")
         if not isinstance(cfg, dict):
             return
-        # 摄像头列表：没有 go2rtc 地址时整个条目就是空壳，直接删条目；
-        # 有 go2rtc 地址的条目仍可独立播放，只清掉失效的 HA 实体而不是删掉整条。
+        # 摄像头列表：没有 go2rtc 地址时整个条目就是空壳，直接删条目；有 go2rtc 地址的条目仍可独立播放，只清掉失效的 HA 实体而不是删掉整条。
         cameras = cfg.get("securityCameras")
         if isinstance(cameras, list):
             for index, camera in enumerate(cameras):

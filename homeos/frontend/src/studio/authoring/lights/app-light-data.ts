@@ -1,8 +1,4 @@
-/**
- * studio-app.ts 的灯光属性数据与工具函数。
- *
- * 仅依赖自身参数与导入的几何工具。
- */
+/** studio-app.ts 的灯光属性数据与工具函数。仅依赖自身参数与导入的几何工具。 */
 
 import { clamp, spotLightBrightnessResponse } from '../plan/geometry'
 import { finite } from '../loaders/number'
@@ -36,15 +32,7 @@ export const lightIntensityFactor = Object.freeze({
   striplight: 1.3,
 })
 
-/**
- * 灯具额定光通量（流明）。灯带按「每米」计。
- *
- * 这组数字是光度模型的输入：筒灯 420 lm、吊灯 1800 lm、灯带 350 lm·m⁻¹，
- * 都在家用成品的常见档位里（筒灯 300–600、客厅吊灯 1200–2400、软灯带 300–800）。
- * 之前走的是「常量坎德拉」（筒灯 520 / 吊灯 680），跟光束角完全脱钩 ——
- * 用户把光束角从 48° 收到 24°，光通量没变，亮度却一分不涨，等于「收窄光束 = 变暗」。
- * 现在统一由 `candelaFromFlux` 按光束角换算，收窄光束才会真的变亮。
- */
+/** 灯具额定光通量（流明）。 */
 export const lightFluxLumens: Readonly<Record<string, number>> = Object.freeze({
   downlight: 420,
   ceilinglight: 1800,
@@ -58,23 +46,12 @@ function coneSolidAngle(beamAngleDeg: number) {
   return Math.max(2 * Math.PI * (1 - Math.cos(halfAngle)), 2e-4)
 }
 
-/**
- * 光通量（lm）+ 光束角（°）→ 轴向光强（cd）。
- *
- * 假设光通量在圆锥内均匀分布：I = Φ / Ω，Ω = 2π(1 - cos(θ/2))。
- * 这是灯具手册里「坎德拉 @ 光束角」的算法，也是 Three.js `SpotLight.intensity` 的单位。
- */
+/** 光通量（lm）+ 光束角（°）→ 轴向光强（cd）。 */
 function candelaFromFlux(fluxLumens: number, beamAngleDeg: number) {
   return Math.max(finite(fluxLumens, 0), 0) / coneSolidAngle(beamAngleDeg)
 }
 
-/**
- * 面光源亮度（cd·m⁻²，Three.js `RectAreaLight.intensity` 的单位）。
- *
- * 余弦辐射体的总光通量与亮度关系是 Φ = π·L·A，反解得 L = Φ / (π·A)。
- * 灯带的光通量按长度给（`lightFluxLumens.striplight`），长度取发光面长边，
- * 于是「灯带越长 / 越宽」自然越亮，不再是一个和尺寸无关的常量 48。
- */
+/** 面光源亮度（cd·m⁻²，Three.js `RectAreaLight.intensity` 的单位）。 */
 function rectAreaLuminanceFromFlux(fluxPerMeter: number, lengthMeters: number, widthMeters: number) {
   const area = Math.max(finite(lengthMeters, 0.1) * finite(widthMeters, 0.1), 1e-3)
   return (Math.max(finite(fluxPerMeter, 0), 0) * Math.max(finite(lengthMeters, 0.1), 0.1)) / (Math.PI * area)
@@ -103,26 +80,13 @@ const lightRenderGain: Readonly<Record<string, number>> = Object.freeze({
   striplight: downlightRenderGain,
 })
 
-/**
- * 亮度百分比 → 强度倍率（所有灯型同一条曲线）。
- *
- * 编辑器里按平方走（`spotLightBrightnessResponse`，吊灯低档另有一点漫射补偿），
- * 超过 100% 的部分线性放大；嵌入舞台按线性比例，由区域灯控制器自己做淡入淡出。
- * 建灯（`addLightModel` / `addStripLightModel`）和渲染循环的过渡都只走这一个函数，
- * 两边曲线不一致时开关灯会先跳一下再淡入。
- */
+/** 亮度百分比 → 强度倍率（所有灯型同一条曲线）。 */
 export function lightBrightnessResponse(lightTypeKey: string, brightnessRatio: number, isEmbedStage = false) {
   const ratio = Math.max(finite(brightnessRatio, 0), 0)
   return isEmbedStage ? ratio : spotLightBrightnessResponse(lightTypeKey, ratio) * Math.max(1, ratio)
 }
 
-/**
- * 窄光束下的坎德拉上限（相对标定参考值的倍数）。
- *
- * 15° 的 420 lm 筒灯在物理上是 7800 cd，正下方能到 1000 lx —— 现实里那确实是一块
- * 刺眼的光斑，但渲染器没有相机的高光宽容度（白点 1.0 就截断），成片打满反而更假。
- * 收在 3 倍：既能体现「收窄光束会变亮」，又不会把整面墙打成纯白。
- */
+/** 窄光束下的坎德拉上限（相对标定参考值的倍数）。 */
 const LIGHT_CANDELA_MAX_RATIO = 3
 
 /** 按灯型取「光通量 + 光束角 → 渲染坎德拉」，含标定与上限。 */
@@ -189,16 +153,7 @@ export const lightPropertyFields = {
   },
 }
 
-/**
- * 生活场景 → 色温分档。
- *
- * 现实里一个家不会全屋一个色温：卧室要暖（2700K）才有睡前感，客厅/餐厅
- * 用 3000K 让木饰面和织物显色，厨房/卫浴/书房要 4000K 才看得清操作面。
- * 这里按**灯组名**里的房间关键词分档 —— 灯组名是用户唯一会写的「这是哪个房间」，
- * 而且改名很容易（"灯组 2" → "卧室灯"）。
- *
- * 顺序有意义：先卧室（"主卧"会同时命中"卧"），再厨卫书房，最后客厅餐厅。
- */
+/** 生活场景 → 色温分档。顺序有意义：先卧室（"主卧"会同时命中"卧"），再厨卫书房，最后客厅餐厅。 */
 const ROOM_KELVIN_RULES: ReadonlyArray<{ kelvin: number; pattern: RegExp }> = Object.freeze([
   { kelvin: 2700, pattern: /卧室|主卧|次卧|儿童房|老人房|床头|衣帽间|bed\s*room/i },
   { kelvin: 4000, pattern: /厨房|卫浴|卫生间|浴室|洗手间|书房|办公|工作区|kitchen|bath|study/i },
@@ -213,10 +168,7 @@ function roomLightKelvin(lightGroupName: unknown): number | null {
   return null
 }
 
-/**
- * 新建灯具时的色温：只有在「仍是该灯型的出厂色温」时才按房间改，
- * 用户手调过的（或者从其他灯复制过来的）一律不覆盖。
- */
+/** 新建灯具时的色温：只有在「仍是该灯型的出厂色温」时才按房间改，用户手调过的（或者从其他灯复制过来的）一律不覆盖。 */
 /** 按灯型取预设；未知灯型按筒灯处理。 */
 export function lightPresetFor(lightTypeKey: string) {
   return (

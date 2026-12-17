@@ -1,8 +1,4 @@
-<!--
-  家庭模式编辑器「全屋动作」分区。管理动作列表（实体/场景/脚本/通知/安防），
-  支持拖拽排序、批量添加、单条添加、复制与高级 service_data 配置；紧凑态下提供
-  主从导航与展开/收起切换。
--->
+<!-- 家庭模式编辑器「全屋动作」分区。管理动作列表（实体/场景/脚本/通知/安防），支持拖拽排序、批量添加、单条添加、复制与高级 service_data 配置；紧凑态下提供主从导航与展开/收起切换。 -->
 <template>
   <div :class="['hm-panel__section', activeDraft.actions?.length && 'hm-panel__section--fill']">
     <div class="hm-section-head">

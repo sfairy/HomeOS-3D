@@ -1,14 +1,11 @@
-/**
- * 全站页头 Hero / 标题栏统一布局
- * PageHeader、list-page__hero、PremiumPageHeader
- */
+/* 全站页头 Hero / 标题栏统一布局PageHeader、list-page__hero、PremiumPageHeader */
 .premium-head {
   --head-accent: var(--hero-accent, var(--premium-accent-blue, #0a84ff));
   position: relative;
   overflow: hidden;
 }
 
-/* ── 卡片式页头（设置 Tab、列表页） ── */
+/* 卡片式页头（设置 Tab、列表页） */
 .premium-head--card {
   display: flex;
   align-items: center;
@@ -266,7 +263,7 @@
   font-size: var(--premium-fs-title);
 }
 
-/* ── 侧栏 / 面板条式页头 ── */
+/* 侧栏 / 面板条式页头 */
 
 @container hos-canvas (max-width: 720px) {
   .premium-head__title,

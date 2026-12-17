@@ -236,13 +236,7 @@ function onWheel(state: GestureState, event: PointerLike): void {
   end?.('zoom')
 }
 
-/**
- * 安装手势。返回句柄：``dispose()`` 解绑，``active()`` 查询是否在手势中。
- *
- * 监听全部挂在 ``surface`` 上并使用 ``AbortController`` 统一解绑：舞台会随楼层切换
- * 反复重建，逐个 ``removeEventListener`` 漏一个就是「换层后手势重复响应」。
- * 另外保留一个 ``disposed`` 标志：它让「解绑后仍有排队事件」也不会被处理。
- */
+/** 安装手势。 */
 export function installViewGestures(options: InstallViewGesturesOptions) {
   const controller = new AbortController()
   const state: GestureState = {

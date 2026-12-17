@@ -96,8 +96,7 @@ def _generate(paths: KeyPairPaths, private_key, *, force: bool) -> GeneratedKeyP
                 public_key_sha256(paths.public_path),
                 False,
             )
-        # 私钥可读但公钥残缺 / 不匹配（上次写入被打断）：从私钥重建公钥。
-        # 绝不把损坏的字节继续当作信任锚 —— 那会让所有客户端验签失败。
+        # 私钥可读但公钥残缺 / 不匹配（上次写入被打断）：从私钥重建公钥。绝不把损坏的字节继续当作信任锚 —— 那会让所有客户端验签失败。
         try:
             existing_private = serialization.load_pem_private_key(paths.private_path.read_bytes(), password=None)
         except (ValueError, TypeError, OSError):

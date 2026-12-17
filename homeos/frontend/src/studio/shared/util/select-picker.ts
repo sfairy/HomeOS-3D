@@ -1,13 +1,4 @@
-/**
- * 弹窗里 `<select>` 的富下拉（支持主题化、键盘导航、视口内翻转）。
- *
- * 原生 `<select>` 在 3D 弹窗里有两个问题：一是下拉列表由浏览器绘制，样式跟
- * 主题完全脱节；二是面板缩放到 0.6 倍时点击热区跟着缩，选项很难点中。这里把
- * `<select>` 换成 `button[role=combobox] + [role=listbox]`，同时保留原
- * `<select>` 作为数据源（`change` 事件照旧派发），调用方无需改代码。
- *
- * 定位/缩放/可见性守卫统一交给 `editor-floating-layout`（同款）。
- */
+/** 弹窗里 `<select>` 的富下拉（支持主题化、键盘导航、视口内翻转）。 */
 import { createFloatingLayout, type FloatingLayout } from './editor-floating-layout'
 
 /** 同一个页面里多个 picker 的 id 计数器（`aria-controls` 需要唯一 id）。 */
@@ -33,12 +24,7 @@ type PickerOptions = {
   layout?: FloatingLayout
 }
 
-/**
- * 创建一组互斥的开合 picker。
- *
- * 一次只允许一个菜单展开：`open` 会先关掉上一个，注册在 document 上的
- * 三个全局监听也只会挂一份。
- */
+/** 创建一组互斥的开合 picker。一次只允许一个菜单展开：`open` 会先关掉上一个，注册在 document 上的三个全局监听也只会挂一份。 */
 export function createPopupPickers(hostElement: any, createElement: any) {
   const ownerDocument = hostElement.ownerDocument || globalThis.document
   let active: PickerOptions | null = null
@@ -81,11 +67,7 @@ export function createPopupPickers(hostElement: any, createElement: any) {
     close(true)
   }
 
-  /**
-   * 定位交给 `editor-floating-layout`：容器内 clamp、上下翻转、缩放补偿与
-   * `[hidden]` / `[inert]` / `dialog:not([open])` / `visibilitychange` 守卫都在那里。
-   * 返回 `false` 时浮层已经关闭（`onDismiss`）。
-   */
+  /** 定位交给 `editor-floating-layout`：容器内 clamp、上下翻转、缩放补偿与`[hidden]` / `[inert]` / `dialog:not([open])` / `visibilitychange` 守卫都在那里。返回 `false` 时浮层已经关闭（`onDismiss`）。 */
   function position() {
     if (!active) return
     if (!active.layout?.position()) close()
@@ -270,13 +252,7 @@ export function createPopupPickers(hostElement: any, createElement: any) {
   return { create, sync, close }
 }
 
-/**
- * 把弹窗里的原生 `<select>` 全部换成本地富下拉。
- *
- * 会持续观察 `change` 之后的同步：`sync()` 由调用方在状态刷新时调用，
- * 这里额外提供 MutationObserver 式的 `sync()` 遍历入口（`enhancePopupSelects` 返回的
- * `sync` 就是重扫一遍），保证面板重建后新出现的 `<select>` 也会被接管。
- */
+/** 把弹窗里的原生 `<select>` 全部换成本地富下拉。会持续观察 `change` 之后的同步：`sync()` 由调用方在状态刷新时调用，这里额外提供 MutationObserver 式的 `sync()` 遍历入口（`enhancePopupSelects` 返回的`sync` 就是重扫一遍），保证面板重建后新出现的 `<select>` 也会被接管。 */
 export function enhancePopupSelects(hostElement: any) {
   const ownerDocument = hostElement.ownerDocument || globalThis.document
   const enhancers = new Map<HTMLSelectElement, PickerOptions>()

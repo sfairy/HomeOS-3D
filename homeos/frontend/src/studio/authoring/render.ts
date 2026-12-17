@@ -147,8 +147,7 @@ export async function saveCameraView(runtime: StudioAppRuntime) {
         z: target.z,
       },
       visibleHeight: runtime.computeVisibleHeight(runtime.appCtx.threeCamera, target),
-      // frameSize 与 zoom 分开存：前者是视锥短边（与 zoom 无关），后者是取景倍率。
-      // 只存「有效高」会让恢复端在 zoom≠1 时差一个 zoom 倍，且与后端/预设的区间对不上。
+      // frameSize 与 zoom 分开存：前者是视锥短边（与 zoom 无关），后者是取景倍率。只存「有效高」会让恢复端在 zoom≠1 时差一个 zoom 倍，且与后端/预设的区间对不上。
       frameSize: runtime.computeFrameSize(runtime.appCtx.threeCamera, target),
       zoom: clampCameraZoom(runtime.appCtx.threeCamera.zoom),
       fov: runtime.appCtx.threeCamera.isPerspectiveCamera ? runtime.appCtx.threeCamera.fov : 36,
@@ -305,14 +304,12 @@ export function setCameraMode(
   modeChangeOptions: CameraModeOptions = {},
 ) {
   const cameraModeValue = requestedCameraMode === 'perspective' ? 'perspective' : 'orthographic'
-  // 投影的唯一写入口：其余地方只读 `getCameraMode()`。少了这次回写，相机会切、UI 会翻，
-  // 但 settings 仍停在旧值 —— 随后切楼层 / 恢复视角会按旧值重建，看起来像「自己变回去了」。
+  // 投影的唯一写入口：其余地方只读 `getCameraMode()`。少了这次回写，相机会切、UI 会翻，但 settings 仍停在旧值 —— 随后切楼层 / 恢复视角会按旧值重建，看起来像「自己变回去了」。
   const modeSettings = runtime.cameraSettings()
   modeSettings && (modeSettings.cameraMode = cameraModeValue)
   if ((runtime.syncCameraModeControls(cameraModeValue), !runtime.appCtx.threeRenderer)) return
   if ((cameraModeValue === 'perspective') == !!runtime.appCtx.threeCamera?.isPerspectiveCamera) {
-    // 幂等分支也要同步控件：调用方可能是「设置变了、相机已经同型」（草稿加载、导出往返），
-    // 此时焦段控件的可用性仍要跟着投影刷新。
+    // 幂等分支也要同步控件：调用方可能是「设置变了、相机已经同型」（草稿加载、导出往返），此时焦段控件的可用性仍要跟着投影刷新。
     runtime.syncCameraModeControls(cameraModeValue), runtime.applyCameraFocalLength(), runtime.requestStudioRender()
     return
   }
@@ -364,9 +361,7 @@ export function setCameraMode(
     runtime.appCtx.threeCamera.updateProjectionMatrix(),
     (runtime.appCtx.orbitControls = runtime.createOrbitControls(runtime.appCtx.threeCamera)),
     runtime.appCtx.orbitControls.target.copy(previousCameraTarget),
-    // 新建的 controls 带的是默认 zoom 区间（0.35..6）：相机当前 zoom 落在区间外时
-    // 一滚轮就会被拽回边界。与 `buildCameraPose` 同口径，只把区间撑到包含当前值，
-    // 不放宽默认范围本身。
+    // 新建的 controls 带的是默认 zoom 区间（0.35..6）：相机当前 zoom 落在区间外时一滚轮就会被拽回边界。与 `buildCameraPose` 同口径，只把区间撑到包含当前值，不放宽默认范围本身。
     (runtime.appCtx.orbitControls.minZoom = Math.min(
       runtime.appCtx.orbitControls.minZoom,
       runtime.appCtx.threeCamera.zoom,
@@ -384,8 +379,7 @@ export function applyCameraState(
   cameraStateSnapshot: any,
   stateViewportAspect = cameraStateSnapshot?.viewportAspect || 1,
 ) {
-  // 归一化后的快照是普通对象（{x,y,z}）。three 的 `lookAt()` 只认 Vector3，
-  // 传普通对象会写出 NaN 四元数（后续 orbitControls.update 才会修回来），这里先转一次。
+  // 归一化后的快照是普通对象（{x,y,z}）。three 的 `lookAt()` 只认 Vector3，传普通对象会写出 NaN 四元数（后续 orbitControls.update 才会修回来），这里先转一次。
   const stateTargetValue = cameraStateSnapshot?.target
   const stateTarget =
     stateTargetValue?.isVector3 === true
@@ -404,8 +398,7 @@ export function applyCameraState(
     (runtime.setCameraMode(cameraStateSnapshot.mode, {
       preserveView: false,
     }),
-    // 投影切换会写 settings，但 view / topRotation / 焦段只在下面按快照落一次，
-    // 漏掉任何一项都会让「设置 vs 相机」再次分叉（总览 ↔ 楼层就是这条路径）。
+    // 投影切换会写 settings，但 view / topRotation / 焦段只在下面按快照落一次，漏掉任何一项都会让「设置 vs 相机」再次分叉（总览 ↔ 楼层就是这条路径）。
     stateSettings && (stateSettings.cameraView = cameraStateSnapshot.cameraView === 'top' ? 'top' : 'free'),
     stateSettings &&
       (stateSettings.cameraTopRotation =
@@ -570,10 +563,7 @@ export function updateMotionStats(runtime: StudioAppRuntime, motionTimestamp: an
     runtime.publishRenderStats(motionTimestamp))
 }
 
-/**
- * 渲染主循环：帧驱动、生命周期、空闲降质、反射探针、统计发布、灯光淡入淡出。
- * 这些环节共享同一份帧状态与同一处 rAF 调度，拆开后每加一个环节都要改 6 个文件。
- */
+/** 渲染主循环：帧驱动、生命周期、空闲降质、反射探针、统计发布、灯光淡入淡出。这些环节共享同一份帧状态与同一处 rAF 调度，拆开后每加一个环节都要改 6 个文件。 */
 
 /** 上下文丢失后等浏览器自己恢复的窗口；超过它基本可以认定 GPU 进程没能重建（Edge 会退化到 --use-gl=disabled）。 */
 const CONTEXT_LOST_RECOVERY_TIMEOUT_MS = 8000
@@ -585,8 +575,7 @@ const CONTEXT_LOST_FALLBACK_TEXT = '当前浏览器无法创建 3D 画面。'
 function createContextLostHint(runtime: StudioAppRuntime, ownerDocument: Document) {
   let recoveryTimer: number | null = null
   let isShown = false
-  // 初始化失败的兜底文案也写在这个节点上（见 createStudioRenderer 的 catch）；
-  // 恢复后要还回去，不能留空 —— 否则下次真失败时用户看到的是一块空白提示。
+  // 初始化失败的兜底文案也写在这个节点上（见 createStudioRenderer 的 catch）；恢复后要还回去，不能留空 —— 否则下次真失败时用户看到的是一块空白提示。
   const defaultText = ownerDocument.getElementById('webgl-message')?.textContent?.trim() || CONTEXT_LOST_FALLBACK_TEXT
   const clearRecoveryTimer = () => {
     if (recoveryTimer !== null) window.clearTimeout(recoveryTimer)
@@ -636,8 +625,7 @@ export function bindFrameDriver(runtime: StudioAppRuntime, frameCallback: any) {
     contextLostHint = createContextLostHint(runtime, webglCanvasElement.ownerDocument),
     handleRendererLost = (rendererLostEvent: any) => {
       rendererLostEvent.preventDefault(),
-        // 上下文丢失是 GPU 进程出问题最直接的信号：记一条带时间的故障，连续出现会在
-        // 下一次引导自动切到兼容模式（见 studio-gpu-compat.ts）。
+        // 上下文丢失是 GPU 进程出问题最直接的信号：记一条带时间的故障，连续出现会在下一次引导自动切到兼容模式（见 studio-gpu-compat.ts）。
         recordStudioGpuIncident('context-lost'),
         !runtime.appCtx.isDisposed &&
           ((runtime.appCtx.isDisposed = true),
@@ -663,8 +651,7 @@ export function bindFrameDriver(runtime: StudioAppRuntime, frameCallback: any) {
           runtime.appCtx.lightPrecompileController?.setContextLost(true))
     },
     handleRendererRestored = () => {
-      // 上下文回来了 = 这次不是致命崩溃：撤销刚记下的那条丢失事件，
-      // 别让「睡眠唤醒 / 显示器切换」这种瞬时复位累积成崩溃循环（见 studio-gpu-compat.ts）。
+      // 上下文回来了 = 这次不是致命崩溃：撤销刚记下的那条丢失事件，别让「睡眠唤醒 / 显示器切换」这种瞬时复位累积成崩溃循环（见 studio-gpu-compat.ts）。
       forgiveStudioGpuIncident('context-lost'),
         runtime.appCtx.isDisposed &&
           ((runtime.appCtx.isDisposed = false),
@@ -929,12 +916,7 @@ export function isEffectCacheReady(runtime: StudioAppRuntime) {
   )
 }
 
-/**
- * 渲染循环里与相机同步 / 资源回收相关的叶子操作（从 `runStudioRenderLoop` 的闭包里拆出）。
- *
- * 拆出的原因只有一个：宿主文件已经是「一个函数装下整个渲染循环」的形态，任何新增的回收逻辑
- * 都会让它继续膨胀。这里只放不依赖闭包状态的动作，闭包状态一律由调用方显式传入。
- */
+/** 渲染循环里与相机同步 / 资源回收相关的叶子操作（从 `runStudioRenderLoop` 的闭包里拆出）。拆出的原因只有一个：宿主文件已经是「一个函数装下整个渲染循环」的形态，任何新增的回收逻辑都会让它继续膨胀。 */
 
 type OrbitControlsLike = {
   enablePan?: boolean
@@ -991,11 +973,7 @@ function applyOrbitControlSettingsTo(appCtx: { orbitControls: OrbitControlsLike 
     orbitControls.minAzimuthAngle = orbitControls.maxAzimuthAngle = orbitControls.getAzimuthalAngle()
 }
 
-/**
- * 立体采样下把相机视口偏移同步到渲染分辨率。
- *
- * 签名没变时只重算快照相机，避免每帧都 `setViewOffset`（three.js 会因此重建投影矩阵）。
- */
+/** 立体采样下把相机视口偏移同步到渲染分辨率。签名没变时只重算快照相机，避免每帧都 `setViewOffset`（three.js 会因此重建投影矩阵）。 */
 function syncViewOffsetFor(
   appCtx: { threeRenderer: { getSize: (target: ScreenSize) => unknown }; threeCamera: CameraLike },
   ctx: RenderLoopCameraState,
@@ -1069,16 +1047,7 @@ function disposeRenderLoopSubsystems(subsystems: ({ dispose?: () => void } | nul
   }
 }
 
-/**
- * 本次渲染循环的显式回收入口（幂等）。
- *
- * SPA 内路由切换不会触发 `pagehide`，所以四个渲染子系统不能只挂 `pagehide`：
- * 旧实例的探针捕获循环与交互预热会与新实例并存，持续出帧、抓住已 release 的 scene，
- * 并把 GPU 时间翻倍。闭包里自管的 RAF / 定时器同理必须在这里取消。
- *
- * F04：具名 pagehide 必须在这里对称 removeEventListener；匿名 once 监听在 SPA 卸载路径
- * 上摘不掉，会在真 pagehide 时打到已释放的子系统上。
- */
+/** 本次渲染循环的显式回收入口（幂等）。SPA 内路由切换不会触发 `pagehide`，所以四个渲染子系统不能只挂 `pagehide`：旧实例的探针捕获循环与交互预热会与新实例并存，持续出帧、抓住已 release 的 scene，并把 GPU 时间翻倍。 */
 function createRenderLoopTeardown(params: {
   state: RenderLoopTeardownState
   appCtx: { rendererLossHandler?: unknown }
@@ -1123,9 +1092,7 @@ function bindNamedPageHideOnce(
   bindings.push({ target, handler, options })
 }
 
-/**
- * 反射探针 mesh + pagehide 回收（从 studio-render-loop 拆出）。
- */
+/** 反射探针 mesh + pagehide 回收（从 studio-render-loop 拆出）。 */
 
 type ProbeMesh = {
   name: string
@@ -1405,8 +1372,7 @@ export function fadeLightsIn(
   }
   const fadeStartMs = performance.now(),
     fadeFrameStep = (fadeTimestamp: number) => {
-      // 实例可能已在淡入过程中被回收（SPA 换页 / GPU 上下文丢失）：渲染器一旦释放，
-      // 这个自续约的帧步进必须自己停下，否则会永远对着已 dispose 的 scene 出帧。
+      // 实例可能已在淡入过程中被回收（SPA 换页 / GPU 上下文丢失）：渲染器一旦释放，这个自续约的帧步进必须自己停下，否则会永远对着已 dispose 的 scene 出帧。
       if (!runtime.appCtx.threeRenderer || runtime.appCtx.isDisposed) {
         runtime.appCtx.lightCaptureFrameId = 0
         return
@@ -1485,13 +1451,7 @@ export function fadeLightsOut(
   return ((runtime.appCtx.cacheWarmFrameId = requestAnimationFrame(fadeOutFrameStep)), true)
 }
 
-/**
- * 渲染循环的依赖边界。
- *
- * 60+ 个成员全是 `any` 是历史债（WebGL / three.js 对象与运行期注册的钩子混在一起）：
- * 逐字段类型化按需推进（不再有 any 计数门禁，改到哪个字段就补哪个字段的类型）。
- * 名字固定为 `StudioRenderDeps`，便于在「谁需要渲染循环能力」时被检索到。
- */
+/** 渲染循环的依赖边界。 */
 export interface StudioRenderDeps {
   interactionBatches: any
   /** 本帧强制刷新光效（渲染循环会把它写回 true）。 */
@@ -1685,8 +1645,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       reusedFloors: 0,
     }
   const disposeRetainedNode = (releaseEntry: any) => {
-      // 被释放的楼层节点会从场景树里摘掉，正在扫它的预热任务必须立刻停：
-      // 否则生成器会继续遍历一棵已经 dispose 的树，把几何烘进缓存却永远不会被挂载。
+      // 被释放的楼层节点会从场景树里摘掉，正在扫它的预热任务必须立刻停：否则生成器会继续遍历一棵已经 dispose 的树，把几何烘进缓存却永远不会被挂载。
       deps.interactionBatches?.cancelPrewarm?.()
       ctx.floorRetentionService?.releaseRoot?.(releaseEntry.node, {
         dispose: true,
@@ -1703,8 +1662,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         retainedFloorsByKey.delete(retainedKey)
       }
     }
-  // C4：同步到新的 baseLighting 后重建灯光派生状态（缓存裁剪 + 灯光应用），
-  // 与旧 readSceneUpdate 的非全量灯光分支语义一致。
+  // C4：同步到新的 baseLighting 后重建灯光派生状态（缓存裁剪 + 灯光应用），与旧 readSceneUpdate 的非全量灯光分支语义一致。
   deps.refreshSceneSyncLightingDerived = () => {
     if (ctx.hasBaseLightingApplied) return
     trimRetainedFloors(), applyBaseLighting(appCtx.studioProject.baseLighting)
@@ -2091,8 +2049,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
   }
   function hasActiveLightTransition() {
     if (!appCtx.sceneRootNode || !appCtx.threeScene) {
-      // 回收顺序里 renderer/scene 可能已被置空：此时绝不能继续 setupSceneShadows，
-      // 只把定时器与过渡表收干净，避免 SPA 内离开 /3d-studio 时读空 sceneRootNode。
+      // 回收顺序里 renderer/scene 可能已被置空：此时绝不能继续 setupSceneShadows，只把定时器与过渡表收干净，避免 SPA 内离开 /3d-studio 时读空 sceneRootNode。
       ctx.reflectionPassCounter && cancelAnimationFrame(ctx.reflectionPassCounter)
       ctx.overviewTimeoutHandle !== null && window.clearTimeout(ctx.overviewTimeoutHandle)
       ctx.presentationHandle !== null && window.clearTimeout(ctx.presentationHandle)
@@ -2737,9 +2694,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           renderStudioFrame()
       },
     })
-  // F04：具名 pagehide —— 匿名 `once` 闭包在 SPA 卸载路径上摘不掉，会把整个渲染循环
-  // 闭包（含 `appCtx` 与户型文档）留到整页卸载为止。改走 pageHideBindings，
-  // 由 `createRenderLoopTeardown` 与 pagehide 共享同一个对称回收入口。
+  // F04：具名 pagehide —— 匿名 `once` 闭包在 SPA 卸载路径上摘不掉，会把整个渲染循环闭包（含 `appCtx` 与户型文档）留到整页卸载为止。改走 pageHideBindings，由 `createRenderLoopTeardown` 与 pagehide 共享同一个对称回收入口。
   bindNamedPageHideOnce(pageHideBindings, () => {
     progressListenerSet.clear(), startupPresentation.dispose()
   })
@@ -3024,8 +2979,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           appCtx.sceneRootNode,
           appCtx.sceneRevisionCount + ':' + appCtx.curtainFrameKey,
         ),
-        // 预热必须在 `begin()` 之前：`begin()` 会隐藏原始网格并挂上代理，
-        // 而预热是靠遍历原始网格来收集候选的（隐藏了就会被判定为不可见）。
+        // 预热必须在 `begin()` 之前：`begin()` 会隐藏原始网格并挂上代理，而预热是靠遍历原始网格来收集候选的（隐藏了就会被判定为不可见）。
         deps.interactionBatches.prewarm(
           collectInteractionFloorRoots(),
           appCtx.sceneRevisionCount + ':' + appCtx.curtainFrameKey,
@@ -3090,11 +3044,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       appCtx.overviewStackController?.cameraForFloor(sceneNode.userData?.environmentFloorId, floorCamera) ||
       floorCamera,
     materialState: (material: any) => ctx.floorRetentionService?.persistentMaterialKey?.(material) ?? null,
-    /**
-     * 静态版本号必须与 `prepare()` 收到的 token 完全一致（同一次场景重建 / 同一段幕布动画）：
-     * 令牌变了 `prepare` 已经清空并重扫，令牌没变说明场景静态没动，`begin` 就可以跳过逐网格校验。
-     * 位移、材质、可见性变化都会推高 `sceneRevisionCount` 或换掉 `curtainFrameKey`。
-     */
+    /** 静态版本号必须与 `prepare()` 收到的 token 完全一致（同一次场景重建 / 同一段幕布动画）：令牌变了 `prepare` 已经清空并重扫，令牌没变说明场景静态没动，`begin` 就可以跳过逐网格校验。位移、材质、可见性变化都会推高 `sceneRevisionCount` 或换掉 `curtainFrameKey`。 */
     getStaticRevision: () => appCtx.sceneRevisionCount + ':' + appCtx.curtainFrameKey,
     /** 分片烘焙只在页面可见、没有预置运行时设置时推进（后台标签页不烧 CPU）。 */
     available: () => !document.hidden && !appCtx.isPrewarming && !appCtx.isRenderSuppressed,
@@ -3149,8 +3099,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       groundReflections,
       overviewDetail,
       deps.interactionBatches,
-      // SPA 卸载路径也要跑完 pagehide 那条路做的事（见 attachReflectionProbeMesh 的注释）：
-      // 只摘处理器不执行它，探针与保留楼层会留到场景被整体 GC 为止。
+      // SPA 卸载路径也要跑完 pagehide 那条路做的事（见 attachReflectionProbeMesh 的注释）：只摘处理器不执行它，探针与保留楼层会留到场景被整体 GC 为止。
       { dispose: disposeReflectionProbeMesh },
       {
         dispose: () => {
@@ -3294,17 +3243,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         preserveLightCache: true,
       })
     },
-    /**
-     * 重新应用像素比（屏幕 DPR × 渲染分辨率，含兼容模式封顶）。
-     *
-     * 为什么不依赖「舞台自己发现」：像素比只在建渲染器 / 外观设置变化时才重算，而
-     * 「兼容模式被宿主关掉」这件事发生在**另一个文档**里。舞台内的 `storage` 监听在
-     * 实测中并不总会触发（同一份事件能被我注入的探针收到，画质却不重算），于是退出
-     * 兼容模式后要等下一次外观同步（约 10s）才真正变清晰 —— 用户会以为按钮没生效。
-     *
-     * 必须先作废判定缓存：`computeRenderPixelRatio` 走 `isStudioCompatMode()`，那个
-     * 结论缓存了 5s；开关刚变的瞬间重算会读到旧值，消息就成了空操作。
-     */
+    /** 重新应用像素比（屏幕 DPR × 渲染分辨率，含兼容模式封顶）。必须先作废判定缓存：`computeRenderPixelRatio` 走 `isStudioCompatMode()`，那个结论缓存了 5s；开关刚变的瞬间重算会读到旧值，消息就成了空操作。 */
     refreshRenderQuality() {
       if (!appCtx.threeRenderer) return
       invalidateStudioCompatDecisionCache()
@@ -3323,12 +3262,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     setDynamicRenderObjects(renderObjectKey: any, renderObjects: any[] = []) {
       effectCache?.setDynamicObjects(renderObjectKey, renderObjects) && renderStudioFrame()
     },
-    /**
-     * 车辆停稳 / 驶离后重烘焙一次接触阴影（上游 `refreshPose`）。
-     *
-     * 只重算影子，不动布局缓存：车影只影响它所在楼层的接收面，
-     * 整份布局重建会让切层时多一次全量烘焙。
-     */
+    /** 车辆停稳 / 驶离后重烘焙一次接触阴影（上游 `refreshPose`）。只重算影子，不动布局缓存：车影只影响它所在楼层的接收面，整份布局重建会让切层时多一次全量烘焙。 */
     refreshContactShadow(floorIds: any = null) {
       appCtx.contactShadowController?.refreshPose?.(floorIds)
     },
@@ -3428,8 +3362,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       if (!appCtx.sceneRootNode || !pickFloorEntries.length) return null
       const canvasClientRect = appCtx.threeRenderer.domElement.getBoundingClientRect()
       if (!canvasClientRect.width || !canvasClientRect.height) return null
-      // 模型键用拼接而不是每次 JSON.stringify([...])：命中路径上每 mesh 会算 3~4 次，
-      // 3000+ draw call 的场景里这是纯字符串分配开销。
+      // 模型键用拼接而不是每次 JSON.stringify([...])：命中路径上每 mesh 会算 3~4 次，3000+ draw call 的场景里这是纯字符串分配开销。
       const environmentModelKey = (floorId: any, modelId: any) => `${floorId}\u0000${modelId}`
       const usedModelKeySet = new Set(
           pickFloorEntries.map((usedModelEntry) => environmentModelKey(usedModelEntry.floorId, usedModelEntry.modelId)),
@@ -3606,20 +3539,17 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         if (sceneSyncDecision.kind === 'flush-then-reload') {
           const sceneSyncFlushOutcome = await flushSceneSyncRuntime()
           if (sceneSyncFlushOutcome !== 'saved') return null
-          // 保存成功后本地内容已经是服务端最新，而本轮载荷是保存前的陈旧快照；
-          // 直接丢弃本轮，下一轮再比较（一致即 ignored），避免用旧载荷回滚本地。
+          // 保存成功后本地内容已经是服务端最新，而本轮载荷是保存前的陈旧快照；直接丢弃本轮，下一轮再比较（一致即 ignored），避免用旧载荷回滚本地。
           return null
         }
-        // 本地干净：交回 stage 的 adopt 流程（replaceScene(full) → applyLoadedDraft），
-        // 由它采纳新保存基线，同时保留相机 / 活动楼层 / 灯光过渡。
+        // 本地干净：交回 stage 的 adopt 流程（replaceScene(full) → applyLoadedDraft），由它采纳新保存基线，同时保留相机 / 活动楼层 / 灯光过渡。
         rememberSceneSyncKey(sceneUpdateResponse)
         return { ...sceneUpdateResponse, scene: remoteSceneDocument }
       }
       // 非全量：只就地更新运行时楼层 / 灯光 / 楼层名，不碰 loadedDraft、dirty 与 revision。
       const sceneSyncOutcome = await studioSceneSyncController.handleRemoteScene(remoteSceneDocument)
       refreshAfterSceneSyncOutcome(sceneSyncOutcome)
-      // 任何「已应用」的结果都要推进同步游标，包括只改了楼层名的 metadata-only：
-      // 漏记会让同一份远端数据每一轮轮询都被判成新数据，反复 merge 并多打一次 getSceneBundle。
+      // 任何「已应用」的结果都要推进同步游标，包括只改了楼层名的 metadata-only：漏记会让同一份远端数据每一轮轮询都被判成新数据，反复 merge 并多打一次 getSceneBundle。
       if (
         sceneSyncOutcome.kind === 'merge-floors' ||
         sceneSyncOutcome.kind === 'lighting-only' ||
@@ -3640,8 +3570,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       if (
         (floorTransition.finish(),
         trimRetainedFloors(
-          // ``sceneUpdatePlan.floors`` 是**变化过**的楼层 id。缓存要保留的是
-          // 「没变过」的那些 —— 传变化集合进来等于把该留的全丢掉、该丢的全留下。
+          // ``sceneUpdatePlan.floors`` 是**变化过**的楼层 id。缓存要保留的是「没变过」的那些 —— 传变化集合进来等于把该留的全丢掉、该丢的全留下。
           replaceScenePlan.full || replaceScenePlan.lighting
             ? null
             : new Set(
@@ -3662,8 +3591,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         (ctx.cameraFirstChildRef = null),
         !replaceScenePlan.full)
       ) {
-        // 非全量（C4）：只就地合并受影响楼层与基础灯光（保留本地视图设置与灯组开关），
-        // 绝不整体替换 studioProject，也**不改写 loadedDraft** —— 保存基线只由全量路径维护。
+        // 非全量（C4）：只就地合并受影响楼层与基础灯光（保留本地视图设置与灯组开关），绝不整体替换 studioProject，也**不改写 loadedDraft** —— 保存基线只由全量路径维护。
         const runtimeSceneProject = appCtx.studioProject
         ;(runtimeSceneProject.baseLighting = normalizedReplacement.baseLighting),
           mergeFloors(runtimeSceneProject, normalizedReplacement, replaceScenePlan.floors),
@@ -3821,14 +3749,12 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
                 ctx.cameraMotionSpec.fromWeight +
                 (ctx.cameraMotionSpec.toWeight - ctx.cameraMotionSpec.fromWeight) * poseWeight))),
         handleOrbitChange()
-      // 投影是相机四件套之一：退出聚焦的归位动画只走这条路径，漏写会让 settings
-      // 停在「调整时选的投影」，与实际相机 / 按钮选中态分叉。
+      // 投影是相机四件套之一：退出聚焦的归位动画只走这条路径，漏写会让 settings 停在「调整时选的投影」，与实际相机 / 按钮选中态分叉。
       const cameraSettingsSnapshot = cameraSettings()
       ;(cameraSettingsSnapshot.cameraView = cameraViewState.view || 'free'),
         (cameraSettingsSnapshot.cameraTopRotation = cameraViewState.topRotation || 0),
         (cameraSettingsSnapshot.cameraFocalLength = cameraViewState.focalLength || 50),
-        // 只在姿态显式带投影时回写：缺字段的旧调用不能用「非 perspective 即 orthographic」
-        // 把透视错误地改成正交。
+        // 只在姿态显式带投影时回写：缺字段的旧调用不能用「非 perspective 即 orthographic」把透视错误地改成正交。
         (cameraSettingsSnapshot.cameraMode =
           cameraViewState.mode === 'perspective'
             ? 'perspective'
@@ -3919,13 +3845,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           typeof appearanceSettings.wallOpacity == 'number' && Number.isFinite(appearanceSettings.wallOpacity)
             ? clamp(appearanceSettings.wallOpacity, 0, 1)
             : null
-      // 材质主题：展示端与编辑器共用同一套场景装配，主题在这里落地。
-      //
-      // 判重不能只看 id：主题被编辑后 id 不变、revision 变，展示端的项目 revision
-      // 会跟着变（后端 `materialThemeRevision` 参与汇总），此时 `appearance` 会带着
-      // **同一个 id** 再调一次 —— 只比 id 就永远拿不到新内容，仪表盘上看到的是旧材质。
-      // 这里改成「id 变了 → 立刻重取；id 没变但距上次取回已过 TTL → 再取一次」，
-      // 内容真的没变时 `setTheme` 会返回 false，不会触发重建。
+      // 材质主题：展示端与编辑器共用同一套场景装配，主题在这里落地。判重不能只看 id：主题被编辑后 id 不变、revision 变，展示端的项目 revision 会跟着变（后端 `materialThemeRevision` 参与汇总），此时 `appearance` 会带着同一个 id** 再调一次 —— 只比 id 就永远拿不到新内容，仪表盘上看到的是旧材质。
       const requestedThemeId =
         typeof appearanceSettings.materialThemeId === 'string' ? appearanceSettings.materialThemeId : null
       const themeCache = appCtx as any
@@ -4195,8 +4115,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         const floorSize = floorBoundsBox.getSize(new THREE.Vector3())
         unionBounds = Math.max(20, floorSize.x, floorSize.z) * 1.5
       }
-      // 切层预准备（上游 `prepareFloorTravel`）：目标层模型先插队，
-      // 过渡动画期间不再一层层「长出来」；目标是全楼层时按全部楼层排序。
+      // 切层预准备（上游 `prepareFloorTravel`）：目标层模型先插队，过渡动画期间不再一层层「长出来」；目标是全楼层时按全部楼层排序。
       ;(appCtx as any).prioritizeFloorModels?.(transitionFloorId === 'all' ? sortedFloorIds : [transitionFloorId])
       const normalizedCameraUpVector = isSingleFloorTransition
           ? new THREE.Vector3(0, 1, 0).applyQuaternion(appCtx.threeCamera.quaternion).normalize()
@@ -4597,8 +4516,7 @@ export function assessRenderBudget(runtime: StudioAppRuntime) {
       rendererCanvas?.width && rendererCanvas?.height
         ? rendererCanvas.width * rendererCanvas.height
         : Math.max(window.innerWidth * window.innerHeight * 0.32, 120000)
-  // 与 `collectActiveLightEntries` 用同一个数组实例做键：一帧内 2–4 次调用只会真正算一次。
-  // 过去每次都要 `map()` 出 N 个临时灯对象再喂给代价模型。
+  // 与 `collectActiveLightEntries` 用同一个数组实例做键：一帧内 2–4 次调用只会真正算一次。过去每次都要 `map()` 出 N 个临时灯对象再喂给代价模型。
   if (renderBudgetCache.lights === activeLightEntries && renderBudgetCache.previewPixels === previewPixelCount)
     return renderBudgetCache.result
   const result = {
@@ -4706,8 +4624,7 @@ export function recordFrameTime(runtime: StudioAppRuntime, frameTimestamp = perf
   }
   ;(runtime.appCtx.samplingWindowStartMs = frameTimestamp),
     !(runtime.appCtx.frameDurationSamples.length < 24) &&
-      // 丢弃最旧的 12 个样本：`copyWithin` + 截断与 `splice(0, 12)` 等价，
-      // 但不产生返回数组、也不逐个搬移。
+      // 丢弃最旧的 12 个样本：`copyWithin` + 截断与 `splice(0, 12)` 等价，但不产生返回数组、也不逐个搬移。
       (runtime.resetFrameSamples(),
       runtime.appCtx.frameDurationSamples.copyWithin(0, 12),
       (runtime.appCtx.frameDurationSamples.length -= 12))
@@ -4738,14 +4655,7 @@ export function requestStudioRender(runtime: StudioAppRuntime) {
     prewarmReady = runtime.isEmbeddedStage && runtime.appCtx.prewarmState && !runtime.appCtx.isCapturingLights
   runtime.appCtx.lightPrecompileController?.setEnabled(runtime.isEmbeddedStage || !lightsOn || !!prewarmReady),
     (runtime.appCtx.orbitControls.enableRotate = runtime.getCameraView() !== 'top'),
-    /**
-     * 预览状态徽标：**每次重绘都强制隐藏并清空**，与上游 `qt` 一致
-     * （那边同样是 `hidden = true; title = ''; textContent = ''`）。
-     *
-     * 诊断走 `console.error` + `window.__studioPreviewIssues` + `<html data-preview-issues>`
-     * （见 `preview-diagnostics.ts`），这个 span 只是上游的预留位，没有内容需要保护 ——
-     * 不要给它加「有异常就常显」的条件。
-     */
+    /** 预览状态徽标：**每次重绘都强制隐藏并清空**，与上游 `qt` 一致（那边同样是 `hidden = true; title = ''; textContent = ''`）。 */
     runtime.previewQualityStatusElement &&
       ((runtime.previewQualityStatusElement.hidden = true),
       (runtime.previewQualityStatusElement.title = ''),
@@ -5241,11 +5151,7 @@ export interface CreateStudioRendererDeps {
   recordFrameTime: (frameTimestamp?: any) => any
   recordRenderTiming: (renderTimestamp?: any, cpuRenderMs?: any, motionActive?: any) => any
   refreshBaseLighting: () => any
-  /**
-   * 每帧画完重算 3D 编辑叠层（渲染函数末尾的 `overlay.update`）。
-   * 灯位圆点是「世界坐标 × 当前相机」的投影；挂在 orbitControls 的 `change` 上不够 ——
-   * 相机模式切换会 dispose 并重建 controls，旧监听静默失效，圆点就停在旧位置。
-   */
+  /** 每帧画完重算 3D 编辑叠层（渲染函数末尾的 `overlay.update`）。灯位圆点是「世界坐标 × 当前相机」的投影；挂在 orbitControls 的 `change` 上不够 —— 相机模式切换会 dispose 并重建 controls，旧监听静默失效，圆点就停在旧位置。 */
   refreshEditorOverlay: () => void
   renderStudioFrame: () => any
   resizeStudioRenderer: (sizeOptions?: any) => any
@@ -5261,13 +5167,7 @@ export interface CreateStudioRendererDeps {
   updateRenderStatsHud: () => any
 }
 
-/**
- * WebGL 可用性探测结果落日志。
- *
- * 软件光栅化（SwiftShader 等）能出图但帧时间是硬件的几十倍；硬件则留一条 GPU 指纹 ——
- * 线上报「3D 崩了」时第一件要确认的就是到底跑在什么 GPU / 驱动上（同一版本浏览器在
- * 不同 GPU 上表现完全不同）。
- */
+/** WebGL 可用性探测结果落日志。软件光栅化（SwiftShader 等）能出图但帧时间是硬件的几十倍；硬件则留一条 GPU 指纹 —— 线上报「3D 崩了」时第一件要确认的就是到底跑在什么 GPU / 驱动上（同一版本浏览器在不同 GPU 上表现完全不同）。 */
 function reportWebglAvailability(availability: WebglAvailability): void {
   if (availability.isSoftware) {
     window.HomeOSLog?.warn?.('WebGL 走软件光栅化，3D 画面会明显变慢', {
@@ -5285,13 +5185,7 @@ function reportWebglAvailability(availability: WebglAvailability): void {
   })
 }
 
-/**
- * 建场景前的着色器预热（B12）。
- *
- * 兼容模式跳过：`compileAsync` 会为整个场景一次性并行编译所有 program，是初始化阶段
- * 最大的一笔 GPU 提交，也正是 GPU 看门狗最容易判超时的地方 —— 我们用「后续交互偶尔
- * 编译卡一下」换「不至于把 GPU 进程搞崩」。
- */
+/** 建场景前的着色器预热（B12）。兼容模式跳过：`compileAsync` 会为整个场景一次性并行编译所有 program，是初始化阶段最大的一笔 GPU 提交，也正是 GPU 看门狗最容易判超时的地方 —— 我们用「后续交互偶尔编译卡一下」换「不至于把 GPU 进程搞崩」。 */
 function startShaderWarmup(
   renderer: Parameters<typeof scheduleShaderWarmup>[0]['renderer'],
   scene: unknown,
@@ -5312,16 +5206,7 @@ function resolveContactShadowCaptureCap(isEmbeddedStage: boolean): number {
   return isStudioCompatMode() ? STUDIO_COMPAT_CAPTURES_PER_SYNC : EDITOR_CONTACT_SHADOW_CAPTURES_PER_SYNC
 }
 
-/**
- * 让「每一次主画面出图」都顺带刷新一次 3D 编辑叠层。
- *
- * 为什么包 `renderer.render` 而不是挂在帧循环 / `orbitControls` 事件上：
- * - 帧循环尾部会在 `isLightCachePending` 的分支里提前返回，叠层就漏刷；
- * - `orbitControls` 在相机模式切换时会被 dispose 重建，旧实例上的监听静默失效；
- * - 直接 `renderStudioFrame` / 灯光缓存 / 静止画面缓存都不经过帧循环。
- * 而**画面变了叠层必须变**，所以唯一可靠的锚点就是「主相机出图」这一件事本身。
- * 子相机（阴影图集 / 反射探针 / 导出用的离屏相机）与 render target 出图一律跳过。
- */
+/** 让「每一次主画面出图」都顺带刷新一次 3D 编辑叠层。而**画面变了叠层必须变**，所以唯一可靠的锚点就是「主相机出图」这一件事本身。 */
 function installOverlayRefreshHook(
   appCtx: {
     threeRenderer: {
@@ -5396,14 +5281,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
   let lightingShaderFailsafe: LightingShaderFailsafe | null = null
   /** 天气消息监听的卸载句柄（见 `installWeatherHostMessages`）。 */
   let disposeWeatherHostMessages: (() => void) | null = null
-  /**
-   * 本实例登记的 `pagehide` 监听（具名 + 可摘）。
-   *
-   * SPA 路由切换**不**触发 `pagehide`：匿名 `once` 闭包一旦挂上就再也摘不掉，
-   * 会把 `appCtx`（含整份户型文档）与 `deps`（闭包着整个引导作用域）一起钉住 ——
-   * 之后即使所有资源都正确释放，它们也仍然是可达对象。统一走这里登记，
-   * `disposeRendererEvents` 与引导失败分支对称摘除。
-   */
+  /** 本实例登记的 `pagehide` 监听（具名 + 可摘）。 */
   const pageHideCleanups: Array<() => void> = []
   function registerPageHide(handler: () => void): void {
     const listener = () => handler()
@@ -5420,30 +5298,12 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
     }
   }
   const previewViewportElement = selectElement('#preview-3d')
-  /**
-   * 创建 WebGL 渲染器，失败时逐步降级。
-   *
-   * 华为 ArkWeb（com.huawei.webview）等设备上，`antialias` + `powerPreference:"high-performance"`
-   * 的组合可能直接拿不到上下文，而同一台机器的浏览器却正常 —— 表现为「App 里 3D 整块空白」。
-   * 逐级降级能把这类设备救回来，也让失败点更早暴露：三次都失败才抛给外层错误处理。
-   *
-   * 降级只对「浏览器给 GL，但某些属性拿不到上下文」有意义。浏览器整体禁用 GL 时
-   * （Edge 的 GPU 进程连续崩溃后会以 `--use-gl=disabled` 重启，报错里是
-   * `GL_VENDOR = Disabled` / `BindToCurrentSequence failed`），三次尝试是三次注定失败的
-   * 建上下文 + 六条同样的 three 控制台报错。所以先用 1×1 探针问一次，禁用就立刻
-   * 给出可操作文案（`#webgl-message` + `hb-i3d-v1` 的 error），不再制造噪音。
-   */
-  /**
-   * 建渲染器之前的 WebGL 预检；不可用直接抛错（文案面向用户）。
-   *
-   * 抽成独立函数是为了不给 `createRendererWithFallback` 增加分支：那个函数的三级降级
-   * 已经够长了，再加两个 `if` 会读不出降级顺序。
-   */
+  /** 创建 WebGL 渲染器，失败时逐步降级。浏览器整体禁用 GL 时（Edge 的 GPU 进程连续崩溃后会以 `--use-gl=disabled` 重启，报错里是`GL_VENDOR = Disabled` / `BindToCurrentSequence failed`），三次尝试是三次注定失败的建上下文 + 六条同样的 three 控制台报错。 */
+  /** 建渲染器之前的 WebGL 预检；不可用直接抛错（文案面向用户）。抽成独立函数是为了不给 `createRendererWithFallback` 增加分支：那个函数的三级降级已经够长了，再加两个 `if` 会读不出降级顺序。 */
   function ensureWebglAvailable() {
     const availability = probeWebglAvailability()
     if (!availability.available) {
-      // 记一条带时间的故障：同一环境短时间内反复拿不到 GL 时，下次引导直接进兼容模式，
-      // 而不是每次都以「最高画质 + 着色器预热」去撞同一堵墙（见 studio-gpu-compat.ts）。
+      // 记一条带时间的故障：同一环境短时间内反复拿不到 GL 时，下次引导直接进兼容模式，而不是每次都以「最高画质 + 着色器预热」去撞同一堵墙（见 studio-gpu-compat.ts）。
       recordStudioGpuIncident('webgl-unavailable')
       window.HomeOSLog?.warn?.('WebGL 不可用，跳过渲染器创建', {
         phase: 'studio-webgl-unavailable',
@@ -5489,14 +5349,11 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       (appCtx.threeCamera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.05, 200)),
       appCtx.threeCamera.layers.enable(lampsLayerIndex),
       (appCtx.threeRenderer = createRendererWithFallback()),
-      // 在渲染函数末尾统一刷一次编辑叠层（灯位圆点 / 圆环 / 高度手柄）。
-      // 这里包住 `render` 建立同一个不变量：**画面更新 ⇒ 叠层更新**，与走哪条渲染路径无关
-      // （帧循环、直接 `renderStudioFrame`、灯光缓存、静止画面缓存）。
+      // 在渲染函数末尾统一刷一次编辑叠层（灯位圆点 / 圆环 / 高度手柄）。这里包住 `render` 建立同一个不变量：**画面更新 ⇒ 叠层更新**，与走哪条渲染路径无关（帧循环、直接 `renderStudioFrame`、灯光缓存、静止画面缓存）。
       installOverlayRefreshHook(appCtx, refreshEditorOverlay),
       // 非嵌入舞台（= 编辑态）才追踪上下文资源；嵌入舞台用的是宿主页面共享的渲染上下文。
       isEmbedStageMode || (appCtx.contextResources = createContextResourceTracker(appCtx.threeRenderer)),
-      // 灯光补丁的编译兜底会临时打开 checkShaderErrors（见 installLightingShaderFailsafe），
-      // 所以舞台上的 `checkShaderErrors = false` 也交给它统一管。
+      // 灯光补丁的编译兜底会临时打开 checkShaderErrors（见 installLightingShaderFailsafe），所以舞台上的 `checkShaderErrors = false` 也交给它统一管。
       (lightingShaderFailsafe = installLightingShaderFailsafe({
         appCtx,
         setupSceneShadows,
@@ -5554,8 +5411,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       isEmbedStageMode &&
         ((appCtx.mainDirectionalLight.shadow.bias = interactionResourcePolicy.stageSunShadow.bias),
         (appCtx.mainDirectionalLight.shadow.normalBias = interactionResourcePolicy.stageSunShadow.normalBias),
-        // 静态：只在场景重建（`setupSceneShadows` 会打 needsUpdate）与交互期由
-        // `setShadowsEnabled` 放开，日常帧不重渲阴影图。
+        // 静态：只在场景重建（`setupSceneShadows` 会打 needsUpdate）与交互期由`setShadowsEnabled` 放开，日常帧不重渲阴影图。
         (appCtx.threeRenderer.shadowMap.autoUpdate = false)),
       (appCtx.mainDirectionalLight.shadow.camera.left = -20),
       (appCtx.mainDirectionalLight.shadow.camera.right = 20),
@@ -5573,32 +5429,11 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       appCtx.topDirectionalLight.position.set(0, 16, 1),
       appCtx.topDirectionalLight.layers.enable(lampsLayerIndex),
       appCtx.threeScene.add(appCtx.topDirectionalLight),
-      /**
-       * 天气大气：把天气键换成光照系数（主光 / 环境光 / 曝光 / 雾）。
-       *
-       * 建在灯光之后、`refreshBaseLighting()` 之前 —— 后者的末尾会调用
-       * `refreshBaseline()` 抓一份「未被天气改过」的基线，天气系数永远乘在它上面。
-       * 每次应用都要重绘，而舞台的静态帧缓存按「相机 + 曝光」签名，所以只清缓存、
-       * 让下一帧重捕，不在这里直接调 render。
-       */
+      /** 天气大气：把天气键换成光照系数（主光 / 环境光 / 曝光 / 雾）。 */
       (appCtx.weatherAtmosphere = createWeatherAtmosphereController({
         appCtx,
         THREE,
-        /**
-         * 重绘一步：走「**不重算阴影**」的那条路径。
-         *
-         * 三条看似可行的捷径都必须避开：
-         * 1. `effectCache.invalidate()` + `isCacheReady=false` → 每步重抓地面反射与
-         *    接触阴影，舞台掉到 **1.8fps**。
-         * 2. `compiledShaderCache.clear()` → 背景层整块重画，p95 仍有 75ms。
-         * 3. 看起来最合理的 `isLightCacheReady = true`（= `renderStudioFrame()` 语义）
-         *    其实会让帧循环走 `setShadowFreeze(true)`，**每次都重渲整套 VSM 阴影图**，
-         *    实测连续放电时 p95 141ms、峰值 225ms。
-         *
-         * 现在用 `isLightCacheDeferred`：帧循环判定 `lightCacheUsable = ready || !pending` 为 false，
-         * 于是 `setShadowFreeze(false)` —— 只重画整帧、不动阴影。阴影图是深度图，
-         * 曝光与灯光亮度本来就不参与，天气改的正是这两样，所以画面完全正确。
-         */
+        /** 重绘一步：走「**不重算阴影**」的那条路径。三条看似可行的捷径都必须避开。 */
         requestRender: () => {
           appCtx.isLightCacheReady = false
           appCtx.isLightCacheDeferred = true
@@ -5614,15 +5449,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       overviewStackCenter = [0, 0, 0],
       floorBoundsById = new Map()
 
-    /**
-     * 建 / 换光影管线。
-     *
-     * 两条管线互斥，**不能并存**：轻量柔光会在 `scene.onBeforeRender` 里换掉受光面材质，
-     * 标准光影的聚光灯阴影图集则按逐灯投影另算一套；同时存在会得到「双倍亮度 + 两套阴影」。
-     * 所以切换时先把旧的 `dispose`（它会还原换掉的材质），再建新的。
-     *
-     * `useRegion` 由**调用时刻**决定，不是创建时的闭包值：绘制页切换会再次调进来。
-     */
+    /** 建 / 换光影管线。两条管线互斥，**不能并存**：轻量柔光会在 `scene.onBeforeRender` 里换掉受光面材质，标准光影的聚光灯阴影图集则按逐灯投影另算一套；同时存在会得到「双倍亮度 + 两套阴影」。 */
     function setupLightingPipeline(useRegion: boolean) {
       appCtx.lightPrecompileController?.dispose?.()
       appCtx.regionLightController?.dispose?.()
@@ -5639,8 +5466,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
           syncBeforeRender: isEmbeddedStage,
           // 嵌入舞台切层时旧楼层还在淡出，保留它的阴影层，避免切层那几帧阴影闪一下。
           retainDetachedFloors: isEmbeddedStage,
-          // 图集彻底失败时把原生逐灯阴影重排一遍；否则这些灯会一直停在
-          // `castShadow = false`，用户看到的是一整片没有阴影的场景。
+          // 图集彻底失败时把原生逐灯阴影重排一遍；否则这些灯会一直停在`castShadow = false`，用户看到的是一整片没有阴影的场景。
           onFallback: (failedRoot: unknown) =>
             setupSceneShadows(failedRoot, {
               rebuildAtlas: false,
@@ -5683,9 +5509,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
         contactShadows: appCtx.contactShadowController,
         requestFrame: renderStudioFrame,
       })
-      // 控制器建好就先把当前的太阳方向 / 阴影浓度灌进去：`refreshBaseLighting` 可能
-      // 在它之前就跑过一次（那时还没有 controller），不补这一下，首帧墙面会按
-      // uniform 的缺省方向算朝向，切层后也不会自己纠正。
+      // 控制器建好就先把当前的太阳方向 / 阴影浓度灌进去：`refreshBaseLighting` 可能在它之前就跑过一次（那时还没有 controller），不补这一下，首帧墙面会按uniform 的缺省方向算朝向，切层后也不会自己纠正。
       if (appCtx.mainDirectionalLight) {
         appCtx.regionLightController.setSunDirection(
           appCtx.mainDirectionalLight.position.x,
@@ -5696,14 +5520,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       }
     }
 
-    /**
-     * 供绘制页切换光影模式：换管线 + 让调用方重建灯光层（灯光要重新注册）。
-     *
-     * `options.render === false` 给「换完管线马上要整场景重建」的调用方用：换管线时旧控制器
-     * 已 `dispose()`、新控制器还没有任何灯注册，此刻画一帧就是**一盏灯都没有**的中转画面
-     * （区域模式下是整片只剩环境项的灰面）。上游 `wh()` 在同一个任务里紧接着 `Jn(A0())`
-     * 重建，中间不渲染；这里用这个开关表达同一件事。
-     */
+    /** 供绘制页切换光影模式：换管线 + 让调用方重建灯光层（灯光要重新注册）。 */
     appCtx.applyLightingPipeline = (mode: 'standard' | 'region', options?: { render?: boolean }) => {
       appCtx.previewLightingMode = mode
       setupLightingPipeline(isEmbedStageMode || mode === 'region')
@@ -5764,16 +5581,12 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       },
     })),
       registerPageHide(() => appCtx.overviewStackController?.dispose()),
-      // 光影管线可切换（绘制页的「标准光影 / 轻量柔光」）。
-      // 嵌入舞台仍由 `isEmbedStageMode` 固定；绘制页初值取户型草稿里的 `lightingMode`。
+      // 光影管线可切换（绘制页的「标准光影 / 轻量柔光」）。嵌入舞台仍由 `isEmbedStageMode` 固定；绘制页初值取户型草稿里的 `lightingMode`。
       setupLightingPipeline(isEmbedStageMode || appCtx.previewLightingMode === 'region'),
       refreshBaseLighting(),
       (appCtx.resizeObserverInstance = new ResizeObserver(() => resizeStudioRenderer())),
       appCtx.resizeObserverInstance.observe(previewViewportElement),
-      // 像素比只在建渲染器 / 分辨率设置变化时算一次，所以「兼容模式开关被改」必须自己重算：
-      // 开关由宿主属性面板从**另一个文档**写进 localStorage，`storage` 事件是唯一的即时
-      // 通知。少了这一步，「退出兼容模式」按钮点了也还是 1×，要等下一次改分辨率才恢复 ——
-      // 按钮看起来没生效，用户只会反复点。
+      // 像素比只在建渲染器 / 分辨率设置变化时算一次，所以「兼容模式开关被改」必须自己重算：开关由宿主属性面板从**另一个文档**写进 localStorage，`storage` 事件是唯一的即时通知。少了这一步，「退出兼容模式」按钮点了也还是 1×，要等下一次改分辨率才恢复 —— 按钮看起来没生效，用户只会反复点。
       registerPageHide(
         bindStudioCompatChange(() => {
           if (!appCtx.threeRenderer) return
@@ -5815,8 +5628,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
         recordRenderTiming(frameStepTimestamp, motionMeasureMs, motionMeasureSkipped),
         isPerformanceDiagnostics && renderWakeValue === Infinity && publishRenderStats(frameStepTimestamp, true)
       const render = appCtx.threeRenderer.info.render
-      // 常驻计数：draw call 与 GPU 对象数（一次属性读，无分配）。让批次 3 的批合并
-      // 与「楼层复用」有可断言的数字，而不是只在 ?render-stats-test 下可见。
+      // 常驻计数：draw call 与 GPU 对象数（一次属性读，无分配）。让批次 3 的批合并与「楼层复用」有可断言的数字，而不是只在 ?render-stats-test 下可见。
       countRendererStats(
         render.calls,
         appCtx.threeRenderer.info.memory.geometries,
@@ -5901,10 +5713,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
           passive: true,
         })
       document.addEventListener('visibilitychange', handlePageVisibility)
-      // 手机 PWA 旋转：iOS 在旋转瞬间会把 `innerHeight` 换掉而元素尺寸晚一拍才更新，
-      // ResizeObserver 因此只收到一次「中间态」尺寸，画布按旧比例拉伸后就再没有人纠正 ——
-      // 表现是「旋转后 3D 画面停住 / 比例不对」。这里在旋转事件后连等两帧再算尺寸与取景，
-      // 第二帧拿到的是最终布局；同时强制重绘一次，避免 rAF 在后台被节流后停在旧帧。
+      // 手机 PWA 旋转：iOS 在旋转瞬间会把 `innerHeight` 换掉而元素尺寸晚一拍才更新，ResizeObserver 因此只收到一次「中间态」尺寸，画布按旧比例拉伸后就再没有人纠正 —— 表现是「旋转后 3D 画面停住 / 比例不对」。这里在旋转事件后连等两帧再算尺寸与取景，第二帧拿到的是最终布局；同时强制重绘一次，避免 rAF 在后台被节流后停在旧帧。
       let viewportTurnFrame = 0
       const handleViewportTurn = () => {
         cancelAnimationFrame(viewportTurnFrame)
@@ -5982,8 +5791,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
     console.error(frameDriverError)
     // 引导中途中止时渲染器可能已经建好：兜底 handler 也一并撤掉，避免挂到废弃上下文上。
     removePageHideListeners()
-    // 上下文资源追踪器给 `EventDispatcher.prototype.addEventListener` 装了引用计数补丁：
-    // 不在失败分支里还原，整个页面会一直带着这个补丁，并继续收集后续渲染器的资源。
+    // 上下文资源追踪器给 `EventDispatcher.prototype.addEventListener` 装了引用计数补丁：不在失败分支里还原，整个页面会一直带着这个补丁，并继续收集后续渲染器的资源。
     try {
       appCtx.contextResources?.dispose?.()
     } catch {
@@ -6060,12 +5868,7 @@ export function resizeStudioRenderer(
 /** 嵌入式舞台的投影矩阵快照缓冲（16 个元素，复用）。 */
 const embedProjectionScratch = new Float32Array(16)
 
-/**
- * 逐帧分发的相机帧事件（嵌入舞台专用）。
- *
- * 每帧 `new Event(...)` 是纯垃圾：这个事件不带任何数据、也不会被重投递，
- * 同一个实例重复 dispatch 是安全的。
- */
+/** 逐帧分发的相机帧事件（嵌入舞台专用）。每帧 `new Event(...)` 是纯垃圾：这个事件不带任何数据、也不会被重投递，同一个实例重复 dispatch 是安全的。 */
 const cameraFrameEvent = typeof Event === 'undefined' ? null : new Event('hb-i3d-camera-frame')
 
 /** 逐元素比较投影矩阵（3x3/4x4 都是 16 元素，浮点噪声容忍与 three 内部一致）。 */
@@ -6201,12 +6004,7 @@ export function handleCanvasSizeInput(runtime: StudioAppRuntime, dimensionName: 
     runtime.syncCanvasSizeInputs()
 }
 
-/**
- * studio 引导期的资源释放（从 `studio-app/boot` 的 teardown 闭包里拆出）。
- *
- * 这里只有「对已经建好的句柄做释放」和「清掉挂在 document / window 上的残留」两类动作，
- * 不持有任何引导期状态 —— 于是可以从那个 4000 行的宿主函数里独立出来。
- */
+/** studio 引导期的资源释放（从 `studio-app/boot` 的 teardown 闭包里拆出）。这里只有「对已经建好的句柄做释放」和「清掉挂在 document / window 上的残留」两类动作，不持有任何引导期状态 —— 于是可以从那个 4000 行的宿主函数里独立出来。 */
 
 type DisposableLike = { dispose?: () => void }
 type RendererLike = DisposableLike & { forceContextLoss?: () => void }
@@ -6221,12 +6019,7 @@ type StudioRendererHandles = {
   sceneRootNode?: unknown
 }
 
-/**
- * 按依赖顺序释放渲染器相关资源。
- *
- * `contextResources` 必须在 `threeRenderer.dispose()` 之前：它还原 EventDispatcher 补丁并
- * 清空登记表，晚于 renderer 释放就再也拿不到那些对象了。
- */
+/** 按依赖顺序释放渲染器相关资源。`contextResources` 必须在 `threeRenderer.dispose()` 之前：它还原 EventDispatcher 补丁并清空登记表，晚于 renderer 释放就再也拿不到那些对象了。 */
 export function releaseStudioRenderer(appCtx: StudioRendererHandles): void {
   try {
     appCtx.orbitControls?.dispose?.()
@@ -6276,16 +6069,7 @@ type StudioSharedCaches = {
 /** 地毯缓存条目：一份 base 几何 + 一份 inset 面（运行时是裸 three 对象，这里只关心 dispose）。 */
 type RugGeometryRecord = { base?: DisposableLike; inset?: DisposableLike }
 
-/**
- * 释放「只挂在 pagehide 上、SPA 路由切换永远等不到」的实例级资源。
- *
- * 三样东西每进出一次 studio 就会留一份：
- * - 素材缩略图 / 重叠浮层用的**第二个** `WebGLRenderer`（浏览器同时存活的上下文上限约 16 个，
- *   被挤掉的会是主画布 —— 表现为整块黑屏 / `Context Lost`）；
- * - 外部模型管理器持有的 GLTF 模板（每个 itemType 一份几何 + 贴图，是单笔最大的一块）；
- * - 按规格共享的架构几何 / 材质：`disposeObjectTree` 刻意跳过带 `shared` 标记的资源，
- *   所以必须在这里单独收尾（`textureCacheByKey` 里放的是材质，不是纹理，历史命名）。
- */
+/** 释放「只挂在 pagehide 上、SPA 路由切换永远等不到」的实例级资源。按规格共享的架构几何 / 材质：`disposeObjectTree` 刻意跳过带 `shared` 标记的资源，所以必须在这里单独收尾（`textureCacheByKey` 里放的是材质，不是纹理，历史命名）。 */
 /** 释放按规格共享的架构几何（含地毯的 base / inset 两份）。 */
 function disposeSharedGeometries(caches?: StudioSharedCaches): void {
   const geometrySet = new Set<DisposableLike>()
@@ -6361,8 +6145,7 @@ export function clearStudioDocumentResidue(): void {
   ]) {
     delete documentDataset[datasetKey]
   }
-  // 挂在 window 上的内部契约（`__homeosStudioModuleVersion` 是模块求值期写入的版本标记，
-  // 不随本次引导产生，因此这里不动它）。
+  // 挂在 window 上的内部契约（`__homeosStudioModuleVersion` 是模块求值期写入的版本标记，不随本次引导产生，因此这里不动它）。
   const windowContract = window as unknown as Record<string, unknown>
   delete windowContract.__homeosWallRuntimeProfile
   delete windowContract.__homeosDeferExternalModel
@@ -6447,13 +6230,7 @@ export function prepareShadowAtlas(runtime: StudioAppRuntime) {
     }, 250))
 }
 
-/**
- * presented 前的 shader 预热（B12）。
- *
- * three 0.187 的 `WebGLRenderer.compileAsync` 走 KHR_parallel_shader_compile：
- * 在真正呈现第一帧前并行编译静态场景的 program，摊平首帧 near-presented 的编译停顿。
- * 纯优化：不支持 compileAsync 的渲染器/浏览器静默跳过。
- */
+/** presented 前的 shader 预热（B12）。 */
 
 /** 只依赖 compileAsync 的最小渲染器契约，避免把 three 类型拖进宿主侧构建。 */
 type CompilableRenderer = {
@@ -6476,10 +6253,7 @@ function idleCapableGlobal(): IdleCapableGlobal {
   return globalThis as IdleCapableGlobal
 }
 
-/**
- * 在空闲时段预热 scene/camera 的 program；返回取消函数（渲染器销毁时调用）。
- * 失败静默：预热只影响流畅度，任何异常都不应打断渲染器初始化。
- */
+/** 在空闲时段预热 scene/camera 的 program；返回取消函数（渲染器销毁时调用）。失败静默：预热只影响流畅度，任何异常都不应打断渲染器初始化。 */
 function scheduleShaderWarmup({ renderer, scene, camera, idleTimeoutMs = 1200 }: ShaderWarmupOptions): () => void {
   if (typeof renderer?.compileAsync !== 'function') return () => {}
   const idleGlobal = idleCapableGlobal()

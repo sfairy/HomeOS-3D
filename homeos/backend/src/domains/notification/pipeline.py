@@ -38,9 +38,7 @@ from ...platform.core.runtime.voice_alert_keys import voice_alert_key
 
 logger = logging.getLogger("homeos.notification.pipeline")
 
-#: 通知派发侧「整份 app_config」读取的短缓存时长（秒）。
-#: 一次事件风暴会让每条通知读 2–5 次配置（DB + 全量 json.loads），2s 窗口足以
-#: 把 100 条突发压到 1–2 次读取，而配置变更的最迟生效延迟仍可接受。
+#: 通知派发侧「整份 app_config」读取的短缓存时长（秒）。一次事件风暴会让每条通知读 2–5 次配置（DB + 全量 json.loads），2s 窗口足以把 100 条突发压到 1–2 次读取，而配置变更的最迟生效延迟仍可接受。
 NOTIFY_CFG_CACHE_TTL_S = 2.0
 
 #: 外部通道（邮件 / 企微 / webpush）最大投递尝试次数（含首次）
@@ -84,9 +82,7 @@ def _is_muted_source(cfg: dict[str, Any], source: str) -> bool:
         value = str(item or "").strip()
         if not value:
             continue
-        # 精确或「同族前缀」命中：``earthquake`` 会静音 ``earthquake-eew`` /
-        # ``earthquake-catalog``；但不匹配 ``earthquakeX``（必须带分隔符），
-        # 避免将来新增一个名字相近的无关来源被意外静音。
+        # 精确或「同族前缀」命中：``earthquake`` 会静音 ``earthquake-eew`` / ``earthquake-catalog``；但不匹配 ``earthquakeX``（必须带分隔符），避免将来新增一个名字相近的无关来源被意外静音。
         if text == value or text.startswith(f"{value}-"):
             return True
     return False
@@ -141,10 +137,7 @@ class NotificationDispatchHelper:
         self._get_timezone = get_timezone or (lambda: None)
         # 未注入时退化为「仅进程内 10s 内容去重」：不落库，不影响功能。
         self._dedupe = dedupe if dedupe is not None else NotificationDeduplicator()
-        # 配置与时区都以「整份 app_config」为代价读取（DB + 全量 json.loads）。
-        # 一次事件风暴（HA 重连 / 多个 PIR 同时触发）会让每条通知各读 2–5 次，
-        # 100 条突发就是 500+ 次读取 + 同量级的线程切换。这里加一个 2s 的短缓存：
-        # 突发只读 1–2 次，用户改完通知设置最迟 2s 生效（原有的 DB 路径本身也不是即时的）。
+        # 配置与时区都以「整份 app_config」为代价读取（DB + 全量 json.loads）。这里加一个 2s 的短缓存：突发只读 1–2 次，用户改完通知设置最迟 2s 生效（原有的 DB 路径本身也不是即时的）。
         self._cfg_cache: tuple[float, dict[str, Any]] | None = None
         self._timezone_cache: tuple[float, str | None] | None = None
 
@@ -184,8 +177,7 @@ class NotificationDispatchHelper:
             logger.debug("通知来源已静音，丢弃: source=%s level=%s", source, level)
             return None
 
-        # 第 2、3 层抑制：24h 幂等（显式键 / 主动外呼）+ 10s 内容去重。
-        # 放在免打扰之前：同一事件在静音时段被重复投递同样没有意义。
+        # 第 2、3 层抑制：24h 幂等（显式键 / 主动外呼）+ 10s 内容去重。放在免打扰之前：同一事件在静音时段被重复投递同样没有意义。
         raw_prompt = opts.get("actionPrompt")
         if self._is_duplicate(
             source=source,
@@ -224,8 +216,7 @@ class NotificationDispatchHelper:
                 "channels": channels,
                 "persistedChannels": persisted_channels,
                 "actionPrompt": action_prompt,
-                # 收件人：``targetUserIds`` 只有一个时落在实体行上（站内列表按它过滤）；
-                # 多个/缺失时为 NULL（全屋可见）。
+                # 收件人：``targetUserIds`` 只有一个时落在实体行上（站内列表按它过滤）；多个/缺失时为 NULL（全屋可见）。
                 "targetUserId": _single_target_user(opts.get("targetUserIds")),
                 "deferred": deferred,
                 "opts": opts,
@@ -241,11 +232,7 @@ class NotificationDispatchHelper:
             self._schedule_prune()
 
         if deferred:
-            # 免打扰：站内已经入库（用户打开通知中心能看到），但外部渠道（WebPush / 邮件 /
-            # 企微）不在静音时段打扰。恢复后无需补发 —— 站内条目就是「没丢」的证据。
-            #
-            # **语音也属于「打扰」**：这里必须在 ``_announce`` 之前返回。旧顺序让静音时段
-            # 的通知照样被念出来，正好与用户按下「免打扰」的意图相反。
+            # 免打扰：站内已经入库（用户打开通知中心能看到），但外部渠道（WebPush / 邮件 /企微）不在静音时段打扰。语音也属于「打扰」**：这里必须在 ``_announce`` 之前返回。
             logger.debug("免打扰期间延后外部投递: source=%s level=%s", source, level)
             return notification
 
@@ -278,8 +265,7 @@ class NotificationDispatchHelper:
                     rules[key] = value
         if not rules.get("enabled", False):
             return
-        # 调用方可显式指定语音键（安防告警的 source 恒为 ``security``，
-        # 但语音矩阵把烟雾/燃气/漏水拆成了三个开关）。
+        # 调用方可显式指定语音键（安防告警的 source 恒为 ``security``，但语音矩阵把烟雾/燃气/漏水拆成了三个开关）。
         key = str(opts.get("voiceKey") or "") or voice_alert_key(source, level)
         if key is None or not rules.get(key, False):
             return
@@ -455,8 +441,7 @@ class NotificationDispatchHelper:
             return
 
         async def _deliver_with_retry() -> None:
-            # 只把**在通道列表里的外部通道**当作待投递目标：纯站内 / socket 通知没有任何
-            # 外部通道可投，绝不能标记 delivered_at 或广播 delivered 事件。
+            # 只把**在通道列表里的外部通道**当作待投递目标：纯站内 / socket 通知没有任何外部通道可投，绝不能标记 delivered_at 或广播 delivered 事件。
             pending = [channel for channel in _EXTERNAL_CHANNELS if channel in channels]
             if not pending:
                 return
@@ -473,8 +458,7 @@ class NotificationDispatchHelper:
                     result = None
                 outcomes = result if isinstance(result, dict) else {}
                 delivered |= {channel for channel in pending if outcomes.get(channel) == "ok"}
-                # 结果里没出现的通道（发送器抛异常或无返回）按失败处理，
-                # 避免「通道凭空消失」被当成成功。
+                # 结果里没出现的通道（发送器抛异常或无返回）按失败处理，避免「通道凭空消失」被当成成功。
                 failed = [channel for channel in pending if outcomes.get(channel) not in {"ok", "skipped"}]
                 if not failed:
                     break
@@ -496,13 +480,11 @@ class NotificationDispatchHelper:
                     _EXTERNAL_MAX_ATTEMPTS,
                     "、".join(_CHANNEL_LABELS.get(channel, channel) for channel in failed),
                 )
-                # 部分成功也要记 delivered_at：只要有一条外部通道真的送达，
-                # 「未送达」徽标与 deliveryRate 就已经错了，而 pending 补偿也不会再跑。
+                # 部分成功也要记 delivered_at：只要有一条外部通道真的送达，「未送达」徽标与 deliveryRate 就已经错了，而 pending 补偿也不会再跑。
                 if not delivered:
                     return
             if not delivered:
-                # 所有外部通道都未启用/未就绪：既没送达也不算失败。这是配置状态而非故障，
-                # 每条通知都 WARN 会让人误以为系统坏了；站内通知本身已经送达。
+                # 所有外部通道都未启用/未就绪：既没送达也不算失败。这是配置状态而非故障，每条通知都 WARN 会让人误以为系统坏了；站内通知本身已经送达。
                 logger.info(
                     "通知已写入站内，但目标外部通道均未启用：%s",
                     "、".join(_CHANNEL_LABELS.get(channel, channel) for channel in pending),
@@ -540,8 +522,7 @@ def _numeric_attribute(raw: Any) -> float | None:
     return None
 
 
-#: ``unknown`` 是这些域的正常态（没有动作可执行 / 尚未触发过），
-#: 把它们当「离线」会产生永久性误报。
+#: ``unknown`` 是这些域的正常态（没有动作可执行 / 尚未触发过），把它们当「离线」会产生永久性误报。
 _UNKNOWN_IS_NORMAL_DOMAINS = frozenset(
     {
         "button",
@@ -601,11 +582,7 @@ class NotificationEventHandlersHelper:
         #: HA 连接状态是否可信。未注入时按旧行为（始终可信）。
         self._ha_states_trustworthy = ha_states_trustworthy or (lambda: True)
 
-    # 安防
-    #: 安防告警可强制指定的渠道：与 ``alerts.channels.LAN_NOTIFICATION_CHANNELS`` 的
-    #: 外部投递子集一致（``socket`` 由 ``in_app`` 派生，``tts`` 是本地播报不在此列）。
-    #: 曾漏掉 ``wecom``：通知投递层与告警规则都支持企业微信，安防告警却永远走不到它，
-    #: 只能站内 + 邮件 / WebPush —— 用户配了企微也收不到入侵与烟感告警。
+    # 安防安防告警可强制指定的渠道：与 ``alerts.channels.LAN_NOTIFICATION_CHANNELS`` 的外部投递子集一致（``socket`` 由 ``in_app`` 派生，``tts`` 是本地播报不在此列）。曾漏掉 ``wecom``：通知投递层与告警规则都支持企业微信，安防告警却永远走不到它，只能站内 + 邮件 / WebPush —— 用户配了企微也收不到入侵与烟感告警。
     SECURITY_ALERT_CHANNELS = ("in_app", "email", "webpush", "wecom")
 
     def _resolve_security_alert_channels(self) -> list[str] | None:
@@ -622,11 +599,7 @@ class NotificationEventHandlersHelper:
             forced.append("socket")
         return forced
 
-    #: 危险事件类型 → 语音播报开关的键。
-    #:
-    #: 这条映射不能省：安防告警的 ``source`` 恒为 ``security``（前端筛选/统计按它聚合），
-    #: 而语音矩阵把「烟雾 / 燃气 / 漏水」拆成三个独立开关。不显式带 ``voiceKey``，
-    #: 那三个开关永远命不中 —— 又回到「设置页有开关、运行时无效」的老问题。
+    #: 危险事件类型 → 语音播报开关的键。这条映射不能省：安防告警的 ``source`` 恒为 ``security``（前端筛选/统计按它聚合），而语音矩阵把「烟雾 / 燃气 / 漏水」拆成三个独立开关。
     _HAZARD_VOICE_KEYS: ClassVar[dict[str, str]] = {
         "smoke": "safetySmoke",
         "gas_leak": "safetyGas",
@@ -887,8 +860,7 @@ class NotificationEventHandlersHelper:
         )
         if not sent:
             return
-        # 0 = 不限制（配置校验允许 0–72）。旧写法 `float(... or 2)` 把 0 当成「未配置」
-        # 又改回 2 小时，等于「关掉冷却」这个选项在界面上存在、实际不生效。
+        # 0 = 不限制（配置校验允许 0–72）。旧写法 `float(... or 2)` 把 0 当成「未配置」又改回 2 小时，等于「关掉冷却」这个选项在界面上存在、实际不生效。
         raw_hours = self._get_other_cfg().get("tipCooldownHours")
         try:
             tip_hours = 2.0 if raw_hours is None else float(raw_hours)
@@ -992,8 +964,7 @@ def _fire_and_forget(awaitable: Awaitable[Any]) -> None:
         asyncio.get_running_loop()
     except RuntimeError:
         return
-    # 用 spawn_background 持有强引用：裸 create_task 的返回值无人保存，任务可能在
-    # 执行途中被 GC（RUF006），导致离线/低电量/规则评估被静默丢弃。
+    # 用 spawn_background 持有强引用：裸 create_task 的返回值无人保存，任务可能在执行途中被 GC（RUF006），导致离线/低电量/规则评估被静默丢弃。
     spawn_background(_run())
 
 
@@ -1012,8 +983,7 @@ class NotificationPruneHelper:
         self._in_flight: asyncio.Task[None] | None = None
         self._needs_rerun = False
         self._debounce_handle: asyncio.TimerHandle | None = None
-        #: 停机标记：dispose 之后既要挡住新的防抖调度，也要挡住 in-flight 任务在
-        #: finally 里因 _needs_rerun 再次 schedule 出一条新的定时器。
+        #: 停机标记：dispose 之后既要挡住新的防抖调度，也要挡住 in-flight 任务在finally 里因 _needs_rerun 再次 schedule 出一条新的定时器。
         self._disposed = False
 
     # 调度
@@ -1116,8 +1086,7 @@ class NotificationPruneHelper:
         return max(0, int(result.rowcount or 0))
 
 
-#: 定时器回调创建的复评 / 解锁任务：必须被强引用，否则事件循环只持弱引用，
-#: 任务可能在跑之前就被 GC 掉（「持续 5 分钟」的规则会静默丢失）。
+#: 定时器回调创建的复评 / 解锁任务：必须被强引用，否则事件循环只持弱引用，任务可能在跑之前就被 GC 掉（「持续 5 分钟」的规则会静默丢失）。
 _BACKGROUND_TASKS: set[asyncio.Task[Any]] = set()
 
 RULE_REVISIONS_ID = "alert-rule-revisions"
@@ -1127,10 +1096,7 @@ MAX_RULES = 500
 
 #: 告警规则冷却时间默认值（分钟）：配置缺失或非法时使用。
 DEFAULT_COOLDOWN_MINUTES = 60
-#: 被冷却 / 免打扰拦下的告警，多久后重试一次补投。
-#:
-#: 与升级巡检同周期（60s）：DND 结束后最多晚一分钟送达，代价只是每个被抑制的边沿
-#: 每分钟多一次判定。
+#: 被冷却 / 免打扰拦下的告警，多久后重试一次补投。与升级巡检同周期（60s）：DND 结束后最多晚一分钟送达，代价只是每个被抑制的边沿每分钟多一次判定。
 DEFERRED_RETRY_SECONDS = 60.0
 
 
@@ -1227,11 +1193,9 @@ class NotificationRulesHelper:
         self._pending_since: dict[str, float] = {}
         #: 「条件开始不成立」的时刻：用于 ``clearDelaySeconds`` 回落去抖。
         self._clear_since: dict[str, float] = {}
-        #: ``forSeconds`` 到点复核的定时器：只有状态变化才评估规则，没有它
-        #: 「门开 5 分钟」这类规则永远等不到那一次评估。
+        #: ``forSeconds`` 到点复核的定时器：只有状态变化才评估规则，没有它「门开 5 分钟」这类规则永远等不到那一次评估。
         self._confirm_timers: dict[str, asyncio.TimerHandle] = {}
-        #: ``clearDelaySeconds`` 到点解锁的定时器：只有**再一次**不成立事件才会走到
-        #: 真实解锁，没有它「开 → 关 → 再开」会让规则永久静默。
+        #: ``clearDelaySeconds`` 到点解锁的定时器：只有**再一次**不成立事件才会走到真实解锁，没有它「开 → 关 → 再开」会让规则永久静默。
         self._clear_timers: dict[str, asyncio.TimerHandle] = {}
         #: 已报出但未恢复的告警（未确认抑制 / 恢复 / 升级）。
         self.lifecycle = AlertLifecycle()
@@ -1288,9 +1252,7 @@ class NotificationRulesHelper:
 
         def _fire() -> None:
             self._confirm_timers.pop(edge_key, None)
-            # 到点前条件可能已不再成立（``_release_edge`` 会清掉起点并取消定时器）。
-            # 若定时器已经出队、释放逻辑才跑到，这里拿的是**武装那一刻**的 state ——
-            # 直接复评会重新武装一轮 forSeconds，门已关仍会在几分钟后补发告警。
+            # 到点前条件可能已不再成立（``_release_edge`` 会清掉起点并取消定时器）。若定时器已经出队、释放逻辑才跑到，这里拿的是**武装那一刻**的 state ——直接复评会重新武装一轮 forSeconds，门已关仍会在几分钟后补发告警。
             if edge_key not in self._pending_since:
                 return
             task = loop.create_task(self.evaluate_rules(entity_id, state, attributes))
@@ -1356,8 +1318,7 @@ class NotificationRulesHelper:
             self._match_state[edge_key] = False
             self._cancel_timer(self._clear_timers, edge_key)
             return
-        # 到点必须自己解锁：正常传感器只发一次 off，不会有「第二次不成立事件」
-        # 来把锁存放掉；不放的话下一次 on 会被当成「还在告警中」永久跳过。
+        # 到点必须自己解锁：正常传感器只发一次 off，不会有「第二次不成立事件」来把锁存放掉；不放的话下一次 on 会被当成「还在告警中」永久跳过。
         self._schedule_clear_release(rule, edge_key)
 
     async def _release_edge_async(self, rule: dict[str, Any], edge_key: str) -> None:
@@ -1373,8 +1334,7 @@ class NotificationRulesHelper:
         alert = self.lifecycle.resolve(edge_key)
         if alert is None:
             return
-        # 用户已经确认过的告警不再补恢复通知：确认动作本身就代表「我知道这件事」。
-        # 未确认的才需要一条明确的「已经恢复」，否则列表里会一直留着一条已报警。
+        # 用户已经确认过的告警不再补恢复通知：确认动作本身就代表「我知道这件事」。未确认的才需要一条明确的「已经恢复」，否则列表里会一直留着一条已报警。
         if alert.acknowledged:
             return
         try:
@@ -1446,9 +1406,7 @@ class NotificationRulesHelper:
         self.rules_cache = [rule for rule in all_rules if rule.get("enabled")]
         self._watch_index.update_from_rules(self.rules_cache)
         self.rules_cache_stale = False
-        # 已消失的规则留下的边沿锁存必须一并清掉，否则同一个 rule id 被重建后会因为
-        # 「上次已经是 True」而静默不触发。``forSeconds`` / ``clearDelaySeconds`` 的
-        # 起始时刻同理：留着旧时间戳会让新配置的确认窗口被直接跳过（setdefault 命中旧值）。
+        # 已消失的规则留下的边沿锁存必须一并清掉，否则同一个 rule id 被重建后会因为「上次已经是 True」而静默不触发。``forSeconds`` / ``clearDelaySeconds`` 的起始时刻同理：留着旧时间戳会让新配置的确认窗口被直接跳过（setdefault 命中旧值）。
         alive = {str(rule.get("id") or rule.get("name")) for rule in self.rules_cache}
         for edge_key in [key for key in self._match_state if key.split(":", 1)[0] not in alive]:
             del self._match_state[edge_key]
@@ -1500,28 +1458,22 @@ class NotificationRulesHelper:
             if not matched:
                 await self._release_edge_async(rule, edge_key)
                 continue
-            # 条件重新成立：取消待解锁的定时器（抖动窗口内来回跳变不应解除锁存，
-            # 但计时起点必须重新算）。
+            # 条件重新成立：取消待解锁的定时器（抖动窗口内来回跳变不应解除锁存，但计时起点必须重新算）。
             self._clear_since.pop(edge_key, None)
             self._cancel_timer(self._clear_timers, edge_key)
             # 电平持续匹配时不重复通知，仅在边沿（未匹配→匹配）触发
             if self._match_state.get(edge_key) is True:
                 continue
-            # 持续判定：条件需连续成立 ``forSeconds`` 才告警。抖动会被这里吃掉 ——
-            # 每次不成立都会清掉起点，所以「闪一下又回落」永远不满足。
+            # 持续判定：条件需连续成立 ``forSeconds`` 才告警。抖动会被这里吃掉 ——每次不成立都会清掉起点，所以「闪一下又回落」永远不满足。
             if not self._confirm_duration(rule, edge_key):
-                # 只有状态变化才评估规则：到点必须自己回来复评一次，
-                # 否则「门开 5 分钟」这类规则永远等不到后一次事件。
+                # 只有状态变化才评估规则：到点必须自己回来复评一次，否则「门开 5 分钟」这类规则永远等不到后一次事件。
                 self._schedule_confirm_recheck(rule, edge_key, entity_id, state, attributes)
                 continue
-            # 第二层抑制（冷却之外）：这条告警已经报过、用户还没确认时不再重复推送。
-            # 「没处理的事」由升级负责再提醒，而不是靠冷却到期后反复刷屏。
+            # 第二层抑制（冷却之外）：这条告警已经报过、用户还没确认时不再重复推送。「没处理的事」由升级负责再提醒，而不是靠冷却到期后反复刷屏。
             if self.lifecycle.is_open_unacked(edge_key):
                 continue
 
-            # 先锁存边沿，再判冷却 / 免打扰：被拦下时把这次边沿记进 ``_deferred``，
-            # 窗口结束后补投一次。顺序反过来（先 continue 再锁存）会让
-            # 「条件一直成立、但被 DND 拦过」的告警再也没有边沿。
+            # 先锁存边沿，再判冷却 / 免打扰：被拦下时把这次边沿记进 ``_deferred``，窗口结束后补投一次。顺序反过来（先 continue 再锁存）会让「条件一直成立、但被 DND 拦过」的告警再也没有边沿。
             self._match_state[edge_key] = True
             cooldown_key = f"rule:{rule_key}:{entity_id}"
             if self._is_in_cooldown(cooldown_key):
@@ -1786,8 +1738,7 @@ class NotificationRulesHelper:
         prefix = f"{rule_id}:"
         for key in [key for key in self._match_state if key.startswith(prefix)]:
             del self._match_state[key]
-        # ``forSeconds`` / ``clearDelaySeconds`` 的起始时刻也要清：条件被编辑后旧的
-        # 计时起点经 ``setdefault`` 复用，会让「持续 10 分钟」直接成立，配置形同虚设。
+        # ``forSeconds`` / ``clearDelaySeconds`` 的起始时刻也要清：条件被编辑后旧的计时起点经 ``setdefault`` 复用，会让「持续 10 分钟」直接成立，配置形同虚设。
         for timers in (self._pending_since, self._clear_since):
             for key in [key for key in timers if key.startswith(prefix)]:
                 del timers[key]
@@ -1902,10 +1853,7 @@ def _apply_rule_entity_id(row: Any, value: Any) -> None:
     row.entity_id = (str(value).strip() or None) if value is not None else None
 
 
-#: 部分更新时每个对外字段 → ORM 列赋值函数。
-#:
-#: 用表驱动而不是十几个 ``if``：字段集合是纯数据，逐个分支堆在函数里会同时抬高圈复杂度
-#: 与分支数，加一个字段就要再动一次判定逻辑。
+#: 部分更新时每个对外字段 → ORM 列赋值函数。用表驱动而不是十几个 ``if``：字段集合是纯数据，逐个分支堆在函数里会同时抬高圈复杂度与分支数，加一个字段就要再动一次判定逻辑。
 _RULE_FIELD_APPLIERS: dict[str, Any] = {
     "name": lambda row, value: setattr(row, "name", str(value).strip()),
     "entityId": _apply_rule_entity_id,

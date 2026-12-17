@@ -1,18 +1,9 @@
-/*
- * 【加载契约 · 多组件共用】
- * 本表被多个组件引入，必须**一律以全局方式**加载（`\3c style src="...">`，不带 `scoped`）。
- *
- * 为什么：`scoped` 会给选择器最后一段加 `[data-v-xxxx]`，同一份表在不同组件里
- * 就变成两套规则 —— 一半命中、一半落空，且同一份 CSS 会重复打进每个 chunk。
- * 混着写时的症状是「某个面板的间距只在打开顺序不同的时候才对」。
- *
- * 约定：同一份表只以全局方式加载一次（不再由自动门禁检查，靠评审遵守）。
- */
+/* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`\3c style src="...">`，不带 `scoped`）。 */
 /* 访问控制页签样式：设置锁区块（移植自原 homeos settings-access-security-lock-section.css）+ 页面包裹层 */
 
-/* ── 页面包裹层（对齐原账户与安全 Hub 的间距与对齐） ── */
+/* 页面包裹层（对齐原账户与安全 Hub 的间距与对齐） */
 
-/* ── 设置锁区块 ── */
+/* 设置锁区块 */
 .access-security-pane {
   display: flex;
   flex-direction: column;
@@ -69,14 +60,13 @@
   color: var(--set-violet);
 }
 
-/* 本文件是 scoped 样式（`\3c style scoped src>`），选择器带 [data-v-*] 属性，
-   特异性高于全局 `.toggle-btn.on`，无需 !important 压权重。 */
+/* 本文件是 scoped 样式（`\3c style scoped src>`），选择器带 [data-v-*] 属性，特异性高于全局 `.toggle-btn.on`，无需 !important 压权重。 */
 .access-security-toggle.on {
   background: var(--set-violet);
   box-shadow: none;
 }
 
-/* ── 触屏设备（pointer: coarse / hover: none）：优化锁区域布局，提升状态文字可读性 ── */
+/* 触屏设备（pointer: coarse / hover: none）：优化锁区域布局，提升状态文字可读性 */
 @media (pointer: coarse), (hover: none) {
   .access-security-pane__head {
     /* 允许头部在窄屏换行，避免右侧 action 区被挤压 */
@@ -296,7 +286,7 @@
   transform: translateY(-6px);
 }
 
-/* ── 图标着色 ── */
+/* 图标着色 */
 .asl-orb-accent {
   background: var(--page-accent-bg, rgba(124, 58, 237, 0.12));
   border: var(--hos-hairline) solid var(--page-accent-border, rgba(124, 58, 237, 0.22));
@@ -321,8 +311,8 @@
 
 /* 合并自：access-hub-theme.css, family-hub.css, settings-access-security-section.css */
 
-/* ── access-hub-theme.css ── */
-/* ── 账户与安全 Hub · 高大上主题 ── */
+/* access-hub-theme.css */
+/* 账户与安全 Hub · 高大上主题 */
 .access-hub {
   --page-accent: var(--module-accent-admin);
 }
@@ -550,7 +540,7 @@
   }
 }
 
-/* ── 状态详情工作区 ── */
+/* 状态详情工作区 */
 .fam-status-workspace.settings-card--static {
   padding: 0 0 4px;
   overflow: hidden;
@@ -929,11 +919,11 @@
   }
 }
 
-/* ── settings-access-security-section.css ── */
+/* settings-access-security-section.css */
 
 /* 评分不足时的改进提示 */
 
-/* ── 统一区块标题 ── */
+/* 统一区块标题 */
 .acc-section-head {
   display: flex;
   align-items: flex-start;
@@ -973,18 +963,12 @@
   color: var(--hos-fg-3);
 }
 
-/* ── 偏好表单 ── */
+/* 偏好表单 */
 
 @container hos-canvas (max-width: 768px) {
 }
 
-/**
- * 授权状态面板（LicensePanel）样式
- *
- * 分区：状态总览 / 租约信息 / 权益清单 / 账号与操作。
- * 与其它 system 子面板共用 `settings-card`、`settings-btn-*`、`settings-premium-empty`
- * 基础类（见 shared/styles），这里只补授权专有的徽标、门禁格、键值表与进度条。
- */
+/* 授权状态面板（LicensePanel）样式 */
 
 .license-hub .license-card + .license-card {
   margin-top: 12px;
@@ -1003,7 +987,7 @@
   padding-bottom: 0;
 }
 
-/* ── 状态总览 ── */
+/* 状态总览 */
 .license-hero {
   display: flex;
   flex-wrap: wrap;
@@ -1136,7 +1120,7 @@
   color: #f79b9b;
 }
 
-/* ── 键值表 ── */
+/* 键值表 */
 .license-facts {
   display: grid;
   /* 宽屏最多 3 列，避免 5 个长字段挤成一行 */
@@ -1215,7 +1199,7 @@
   color: var(--text-tertiary, #8b98aa);
 }
 
-/* ── 账号与操作：身份卡片 + 技术标识行 ── */
+/* 账号与操作：身份卡片 + 技术标识行 */
 .license-account__identity {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1307,7 +1291,7 @@
   }
 }
 
-/* ── 卡片标题与副标题 ── */
+/* 卡片标题与副标题 */
 .license-card__head {
   display: flex;
   flex-direction: column;
@@ -1335,7 +1319,7 @@
   color: var(--text-tertiary, #8b98aa);
 }
 
-/* ── 权益清单：概览条 + 分区 + 芯片网格 ── */
+/* 权益清单：概览条 + 分区 + 芯片网格 */
 .license-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -1500,7 +1484,7 @@
   color: #f79b9b;
 }
 
-/* ── 敏感字段：点击显示 + 倒计时收起 ── */
+/* 敏感字段：点击显示 + 倒计时收起 */
 .license-secret {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   letter-spacing: 0.04em;
@@ -1553,7 +1537,7 @@
   margin-left: auto;
 }
 
-/* ── 租约进度条 ── */
+/* 租约进度条 */
 .license-progress {
   margin-top: 14px;
 }
@@ -1579,7 +1563,7 @@
   color: var(--text-tertiary, #8b98aa);
 }
 
-/* ── 操作区：三颗授权动作并排（退出登录不在这里，见侧栏账号条） ── */
+/* 操作区：三颗授权动作并排（退出登录不在这里，见侧栏账号条） */
 .license-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1604,7 +1588,7 @@
   color: var(--text-tertiary, #8b98aa);
 }
 
-/* ── 我的资料（显示名 + 头像）── */
+/* 我的资料（显示名 + 头像） */
 .family-profile__body {
   display: flex;
   gap: 16px;

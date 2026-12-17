@@ -16,14 +16,7 @@ import {
   hedgeSamples,
   courtyardSurfaceRise,
 } from './courtyard-geometry'
-/**
- * 庭院构件 → 自然木语的**地表种类**（`naturalCourtyardSurface` 的收敛版）。
- *
- * 上游按「节点类型 + 部位角色」逐条判（水 / 草 / 叶 / 土 / 麻 / 石 / 玻璃 / 木）。
- * 本项目的地面是按**颜色分组批量合并**的，手里只有「最终颜色 + 调色板」，所以这里
- * 用「颜色等于哪个调色键」反推角色，再叠加节点类型与样式判断 —— 结论一致，
- * 不会出现「草坪被当成石材」这类错配。
- */
+/** 庭院构件 → 自然木语的**地表种类**（`naturalCourtyardSurface` 的收敛版）。 */
 /** 铺装样式 → 地表种类（没有登记的样式一律按石材）。 */
 const SURFACE_BY_STYLE: Readonly<Record<string, 'grass' | 'wood'>> = Object.freeze({
   lawn: 'grass',
@@ -53,17 +46,7 @@ function shadeCourtyardColor(color: number, factor: number): number {
   return ((channel(16) << 16) | (channel(8) << 8) | channel(0)) >>> 0
 }
 
-/**
- * 材质主题的三个**室外槽**在程序化庭院构件上的落点。
- *
- * 为什么要在这里做：`courtyard-area` / `courtyard-path` / `courtyard-fence` / `courtyard-gate`
- * 不是 GLB 模型，而是按颜色分组合并出来的盒子几何 —— `modelMaterialThemeSlot` 与
- * `applyMaterialThemeToTree` 都碰不到它们，工作台里改「庭院草坪 / 铺装 / 防腐木」
- * 只会静默无效。这里在**建材质之前**把主题色并进调色板。
- *
- * 只覆盖「主面」一个键，再按明暗派生相邻键：整块刷成一个色会丢掉铺装缝 / 板缝的层次，
- * 而完全不动其它键又会让主题看起来「只改了一小块」。
- */
+/** 材质主题的三个**室外槽**在程序化庭院构件上的落点。只覆盖「主面」一个键，再按明暗派生相邻键：整块刷成一个色会丢掉铺装缝 / 板缝的层次，而完全不动其它键又会让主题看起来「只改了一小块」。 */
 function applyCourtyardTheme(
   palette: Record<string, number>,
   courtyardNode: { type?: string },
@@ -155,13 +138,7 @@ export function createCourtyardDrawingModel(
     palette = courtyardPalette(paletteKey, paletteVariant),
     /** 材质主题的三个室外槽在**程序化**庭院构件上的落点（见下方 `applyCourtyardTheme`）。 */
     themedPalette = applyCourtyardTheme(palette, courtyardNode, drawing),
-    /**
-     * 主题化后的「地表颜色」。
-     *
-     * `isWarmFloor` 与 `courtyardNaturalSurface` 都靠「颜色 === 地面色」做判定；
-     * 主题改色后仍拿原调色板的 `options.floor` 去比会永远不相等，
-     * 木地板着色器与「草 / 石 / 木 / 水」的识别就一起失效。
-     */
+    /** 主题化后的「地表颜色」。`isWarmFloor` 与 `courtyardNaturalSurface` 都靠「颜色 === 地面色」做判定；主题改色后仍拿原调色板的 `options.floor` 去比会永远不相等，木地板着色器与「草 / 石 / 木 / 水」的识别就一起失效。 */
     courtyardSurfaceColor =
       drawing.style === 'lawn'
         ? themedPalette.leaf
@@ -633,8 +610,7 @@ export function createCourtyardDrawingModel(
         color,
         isWarmFloor,
         courtyardNode,
-        // 必须传**主题化后**的调色板：`courtyardNaturalSurface` 靠「颜色等于哪个调色键」
-        // 反推地表种类（草 / 石 / 木 / 水），传原表会让主题色一个都对不上。
+        // 必须传**主题化后**的调色板：`courtyardNaturalSurface` 靠「颜色等于哪个调色键」反推地表种类（草 / 石 / 木 / 水），传原表会让主题色一个都对不上。
         palette: themedPalette,
         options: themedOptions,
         mergedGeometry,

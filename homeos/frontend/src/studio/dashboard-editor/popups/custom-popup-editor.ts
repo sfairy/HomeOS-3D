@@ -1,9 +1,4 @@
-/**
- * 组合弹窗编辑器：工具栏、网格舞台、模块卡片的拖拽排序。
- *
- * 三种模块的「设置表单」（窗帘 / 空调 / 折线图）各自在 `module-settings/` 下，
- * 本文件只负责舞台与卡片。文档查找与类型守卫统一走 `popup-document.ts`。
- */
+/** 组合弹窗编辑器：工具栏、网格舞台、模块卡片的拖拽排序。 */
 import { createUiIcon } from '@/studio/shared/ui'
 import {
   clone,

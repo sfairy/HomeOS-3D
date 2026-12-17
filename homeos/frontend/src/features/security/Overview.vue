@@ -1,7 +1,4 @@
-<!--
-  安防总览页面入口。整合告警提示条、安全传感器联动（hazard）横幅、
-  模式切换命令栏与传感器 / 事件主体面板，并负责联动失败详情的筛选切换。
--->
+<!-- 安防总览页面入口。整合告警提示条、安全传感器联动（hazard）横幅、模式切换命令栏与传感器 / 事件主体面板，并负责联动失败详情的筛选切换。 -->
 <template>
   <div class="sec-dash sec-dash--overview">
     <div v-if="secPanelError" class="sec-dash-notice sec-dash-notice--warn" role="alert">
@@ -208,10 +205,7 @@ const {
   modeAccentFor,
 } = useSecurityOverview()
 
-/**
- * 指挥栏「查看详情」：将事件筛选切到 linkage（联动失败），并把焦点引导到侧栏审计日志。
- * 同值时侧栏 watch 不触发；先清再设以确保仍切到审计。
- */
+/** 指挥栏「查看详情」：将事件筛选切到 linkage（联动失败），并把焦点引导到侧栏审计日志。同值时侧栏 watch 不触发；先清再设以确保仍切到审计。 */
 function viewLinkageFailures() {
   if (secEventFilter.value === 'linkage') {
     // 同值时侧栏 watch 不触发；先清再设，确保仍切到审计

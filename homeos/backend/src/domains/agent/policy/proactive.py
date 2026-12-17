@@ -231,8 +231,7 @@ class AgentProactiveService:
         if not signals:
             return {"ok": True, "sent": False, "signals": []}
 
-        # 只在「确实要发」时占窗口：无异常的那几轮不该吃掉一个冷却周期。
-        # 判定与登记在同一次 mutate 里完成，多 worker / 重启后仍然只推一次。
+        # 只在「确实要发」时占窗口：无异常的那几轮不该吃掉一个冷却周期。判定与登记在同一次 mutate 里完成，多 worker / 重启后仍然只推一次。
         if not self._cooldown.try_acquire(COOLDOWN_KEY, cfg.cooldown_seconds):
             return {"ok": True, "skipped": "cooldown", "sent": False, "signals": []}
 
@@ -281,9 +280,7 @@ class AgentProactiveService:
         status = status if isinstance(status, dict) else {}
         away = is_away_mode(status)
 
-        # `unavailable` 是**设备**数（`_collect_entity_stats` 已按 `device_id` 归组），
-        # 所以这里说「台设备」而不是「个实体」。措辞不再带「或状态未知」：
-        # `unknown` 是「还没有过状态」，不算离线（与设备健康面板同口径）。
+        # `unavailable` 是**设备**数（`_collect_entity_stats` 已按 `device_id` 归组），所以这里说「台设备」而不是「个实体」。措辞不再带「或状态未知」：`unknown` 是「还没有过状态」，不算离线（与设备健康面板同口径）。
         unavailable = int(_num(status.get("unavailable")) or 0)
         if unavailable > 0:
             signals.append(f"{unavailable} 台设备离线")

@@ -61,7 +61,7 @@
 </template>
 
 <script setup>
-/** - 输入框 + 自动补全下拉（支持域过滤、分组、虚拟滚动）； */
+/** 输入框 + 自动补全下拉（支持域过滤、分组、虚拟滚动）； */
 import { ref } from 'vue'
 import { X } from '@lucide/vue'
 import { useEntityInput } from '@/domain/entity/entity-input'

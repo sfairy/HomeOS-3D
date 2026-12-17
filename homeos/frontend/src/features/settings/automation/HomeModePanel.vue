@@ -1,7 +1,4 @@
-<!--
-  「居家模式」设置面板入口。以 PageShell 单列布局承载 HomeModePanel，
-  并在页头保存条上挂载 PendingSaveAction，桥接到 home-mode 编辑器。
--->
+<!-- 「居家模式」设置面板入口。以 PageShell 单列布局承载 HomeModePanel，并在页头保存条上挂载 PendingSaveAction，桥接到 home-mode 编辑器。 -->
 <template>
   <PageShell
     :active-tab="activeTab"

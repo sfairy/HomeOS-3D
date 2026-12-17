@@ -1,9 +1,4 @@
-/* 语音输出区段（播报输出）样式。
-   面板基元（.vox-panel / .vox-field / .vox-range）在 voice-form.css 里，父子组件共用；
-   这里只放本页独有的状态头、路由卡片、节流条、试听波形。
-
-   约定：不设 max-width、不居中 —— 宽度交给 SettingsCard 与页签对齐。
-   颜色只用令牌或 rgba()，动画时长只用 --hos-dur-*（便于整体换肤）。 */
+/* 语音输出区段（播报输出）样式。 */
 
 .vox-hub {
   --vox-accent-rgb: var(--module-accent-voice-rgb, 167, 139, 250);
@@ -245,8 +240,7 @@
 
 .vox-stack > .vox-panel {
   flex: 1 1 auto;
-  /* 列方向：不写 min-height:0 时面板的内容高度会顶破 `.vox-stack`，
-     表现为底部的面板被顶出滚动区（永远滚不到）。 */
+  /* 列方向：不写 min-height:0 时面板的内容高度会顶破 `.vox-stack`，表现为底部的面板被顶出滚动区（永远滚不到）。 */
   min-height: 0;
 }
 
@@ -348,8 +342,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 10px;
   letter-spacing: 0.06em;
-  /* 未激活态：10px 小字，0.4 在 #06060c 上仅 3.5:1（AA 要 4.5），提到第三档灰阶。
-     激活态由 `.vox-route__opt.is-active` 的 accent 色覆盖，不受影响。 */
+  /* 未激活态：10px 小字，0.4 在 #06060c 上仅 3.5:1（AA 要 4.5），提到第三档灰阶。激活态由 `.vox-route__opt.is-active` 的 accent 色覆盖，不受影响。 */
   color: var(--set-text-tertiary);
 }
 
@@ -542,7 +535,7 @@
   align-self: flex-start;
 }
 
-/* ── 流程带 ── */
+/* 流程带 */
 .voice-tts-flow-band__shell {
   --flow-glow-a: rgba(var(--module-accent-voice-rgb), var(--flow-glow-alpha-a));
   --flow-glow-b: rgba(var(--set-info-rgb), var(--flow-glow-alpha-b));
@@ -581,7 +574,7 @@
   .vox-route__tag {
     position: static;
     align-self: flex-start;
-    /* 0.36 在 #06060c 上对比度约 3.0:1，11px 标签达不到 AA(4.5)；提到第三档灰阶。 */
+    /* 0.36 在 #06060c 上对比度约 3.0:1，11px 标签达不到 AA；提到第三档灰阶。 */
     color: var(--set-text-tertiary);
   }
 

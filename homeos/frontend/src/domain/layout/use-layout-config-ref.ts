@@ -1,4 +1,4 @@
-/** - 提供指向 layoutStore.layoutConfig 的 shallowRef。 */
+/** 提供指向 layoutStore.layoutConfig 的 shallowRef。 */
 import { shallowRef, type ShallowRef } from 'vue'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import type { UILayoutConfig } from '@/kernel/layout-config'

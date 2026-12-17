@@ -1,10 +1,4 @@
-/**
- * 安防布防/撤防结果的纯函数解读（无外部依赖，便于独立回归测试）。
- *
- * 与 `panel-arm-util.ts` 分离的原因：后者会 import API / 触感反馈模块，
- * 在 Node 的纯函数测试里无法解析 `@/` 别名。这里只保留「把后端结果翻译成
- * 用户可读结论」的逻辑。
- */
+/** 安防布防/撤防结果的纯函数解读（无外部依赖，便于独立回归测试）。 */
 
 /** 布防/撤防 API 响应结果 */
 export interface SecurityArmResult {
@@ -50,11 +44,7 @@ function pushNamedPart(parts: string[], label: string, names: string[]): void {
   if (names.length) parts.push(`${label}：${names.join('、')}`)
 }
 
-/**
- * 把「已执行 / 未执行 / 已补偿」压成一行给安防页显示。
- *
- * 布防失败时用户最需要的不是「失败」两个字，而是「哪些设备被改过、有没有改回来」。
- */
+/** 把「已执行 / 未执行 / 已补偿」压成一行给安防页显示。布防失败时用户最需要的不是「失败」两个字，而是「哪些设备被改过、有没有改回来」。 */
 export function describeSecurityArmItems(data?: SecurityArmResult): string {
   if (!data) return ''
   const parts: string[] = []
@@ -93,15 +83,7 @@ function mapPartialOrUnverifiedArmResult(
   }
 }
 
-/**
- * 解读布防/撤防 API 结果，供总览页与浮动 widget 共用提示文案。
- *
- * - 布防 fail-closed：`success===false` → failed
- * - 撤防 fail-open：模式已是 disarmed 但联动失败 → partial（警告，非错误）
- * - `degraded` 且 success → partial
- * - `unverifiedCount`/`unverified` > 0 → partial（已下发未确认，不得全绿）
- * - `persisted===false`：模式已生效但没落库 → 仍按已生效提示，不谎报失败
- */
+/** 解读布防/撤防 API 结果，供总览页与浮动 widget 共用提示文案。撤防 fail-open：模式已是 disarmed 但联动失败 → partial（警告，非错误） */
 function mapFailedArmResult(
   modeLabel: string,
   data: SecurityArmResult | undefined,

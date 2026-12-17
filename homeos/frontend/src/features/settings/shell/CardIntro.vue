@@ -1,4 +1,3 @@
-/** - 统一渲染图标球、眉标、标题、描述； */
 <template>
   <div :class="['settings-card-intro', bordered && 'settings-card-intro--bordered', extraClass]">
     <div :class="['settings-icon-orb shrink-0', orbClass]">
@@ -19,6 +18,7 @@
 </template>
 
 <script setup lang="ts">
+/** 统一渲染图标球、眉标、标题、描述。 */
 defineProps({
   /** 头部图标组件或渲染函数 */
   icon: { type: [Object, Function], required: true },

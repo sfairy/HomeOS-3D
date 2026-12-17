@@ -73,10 +73,7 @@ def _gating_flags(request: Request) -> dict[str, bool]:
 async def get_status(request: Request, user: CurrentUser) -> dict[str, Any]:
     """完整授权状态（要求登录会话）。"""
     service = _service(request)
-    # 顺带做一次节流后的绑定确认（联网可用时），失败不阻塞状态查询。
-    # 但**不能静默**：``confirm_binding`` 自己只对「已确认吊销」留痕，其余失败
-    # （心跳网络错误 / 本地库读写异常）在这里被吞掉的话，「授权状态一直是旧值」
-    # 就没有任何可查线索了。
+    # 顺带做一次节流后的绑定确认（联网可用时），失败不阻塞状态查询。但**不能静默**：``confirm_binding`` 自己只对「已确认吊销」留痕，其余失败（心跳网络错误 / 本地库读写异常）在这里被吞掉的话，「授权状态一直是旧值」就没有任何可查线索了。
     try:
         await service.confirm_binding(force=False)
     except LicenseClientError as exc:
@@ -100,9 +97,7 @@ async def activate(payload: ActivateDto, request: Request, user: CurrentUser) ->
             payload.activationCode or "", payload.email or None, user.username
         )
     except LicenseClientError as error:
-        # 固定 422（不直接透传授权服务器的 status）：授权服务器返回 401 时如果照搬，
-        # 前端拦截器会当成「本机会话失效」把用户登出 —— 那其实是商店侧的鉴权问题。
-        # 但错误码必须保住：前端靠 ``code`` 区分 ``INSTANCE_MISMATCH`` 等需要用户动手的情形。
+        # 固定 422（不直接透传授权服务器的 status）：授权服务器返回 401 时如果照搬，前端拦截器会当成「本机会话失效」把用户登出 —— 那其实是商店侧的鉴权问题。但错误码必须保住：前端靠 ``code`` 区分 ``INSTANCE_MISMATCH`` 等需要用户动手的情形。
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail={

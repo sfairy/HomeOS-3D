@@ -1,6 +1,4 @@
-/**
- * 页面级动效与交互反馈（配合 hos-design-system.css）
- */
+/* 页面级动效与交互反馈（配合 hos-design-system.css） */
 
 .page-enter,
 .page-enter-stagger > * {

@@ -1,17 +1,4 @@
-/**
- * StageContext —— `stage.ts` 的 `mountStage` 宿主闭包里可变状态的显式上下文。
- *
- * 由 `ops/studio/studio_state_context.mjs --emit-ctx` 依据宿主 `let` 声明生成（可手工润色）：
- * 字段顺序 / 类型 / 初值一一对应。**纯字面量初值**已搬进工厂；**初值依赖宿主作用域**的字段
- * 只放占位值（`undefined` / `false` / `0` / `""`），由宿主在**原 `let` 位置**写回真值，
- * 因此不会出现「先读到占位值」的窗口。
- *
- * 显式字段类型（禁止 `{[key:string]: any}` 开放袋子）。类型按「能精确就精确」推导：
- * 53/91 个字段是精确类型（原注解 / `ReturnType<typeof f>` / `InstanceType<typeof X>` / 字面量）；
- * 其余 38 个退 `any`：宿主里本就不自足（原文件自己的 `: any` 注解，或本地私有类型）。
- * **不要**把退化成 `any` 的 receiver 当小事 —— 宿主里 `ctx.x.items.map(cb)` 一旦 receiver 是 `any`，
- * `cb` 就退化成隐式 `any`（`TS7006`），精确类型的价值正是在这里。
- */
+/** StageContext —— `stage.ts` 的 `mountStage` 宿主闭包里可变状态的显式上下文。显式字段类型（禁止 `{[key:string]: any}` 开放袋子）。 */
 import type { resolvePageBehavior } from '../idle-rotation'
 import type { configuredModuleKinds } from './stage-shared'
 

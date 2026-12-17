@@ -1,4 +1,4 @@
-/* ── 原 useRecommendInsight.ts 的实现 ── */
+/* 原 useRecommendInsight.ts 的实现 */
 import { computed, type ComputedRef, type Ref } from 'vue'
 import type { RecommendInsightResult } from '@/domain/recommend/types'
 

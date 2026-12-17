@@ -46,10 +46,7 @@ class FrontendResourceVersion:
     files: Mapping[str, str]
 
 
-#: ``(绝对路径, mtime_ns, size) -> FrontendResourceVersion``。
-#: 重建产物会换 mtime 与 size，键自然失效；不需要额外的失效信号。
-#: 共用 `revision_cache` 的有界 LRU：这里是个不设上限的 dict，
-#: 长期运行会随产物轮换只涨不落（同一个进程跑多次热更新时尤其明显）。
+#: ``(绝对路径, mtime_ns, size) -> FrontendResourceVersion``。重建产物会换 mtime 与 size，键自然失效；不需要额外的失效信号。
 _revision_cache: RevisionCache[Any, FrontendResourceVersion] = frontend_revision_cache
 
 
@@ -110,9 +107,7 @@ def frontend_resource_url(frontend_dir: Path, url: str) -> str:
     try:
         resource_version = read_resource_version(frontend_dir)
     except FileNotFoundError as exc:
-        # 没走构建的开发形态（或产物尚未就绪）：原样返回，不报错也不加参数。
-        # 仍然留一条 debug：线上看到「URL 少了 ?v=」时，能一眼分辨是「没构建」而不是
-        # 「构建了但读取路径不对」——后者才是真故障。
+        # 没走构建的开发形态（或产物尚未就绪）：原样返回，不报错也不加参数。仍然留一条 debug：线上看到「URL 少了 ?v=」时，能一眼分辨是「没构建」而不是「构建了但读取路径不对」——后者才是真故障。
         logger.debug("未找到资源版本清单，URL 原样返回：%s", exc)
         return url
     parts = urlsplit(url)
@@ -126,18 +121,7 @@ def frontend_resource_url(frontend_dir: Path, url: str) -> str:
     return urlunsplit(parts._replace(query=urlencode(query)))
 
 
-# ---------------------------------------------------------------------------
-# 前端完整性（SRI）：对应上游 `FrontendIntegrity` / `verify_frontend`。
-#
-# `resource-version.json` 解决「缓存混用」，但证明不了「浏览器拿到的字节就是构建时那份」。
-# 构建期（`ops/scripts/frontend-integrity.mjs`）写出 `frontend-integrity.json`：
-# - `files`：`相对路径 → sha256`，覆盖 `static/**` 与 `modules/**`；
-# - `sri`：后端注入 HTML 的运行时资源 `名称 → sha384-base64`。
-# 后端据此给 `<script>` / `<link>` 补 `integrity=`，并在注入运行时资源前校验文件指纹。
-#
-# 降级口径：清单不存在（开发态 / 未走构建）→ 一律返回 `None`，不注入、不报错，
-# 行为与完全一致。清单存在但损坏 → 让异常抛出去（静默降级会重新打开混用口子）。
-# ---------------------------------------------------------------------------
+# 前端完整性（SRI）：对应上游 `FrontendIntegrity` / `verify_frontend`。清单存在但损坏 → 让异常抛出去（静默降级会重新打开混用口子）。
 
 #: 构建期写出的完整性清单（与 `ops/scripts/frontend-integrity.mjs` 互为契约）。
 FRONTEND_INTEGRITY_FILE = "frontend-integrity.json"
@@ -161,8 +145,7 @@ class FrontendIntegrity:
     sri: Mapping[str, str]
 
 
-#: `(清单路径, mtime_ns, size) -> FrontendIntegrity | None`。`None` 是「清单不存在」，
-#: 也要缓存：开发态每个请求都 stat 一次清单没必要。
+#: `(清单路径, mtime_ns, size) -> FrontendIntegrity | None`。`None` 是「清单不存在」，也要缓存：开发态每个请求都 stat 一次清单没必要。
 _integrity_cache: RevisionCache[Any, Any] = RevisionCache(limit=8)
 #: `(绝对路径, mtime_ns, size) -> sha384-base64`：给任意静态资源现算 SRI 用。
 _sha384_cache: RevisionCache[Any, str] = RevisionCache(limit=64)

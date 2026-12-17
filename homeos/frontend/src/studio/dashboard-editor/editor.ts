@@ -3,10 +3,7 @@ import { sha256 } from '@/studio/bridge/scene/render-cache'
 import { randomUUID } from '@/kernel/core/random-uuid'
 import { clampNumber } from '../shared/util/number'
 
-/**
- * 仪表盘编辑器画布导航辅助。
- * Zoom 通过 CSS 变量 --sc-canvas-zoom 作用在 #editor-canvas。
- */
+/** 仪表盘编辑器画布导航辅助。Zoom 通过 CSS 变量 --sc-canvas-zoom 作用在 #editor-canvas。 */
 
 function clampEditorZoom(zoom: number): number {
   return Math.min(3, Math.max(0.25, Number(zoom) || 1))
@@ -104,8 +101,7 @@ export function componentLabel(component: any) {
       component.type === 'light-statistics'
         ? /^(?:灯光统计|开灯统计)(_副本\d*)?$/.exec(String(instanceName || ''))
         : null,
-    // `图片` 是早期把页面背景当图片模板时的残留名：显示成「图片」会让用户
-    // 以为添加的是图片控件，所以和数量统计一样在标签层兜回来（不改文档）。
+    // `图片` 是早期把页面背景当图片模板时的残留名：显示成「图片」会让用户以为添加的是图片控件，所以和数量统计一样在标签层兜回来（不改文档）。
     hasStaleImageInstanceName =
       (component.type === 'light-statistics' || component.type === 'page-background') && instanceName === '图片',
     computedLabel = hasStaleImageInstanceName
@@ -474,15 +470,14 @@ export function createRecoveryWriter(
 ) {
   let pendingSnapshot: any = null,
     timeoutId: any = null
-  //: 已经提示过「本机快照写不进去」的项目：避免每次防抖刷新都弹一次。
+  // : 已经提示过「本机快照写不进去」的项目：避免每次防抖刷新都弹一次。
   const notifiedFailureProjectIds = new Set<string>()
   const flushPendingSnapshot = () => {
     timeoutId !== null && clearTimer(timeoutId), (timeoutId = null)
     const flushedSnapshot = pendingSnapshot
     pendingSnapshot = null
     if (!flushedSnapshot) return
-    // 写入函数返回 false = 两次尝试都没落盘（配额 / 隐私模式 / 序列化）。
-    // 这时崩溃就真的丢稿了，必须让用户知道；成功则重新武装，下次失败还会提示。
+    // 写入函数返回 false = 两次尝试都没落盘（配额 / 隐私模式 / 序列化）。这时崩溃就真的丢稿了，必须让用户知道；成功则重新武装，下次失败还会提示。
     const written = writeRecoverySnapshot(flushedSnapshot)
     const projectId = String(flushedSnapshot.projectId || '')
     if (written === false) {
@@ -567,10 +562,7 @@ export function documentSignature(documentToSign: any): any {
       return (
         (!actionCopy.data || !Object.keys(actionCopy.data).length) && delete actionCopy.data,
         actionCopy.type !== 'navigate' && delete actionCopy.target,
-        // ``domain`` / ``service`` **不能**剥：签名同时用于「脏判定 + 去重」，
-        // 剥掉之后「只改动作域/服务」的编辑与会话开头的签名完全相同，
-        // ``projectSummary`` 的 ``if (currentDocument === editHistoryEntry) return`` 会直接早退
-        // —— 文档不落、不进 undo、不置脏，切页时静默丢失。
+        // ``domain`` / ``service`` **不能**剥：签名同时用于「脏判定 + 去重」，剥掉之后「只改动作域/服务」的编辑与会话开头的签名完全相同，``projectSummary`` 的 ``if (currentDocument === editHistoryEntry) return`` 会直接早退—— 文档不落、不进 undo、不置脏，切页时静默丢失。
         canonicalizeForSignature(actionCopy)
       )
     },
@@ -596,13 +588,7 @@ export function documentSignature(documentToSign: any): any {
 export function recoveryStorageKey(storagePrefix: any, recoveryProjectId: any) {
   return '' + storagePrefix + recoveryProjectId
 }
-/**
- * 记录一次「保存尝试」：`{revision, fingerprint}`。
- *
- * 用途：刷新后只剩快照、服务器 revision 已经推进一格时，无法单靠 revision 判断
- * 「这份快照是不是我刚保存过的那份」。指纹能证明「本机这份内容确实已经写进过服务器」，
- * 于是可以安全地转成 `restored`（静默沿用、不再弹冲突），而不是误报冲突吓用户。
- */
+/** 记录一次「保存尝试」：`{revision, fingerprint}`。 */
 export function recordRecoverySaveAttempt(
   saveAttempts: any,
   revision: any,
@@ -624,15 +610,7 @@ export function recordRecoverySaveAttempt(
     recordedAttempt,
   ]
 }
-/**
- * 刷新后判定未保存副本的四个状态：
- *
- * - `discard`：项目/文档对不上，或内容与已保存完全一致 —— 快照没有价值，直接丢掉；
- * - `restore`：revision 与全局弹窗版本都没变 —— 安全恢复；
- * - `restored`：服务器 revision 正好是快照 revision + 1，指纹证明本机内容已保存成功，
- * 只是快照没来得及清理 —— 静默沿用，不再弹「要不要恢复」；
- * - `conflict`：服务器已被别处改过 —— 不允许直接恢复，只允许下载副本或丢弃。
- */
+/** 刷新后判定未保存副本的四个状态 */
 export function resolveUnsavedRecovery(
   recovery: any,
   loadedProject: any,
@@ -674,9 +652,7 @@ export function resolveUnsavedRecovery(
     : { status: 'conflict', recovery: recovery }
 }
 
-/**
- * 仪表盘编辑器：框选几何 + 多选对齐/分布（纯函数，供 `workspace/document.ts` 调用）。
- */
+/** 仪表盘编辑器：框选几何 + 多选对齐/分布（纯函数，供 `workspace/document.ts` 调用）。 */
 
 export type AlignMode = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom' | 'distribute-x' | 'distribute-y'
 
@@ -873,13 +849,7 @@ export function rgbToHsv({ r: redComponent, g: greenComponent, b: blueComponent 
     }
   )
 }
-/**
- * HSV → RGB 0–255 分量（色相为角度，饱和度/明度为 0–1）。
- *
- * 与 `domain/entity/control/light` 的 `hsvToRgb` **不是**同一口径：
- * 那边收的是 HA 的 `hs_color`（饱和度按百分比），返回 0–1 分量；这边收 0–1 饱和度并直接给
- * 0–255 通道。两者此前同名，取色盘与弹窗各用一份、极易串用，故此处按量纲改名。
- */
+/** HSV → RGB 0–255 分量（色相为角度，饱和度/明度为 0–1）。 */
 export function hsvToRgb255(hueInput: any, saturationInput: any, brightnessInput: any) {
   const normalizedHue = ((Number(hueInput) % 360) + 360) % 360,
     saturationRatio = clampNumber(Number(saturationInput), 0, 1),

@@ -112,10 +112,7 @@ export function createSolarOutput(THREE: any, modelRoot: any) {
   }
 }
 
-/**
- * 舞台侧光伏板发电效果管理器：按 `(floorId, modelId)` 找到带 `solarSurface` 的模型，
- * 每个面板挂一份扫光 + 功率标签，跟随设备状态刷新。
- */
+/** 舞台侧光伏板发电效果管理器：按 `(floorId, modelId)` 找到带 `solarSurface` 的模型，每个面板挂一份扫光 + 功率标签，跟随设备状态刷新。 */
 export function createSolarOutputs(THREE: any, requestFrame: () => void = () => {}) {
   const entries = new Map<string, { model: any; controller: any }>()
   let disposed = false,

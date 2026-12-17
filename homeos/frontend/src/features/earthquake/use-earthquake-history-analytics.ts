@@ -1,4 +1,4 @@
-/* ── 原 useEarthquakeHistoryAnalytics.ts 的实现 ── */
+/* 原 useEarthquakeHistoryAnalytics.ts 的实现 */
 import { ref, computed, watch, type ToRefs, unref } from 'vue'
 import { useEchartsHost } from '@/domain/layout/use-echarts-host'
 import {
@@ -44,7 +44,7 @@ export function useEarthquakeHistoryAnalytics(
     period: string
   }>,
 ) {
-  // —— 图表 DOM 引用 ——
+  // 图表 DOM 引用
   /** 震级分布图 DOM */
   const magChartRef = ref<HTMLElement | null>(null)
   /** 距离分布图 DOM */
@@ -100,7 +100,7 @@ export function useEarthquakeHistoryAnalytics(
   const tab = computed(() => unref(props.tab))
   const period = computed(() => unref(props.period))
 
-  // —— 统计摘要与各维度分桶（均由 util 函数计算） ——
+  // 统计摘要与各维度分桶（均由 util 函数计算）
   const summary = computed(() => computeAnalyticsSummary(items.value, accessors.value))
   const magBuckets = computed(() => buildMagBuckets(items.value, accessors.value.getMagnitude))
   const distBuckets = computed(() => buildDistanceBuckets(items.value, accessors.value.getDistanceKm))

@@ -1,12 +1,4 @@
-/**
- * 稳定静态资源的逐文件内容版本（`?v=<16 位内容哈希>`）。
- *
- * 构建期（`ops/vite/resource-version.ts`）给每个非哈希资源算内容哈希，并在外壳 HTML 里
- * 输出 `<meta name="homeos-asset-hashes" content="...">`（URL 路径 → 文件哈希）。
- * 主应用与授权商店共用同一份读取 / 拼接实现：运行时挂 `<link>`、设置 manifest、
- * 动态 import 都从这里取目标文件自己的哈希，保证「外壳预装的 URL」「运行时新挂的 URL」
- * 「后端拼出来的 URL」逐字一致。
- */
+/** 稳定静态资源的逐文件内容版本（`?v=<16 位内容哈希>`）。 */
 const ASSET_HASH_META_NAME = 'homeos-asset-hashes'
 const ASSET_HASH_PATTERN = /^[0-9a-f]{16}$/
 
@@ -63,12 +55,7 @@ export function assetVersionFor(urlPath: string): string | null {
   return table[stripAssetUrlSuffix(urlPath)] ?? null
 }
 
-/**
- * 当前外壳的版本查询串（形如 `?v=<hash>`），拿不到就返回空串。
- *
- * 仅作没有 `homeos-asset-hashes` meta 的旧外壳兜底；主应用与商店的外壳都由
- * `resource-version` 注入 meta，正常路径不会走到这里。
- */
+/** 当前外壳的版本查询串（形如 `?v=<hash>`），拿不到就返回空串。仅作没有 `homeos-asset-hashes` meta 的旧外壳兜底；主应用与商店的外壳都由`resource-version` 注入 meta，正常路径不会走到这里。 */
 function shellRevisionQuery(): string {
   if (typeof document === 'undefined' || !document.head) return ''
   for (const linkElement of document.head.querySelectorAll<HTMLLinkElement>('link[href]')) {

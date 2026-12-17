@@ -1,23 +1,13 @@
-/**
- * 整页等比缩放视口壳层
- * 与 useScaling / ScaledViewport 配合，供主布局与独立路由页共用。
- */
+/* 整页等比缩放视口壳层与 useScaling / ScaledViewport 配合，供主布局与独立路由页共用。 */
 
 .viewport-frame {
   width: 100vw;
   height: 100vh;
   height: 100dvh;
-  /*
-   * 视口安全区：整个壳层是「等比缩放画布」，被系统区域（刘海 / 圆角 / 底部手势条）
-   * 裁掉的边角会连带画布一起丢内容。用 env() 把画布往里让，box-sizing 保证 padding
-   * 不额外撑大 100vw/100dvh。非异形屏 insets 为 0，等于没改。
-   * （`viewport-fit=cover` 由各页面资产声明，否则 env() 恒为 0。）
-   */
+  /* 视口安全区：整个壳层是「等比缩放画布」，被系统区域（刘海 / 圆角 / 底部手势条）裁掉的边角会连带画布一起丢内容。（`viewport-fit=cover` 由各页面资产声明，否则 env() 恒为 0。） */
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
     env(safe-area-inset-left, 0px);
-  /* 安全区：本层是唯一承担者。padding 已经用 env() 把画布让开，因此把令牌覆盖成 0，
-     壳内子树（顶栏、侧栏、保存条、内嵌页…）消费 --hos-safe-* 时就只有这一层留白。
-     渲染在 <body> 上的层不在本元素内，继承到的是 main.css :root 里的真实 env()。 */
+  /* 安全区：本层是唯一承担者。padding 已经用 env() 把画布让开，因此把令牌覆盖成 0，壳内子树（顶栏、侧栏、保存条、内嵌页…）消费 --hos-safe-* 时就只有这一层留白。 */
   --hos-safe-top: 0px;
   --hos-safe-right: 0px;
   --hos-safe-bottom: 0px;
@@ -32,13 +22,7 @@
   transition: background 1.5s ease;
 }
 
-/*
- * .viewport-stage：画布的语义包裹层，始终 display:contents（不产生盒子）。
- *
- * 不要再让它承担「缩放下限触底后由外层滚动」的舞台职责（尺寸 = 设计稿 × 缩放比、
- * overflow:hidden 裁掉未缩小的布局盒）。缩放策略是「始终完整显示」：缩放比恒为 contain 比，
- * 画布永远落在视口内，不再有滚动，舞台只保留占位语义。
- */
+/* .viewport-stage：画布的语义包裹层，始终 display:contents（不产生盒子）。 */
 .viewport-stage {
   display: contents;
 }
@@ -113,7 +97,7 @@
   container-name: hos-canvas;
 }
 
-/** 互斥下拉打开时冻结 scale 过渡，避免 visualViewport 变化期间定位失步 */
+/* 互斥下拉打开时冻结 scale 过渡，避免 visualViewport 变化期间定位失步 */
 .app-shell--dropdown-open {
   transition: none !important;
 }
@@ -125,8 +109,7 @@
 
 .app-shell--scaling.app-shell--resizing {
   will-change: transform;
-  /* 拖拽窗口期间必须即时跟随：常驻的 transform 过渡会让画布比窗口慢半拍，
-     松手后再缓动 150ms，视觉上像「追帧」。resize 结束后 RESIZE_SETTLE_MS 才解冻。 */
+  /* 拖拽窗口期间必须即时跟随：常驻的 transform 过渡会让画布比窗口慢半拍，松手后再缓动 150ms，视觉上像「追帧」。resize 结束后 RESIZE_SETTLE_MS 才解冻。 */
   transition: none;
 }
 
@@ -146,14 +129,7 @@
   flex-shrink: 1;
 }
 
-/** 缩放画布内 Teleport 挂载点（toast / 实体弹窗等）。
- *
- * z-index 用 --z-shell-overlay 而不是 --z-modal：这两个 .teleport-target 容器
- * （ScaledViewport 里的 #teleport-target、MainLayout 里的 .teleport-target）
- * 必须高于**任何**路由内浮层，否则路由里的全屏查看器 / 构建器抽屉（11500 / 12000）
- * 会盖住容器内渲染的全局确认框与输入框。原因见 main.css 的 --z-shell-overlay 说明：
- * .app-shell__content 不创建 stacking context，两边是在同一个上下文里比数值的。
- * 容器本身 pointer-events:none，抬高不拦截路由内的点击。 */
+/* 缩放画布内 Teleport 挂载点（toast / 实体弹窗等）。 */
 .teleport-target {
   position: absolute;
   inset: 0;
@@ -165,16 +141,7 @@
   z-index: var(--z-shell-modal);
 }
 
-/**
- * 【指针事件父子策略 — 经验 1131862 强制约束】
- * 父容器 .teleport-target 为了让透明区域不拦截文档点击而设 pointer-events:none；
- * 子元素（弹窗/浮层）必须恢复 pointer-events:auto 才能接收点击；
- * 采用 "直接子元素 + 深层 Modal 及其后代" 双重规则：
- *   1) > * 覆盖常见浅层级场景
- *   2) .hos-modal-root 及 * 其所有后代* 强制 auto，避免 defineAsyncComponent 异步
- *      挂载 / Vue Transition 抽象节点 / 自定义 wrapper 等场景下漏掉孙级元素
- *      （否则右上角按钮会表现为"视觉能 hover 但点击没反应"的典型症状）
- */
+/* 【指针事件父子策略 — 经验 1131862 强制约束】父容器 .teleport-target 为了让透明区域不拦截文档点击而设 pointer-events:none；子元素（弹窗/浮层）必须恢复 pointer-events:auto 才能接收点击；采用 "直接子元素 + 深层 Modal 及其后代" 双重规则 */
 .teleport-target > *,
 .teleport-target .hos-modal-root,
 .teleport-target .hos-modal-root * {

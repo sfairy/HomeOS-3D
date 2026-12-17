@@ -1,14 +1,4 @@
-/**
- * 家具 / 柜类 / 电器三类模型的「自然木语」饰面表。
- *
- * 为什么要分三张表而不是一张大表：
- * - **家具体量最大**（沙发 / 床 / 桌椅），沿用木 + 布 + 石三件套；
- * - **柜类有明确的部位语义**（柜体 / 柜门 / 台面 / 把手），同一件柜子必须共享板材色，
- *   否则每块门板一个色号，看起来像拼装货；
- * - **电器是「白色家电 + 少量木饰」**，木色只出现在边框与把手，机身必须是哑光米白。
- *
- * 表的键是「材质角色」，值是「种类 + 相对调色板的取色 + 参数」。
- */
+/** 家具 / 柜类 / 电器三类模型的「自然木语」饰面表。**柜类有明确的部位语义**（柜体 / 柜门 / 台面 / 把手），同一件柜子必须共享板材色，否则每块门板一个色号，看起来像拼装货； */
 import type { NaturalWoodKind } from './materials'
 import { NATURAL_WOOD_PALETTE as palette } from './materials'
 
@@ -51,12 +41,7 @@ export const NATURAL_CABINET_TYPES = new Set([
   'vanity',
 ])
 
-/**
- * 柜类饰面：柜体/门板用同色不同名，台面走石材，把手走金属。
- *
- * 关键约定：`body` 与 `door` 必须是**同一色号的两个明度档**（`oak` / `lightOak`），
- * 否则门板一开一关会有明显色差（柜类就是这样处理的）。
- */
+/** 柜类饰面：柜体/门板用同色不同名，台面走石材，把手走金属。关键约定：`body` 与 `door` 必须是**同一色号的两个明度档**（`oak` / `lightOak`），否则门板一开一关会有明显色差（柜类就是这样处理的）。 */
 const NATURAL_CABINET_FINISHES: Readonly<Record<string, NaturalWoodSurface>> = Object.freeze({
   body: { kind: 'wood', color: palette.oak },
   door: { kind: 'wood', color: palette.lightOak, verticalGrain: true },

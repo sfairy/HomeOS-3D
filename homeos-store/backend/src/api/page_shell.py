@@ -13,11 +13,7 @@ APPEARANCE_PATH = '/store-appearance.css'
 
 ROUTE_STYLES_PLACEHOLDER = '<!--{{ROUTE_STYLES}}-->'
 
-#: 首页需要的那张表：延迟加载形态 + 无 JS 时的同步兜底。
-#:
-#: `<noscript>` 必须跟着一起输出 —— 没有 JS 时没人把 `media` 切回 `all`，
-#: 只留 `media="print"` 那张等于「首页完全无样式」。两条都由服务端按路径决定，
-#: 非首页时一并省掉。
+#: 首页需要的那张表：延迟加载形态 + 无 JS 时的同步兜底。`<noscript>` 必须跟着一起输出 —— 没有 JS 时没人把 `media` 切回 `all`，只留 `media="print"` 那张等于「首页完全无样式」。
 HOME_ROUTE_STYLES = (
     '<link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style>'
     '<noscript><link rel="stylesheet" href="/store-static/store-home.css"></noscript>'
@@ -26,8 +22,7 @@ HOME_ROUTE_STYLES = (
 #: 需要这张表的路径。首页是唯一消费者；`/index.html` 视为同一页。
 HOME_ROUTE_PATHS = frozenset({'/', '/index.html'})
 
-#: 外壳上写登录态用的属性。渲染这一页时服务端已经解过会话，直接把结论交给前端，
-#: 前端挂载时就不必再打一发注定 401 的 ``/store/v1/auth/me`` 探针。
+#: 外壳上写登录态用的属性。渲染这一页时服务端已经解过会话，直接把结论交给前端，前端挂载时就不必再打一发注定 401 的 ``/store/v1/auth/me`` 探针。
 AUTH_STATE_ATTR = 'data-auth'
 
 HTML_OPEN_TAG = '<html lang="zh-CN">'

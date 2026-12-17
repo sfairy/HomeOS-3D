@@ -1,25 +1,4 @@
-/**
- * 卡片名称的**横向滚动窗口**（`installLibraryNameScroll`）。
- *
- * ## 为什么单独成文件
- *
- * 它被「素材库」与「装饰库」两个面板共用，而这两个面板互相引用（素材库切页签时要
- * `refreshDecorationLibrary`，装饰库刷新卡片时要装滚动）。把这段挂在任一方的文件里，
- * 双方就成环（`asset-library ↔ decoration-library`）。抽成叶子模块后两边都只向下依赖它。
- *
- * ## 为什么不是省略号
- *
- * 资产卡片的宽度只有一百多像素，中文模型名普遍超过它。截断让用户无法区分
- * 「3D打印机-lite」与「3D打印机」，而卡片又没法加宽（两列布局是面板宽度决定的）。
- * 上游的做法是**悬停时横向滚动**：
- *
- * - 名称容器 `overflow: hidden`，内层 `width: max-content` 单行不换行；
- * - 悬停/聚焦时若内容溢出，按溢出量播放一段往复动画（首尾各有停顿）；
- * - 离开/失焦立即取消，避免多个卡片同时滚动。
- *
- * 无障碍：卡片的 `title` 与 `aria-label` 都写完整名称 —— 滚动只是视觉补偿，
- * 读屏与提示框始终拿到全名。
- */
+/** 卡片名称的**横向滚动窗口**（`installLibraryNameScroll`）。离开/失焦立即取消，避免多个卡片同时滚动。 */
 
 /** 单次往返的最短时长（毫秒，上游 `max(1200, overflow*14+600)`）。 */
 const SCROLL_MIN_MS = 1_200
@@ -34,12 +13,7 @@ function defaultReducedMotion(): boolean {
   return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 }
 
-/**
- * 给一批卡片装上滚动窗口。
- *
- * 幂等：已经装过的卡片（`data-name-scroll` 标记）会被跳过 —— 列表每次刷新都重建卡片，
- * 但局部刷新时可能重复调用，重复绑监听会让滚动速度成倍。
- */
+/** 给一批卡片装上滚动窗口。幂等：已经装过的卡片（`data-name-scroll` 标记）会被跳过 —— 列表每次刷新都重建卡片，但局部刷新时可能重复调用，重复绑监听会让滚动速度成倍。 */
 export function installAssetNameScroll(
   cards: readonly HTMLElement[],
   options: { reducedMotion?: () => boolean } = {},

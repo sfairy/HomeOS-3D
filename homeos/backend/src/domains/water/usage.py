@@ -96,7 +96,7 @@ class WaterUsageStore:
     def __init__(self, session_factory: Any) -> None:
         self._session_factory = session_factory
 
-    # ---- 采集 ----
+    # 采集
     def record_delta(self, entity_id: str, day: str, delta_m3: float) -> None:
         """把一段增量累加进某实体某天（只增不减）。"""
         if delta_m3 <= 0:
@@ -122,7 +122,7 @@ class WaterUsageStore:
         except Exception:
             logger.warning("写入用水日用量失败: %s", entity_id, exc_info=True)
 
-    # ---- 查询 ----
+    # 查询
     def today_total(self, entity_ids: list[str], day: str) -> float:
         """今日用水合计（m³）。"""
         if not entity_ids:

@@ -1,7 +1,4 @@
-<!--
-  家庭模式编辑器「运行日志」分区。展示触发记录与最近执行结果，支持「仅当前模式」
-  过滤、执行卡片展开查看逐条动作结果，并提供跳转到完整日志页的入口。
--->
+<!-- 家庭模式编辑器「运行日志」分区。展示触发记录与最近执行结果，支持「仅当前模式」过滤、执行卡片展开查看逐条动作结果，并提供跳转到完整日志页的入口。 -->
 <template>
   <div class="hm-panel__section hm-panel__section--fill hm-logs-hub">
     <div v-if="triggerLogs.length || execHistory.length" class="hm-logs-filter">

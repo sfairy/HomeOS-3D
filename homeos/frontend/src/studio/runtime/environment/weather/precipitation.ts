@@ -27,18 +27,12 @@ type RainLayerConfig = {
   speed: number
   length: number
   alpha: number
-  /**
-   * 该层的景深范围（`z` 的最小/最大值），用来把「远雨细、近雨粗」写成连续差异。
-   * 与粒子池里的 `z` 区间一致时，同一层内部也会有自己的粗细分布。
-   */
+  /** 该层的景深范围（`z` 的最小/最大值），用来把「远雨细、近雨粗」写成连续差异。与粒子池里的 `z` 区间一致时，同一层内部也会有自己的粗细分布。 */
   depthFrom: number
   depthTo: number
   /** 近景档：贴图带柔焦外晕。 */
   soft: boolean
-  /**
-   * 贴图斜率（水平位移 / 纵向高度）。横向速度必须按它算：贴图怎么斜，
-   * 雨滴就该怎么走，否则动画方向与贴图倾角互相打架。
-   */
+  /** 贴图斜率（水平位移 / 纵向高度）。横向速度必须按它算：贴图怎么斜，雨滴就该怎么走，否则动画方向与贴图倾角互相打架。 */
   tiltRatio: number
 }
 
@@ -197,19 +191,13 @@ function drawSnow(frame: WeatherFrame) {
     drawSnowFlake(frame, frame.particles.snowNear[index], soft, scale, windPush)
 }
 
-/**
- * 按预设渲染雨与雪；两者可以同时出现（雨夹雪）。
- *
- * 这里只画「天上落下来的东西」，不动背景：没有全屏雾幕、没有整屏雨帘贴图。
- * 冰雹不再是独立的天气种类，落地反馈里的「重水花」一并去掉。
- */
+/** 按预设渲染雨与雪；两者可以同时出现（雨夹雪）。 */
 export function drawPrecipitation(frame: WeatherFrame) {
   const preset = frame.preset
   const tilt = rainTilt(frame.windSpeed, frame.gust)
   const tiltIndex = rainTiltBucket(tilt)
   frame.ctx.save()
-  // 雨与雪分开取色：浅底图上「暖白雨丝」会整个糊掉，深一档的冷灰才看得见；
-  // 雪反过来要更实，否则在暖砂底上只剩一片几乎透明的斑点。
+  // 雨与雪分开取色：浅底图上「暖白雨丝」会整个糊掉，深一档的冷灰才看得见；雪反过来要更实，否则在暖砂底上只剩一片几乎透明的斑点。
   if (preset.rain) {
     frame.ctx.strokeStyle = frame.rainColor
     frame.ctx.fillStyle = frame.rainColor

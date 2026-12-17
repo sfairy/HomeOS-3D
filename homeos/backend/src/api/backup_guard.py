@@ -24,8 +24,7 @@ from ..platform.security.login_limiter import retry_after_headers
 from ..platform.security.passwords import verify_password
 from ..platform.security.session_store import session_token_hash
 
-#: 备份类操作的限流作用域前缀。两类恢复共用一份失败计数：它们能造成的后果等价，
-#: 分开计数只会给爆破者多一倍尝试次数。
+#: 备份类操作的限流作用域前缀。两类恢复共用一份失败计数：它们能造成的后果等价，分开计数只会给爆破者多一倍尝试次数。
 BACKUP_PASSWORD_SCOPE = "backup-restore"
 
 
@@ -71,16 +70,14 @@ def _verify_admin_password_blocking(
         if limiter is not None:
             limiter.record_failure(limiter_key)
         return JSONResponse(status_code=401, content={"detail": "当前管理员密码不正确。"})
-    # 角色与启用态必须与密码**分开**校验：只验自己密码的话，一个 MEMBER 账号可以用
-    # 自己的密码把整库（含 users 表）覆盖成自己控制的数据 —— 直接提权 / 清库。
+    # 角色与启用态必须与密码**分开**校验：只验自己密码的话，一个 MEMBER 账号可以用自己的密码把整库（含 users 表）覆盖成自己控制的数据 —— 直接提权 / 清库。
     role = str(getattr(admin, "role", "") or "").strip().upper()
     if role != ROLE_ADMIN or not bool(getattr(admin, "is_active", True)):
         if limiter is not None:
             limiter.record_failure(limiter_key)
         return JSONResponse(status_code=403, content={"detail": "仅管理员可执行该操作。"})
     password_hash = getattr(admin, "password", "") or ""
-    # 哈希为空 / 损坏时 ``verify_password`` 可能抛异常：那是账号数据问题，
-    # 不该变成 500，也不该放行。
+    # 哈希为空 / 损坏时 ``verify_password`` 可能抛异常：那是账号数据问题，不该变成 500，也不该放行。
     try:
         password_ok = bool(password_hash) and verify_password(password, password_hash)
     except Exception:

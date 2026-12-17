@@ -22,8 +22,7 @@ from homeos_shared.license_keys import (
 
 _logger = logging.getLogger(__name__)
 
-#: 四级路径推导：源码 ``homeos/backend/src`` → 镜像 ``/app/app``，
-#: 三层 parent 分别是项目根、仓库根（镜像内退化为 ``/``）、monorepo 工作区根。
+#: 四级路径推导：源码 ``homeos/backend/src`` → 镜像 ``/app/app``，三层 parent 分别是项目根、仓库根（镜像内退化为 ``/``）、monorepo 工作区根。
 _PACKAGE_ROOT = Path(__file__).resolve().parent
 
 PROJECT_ROOT = _PACKAGE_ROOT.parent
@@ -114,9 +113,7 @@ def _environment_float(name: str, default: float, *, minimum: float, maximum: fl
     except (TypeError, ValueError):  # fmt: skip
         _logger.warning("环境变量 %s 不是数字（%r），按默认值 %s 处理", name, raw, default)
         value = default
-    # ``float("nan")`` / ``float("inf")`` 都能解析成功，而 ``min(max(nan, a), b)`` 仍是 nan
-    # （NaN 与任何值比较都为 False），于是 NON-FINITE 值会一路传进 httpx.Timeout / 连接池，
-    # 报错信息里既没有变量名也没有值。非有限值一律按「非法」回落到默认。
+    # ``float("nan")`` / ``float("inf")`` 都能解析成功，而 ``min(max(nan, a), b)`` 仍是 nan（NaN 与任何值比较都为 False），于是 NON-FINITE 值会一路传进 httpx.Timeout / 连接池，报错信息里既没有变量名也没有值。非有限值一律按「非法」回落到默认。
     if not math.isfinite(value):
         _logger.warning("环境变量 %s 不是有限数字（%r），按默认值 %s 处理", name, raw, default)
         value = default
@@ -174,8 +171,7 @@ BACKUP_DIR_NAME = "backups"
 BACKEND_DIR_NAMES = frozenset({"backend"})
 
 
-# ---- 授权服务常量 ----
-# 公钥指纹只作兜底：容器启动期注入实际指纹（商店密钥对动态生成）。
+# 授权服务常量公钥指纹只作兜底：容器启动期注入实际指纹（商店密钥对动态生成）。
 DEFAULT_LICENSE_PUBLIC_KEY_SHA256 = "b991c5f7cca311df51edb1fd6568de53a136eac22dcc2e07a87b3f86e9738035"
 DEFAULT_LICENSE_TRANSPORT_PUBLIC_KEY_SHA256 = "0a44cfca97901b69786c24c54658f30ea8228db557460ccc557a4c38183480ce"
 DEFAULT_LICENSE_SERVER_URL = "http://127.0.0.1:8802"
@@ -220,8 +216,7 @@ def _license_required_from_env() -> bool:
     return environment_is_production()
 
 
-#: 实时连接（``/ws/runtime``）授权复检结果的缓存窗口（秒）。
-#: 稳态下出站帧命中缓存、不再查库；真正的吊销收敛延迟 = 该窗口 + 周期复检间隔。
+#: 实时连接（``/ws/runtime``）授权复检结果的缓存窗口（秒）。稳态下出站帧命中缓存、不再查库；真正的吊销收敛延迟 = 该窗口 + 周期复检间隔。
 DEFAULT_RUNTIME_ACCESS_CACHE_SECONDS = 30.0
 
 
@@ -231,40 +226,22 @@ class Settings:
 
     data_dir: Path
     project_root: Path = PROJECT_ROOT
-    # 授权 / 联网商店
-    #: 商店的**浏览器入口**地址（``APP_STORE_URL``）：登录页「忘记密码 / 商店」、注册页与
-    #: 激活页的购买入口都用它。两份 compose 默认写死公网商店域名（与 ``STORE_BASE_URL``
-    #: 同域），保证这些跳转一律走公网、不落到内网地址。留空 = 由 ``/public/config`` 向商店
-    #: 问回它的对外地址：商店声明了 ``STORE_BASE_URL`` 时声明优先，没声明才修正浏览器解析
-    #: 不了的主机名（同机部署的容器服务名 → 浏览器正在用的宿主 / 域名，见
-    #: ``domains/store/discovery.py``）。
+    # 授权 / 联网商店商店的**浏览器入口**地址（``APP_STORE_URL``）：登录页「忘记密码 / 商店」、注册页与激活页的购买入口都用它。两份 compose 默认写死公网商店域名（与 ``STORE_BASE_URL``同域），保证这些跳转一律走公网、不落到内网地址。
     store_url: str = ""
     # 认证
     jwt_secret: str = ""
     jwt_expires_in_seconds: int = 86400
-    #: DB 会话（``sessions`` 表 / ``auth_token`` Cookie）的最长存活时间。与 JWT 通道分离：
-    #: JWT 只用于短时效的一次性场景，浏览器登录会话默认 30 天并滑动续期。
+    #: DB 会话（``sessions`` 表 / ``auth_token`` Cookie）的最长存活时间。与 JWT 通道分离：JWT 只用于短时效的一次性场景，浏览器登录会话默认 30 天并滑动续期。
     session_max_age_seconds: int = 30 * 24 * 60 * 60
     #: 数据库迁移模式：auto（默认）/ check（只检测，有待执行迁移即启动失败）/ off（仅紧急逃生）。
     schema_mode: str = "auto"
-    #: 慢查询阈值（毫秒）：单条 SQL 超过它就计一次并打一条 WARNING。见
-    #: ``platform/core/runtime/observability``；设为 1 等于记录所有语句耗时。
+    #: 慢查询阈值（毫秒）：单条 SQL 超过它就计一次并打一条 WARNING。见``platform/core/runtime/observability``；设为 1 等于记录所有语句耗时。
     slow_db_query_ms: int = 100
-    #: 商店首次初始化管理员时同步本机账号的内部令牌（``HOMEOS_STORE_SYNC_TOKEN``）。
-    #: 为空时同步端点关闭（fail-closed），不影响正常的注册 / 登录流程。
+    #: 商店首次初始化管理员时同步本机账号的内部令牌（``HOMEOS_STORE_SYNC_TOKEN``）。为空时同步端点关闭（fail-closed），不影响正常的注册 / 登录流程。
     store_sync_token: str = ""
     #: 会话令牌 Cookie（homeos-3d 原生口径：``sessions`` 表的不透明令牌）。
-    #: 内嵌网页的独立源（如 ``https://embed.home.example``）。为空表示不启用独立源，
-    #: iframe 走同源反代（由 CSP sandbox 强制 opaque origin）。
-    #:
-    #: 启用条件：反代把该主机名指到本应用，且证书覆盖它。配置后前端 iframe 直接指向
-    #: 该源，第三方页面与主应用天然不同源 —— 这是「内嵌站能带自己的登录态」的最干净做法。
     embed_origin: str = ""
-    #: 会话 / CSRF Cookie 的 ``Domain``（默认空 = host-only）。
-    #:
-    #: 只有启用 ``HOMEOS_EMBED_ORIGIN`` 时才需要设（如 ``.home.test``）：内嵌 iframe 在
-    #: 子域上发出的请求必须能带主域的会话 Cookie，否则反代路由的鉴权会对每个子资源 401。
-    #: 两个主机同属一个 site，``SameSite=Lax`` 无需放宽。
+    #: 会话 / CSRF Cookie 的 ``Domain``（默认空 = host-only）。只有启用 ``HOMEOS_EMBED_ORIGIN`` 时才需要设（如 ``.home.test``）：内嵌 iframe 在子域上发出的请求必须能带主域的会话 Cookie，否则反代路由的鉴权会对每个子资源 401。
     cookie_domain: str = ""
     cookie_name: str = "auth_token"
     csrf_cookie_name: str = "csrf_token"
@@ -274,14 +251,9 @@ class Settings:
     is_production: bool = False
     # 接入层
     allowed_origins: tuple[str, ...] = ()
-    #: 「额外公开访问来源」（``APP_ADDITIONAL_PUBLIC_ORIGINS``）：一台机器同时被多个反向
-    #: 代理地址访问时，除 ``APP_BASE_URL`` 之外的其余入口。必须是**完整来源**
-    #: （``scheme://host:port``，带实际端口、不带路径），启动时逐项校验，写错即启动失败。
+    #: 「额外公开访问来源」（``APP_ADDITIONAL_PUBLIC_ORIGINS``）：一台机器同时被多个反向代理地址访问时，除 ``APP_BASE_URL`` 之外的其余入口。必须是**完整来源**（``scheme://host:port``，带实际端口、不带路径），启动时逐项校验，写错即启动失败。
     additional_public_origins: tuple[str, ...] = ()
-    #: 可信反向代理网段（``APP_TRUSTED_PROXIES``，IP 或 CIDR，逗号分隔）。
-    #: **唯一消费者**是 ``platform/security/client_address.py``：只有当 TCP 对端落在这些网段内，
-    #: 才采信 ``X-Forwarded-For``。留空 = 不信任任何代理 = 转发头一律忽略（安全默认）。
-    #: 镜像内置反代就在同容器回环上，故发行默认 ``127.0.0.1,::1``（见 ``load_settings``）。
+    #: 可信反向代理网段（``APP_TRUSTED_PROXIES``，IP 或 CIDR，逗号分隔）。留空 = 不信任任何代理 = 转发头一律忽略（安全默认）。
     trusted_proxies: tuple[str, ...] = ()
     public_body_limit_bytes: int = 1 * 1024 * 1024
     authenticated_body_limit_bytes: int = 50 * 1024 * 1024
@@ -295,12 +267,7 @@ class Settings:
     app_base_url: str = ""
     # 授权服务
     license_required: bool = False
-    #: 租约过期后是否仍放行「设备控制 + 实时通道」（只降级编辑类能力）。
-    #:
-    #: 产品定位是「本机中控」：家里断网 / 商店不可达导致租约过期时，把灯控一起停掉
-    #: 会让用户觉得整台设备坏了。开启后过期只禁止改配置 / 改布局 / 管理账号，
-    #: 已购能力码的设备控制与实时状态继续可用；超出 ``license_expired_grace_days``
-    #: 才整体停用。商业侧如需严格按月执行，把它设为 false。
+    #: 租约过期后是否仍放行「设备控制 + 实时通道」（只降级编辑类能力）。产品定位是「本机中控」：家里断网 / 商店不可达导致租约过期时，把灯控一起停掉会让用户觉得整台设备坏了。
     license_expired_grace: bool = True
     #: 上述宽限窗口（天）。超过它视同未授权（``LEASE_EXPIRED`` 全量拦截）。
     license_expired_grace_days: int = 90
@@ -324,7 +291,7 @@ class Settings:
     frontend_dir_override: Path | None = None
     extra: dict[str, str] = field(default_factory=dict)
 
-    # ---- 派生路径 ----
+    # 派生路径
     def _sqlite_file_override(self) -> Path | None:
         """``HOMEOS_DATABASE_URL`` 指向 sqlite 文件时返回其路径（测试/多实例用）。"""
         override = os.getenv("HOMEOS_DATABASE_URL", "").strip()
@@ -485,7 +452,7 @@ class Settings:
     def runtime_manifest_path(self) -> Path:
         return self.runtime_dir / "manifest.json"
 
-    # ---- 授权服务派生路径（口径对齐 homeos-3d Settings）----
+    # 授权服务派生路径（口径对齐 homeos-3d Settings）
     @property
     def license_secret_key_path(self) -> Path:
         """落库凭证的 Fernet 密钥（0600，与数据库分离）。"""
@@ -643,8 +610,7 @@ def load_settings() -> Settings:
         ha_websocket_max_size_bytes=_environment_int(
             "HA_WEBSOCKET_MAX_SIZE_BYTES", 64 * 1024 * 1024, minimum=1024 * 1024, maximum=512 * 1024 * 1024
         ),
-        # 周期全量对账兜底：实时 WS 覆盖大部分变化，默认 6h（原 30min 太频）；
-        # 重连/手动刷新仍立即全量同步，可通过环境变量调回。
+        # 周期全量对账兜底：实时 WS 覆盖大部分变化，默认 6h（原 30min 太频）；重连/手动刷新仍立即全量同步，可通过环境变量调回。
         ha_reconcile_interval_seconds=_environment_int(
             "HA_RECONCILE_INTERVAL_SECONDS", 21600, minimum=60, maximum=7 * 24 * 3600
         ),

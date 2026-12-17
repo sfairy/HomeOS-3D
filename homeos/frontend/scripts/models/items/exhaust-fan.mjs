@@ -1,9 +1,4 @@
-/**
- * `exhaust-fan`（340 × 340 × 210 mm 壁挂换气扇）参数化重建。
- *
- * 槽位：0 扇叶 / 1 外框 / 2 壳体（后板）/ 3 风道内衬 / 4 紧固件。
- * 原模型是「一个方盒 + 圆形贴图」，叶片与风道都不存在。规格深度 0.21m。
- */
+/** `exhaust-fan`（340 × 340 × 210 mm 壁挂换气扇）参数化重建。 */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
 import { b } from '../lib/furniture-parts.mjs'
 

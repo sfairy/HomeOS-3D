@@ -32,7 +32,7 @@ import { withBackendBootRetry } from '@/kernel/core/api-boot-retry'
 import { getApiErrorMessage, isBackendUnreachableError } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'
 
-// ── usePresenceEntitiesDisplay ──
+// usePresenceEntitiesDisplay
 /** usePresenceEntitiesDisplay：函数，按签名入参返回处理结果。 */
 export function usePresenceEntitiesDisplay(options: {
   presencePersons: MaybeRefOrGetter<unknown[]>

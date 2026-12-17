@@ -1,4 +1,4 @@
-/** - 提供 keep-alive 包裹下的组件激活/失活状态。 */
+/** 提供 keep-alive 包裹下的组件激活/失活状态。 */
 import { computed, onActivated, onDeactivated, onMounted, ref } from 'vue'
 
 /**

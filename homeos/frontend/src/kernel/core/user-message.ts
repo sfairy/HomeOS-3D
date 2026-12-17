@@ -1,9 +1,4 @@
-/**
- * 将底层异常 / HA 响应错误转换为面向用户的中文提示（上游 `utils/api-errors.js`）。
- *
- * 原始技术错误（英文 HTTP 状态、TypeError、URL 校验栈等）不应直接弹给终端用户；
- * 这里统一收敛为可操作的提示，同时保留服务端已经给出的中文业务文案。
- */
+/** 将底层异常 / HA 响应错误转换为面向用户的中文提示（上游 `utils/api-errors.js`）。原始技术错误（英文 HTTP 状态、TypeError、URL 校验栈等）不应直接弹给终端用户；这里统一收敛为可操作的提示，同时保留服务端已经给出的中文业务文案。 */
 
 const FIELD_LABELS: Record<string, string> = {
   body: '',

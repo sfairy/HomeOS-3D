@@ -1,26 +1,4 @@
-/**
- * 用户图片上传（`user-image-upload`）。
- *
- * 上传在里散落在三处（资产工具条、电视海报、弹窗模块图标），每处自己写
- * MIME 白名单、错误文案和「传完刷新目录」，于是同一批文件在三个入口给出三种结果：
- * 有的漏了 SVG、有的传完不刷新、有的失败后按钮永久 disabled。
- *
- * 这里把三件事收敛成一份：
- *
- * 1. **口径**（`USER_IMAGE_ACCEPT` / `USER_IMAGE_UPLOAD_LIMITS` / 提示语）：与后端
- * `assets.py` 的 `MAX_UPLOAD_BYTES`、`MAX_UPLOAD_DIMENSION`、`MAX_UPLOAD_PIXELS` 对齐；
- * 2. **批量状态机**：一次 `upload(files)` 顺序传完，逐个记错误，成功后刷新目录；
- * 3. **刷新可重试**：目录刷新失败不该让已经传上去的图片「看起来没上传」，
- * 保留 `retryRefresh` 让调用方给一个重试按钮。
- *
- * ## 客户端到底拦什么（同口径）
- *
- * 位图**不限文件大小**：20MB 是服务端的保护阈值，客户端提前拦会让「一张 4K 截图」
- * 在本地就失败，而用户其实只想让服务端自己决定。真正在本地拦的只有两件：
- * SVG（矢量化数据没有像素，只能按体积设 5MB 上限）、空文件（0 字节一定会被服务端拒，
- * 早点说清楚）；像素 / 单边上限由服务端按 `MAX_UPLOAD_PIXELS` / `MAX_UPLOAD_DIMENSION`
- * 判定，客户端只在文案里说明（`USER_IMAGE_UPLOAD_LIMITS`）。
- */
+/** 用户图片上传（`user-image-upload`）。**批量状态机**：一次 `upload(files)` 顺序传完，逐个记错误，成功后刷新目录； */
 
 /** SVG 没有像素，只能按体积设上限（口径：5 MB）。 */
 const USER_IMAGE_MAX_SVG_BYTES = 5_000_000
@@ -81,12 +59,7 @@ export function isUserImageFile(file: { name?: string; type?: string } | null | 
   return USER_IMAGE_EXTENSIONS.test(file.name || '') || String(file.type || '').startsWith('image/')
 }
 
-/**
- * 选择阶段的本地预检：返回错误文案，`null` 表示可以上传。
- *
- * 只拦「一定会被服务端拒」的情况，并给出可执行的下一步（转换格式 / 精简 / 重选），
- * 而不是笼统的「文件有问题」。
- */
+/** 选择阶段的本地预检：返回错误文案，`null` 表示可以上传。只拦「一定会被服务端拒」的情况，并给出可执行的下一步（转换格式 / 精简 / 重选），而不是笼统的「文件有问题」。 */
 function userImageFileProblem(file: { name?: string; size?: number }): string | null {
   if (!isUserImageFile(file)) return '仅支持 PNG、JPG/JPEG、WebP 和 SVG，请转换格式后重试。'
   const size = Number(file.size ?? 0)
@@ -95,12 +68,7 @@ function userImageFileProblem(file: { name?: string; size?: number }): string | 
   return null
 }
 
-/**
- * 统一错误文案：先按**错误类别**给出可执行提示，再回落到服务端 `detail / message`。
- *
- * 这三类错误各有各的下一步：超时不能直接重试（可能已经传上去了），413 只能压缩，
- * 5xx 是服务端问题。混成一句「上传失败」会让用户重复上传同一张图。
- */
+/** 统一错误文案：先按**错误类别**给出可执行提示，再回落到服务端 `detail / message`。这三类错误各有各的下一步：超时不能直接重试（可能已经传上去了），413 只能压缩，5xx 是服务端问题。 */
 export function imageUploadError(error: unknown, fallback = '图片上传失败，请重试。'): string {
   if (error && typeof error === 'object') {
     const record = error as {
@@ -130,12 +98,7 @@ function userImageTimeoutError(): Error {
   return timeoutError
 }
 
-/**
- * 默认请求实现：`fetch` + `credentials: same-origin`，非 2xx 时抛出服务端 `detail`。
- *
- * 单独导出给「只有 `fetch`、没有编辑器 `requestJson`」的调用方（例如配置页海报上传）
- * 用，避免每处再抄一遍错误解析。
- */
+/** 默认请求实现：`fetch` + `credentials: same-origin`，非 2xx 时抛出服务端 `detail`。单独导出给「只有 `fetch`、没有编辑器 `requestJson`」的调用方（例如配置页海报上传）用，避免每处再抄一遍错误解析。 */
 export async function fetchUserImageJson(
   path: string,
   options: RequestInit & { timeoutMs?: number } = {},
@@ -200,12 +163,7 @@ export async function uploadUserImage(
   return assetId
 }
 
-/**
- * 批量上传状态机。
- *
- * 顺序执行（不并发）：后端写盘 + 图像解码，并发只会把「哪张失败」的反馈搅乱；
- * 单张失败不中断整批，最后按「文件名：原因」聚合，和批量上传文案一致。
- */
+/** 批量上传状态机。顺序执行（不并发）：后端写盘 + 图像解码，并发只会把「哪张失败」的反馈搅乱；单张失败不中断整批，最后按「文件名：原因」聚合，和批量上传文案一致。 */
 export function createUserImageUploader({ request, onCatalogUpdated }: UserImageUploaderOptions): UserImageUploader {
   let state: UserImageUploadState = { busy: false, message: '', error: '', refreshFailed: false },
     isDisposed = false
@@ -243,8 +201,7 @@ export function createUserImageUploader({ request, onCatalogUpdated }: UserImage
       emit({ busy: true, error: '', message: '', refreshFailed: false })
       try {
         for (const [fileIndex, file] of selectedFiles.entries()) {
-          // 进度文案带上「关闭窗口后会继续上传」：上传不随弹窗销毁而中断，
-          // 用户看不到进度时最容易重复点击，进而传上去两份。
+          // 进度文案带上「关闭窗口后会继续上传」：上传不随弹窗销毁而中断，用户看不到进度时最容易重复点击，进而传上去两份。
           emit({
             message: `正在上传 ${fileIndex + 1}/${selectedFiles.length}：${file.name}。关闭窗口后会继续上传。`,
           })
@@ -270,8 +227,7 @@ export function createUserImageUploader({ request, onCatalogUpdated }: UserImage
             : `${result.errors.length} 张图片未上传。`,
         })
       } finally {
-        // 刷新失败的文案由 `refreshCatalog()` 写进 `state.error`；不要用（可能为空的）
-        // 上传错误覆盖它，否则「图片已上传但目录没刷新」会被显示成成功。
+        // 刷新失败的文案由 `refreshCatalog()` 写进 `state.error`；不要用（可能为空的）上传错误覆盖它，否则「图片已上传但目录没刷新」会被显示成成功。
         emit({ busy: false, error: result.errors.join('\n') || state.error })
       }
       return result

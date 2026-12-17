@@ -1,11 +1,4 @@
-/**
- * 即时消息墙运行时逻辑（纯函数，不依赖 DOM）
- *
- * - 控制类实体域白名单（EVENT_LOG_OVERLAY_DOMAINS）；
- * - 各域「控制 / 设定类」属性白名单与属性变更文案（control-attr-change.util）；
- * - state 变更文案解析与事件指纹（用于窗口期去重）；
- * - 状态颜色分类、展示条目模型与「实体 + 标签」去重缓冲。
- */
+/** 即时消息墙运行时逻辑（纯函数，不依赖 DOM） */
 
 /** 即时消息墙监听的控制类实体域（与源 EVENT_LOG_OVERLAY_DOMAINS 对齐）。 */
 export const EVENT_LOG_WALL_DOMAINS = [
@@ -187,10 +180,7 @@ function roundNumber(value: number): number {
   return Math.round(value * 100) / 100
 }
 
-/**
- * 比较新旧属性，返回首个变化的控制属性描述（如「风速 自动 → 高」）。
- * 白名单与控制流复用共享实现，仅注入本文件的紧凑值格式化口径；无白名单域 / 无变化返回 null。
- */
+/** 比较新旧属性，返回首个变化的控制属性描述（如「风速 自动 → 高」）。白名单与控制流复用共享实现，仅注入本文件的紧凑值格式化口径；无白名单域 / 无变化返回 null。 */
 function describeEventLogAttrChange(
   entityId: string,
   oldAttributes: Record<string, unknown> | undefined | null,
@@ -231,12 +221,7 @@ interface EventLogStateChangeResolved {
   label: string
 }
 
-/**
- * 解析实体状态变更文案：
- * - state 未变但控制属性变化 → 属性变更描述；
- * - state 变化 → 新 state 中文标签；
- * - 无变化 / 新状态为空 → null。
- */
+/** 解析实体状态变更文案 */
 export function resolveEntityStateChangeMessage(
   entityId: string,
   oldState: StateSnapshot,
@@ -284,10 +269,7 @@ interface EventLogWallDedupOptions {
   deviceId?: string
 }
 
-/**
- * 窗口期去重键：同一实体、同一设备、同一展示名在短时间内的相同标签只保留一条。
- * 灯实体常与同设备 switch 各推一次 state_changed，仅按 entityId 会显示成两行。
- */
+/** 窗口期去重键：同一实体、同一设备、同一展示名在短时间内的相同标签只保留一条。灯实体常与同设备 switch 各推一次 state_changed，仅按 entityId 会显示成两行。 */
 export function eventLogWallDedupKeys(options: EventLogWallDedupOptions): string[] {
   const keys: string[] = []
   const label = String(options.label || '').trim()
@@ -387,12 +369,7 @@ export function createEventLogEntry(
   }
 }
 
-/**
- * 即时消息墙去重缓冲：负责窗口期去重、头插与条数截断。
- *
- * 去重语义：
- * - 相同事件指纹 / 实体+标签 / 设备+标签 / 展示名+标签，窗口期内只显示一次。
- */
+/** 即时消息墙去重缓冲：负责窗口期去重、头插与条数截断。 */
 export class EventLogWallBuffer {
   entries: EventLogWallEntry[] = []
   private maxEntries: number

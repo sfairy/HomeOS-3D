@@ -1,13 +1,8 @@
-/* ==========================================================================
-   modal-theme.css — HomeOS 居中/全屏模态弹窗统一视觉
-
-   与 settings-theme / popup-base 共用玻璃态、光晕头、渐变顶线设计语言。
-   在 main.css 全局引入；组件直接使用类名，无需 scoped 重复样式。
-   ========================================================================== */
+/* modal-theme.css — HomeOS 居中/全屏模态弹窗统一视觉 */
 
 @import "@/kernel/ui/hos-glass-shell.css";
 
-/* ---- 根容器 + 遮罩 ---- */
+/* 根容器 + 遮罩 */
 .hos-modal-root {
   position: fixed;
   inset: 0;
@@ -27,8 +22,7 @@
   will-change: opacity;
 }
 
-/* 模糊被 7.10e 统一关掉（触屏 / 窄画布 / 静态玻璃）时，遮罩必须自己变实：
-   没有 blur 就只剩 0.55 的黑，后面的按钮与文字会「透」上来抢注意力。 */
+/* 模糊被 7.10e 统一关掉（触屏 / 窄画布 / 静态玻璃）时，遮罩必须自己变实：没有 blur 就只剩 0.55 的黑，后面的按钮与文字会「透」上来抢注意力。 */
 @media (pointer: coarse), (hover: none) {
   .hos-modal-backdrop {
     background: rgba(0, 0, 0, 0.78);
@@ -43,7 +37,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   background: rgba(0, 0, 0, 0.78);
 }
 
-/* ---- 玻璃面板 ---- */
+/* 玻璃面板 */
 .hos-modal-panel {
   --hos-accent: 10, 132, 255;
   --hos-accent-end: 88, 86, 214;
@@ -118,7 +112,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   }
 }
 
-/* ---- 尺寸变体 ---- */
+/* 尺寸变体 */
 .hos-modal-panel--sm {
   max-width: 460px;
 }
@@ -126,10 +120,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   max-width: 580px;
   max-height: calc(var(--hos-screen-h, 100vh) * 0.85);
 }
-/*
- * --lg 原本用硬 600px：平板横屏 / 整页缩放比 >1 时会高过可视区，
- * 弹窗底部按钮被推出屏幕且无法滚动。与 --md/--xl 统一走视口高度，并给宽度加视口上限。
- */
+/* --lg 原本用硬 600px：平板横屏 / 整页缩放比 >1 时会高过可视区，弹窗底部按钮被推出屏幕且无法滚动。与 --md/--xl 统一走视口高度，并给宽度加视口上限。 */
 .hos-modal-panel--lg {
   max-width: min(720px, calc(var(--hos-screen-w, 100vw) * 0.9));
   max-height: min(600px, calc(var(--hos-screen-h, 100vh) * 0.85));
@@ -162,7 +153,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   --hos-accent-end: 251, 146, 60;
 }
 
-/* ---- 头部 ---- */
+/* 头部 */
 .hos-modal-head {
   position: relative;
   z-index: 1;
@@ -239,8 +230,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
 
 .hos-modal-close {
   flex-shrink: 0;
-  /* 原为 width:34px + min-height:44px（热区只有 34px 宽）。统一到 44×44，
-     满足触控最小热区（WCAG 2.5.8 / iOS HIG），避免平板上关不掉弹窗。 */
+  /* 原为 width:34px + min-height:44px（热区只有 34px 宽）。统一到 44×44，满足触控最小热区（WCAG 2.5.8 / iOS HIG），避免平板上关不掉弹窗。 */
   width: 44px;
   height: 44px;
   min-height: 44px;
@@ -268,7 +258,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   transform: scale(1.06) rotate(90deg);
 }
 
-/* ---- 主体 / 底部 ---- */
+/* 主体 / 底部 */
 .hos-modal-body {
   position: relative;
   z-index: 1;
@@ -311,7 +301,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   flex: 1;
 }
 
-/* ---- 按钮 ---- */
+/* 按钮 */
 .hos-modal-btn {
   cursor: pointer;
   border: none;
@@ -371,7 +361,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   width: 100%;
 }
 
-/* ---- 表单控件 ---- */
+/* 表单控件 */
 .hos-modal-label {
   display: block;
   font-size: var(--premium-fs-micro);
@@ -430,7 +420,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   pointer-events: none;
 }
 
-/* ---- 列表行 ---- */
+/* 列表行 */
 .hos-modal-actions-row {
   display: flex;
   align-items: center;
@@ -481,7 +471,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   border-color: rgba(10, 132, 255, 0.28);
 }
 
-/* ---- 辅助块 ---- */
+/* 辅助块 */
 
 .hos-modal-link {
   font-size: var(--premium-fs-caption);
@@ -504,7 +494,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   color: var(--hos-text-secondary);
 }
 
-/* ---- PIN 键盘（设置锁） ---- */
+/* PIN 键盘（设置锁） */
 .hos-modal-pin-dots {
   display: flex;
   gap: 14px;
@@ -608,7 +598,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   );
 }
 
-/* ---- 过渡动画 ---- */
+/* 过渡动画 */
 .hos-modal-enter-active,
 .hos-modal-leave-active {
   transition: opacity 0.38s cubic-bezier(0.25, 0.1, 0.25, 1);
@@ -630,9 +620,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   transform: scale(0.9) translateY(12px);
 }
 
-/* 全站唯一的组件级淡入淡出过渡（唯一来源，勿在其它文件再复制一份）。
-   路由整屏换页用的是另一族 route-fade-*（assets/styles/route-transitions.css），
-   两者刻意不再同名，避免「绝对定位 + 横向位移」的换页规则泄漏到组件内淡入淡出。 */
+/* 全站唯一的组件级淡入淡出过渡（唯一来源，勿在其它文件再复制一份）。路由整屏换页用的是另一族 route-fade-*（assets/styles/route-transitions.css），两者刻意不再同名，避免「绝对定位 + 横向位移」的换页规则泄漏到组件内淡入淡出。 */
 .fade-enter-active,
 .fade-leave-active {
   transition:

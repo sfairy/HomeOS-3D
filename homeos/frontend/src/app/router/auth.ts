@@ -11,21 +11,7 @@ export function resolveZeroUserTarget(routeName?: string): '/login' | null {
   return routeName && ZERO_USER_ENTRY_ROUTES.has(routeName) ? null : '/login'
 }
 
-/**
- * 根据导航上下文决策目标路由的走向。
- *
- * 决策优先级（从上到下短路返回）：
- * 1. 系统初始化状态未确定 → 中止
- * 2. 后端离线 → 放行入户页，其余阻断
- * 3. 未初始化 → `resolveZeroUserTarget`（登录页 / 注册页，其余去登录页）
- * 4. 已初始化但仍在注册页 → 已登录回首页，未登录去登录页
- * 5. 需认证但未登录 → 登录页
- * 6. 授权状态未确定 → 中止
- * 7. 未激活 → 激活页（`login` / `activation` / `reset-password` 例外）
- * 8. 已登录仍在登录页 / 找回密码页 / 已激活仍在激活页 → 首页
- * 9. 设置锁 → 拦截
- * 10. 默认放行（公开展示页无需登录）
- */
+/** 根据导航上下文决策目标路由的走向。 */
 export function resolveNavigationTarget(to: RoutableLocation, ctx: NavigationContext): NavigationDecision {
   const {
     systemInitialized,
@@ -36,7 +22,7 @@ export function resolveNavigationTarget(to: RoutableLocation, ctx: NavigationCon
     isSettingsUnlocked = true,
   } = ctx
 
-  // 1. 系统初始化状态未确定
+  // 系统初始化状态未确定
   if (systemInitialized === null || systemInitialized === undefined) {
     return undefined
   }
@@ -44,41 +30,38 @@ export function resolveNavigationTarget(to: RoutableLocation, ctx: NavigationCon
   const routeName = typeof to.name === 'string' ? to.name : undefined
   const isEntryRoute = Boolean(routeName && GUEST_ROUTES.has(routeName))
 
-  // 2. 离线态：只放行入户页，业务路由一律阻断（等待后端恢复）
+  // 离线态：只放行入户页，业务路由一律阻断（等待后端恢复）
   if (systemInitialized === 'offline') {
     return isEntryRoute ? null : false
   }
 
-  // 3. 未初始化：本机零用户。登录页与注册页都放行（登录页会显示「创建本机唯一账号」入口），
-  // 其余地址先去登录页 —— 规则集中在 resolveZeroUserTarget，守卫也用同一个函数。
+  // 未初始化：本机零用户。登录页与注册页都放行（登录页会显示「创建本机唯一账号」入口），其余地址先去登录页 —— 规则集中在 resolveZeroUserTarget，守卫也用同一个函数。
   if (!systemInitialized) {
     return resolveZeroUserTarget(routeName)
   }
 
-  // 4. 已初始化仍在注册页：注册入口已关闭
+  // 已初始化仍在注册页：注册入口已关闭
   if (routeName === 'register') {
     return isAuthenticated ? '/' : '/login'
   }
 
-  // 5. 需认证但未登录 → 登录页（公开展示页不拦）
+  // 需认证但未登录 → 登录页（公开展示页不拦）
   if (!isAuthenticated && to.meta?.requiresAuth) {
     return '/login'
   }
 
-  // 6. 授权状态未确定 → 中止（守卫已先行探测，正常不会走到这里）
+  // 授权状态未确定 → 中止（守卫已先行探测，正常不会走到这里）
   if (licenseActivated === null || licenseActivated === undefined) {
     return undefined
   }
 
-  // 7. 商业授权门禁（LICENSE_REQUIRED 关闭时调用方传入 true）
-  // `/activate` 现要求本机会话，故未登录时必须能停留在 `/login`，否则会与激活页互踢。
+  // 商业授权门禁（LICENSE_REQUIRED 关闭时调用方传入 true）`/activate` 现要求本机会话，故未登录时必须能停留在 `/login`，否则会与激活页互踢。
   if (licenseActivated === false) {
     if (routeName === 'activation' || routeName === 'login' || routeName === 'reset-password') return null
     return isAuthenticated ? '/activate' : '/login'
   }
 
-  // 8. 已登录且已授权仍停在入户页 → 首页。
-  // 未登录时必须能停留在 /login（否则会 /login → / → /login 死循环，启动覆盖层永不收起）。
+  // 已登录且已授权仍停在入户页 → 首页。未登录时必须能停留在 /login（否则会 /login → / → /login 死循环，启动覆盖层永不收起）。
   if (routeName === 'login') {
     return isAuthenticated ? '/' : null
   }
@@ -90,7 +73,7 @@ export function resolveNavigationTarget(to: RoutableLocation, ctx: NavigationCon
     return isAuthenticated ? '/' : '/login'
   }
 
-  // 9. 设置锁
+  // 设置锁
   if ((to.path?.startsWith('/settings') || routeName === 'builder') && settingsLockEnabled && !isSettingsUnlocked) {
     return '/'
   }

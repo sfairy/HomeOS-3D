@@ -44,16 +44,7 @@ function omitKeys(source: any, excludedKeys: any) {
   for (const key of excludedKeys) delete result[key]
   return result
 }
-/**
- * 结构化相等（键无序）：等价于「``JSON.stringify(sortDeep(x))`` 后比字符串」，
- * 但**不构建字符串**、不做中间对象克隆，且在第一个不同处提前返回。
- *
- * 直接遍历比较，不构建字符串、不做中间对象克隆，且在第一个不同处提前返回。
- *
- * 口径刻意**保守**（任何拿不准的情况都判为「不相等」），即最多多报一次变更，
- * 绝不会漏报：值为 ``undefined`` / 函数 / ``NaN`` 的字段，以及数组里的 ``undefined``
- * 元素都判为不同。
- */
+/** 结构化相等（键无序）：等价于「``JSON.stringify(sortDeep(x))`` 后比字符串」，但**不构建字符串**、不做中间对象克隆，且在第一个不同处提前返回。 */
 function stableEquals(left: any, right: any): boolean {
   if (left === right) return true
   if (Array.isArray(left) || Array.isArray(right)) {
@@ -177,19 +168,7 @@ export function sceneUpdatePlan(
   }
 }
 
-/**
- * 把「场景同步」失败响应翻译成可排障的文案。
- *
- * 别只抛一句「户型同步暂时不可用」：HTTP 状态、服务端错误信封里的 `message` 与
- * `traceId` 一旦丢掉，控制台里既看不出是 409（草稿没保存）、403（授权）还是
- * 500（服务端异常），也无从在后端日志里按 traceId 定位那条堆栈。
- *
- * 只读响应体里**已有**的字段（后端统一错误信封），不做推断：读不出 JSON 时退回纯状态码
- * 文案，诊断代码本身不会因抛错而掩盖原始失败。
- *
- * 放在本模块而不是 render loop：那个文件已经很大，继续变长只会让职责更混杂；
- * 这里用 unknown + 显式收窄，不引入新的隐式类型。
- */
+/** 把「场景同步」失败响应翻译成可排障的文案。别只抛一句「户型同步暂时不可用」：HTTP 状态、服务端错误信封里的 `message` 与`traceId` 一旦丢掉，控制台里既看不出是 409（草稿没保存）、403（授权）还是500（服务端异常），也无从在后端日志里按 traceId 定位那条堆栈。 */
 export async function sceneSyncFailureMessage(response: Response): Promise<string> {
   const statusText = `户型同步暂时不可用（HTTP ${response.status}）`
   let body: unknown = null

@@ -1,8 +1,4 @@
-<!--
-  PickModal.vue / components/entities
-  实体选择弹窗：通用 HA 实体批量或单选选择器 Modal，支持按 domain 过滤、
-  关键词搜索、大实体量 REST 分页搜索 + 虚拟滚动（超阈值自动启用），展示复选圈。
--->
+<!-- PickModal.vue / components/entities 实体选择弹窗：通用 HA 实体批量或单选选择器 Modal，支持按 domain 过滤、关键词搜索、大实体量 REST 分页搜索 + 虚拟滚动（超阈值自动启用），展示复选圈。 -->
 <template>
   <Transition name="hos-modal">
     <div v-if="isOpen" ref="rootRef" class="hos-modal-root">
@@ -173,11 +169,7 @@ useBackgroundInert(rootRef, isActive)
 useBodyScrollLock(isActive, '实体选择器')
 
 /**
- * 方向键在列表内移动焦点。
- *
- * 用事件现场的 DOM 兄弟节点找下一行、不维护「当前行索引」：虚拟滚动会随滚动
- * 增删行元素，索引状态一旦与 DOM 不同步，方向键就会跳到看不见的行上。
- *
+ * 方向键在列表内移动焦点。用事件现场的 DOM 兄弟节点找下一行、不维护「当前行索引」：虚拟滚动会随滚动增删行元素，索引状态一旦与 DOM 不同步，方向键就会跳到看不见的行上。
  * @param event - 行上的 keydown 事件（`currentTarget` 即当前行）
  * @param delta - +1 下一行 / -1 上一行
  */

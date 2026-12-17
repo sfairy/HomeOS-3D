@@ -29,11 +29,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("homeos.state_store.alert_watch_index")
 
-#: 打开一次数据库会话的工厂（``Database.session_factory`` 的形状）。
-#: 用具体类型而不是 ``Any``：解绑/扫描全部走同步 Session，跨层传 ``Any`` 时
-#: 「把 async 工厂传进来」这种错误在运行期才炸，类型收窄后由 pyright 直接拦下。
-#: 定义放在本模块而非 ``entity_references``，是因为 ``AlertWatchIndexDeps`` 要用它，
-#: 而 ``entity_references`` 是反向依赖本模块的（放那边会成环）。
+#: 打开一次数据库会话的工厂（``Database.session_factory`` 的形状）。定义放在本模块而非 ``entity_references``，是因为 ``AlertWatchIndexDeps`` 要用它，而 ``entity_references`` 是反向依赖本模块的（放那边会成环）。
 SessionFactory = Callable[[], AbstractContextManager["Session"]]
 
 

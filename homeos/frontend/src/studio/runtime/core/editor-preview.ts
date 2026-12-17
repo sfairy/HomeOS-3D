@@ -1,16 +1,4 @@
-/**
- * 配置预览池（`modules/interaction3d/editor-preview.js`）。
- *
- * 两个作用：
- *
- * 1. **复用**：同一个配置弹窗关掉后 2 分钟内再打开，沿用上次挂载的运行时（不重新载户型、
- * 不重新建贴图），只是把属性与编辑上下文 `update` 进去。
- * 2. **借用**：如果编辑器页已经把当前组件渲染出来了（`editorView` 可用、且户型自上次
- * 同步后没变 —— 服务端 `/scenes/:id/current?since=` 回 `204`），就不新挂运行时，
- * 直接把编辑器里的那份临时切成「配置预览」会话（`beginEditorPreview`）。
- *
- * 借用失败/不可用一律退回自建弹窗，行为与完全一致。
- */
+/** 配置预览池（`modules/interaction3d/editor-preview.js`）。借用失败/不可用一律退回自建弹窗，行为与完全一致。 */
 
 /** 池里空闲多久后销毁（上游 0x1d4c0 = 120000ms）。 */
 const DEFAULT_IDLE_DESTROY_MS = 120000
@@ -47,10 +35,7 @@ interface EditorPreviewAcquireOptions {
   panelDocument?: Record<string, any> | null
   /** 挂弹窗用的 document，默认 `globalThis.document`。 */
   document?: Document
-  /**
-   * 编辑器视图：需要 `canBorrowEditorPreview(component, panelDocument)`、`editorPreviewHost`、
-   * `beginEditorPreview(options, viewport, onCancel)`，可选 `metadata.sourceSyncKey` / `sourceSyncKey`、`resize()`。
-   */
+  /** 编辑器视图：需要 `canBorrowEditorPreview(component, panelDocument)`、`editorPreviewHost`、`beginEditorPreview(options, viewport, onCancel)`，可选 `metadata.sourceSyncKey` / `sourceSyncKey`、`resize()`。 */
   editorView?: Record<string, any> | null
 }
 
@@ -80,12 +65,7 @@ function destroyPreview(hostWindow: any, handle: any | null): void {
     hostWindow.document?.removeEventListener?.('hb-i3d-component-removed', handle.onRemoved)
 }
 
-/**
- * 借用编辑器预览：把编辑器页已经挂好的运行时临时当配置预览用。
- *
- * 只在 `editorPreviewHost` 上补一层 `is-borrowed-editor` 骨架（header + body > view > aspect >
- * viewport），运行时自己仍留在宿主里，所以画面/模型/相机都不重建。
- */
+/** 借用编辑器预览：把编辑器页已经挂好的运行时临时当配置预览用。只在 `editorPreviewHost` 上补一层 `is-borrowed-editor` 骨架（header + body > view > aspect > viewport），运行时自己仍留在宿主里，所以画面/模型/相机都不重建。 */
 function createBorrowedPreview(
   hostWindow: any,
   ownerDocument: Document,
@@ -179,12 +159,7 @@ function createBorrowedPreview(
   return handle
 }
 
-/**
- * 创建预览池。
- *
- * `hostWindow` 只为单测注入（`setTimeout` / `fetch` / `addEventListener`）；
- * `idleDestroyMs` 是关窗后保留运行时的时长。
- */
+/** 创建预览池。`hostWindow` 只为单测注入（`setTimeout` / `fetch` / `addEventListener`）；`idleDestroyMs` 是关窗后保留运行时的时长。 */
 function createEditorPreviewPool(
   hostWindow: any = globalThis,
   idleDestroyMs = DEFAULT_IDLE_DESTROY_MS,

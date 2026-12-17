@@ -9,8 +9,7 @@ from typing import Any
 
 from .host import DomainEntityTexts, HomeToolsHost, _error_message, _s, logger, resolve_domain_entity
 
-# ===== lists =====
-#: 清单条目文本上限（HA 侧没有硬限制，但列表展示会撑破，先收敛）
+# lists清单条目文本上限（HA 侧没有硬限制，但列表展示会撑破，先收敛）
 MAX_ITEM_CHARS = 200
 #: 单次返回条目上限
 MAX_ITEMS = 100
@@ -52,8 +51,7 @@ def _todo_request(args: dict[str, Any]) -> tuple[str, str, str, dict[str, Any] |
         return "", "", "", {"error": f"条目内容过长（最多 {MAX_ITEM_CHARS} 字）"}
     due = _s(args.get("due")).strip()
     if due and action != "add":
-        # 只有新增条目能带截止时间；完成 / 删除时传 due 会被 HA 忽略，
-        # 与其静默丢弃不如明确告诉模型参数用错了位置。
+        # 只有新增条目能带截止时间；完成 / 删除时传 due 会被 HA 忽略，与其静默丢弃不如明确告诉模型参数用错了位置。
         return "", "", "", {"error": "due 只用于 add（新增条目）"}
     return action, item, due, None
 

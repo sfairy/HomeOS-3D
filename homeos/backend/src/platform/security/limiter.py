@@ -30,8 +30,7 @@ from ..core.http.errors import BusinessException, ErrorCode
 #: 不同 (limit, ttl) 组合各持一个限流器；key 表上限按组合独立计算。
 _LIMITERS: dict[tuple[int, float], SlidingWindowLimiter] = {}
 
-#: 单个限流组合的 key 表上限。取值理由：正常部署里同一组合的活跃客户端 IP 不会到千级，
-#: 4096 已经远超真实规模；超出即说明来源不可信或存在扫描，淘汰比无界增长可接受。
+#: 单个限流组合的 key 表上限。取值理由：正常部署里同一组合的活跃客户端 IP 不会到千级，4096 已经远超真实规模；超出即说明来源不可信或存在扫描，淘汰比无界增长可接受。
 DEFAULT_MAX_KEYS = 4096
 
 

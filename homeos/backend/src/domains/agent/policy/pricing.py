@@ -59,10 +59,7 @@ DEEPSEEK_PRICING = LlmPricing(
     source="provider-default",
 )
 
-#: provider → 单价。未列出的 provider 回退 DeepSeek 估算。
-#:
-#: 取值口径：该 provider 面向中国区的**主力低价文本模型**公开价（元 / 百万 token）,
-#: 用于给出量级正确的成本，不做合同价对齐。厂商调价后用环境变量覆盖即可。
+#: provider → 单价。
 PROVIDER_PRICING: dict[str, LlmPricing] = {
     "deepseek": DEEPSEEK_PRICING,
     # 豆包 Doubao 1.5 Pro 32k（火山方舟）

@@ -51,7 +51,7 @@ class LearningStore:
         self._cache: dict[str, tuple[float, Any]] = {}
         self._lock = threading.Lock()
 
-    # ------------------------------------------------------------------ 读取
+    # 读取
     def resolve_alias(self, alias: str, scope: str = "household") -> str | None:
         key = str(alias or "").strip().lower()
         if not key:
@@ -114,7 +114,7 @@ class LearningStore:
                 for row in rows
             ]
 
-    # ------------------------------------------------------------------ 写入
+    # 写入
     def teach_alias(
         self,
         alias: str,
@@ -206,8 +206,7 @@ class LearningStore:
                 .limit(1)
             ).first()
             if previous is None or not previous.from_entity_id:
-                # 没有任何历史版本时**不能**把记录删掉：用户点「回滚」期望的是
-                # 恢复到上一版，不是删数据。首次创建的记录没有上一版，直接拒绝。
+                # 没有任何历史版本时**不能**把记录删掉：用户点「回滚」期望的是恢复到上一版，不是删数据。首次创建的记录没有上一版，直接拒绝。
                 return {
                     "success": False,
                     "message": "这条学习没有可回滚的历史版本（首次创建）。",
@@ -233,7 +232,7 @@ class LearningStore:
         self._invalidate()
         return {"success": True, "reverted": "updated", "config": result}
 
-    # ------------------------------------------------------------------ 内部
+    # 内部
     def _upsert(
         self,
         kind: str,

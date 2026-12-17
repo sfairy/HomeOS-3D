@@ -80,7 +80,7 @@ export interface AlertRule {
  * dnd-util
  * ================================================================== */
 
-/** - 维护与 AppConfig notification 默认值对齐的缺省 DND 窗口； */
+/** 维护与 AppConfig notification 默认值对齐的缺省 DND 窗口。 */
 
 /** 与 AppConfig notification 默认值对齐的缺省 DND 窗口 — 开始小时（22 点整进入免打扰） */
 export const DEFAULT_DND_START = 22
@@ -129,7 +129,7 @@ export function dndDurationHours(dndStart: number, dndEnd: number): number {
  * source
  * ================================================================== */
 
-/** - 维护通知 source key → 简短中文标签映射； */
+/** 维护通知 source key → 简短中文标签映射。 */
 
 /**
  * 通知来源 → 简短中文标签（列表 / 抽屉 / 筛选 Tab）。

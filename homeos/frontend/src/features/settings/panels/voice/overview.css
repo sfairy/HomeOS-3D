@@ -153,7 +153,6 @@
   }
 }
 
-/* —— voice-panel —— */
 .voice-hub {
   --page-accent-rgb: var(--module-accent-voice-rgb);
   --page-accent-secondary: var(--module-accent-voice-sub);

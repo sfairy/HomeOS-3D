@@ -1,7 +1,4 @@
-<!--
-  媒体库：Music Assistant / MoviePilot 连接配置（layout.mediaConfig）、连通性测试、
-  点歌、播放器列表与 MoviePilot 入库列表。
--->
+<!-- 媒体库：Music Assistant / MoviePilot 连接配置（layout.mediaConfig）、连通性测试、点歌、播放器列表与 MoviePilot 入库列表。 -->
 <template>
   <PageShell
     :active-tab="activeTab"
@@ -316,8 +313,7 @@ async function saveConfig() {
     clampInterval()
     const previous = layout.layoutConfig?.mediaConfig || {}
     const clears = [cleared.maToken ? 'maToken' : '', cleared.mpToken ? 'mpToken' : ''].filter(Boolean)
-    // 令牌留空时不覆盖：后端会沿用库中已保存的令牌（脱敏占位符同样按「沿用」处理）；
-    // 真要清空必须走 clearTokens，否则「留空」和「清除」无法区分。
+    // 令牌留空时不覆盖：后端会沿用库中已保存的令牌（脱敏占位符同样按「沿用」处理）；真要清空必须走 clearTokens，否则「留空」和「清除」无法区分。
     layout.layoutConfig.mediaConfig = {
       ...previous,
       maUrl: draft.maUrl.trim(),
@@ -342,12 +338,7 @@ async function saveConfig() {
   }
 }
 
-/**
- * 保存成功后把内存里的 mediaConfig 收敛到「服务端此刻的真实状态」。
- *
- * 不清掉 `clearTokens` 与已被清除的令牌，UI 会拿内存里的旧值算出「令牌已保存」，
- * 而库里其实已经是空串——用户点完清除、保存，界面却还显示令牌在。
- */
+/** 保存成功后把内存里的 mediaConfig 收敛到「服务端此刻的真实状态」。不清掉 `clearTokens` 与已被清除的令牌，UI 会拿内存里的旧值算出「令牌已保存」，而库里其实已经是空串——用户点完清除、保存，界面却还显示令牌在。 */
 function applyInMemoryAfterSave() {
   const config = layout.layoutConfig?.mediaConfig
   if (!config) return
@@ -356,13 +347,7 @@ function applyInMemoryAfterSave() {
   if (cleared.mpToken) delete config.mpToken
 }
 
-/**
- * 保存成功后把令牌换成脱敏占位符。
- *
- * layoutConfig 是全局共享的活对象：留着明文，之后任何一个面板保存布局都会把令牌再
- * 上传一次，而且明文会一直躺在浏览器内存里。占位符回写由后端 `merge_layout_secrets_on_save`
- * 按「沿用已保存值」处理，语义等价（与智能管家的 apiKey 处理一致）。
- */
+/** 保存成功后把令牌换成脱敏占位符。 */
 function maskInMemoryTokens() {
   const config = layout.layoutConfig?.mediaConfig
   if (!config) return
@@ -370,10 +355,7 @@ function maskInMemoryTokens() {
   if (config.mpToken) config.mpToken = MASK
 }
 
-/**
- * 间隔改动由后台轮询器在**下一轮**读取，正在 sleep 的那一轮仍按旧值。
- * 保存后补一次手动轮询，让新配置立刻见效（也让用户马上看到是否配通）。
- */
+/** 间隔改动由后台轮询器在**下一轮**读取，正在 sleep 的那一轮仍按旧值。保存后补一次手动轮询，让新配置立刻见效（也让用户马上看到是否配通）。 */
 let pollTimer = null
 function schedulePollRefresh() {
   if (pollTimer) clearTimeout(pollTimer)
@@ -383,12 +365,7 @@ function schedulePollRefresh() {
   }, 800)
 }
 
-/**
- * 离开面板时清掉「保存后补轮询」的定时器。
- *
- * 设置页按分组切换会 deactivate（keep-alive）而不一定 unmount：800ms 内切走，
- * 定时器照样触发，对已离开的组件发请求并写回 `players/loading`（旧数据 + 无效流量）。
- */
+/** 离开面板时清掉「保存后补轮询」的定时器。设置页按分组切换会 deactivate（keep-alive）而不一定 unmount：800ms 内切走，定时器照样触发，对已离开的组件发请求并写回 `players/loading`（旧数据 + 无效流量）。 */
 function cancelPollRefresh() {
   if (pollTimer) {
     clearTimeout(pollTimer)

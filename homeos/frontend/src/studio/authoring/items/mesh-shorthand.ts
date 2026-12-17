@@ -1,24 +1,4 @@
-/**
- * 网格原语的「尺寸 + 位置」元组形薄包装：`box` / `cyl`。
- *
- * 为什么需要
- * ----------
- * `addBoxMesh` / `addCylinderMesh` 是 9 个位置参数的 API（父节点、宽、高、深、x、y、z、颜色、
- * 选项）。在 120 列换行下，同一个调用会被拆成 10～20 行，`itemWidth * 0.92` 与 `itemHeight * 0.28`
- * 谁对应宽、谁对应高完全靠数位置 —— 既费行数也费读的人。本模块把三个尺寸与三个坐标各收成
- * 一个三元组，调用点从 9 个参数降到 4～5 个，读的时候「尺寸一组、位置一组」一眼可辨。
- *
- * 等价性（为什么不是换个写法而是纯转发）
- * --------------------------------------
- * 两个函数都只做一件事：按**原顺序**把值交回原语。参数表达式的求值顺序是
- * `parent → [w,h,d] → [x,y,z] → color → options`，数组字面量的元素按书写顺序求值，因此与
- * `parent, w, h, d, x, y, z, color, options` 完全一致（无副作用重排）。
- * 改写当时由 `geometry-call-golden` 逐调用点比对参数表达式证明，脚本随改写合入后一并删除。
- *
- * 为什么 `cyl` 直接 import 原语而不是走 `ItemModelScope` 注入：宿主注入的就是本模块 import 的
- * 同一个函数对象（`authoring/studio-app/geometry/index.ts` 的 re-export 与 `boot.ts` 传入的是
- * 同一引用），因此不存在「绕过注入点」的行为差异。
- */
+/** 网格原语的「尺寸 + 位置」元组形薄包装：`box` / `cyl`。参数表达式的求值顺序是`parent → [w,h,d] → [x,y,z] → color → options`，数组字面量的元素按书写顺序求值，因此与`parent, w, h, d, x, y, z, color, options` 完全一致（无副作用重排）。 */
 
 import type { BoxMeshOptions, CylinderMeshOptions } from '../app-types'
 import { addCylinderMesh } from '../scene-geometry'

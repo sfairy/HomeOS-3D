@@ -33,13 +33,7 @@ export function countInspectorGroupFields(_runtime: StudioAppRuntime, inspectorG
   return visibleFieldCount
 }
 
-/**
- * 收敛分组：**只做「组内没有可见字段就整组收起」**。
- *
- * 属性面板是平铺的 `.field-section` 堆栈，没有分组标题、也没有折叠；
- * 这里保留 `inspector-group` 外壳纯粹是为了按「语义组」做空组回收 ——
- * 否则每组都要自己维护「我的所有字段都 hidden 了吗」，散落在各处必然会漏。
- */
+/** 收敛分组：**只做「组内没有可见字段就整组收起」**。属性面板是平铺的 `.field-section` 堆栈，没有分组标题、也没有折叠；这里保留 `inspector-group` 外壳纯粹是为了按「语义组」做空组回收 —— 否则每组都要自己维护「我的所有字段都 hidden 了吗」，散落在各处必然会漏。 */
 export function syncInspectorGroups(runtime: StudioAppRuntime) {
   for (const inspectorGroupElement of runtime.inspectorGroupsElement) {
     inspectorGroupElement.hidden = !runtime.inspectorGroupHasVisibleField(inspectorGroupElement)

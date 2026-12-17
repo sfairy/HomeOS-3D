@@ -180,7 +180,7 @@ class MaterialStore:
         self.mutation_lock = threading.RLock()
         self._builtin_cache: tuple[float, list[MaterialRecord]] | None = None
 
-    # ── 目录 ────────────────────────────────────────────────────────────
+    # ── 目录
     def ensure_dirs(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
         try:
@@ -197,7 +197,7 @@ class MaterialStore:
     def thumb_path(self, hex_id: str) -> Path:
         return self.item_dir(hex_id) / THUMB_NAME
 
-    # ── 内置材质 ────────────────────────────────────────────────────────
+    # ── 内置材质
     @property
     def builtin_catalog_path(self) -> Path:
         return self.frontend_dir / MATERIAL_LIBRARY_PATH / "catalog.json"
@@ -238,7 +238,7 @@ class MaterialStore:
     def builtin(self, material_id: str) -> MaterialRecord | None:
         return next((item for item in self.builtin_materials() if item.material_id == material_id), None)
 
-    # ── 用户材质查询 ────────────────────────────────────────────────────
+    # ── 用户材质查询
     def _read_meta(self, hex_id: str) -> MaterialRecord | None:
         meta_path = self.item_dir(hex_id) / META_NAME
         try:
@@ -292,7 +292,7 @@ class MaterialStore:
             total += self.texture_path(record.hex_id).stat().st_size if self.texture_path(record.hex_id).exists() else 0
         return total
 
-    # ── 用户材质写入 ────────────────────────────────────────────────────
+    # ── 用户材质写入
     def store(self, hex_id: str, name: object, category: object, target: object, source: Path) -> MaterialRecord:
         """把已落盘的源图处理成材质目录。调用方已完成鉴权与体积限制。"""
         if not re.fullmatch(r"[0-9a-f]{32}", hex_id):
@@ -369,12 +369,11 @@ class MaterialStore:
                 os.replace(directory, tombstone)
             except OSError as error:
                 raise BusinessException(ErrorCode.DB_ERROR, "材质删除失败，请稍后重试。", 500) from error
-        # 墓碑只是为了让「正在被引用的删除」有可辨认的中间态；这里没有索引，
-        # 直接删掉即可（目录名带 DELETED_PREFIX，list_uploaded 不会读到）。
+        # 墓碑只是为了让「正在被引用的删除」有可辨认的中间态；这里没有索引，直接删掉即可（目录名带 DELETED_PREFIX，list_uploaded 不会读到）。
         shutil.rmtree(self.root / f"{DELETED_PREFIX}{hex_id}", ignore_errors=True)
         return True
 
-    # ── 恢复 ────────────────────────────────────────────────────────────
+    # ── 恢复
     def recover(self) -> dict[str, int]:
         """启动自愈：清临时目录、把「缺文件」的目录移除。
 

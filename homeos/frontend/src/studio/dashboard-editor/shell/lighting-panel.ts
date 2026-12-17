@@ -1,6 +1,4 @@
-/**
- * 灯光面板：面板打开/关闭、灯光字段读写、拖动定位、自动导图灯光重置。
- */
+/** 灯光面板：面板打开/关闭、灯光字段读写、拖动定位、自动导图灯光重置。 */
 import { EditorContext } from '../canvas/editor-context'
 import { clampNumber } from '../editor'
 import { confirmAction } from '../../shared/ui'

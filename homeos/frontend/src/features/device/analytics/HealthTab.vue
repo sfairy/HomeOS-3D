@@ -1,12 +1,4 @@
-<!--
-  @file HealthTab.vue
-  @module 设备分析面板/健康趋势页签
-  @description 设备分析 Dashboard 的"健康"子页签：展示事件总数、涉及域、当前离线数三项指标，
-               并渲染健康趋势折线图、按域事件分布图与高频事件实体排行表。
-               纯展示组件，图表实例通过 bindHealthTrend/bindEventsChart ref 回调交由父级 ECharts 管理。
-  @dependencies vue（ComponentPublicInstance 类型）、@lucide/vue、ChartHeader、
-                DEVICE_CHART_COPY（图表文案常量）。
--->
+<!-- @file HealthTab.vue @module 设备分析面板/健康趋势页签@description 设备分析 Dashboard 的"健康"子页签：展示事件总数、涉及域、当前离线数三项指标，并渲染健康趋势折线图、按域事件分布图与高频事件实体排行表。 -->
 <template>
   <div
     :id="'device-analytics-panel-health'"
@@ -123,8 +115,7 @@ import { Activity, Grid3x3, HeartPulse, AlertCircle } from '@lucide/vue'
 import ChartHeader from '../ChartHeader.vue'
 import { DEVICE_CHART_COPY } from '@/kernel/chart-primitives'
 
-// 父组件透传数据：eventsStats 含事件总数与 Top 实体，eventDomainEntries 为按域聚合的 [domain,count] 元组，
-// healthTrend/healthCurrent 用于健康趋势与离线计数；bindHealthTrend/bindEventsChart 为 ECharts ref 回调。
+// 父组件透传数据：eventsStats 含事件总数与 Top 实体，eventDomainEntries 为按域聚合的 [domain,count] 元组，healthTrend/healthCurrent 用于健康趋势与离线计数；bindHealthTrend/bindEventsChart 为 ECharts ref 回调。
 defineProps<{
   eventsStats: { total: number; topEntities: Array<{ entityId: string; count: number }> }
   eventDomainEntries: Array<[string, number]>

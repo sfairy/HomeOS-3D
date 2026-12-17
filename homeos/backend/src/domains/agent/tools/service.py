@@ -299,8 +299,7 @@ class HomeToolsService(
         if name not in AGENT_CONTROL_TOOLS:
             return args, None
         if name == "control_device" or (name == "activate_scene" and _s(args.get("entity_id")).strip()):
-            # control_device 必须带合法实体 ID；activate_scene 可选用 entity_id 精确指定，
-            # 显式给出时同样要格式合法，避免把「scene 名称」误当实体 ID 拼进 service 调用
+            # control_device 必须带合法实体 ID；activate_scene 可选用 entity_id 精确指定，显式给出时同样要格式合法，避免把「scene 名称」误当实体 ID 拼进 service 调用
             id_check = validate_entity_id(_s(args.get("entity_id")))
             if not id_check["valid"]:
                 logger.warning("工具参数校验失败: %s", id_check.get("error"))

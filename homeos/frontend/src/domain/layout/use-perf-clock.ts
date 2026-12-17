@@ -1,4 +1,4 @@
-/** - vue（ref/computed/watch/onMounted/onUnmounted） */
+/** vue（ref/computed/watch/onMounted/onUnmounted） */
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 

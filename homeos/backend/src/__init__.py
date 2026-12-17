@@ -47,18 +47,14 @@ _register_shared_python_root()
 from .env import load_env_files
 from .platform.core.runtime.log import configure_app_logging
 
-# 与 Nest ``import 'dotenv/config'`` 对齐：进程启动即装载 .env，
-# 保证任何子模块读取 os.environ 之前生效。
+# 与 Nest ``import 'dotenv/config'`` 对齐：进程启动即装载 .env，保证任何子模块读取 os.environ 之前生效。
 load_env_files()
 
-# 在应用导入的最早时机初始化日志（幂等）：uvicorn 子进程只会导入 ``src.app``，
-# 需在此挂好 ``homeos`` 与 uvicorn 日志器，保证「Started server process」等
-# 早期日志也走 Nest 风格格式。
+# 在应用导入的最早时机初始化日志（幂等）：uvicorn 子进程只会导入 ``src.app``，需在此挂好 ``homeos`` 与 uvicorn 日志器，保证「Started server process」等早期日志也走 Nest 风格格式。
 configure_app_logging()
 
 
-# 版本解析下沉到叶子模块 ``version``：``config`` 也要用它，而 ``config`` 由本包的
-# ``.env`` 导入 —— 留在这里会形成 ``__init__ → env → config → __init__`` 的导入环。
+# 版本解析下沉到叶子模块 ``version``：``config`` 也要用它，而 ``config`` 由本包的``.env`` 导入 —— 留在这里会形成 ``__init__ → env → config → __init__`` 的导入环。
 from .version import __version__, load_app_version
 
 __all__ = ["__version__", "load_app_version"]

@@ -1,19 +1,6 @@
-<!--
-  家庭模式切换下拉菜单内容组件（配合 HomeModeSwitcherTrigger 调用方 Teleport 渲染）。
-  加载态展示骨架；列表渲染各 modes 项 + 图标 + 当前激活对勾；激活模式存在时展示
-  「退出当前模式」Power 按钮；下方展示最近触发日志 4 条（modeName + 原因）；
-  无模式时展示「暂无模式」占位；末尾 RouterLink 跳转设置页管理模式入口。
--->
+<!-- 家庭模式切换下拉菜单内容组件（配合 HomeModeSwitcherTrigger 调用方 Teleport 渲染）。加载态展示骨架；列表渲染各 modes 项 + 图标 + 当前激活对勾；激活模式存在时展示「退出当前模式」Power 按钮；下方展示最近触发日志 4 条（modeName + 原因）；无模式时展示「暂无模式」占位；末尾 RouterLink 跳转设置页管理模式入口。 -->
 <script setup>
-/**
- * SwitcherMenu - 家庭模式切换菜单组件（内部实现说明）
- * 功能特性：
- * - 展示可用的家庭模式列表
- * - 显示当前激活模式
- * - 显示最近触发日志
- * - 支持退出当前模式
- * - 跳转到设置页面管理模式
- */
+/** SwitcherMenu - 家庭模式切换菜单组件（内部实现说明）功能特性 */
 import { computed } from 'vue'
 import { Home, Power, Check } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
@@ -54,10 +41,7 @@ const props = defineProps({
 /** 组件事件：select-mode（选择模式）、toggle-off（退出当前模式）、restore-pending（重试回放残留快照） */
 const emit = defineEmits(['select-mode', 'toggle-off', 'restore-pending'])
 
-/**
- * 菜单分组：家庭状态在上（单选），叠加活动在下（可叠加）。
- * 用一份数据驱动渲染，避免两组各写一遍同样的按钮（重复代码门禁也会红）。
- */
+/** 菜单分组：家庭状态在上（单选），叠加活动在下（可叠加）。用一份数据驱动渲染，避免两组各写一遍同样的按钮（重复代码门禁也会红）。 */
 const sections = computed(() => {
   const groups = [
     { key: 'base', label: '家庭状态', modes: props.baseModes, overlay: false },
@@ -170,7 +154,7 @@ const sections = computed(() => {
 </template>
 
 <style scoped>
-/* ── 作用域语义色类（替代 Tailwind 颜色工具类） ── */
+/* 作用域语义色类（替代 Tailwind 颜色工具类）。 */
 .hmsm-dot-home {
   color: var(--hos-color-success-text);
 }

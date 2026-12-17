@@ -24,8 +24,7 @@ from ..platform.security.auth_context import require_user
 router = NestRouter(
     prefix="/media",
     tags=["media"],
-    # 与前端 ``module.media`` / MoviePilot 嵌入页门禁对齐；勿挂 Agent，
-    # 否则「只买媒体」租约进得了嵌入页却调不通 MA/MP API。
+    # 与前端 ``module.media`` / MoviePilot 嵌入页门禁对齐；勿挂 Agent，否则「只买媒体」租约进得了嵌入页却调不通 MA/MP API。
     dependencies=[license_feature(feature_codes.FEATURE_MEDIA)],
 )
 

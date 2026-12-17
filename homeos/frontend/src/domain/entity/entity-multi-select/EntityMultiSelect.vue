@@ -1,4 +1,3 @@
-/** 组合触发器（SelectTrigger）与下拉面板（SelectDropdown）， */
 <template>
   <div :ref="bindWrapRef" :class="['ems-wrap', wrapperClass]">
     <SelectTrigger
@@ -48,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+/** 实体多选：组合触发器（SelectTrigger）与下拉面板（SelectDropdown）。 */
 import SelectTrigger from '@/domain/entity/entity-multi-select/SelectTrigger.vue'
 import SelectDropdown from '@/domain/entity/entity-multi-select/SelectDropdown.vue'
 import {

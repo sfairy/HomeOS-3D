@@ -19,10 +19,7 @@ import { cameraPlaybackDiagnostic } from '@/studio/shared/camera'
 import { createCameraLiveSync, type CameraLiveSyncHandle } from '@/studio/shared/camera'
 
 import { domElement } from '@/studio/shared/util/dom'
-/**
- * Studio 侧复用共享的 go2rtc MSE 实现（`shared/camera/composables/useGo2RtcMseTransport`），
- * 这里再导出一次，视频弹窗/安全检查器等别的渲染子模块从本文件取，避免两份协议漂移。
- */
+/** Studio 侧复用共享的 go2rtc MSE 实现（`shared/camera/composables/useGo2RtcMseTransport`），这里再导出一次，视频弹窗/安全检查器等别的渲染子模块从本文件取，避免两份协议漂移。 */
 export { normalizeGo2rtcTarget }
 /** 渲染环境 / 属性袋：由 renderer 按组件类型动态组装（states、editable、document、cleanup、callEntityService、airflow* …），registry 侧只读取其中的可选字段； */
 type RenderPropertyBag = any
@@ -179,12 +176,7 @@ async function resolveCameraStreamSource(sourceEntityId: any, options: { signal?
       pendingSourceRequestByEntityId.delete(normalizedCameraEntityId)
   }
 }
-/**
- * 该摄像机控件是否值得预热 `/api/camera_hls/`。
- *
- * 快照模式不需要流；go2rtc 来源走 WebSocket 中继，预热只会白拉一路 HLS。
- * 判据放这里与 `prewarmCameraMedia` 同源，调用方（`panel-renderer.ts`）不必再展开四个条件。
- */
+/** 该摄像机控件是否值得预热 `/api/camera_hls/`。 */
 export function cameraRecordNeedsHlsPrewarm(cameraComponentRecord: any) {
   return (
     cameraComponentRecord.type === 'camera' &&
@@ -202,8 +194,7 @@ export async function prewarmCameraMedia(cameraEntityIds: any[] = []) {
         .filter(Boolean),
     ),
   ].slice(0, CAMERA_MAX_SOURCES)
-  // 只有确有待预热的摄像头时才预取 hls.js（light 构建）：panel-renderer 传入的列表已按
-  // cameraRecordNeedsHlsPrewarm 过滤，为空即本页没有任何 HLS 摄像头组件，不下发该脚本。
+  // 只有确有待预热的摄像头时才预取 hls.js（light 构建）：panel-renderer 传入的列表已按cameraRecordNeedsHlsPrewarm 过滤，为空即本页没有任何 HLS 摄像头组件，不下发该脚本。
   if (!uniqueCameraEntityIds.length) return
   prefetchHlsOnIdle()
   await Promise.allSettled(uniqueCameraEntityIds.map((prewarmEntityId) => resolveCameraStreamSource(prewarmEntityId)))
@@ -359,18 +350,8 @@ export function mountCameraSnapshot({
     }
   )
 }
-/**
- * HLS → 12s/致命错误切 MJPEG（URL 无 query）→ 7s 无画面再试快照。
- *
- * 注意：勿因 CODECS=hvc1 立刻弃 HLS。本机 Chrome 对 hvc1 报 probably，
- * 而 HA 通用摄像头的 MJPEG 常返回 Content-Length:0 空体；过早降级反而必挂。
- */
-/**
- * 播放一句：自动播放被浏览器拦截时记一个标记，用户手势后成功播放再补一条 info。
- *
- * 原话是「摄像头视频已开始播放（此前自动播放被浏览器阻止）」——
- * 这条日志是排查「黑屏但流是好的」的关键：有它说明只是被策略拦了一帧。
- */
+/** HLS → 12s/致命错误切 MJPEG（URL 无 query）→ 7s 无画面再试快照。 */
+/** 播放一句：自动播放被浏览器拦截时记一个标记，用户手势后成功播放再补一条 info。原话是「摄像头视频已开始播放（此前自动播放被浏览器阻止）」—— 这条日志是排查「黑屏但流是好的」的关键：有它说明只是被策略拦了一帧。 */
 function playCameraVideo(video: HTMLVideoElement, host: HTMLElement): void {
   video
     .play()
@@ -437,12 +418,7 @@ export function mountCameraMedia({
   let isPageHidden = document.visibilityState === 'hidden'
   // go2rtc MSE：传输本体与视觉状态机都由共享实现负责，这里只持有句柄以便释放。
   let go2rtcTransport: Go2RtcMseTransportHandle | null = null
-  /**
-   * 直播沿纠偏器：只在「恢复」这一刻把播放头拉到实时位置。
-   *
-   * 与 MSE 内部的持续追赶不同 —— 那是几十次小跳（画面一顿一顿快进），
-   * 这里压成一次不可见跳转，并短暂静音盖掉跳转那一帧的花屏。
-   */
+  /** 直播沿纠偏器：只在「恢复」这一刻把播放头拉到实时位置。与 MSE 内部的持续追赶不同 —— 那是几十次小跳（画面一顿一顿快进），这里压成一次不可见跳转，并短暂静音盖掉跳转那一帧的花屏。 */
   let liveSync: CameraLiveSyncHandle | null = null
   let legacyMjpegStream: ReturnType<typeof createCameraMjpegStream> | null = null
   let legacyStreamLease: { release: () => void } | null = null
@@ -498,20 +474,12 @@ export function mountCameraMedia({
     clearTransportTimers()
     legacyPlaceholderElement.hidden = true
     reportAudioAvailability()
-    // 恢复瞬间就纠偏：等传输层下一次 append 发现「落后 3s」已经晚了 ——
-    // 那之前浏览器会先把积压缓冲播完，正是「连续跳帧追赶」的来源。
+    // 恢复瞬间就纠偏：等传输层下一次 append 发现「落后 3s」已经晚了 —— 那之前浏览器会先把积压缓冲播完，正是「连续跳帧追赶」的来源。
     liveSync?.notifyReady()
     onTransportReady()
   }
 
-  /**
-   * 探测当前媒体流是否带音轨并回报给调用方（摄像头声音开关）。
-   *
-   * 判据优先级：
-   * 1. `video.audioTracks`（Safari / Firefox 提供，最准）；
-   * 2. MSE / HLS 的 `audioTracks` 属性；
-   * 3. 都没有时按「未知」处理（`null`），由 UI 允许用户尝试一次 —— 试失败会给出提示。
-   */
+  /** 探测当前媒体流是否带音轨并回报给调用方（摄像头声音开关）。 */
   const reportAudioAvailability = () => {
     if (isTransportDisposed) return
     type TrackList = { length?: number }
@@ -603,8 +571,7 @@ export function mountCameraMedia({
     cameraVideoElement.load()
     cameraVideoElement.remove()
     legacyContainerElement.prepend(fallbackImageElement)
-    // 先走帧协议：服务端返回 `x-hb-camera-stream: frames` 时逐帧替换 objectURL，
-    // 拿不到就回退原生 `<img>` 吃 multipart。快照 URL 不带 query，避免缓存失效。
+    // 先走帧协议：服务端返回 `x-hb-camera-stream: frames` 时逐帧替换 objectURL，拿不到就回退原生 `<img>` 吃 multipart。快照 URL 不带 query，避免缓存失效。
     fallbackImageElement.removeAttribute('src')
     legacyMjpegStream?.dispose()
     legacyMjpegStream = null
@@ -671,8 +638,7 @@ export function mountCameraMedia({
   onVideoElementReady(cameraVideoElement)
 
   const startHlsPlayback = async (playbackGeneration: number) => {
-    // hls.js 脚本按需加载：与流地址换票并行启动，避免首帧多等一个 RTT；失败时按原逻辑走快照/MJPEG。
-    // 原生能播 HLS 的浏览器（Safari / iOS）直接走 `<video src>`，不加载播放器脚本。
+    // hls.js 脚本按需加载：与流地址换票并行启动，避免首帧多等一个 RTT；失败时按原逻辑走快照/MJPEG。原生能播 HLS 的浏览器（Safari / iOS）直接走 `<video src>`，不加载播放器脚本。
     const supportsNativeHls = canPlayNativeHls(cameraVideoElement)
     const hlsRuntimePromise = supportsNativeHls ? Promise.resolve(null as HlsRuntime | null) : ensureHls()
     try {
@@ -722,8 +688,7 @@ export function mountCameraMedia({
             'error',
             '摄像头',
             (() => {
-              // 归因后再报：一句话里混着「授权 / 编码 / 地址过期 / 网络」时，
-              // 用户与维修者都只能靠猜。分类见 `@/studio/shared/camera` 的 `cameraPlaybackDiagnostic`。
+              // 归因后再报：一句话里混着「授权 / 编码 / 地址过期 / 网络」时，用户与维修者都只能靠猜。分类见 `@/studio/shared/camera` 的 `cameraPlaybackDiagnostic`。
               const diagnostic = cameraPlaybackDiagnostic({
                 phase: 'hls-playback',
                 type: hlsErrorPayload.type,
@@ -750,9 +715,7 @@ export function mountCameraMedia({
             reason: hlsErrorPayload.reason || hlsErrorPayload.error?.message || '',
           })
           if (isExpiredStreamAddressError(hlsErrorPayload) && hlsAddressRetries < HLS_ADDRESS_RETRY_LIMIT) {
-            // HA 一路流只有一个 hls token：流 worker 重建（时间戳不连续 / 空闲回收）后旧地址
-            // 立刻 404，重新 `camera/stream` 换票通常就能恢复。这里不能降级——通用摄像头的
-            // MJPEG 常为空体、快照常 500，两条降级路都是死的。
+            // HA 一路流只有一个 hls token：流 worker 重建（时间戳不连续 / 空闲回收）后旧地址立刻 404，重新 `camera/stream` 换票通常就能恢复。这里不能降级——通用摄像头的MJPEG 常为空体、快照常 500，两条降级路都是死的。
             hlsAddressRetries += 1
             player.destroy()
             if (hlsPlayer === player) hlsPlayer = null
@@ -774,8 +737,7 @@ export function mountCameraMedia({
         cameraVideoElement.src = hlsSourceUrl
         playCameraVideo(cameraVideoElement, legacyContainerElement)
       } else {
-        // 脚本没加载出来（离线 / 被拦截）且浏览器也不支持原生 HLS：
-        // 上游在这里抛「摄像头播放器加载失败」，我们保留 MJPEG 降级但把文案带上。
+        // 脚本没加载出来（离线 / 被拦截）且浏览器也不支持原生 HLS：上游在这里抛「摄像头播放器加载失败」，我们保留 MJPEG 降级但把文案带上。
         const setupDiagnostic = cameraPlaybackDiagnostic({ phase: 'hls-setup', reason: '摄像头播放器加载失败' })
         legacyContainerElement.dataset.cameraDiagnostic = setupDiagnostic.code
         reportTransportUnavailable(setupDiagnostic.reason)
@@ -798,12 +760,7 @@ export function mountCameraMedia({
     }
   }
 
-  /**
-   * go2rtc MSE 通道。
-   *
-   * 与 HLS 不同，这里**不做** MJPEG 降级：go2rtc 的正路就是 MSE，重连退避由共享传输自己负责，
-   * 只有它宣告终态（配置错误、被拒、浏览器不支持）时才把占位文案交回上层。
-   */
+  /** go2rtc MSE 通道。与 HLS 不同，这里**不做** MJPEG 降级：go2rtc 的正路就是 MSE，重连退避由共享传输自己负责，只有它宣告终态（配置错误、被拒、浏览器不支持）时才把占位文案交回上层。 */
   const startGo2rtcPlayback = (playbackGeneration: number) => {
     const generation = playbackGeneration
     transportMode = 'go2rtc'
@@ -825,8 +782,7 @@ export function mountCameraMedia({
         if (isTransportDisposed || generation !== transportGeneration) return
         cameraVisualState.setState(visualState)
         legacyContainerElement.dataset.cameraState = visualState
-        // `ready` 既走这里也走 onReady，靠 handleTransportReady 的 hasVideoStarted 去重；
-        // 重连时把占位重新显出来，否则断线期间会留一块黑画面。
+        // `ready` 既走这里也走 onReady，靠 handleTransportReady 的 hasVideoStarted 去重；重连时把占位重新显出来，否则断线期间会留一块黑画面。
         if (visualState === 'ready') {
           handleTransportReady()
           return

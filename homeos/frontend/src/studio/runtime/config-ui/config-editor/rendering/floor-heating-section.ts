@@ -1,10 +1,4 @@
-/**
- * 「本层地暖」配置段：为取暖壁挂炉与热水器提供 `floorHeating` 动画跟随来源。
- *
- * 与上游 0.9.8 同口径：`false` 关闭；主实体为 `climate.*` 时可选择默认跟随主实体；
- * 其余来源只能从已添加的 `extraControls` 中选择，且受 `floorHeatingSourceAllowed`
- * 实体域约束。选择 `sensor.*` 时额外展示「制热时的状态值」输入。
- */
+/** 「本层地暖」配置段：为取暖壁挂炉与热水器提供 `floorHeating` 动画跟随来源。与上游 0.9.8 同口径：`false` 关闭；主实体为 `climate.*` 时可选择默认跟随主实体；其余来源只能从已添加的 `extraControls` 中选择，且受 `floorHeatingSourceAllowed` 实体域约束。 */
 import { catalogEntityLabel } from './catalog-entity-label'
 import { floorHeatingSourceAllowed, floorHeatingState } from '../../../climate/underfloor-heating-state'
 

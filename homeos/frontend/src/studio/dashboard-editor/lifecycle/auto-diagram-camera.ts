@@ -1,18 +1,4 @@
-/**
- * 自动导图预览的「构图」快照。
- *
- * 之前，预览里拖出来的视角只活在 iframe 的运行时里：撤销、切楼层或重新打开，
- * 画面就回到默认机位。把构图作为一个**普通组件属性** `cameraSnapshot` 随文档保存，
- * 于是撤销栈、草稿持久化、重开编辑器都自动带上它。
- *
- * 这里只做两件事：
- * 1. `normalizeAutoDiagramCamera`：把 iframe 回传的任意 JSON 收敛成稳定形状，
- * 非法值一律丢弃（返回 `null`），避免脏数据进文档后再也回不去；
- * 2. `autoDiagramCameraSignature`：给「楼层 + 构图」算签名，用来跳过无意义的重复写入。
- *
- * 坐标用 `{x,y,z}` 而不是数组：恢复时直接喂给 `THREE.Vector3.copy`，
- * 少一层转换，也避免 three 内部对数组语义（`copy` 不认数组）的隐式约定。
- */
+/** 自动导图预览的「构图」快照。`normalizeAutoDiagramCamera`：把 iframe 回传的任意 JSON 收敛成稳定形状，非法值一律丢弃（返回 `null`），避免脏数据进文档后再也回不去； */
 
 import {
   CAMERA_FOCAL_LENGTH_DEFAULT,
@@ -36,10 +22,7 @@ export interface AutoDiagramCameraSnapshot {
   far: number
   viewportAspect: number
   fov: number
-  /**
-   * 正交视锥短边（世界单位，与 zoom 无关）。缺了它 `applyCameraState` 会退回 10m，
-   * 正交构图重开 / 撤销后缩放全丢 —— 这是快照必须带上的字段。
-   */
+  /** 正交视锥短边（世界单位，与 zoom 无关）。缺了它 `applyCameraState` 会退回 10m，正交构图重开 / 撤销后缩放全丢 —— 这是快照必须带上的字段。 */
   frameSize: number
 }
 
@@ -81,8 +64,7 @@ export function normalizeAutoDiagramCamera(raw: unknown): AutoDiagramCameraSnaps
   const up = vector3(bag.up)
   const topRotation = (((Math.round(finite(bag.topRotation, 0) / 90) * 90) % 360) + 360) % 360
   const zoom = clampCameraZoom(bag.zoom)
-  // 老文档里没有 frameSize / visibleHeight（早期 normalize 把两者都丢了），只能回退 10m；
-  // 新快照优先用视锥短边，其次用「可见高 × zoom」反推，保证正交构图原样还原。
+  // 老文档里没有 frameSize / visibleHeight（早期 normalize 把两者都丢了），只能回退 10m；新快照优先用视锥短边，其次用「可见高 × zoom」反推，保证正交构图原样还原。
   const rawFrameSize = Number(bag.frameSize)
   const rawVisibleHeight = Number(bag.visibleHeight)
   const frameSize =
@@ -133,14 +115,7 @@ function isAutoDiagramPreviewSource(componentId: string, source: MessageEventSou
   return !!frame && frame.contentWindow === source
 }
 
-/**
- * 把构图写进 `component.properties.cameraSnapshot`。
- *
- * 走 `mutateDocument` 而不是直接改对象，是为了同时拿到两件事：
- * - 进撤销栈：撤销能回到上一个视角（变更清单的原话）；
- * - 触发草稿持久化：重开编辑器时 `ready` 消息会把 snapshot 再送回去。
- * 签名与已保存值一致时直接跳过，避免一次拖动塞进几十条历史。
- */
+/** 把构图写进 `component.properties.cameraSnapshot`。签名与已保存值一致时直接跳过，避免一次拖动塞进几十条历史。 */
 export function applyAutoDiagramCameraState(
   context: AutoDiagramCameraStateContext,
   savedSignatures: Map<string, string>,
@@ -148,9 +123,7 @@ export function applyAutoDiagramCameraState(
   if (!isAutoDiagramPreviewSource(context.componentId, context.source)) return
   const component = context.findComponent(context.document(), context.componentId)?.component
   if (component?.type !== 'floorplan-auto-diagram') return
-  // 舞台回传的是 `{ view, mode, topRotation, focalLength, snapshot }` 的外层包装，
-  // 构图在 `snapshot` 里。直接归一化外层会因为缺 position/target 得到 null ——
-  // 那等于构图从来没被写进文档（撤销、重开都回不到原视角）。这里兼容直接传构图的调用。
+  // 舞台回传的是 `{ view, mode, topRotation, focalLength, snapshot }` 的外层包装，构图在 `snapshot` 里。
   const cameraMessage = record(context.camera)
   const snapshot = normalizeAutoDiagramCamera(
     cameraMessage && cameraMessage.snapshot != null ? cameraMessage.snapshot : context.camera,

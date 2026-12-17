@@ -1,14 +1,4 @@
-/**
- * 工程台账断言：把 `docs/engineering/*.md` 里「已处理 / 已消除 / 已强制」的结论
- * 变成可执行断言。
- *
- * 背景：`bucket-filename-sweep.md` 曾把四项未执行的改名写成「已处理」，而它的证据
- * 文件是 0 行；`studio/index.ts` 声称「由 scripts/check-studio-deps.mjs 强制」但该脚本
- * 不存在。台账不可信时，任何按台账验收的动作都会误判为完成 —— 这条检查就是防止
- * 「文档说做了、代码没做」再次发生。
- *
- * 只做**可机械验证**的断言（路径存在性 / 目录形态 / 桶名集合）。语义类结论不在这里。
- */
+/** 工程台账断言：把 `docs/engineering/*.md` 里「已处理 / 已消除 / 已强制」的结论变成可执行断言。台账不可信时，任何按台账验收的动作都会误判为完成 —— 这条检查就是防止「文档说做了、代码没做」再次发生。 */
 import { readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -27,13 +17,7 @@ const ALLOWED_FILE_DIR_PAIRS = new Set([
   'homeos/frontend/src/studio/runtime/config-ui/config-editor.ts',
 ])
 
-/**
- * 已知未豁免桶名（`support` / `parts` / `wiring` / `services` / `shared` / `helpers` / `tools`）。
- * 目标是 0；每新增一个都必须改这里 —— 让「新增」在检查里暴露，而不是在评审里靠肉眼。
- *
- * 当前为 0：`authoring/interaction/tools.ts` 已拆为 `tool-selection.ts` + `floor-region-tools.ts`，
- * 旧条目躺在集合里却指向不存在的文件 —— 这类「台账指向已删除路径」本身就是本检查要防的事。
- */
+/** 已知未豁免桶名（`support` / `parts` / `wiring` / `services` / `shared` / `helpers` / `tools`）。目标是 0；每新增一个都必须改这里 —— 让「新增」在检查里暴露，而不是在评审里靠肉眼。 */
 const KNOWN_BUCKET_FILES = new Set()
 
 const BUCKET_RE =
@@ -59,7 +43,7 @@ function walk(relDir) {
   return walkFiles(path.join(REPO_ROOT, relDir), { relativeTo: REPO_ROOT })
 }
 
-// 1) 不得再出现指向已删除路径 `app/editor/` 的引用（注释也算：后人会照着去找）。
+// 不得再出现指向已删除路径 `app/editor/` 的引用（注释也算：后人会照着去找）。
 {
   const suspects = []
   for (const dir of [FRONTEND_SRC]) {
@@ -72,7 +56,7 @@ function walk(relDir) {
   record(suspects.length === 0, '无 stale `app/editor/**` 引用', suspects.join(', '))
 }
 
-// 2) 每个 domains/* 顶层目录都必须有 __init__.py（避免唯一一个命名空间包）。
+// 每个 domains/* 顶层目录都必须有 __init__.py（避免唯一一个命名空间包）。
 {
   const domainsDir = path.join(REPO_ROOT, BACKEND_SRC, 'domains')
   const missing = []
@@ -104,7 +88,7 @@ function walk(relDir) {
   record(missing.length === 0, '商店后端每个包均有 __init__.py', missing.join(', '))
 }
 
-// 3) 源码树里不得有空目录（数据目录与缓存不在此列）。
+// 源码树里不得有空目录（数据目录与缓存不在此列）。
 {
   const emptyDirs = []
   const scanRoots = [FRONTEND_SRC, BACKEND_SRC, STORE_BACKEND_SRC, STORE_FRONTEND_SRC, SHARED_SRC, 'ops']
@@ -127,7 +111,7 @@ function walk(relDir) {
   record(emptyDirs.length === 0, '源码树无空目录', emptyDirs.join(', '))
 }
 
-// 4) `X.ts|X.py` + `X/` 并存只允许登记的契约双入口。
+// `X.ts|X.py` + `X/` 并存只允许登记的契约双入口。
 {
   const unexpected = []
   for (const root of [FRONTEND_SRC, BACKEND_SRC, STORE_BACKEND_SRC, STORE_FRONTEND_SRC, SHARED_SRC]) {
@@ -143,11 +127,10 @@ function walk(relDir) {
   record(unexpected.length === 0, 'X.ts/X.py 与 X/ 并存仅限已登记处', unexpected.join(', '))
 }
 
-// 5) 桶名文件只能减少不能增加：新增即失败，删掉后请同步缩小已知集合。
+// 桶名文件只能减少不能增加：新增即失败，删掉后请同步缩小已知集合。
 {
   const found = new Set()
-  // `homeos/frontend/scripts` 与 `ops` 也要扫：`scripts/models/lib/parts.mjs` 曾因
-  // 「只扫 src」且「正则只认 .ts/.py」两条同时漏掉，存活了很久。
+  // `homeos/frontend/scripts` 与 `ops` 也要扫：`scripts/models/lib/parts.mjs` 曾因「只扫 src」且「正则只认 .ts/.py」两条同时漏掉，存活了很久。
   const scanRoots = [
     FRONTEND_SRC,
     BACKEND_SRC,
@@ -167,8 +150,7 @@ function walk(relDir) {
   record(added.length === 0, `无新增桶名文件（已知 ${KNOWN_BUCKET_FILES.size} 个待改）`, added.join(', '))
 }
 
-// 5b) 合并残留的分段横幅必须清零（`/* ===== 以下来自 x.ts ===== */` 与 `# ===== x.py =====`）。
-// 这些横幅指向的文件在第二轮合并后已不存在；留着会把读者引到不存在的模块。
+// 5b) 合并残留的分段横幅必须清零（`/* ===== 以下来自 x.ts ===== */` 与 `# ===== x.py =====`）。这些横幅指向的文件在第二轮合并后已不存在；留着会把读者引到不存在的模块。
 {
   const BANNER_TS = /=====\s*以下来自\s/
   const BANNER_PY = /#\s*=====\s*[\w.]+\.py\s*=====/
@@ -191,10 +173,10 @@ record(
 )
 record(!(await exists(`${STORE_BACKEND_SRC}/payments/common`)), 'payments/common 已扁平化到 payments/（不得复活）')
 
-// 6) 平台层不再有根级散落的 http 工具（已下沉到 core/http）。
+// 平台层不再有根级散落的 http 工具（已下沉到 core/http）。
 record(!(await exists(`${BACKEND_SRC}/platform/http_cache.py`)), 'platform/http_cache.py 已下沉到 core/http')
 
-// 7) 声明「由脚本强制」的路径必须真实存在（当前解除该声明；若重新声明则必须落地）。
+// 声明「由脚本强制」的路径必须真实存在（当前解除该声明；若重新声明则必须落地）。
 record(
   !(await exists(`${FRONTEND_SRC}/studio/index.ts`)) ||
     !(await readFile(path.join(REPO_ROOT, `${FRONTEND_SRC}/studio/index.ts`), 'utf8')).includes(

@@ -1,7 +1,4 @@
-<!--
-  摄像头绑定分区。展示监控列表，支持标记门铃画面与安防首选，并以流程概览展示
-  路数与首选状态。
--->
+<!-- 摄像头绑定分区。展示监控列表，支持标记门铃画面与安防首选，并以流程概览展示路数与首选状态。 -->
 <template>
   <div class="settings-hub-section bind-cameras-hub">
     <SettingsCard static>
@@ -136,11 +133,7 @@ import { createRowKey } from '@/kernel/core/row-keys'
 
 const securityCameras = defineModel('securityCameras', { type: Array, default: () => [] })
 
-/**
- * 行 key：摄像头绑定只有 `entityId`，新建行是空串、编辑中也会变，不能当 key。
- * 用对象身份生成稳定 key，删除中间一行时后面的行不会被复用成别的行
- * （否则 `EntityInput` 的下拉/搜索词会跟着错位）。
- */
+/** 行 key：摄像头绑定只有 `entityId`，新建行是空串、编辑中也会变，不能当 key。用对象身份生成稳定 key，删除中间一行时后面的行不会被复用成别的行（否则 `EntityInput` 的下拉/搜索词会跟着错位）。 */
 const cameraRowKey = createRowKey()
 
 const props = defineProps({

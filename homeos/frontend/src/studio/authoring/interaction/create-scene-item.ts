@@ -78,9 +78,7 @@ export function createSceneItem(
     createdItem = {
       id: generateId('item'),
       type: sceneItemType,
-      // 资产类字段（用户装饰的 assetId / name）由调用方经 `extraFields` 带入。
-      // 用 `Object.assign` 而不是 `...(x ?? {})`：后者会多一个 `??` 分支，
-      // 而这个函数已经很长。
+      // 资产类字段（用户装饰的 assetId / name）由调用方经 `extraFields` 带入。用 `Object.assign` 而不是 `...(x ?? {})`：后者会多一个 `??` 分支，而这个函数已经很长。
       ...Object.assign({}, sizeOverrides.extraFields),
       x: itemPosition.x,
       y: itemPosition.y,
@@ -195,8 +193,7 @@ export function createSceneItem(
                   elevation: defaultStripElevation(appCtx.studioState.settings?.wallHeight),
                 }
               : {}),
-            // 色温先按灯组名分档（卧室 2700 / 客厅餐厅 3000 / 厨卫书房 4000）：
-            // 建灯时"默认灯组"没有房间关键词，就还是出厂色温，不会误改。
+            // 色温先按灯组名分档（卧室 2700 / 客厅餐厅 3000 / 厨卫书房 4000）：建灯时"默认灯组"没有房间关键词，就还是出厂色温，不会误改。
             lightTemperature: autoLightKelvin(sceneItemType, targetLightGroup?.name, lightPreset.temperature),
             lightBrightness: lightPreset.brightness,
             lightRange: lightPreset.range,

@@ -19,14 +19,7 @@ import { createLightColorPicker } from '../light/light'
 import { createLockPanel } from '../security/security'
 import { mountCameraMedia, mountCameraSnapshot } from '@/studio/panel-renderer/registry/camera-media'
 
-/**
- * 摄像头附加面板：开关按钮 + 可见时才挂载实时流/快照。
- *
- * 实时流由 `@/studio/panel-renderer/registry/camera-media` 统一处理（go2rtc / HLS / 快照回退）；
- * 面板只负责决定"该不该播"：编辑态、实体关闭、滚动出视口都主动卸载。
- * 与相机媒体模块保持静态引用：camera-media 同时被 renderer 静态引用，这里再 dynamic
- * import 会让 Rolldown 拆出一个只做 `export {...} from` 的单行入口壳 chunk。
- */
+/** 摄像头附加面板：开关按钮 + 可见时才挂载实时流/快照。与相机媒体模块保持静态引用：camera-media 同时被 renderer 静态引用，这里再 dynamic import 会让 Rolldown 拆出一个只做 `export {...} from` 的单行入口壳 chunk。 */
 
 /** 摄像头能力位：1=支持开关；2=支持实时流。 */
 const CAMERA_TURN_ON = 0x1
@@ -267,12 +260,7 @@ function createCameraExtraPanel(
   }
 }
 
-/**
- * 复合设备面板：加湿器 / 阀门 / 割草机 / 警报器 / 安防面板 / 扫地机 / 温控。
- *
- * 这些域各自有 2~6 个服务 + 一组能力位，状态词也比开关丰富。面板把
- * "动作按钮 / 参数表单 / 只读读数"三块拆开，动作按 supported_features 裁剪。
- */
+/** 复合设备面板：加湿器 / 阀门 / 割草机 / 警报器 / 安防面板 / 扫地机 / 温控。面板把"动作按钮 / 参数表单 / 只读读数"三块拆开，动作按 supported_features 裁剪。 */
 
 type CompoundField = {
   key: string
@@ -906,13 +894,7 @@ function createDisplayExtraPanel({ element: hostElement }: { element: any }) {
   const statusElement = ownerDocument.createElement('p')
   const rowsElement = domElement(ownerDocument, 'dl', 'i3d-extra-display-rows')
   hostElement.replaceChildren(statusElement, rowsElement)
-  /**
-   * 上一帧的行签名。
-   *
-   * 属性面板每次状态帧都会重来一遍：`replaceChildren()` + 20 个属性各建 dt/dd，
-   * 20 属性 = 每帧 40 个新节点 + 若干次 `JSON.stringify`。绝大多数状态帧并不改变这些
-   * 行（信号强度、电量这类才会），因此签名不变时直接跳过整段 DOM 重建。
-   */
+  /** 上一帧的行签名。 */
   let lastRowsSignature: string | null = null
 
   return {
@@ -967,12 +949,7 @@ function createDisplayExtraPanel({ element: hostElement }: { element: any }) {
   }
 }
 
-/**
- * 扩展面板：气候 / 播放器这类"主面板 + 附加操作"的复合弹窗。
- *
- * 主面板负责设备主交互（温度、风速、播放控制），附加区补上
- * 参数化服务（加湿目标、播放队列、搜索媒体等）。两块都按需独立刷新。
- */
+/** 扩展面板：气候 / 播放器这类"主面板 + 附加操作"的复合弹窗。 */
 
 type ExtendedExtraPanelOptions = {
   element: any
@@ -1491,15 +1468,7 @@ function createInputExtraPanel({
   }
 }
 
-/**
- * 灯光附加面板：电源、亮度、色温、色盘、RGBW/RGBWW 通道、灯效、闪烁、渐变。
- *
- * 与保持一致的能力裁剪：
- * - 有 `brightness` 模式才给亮度条；
- * - `color_temp` 且色温上下限合法才给色温条；
- * - 灯效 / 闪烁 / 渐变分别受 supported_features 的 4 / 8 / 32 位控制；
- * - 亮度拖到 0 直接 `turn_off`，而不是 `turn_on(brightness=0)`。
- */
+/** 灯光附加面板：电源、亮度、色温、色盘、RGBW/RGBWW 通道、灯效、闪烁、渐变。 */
 
 /** supported_features 位：灯效 / 闪烁 / 渐变。 */
 const LIGHT_EFFECT = 0x4
@@ -2787,13 +2756,7 @@ export function createNativeExtraPanel({
   }
 }
 
-/**
- * 附加面板的公共小工具。
- *
- * 附加面板按实体域拆成 10 个模块，但它们的宿主契约一致：
- * `createXxxExtraPanel({ element, feedbackSlot?, onControl?,... })` 返回
- * `{ root, update(model), dispose }`。这里只收拢重复的 DOM / 反馈 / 可见性逻辑。
- */
+/** 附加面板的公共小工具。 */
 
 /** 面板视图模型：由 `purifier-extras` 注入，字段来自运行时状态袋。 */
 type ExtraPanelViewModel = {
@@ -2826,11 +2789,7 @@ function attachFeedback(feedbackSlot: FeedbackSlot | undefined, node: any, optio
 
 /** 面板是否处于"可交互"态：未编辑、模型可用、实体可用、未在提交。 */
 
-/**
- * 滚动到可视区才加载重型内容（摄像头 / 图片 / 列表）。
- *
- * 返回 `visible` 读取器与 `dispose()`；没有 `IntersectionObserver` 时视为一直可见。
- */
+/** 滚动到可视区才加载重型内容（摄像头 / 图片 / 列表）。返回 `visible` 读取器与 `dispose()`；没有 `IntersectionObserver` 时视为一直可见。 */
 function createVisibilityGate(hostElement: any, onChange: () => void) {
   const view = hostElement?.ownerDocument?.defaultView
   const Observer = view?.IntersectionObserver || (globalThis as any).IntersectionObserver

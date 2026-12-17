@@ -19,8 +19,7 @@ logger = logging.getLogger("homeos.agent.scheduler")
 CRON_ALLOWED = set("0123456789*/-,? ")
 #: 一次性任务最长延迟（分钟）：一年，挡住明显写错的超大值
 MAX_DELAY_MINUTES = 60 * 24 * 365
-#: 周期任务的最小间隔（分钟）。与参考实现的 ``MIN_RECURRING_INTERVAL_MINUTES`` 一致：
-#: 低于这个值的 cron 会被接受但每分钟下发一次控制命令，实际是误配置。
+#: 周期任务的最小间隔（分钟）。与参考实现的 ``MIN_RECURRING_INTERVAL_MINUTES`` 一致：低于这个值的 cron 会被接受但每分钟下发一次控制命令，实际是误配置。
 MIN_RECURRING_INTERVAL_MINUTES = 5
 
 
@@ -130,8 +129,7 @@ def validate_recurring_interval(cron: str, timezone_name: str) -> str | None:
     moment = start
     try:
         for _ in range(3):
-            # 第一个参数是「上一次触发时间」，必须传才能得到**严格晚于**它的下一次；
-            # 传 ``None`` 时 APScheduler 只按 ``now`` 往上找，同一分钟内会一直返回同一次。
+            # 第一个参数是「上一次触发时间」，必须传才能得到**严格晚于**它的下一次；传 ``None`` 时 APScheduler 只按 ``now`` 往上找，同一分钟内会一直返回同一次。
             nxt = trigger.get_next_fire_time(moment, moment)
             if nxt is None:
                 break
@@ -157,8 +155,7 @@ def normalize_cron(payload: dict[str, Any]) -> str:
     if not raw:
         run_at = parse_iso(payload.get("runAt"))
         if run_at is not None:
-            # runAt 存的是 UTC naive；转 cron 墙钟时分必须用家庭时区，
-            # 否则 UTC+8 下「每天 22:00」会变成 cron `0 14 * * *`。
+            # runAt 存的是 UTC naive；转 cron 墙钟时分必须用家庭时区，否则 UTC+8 下「每天 22:00」会变成 cron `0 14 * * *`。
             tz_name = str(payload.get("timezone") or payload.get("tz") or "").strip()
             local = localize(run_at, tz_name) if tz_name else run_at
             return f"{local.minute} {local.hour} * * *"

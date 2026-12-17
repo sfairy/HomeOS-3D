@@ -1,17 +1,6 @@
-<!--
-  组件：LoadErrorBanner.vue
-  所属模块：frontend / src / features / settings / automate / linkage
-  职责：联动配置加载失败时的错误横幅。展示错误信息并提供重试按钮。
-  关键依赖：无
-  数据来源：父级透传的 error / loading
--->
+<!-- 组件：LoadErrorBanner.vue 所属模块：frontend / src / features / settings / automate / linkage 职责：联动配置加载失败时的错误横幅。 -->
 <script setup lang="ts">
-/**
- * 所属模块：frontend/features/settings/automate/linkage
- * 职责：渲染全屋联动加载失败横幅，整合子组件与业务数据。
- * 关键依赖：@lucide/vue 图标。
- * 约定：纯展示组件，重试通过 emit 交给父级处理。
- */
+/** 所属模块：frontend/features/settings/automate/linkage 职责：渲染全屋联动加载失败横幅，整合子组件与业务数据。 */
 import { AlertCircle } from '@lucide/vue'
 
 // 入参：错误信息文案、是否加载中（重试按钮禁用态）

@@ -4,10 +4,7 @@ import { clamp, clampWindowT, splitWallSegments, validatedUnionPolygonLoops } fr
 import { type WallSpanPadding } from '../app-types'
 import { validGeometryLoops } from '../cache'
 
-/** 把窗 / 门 / 栏杆**重映射到拆段后的墙**：墙先按交点切段，再按 `t` 落到所属段的局部参数。
- *
- * 从 `../studio/studio-app.ts` 的巨型闭包中抽出（P4 拆单体）：纯函数，依赖全走显式 import。
- */
+/** 把窗 / 门 / 栏杆**重映射到拆段后的墙**：墙先按交点切段，再按 `t` 落到所属段的局部参数。从 `../studio/studio-app.ts` 的巨型闭包中抽出（P4 拆单体）：纯函数，依赖全走显式 import。 */
 
 export function remapOpeningsToWalls(
   wallList: any,
@@ -60,11 +57,7 @@ export function remapOpeningsToWalls(
   }
 }
 
-/** 墙段跨度在**平面上的四角足迹**（含首尾可选外扩），供墙带 / 踢脚等按跨度取面。
- *
- * 从 `../studio/studio-app.ts` 的巨型闭包中抽出（P4 拆单体）：纯函数。
- * `worldFromWallPoint` 由调用方注入 —— 单体内的世界坐标换算牵着相机与楼层状态，不跟着搬。
- */
+/** 墙段跨度在**平面上的四角足迹**（含首尾可选外扩），供墙带 / 踢脚等按跨度取面。 */
 
 export function buildWallSpanFootprint(
   wallSegment: any,
@@ -165,12 +158,7 @@ function pointInsideWallLoop(point: { x: number; y: number }, loop: WallPlanLoop
   return inside
 }
 
-/**
- * 丢掉被其它环完全包住的环；全部被包住时保持原样（绝不让整组消失）。
- *
- * 判定是「**所有顶点**都落在另一个环内」，不是只看重心：T 字拼接的两个环重心可能
- * 都落在对方内部，只比重心会把一面墙整段删掉。
- */
+/** 丢掉被其它环完全包住的环；全部被包住时保持原样（绝不让整组消失）。判定是「**所有顶点**都落在另一个环内」，不是只看重心：T 字拼接的两个环重心可能都落在对方内部，只比重心会把一面墙整段删掉。 */
 function dropContainedWallLoops<T extends WallPlanLoop>(loopList: T[]): T[] {
   if (loopList.length <= 1) return loopList
   const entries = loopList.map((loop) => ({ loop, area: Math.abs(polygonSignedArea(loop)) })),

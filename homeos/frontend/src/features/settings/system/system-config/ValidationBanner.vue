@@ -1,6 +1,4 @@
-<!--
-  高级参数校验错误横幅。展示字段校验错误列表，点击可跳转至对应分区。
--->
+<!-- 高级参数校验错误横幅。展示字段校验错误列表，点击可跳转至对应分区。 -->
 <template>
   <div class="params-validation-banner params-main__banner">
     <p class="params-validation-banner__title">{{ '以下字段校验未通过' }}</p>

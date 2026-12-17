@@ -1,14 +1,4 @@
-/**
- * 摄像头弹窗里 go2rtc 播放地址的前端预校验。
- *
- * 前端这一层只为「输错立刻提示」，**不是安全边界** —— 真正的白名单判定在后端
- * `domains/proxy/go2rtc_target.py`，两边规则刻意保持一致（局域网字面量 IP +
- * `/stream.html?src=`），避免出现「前端放行、后端 422」的错位体验。
- *
- * 放在 platform 而不是 runtime：**保存草稿**前的整体预校验（`@/studio/dashboard-editor/workspace/history.ts` 的保存前校验）
- * 与运行时摄像头挂载都要用同一份规则，而 app ↛ runtime 是硬边界。运行时入口
- * `runtime/camera/go2rtc-url.ts` 保留为再导出，构建产物与清单路径不变。
- */
+/** 摄像头弹窗里 go2rtc 播放地址的前端预校验。前端这一层只为「输错立刻提示」，**不是安全边界** —— 真正的白名单判定在后端`domains/proxy/go2rtc_target.py`，两边规则刻意保持一致（局域网字面量 IP + `/stream.html?src=`），避免出现「前端放行、后端 422」的错位体验。 */
 
 /** 与后端一致的整条地址长度上限（`domains/proxy/go2rtc_target.py` 的 `MAX_URL_LENGTH`）。 */
 const MAX_URL_LENGTH = 2048
@@ -54,8 +44,7 @@ export function validateGo2rtcUrl(value: any): void {
   if (!/^https?:\/\//i.test(raw)) {
     throw new Error('go2rtc 网页播放地址必须使用 http:// 或 https://。')
   }
-  // 端口要在 `new URL` 之前先看：`:abc` / `:70000` 这类写法 URL 会直接吞掉或归一，
-  // 到后端才 422 就太晚了。
+  // 端口要在 `new URL` 之前先看：`:abc` / `:70000` 这类写法 URL 会直接吞掉或归一，到后端才 422 就太晚了。
   const rawPort = (raw.match(AUTHORITY_PATTERN)?.[1] || '').match(/:(\w*)$/)?.[1]
   if (rawPort !== undefined && (!/^\d+$/.test(rawPort) || Number(rawPort) < 1 || Number(rawPort) > 65535)) {
     throw new Error('go2rtc 网页播放地址的端口无效，请填写 1–65535 之间的数字，例如 :1984。')
@@ -86,12 +75,7 @@ export function validateGo2rtcUrl(value: any): void {
   }
 }
 
-/**
- * 校验整份仪表盘文档里所有「生效中」的 2D 摄像头地址。
- *
- * 只检查 `cameraSource === 'go2rtc'` 的组件：已停用的地址留着，用户切回来时不必重填。
- * 一旦有非法地址就抛出**带摄像头名**的错误，让用户知道该改哪一个。
- */
+/** 校验整份仪表盘文档里所有「生效中」的 2D 摄像头地址。 */
 export function validateGo2rtcDocument(document: any): void {
   const walk = (items: any): void => {
     for (const component of items || []) {

@@ -6,10 +6,7 @@ import { isPrimaryExtra } from '@/studio/shared/extra-sources'
 import { buildBindingIndex } from '../shared/binding-index'
 
 const FAN_MODEL_TYPES = new Set(['fan', 'ceiling-fan', 'exhaust-fan']),
-  /**
-   * 排气扇的扇叶转速**不看 HA 上报**：开关型实体没有百分比，`fan.*` 的百分比也不参与
-   * 视觉，固定按 40% 折算（`-(3 + 40 × 0.16)` ≈ -9.4 rad/s，与吊扇同一公式）。
-   */
+  /** 排气扇的扇叶转速**不看 HA 上报**：开关型实体没有百分比，`fan.*` 的百分比也不参与视觉，固定按 40% 折算（`-(3 + 40 × 0.16)` ≈ -9.4 rad/s，与吊扇同一公式）。 */
   EXHAUST_FIXED_PERCENTAGE = 40
 
 export function createFanMotion({
@@ -58,10 +55,7 @@ export function createFanMotion({
         fanEntry.velocity = 0
         delete fanEntry.model.userData.environmentOutlineMoving
       }),
-    /**
-     * 把"当前真正需要逐帧渲染的部件"交给宿主：吊扇 / 排气扇在惯性未归零时仍要渲染，
-     * 落地扇只在运行时才算；气幕可见时把气幕网格也带上。
-     */
+    /** 把"当前真正需要逐帧渲染的部件"交给宿主：吊扇 / 排气扇在惯性未归零时仍要渲染，落地扇只在运行时才算；气幕可见时把气幕网格也带上。 */
     publishRenderObjects = () => {
       let hasChanged = false
       const renderObjects: any[] = []
@@ -110,10 +104,7 @@ export function createFanMotion({
           fanNode.traverse((fanPartNode: any) => {
             fanPartNode.userData?.fanPart && ((fanModel as any)[fanPartNode.userData.fanPart] = fanPartNode)
           }),
-            /**
-             * 向内气幕挂在转子父节点上（跟着外壳走，不跟着叶片转）：
-             * 尺寸按 0.34 建模、颜色取冷灰，与取值一致。
-             */
+            /** 向内气幕挂在转子父节点上（跟着外壳走，不跟着叶片转）：尺寸按 0.34 建模、颜色取冷灰，与取值一致。 */
             isExhaust &&
               three &&
               fanModel.rotor &&
@@ -149,10 +140,7 @@ export function createFanMotion({
           }
         JSON.stringify(motionView) !== JSON.stringify(syncFanModel.state) && (hasStateChange = true),
           (syncFanModel.state = motionView),
-          /**
-           * 实体不可用或本模型还没绑定时，残留的转速要立刻归零 —— 否则设备离线后扇叶
-           * 会一直惯性转下去（同款处理）。
-           */
+          /** 实体不可用或本模型还没绑定时，残留的转速要立刻归零 —— 否则设备离线后扇叶会一直惯性转下去（同款处理）。 */
           (!(nextMotionState as any).available || !matchedBinding) && (syncFanModel.velocity = 0),
           syncFanModel.flow &&
             ((!(nextMotionState as any).available || !matchedBinding || prefersReducedMotion()) &&
@@ -269,10 +257,7 @@ function appearanceVisualMode(binding: any = {}) {
   return binding?.modelType === 'ceiling-fan' ? 'ceiling' : 'tower'
 }
 
-/**
- * 动画来源实体必须属于当前绑定设备，且已勾进附加功能。
- * kind: run | speed | direction
- */
+/** 动画来源实体必须属于当前绑定设备，且已勾进附加功能。kind: run | speed | direction */
 export function fanSourceAllowed(
   kind: 'run' | 'speed' | 'direction',
   entity: any,

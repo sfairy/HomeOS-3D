@@ -1,19 +1,6 @@
-<!--
-  家庭模式总装切换器组件。根据 useHomeModeSwitcher 组合式函数产出的状态装配三个子组件：
-  PresenceBadge（左侧：在场人员徽标 + 在家/离家统计，点击展开在场详情 Tip）；
-  当 modeContext.calendarAway 为真时最左侧额外展示「外出」标签；
-  SwitcherTrigger（中部：当前激活模式标签 + 图标 + 加载/动作态指示，
-  点击切换菜单开关）；SwitcherMenu（Teleport 渲染的下拉菜单，含模式列表/退出/
-  最近触发日志/设置跳转）。
-  无 props / emits（完全由 composable 管理状态）：
-  - 核心状态由 useHomeModeSwitcher 提供：rootRef/menuRef/open/menuPlacement/menuStyle/
-  menuTeleportTarget/menuTeleportDisabled/modes/activeMode/primaryActiveMode/loading/acting/label/
-  modeIcon/presenceHome/modeContext/presenceMembers/showPresenceBadge/showPresenceEmpty/
-  presenceSummary/presenceAtHomeCount/presenceTipOpen；
-  - 事件方法：selectMode/toggleOff/togglePresenceTip/toggleMenuOpen 直接绑定到子组件。
--->
+<!-- 家庭模式总装切换器组件。 -->
 <script setup>
-/** - 通过 useHomeModeSwitcher 组合式函数管理模式列表、当前模式、在场人员等状态； */
+/** 通过 useHomeModeSwitcher 组合式函数管理模式列表、当前模式、在场人员等状态； */
 import { useHomeModeSwitcher } from '@/features/home-mode/use-mode-switcher'
 import PresenceBadge from '@/features/home-mode/PresenceBadge.vue'
 import SwitcherTrigger from '@/features/home-mode/SwitcherTrigger.vue'
@@ -60,8 +47,7 @@ const {
 } = useHomeModeSwitcher()
 
 /**
- * 注册下拉菜单 DOM 引用
- * 通过函数式 ref 将子组件内部的菜单根节点绑定到 menuRef，供外部点击外部关闭等逻辑使用
+ * 注册下拉菜单 DOM 引用通过函数式 ref 将子组件内部的菜单根节点绑定到 menuRef，供外部点击外部关闭等逻辑使用
  * @param {HTMLElement|null} el
  */
 function registerMenuRef(el) {

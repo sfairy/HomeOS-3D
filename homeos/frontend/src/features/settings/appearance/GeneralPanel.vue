@@ -1,9 +1,4 @@
-<!--
-  通用设置面板。按子导航切换：站点品牌（siteTitle）、导航标签（NavTabEditor）、
-  底部信息栏、锁屏屏保、显示缩放（整页等比缩放 + 布局尺寸与停靠）、
-  性能调试（高/中/低三档：界面动效、毛玻璃与图表动画）、全屋关闭。中控风格固定石板深蓝。
-  退出登录不在本页：它是会话动作，常驻在设置侧栏底部的账号条（SettingsSidebar）。
--->
+<!-- 通用设置面板。 -->
 <template>
   <PageShell
     :active-tab="activeTab"
@@ -440,8 +435,7 @@ const { pendingCount: pendingChanges, takeSnapshot } = useSettingsPendingChanges
   ready: () => layoutStore.isConfigLoaded,
 })
 
-// 配置（重新）加载完成时重拍基线：面板可能先于 loadConfig 挂载（硬刷新 /settings），
-// 若只在首次非空时拍快照，切方案 / 重新加载后基线会停在旧配置上，被误判成「待保存」。
+// 配置（重新）加载完成时重拍基线：面板可能先于 loadConfig 挂载（硬刷新 /settings），若只在首次非空时拍快照，切方案 / 重新加载后基线会停在旧配置上，被误判成「待保存」。
 watch(
   () => layoutStore.isConfigLoaded,
   (loaded) => {
@@ -450,9 +444,7 @@ watch(
   { immediate: true },
 )
 
-// 任意来源保存成功后 layoutDirty 归位：同步基线，让「已同步」状态不至于一直停在「待保存」。
-// 延后一拍再拍快照：保存调用方可能在 await 返回后做收尾写入（密钥回填占位等），
-// 立刻拍快照会把这部分收尾当成新的未保存项。
+// 任意来源保存成功后 layoutDirty 归位：同步基线，让「已同步」状态不至于一直停在「待保存」。延后一拍再拍快照：保存调用方可能在 await 返回后做收尾写入（密钥回填占位等），立刻拍快照会把这部分收尾当成新的未保存项。
 watch(
   () => layoutStore.layoutDirty,
   (dirty) => {

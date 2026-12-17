@@ -1,23 +1,13 @@
 import { DEFAULT_STRIP_AXIS, DEFAULT_PILLAR_AXIS, DEFAULT_PILLAR_SHAPE } from './item-posture'
 import { COLLECTION_ITEM_CATALOG, COLLECTION_ITEM_CATALOG_APPLIANCE_TYPES } from './collection-item-catalog'
 
-/**
- * 物品目录 · 软装 / 装饰 / 灯具（23 项）。
- *
- * 从 `item-catalog.ts` 拆出的纯数据分片：只含 `类型 → 名称/字形/尺寸/离地/颜色` 的字面量，
- * 不含任何逻辑。合并点仍只有一个（`item-catalog.ts` 里按同一顺序展开），因此
- * `itemTypeCatalog` 的内容与拆分前逐键相同（`Object.entries` 的两个消费方都只建
- * `类型 → 名称` 映射，与键顺序无关）。
- */
+/** 物品目录 · 软装 / 装饰 / 灯具（23 项）。合并点仍只有一个（`item-catalog.ts` 里按同一顺序展开），因此`itemTypeCatalog` 的内容与拆分前逐键相同（`Object.entries` 的两个消费方都只建`类型 → 名称` 映射，与键顺序无关）。 */
 const decorLightCatalog = {
-  // 用户上传的静态 GLB 装饰（「自定义」分类）。尺寸只是新建时的默认占位，
-  // 真实包围盒由模型加载后按 `width/depth/height` 写入；`assetId` 指向模型库条目。
+  // 用户上传的静态 GLB 装饰（「自定义」分类）。尺寸只是新建时的默认占位，真实包围盒由模型加载后按 `width/depth/height` 写入；`assetId` 指向模型库条目。
   'user-decoration': {
     name: '自定义',
     glyph: '◈',
-    // 尺寸只是新建时的占位：真实包围盒由模型加载后写回。
-    // 不给 `color`：这个类型永远渲染 GLB，不走「纯色盒子」分支；
-    // 加一个永远用不到的颜色字面量只会让目录里多一份无效数据。
+    // 尺寸只是新建时的占位：真实包围盒由模型加载后写回。不给 `color`：这个类型永远渲染 GLB，不走「纯色盒子」分支；加一个永远用不到的颜色字面量只会让目录里多一份无效数据。
     width: 0.4,
     depth: 0.4,
     height: 0.4,
@@ -229,14 +219,7 @@ const decorLightCatalog = {
   },
 }
 
-/**
- * 物品目录 · 家具 / 收纳 / 门窗 / 楼梯 / 车辆等室内主体（102 项）。
- *
- * 从 `item-catalog.ts` 拆出的纯数据分片：只含 `类型 → 名称/字形/尺寸/离地/颜色` 的字面量，
- * 不含任何逻辑。合并点仍只有一个（`item-catalog.ts` 里按同一顺序展开），因此
- * `itemTypeCatalog` 的内容与拆分前逐键相同（`Object.entries` 的两个消费方都只建
- * `类型 → 名称` 映射，与键顺序无关）。
- */
+/** 物品目录 · 家具 / 收纳 / 门窗 / 楼梯 / 车辆等室内主体（102 项）。合并点仍只有一个（`item-catalog.ts` 里按同一顺序展开），因此`itemTypeCatalog` 的内容与拆分前逐键相同（`Object.entries` 的两个消费方都只建`类型 → 名称` 映射，与键顺序无关）。 */
 const furnitureCatalog = {
   'smart-socket-86': {
     name: '86 型智能插座',
@@ -322,10 +305,7 @@ const furnitureCatalog = {
     height: 0.59,
     color: '#9aa5b7',
   },
-  /**
-   * 浴霸：吊顶安装的程序化件（无 GLB），原点即**顶部安装面**，
-   * `elevation` 是安装面距本层地面的高度，几何全部向下延伸。
-   */
+  /** 浴霸：吊顶安装的程序化件（无 GLB），原点即**顶部安装面**，`elevation` 是安装面距本层地面的高度，几何全部向下延伸。 */
   'bath-heater': {
     name: '浴霸',
     glyph: '▤',
@@ -649,11 +629,7 @@ const furnitureCatalog = {
     pillarShape: DEFAULT_PILLAR_SHAPE,
     pillarAxis: DEFAULT_PILLAR_AXIS,
   },
-  /**
-   * 横梁（结构构件）。作为普通 item 存放：`width` = 沿朝向的长度，
-   * `depth` = 梁厚，`height` = 梁高，`elevation` = 离地高度。
-   * 默认离地 2.2 m（吊顶下沿附近），两点放置会覆盖 width/rotation/elevation。
-   */
+  /** 横梁（结构构件）。默认离地 2.2 m（吊顶下沿附近），两点放置会覆盖 width/rotation/elevation。 */
   beam: {
     name: '梁',
     glyph: '▬',
@@ -670,12 +646,7 @@ const furnitureCatalog = {
     depth: 0.35,
     height: 0.82,
     color: '#9a806c',
-    /**
-     * 与 0.9.7 资产一致：吊柜 GLB 已把安装高度 1.3775m 烘进几何
-     * （世界包围盒 `min.y = 1.3775`），目录不再额外给 `elevation` 默认值；
-     * 否则摆放时会再抬高一次。「离地」字段对它是相对原安装高度的偏移量
-     * （默认 0、允许负值，见 `itemMinimumElevation`）。
-     */
+    /** 与 0.9.7 资产一致：吊柜 GLB 已把安装高度 1.3775m 烘进几何（世界包围盒 `min.y = 1.3775`），目录不再额外给 `elevation` 默认值；否则摆放时会再抬高一次。「离地」字段对它是相对原安装高度的偏移量（默认 0、允许负值，见 `itemMinimumElevation`）。 */
   },
   elevator: {
     name: '电梯',
@@ -728,10 +699,7 @@ const furnitureCatalog = {
     elevation: 1.2,
     color: '#5d6978',
   },
-  /**
-   * 户外摄像头：GLB 模型，安装高度 = `elevation`、俯仰 = `verticalRotation`。
-   * 默认装在 2.6 m（檐口附近）并向下俯 25°，模拟真实的「看院子」视角。
-   */
+  /** 户外摄像头：GLB 模型，安装高度 = `elevation`、俯仰 = `verticalRotation`。默认装在 2.6 m（檐口附近）并向下俯 25°，模拟真实的「看院子」视角。 */
   'outdoor-camera': {
     name: '户外摄像头',
     glyph: '◉',
@@ -1157,14 +1125,7 @@ const furnitureCatalog = {
   },
 }
 
-/**
- * 物品目录 · 厨房 / 卫浴 / 水电设备（31 项）。
- *
- * 从 `item-catalog.ts` 拆出的纯数据分片：只含 `类型 → 名称/字形/尺寸/离地/颜色` 的字面量，
- * 不含任何逻辑。合并点仍只有一个（`item-catalog.ts` 里按同一顺序展开），因此
- * `itemTypeCatalog` 的内容与拆分前逐键相同（`Object.entries` 的两个消费方都只建
- * `类型 → 名称` 映射，与键顺序无关）。
- */
+/** 物品目录 · 厨房 / 卫浴 / 水电设备（31 项）。合并点仍只有一个（`item-catalog.ts` 里按同一顺序展开），因此`itemTypeCatalog` 的内容与拆分前逐键相同（`Object.entries` 的两个消费方都只建`类型 → 名称` 映射，与键顺序无关）。 */
 const kitchenBathCatalog = {
   kitchenisland: {
     name: '岛台（简版）',
@@ -1231,12 +1192,7 @@ const kitchenBathCatalog = {
     elevation: 1.65,
     color: '#e5e9ec',
   },
-  /**
-   * 取暖壁挂炉：程序化件（无 GLB），与 `builders.ts` 的 `HEATING_BOILER_SIZE` 同源。
-   *
-   * 缺这条是硬伤：悬停预览先查目录尺寸，查不到就直接不弹浮层；
-   * 放置时也只能退到通用默认尺寸。尺寸改动务必两处同步。
-   */
+  /** 取暖壁挂炉：程序化件（无 GLB），与 `builders.ts` 的 `HEATING_BOILER_SIZE` 同源。缺这条是硬伤：悬停预览先查目录尺寸，查不到就直接不弹浮层；放置时也只能退到通用默认尺寸。 */
   'heating-boiler': {
     name: '取暖壁挂炉',
     glyph: '▤',
@@ -1464,22 +1420,13 @@ const kitchenBathCatalog = {
     glyph: '◉',
     width: 0.9,
     depth: 0.5,
-    // 重绘把台盆拔高到 1.14m（0.88m 是柜体高度）：目录尺寸与
-    // `COLLECTION_MODELS.basin.size` 必须一致，否则加载器会按 0.88 / 1.14 = 0.772
-    // 把整件模型**纵向压扁**。
+    // 重绘把台盆拔高到 1.14m（0.88m 是柜体高度）：目录尺寸与`COLLECTION_MODELS.basin.size` 必须一致，否则加载器会按 0.88 / 1.14 = 0.772 把整件模型**纵向压扁**。
     height: 1.14,
     color: '#d9dee2',
   },
 }
 
-/**
- * 物品目录 · 庭院 / 户外（garden-* 与 courtyard-*）（83 项）。
- *
- * 从 `item-catalog.ts` 拆出的纯数据分片：只含 `类型 → 名称/字形/尺寸/离地/颜色` 的字面量，
- * 不含任何逻辑。合并点仍只有一个（`item-catalog.ts` 里按同一顺序展开），因此
- * `itemTypeCatalog` 的内容与拆分前逐键相同（`Object.entries` 的两个消费方都只建
- * `类型 → 名称` 映射，与键顺序无关）。
- */
+/** 物品目录 · 庭院 / 户外（garden-* 与 courtyard-*）（83 项）。合并点仍只有一个（`item-catalog.ts` 里按同一顺序展开），因此`itemTypeCatalog` 的内容与拆分前逐键相同（`Object.entries` 的两个消费方都只建`类型 → 名称` 映射，与键顺序无关）。 */
 const gardenCatalog = {
   'courtyard-area': {
     name: '庭院地面',
@@ -2149,20 +2096,7 @@ const gardenCatalog = {
 
 /** 物品类型目录：类型 → 名称/字形/尺寸/离地/颜色的装配点，以及各类型集合。 */
 
-/**
- * 全量物品目录。
- *
- * 数据本身按族拆在 `./catalog/*`（纯字面量，无逻辑）：单个 2100 行的数据文件在评审里
- * 无法定位，也无法按族 diff。
- *
- * 两点必须保持：
- * 1. `...COLLECTION_ITEM_CATALOG` 仍在**最后** —— 它可能覆盖同名的显式键（拆分前就是
- *    这个位置）；
- * 2. 拆分前后 `Object.keys()` 的内容逐键相同（338 项），只是**顺序按族重排**。
- *    键顺序不可观测：仅有的两处 `Object.entries(itemTypeCatalog)` 都只用来建
- *    `类型 → 名称` 的映射表（`placed-items-wiring` / `overlap-and-preview-wiring`），
- *    其余消费方全是按键取值。
- */
+/** 全量物品目录。键顺序不可观测：仅有的两处 `Object.entries(itemTypeCatalog)` 都只用来建`类型 → 名称` 的映射表（`placed-items-wiring` / `overlap-and-preview-wiring`），其余消费方全是按键取值。 */
 export const itemTypeCatalog = {
   ...furnitureCatalog,
   ...kitchenBathCatalog,

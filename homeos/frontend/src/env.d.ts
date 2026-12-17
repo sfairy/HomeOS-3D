@@ -20,23 +20,15 @@ declare module '*.vue' {
   export default component
 }
 
-/* ------------------------------------------------------------------ *
- * 主应用：Prioritized Task Scheduling API
- * ------------------------------------------------------------------ */
+/* 主应用：Prioritized Task Scheduling API */
 
-/**
- * Prioritized Task Scheduling API（浏览器实验性 API）。
- * TS 标准 DOM lib 尚未收录，先按实际用到的 yield() 补齐。
- * 挂在 globalThis 上，浏览器里等同于 window.scheduler。
- */
+/** Prioritized Task Scheduling API（浏览器实验性 API）。 */
 interface Scheduler {
   /** 让出主线程给浏览器处理其他工作后恢复。 */
   yield(): Promise<void>
 }
 
-/* ------------------------------------------------------------------ *
- * 主应用：Window 注入
- * ------------------------------------------------------------------ */
+/* 主应用：Window 注入 */
 
 interface Window {
   /** HomeOS 暴露的最小 Vue 运行时 API 集合，供 CustomHtmlWidget 动态编译使用 */
@@ -49,14 +41,9 @@ interface Window {
   scheduler?: Scheduler
 }
 
-/* ------------------------------------------------------------------ *
- * 主应用：Web Speech API
- * ------------------------------------------------------------------ */
+/* 主应用：Web Speech API */
 
-/**
- * Web Speech API 语音识别实例接口
- * 用于语音控制部件，将用户语音指令转为文本以触发设备操作
- */
+/** Web Speech API 语音识别实例接口用于语音控制部件，将用户语音指令转为文本以触发设备操作 */
 interface SpeechRecognition extends EventTarget {
   /** 识别语言，BCP-47 格式（如 zh-CN） */
   lang: string
@@ -106,14 +93,9 @@ interface SpeechRecognitionEvent extends Event {
   results: SpeechRecognitionResultList
 }
 
-/* ------------------------------------------------------------------ *
- * 主应用：Navigator / Performance 扩展（浏览器实验性 API）
- * ------------------------------------------------------------------ */
+/* 主应用：Navigator / Performance 扩展（浏览器实验性 API） */
 
-/**
- * Navigator 接口扩展（浏览器实验性 API）
- * 用于设备性能探测与网络状况感知，驱动智能性能模式决策
- */
+/** Navigator 接口扩展（浏览器实验性 API）用于设备性能探测与网络状况感知，驱动智能性能模式决策 */
 interface Navigator {
   /** 设备内存大小（GB），Chrome 实验性属性，用于性能分级 */
   deviceMemory?: number
@@ -128,9 +110,7 @@ interface Performance {
   memory?: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number }
 }
 
-/* ------------------------------------------------------------------ *
- * Studio：日志桥与展示页启动/预热钩子
- * ------------------------------------------------------------------ */
+/* Studio：日志桥与展示页启动/预热钩子 */
 
 /** 全局日志桥接对象（由 client-log / global-log 系列注入）。 */
 interface HomeOSLog {
@@ -153,11 +133,7 @@ interface HomeOSDisplayBoot {
   setDocument?: (document: unknown) => void
   /** 首屏渲染完成。 */
   ready?: (rootElement: HTMLElement) => void
-  /**
-   * 收起启动 splash 并放行外壳（不改写 splash 文案）。
-   * 供「总览尚无仪表盘」等空状态使用：提示文案要求用户去「设置 → 布局」，
-   * 必须让 MainLayout 的导航可见可点，不能被整屏 splash 挡住。
-   */
+  /** 收起启动 splash 并放行外壳（不改写 splash 文案）。供「总览尚无仪表盘」等空状态使用：提示文案要求用户去「设置 → 布局」，必须让 MainLayout 的导航可见可点，不能被整屏 splash 挡住。 */
   reveal?: () => void
   [key: string]: unknown
 }

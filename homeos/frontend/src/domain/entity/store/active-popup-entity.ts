@@ -1,9 +1,4 @@
-/**
- * 解析当前打开的设备弹窗实体 ID，供 WS pinned 订阅使用。
- *
- * 优先栈 A（ControlHost），其次栈 B 媒体全屏（PlayerModal）。
- * 取代从未写入的 layout.activeFloorplanPopupId。
- */
+/** 解析当前打开的设备弹窗实体 ID，供 WS pinned 订阅使用。 */
 import { getActivePinia } from 'pinia'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
 

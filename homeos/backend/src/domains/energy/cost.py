@@ -85,8 +85,7 @@ def resolve_prices(cfg: dict[str, Any]) -> dict[str, Any]:
         "mode": mode,
         "fixed": _num(cfg.get("fixedPrice"), 0.0),
         "monthlyTier1Kwh": monthly_tier1,
-        #: 年度阶梯第一档额度（配置原值）。月粒度无法还原年度累计时仍按 /12 估算；
-        #: 有年度累计可用的路径（月序列）必须用这个值做真实阶梯。
+        #: 年度阶梯第一档额度（配置原值）。月粒度无法还原年度累计时仍按 /12 估算；有年度累计可用的路径（月序列）必须用这个值做真实阶梯。
         "tier1Kwh": tier1_kwh,
         "tierPrices": (
             _num(cfg.get("tier1Price"), 0.0),
@@ -141,8 +140,7 @@ def _tiered_cost(kwh: float, prices: dict[str, Any]) -> float:
     remaining -= first
     if remaining <= 0:
         return cost
-    # 第二档上限在配置里没有独立字段：按电力行业惯例取第一档的两倍，
-    # 也就是「第一档额度用完后再走同样宽的一段」。
+    # 第二档上限在配置里没有独立字段：按电力行业惯例取第一档的两倍，也就是「第一档额度用完后再走同样宽的一段」。
     second_tier_band = first_tier_quota
     second = min(remaining, second_tier_band)
     cost += second * t2
@@ -252,8 +250,7 @@ def annotate_series(
     total = 0.0
     estimated = False
     priced = False
-    #: 年度阶梯的累计用量。月序列是唯一能还原「年度累计」的入口：逐月套用月度均摊会把
-    #: 季节性家庭系统性多收，因此这里按「阶梯(年初累计+本月) − 阶梯(年初累计)」计价。
+    #: 年度阶梯的累计用量。月序列是唯一能还原「年度累计」的入口：逐月套用月度均摊会把季节性家庭系统性多收，因此这里按「阶梯(年初累计+本月) − 阶梯(年初累计)」计价。
     cumulative = 0.0
     for item in series:
         value = float(item.get("value") or 0.0)
@@ -271,8 +268,7 @@ def annotate_series(
             estimated = estimated or bool(computed["estimated"])
             priced = True
         else:
-            # 阶梯口径必须按月累计：逐日套用会让每天都落在第一档，得到一个恒偏低的数。
-            # 与其给错数字，不如不给（调用方据 ``cost is None`` 只展示电量）。
+            # 阶梯口径必须按月累计：逐日套用会让每天都落在第一档，得到一个恒偏低的数。与其给错数字，不如不给（调用方据 ``cost is None`` 只展示电量）。
             cost = None
         points.append({**item, "cost": cost})
     return {

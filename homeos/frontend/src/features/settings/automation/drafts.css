@@ -34,7 +34,7 @@
   gap: 12px;
 }
 
-/* ---------- 卡片头部 ---------- */
+/* 卡片头部 */
 .draft-head {
   display: flex;
   flex-wrap: wrap;
@@ -127,7 +127,7 @@
   gap: 8px;
 }
 
-/* ---------- 主体：触发 / 目标 ---------- */
+/* 主体：触发 / 目标 */
 .draft-body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -249,7 +249,7 @@
   background: color-mix(in srgb, var(--set-warn) 14%, transparent);
 }
 
-/* ---------- 提示 / 冲突 / 详情 ---------- */
+/* 提示 / 冲突 / 详情 */
 .draft-hint {
   display: flex;
   flex-wrap: wrap;
@@ -355,7 +355,7 @@
   background: rgba(0, 0, 0, 0.24);
 }
 
-/* ---------- 空状态 / 骨架 ---------- */
+/* 空状态 / 骨架 */
 .draft-empty {
   display: flex;
   align-items: flex-start;

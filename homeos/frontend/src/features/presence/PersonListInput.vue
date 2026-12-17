@@ -1,21 +1,4 @@
-<!--
-  组件文件：PersonListInput.vue
-  所属模块：frontend/src/components/common
-  组件职责：家庭在场人员列表编辑器。顶部 Tab 栏：左右移动按钮（>1 人时）+ 人员头像 Tab（按 idx 分色调，
-    状态点显示在家/离家/未知）+ 删除按钮（embedded 模式）+ 添加按钮；
-    编辑器主体：在家状态胶囊 + 移除按钮；两列网格：
-    左侧 profile 列：人员名称、绑定用户 ID、存在实体 entityIds 多选、节律属性；
-    右侧 Presence 列：匹配策略（按名称/实体/Tracker 映射）、Tracker 设备下拉、离家/回家延迟字段。
-  主要 props / emits：
-    - props.modelValue：人员数组（v-model 双向），每项含 id/name/userId/entityIds 等；
-      props.statusMap：personId → atHome（null 表示未知）映射；
-      props.wrapperClass：外层追加 class；
-      props.embedded：精简模式（由 composable 管理 addLabel/removeLabel 默认值与工具栏精简）。
-    - emit update:modelValue：增删改人员后回传完整数组；内部由 usePresencePersonListInput 统一处理。
-  依赖关系：@lucide/vue ChevronLeft/Right/Trash2/UserPlus/UserRound/Radio；
-    composable usePresencePersonListInput（addLabel/removeLabel/activeIdx/rows/activePerson/
-    personInitial/tabLabel/personStatus/updatePersonField/addPerson/removePerson/movePersonByDelta）。
--->
+<!-- 组件文件：PersonListInput.vue 所属模块：frontend/src/components/common 组件职责：家庭在场人员列表编辑器。 -->
 <template>
   <div :class="['ppli-wrap', embedded && 'ppli-wrap--embedded', wrapperClass]">
     <div class="ppli-tabs-bar">
@@ -174,13 +157,13 @@
  * @file PersonListInput.vue
  * @module components/common
  * @description 在场人员列表输入组件（v-model 双向绑定人员数组）
- *  职责：
- *    - 以 Tab 形式展示多名人员，支持左右移动、新增、移除；
- *    - 每名人员可编辑名称、绑定用户 ID、在线判定实体集合；
- *    - 通过 statusMap 渲染在家/离家状态徽标；
- *    - embedded 模式精简工具栏，适用于嵌入式表单。
- *  依赖：@lucide/vue 图标，components/common/entity-multi-select/EntityMultiSelect.vue，
- *    shared/presence/composables/usePresencePersonListInput。
+ * 职责：
+ * - 以 Tab 形式展示多名人员，支持左右移动、新增、移除；
+ * - 每名人员可编辑名称、绑定用户 ID、在线判定实体集合；
+ * - 通过 statusMap 渲染在家/离家状态徽标；
+ * - embedded 模式精简工具栏，适用于嵌入式表单。
+ * 依赖：@lucide/vue 图标，components/common/entity-multi-select/EntityMultiSelect.vue，
+ * shared/presence/composables/usePresencePersonListInput。
  */
 import { Radio, Trash2, UserPlus, UserRound, ChevronLeft, ChevronRight } from '@lucide/vue'
 import './person-list-input.css'

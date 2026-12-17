@@ -1,7 +1,4 @@
-/**
- * WS 批次规范化 Worker 主线程桥：大批次 delta 合并 + old_state 拷贝移入 Worker，减轻主线程阻塞。
- * 只有 delta 进 Worker；非 delta（断线补发的整包实体状态）原样透传，不白付结构化克隆。
- */
+/** WS 批次规范化 Worker 主线程桥：大批次 delta 合并 + old_state 拷贝移入 Worker，减轻主线程阻塞。只有 delta 进 Worker；非 delta（断线补发的整包实体状态）原样透传，不白付结构化克隆。 */
 import { wrap } from 'comlink'
 import type { EntitiesMap } from '@/kernel/entity'
 import {
@@ -40,13 +37,7 @@ let lastTimeoutDebugAt = 0
 /** 连续失败降级后的下一次重试时间戳 */
 let workerRetryAt = 0
 
-/**
- * 当前 Worker 实例的脚本级故障原因（脚本 404 / 模块求值失败 / 消息反序列化失败）。
- *
- * 这类故障不会从 ``new Worker`` 抛出，只会异步触发 ``error`` / ``messageerror`` 事件；
- * 不监听就只能等超时，日志里还会误报成「Ingest Worker 超时」——真实原因是脚本压根没跑起来
- * （dev 下 dist 重建会删掉旧 hash 的 worker chunk，已打开的页面必然 404）。
- */
+/** 当前 Worker 实例的脚本级故障原因（脚本 404 / 模块求值失败 / 消息反序列化失败）。这类故障不会从 ``new Worker`` 抛出，只会异步触发 ``error`` / ``messageerror`` 事件；不监听就只能等超时，日志里还会误报成「Ingest Worker 超时」——真实原因是脚本压根没跑起来（dev 下 dist 重建会删掉旧 hash 的 worker chunk，已打开的页面必然 404）。 */
 let workerFaultReason: string | null = null
 /** 当前 Worker 实例的故障信号：脚本级故障时立刻 reject，让在途批次不必等满超时 */
 let workerFaultSignal: Promise<never> | null = null
@@ -66,11 +57,7 @@ function markWorkerUnusable(): void {
   workerWarmed = false
 }
 
-/**
- * 懒加载并复用 entity-ws-ingest.worker。
- * 降级状态下按 WORKER_RETRY_INTERVAL_MS 周期重试重建，避免一次失败后永久停用；
- * 环境不支持 Worker 或初始化异常时回退主线程并安排下次重试。
- */
+/** 懒加载并复用 entity-ws-ingest.worker。降级状态下按 WORKER_RETRY_INTERVAL_MS 周期重试重建，避免一次失败后永久停用；环境不支持 Worker 或初始化异常时回退主线程并安排下次重试。 */
 async function ensureIngestWorker(): Promise<typeof workerApi> {
   if (workerApi) return workerApi
   // 降级后周期性重试：到达重试窗口即清空失败计数并尝试重建 Worker
@@ -95,8 +82,7 @@ async function ensureIngestWorker(): Promise<typeof workerApi> {
     const created = new Worker(new URL('./entity-ws-ingest.worker', import.meta.url), {
       type: 'module',
     })
-    // 先登记实例再挂监听：脚本 404 时 error 事件可能在下一 tick 就到达，
-    // markWorkerUnusable 需要能 terminate 到这个实例
+    // 先登记实例再挂监听：脚本 404 时 error 事件可能在下一 tick 就到达，markWorkerUnusable 需要能 terminate 到这个实例
     worker = created
     created.addEventListener('error', (event) => {
       workerFaultReason = event.message || 'Ingest Worker 脚本加载失败（多为 dist 重建后旧 hash 被删除，刷新页面即可）'
@@ -118,10 +104,7 @@ async function ensureIngestWorker(): Promise<typeof workerApi> {
   }
 }
 
-/**
- * 从待规范化变化列表中收集相关实体快照：仅取首次出现且实体表存在的项，
- * 避免把整个 entities 表结构化克隆到 Worker（降低 postMessage 开销）。
- */
+/** 从待规范化变化列表中收集相关实体快照：仅取首次出现且实体表存在的项，避免把整个 entities 表结构化克隆到 Worker（降低 postMessage 开销）。 */
 function collectSnapshots(changes: WsDeltaChange[], entities: EntitiesMap): EntitiesMap {
   const snapshots: EntitiesMap = {}
   for (let i = 0; i < changes.length; i++) {
@@ -133,10 +116,7 @@ function collectSnapshots(changes: WsDeltaChange[], entities: EntitiesMap): Enti
   return snapshots
 }
 
-/**
- * 按批次大小动态计算 Worker 超时：冷启动（未预热）给更长宽限，之后按条数追加，
- * 总时长不超过 WORKER_TIMEOUT_MAX_MS。
- */
+/** 按批次大小动态计算 Worker 超时：冷启动（未预热）给更长宽限，之后按条数追加，总时长不超过 WORKER_TIMEOUT_MAX_MS。 */
 function resolveWorkerTimeoutMs(batchSize: number): number {
   const base = workerWarmed ? WORKER_TIMEOUT_MS : WORKER_COLD_TIMEOUT_MS
   return Math.min(WORKER_TIMEOUT_MAX_MS, base + Math.max(0, batchSize) * WORKER_TIMEOUT_PER_ITEM_MS)
@@ -172,10 +152,7 @@ function settleWithin<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   })
 }
 
-/**
- * 记录 Worker 回退原因：偶发超时（未达连续失败阈值）按 15s 节流打 debug，
- * 达到阈值后升级为 warn，便于排查反复降级。附带批次规模便于定位是真的算不动还是被拖住。
- */
+/** 记录 Worker 回退原因：偶发超时（未达连续失败阈值）按 15s 节流打 debug，达到阈值后升级为 warn，便于排查反复降级。附带批次规模便于定位是真的算不动还是被拖住。 */
 function noteWorkerFallback(
   err: unknown,
   streak: number,
@@ -226,9 +203,7 @@ export async function normalizeWsBatchChanges(
       workerFaultReason = null
       return normalizeWsBatchChangesSync(changes, entities)
     }
-    // 超时只说明「没在窗口内回来」：主线程自身被长任务占住时 Worker 往往早就算完，
-    // 只是回传消息排在超时定时器之后。宽限窗口内等到结果就照用，不算 Worker 故障、
-    // 也不在已经卡住的主线程上再同步重算一遍。
+    // 超时只说明「没在窗口内回来」：主线程自身被长任务占住时 Worker 往往早就算完，只是回传消息排在超时定时器之后。宽限窗口内等到结果就照用，不算 Worker 故障、也不在已经卡住的主线程上再同步重算一遍。
     const late = await settleWithin(pending, WORKER_TIMEOUT_GRACE_MS)
     const lateMerged = Array.isArray(late) ? mergeNormalizedDeltas(changes, positions, late) : null
     if (lateMerged) {

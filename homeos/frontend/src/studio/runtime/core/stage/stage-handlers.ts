@@ -688,8 +688,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
     const affectedMarkerIds = changedEntityIds?.size
       ? new Set(createMarkerStateIndex(syncMarkerItems).affectedBy(changedEntityIds))
       : null
-    // 常驻计数：本帧真正进入写块的 marker 数量。有了它，「批量帧退化成全量重写」
-    // 这种回退才能被 perf-baseline 断言，而不是只能靠肉眼看卡顿。
+    // 常驻计数：本帧真正进入写块的 marker 数量。有了它，「批量帧退化成全量重写」这种回退才能被 perf-baseline 断言，而不是只能靠肉眼看卡顿。
     let writtenMarkerCount = 0
     for (const syncMarkerItem of syncMarkerItems) {
       let syncMarkerElement = host.map.get(syncMarkerItem.id)
@@ -1213,9 +1212,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
                     ? '未填写地址'
                     : '离线'),
             (securityLabelElement.children[1].hidden = isPresenceChoice),
-            // 门锁：门磁 / 锂电池 / 干电池 各占一行（"\n" 分行）；用 pre 而不是 pre-line，
-            // 因为 pre-line 在分行之外还允许按空格折行，会把「锂电池 94%」拆成两行。
-            // 其余设备仍是单行状态，所以这里按类型切换空白处理方式。
+            // 门锁：门磁 / 锂电池 / 干电池 各占一行（"\n" 分行）；用 pre 而不是 pre-line，因为 pre-line 在分行之外还允许按空格折行，会把「锂电池 94%」拆成两行。其余设备仍是单行状态，所以这里按类型切换空白处理方式。
             (securityLabelElement.children[1].style.whiteSpace = syncMarkerItem.deviceKind === 'lock' ? 'pre' : ''),
             securityLabelElement.classList.toggle('is-camera-status', syncMarkerItem.deviceKind === 'camera'),
             securityLabelElement.classList.toggle('is-lock-status', syncMarkerItem.deviceKind === 'lock'),
@@ -1351,10 +1348,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
     ;(!markerChange || markerChange.lighting) && host.applyLightStates(undefined, markerChange),
       (!markerChange || markerChange.environment) && host.refreshStageUi()
     const isPanelAffected = !markerChange || !!(host.focusedItemId && markerChange.affects(host.getFocusedEntry()))
-    // 相机在动（自动旋转 / 拖拽 / 楼层过渡 / 跟随扫地机）时，帧循环每帧自己会重算一遍标记
-    // 位置；这里再同步强制算一次，等于在消息任务里多做一遍投影 + 样式写入 + 强制布局，
-    // 正好插在旋转的两帧之间，表现就是「状态一变卡一下」。作废视口签名后交给下一帧即可，
-    // 视觉延迟不到一帧。布局尺寸变化另有 ResizeObserver 兜底，不再逐条消息重排。
+    // 相机在动（自动旋转 / 拖拽 / 楼层过渡 / 跟随扫地机）时，帧循环每帧自己会重算一遍标记位置；这里再同步强制算一次，等于在消息任务里多做一遍投影 + 样式写入 + 强制布局，正好插在旋转的两帧之间，表现就是「状态一变卡一下」。
     const isCameraMotionActive =
       !!host.cameraMotionSnapshot ||
       host.isIdleRotationRunning === true ||
@@ -1392,15 +1386,13 @@ export function createHandleHostMessage(host: StageHandlersHost) {
         host.syncLayoutMetrics())
     else {
       if (data.type === 'render-quality') {
-        // 宿主改了会影响像素比的开关（兼容模式 / 渲染分辨率）。像素比只在建渲染器与外观
-        // 设置变化时重算，光靠 `storage` 事件在实测中不够可靠，所以由宿主显式要求一次。
+        // 宿主改了会影响像素比的开关（兼容模式 / 渲染分辨率）。像素比只在建渲染器与外观设置变化时重算，光靠 `storage` 事件在实测中不够可靠，所以由宿主显式要求一次。
         host.mountOptions.refreshRenderQuality?.()
         host.mountOptions.requestRender?.()
         return
       }
       if (data.type === 'label-config') {
-        // 只改了标签类字段：把补丁应用回两份配置，然后只重排受影响的标签，
-        // 避免整份 config 分支走一遍（那是整屏重建，编辑一次标签会明显掉帧）。
+        // 只改了标签类字段：把补丁应用回两份配置，然后只重排受影响的标签，避免整份 config 分支走一遍（那是整屏重建，编辑一次标签会明显掉帧）。
         if (
           host.isCameraMoving ||
           data.configId !== host.lastAppliedConfigId ||
@@ -1427,10 +1419,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           return
         }
         host.lastAppliedConfigId = data.configId
-        // 「默认显示」必须在首次配置时落成实际的楼层 / 分类：这两项只是写进组件属性的
-        // 配置值，舞台不读就等于没有 —— 改完刷新回来还是上次停的地方。
-        // 只在挂载后的第一份 config（且非编辑态）生效，之后交给用户的手动切换，
-        // 否则每条状态推送都会把页签拽回默认分类。
+        // 「默认显示」必须在首次配置时落成实际的楼层 / 分类：这两项只是写进组件属性的配置值，舞台不读就等于没有 —— 改完刷新回来还是上次停的地方。只在挂载后的第一份 config（且非编辑态）生效，之后交给用户的手动切换，否则每条状态推送都会把页签拽回默认分类。
         const openingDefaults =
           !host.hasAutoSelectedFloors && !data.editing && !data.viewEditing
             ? (() => {
@@ -1509,9 +1498,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           host.idleRotationControl.activity(),
           host.idleIconVisibilityControl.activity(),
           host.idleFocusExitControl.activity()
-        // 配置编辑器只认文档裸 id，而舞台内部条目 id 在「设备」大类里带 `<deviceKind>:` 前缀
-        // （见 `collectModuleBindingsCore`）。回填前先换回舞台 id，否则「选中的是不是同一台
-        // 设备」判定恒为否：面板刚点开就被下一次配置关掉，标签选中态也永远点不亮。
+        // 配置编辑器只认文档裸 id，而舞台内部条目 id 在「设备」大类里带 `<deviceKind>:` 前缀（见 `collectModuleBindingsCore`）。回填前先换回舞台 id，否则「选中的是不是同一台设备」判定恒为否：面板刚点开就被下一次配置关掉，标签选中态也永远点不亮。
         const nextSelectedId = host.stageEntryId?.(data.selectedId || '') || data.selectedId || ''
         const isCameraChanged =
           // 配置窗口关过一次：舞台要丢掉上次编辑留下的取景，按新属性重新摆一次镜头。
@@ -1599,8 +1586,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
             host.cancelGhostAnimation(),
             (host.activeModule = editingModule),
             host.sceneCacheByKey.clear()),
-          // 首次打开落到配置的默认分类（「3D（总览）」也在其中，所以不能用
-          // `editingModule !== "overview"` 那套回落规则把它过滤掉）。
+          // 首次打开落到配置的默认分类（「3D（总览）」也在其中，所以不能用`editingModule !== "overview"` 那套回落规则把它过滤掉）。
           openingDefaults &&
             host.configuredModuleKinds.includes(openingDefaults.category) &&
             (host.sceneCacheByKey.clear(), (host.activeModule = openingDefaults.category))
@@ -1784,8 +1770,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                         host.numberFormats = data.formats && typeof data.formats == 'object' ? data.formats : {}
                         host.syncMarkers()
                       } else if (data.type === 'status-history-states') {
-                        // 同款：只把整份历史快照存下来并预热迟滞记忆，
-                        // 不改渲染结果、不主动重算（渲染仍读 `states`）。
+                        // 同款：只把整份历史快照存下来并预热迟滞记忆，不改渲染结果、不主动重算（渲染仍读 `states`）。
                         host.switchStatusSource?.(data.haSource)
                         host.updateVacuumHaSession?.(data.haSource, data.haEpoch)
                         host.statusHistoryStates =
@@ -1825,8 +1810,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                         if (data.type === 'editor-command' && host.isEditing)
                           try {
                             if (data.command === 'preview-lock-motion' || data.command === 'preview-window-motion') {
-                              // 门与窗共用同一条「选中项预览」通道：`id` 自带 `lock:` / `window:` 前缀，
-                              // 命令只决定要校验哪一类。开窗器分支在编辑态由 `window-opener` 类别驱动。
+                              // 门与窗共用同一条「选中项预览」通道：`id` 自带 `lock:` / `window:` 前缀，命令只决定要校验哪一类。开窗器分支在编辑态由 `window-opener` 类别驱动。
                               const previewKind = data.command === 'preview-window-motion' ? 'window' : 'lock',
                                 isWindowOpenerPreview =
                                   previewKind === 'window' && host.selectedSecurityKind === 'window-opener'
@@ -1940,10 +1924,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                                       } else {
                                         if (data.command === 'edit-light-camera') {
                                           host.focusMarkerById(data.id, 'edit', true)
-                                          // 聚焦没开成会话（条目还没同步进舞台 / 标记缺失）时不能静默成功：
-                                          // 宿主会据此把面板切到「调整视角」，随后投影、焦段都会被编辑会话
-                                          // 闸门拒绝，表现为「明明在调整，却提示请先进入视角调整」。
-                                          // 这里直接报错，面板就会留在未调整态，错误也指向真正的下一步。
+                                          // 聚焦没开成会话（条目还没同步进舞台 / 标记缺失）时不能静默成功：宿主会据此把面板切到「调整视角」，随后投影、焦段都会被编辑会话闸门拒绝，表现为「明明在调整，却提示请先进入视角调整」。这里直接报错，面板就会留在未调整态，错误也指向真正的下一步。
                                           if (host.panelDisplayMode !== 'edit' || host.focusedItemId !== data.id)
                                             throw new Error('该设备还没同步到 3D 场景，请刷新预览后再调整视角。')
                                         } else {
@@ -1982,14 +1963,10 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                                                     immediate: true,
                                                   })
                                                 else {
-                                                  // 保存视角以「当前相机」为准，只要条目还在就允许落盘：
-                                                  // 聚焦可能因模型缺失/标记未命中等原因没能开启编辑会话，
-                                                  // 此时仍要保存，否则面板会停在「保存视角/取消调整」且毫无反馈。
+                                                  // 保存视角以「当前相机」为准，只要条目还在就允许落盘：聚焦可能因模型缺失/标记未命中等原因没能开启编辑会话，此时仍要保存，否则面板会停在「保存视角/取消调整」且毫无反馈。
                                                   if (!host.findBindingById(data.id))
                                                     throw new Error('找不到要保存视角的设备，请重新选择后再调整视角。')
-                                                  // 投影 / 焦段只重投影当前相机，不依赖编辑会话：面板已经
-                                                  // 在调整态时（预览刚刷新、舞台会话丢失）也必须能生效，
-                                                  // 否则会和面板状态自相矛盾（「请先进入视角调整」）。
+                                                  // 投影 / 焦段只重投影当前相机，不依赖编辑会话：面板已经在调整态时（预览刚刷新、舞台会话丢失）也必须能生效，否则会和面板状态自相矛盾（「请先进入视角调整」）。
                                                   data.command === 'focus-projection' &&
                                                     host.mountOptions.setCameraProjection(data.value),
                                                     data.command === 'focus-focal-length' &&

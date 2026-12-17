@@ -16,14 +16,13 @@ LLM 若绕过白名单就能说出任意 ``domain.service``（如 ``light.reload
 
 from __future__ import annotations
 
-#: ``(domain, service) → 允许的附加字段集合``。
-#: 字段为空集合表示该服务不接受任何参数。
+#: ``(domain, service) → 允许的附加字段集合``。字段为空集合表示该服务不接受任何参数。
 ALLOWED_SERVICES: dict[tuple[str, str], set[str]] = {
     # ── 门锁（高危：语音侧另有 denylist 拦截，此处仅保留 HTTP 二次确认通道） ──
     ('lock', 'lock'): {'code'},
     ('lock', 'unlock'): {'code'},
     ('lock', 'open'): {'code'},
-    # ── 通用开关类 ──────────────────────────────────────────────────────
+    # ── 通用开关类
     ('homeassistant', 'toggle'): set(),
     ('button', 'press'): set(),
     ('input_button', 'press'): set(),
@@ -35,7 +34,7 @@ ALLOWED_SERVICES: dict[tuple[str, str], set[str]] = {
     ('script', 'turn_off'): set(),
     # HA 场景实体（情景模式控件直接触发场景）
     ('scene', 'turn_on'): {'transition'},
-    # ── 灯光 ────────────────────────────────────────────────────────────
+    # ── 灯光
     ('light', 'turn_on'): {
         'white',
         'hs_color',
@@ -47,15 +46,13 @@ ALLOWED_SERVICES: dict[tuple[str, str], set[str]] = {
         'brightness_pct',
         'transition',
         'color_temp_kelvin',
-        # ``kelvin`` 是 HA 对 ``color_temp_kelvin`` 的常用别名（内置模式预设就是用
-        # ``{"brightness_pct": 80, "kelvin": 3000}`` 写的）。漏掉它会让同一个字段
-        # 在不同入口得到不同结论：直连时代能下发，走白名单校验就被判非法。
+        # ``kelvin`` 是 HA 对 ``color_temp_kelvin`` 的常用别名（内置模式预设就是用``{"brightness_pct": 80, "kelvin": 3000}`` 写的）。漏掉它会让同一个字段在不同入口得到不同结论：直连时代能下发，走白名单校验就被判非法。
         'kelvin',
         'effect',
         'flash',
     },
     ('light', 'turn_off'): {'transition', 'flash'},
-    # ── 开关 / 窗帘 ─────────────────────────────────────────────────────
+    # ── 开关 / 窗帘
     ('switch', 'turn_on'): set(),
     ('switch', 'turn_off'): set(),
     ('cover', 'open_cover'): set(),
@@ -66,7 +63,7 @@ ALLOWED_SERVICES: dict[tuple[str, str], set[str]] = {
     ('cover', 'close_cover_tilt'): set(),
     ('cover', 'stop_cover_tilt'): set(),
     ('cover', 'set_cover_tilt_position'): {'tilt_position'},
-    # ── 空调 ────────────────────────────────────────────────────────────
+    # ── 空调
     ('climate', 'set_temperature'): {'temperature', 'target_temp_low', 'target_temp_high'},
     ('climate', 'turn_on'): set(),
     ('climate', 'turn_off'): set(),
@@ -76,27 +73,27 @@ ALLOWED_SERVICES: dict[tuple[str, str], set[str]] = {
     ('climate', 'set_fan_mode'): {'fan_mode'},
     ('climate', 'set_swing_mode'): {'swing_mode'},
     ('climate', 'set_preset_mode'): {'preset_mode'},
-    # ── 热水器 ──────────────────────────────────────────────────────────
+    # ── 热水器
     ('water_heater', 'turn_on'): set(),
     ('water_heater', 'turn_off'): set(),
     ('water_heater', 'set_temperature'): {'temperature'},
     ('water_heater', 'set_operation_mode'): {'operation_mode'},
     ('water_heater', 'set_away_mode'): {'away_mode'},
-    # ── 风扇 ────────────────────────────────────────────────────────────
+    # ── 风扇
     ('fan', 'set_percentage'): {'percentage'},
     ('fan', 'oscillate'): {'oscillating'},
     ('fan', 'set_direction'): {'direction'},
     ('fan', 'set_preset_mode'): {'preset_mode'},
     ('fan', 'turn_on'): {'percentage'},
     ('fan', 'turn_off'): set(),
-    # ── 数值 / 文本 / 日期时间输入 ───────────────────────────────────────
+    # ── 数值 / 文本 / 日期时间输入
     ('number', 'set_value'): {'value'},
     ('input_number', 'set_value'): {'value'},
     ('text', 'set_value'): {'value'},
     ('date', 'set_value'): {'value'},
     ('time', 'set_value'): {'value'},
     ('datetime', 'set_value'): {'value'},
-    # ── 媒体播放器 ──────────────────────────────────────────────────────
+    # ── 媒体播放器
     ('media_player', 'media_play_pause'): set(),
     ('media_player', 'media_play'): set(),
     ('media_player', 'media_pause'): set(),
@@ -120,7 +117,7 @@ ALLOWED_SERVICES: dict[tuple[str, str], set[str]] = {
     ('media_player', 'announce'): {'message', 'media_id'},
     ('media_player', 'turn_on'): set(),
     ('media_player', 'turn_off'): set(),
-    # ── 扫地机 ──────────────────────────────────────────────────────────
+    # ── 扫地机
     ('vacuum', 'start'): set(),
     ('vacuum', 'pause'): set(),
     ('vacuum', 'stop'): set(),
@@ -132,7 +129,7 @@ ALLOWED_SERVICES: dict[tuple[str, str], set[str]] = {
     ('vacuum', 'set_fan_speed'): {'fan_speed'},
     ('vacuum', 'send_command'): {'command', 'params'},
     ('vacuum', 'clean_area'): {'cleaning_area_id'},
-    # ── 语音 / 通知 / AI / 遥控 ─────────────────────────────────────────
+    # ── 语音 / 通知 / AI / 遥控
     ('stt', 'info'): set(),
     ('wake_word', 'info'): set(),
     ('radio_frequency', 'info'): set(),
@@ -179,7 +176,7 @@ ALLOWED_SERVICES: dict[tuple[str, str], set[str]] = {
         'timeout',
     },
     ('remote', 'delete_command'): {'device', 'command', 'command_type'},
-    # ── 复合设备 ────────────────────────────────────────────────────────
+    # ── 复合设备
     ('humidifier', 'turn_on'): {'humidity'},
     ('humidifier', 'turn_off'): set(),
     ('humidifier', 'set_humidity'): {'humidity'},
@@ -200,10 +197,10 @@ ALLOWED_SERVICES: dict[tuple[str, str], set[str]] = {
     ('alarm_control_panel', 'alarm_arm_custom_bypass'): {'code'},
     ('alarm_control_panel', 'alarm_disarm'): {'code'},
     ('alarm_control_panel', 'alarm_trigger'): {'code'},
-    # ── 摄像头 ──────────────────────────────────────────────────────────
+    # ── 摄像头
     ('camera', 'turn_on'): set(),
     ('camera', 'turn_off'): set(),
-    # ── 日历 / 待办 / 天气 / 更新 ───────────────────────────────────────
+    # ── 日历 / 待办 / 天气 / 更新
     ('calendar', 'list_events'): {'start', 'end'},
     ('calendar', 'create_event'): {
         'summary',
@@ -229,9 +226,7 @@ ALLOWED_SERVICES: dict[tuple[str, str], set[str]] = {
     ('update', 'install'): {'version', 'backup'},
 }
 
-#: 智能管家额外放行的 ``toggle`` 域：工具 schema 明确告诉 LLM
-#: 「input_boolean 类开关用 service=toggle」，且前端实体面板对可切换域也走 toggle。
-#: 仅对下列域放行，避免 toggle 变成绕过 turn_on/turn_off 语义的通用开关。
+#: 智能管家额外放行的 ``toggle`` 域：工具 schema 明确告诉 LLM「input_boolean 类开关用 service=toggle」，且前端实体面板对可切换域也走 toggle。仅对下列域放行，避免 toggle 变成绕过 turn_on/turn_off 语义的通用开关。
 AGENT_TOGGLE_DOMAINS = frozenset(
     {
         'homeassistant',
@@ -266,13 +261,7 @@ TOGGLE_ENTITY_DOMAINS = frozenset(
     }
 )
 
-#: 智能管家额外放行的 ``scene`` / ``script`` 触发（HA 场景标准动作）；
-#: 语音侧另有「场景语音控制」允许清单闸门兜底。
-#:
-#: 补上 ``high_risk_denylist.SAFE_BULK_CONTROL_DOMAINS`` 里但不在 HTTP 原始代理
-#: 白名单中的域（humidifier / air_purifier / dehumidifier / fan_fresh_air）：
-#: 批量控制路径也会遍历这些域，只按 HTTP 目录判定会挡掉既有能力。
-#: 测试脚本会校验两处清单不漂移。
+#: 智能管家额外放行的 ``scene`` / ``script`` 触发（HA 场景标准动作）；语音侧另有「场景语音控制」允许清单闸门兜底。
 AGENT_EXTRA_SERVICES: dict[tuple[str, str], set[str]] = {
     ('scene', 'turn_on'): set(),
     ('script', 'turn_on'): set(),

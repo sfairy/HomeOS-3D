@@ -1,9 +1,4 @@
-/**
- * 离屏绘制前后保存 / 还原渲染器的目标与视口状态。
- *
- * 还原顺序固定为 viewport → scissor → scissorTest → target：`setViewport` 会立即作用于
- * 当前绑定的 framebuffer，先还原视口再切回原目标，才不会把默认画布的视口写进离屏目标。
- */
+/** 离屏绘制前后保存 / 还原渲染器的目标与视口状态。还原顺序固定为 viewport → scissor → scissorTest → target：`setViewport` 会立即作用于当前绑定的 framebuffer，先还原视口再切回原目标，才不会把默认画布的视口写进离屏目标。 */
 
 type Ctor<T> = new () => T
 

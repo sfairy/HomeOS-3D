@@ -1,14 +1,4 @@
-/**
- * 开花灌木（1.05 × 0.8 × 0.9）
- *
- * 参照：绣球 / 锦带花 / 月季丛
- * - 冠层 10 个大叶簇 + 4 个受光叶簇；花不是「顶部一个共面圆盘」，
- *   而是 26 朵花 + 8 个花苞分布在冠面球壳上（含侧面与下方），大小随机；
- * - 花径 6–9cm（成簇的绣球）到 3–4cm（月季），花心比花瓣深一档；
- * - 冠幅 1.0m、高 0.8m，冠底贴地，细枝从基部放射。
- *
- * 槽位：1 light=受光叶 / 2 dark=细枝(branch) / 3 leaf=主叶 / 5 accent=花。
- */
+/** 开花灌木（1.05 × 0.8 × 0.9）参照：绣球 / 锦带花 / 月季丛 */
 import { merge } from '../lib/primitive-kit.mjs'
 import { add, fitGroups, flowerCluster, random, scatterBlobs, tubeChain } from '../lib/garden-parts.mjs'
 

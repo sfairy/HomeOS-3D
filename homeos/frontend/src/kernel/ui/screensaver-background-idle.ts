@@ -1,8 +1,4 @@
-/**
- * 屏保可见性与后台展示层 idle 状态。
- * enter：visible 后立即绘制屏保，双 rAF 后再 notify idle（节流后台 Canvas/FPS 等）。
- * leave：同步取消 idle 并 flush 延迟重绘。数据层（WS/轮询/store）不受影响。
- */
+/** 屏保可见性与后台展示层 idle 状态。 */
 import { ref } from 'vue'
 import { pauseFpsScheduler, resumeFpsScheduler } from '@/kernel/perf/fps-scheduler'
 

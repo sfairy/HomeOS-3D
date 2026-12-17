@@ -49,12 +49,7 @@ class ConfigDiagnosticsRequest(BaseModel):
     properties: dict[str, Any] = Field(default_factory=dict)
 
 
-# 路由本身在 `studio_additions.py`（鉴权在路由层，校验纯函数留在这里）。
-#
-# 为什么不在本模块挂路由：本模块依赖 `config`（保存路径要复用 `configured_validate_config`），
-# 而 `access` 又依赖 `config`；路由需要 `require_access`，于是
-# `access ↔ config ↔ config_diagnostics` 成环。把路由挪走后本模块退回**纯校验**，
-# 环自然断开 —— 这也是它现在完全不 import `access` 的原因。
+# 路由本身在 `studio_additions.py`（鉴权在路由层，校验纯函数留在这里）。为什么不在本模块挂路由：本模块依赖 `config`（保存路径要复用 `configured_validate_config`），而 `access` 又依赖 `config`；路由需要 `require_access`，于是`access ↔ config ↔ config_diagnostics` 成环。
 
 #: 分区清单：(报告里的 scope 名, 校验函数)。顺序即报错优先级。
 CONFIG_SECTIONS: tuple[tuple[str, Callable[[ValidationContext, dict], None]], ...] = (
@@ -133,10 +128,7 @@ def check_configuration(properties: Any) -> list[ConfigurationCheck]:
         try:
             validator(context, properties)
         except HTTPException as error:
-            # 单个分区可能有多处问题，但校验器在第一个失败点就停了；
-            # 这里只记录它给出的原因，继续跑下一个分区，尽量多报一点。
-            # 诊断路径刻意不写日志：它是用户点「检查」触发的高频只读调用，
-            # 结论已经通过 `findings` 返回给前端了。
+            # 单个分区可能有多处问题，但校验器在第一个失败点就停了；这里只记录它给出的原因，继续跑下一个分区，尽量多报一点。诊断路径刻意不写日志：它是用户点「检查」触发的高频只读调用，结论已经通过 `findings` 返回给前端了。
             logger.debug("配置分区 %s 校验未通过：%s", scope, _failure_reason(error, scope))
             findings.append(ConfigurationCheck(scope, _failure_reason(error, scope)))
     return findings

@@ -140,11 +140,7 @@ export async function openInteraction3dAppearanceEditor({
         appearanceSaveButton.disabled = true
         try {
           if ((await requestInteraction3dAccess(), isAppearanceDirty)) return
-          /**
-           * 风格在这期间被换掉 → 这次快照的滑条值属于旧风格，落盘会把新风格的默认光照冲掉。
-           * 读**舞台真源**（`getSceneStyle`），不读组件属性（同一份过期数据）。
-           * 舞台没提供该方法（旧运行时）时跳过判断，不误报。
-           */
+          /** 风格在这期间被换掉 → 这次快照的滑条值属于旧风格，落盘会把新风格的默认光照冲掉。 */
           const stageSceneStyle = String(editorView.getSceneStyle?.() || ''),
             openSceneStyle = String(editorView.metadata.sceneStyle ?? stageSceneStyle),
             isSceneStyleChanged =

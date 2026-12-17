@@ -1,6 +1,4 @@
-/**
- * 样式套用：样式键收集与比较、字段格式化、一键应用到同类型控件、传感器种类归一。
- */
+/** 样式套用：样式键收集与比较、字段格式化、一键应用到同类型控件、传感器种类归一。 */
 import { DEFAULT_PERSPECTIVE_CORNERS } from '../metadata/editor-perspective-constants'
 import { EditorContext } from '../canvas/editor-context'
 import { clone } from '../editor'
@@ -651,12 +649,7 @@ interface StyleApplyBaselineDeps extends StyleApplyBaselineMaps {
   editorCtx: EditorContext
 }
 
-/**
- * 结束一次样式应用会话：清空 baseline 缓存、关掉脉冲并关闭对话框。
- *
- * baseline 缓存按 componentId 存「上次看到的样式」；切项目/切页面后同一个 id 可能
- * 指向别的控件，不清就会把差异算错（表现为「什么都没改也显示已修改」）。
- */
+/** 结束一次样式应用会话：清空 baseline 缓存、关掉脉冲并关闭对话框。baseline 缓存按 componentId 存「上次看到的样式」；切项目/切页面后同一个 id 可能指向别的控件，不清就会把差异算错（表现为「什么都没改也显示已修改」）。 */
 export function resetStyleApplyBaselines(deps: StyleApplyBaselineDeps, dialogElement?: HTMLDialogElement | null) {
   for (const baselineMap of [
     deps.airConditionerBaselineByComponentId,

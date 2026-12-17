@@ -41,7 +41,7 @@ logger = logging.getLogger("homeos.security.panel")
 
 PANEL_RUNTIME_KEY = "security-panel"
 
-# ── 危险探测识别 ────────────────────────────────────────────────────────
+# ── 危险探测识别
 
 _APPLIANCE_RE = re.compile(
     r"热水器|water_heater|壁挂炉|boiler|燃气灶|灶具|stove|cooktop|range_hood|油烟机|烤箱|oven|"
@@ -50,11 +50,6 @@ _APPLIANCE_RE = re.compile(
 _DETECTOR_INTENT_RE = re.compile(r"detector|detect|alarm|sensor|leak|泄漏|报警|探测|检测|感应|感测")
 
 #: 「设备自身运行状态」而不是安防探测的实体特征。
-#:
-#: 与 ``_APPLIANCE_RE`` 分开是因为语义不同：后者是「危险源的载体」（热水器烧燃气，
-#: 不等于探测燃气），这里是「设备在做事情」（水流、冰箱门开合）。两者都会以危险源
-#: 或门窗关键词命名，但都不该进安防区域 —— 实测一次开热水就会在 ``armed_home`` 下
-#: 触发入侵告警，冰箱门开合同理。
 _NON_SECURITY_ENTITY_RE = re.compile(
     r"水流|水压|水温|flowstatus|flow_status|water_flow|water_temp|water_pressure|"
     r"冰箱|冷柜|冰柜|refrigerator|refrigerator2|freezer|fridge|"
@@ -62,8 +57,7 @@ _NON_SECURITY_ENTITY_RE = re.compile(
     r"热水器|water_heater|壁挂炉|boiler"
 )
 
-#: 明确**不是**入侵/危险源探测的 ``binary_sensor.device_class``。
-#: 其余未知值一律放行（老集成常见缺 device_class，用白名单会静默废掉正常门磁）。
+#: 明确**不是**入侵/危险源探测的 ``binary_sensor.device_class``。其余未知值一律放行（老集成常见缺 device_class，用白名单会静默废掉正常门磁）。
 _NON_SECURITY_DEVICE_CLASSES = frozenset(
     {
         "battery",
@@ -134,11 +128,9 @@ def is_security_alarm_trigger(entity_id: str, new_state: str, lock_unlock_in_gra
     )
 
 
-# ── 重连后的告警基线保护 ────────────────────────────────────────────────
+# ── 重连后的告警基线保护
 
-#: 重连保护窗口（秒）。HA 断线重连 / 重启后会把当前状态重新补发一遍，其中
-#: ``unavailable → on`` 只是「又读到了这个值」，并不是刚刚发生的触发；
-#: 窗口内这类过渡按基线处理，避免重连瞬间凭空多出几条安防告警。
+#: 重连保护窗口（秒）。HA 断线重连 / 重启后会把当前状态重新补发一遍，其中``unavailable → on`` 只是「又读到了这个值」，并不是刚刚发生的触发；窗口内这类过渡按基线处理，避免重连瞬间凭空多出几条安防告警。
 RECONNECT_BASELINE_WARMUP_SECONDS = 30.0
 
 #: 不携带判定含义的过渡态：断连、实体重载、集成未就绪时都会出现。
@@ -150,7 +142,7 @@ def is_transient_state(state: Any) -> bool:
     return str(state or "").strip().lower() in TRANSIENT_STATES
 
 
-# ── 紧急求助配置 ────────────────────────────────────────────────────────
+# ── 紧急求助配置
 
 
 _EMERGENCY_MODES = ("full_home", "key_areas", "custom", "notify_only")
@@ -208,7 +200,7 @@ def resolve_builtin_profile(cfg: dict[str, Any]) -> str:
     return "full_home"
 
 
-# ── 面板状态持久化 ──────────────────────────────────────────────────────
+# ── 面板状态持久化
 
 
 class SecurityPanelStateHelper:
@@ -317,7 +309,7 @@ class SecurityPanelStateHelper:
         )
 
 
-# ── HA 联动执行 ─────────────────────────────────────────────────────────
+# ── HA 联动执行
 
 
 class SecurityLinkageHelper:
@@ -382,8 +374,7 @@ class SecurityLinkageHelper:
                 continue
             domain = act.get("domain") or get_entity_domain(entity_id)
             service_data = act.get("service_data") or {}
-            # 白名单：联动动作来自可被任意编辑的布局，无法静态审计的服务
-            # （script / scene / shell_command / lock.unlock …）一律不执行。
+            # 白名单：联动动作来自可被任意编辑的布局，无法静态审计的服务（script / scene / shell_command / lock.unlock …）一律不执行。
             if not linkage_service_allowed(str(domain), service):
                 failed += 1
                 message = "该服务的联动执行未被允许（不在安防联动白名单内）"
@@ -605,7 +596,7 @@ class SecurityLinkageHelper:
         return {"ok": ok, "failed": failed}
 
 
-# ── 入侵告警与危险传感器联动 ────────────────────────────────────────────
+# ── 入侵告警与危险传感器联动
 
 
 class SecurityAlarmHelper:
@@ -634,8 +625,7 @@ class SecurityAlarmHelper:
         self._is_zone_alarm_in_cooldown = is_zone_alarm_in_cooldown
         self._set_zone_alarm_cooldown = set_zone_alarm_cooldown
         self._safety_last_alarm: dict[str, int] = {}
-        # 进程刚启动、还没走满一个 HA 连接周期时，同样按「建立基线」处理：
-        # 启动瞬间补发的状态里没有真实的触发边沿。
+        # 进程刚启动、还没走满一个 HA 连接周期时，同样按「建立基线」处理：启动瞬间补发的状态里没有真实的触发边沿。
         self._baseline_warmup_until = time.monotonic() + RECONNECT_BASELINE_WARMUP_SECONDS
         self._ha_link_down = False
         bus.on("ha.disconnected", self._on_ha_disconnected)
@@ -762,9 +752,7 @@ class SecurityAlarmHelper:
         ]
         if not triggered:
             return
-        # 已保存的区域配置可能含「家电运行状态」实体（水流、冰箱门…）。它们以危险源/
-        # 门窗关键词命名，但触发的是设备自身状态，不能算入侵。前端已不再收这类实体，
-        # 这里再挡一层，保证历史配置也不会误报。
+        # 已保存的区域配置可能含「家电运行状态」实体（水流、冰箱门…）。它们以危险源/门窗关键词命名，但触发的是设备自身状态，不能算入侵。
         if not self._is_real_alarm_edge(entity_id, new_state_obj, old_state, new_state):
             return
 
@@ -777,11 +765,7 @@ class SecurityAlarmHelper:
         if not zones_to_alert:
             return
 
-        # 进入延时（门/窗/锁生效，人体传感器不延迟）：见 security/entry_delay.py。
-        # **冷却必须等真正告警时再写**：撤防会取消 pending，而旧顺序在 pending 之前就把
-        # 区域冷却消耗掉了 —— 用户正常回家并撤防后，冷却窗口内的一次真实入侵会被静默吞掉。
-        # 窗口内任何其它已布防触发都并入同一 pending：否则「开门 + 走廊人体」会立刻拉响
-        # 警笛，撤防窗口等于不存在，到点还会再响一次。
+        # 进入延时（门/窗/锁生效，人体传感器不延迟）：见 security/entry_delay.py。冷却必须等真正告警时再写**：撤防会取消 pending，而旧顺序在 pending 之前就把区域冷却消耗掉了 —— 用户正常回家并撤防后，冷却窗口内的一次真实入侵会被静默吞掉。
         if self.entry_delay.absorb(entity_id, new_state_obj, zones_to_alert, cooldown_sec):
             return
         if self.entry_delay.begin(entity_id, new_state_obj, new_state, zones_to_alert, cooldown_sec):
@@ -833,8 +817,7 @@ class SecurityAlarmHelper:
         再加一个开关分支就压不住；而「执行 + 汇总失败」是完整的一件事，单独看更清楚。
         """
         if self._config_reader().get("hazardAutoActions") is False:
-            # 用户关掉了自动处置：只告警，不碰阀门 / 排风。绑定仍然保留，
-            # 重新打开开关即恢复（比要求用户删掉 3D 布局里的绑定友好得多）。
+            # 用户关掉了自动处置：只告警，不碰阀门 / 排风。绑定仍然保留，重新打开开关即恢复（比要求用户删掉 3D 布局里的绑定友好得多）。
             logger.info("危险自动动作已关闭，仅告警: %s (%s)", friendly_name, hazard)
             return [], []
         action_results = await run_hazard_auto_actions(
@@ -867,8 +850,7 @@ class SecurityAlarmHelper:
         if not hazard:
             hazard = resolve_bound_hazard_kind(entity_id, bindings)
         if hazard and not is_binary_on:
-            # 数值型实体必须有显式阈值：燃气表累计用量（0.02 m³）、水流量这类
-            # 表计任意 >0 的读数都不是泄漏，按「>0 即危险」会误关阀并触发紧急场景。
+            # 数值型实体必须有显式阈值：燃气表累计用量（0.02 m³）、水流量这类表计任意 >0 的读数都不是泄漏，按「>0 即危险」会误关阀并触发紧急场景。
             numeric_threshold = resolve_numeric_hazard_threshold(entity_id, bindings)
             if numeric_threshold is None:
                 logger.debug("危险判定跳过：%s 为数值型实体但未配置 hazardNumericThresholds", entity_id)
@@ -943,7 +925,7 @@ class SecurityAlarmHelper:
                 logger.warning("紧急场景触发失败 [%s]: %s", scene_id, exc)
 
 
-# ── 紧急求助设备联动 ────────────────────────────────────────────────────
+# ── 紧急求助设备联动
 
 
 class SecurityEmergencyRunnerHelper:

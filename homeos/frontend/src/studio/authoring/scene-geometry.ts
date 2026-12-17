@@ -241,13 +241,7 @@ export function addCylinderMesh(
   )
 }
 
-/**
- * 灯具「全亮」时的强度（cd / 灯带则是 cd·m⁻²）。
- *
- * 这份数值必须和 `addLightModel` 建灯时用的完全一致 —— 开关灯与调亮度的淡入淡出
- * 都以它为 1.0 基准，两边算法不一致就会出现「点一下灯，亮度先跳一下」。
- * 灯带直接取 `strip-light-spec.ts` 的 `stripLuminance`，和建灯同一个函数。
- */
+/** 灯具「全亮」时的强度（cd / 灯带则是 cd·m⁻²）。这份数值必须和 `addLightModel` 建灯时用的完全一致 —— 开关灯与调亮度的淡入淡出都以它为 1.0 基准，两边算法不一致就会出现「点一下灯，亮度先跳一下」。 */
 export function computeDownlightRange(runStudioRenderLoopLightItem: any) {
   if (runStudioRenderLoopLightItem.type === 'striplight') return stripLuminance(runStudioRenderLoopLightItem)
   const lightPreset = (lightPresetCatalog as any)[runStudioRenderLoopLightItem.type] || lightPresetCatalog.downlight,
@@ -291,10 +285,7 @@ export function applyItemOrientation(orientedItemGroup: any, itemDescriptor: any
     }
     return
   }
-  // 三轴旋转：普通家具 / 上传模型 / 独立庭院模型。
-  // 顺序 yaw(Y) → 安装角(Z) → 滚转(X)，与 `item-pose.ts` 的合成顺序一致。
-  // 这里只写欧拉角；倾斜后的「绕包围盒中心」位置补偿在 `item-pose.ts` 的
-  // `applyItemThreeTilt` 里做（它需要先量包围盒，不能在纯朝向函数里算）。
+  // 三轴旋转：普通家具 / 上传模型 / 独立庭院模型。这里只写欧拉角；倾斜后的「绕包围盒中心」位置补偿在 `item-pose.ts` 的`applyItemThreeTilt` 里做（它需要先量包围盒，不能在纯朝向函数里算）。
   if (supportsItemThreeRotation(itemDescriptor)) {
     orientedItemGroup.rotation.order = 'YXZ'
     orientedItemGroup.rotation.x = THREE.MathUtils.degToRad(normalizeDegrees(itemDescriptor.rollRotation))
@@ -302,11 +293,4 @@ export function applyItemOrientation(orientedItemGroup: any, itemDescriptor: any
   }
 }
 
-/**
- * `geometry` 域的对外出口：本目录各文件的导出在此汇总。
- *
- * 存在意义：`boot.ts` 是转发层，需要本域的全部实现函数；逐文件 import 会把它
- * 的导入段撑到几百行（拆分子域后一度涨到 126 个 import 块）。按域导入让
- * 「这个域提供什么」在调用点一眼可见，同时把导入行数压回可控范围。
- * 域内文件之间仍直接相对 import，不经 barrel（避免环与无谓的间接层）。
- */
+/** `geometry` 域的对外出口：本目录各文件的导出在此汇总。域内文件之间仍直接相对 import，不经 barrel（避免环与无谓的间接层）。 */

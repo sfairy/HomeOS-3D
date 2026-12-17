@@ -17,20 +17,7 @@ import {
 import { rememberLibraryMode } from './asset-library'
 
 /** 「已放置」面板：素材库卡片与模式页签的接线。 */
-/**
- * 「已放置」面板的接线：把 DOM 壳层（素材库卡片 / 模式页签）与运行时状态连起来。
- *
- * 为什么是「安装一次 + 弱表索引」而不是把面板挂在 runtime 上：引擎闭包里没有地方再塞
- * 新字段（`boot.ts` 有行数预算），而刷新点分散在 `refreshStudioView`。用
- * `WeakMap<appCtx, panel>` 做索引后，任何拿到 `appCtx` 的刷新点都能推动面板更新，
- * 不必为了一个面板去改引擎的状态形状。
- *
- * 交互边界（与一致）：
- * - **选择**：走 `selectSceneObject('item', id)` 并刷新画布，与在画布上点选同一条链路；
- * - **定位**：选中 + 把清单行滚进视口。**不平移相机**（上游 `j2` 只在自动导图里居中）；
- * - **隐藏 / 锁定**：只写本会话的 `session`，不进户型文档；隐藏或「显示全部」后
- * 必须**重建场景**（`scope:'all'`），否则画布上仍留着被隐藏的网格。
- */
+/** 「已放置」面板的接线：把 DOM 壳层（素材库卡片 / 模式页签）与运行时状态连起来。**隐藏 / 锁定**：只写本会话的 `session`，不进户型文档；隐藏或「显示全部」后必须**重建场景**（`scope:'all'`），否则画布上仍留着被隐藏的网格。 */
 
 type PlaceWiring = {
   panel: PlacedItemsPanel
@@ -74,11 +61,7 @@ function placeTypeNames(): Record<string, string> {
 /** 「已放置」清单的折叠分类：与模型库顶部的大类页签一一对应。 */
 type PlacedItemGroupRef = { key: string; label: string; rank: number }
 
-/**
- * 大类标题与排序：键就是 `data-library-category` 的取值，顺序与素材库页签一致
- * （家居 → 电器 → 庭院 → 灯光 → 自定义）。分类本身只在 `StudioView.vue` 的静态栅格里
- * 定义一次，这里只补三样静态栅格拿不到的东西：标题、排序位、灯具与装饰的归属。
- */
+/** 大类标题与排序：键就是 `data-library-category` 的取值，顺序与素材库页签一致（家居 → 电器 → 庭院 → 灯光 → 自定义）。分类本身只在 `StudioView.vue` 的静态栅格里定义一次，这里只补三样静态栅格拿不到的东西：标题、排序位、灯具与装饰的归属。 */
 const LIBRARY_CATEGORY_GROUPS: readonly PlacedItemGroupRef[] = [
   { key: 'home', label: '家居', rank: 1 },
   { key: 'appliance', label: '电器', rank: 2 },
@@ -89,16 +72,7 @@ const LIBRARY_CATEGORY_GROUPS: readonly PlacedItemGroupRef[] = [
 
 const LIBRARY_CATEGORY_BY_KEY = new Map(LIBRARY_CATEGORY_GROUPS.map((group) => [group.key, group]))
 
-/**
- * 类型 → 折叠分类索引：直接读模型库卡片的 `data-library-category`，不另抄一份分类表。
- *
- * 两个补充来源：
- * - 灯具是单独一行、卡片上没有 `data-library-*` → 按 `lampItemTypeSet` 归入「灯光」；
- * - 「自定义」的卡片由 JS 动态建 → 直接按类型归入「自定义」。
- *
- * 认不出的类型（平面构件、庭院门等没有卡片的）落到末尾的「其他」。
- * 懒构建与 `placeTypeNames` 同理：首次渲染时栅格早已在 DOM 里，且不会踩循环 import。
- */
+/** 类型 → 折叠分类索引：直接读模型库卡片的 `data-library-category`，不另抄一份分类表。 */
 let placedGroupIndexCache: Map<string, PlacedItemGroupRef> | null = null
 function placedGroupIndex(): Map<string, PlacedItemGroupRef> {
   if (placedGroupIndexCache) return placedGroupIndexCache
@@ -137,11 +111,7 @@ function selectedItemIds(appCtx: StudioAppContext): Set<string> {
   return ids
 }
 
-/**
- * 行详情文案（`t0`）：
- * - 有精确包围盒 → `实际高度 0–1.8 m`（en dash，两位小数）；
- * - 否则 → 类型化的离地字段（`底部离地 0 m` / `光源安装高度 3.5 m`）。
- */
+/** 行详情文案（`t0`）：否则 → 类型化的离地字段（`底部离地 0 m` / `光源安装高度 3.5 m`）。 */
 function describeItem(
   item: Record<string, unknown>,
   bounds: { min: number; max: number; exact: boolean } | null,
@@ -158,13 +128,7 @@ function rebuildAllScenes(runtime: StudioAppRuntime): void {
   runtime.refreshStudioView()
 }
 
-/**
- * 隐藏之后：如果要隐藏的正是当前选中项，先取消选中。
- *
- * 不取消的话，属性面板会继续编辑一件画布上已经不存在的物件（用户以为「没反应」）。
- * 只在**确实变成隐藏**时执行（判的是切换后的 `Ci(item).hidden`）：点「显示」把
- * 选中项放回来时不该顺手清掉选择。
- */
+/** 隐藏之后：如果要隐藏的正是当前选中项，先取消选中。 */
 function dropSelectionIfHidden(runtime: StudioAppRuntime, item: Record<string, unknown>): void {
   const id = itemIdOf(item)
   const appCtx = runtime.appCtx
@@ -247,8 +211,7 @@ function createPanelOptions(
       runtime.refreshStudioView()
     },
     onState(item: Record<string, unknown>, flag: 'hidden' | 'locked') {
-      // 与上游 `onState` 一致：先结束手势、收起浮层与悬停预览；只有「隐藏」才需要重建场景
-      // （锁定只影响可拖动性，画面不变，重建反而会让手柄闪一下）。
+      // 与上游 `onState` 一致：先结束手势、收起浮层与悬停预览；只有「隐藏」才需要重建场景（锁定只影响可拖动性，画面不变，重建反而会让手柄闪一下）。
       runtime.endStudioGesture?.()
       dismissOverlapPicker(runtime)
       dismissAssetPreview(runtime)

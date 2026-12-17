@@ -1,15 +1,4 @@
-/**
- * 时长格式化（跨页面共用）。
- *
- * 各调用点的单位、精度与文案属于既有产品展示口径，因此这里以**单位 + 风格**命名导出，
- * 每个函数保持原实现逐字输出，不再在页面里各抄一份分支逻辑：
- * - `formatDurationMsZhCoarse`：毫秒 → 「45分钟 / 2小时30分钟」；
- * - `formatDurationMsAdaptive`：毫秒 → 「500ms / 2s / 3m / 1.5h / 2.0d」；
- * - `formatDurationMsEnShort`：毫秒 → 「500ms / 1.5s」；
- * - `formatDurationSecondsZh`：秒 → 「30 秒 / 5 分钟 / 2 小时 5 分 / 1 天 3 时」；
- * - `formatDurationSecondsClock`：秒 → 「5:07 / 1:05:07」；
- * - `formatDurationMsHm` / `formatDurationMsHmPadded`：毫秒 → 「1h25m / 25m」。
- */
+/** 时长格式化（跨页面共用）。 */
 
 /** 毫秒 → 粗粒度中文；null / NaN → 「—」。 */
 export function formatDurationMsZhCoarse(ms: number | null | undefined): string {

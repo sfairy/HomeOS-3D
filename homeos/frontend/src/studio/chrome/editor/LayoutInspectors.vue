@@ -1,21 +1,6 @@
 <script setup lang="ts">
 import ComponentActionTrigger from './ComponentActionTrigger.vue'
-/**
- * 布局类检查器（导航 / 面板框 / 户型图自动导图）。
- *
- * 从 `entries/EditorView.vue` 模板整段切出。切分脚本
- * `studio_template_seam` 一次性脚本（已随 2026-11-28 瘦身删除） 已随「拆除自定义门禁 / 冒烟体系」删除且无替代品，
- * 现在这些模板是手写维护的源文件 —— 不要再去找那个脚本。
- * 这些段落是**引擎命令式填充的静态 DOM 契约**（`getElementById` / `querySelector`），
- * 本组件自身仍是零 Vue 指令、无 props / emits，用多根模板渲染，DOM 结构与切片前一致
- * （不新增包裹元素）。唯一例外是「动作」区的 3 个触发块改用
- * `ComponentActionTrigger.vue`：那 11 行标记在 5 个检查器里一共写了 27 遍。
- * 该子组件的 props **必须保持静态** —— 引擎会命令式改写它渲染出的
- * `<select data-action-target>` 子节点与 `.component-action-target` 的 hidden，
- * Vue 一旦重渲染就会把这些改动清掉。
- *
- * 改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。
- */
+/** 布局类检查器（导航 / 面板框 / 户型图自动导图）。改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。 */
 </script>
 
 <template>
@@ -51,10 +36,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             aria-label="导图楼层">
                             <option value="">载入3D画面后选择</option>
                         </select></div>
-                    <!--
-                      材质主题：跟随场景风格，或选一套自定义材质。切换只改观感、不动视角。
-                      用 `<hb-choice>`（共用下拉外壳）：选项由脚本异步补入，见 choice-control 的观察器。
-                    -->
+                    <!-- 材质主题：跟随场景风格，或选一套自定义材质。 -->
                     <div class="navigation-property-control"><span>材质主题</span><hb-choice
                             id="floorplan-auto-diagram-material-theme" aria-label="材质主题">
                             <option value="">跟随场景风格</option>
@@ -336,11 +318,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                 </section>
             </form>
 
-            <!--
-              页面背景：仪表盘文档组件。
-              组件 `position` 是自由布局的实际盒（px），`layoutMode=fill` 时渲染器按画布铺满。
-              所有节点常驻，显隐由 `home-page-background-inspector.ts` 按来源/布局切 —— 不要在这里写 v-if。
-            -->
+            <!-- 页面背景：仪表盘文档组件。 -->
             <form id="page-background-inspector" class="inspector-form" hidden>
                 <section class="inspector-section">
                     <h3>基础</h3>

@@ -1,6 +1,5 @@
-/** * 通信账户信息弹窗 * 展示余额、月费、欠费及套餐配额（电信/联通） */
-
 <script setup lang="ts">
+/** 通信账户信息弹窗：展示余额、月费、欠费及套餐配额（电信/联通）。 */
 import AnchoredPopupShell from '@/features/entity/popups/AnchoredPopupShell.vue'
 
 import InfoHeader from '@/features/entity/popups/comm-info/InfoHeader.vue'

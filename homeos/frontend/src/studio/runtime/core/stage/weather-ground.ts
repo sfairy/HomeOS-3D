@@ -1,14 +1,4 @@
-/**
- * 舞台侧的地面投影发送器：把 3D 户型地板矩形投影成归一化屏幕四边形，发回宿主。
- *
- * 为什么要这层：天气覆盖层是宿主上的 2D canvas，看不见 3D 相机。只有拿到地板的
- * 投影，雨滴落地才能在**真实地板**上溅起水花，而不是在屏幕上随便一条水平带上。
- *
- * 约束：本模块跑在高频路径上（相机每帧都动），所以
- * - 地面包围盒按 `sceneRevision` 缓存，不重复遍历场景；
- * - 相机 / 视口 / 地面都没变时零开销返回；
- * - 变化时按 `minIntervalMs` 节流，避免相机滑动时刷消息。
- */
+/** 舞台侧的地面投影发送器：把 3D 户型地板矩形投影成归一化屏幕四边形，发回宿主。变化时按 `minIntervalMs` 节流，避免相机滑动时刷消息。 */
 
 /** 户型地板在场景坐标系里的轴对齐范围。 */
 export type WeatherGroundBounds = {
@@ -107,8 +97,7 @@ export function createWeatherGroundEmitter({
     if (!force && key === lastKey) return
     const timestamp = now()
     if (!force && timestamp - lastSentAt < minIntervalMs) {
-      // 节流掉的这一帧必须补发：相机停下来的最后一次变化往往正好落在窗口内，
-      // 没有补发时四边形会永久停在「停下来之前」的位置，水花/湿地就贴偏了。
+      // 节流掉的这一帧必须补发：相机停下来的最后一次变化往往正好落在窗口内，没有补发时四边形会永久停在「停下来之前」的位置，水花/湿地就贴偏了。
       trailingTimer = schedule(
         () => {
           trailingTimer = null

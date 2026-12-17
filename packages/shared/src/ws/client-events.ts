@@ -1,8 +1,7 @@
-/** - 收敛所有下发到前端（App / Web / 客户端）的 WS 事件名常量（WS_CLIENT_EVENTS）； */
+/** 收敛所有下发到前端（App / Web / 客户端）的 WS 事件名常量（WS_CLIENT_EVENTS）； */
 
 export const WS_CLIENT_EVENTS = {
-  // 语义分组（仅注释，不改顺序）：HA 连接健康 / 实体同步 / 通知语音 /
-  // 模式自动化 / 安防 / 人员在场 / 能耗·AI·地震
+  // 语义分组（仅注释，不改顺序）：HA 连接健康 / 实体同步 / 通知语音 / 模式自动化 / 安防 / 人员在场 / 能耗·AI·地震
   HA_STATUS: 'ha_status',
   HA_QUEUE_DROPPED: 'ha_queue_dropped', // [HA连接] 队列丢弃告警
   INITIAL_STATES: 'initial_states', // [实体同步] 初始全量状态
@@ -35,21 +34,13 @@ export const WS_CLIENT_EVENTS = {
   EARTHQUAKE_CONFIRMATION: 'earthquake_confirmation', // [地震] 台网核定速报 / 迟到确认（公报弹层）
 } as const
 
-/**
- * 前端 WS 客户端事件名字面量联合：从 WS_CLIENT_EVENTS 常量提取所有 string value 的类型联合，供事件回调/emit 入参类型收窄。
- */
+/** 前端 WS 客户端事件名字面量联合：从 WS_CLIENT_EVENTS 常量提取所有 string value 的类型联合，供事件回调/emit 入参类型收窄。 */
 export type WsClientEventName = (typeof WS_CLIENT_EVENTS)[keyof typeof WS_CLIENT_EVENTS]
 
-/**
- * HA 网关连接健康状态字面量联合：connected（在线）/ disconnected（离线）/ reconnecting（重连中）。
- * 与 ha_status 事件 payload.status 字段一一对应，前端据此渲染连接指示灯。
- */
+/** HA 网关连接健康状态字面量联合：connected（在线）/ disconnected（离线）/ reconnecting（重连中）。与 ha_status 事件 payload.status 字段一一对应，前端据此渲染连接指示灯。 */
 export type WsHaConnectionStatus = 'connected' | 'disconnected' | 'reconnecting'
 
-/**
- * ha_status 事件的 payload（HA 连接健康广播）。
- * 前端据此更新状态栏图标、显示重连尝试次数与下次重连延迟，并记录时间戳。
- */
+/** ha_status 事件的 payload（HA 连接健康广播）。前端据此更新状态栏图标、显示重连尝试次数与下次重连延迟，并记录时间戳。 */
 export interface WsHaStatusPayload {
   type: 'ha_status' /** 事件类型标志，用于 WS 消息分发型校验 */
   status: WsHaConnectionStatus /** 当前连接状态（核心字段） */
@@ -70,10 +61,7 @@ export interface WsEntityStatePayload {
   changed_attributes?: string[]
 }
 
-/**
- * state_changed_batch 事件 payload：实体状态增量批量推送（前端合并进本地 stateMap cache）。
- * _delta 压缩模式下 changed_attributes 列出变动字段名，客户端可只 patch 对应 attributes。
- */
+/** state_changed_batch 事件 payload：实体状态增量批量推送（前端合并进本地 stateMap cache）。_delta 压缩模式下 changed_attributes 列出变动字段名，客户端可只 patch 对应 attributes。 */
 export interface WsStateChangedBatchPayload {
   type?: 'state_changed_batch' /** 事件类型守卫（可省略） */
   changes: WsEntityStatePayload[] /** 本次批量推送的实体快照数组（至少 1 条） */

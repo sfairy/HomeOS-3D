@@ -1,7 +1,4 @@
-<!--
-  调度作业统一仪表盘。展示后端 setInterval / Cron 作业的心跳、耗时与错误（admin，只读）。
-  数据由 useDiagnosticsSection 注入。
--->
+<!-- 调度作业统一仪表盘。展示后端 setInterval / Cron 作业的心跳、耗时与错误（admin，只读）。 -->
 <template>
   <div class="settings-hub-section diag-page">
     <div class="diag-jobs-shell">

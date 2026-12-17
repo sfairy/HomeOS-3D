@@ -1,17 +1,6 @@
 export const MAX_CAMERA_POLAR_ANGLE = Math.PI * 0.49
 
-/**
- * 相机数值契约：**唯一的取值范围**。
- *
- * 之前同一组数字散在三处且各不相同（`normalizeFixedCameraView` 用 1..100、
- * 导出预设用 0.1..1000、后端 `validate_camera` 用 0.001..20000），
- * 结果是大户型总览（>100m）与近景（<1m）在重载后被静默改取景。
- * 现在前端各处只引这里，后端 `config_ctx.validate_camera` 与之一致。
- *
- * `frameSize` 的语义统一为**正交视锥的短边**（世界单位，米）：
- * 横屏时等于视锥高，竖屏时等于视锥宽，且**不随 zoom 变化**。
- * 想要「屏幕上看见多高」请用 `computeVisibleHeight`（= 视锥高 / zoom）。
- */
+/** 相机数值契约：**唯一的取值范围**。 */
 export const CAMERA_FRAME_SIZE_MIN = 0.001
 export const CAMERA_FRAME_SIZE_MAX = 20000
 export const CAMERA_FRAME_SIZE_DEFAULT = 10
@@ -53,13 +42,7 @@ interface OrthoFrustumBounds {
   bottom: number
 }
 
-/**
- * `frameSize`（短边）→ 正交视锥上下左右。
- *
- * 抽成纯函数：`applyOrthoFrame` 只负责写回相机，取景几何在门禁里可以单独断言
- * （`ops/checks/frontend/camera-frame-roundtrip.mjs`）—— 这套换算是「正交看起来对不对」
- * 的唯一真源，复制一份到测试里就失去意义了。
- */
+/** `frameSize`（短边）→ 正交视锥上下左右。抽成纯函数：`applyOrthoFrame` 只负责写回相机，取景几何在门禁里可以单独断言（`ops/checks/frontend/camera-frame-roundtrip.mjs`）—— 这套换算是「正交看起来对不对」的唯一真源，复制一份到测试里就失去意义了。 */
 export function orthoFrustumBounds(frameSize: unknown, aspectRatio: unknown): OrthoFrustumBounds {
   const halfHeight = clampFrameSize(frameSize) / 2
   const aspect = Math.max(Number(aspectRatio) || 1, 0.1)

@@ -1,4 +1,4 @@
-/* ── 原 useSecurityOverview.ts 的实现 ── */
+/* 原 useSecurityOverview.ts 的实现 */
 import { computed, ref } from 'vue'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { getApiErrorMessage } from '@/kernel/core/error-message'

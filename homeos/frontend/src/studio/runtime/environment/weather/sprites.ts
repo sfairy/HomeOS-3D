@@ -1,22 +1,11 @@
-/**
- * 预渲染贴图缓存。
- *
- * 天气层每帧要对几百个粒子做绘制，用 `arc` / `stroke` 逐个体画代价太高
- * （雨丝 300+ 次路径描边、雪花 200+ 次圆），而 `ctx.filter` 模糊在 Safari 与低端机上
- * 又太贵。折中方案：**贴图只在参数变化时生成一次**，运行时只做 `drawImage`。
- */
+/** 预渲染贴图缓存。 */
 
 type SpritePainter = (ctx: CanvasRenderingContext2D, width: number, height: number) => void
 
 /** 缓存上限：参数抖动（尺寸变化、画质切换）不该把贴图无限堆在内存里。 */
 const SPRITE_CACHE_LIMIT = 64
 
-/**
- * 雨丝的倾斜档位（贴图内的水平位移，px）。
- *
- * 8 档而不是 4 档：阵风是连续变化的，档位太粗时倾角会在几个角度之间来回跳，
- * 观感是「雨丝每隔几十毫秒抖一下」。5px 一档后跳变幅度低于 1°，肉眼已经连续。
- */
+/** 雨丝的倾斜档位（贴图内的水平位移，px）。 */
 const RAIN_TILT_BUCKETS = [0, 5, 10, 15, 20, 25, 30, 35] as const
 /** 档位宽度：绘制端据此把连续倾角归到最近的档。 */
 const RAIN_TILT_STEP = 5
@@ -79,12 +68,7 @@ function paintGlow(paintCtx: CanvasRenderingContext2D, size: number, rgb: string
   paintCtx.fillRect(0, 0, size, size)
 }
 
-/**
- * 一片雪花的柔光球：比通用 glow 更「实」一点的核心。
- *
- * 通用 glow 的中段太透明，放大成近景雪花后像一团雾；雪花要有可见的核心，
- * 边缘才散开，这样落在深色背景上才有「一片片的雪」而不是「一片白光」。
- */
+/** 一片雪花的柔光球：比通用 glow 更「实」一点的核心。通用 glow 的中段太透明，放大成近景雪花后像一团雾；雪花要有可见的核心，边缘才散开，这样落在深色背景上才有「一片片的雪」而不是「一片白光」。 */
 function paintSnowflake(paintCtx: CanvasRenderingContext2D, size: number, rgb: string) {
   const radius = size / 2
   const gradient = paintCtx.createRadialGradient(radius, radius, 0, radius, radius, radius)
@@ -96,16 +80,7 @@ function paintSnowflake(paintCtx: CanvasRenderingContext2D, size: number, rgb: s
   paintCtx.fillRect(0, 0, size, size)
 }
 
-/**
- * 一朵云：几个重叠的径向渐变团拼成，**贴图本身就是云的全部**。
- *
- * 关键约束：云是「一片片具体的物体」，所以只能靠这张贴图 `drawImage` 出来，
- * 绝不能用一条铺满画面宽度的渐变带（那会变成背景遮盖层，压住户型）。
- * 贴图四周留足透明边，避免相邻云朵相互切出硬边。
- *
- * 三种 `variant` 是不同团块布局：同一片天空里如果每朵云都长一样，
- * 云层会立刻显得像贴纸。底部另用一层更暗的冷灰压出体积感（云底朝下更暗）。
- */
+/** 一朵云：几个重叠的径向渐变团拼成，**贴图本身就是云的全部**。关键约束：云是「一片片具体的物体」，所以只能靠这张贴图 `drawImage` 出来，绝不能用一条铺满画面宽度的渐变带（那会变成背景遮盖层，压住户型）。 */
 const CLOUD_LAYOUTS: readonly (readonly (readonly [number, number, number])[])[] = [
   [
     [0.32, 0.62, 0.34],
@@ -154,8 +129,7 @@ function paintCloud(
     paintCtx.fillRect(x - radius, y - radius, radius * 2, radius * 2)
   }
   for (const [centerX, centerY, relativeRadius] of blobs) paintBlob(centerX, centerY, relativeRadius, rgb, 0.95)
-  // 云底：同一批团块整体下移、用更暗的冷色压出「上方亮、下方沉」的体积。
-  // 比主色更深也更实（0.5）：云底是云最有实体感的地方，太淡会让整朵云重新变糊。
+  // 云底：同一批团块整体下移、用更暗的冷色压出「上方亮、下方沉」的体积。比主色更深也更实：云底是云最有实体感的地方，太淡会让整朵云重新变糊。
   for (const [centerX, centerY, relativeRadius] of blobs)
     paintBlob(centerX, centerY + relativeRadius * 0.19, relativeRadius * 0.88, bottomRgb, 0.5)
 }

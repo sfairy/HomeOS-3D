@@ -303,10 +303,7 @@ function getEntityAttrLabel(key: string): EntityAttrLabel {
   return { key: en, zh, en }
 }
 
-/**
- * 双语展示：中文为主，英文 key 为辅。
- * 传入 domain/attributes 时可消歧义（如 climate 的 temperature = 目标温度）。
- */
+/** 双语展示：中文为主，英文 key 为辅。传入 domain/attributes 时可消歧义（如 climate 的 temperature = 目标温度）。 */
 export function formatEntityAttrLabel(
   key: string,
   ctx?: { domain?: string; attributes?: Record<string, unknown> },

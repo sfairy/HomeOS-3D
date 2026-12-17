@@ -11,12 +11,7 @@
 
 from __future__ import annotations
 
-#: 域 -> 附加实体支持的控制类型。'state' 表示只读：能显示状态，不能下命令。
-#:
-#: 把可控域从 12 个扩到 33 个：新增 ``text`` / ``date`` / ``time`` /
-#: ``datetime`` / ``calendar`` / ``todo`` / ``weather`` / ``update`` 等服务型域、
-#: ``camera`` / ``image`` 的画面域，以及 ``scene`` / 各类复合设备。表外的域只能
-#: 以 ``state`` 形式挂上（只读展示）。
+#: 域 -> 附加实体支持的控制类型。表外的域只能以 ``state`` 形式挂上（只读展示）。
 EXTRA_TYPES = {
     'camera': 'picture',
     'climate': 'panel',

@@ -15,15 +15,7 @@ export interface UpdatePublicStaticManifestOptions {
   anonymousVendorDirs: readonly string[]
 }
 
-/**
- * 生成 `/static` 匿名白名单（`dist/homeos/frontend/public-static.json`）。
- *
- * 后端用它判定「未登录也必须能加载」的静态资源：白名单**之外**的 `/static/**` 一律要求
- * 已登录会话（见 backend/src/bootstrap/studio_shell.py）。种子清单是 `public-static.seed.json`。
- *
- * 从 `homeos/frontend/vite.config.ts` 下沉到这里 —— 它与 Vite 配置无关（纯 Node fs + JSON），
- * 而主应用 vite.config.ts 已近千行。
- */
+/** 生成 `/static` 匿名白名单（`dist/homeos/frontend/public-static.json`）。后端用它判定「未登录也必须能加载」的静态资源：白名单**之外**的 `/static/**` 一律要求已登录会话（见 backend/src/bootstrap/studio_shell.py）。 */
 export function updatePublicStaticManifest(opts: UpdatePublicStaticManifestOptions): void {
   const { outDir, spaEntry, seedPath, classicIifeOutputs, anonymousVendorDirs } = opts
   const manifestPath = path.resolve(outDir, 'public-static.json')

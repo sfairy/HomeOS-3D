@@ -16,14 +16,13 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const storeRoot = __dirname;
 const projectRoot = path.resolve(storeRoot, "..");
-//: 工作区根：构建产物统一收敛到 <repoRoot>/dist/homeos-store/，与源码树彻底分离。
+// : 工作区根：构建产物统一收敛到 <repoRoot>/dist/homeos-store/，与源码树彻底分离。
 const repoRoot = path.resolve(projectRoot, "..");
 const frontendOutDir = path.join(repoRoot, "dist", "homeos-store", "frontend");
-// 商店 backend 把 /store-static 挂到 frontend/static；base 拼在产物文件名之前，
-// 所以产物必须直接落在挂载根（否则 modulepreload 会写 /static/assets/... 撞上 SPA catch-all）
+// 商店 backend 把 /store-static 挂到 frontend/static；base 拼在产物文件名之前，所以产物必须直接落在挂载根（否则 modulepreload 会写 /static/assets/... 撞上 SPA catch-all）
 const buildOutDir = path.join(frontendOutDir, "static");
 
-//: 构建走挂载前缀；dev 仍在根路径提供（8806 下 `/store-static` 被代理给后端）。
+// : 构建走挂载前缀；dev 仍在根路径提供（8806 下 `/store-static` 被代理给后端）。
 const BUILD_BASE = "/store-static/";
 const DEV_BASE = "/";
 
@@ -34,14 +33,10 @@ function htmlInputs(): Record<string, string> {
 
 const storeSrc = path.join(storeRoot, "src");
 
-//: 单个构建内已占用的 chunk 名，buildStart 清空。
-//: 唯一化逻辑与主应用共用（`ops/vite/build.ts`）；基名规则仍是商店自己的。
+// : 单个构建内已占用的 chunk 名，buildStart 清空。: 唯一化逻辑与主应用共用（`ops/vite/build.ts`）；基名规则仍是商店自己的。
 const chunkNames = createChunkNameAllocator();
 
-/** 共享 chunk 输出名：优先取源文件相对 src 的路径。
- * 商店有同名不同源（features/admin/catalog/ProductsView.vue vs features/storefront/views/ProductsView.vue），
- * 以及 Vite 自加后缀去重的 useApi，只取 basename 会退化成同名或双哈希。
- */
+/** 共享 chunk 输出名：优先取源文件相对 src 的路径。商店有同名不同源（features/admin/catalog/ProductsView.vue vs features/storefront/views/ProductsView.vue），以及 Vite 自加后缀去重的 useApi，只取 basename 会退化成同名或双哈希。 */
 function chunkBaseName(chunk: { name?: string; facadeModuleId?: string | null; moduleIds?: string[] }): string {
   const candidates = [chunk.facadeModuleId || "", ...(chunk.moduleIds || [])];
   for (const raw of candidates) {
@@ -53,8 +48,7 @@ function chunkBaseName(chunk: { name?: string; facadeModuleId?: string | null; m
       .replace(/\.(ts|vue|js|mjs)$/i, "");
     if (rel && !rel.startsWith("..") && !path.isAbsolute(rel)) return rel;
   }
-  // 兜底 chunk（无 facade、来源 node_modules/virtual）Vite 会把「去重哈希」写进 name（例 useApi-CUWMwLLw），
-  // 此时再拼 -[hash] 就成双哈希。剥掉这层后缀，由输出模板统一补唯一哈希。
+  // 兜底 chunk（无 facade、来源 node_modules/virtual）Vite 会把「去重哈希」写进 name（例 useApi-CUWMwLLw），此时再拼 -[hash] 就成双哈希。剥掉这层后缀，由输出模板统一补唯一哈希。
   const raw = (chunk.name || "chunk").replace(/[\\/]/g, "-");
   return raw.replace(/-[A-Za-z0-9_-]{8}$/, "") || raw;
 }
@@ -71,7 +65,7 @@ function classicIifePlugin(): Plugin {
       chunkNames.reset();
     },
     async closeBundle() {
-      //: 构建产物根就是挂载根，auth-bootstrap.js 直接落在这里（/store-static/auth-bootstrap.js）。
+      // : 构建产物根就是挂载根，auth-bootstrap.js 直接落在这里（/store-static/auth-bootstrap.js）。
       await bundleClassicIife({
         entry: path.join(storeRoot, "src/auth-bootstrap.ts"),
         outfile: path.join(buildOutDir, "auth-bootstrap.js"),
@@ -80,10 +74,7 @@ function classicIifePlugin(): Plugin {
   };
 }
 
-/** 把 SPA 外壳搬到挂载根之外（frontend/index.html），与主应用布局一致。
- * 护栏：Rolldown generateBundle/renderChunks 失败时**不会**调 writeBundle，Vite 8 closeBundle 又丢 error 参数，
- * 无条件断言会把「构建中途失败」顶成「外壳缺失」。只有写盘真的跑过才断言。
- */
+/** 把 SPA 外壳搬到挂载根之外（frontend/index.html），与主应用布局一致。护栏：Rolldown generateBundle/renderChunks 失败时**不会**调 writeBundle，Vite 8 closeBundle 又丢 error 参数，无条件断言会把「构建中途失败」顶成「外壳缺失」。 */
 function placeShellPlugin(): Plugin {
   let wroteBundle = false;
   return {
@@ -100,7 +91,7 @@ function placeShellPlugin(): Plugin {
       assertSpaShellPresent(buildOutDir, "商店构建没有产出外壳：通常是 htmlInputs() 没找到 frontend/index.html。");
       const from = path.join(buildOutDir, SPA_ENTRY);
       fs.mkdirSync(frontendOutDir, { recursive: true });
-      //: base 已经是挂载前缀，产物里的资源引用无需再改写，直接搬走即可。
+      // : base 已经是挂载前缀，产物里的资源引用无需再改写，直接搬走即可。
       fs.copyFileSync(from, path.join(frontendOutDir, SPA_ENTRY));
       fs.unlinkSync(from);
       const nested = path.join(buildOutDir, "pages");
@@ -112,19 +103,14 @@ function placeShellPlugin(): Plugin {
 /** 场景 CSS 的四个入口（`index.html` 逐张引用，缺一张就是整页样式走样）。 */
 const SCENE_STYLES = ["fonts.css", "page.css", "scene.css", "panel.css"];
 
-//: 与 `homeos-store/backend/src/api/page_shell.py` 的 `ROUTE_STYLES_PLACEHOLDER` 逐字一致。
+// : 与 `homeos-store/backend/src/api/page_shell.py` 的 `ROUTE_STYLES_PLACEHOLDER` 逐字一致。
 const ROUTE_STYLES_PLACEHOLDER = "<!--{{ROUTE_STYLES}}-->";
-//: 与 `page_shell.HOME_ROUTE_STYLES` 逐字一致（两段：延迟加载 + 无 JS 兜底）。
+// : 与 `page_shell.HOME_ROUTE_STYLES` 逐字一致（两段：延迟加载 + 无 JS 兜底）。
 const HOME_ROUTE_STYLES =
   '<link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style>' +
   '<noscript><link rel="stylesheet" href="/store-static/store-home.css"></noscript>';
 
-/** dev 下补首页专属样式注入（生产由后端 page_shell 按路由渲染）。
- * store-home.css（28 KB）只首页用，index.html 留占位符由后端决定要不要输出。
- * dev 走 Vite 直出不经过渲染，首页丢掉 hero/布局样式——非首页都正常。
- * apply:"serve" 是关键：build 阶段注入会让所有路由白付 28 KB。
- * 必须用 originalUrl 判断（SPA 回退下 ctx.path 都是 /index.html），就地替换才能落在揭幕脚本之前。
- */
+/** dev 下补首页专属样式注入（生产由后端 page_shell 按路由渲染）。必须用 originalUrl 判断（SPA 回退下 ctx.path 都是 /index.html），就地替换才能落在揭幕脚本之前。 */
 function devRouteStylesPlugin(): Plugin {
   return {
     name: "homeos-store-dev-route-styles",
@@ -140,10 +126,7 @@ function devRouteStylesPlugin(): Plugin {
   };
 }
 
-/** dev 下补首次初始化跳转（生产由后端 pages.py 做 302，Vite 直出外壳时不会走那段）。
- * 规则与后端一致：/ 和 /admin 无管理员时跳 /setup；/setup 已有管理员时跳 /admin。
- * 只拦截 HTML 导航（Accept 含 text/html），后端不可达时原样放行。
- */
+/** dev 下补首次初始化跳转（生产由后端 pages.py 做 302，Vite 直出外壳时不会走那段）。 */
 function devSetupRedirectPlugin(): Plugin {
   const STORE_BACKEND = "http://127.0.0.1:8802";
   return {
@@ -195,9 +178,7 @@ function devSetupRedirectPlugin(): Plugin {
   };
 }
 
-/** 入户场景 CSS/字体是 packages/shared/scene/static 生成物（public/scene 不入库，由 sync:scene 铺）。
- * 必须断言：sync 没跑过 Vite 不会报错——构建照样成功，线上 4 个样式表全 404。主应用有匿名白名单硬门禁，商店没有，这里补一条。
- */
+/** 入户场景 CSS/字体是 packages/shared/scene/static 生成物（public/scene 不入库，由 sync:scene 铺）。必须断言：sync 没跑过 Vite 不会报错——构建照样成功，线上 4 个样式表全 404。 */
 function assertSceneStaticPlugin(): Plugin {
   return {
     name: "homeos-store-assert-scene-static",
@@ -277,7 +258,7 @@ const proxyErrorHandling = {
   },
 };
 
-//: Vite 自带的代理错误处理器始终经 `logger.error` 打印，故良性断连必须在这一层过滤掉。
+// : Vite 自带的代理错误处理器始终经 `logger.error` 打印，故良性断连必须在这一层过滤掉。
 const baseLogger = quietLogger();
 const customLogger: typeof baseLogger = {
   ...baseLogger,
@@ -304,29 +285,22 @@ export default defineConfig(({ command }) => {
     base: isBuild ? BUILD_BASE : DEV_BASE,
     // 依赖预打包缓存统一落在工作区根 node_modules/.vite/homeos-store，避免项目内再长出 node_modules。
     cacheDir: path.join(repoRoot, "node_modules", ".vite", "homeos-store"),
-    //: 代理错误处理见 proxyErrorHandling：良性断连节流并在 logger 层过滤，避免启动竞态刷屏。
+    // : 代理错误处理见 proxyErrorHandling：良性断连节流并在 logger 层过滤，避免启动竞态刷屏。
     customLogger,
     // 构建时 outDir 就是挂载根：public 的 `static/` 子层要剥掉，否则会多出一层 static。
     publicDir: isBuild ? path.join(storeRoot, "public", "static") : path.join(storeRoot, "public"),
     resolve: {
       alias: {
         "@store": path.join(storeRoot, "src"),
-        //: 共享包（<repoRoot>/packages/shared）**刻意不加 alias**：本店只从它的子路径
-        //: （`@homeos/shared/components/*.vue` / `.../scene/*` / `.../utils/*`）取件，而 Vite 的
-        //: 字符串 alias 是前缀匹配 —— 加一条 `"@homeos/shared": <abs>/src/index.ts` 会把子路径
-        //: 也吞掉，构建静默不落盘（只在 closeBundle 报「SPA 入口缺失」）。子路径走包自己的
-        //: `exports`，经工作区软链直指源码，不需要先 build 共享包。
+        // 共享包（<repoRoot>/packages/shared）**刻意不加 alias**：本店只从它的子路径: （`@homeos/shared/components/*.vue` / `.../scene/*` / `.../utils/*`）取件，而 Vite 的: 字符串 alias 是前缀匹配 —— 加一条 `"@homeos/shared": <abs>/src/index.ts` 会把子路径: 也吞掉，构建静默不落盘（只在 closeBundle 报「SPA 入口缺失」）。
       },
     },
     server: {
-      //: 共享包在 frontend/ 之外：dev 需要显式放行，否则 /@fs/ 取共享源码直接被拒。
+      // : 共享包在 frontend/ 之外：dev 需要显式放行，否则 /@fs/ 取共享源码直接被拒。
       fs: {
         allow: [path.join(repoRoot, "packages", "shared"), projectRoot],
       },
-      //: 不写 host 时 Vite 默认 `localhost`，macOS 上会解析成 ::1 只绑 IPv6：
-      //: 于是 dev.mjs 打印的 http://127.0.0.1:8806 连不上、ops/ports.mjs 的 IPv4 就绪探测
-      //: 也永远超时（误报「20 秒内未进入监听态」）。显式绑回环 IPv4；`bun run dev --lan`
-      //: 由 dev.mjs 传 `--host 0.0.0.0` 覆盖，不受影响。
+      // : 不写 host 时 Vite 默认 `localhost`，macOS 上会解析成 ::1 只绑 IPv6：: 于是 dev.mjs 打印的 http://127.0.0.1:8806 连不上、ops/ports.mjs 的 IPv4 就绪探测: 也永远超时（误报「20 秒内未进入监听态」）。显式绑回环 IPv4；`bun run dev --lan` : 由 dev.mjs 传 `--host 0.0.0.0` 覆盖，不受影响。
       host: "127.0.0.1",
       port: 8806,
       strictPort: true,

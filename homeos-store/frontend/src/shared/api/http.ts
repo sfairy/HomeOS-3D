@@ -15,13 +15,7 @@ export function onAdminUnauthorized(listener: AuthListener): () => void {
   return () => authListeners.delete(listener);
 }
 
-/**
- * 订阅「前台会话已失效」。
- *
- * 登录 / 注册 / `/auth/me` / 退出这几条入口不参与触发：游客本来就会收到 401，
- * 密码输错也是 401，把它们当成「会话失效」会误清状态并弹错误提示。
- * 真正需要回调的是**只有已登录才能成功**的接口（账号中心、解绑、提现……）。
- */
+/** 订阅「前台会话已失效」。登录 / 注册 / `/auth/me` / 退出这几条入口不参与触发：游客本来就会收到 401，密码输错也是 401，把它们当成「会话失效」会误清状态并弹错误提示。 */
 export function onStoreUnauthorized(listener: AuthListener): () => void {
   storeAuthListeners.add(listener);
   return () => storeAuthListeners.delete(listener);
@@ -42,17 +36,10 @@ function isStoreAuthEntry(path: string): boolean {
   return STORE_AUTH_ENTRY_PATHS.some((entry) => path.startsWith(entry));
 }
 
-/**
- * 401/403：会话（或后台登录态）已失效。
- *
- * 只有 401 一定代表会话失效。403 还用于**业务规则**拒绝（如「当前密码不正确」的
- * 解绑 / 改密 / 改邮箱），把 403 一律当登出会把用户从 SPA 里踢出去、连带清掉购物车
- * 与已加载的商品，只因一次输错密码。
- */
+/** 401/403：会话（或后台登录态）已失效。 */
 function isAuthFailure(response: Response, admin: boolean): boolean {
   if (response.status === 401) return true;
-  // 403 只有「后台」才视为未登录：前台（storefront）的 403 是业务规则拒绝
-  // （如「当前密码不正确」的解绑 / 改密 / 改邮箱），当成登出会把用户从 SPA 里踢出去。
+  // 403 只有「后台」才视为未登录：前台（storefront）的 403 是业务规则拒绝（如「当前密码不正确」的解绑 / 改密 / 改邮箱），当成登出会把用户从 SPA 里踢出去。
   return admin && response.status === 403;
 }
 
@@ -86,12 +73,10 @@ async function request(
   });
   notifyAuthFailure(response, { notifyAuth, notifyStoreAuth });
   if (options.raw) return response;
-  // 204 没有 body；错误响应也可能是空体或 HTML（网关）。解析不出来就当空对象，
-  // 真正的错误信息由 `fromResponse` 从状态码与（可能的）`detail` 里给出。
+  // 204 没有 body；错误响应也可能是空体或 HTML（网关）。解析不出来就当空对象，真正的错误信息由 `fromResponse` 从状态码与（可能的）`detail` 里给出。
   const data = response.status === 204 ? null : await response.json().catch(() => ({}));
   if (!response.ok) {
-    // `Retry-After` 由 `fromResponse` 统一解析（这里是唯一的 response → 异常转换点，
-    // 解析放在那边就不会有哪条路径漏掉等待时间）。
+    // `Retry-After` 由 `fromResponse` 统一解析（这里是唯一的 response → 异常转换点，解析放在那边就不会有哪条路径漏掉等待时间）。
     throw fromResponse(response, data, "请求失败，请稍后重试。");
   }
   return data;

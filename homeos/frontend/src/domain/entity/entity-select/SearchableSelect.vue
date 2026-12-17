@@ -144,17 +144,11 @@ const query = ref('')
 /** 当前键盘导航激活的选项索引 */
 const activeIdx = ref(0)
 
-/**
- * 实例级唯一后缀：listbox / option 的 id 必须成对且全局唯一，
- * 同一表单可能同时挂多个选择器，因此拼一个唯一后缀而不是写死字符串。
- * 用 `useId()` 而非 `Math.random()`：随机值在每次渲染都不稳定，且不利于调试定位。
- */
+/** 实例级唯一后缀：listbox / option 的 id 必须成对且全局唯一，同一表单可能同时挂多个选择器，因此拼一个唯一后缀而不是写死字符串。用 `useId()` 而非 `Math.random()`：随机值在每次渲染都不稳定，且不利于调试定位。 */
 const uid = `ss-${useId().replace(/[^\w-]/g, '')}`
 /** listbox 的 id，供输入框 aria-controls 引用 */
 const listId = computed(() => `${uid}-list`)
-/** 列表可访问名：沿用占位文案（placeholder 是「选择什么」的语义来源）。
-    不再回退到 props.clearAria——那是清除按钮的标签（如「清除」），
-    拿它当列表框名会把「请选择房间」读成「清除」。 */
+/** 列表可访问名：沿用占位文案（placeholder 是「选择什么」的语义来源）。不再回退到 props.clearAria——那是清除按钮的标签（如「清除」），拿它当列表框名会把「请选择房间」读成「清除」。 */
 const listLabel = computed(() => props.placeholder || placeholderText.value)
 /** 当前激活选项的 id：输入框 aria-activedescendant 指向它，读屏才播报高亮项 */
 const activeOptionId = computed(() =>
@@ -223,12 +217,7 @@ watch([filteredOptions, showDropdown, () => props.loading], () => {
   scrollActiveOptionIntoView()
 })
 
-/**
- * 把当前激活项滚动进可视区。
- * 下拉列表自身有 max-height（默认 320px），键盘上下键移动高亮时若目标项在可视区外，
- * 用户会「看得见输入框、看不见高亮」，等于键盘导航失效。
- * `block: 'nearest'` 只滚动最近的滚动祖先、且仅在需要时滚动，不会带动整个页面跳动。
- */
+/** 把当前激活项滚动进可视区。`block: 'nearest'` 只滚动最近的滚动祖先、且仅在需要时滚动，不会带动整个页面跳动。 */
 function scrollActiveOptionIntoView() {
   if (!showDropdown.value) return
   nextTick(() => {
@@ -245,8 +234,7 @@ watch(activeIdx, () => scrollActiveOptionIntoView())
 function openDropdown() {
   query.value = props.modelValue ? selectedLabel.value : ''
   showDropdown.value = true
-  // 激活索引落在当前选中项上：打开即可见高亮，配合 scrollIntoView 直接滚到该项，
-  // 长列表下不必从第一项一路按方向键找回来。
+  // 激活索引落在当前选中项上：打开即可见高亮，配合 scrollIntoView 直接滚到该项，长列表下不必从第一项一路按方向键找回来。
   const options = filteredOptions.value
   const selectedIdx = options.findIndex((o) => o.value === props.modelValue)
   activeIdx.value = selectedIdx >= 0 ? selectedIdx : 0
@@ -293,8 +281,7 @@ function select(opt) {
   emit('update:modelValue', opt.value)
   emit('select', opt.value)
   closeDropdown()
-  // 选项按钮被点中后会拿到焦点，收起面板即被卸载 —— 焦点会掉到 <body>。
-  // 这是输入框型 combobox，选完应该回到输入框继续用键盘。
+  // 选项按钮被点中后会拿到焦点，收起面板即被卸载 —— 焦点会掉到 <body>。这是输入框型 combobox，选完应该回到输入框继续用键盘。
   inputRef.value?.focus()
 }
 
@@ -303,8 +290,7 @@ function clear() {
   emit('update:modelValue', '')
   emit('select', '')
   closeDropdown()
-  // 点击清除按钮会把焦点从输入框拿走（`@click` 不再像旧的 `@mousedown.prevent` 那样拦截），
-  // 选完还留在原地继续输入才符合预期。
+  // 点击清除按钮会把焦点从输入框拿走（`@click` 不再像旧的 `@mousedown.prevent` 那样拦截），选完还留在原地继续输入才符合预期。
   inputRef.value?.focus()
 }
 

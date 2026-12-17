@@ -37,16 +37,10 @@ from ...platform.core.config_sections import config_section
 from ...platform.core.runtime.clock import iso_ms_or_none
 from ...platform.core.runtime.clock import now_ms as _now_ms
 
-#: 这些名字并非本模块实现，但下游仍按 `config_loader.<name>` 引用（合并前在 config.py 里
-#: 是 import 带出来的再导出）。显式列进 __all__ 让 ruff 不要按未使用删掉。
-#: 本模块历史上重复实现了 ``security/config`` 的两个加载函数（实现逐字相同）；现在统一从
-#: 那里取。``load_security_section`` 是历史名字，``notification/service`` 按它导入，故保留别名。
+#: 这些名字并非本模块实现，但下游仍按 `config_loader.<name>` 引用（合并前在 config.py 里是 import 带出来的再导出）。本模块历史上重复实现了 ``security/config`` 的两个加载函数（实现逐字相同）；现在统一从那里取。
 load_security_section = load_security_config
 
-#: 本模块历史上自己实现了 ``load_notification_config`` / ``load_security_section``
-#: （与 ``security/config`` 逐字相同）；实现已收过去，这里改为再导出。
-#: 必须列进 ``__all__``：``domains/notification/service`` 按这些名字导入，而本文件不引用它们，
-#: ruff 会把「仅用于再导出」的导入当未使用删掉。
+#: 本模块历史上自己实现了 ``load_notification_config`` / ``load_security_section``（与 ``security/config`` 逐字相同）；实现已收过去，这里改为再导出。必须列进 ``__all__``：``domains/notification/service`` 按这些名字导入，而本文件不引用它们，ruff 会把「仅用于再导出」的导入当未使用删掉。
 __all__ = [
     "DEFAULT_SECURITY_CONFIG",
     "load_home_timezone",
@@ -58,9 +52,7 @@ from ...platform.core.runtime.app_config import load_raw_config, merge_raw_confi
 
 logger = logging.getLogger("homeos.notification.pipeline_support")
 
-#: 各分区默认值同样单点在 ``domains.app_config.defaults``；本模块只保留「本域真正读取的
-#: 那一份深拷贝」。过去这里是五个整段字面量，与 defaults.py 各自维护 —— 两边一旦不同步，
-#: 「导出给前端的默认值」和「后端 tick 时用的默认值」就会是两套数字。
+#: 各分区默认值同样单点在 ``domains.app_config.defaults``；本模块只保留「本域真正读取的那一份深拷贝」。过去这里是五个整段字面量，与 defaults.py 各自维护 —— 两边一旦不同步，「导出给前端的默认值」和「后端 tick 时用的默认值」就会是两套数字。
 DEFAULT_NOTIFICATION_CONFIG: dict[str, Any] = copy.deepcopy(DEFAULT_APP_CONFIG["notification"])
 
 DEFAULT_ENERGY_CONFIG: dict[str, Any] = copy.deepcopy(DEFAULT_APP_CONFIG["energy"])
@@ -142,7 +134,7 @@ class NotificationDeduplicator:
         self._loaded = False
         self._writes_since_persist = 0
 
-    # ------------------------------------------------------------------ 公共 API
+    # 公共 API
     def should_suppress(
         self,
         *,
@@ -185,7 +177,7 @@ class NotificationDeduplicator:
             self._loaded = True
             self._writes_since_persist = 0
 
-    # ------------------------------------------------------------------ 内部
+    # 内部
     @staticmethod
     def _now() -> float:
         return time.time()
@@ -377,8 +369,7 @@ def _parse_created_at(text: Any) -> datetime | None:
     if len(raw) < 19:
         return None
     try:
-        # 空格分隔（ORM ``str(datetime)`` 的默认输出）与 ``T`` 分隔都要能解析；
-        # 3.11+ 的 fromisoformat 也接受 ``Z`` 后缀，无需预替换。
+        # 空格分隔（ORM ``str(datetime)`` 的默认输出）与 ``T`` 分隔都要能解析；3.11+ 的 fromisoformat 也接受 ``Z`` 后缀，无需预替换。
         moment = datetime.fromisoformat(raw)
     except ValueError:
         return None
@@ -412,8 +403,7 @@ def build_notification_time_series_in_zone(
         local = parsed.astimezone(tz) if tz is not None else parsed.astimezone()
         key = int(floor_local(local, granularity).timestamp() * 1000)
         if key not in buckets:
-            # 窗口边界外的桶不补：SQL 已按 ``created_at >= since`` 过滤，这里多出来的
-            # 只会是取整溢出的那半个桶，补进去会让 X 轴出现窗口外的刻度。
+            # 窗口边界外的桶不补：SQL 已按 ``created_at >= since`` 过滤，这里多出来的只会是取整溢出的那半个桶，补进去会让 X 轴出现窗口外的刻度。
             continue
         buckets[key] += 1
 

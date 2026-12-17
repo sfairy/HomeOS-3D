@@ -1,10 +1,4 @@
-<!--
-  初始化向导的第一步「连接」状态展示页（非输入表单，只读型）。顶部两张
-  状态卡：HA 连接是否成功（✅/🔌）与实体数量；中部根据 steps.connection.done 显示
-  未完成提示并提供前往 HA 连接设置的跳转按钮。
-  注意事项：本步骤不直接修改任何配置，只提供状态可视化与跳转入口；用户需到连接页配置
-  后再返回本页，status 会自动刷新。
--->
+<!-- 初始化向导的第一步「连接」状态展示页（非输入表单，只读型）。 -->
 <script setup lang="ts">
 import { AlertTriangle, ExternalLink } from '@lucide/vue'
 import { RouterLink } from 'vue-router'

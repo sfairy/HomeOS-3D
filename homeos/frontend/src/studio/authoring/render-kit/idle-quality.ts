@@ -1,8 +1,4 @@
-/**
- * Q02/U12：相机运动时压 anisotropy / 反射分辨率；闲时抬回。
- *
- * 从 `studio-render-loop.ts` / `render.ts` 拆出，避免渲染循环宿主继续膨胀。
- */
+/** Q02/U12：相机运动时压 anisotropy / 反射分辨率；闲时抬回。从 `studio-render-loop.ts` / `render.ts` 拆出，避免渲染循环宿主继续膨胀。 */
 import { applyTreeTextureAnisotropy, isLegacyTextureQuality, textureAnisotropyFor } from './texture-quality'
 import { urlFlag } from './url-flags'
 import { resolveReflectionResolution, resolveTextureAnisotropy } from '../app-resources'
@@ -41,11 +37,7 @@ type IdleQualityAppCtx = {
 
 const legacyTextureQuality = isLegacyTextureQuality()
 
-/**
- * 反射分辨率默认不随运动切换：256 ↔ 512 每次都要 setSize 重分配渲染目标并整批重捕，
- * 起步与停下各卡一拍。`?reflection-motion-resolution=cap` 恢复旧的运动压分辨率（计划 0.9 移除）。
- * 低端设备在 `resolveReflectionResolution` 里全程封顶，不受影响。
- */
+/** 反射分辨率默认不随运动切换：256 ↔ 512 每次都要 setSize 重分配渲染目标并整批重捕，起步与停下各卡一拍。 */
 const capReflectionDuringMotion = urlFlag('reflection-motion-resolution') === 'cap'
 
 const reflectionBudgetIdle = (isIdle: boolean) => isIdle || !capReflectionDuringMotion

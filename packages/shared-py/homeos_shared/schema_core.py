@@ -26,8 +26,7 @@ from sqlalchemy.schema import MetaData
 
 LOGGER = logging.getLogger(__name__)
 
-#: SQLAlchemy 拒绝反射表达式索引时的文案（``sqlite/base.py`` 的 ``util.warn``）。
-#: 认的是「被跳过的那个索引名」：只有这一类告警可以从启动日志里收走。
+#: SQLAlchemy 拒绝反射表达式索引时的文案（``sqlite/base.py`` 的 ``util.warn``）。认的是「被跳过的那个索引名」：只有这一类告警可以从启动日志里收走。
 _EXPRESSION_INDEX_WARNING_RE = re.compile(r"expression-based index (\S+)$")
 
 
@@ -35,12 +34,10 @@ class SchemaError(RuntimeError):
     """库文件不可用，或结构与 ORM 元数据不一致。"""
 
 
-#: 「上次干净关闭」标记的后缀。标记紧挨库文件放：路径能从库路径推导，不必再多记一份配置，
-#: 也不会因为换了数据目录而读到别处的陈旧结论。
+#: 「上次干净关闭」标记的后缀。标记紧挨库文件放：路径能从库路径推导，不必再多记一份配置，也不会因为换了数据目录而读到别处的陈旧结论。
 CLEAN_SHUTDOWN_SUFFIX = ".clean-shutdown"
 
-#: 体检强度的环境变量覆盖：``auto``（默认，按上次是否干净关闭选档）/ ``full`` / ``quick``。
-#: 默认 auto 已把「干净关闭」做成跳过逐页扫描；需要强制全查时把它设成 ``full``。
+#: 体检强度的环境变量覆盖：``auto``（默认，按上次是否干净关闭选档）/ ``full`` / ``quick``。默认 auto 已把「干净关闭」做成跳过逐页扫描；需要强制全查时把它设成 ``full``。
 INTEGRITY_TIER_ENV = "HOMEOS_SCHEMA_INTEGRITY"
 _INTEGRITY_TIERS = frozenset({"auto", "full", "quick"})
 
@@ -49,8 +46,7 @@ _INTEGRITY_TIERS = frozenset({"auto", "full", "quick"})
 class IntegrityReport:
     """一次启动体检的结论；调用方据此写日志（本模块的 logger 不在宿主日志树下）。"""
 
-    #: 实际执行的 PRAGMA 名：``integrity_check`` / ``quick_check`` /
-    #: ``skipped``（上次干净关闭，按 auto 档跳过逐页扫描）
+    #: 实际执行的 PRAGMA 名：``integrity_check`` / ``quick_check`` / ``skipped``（上次干净关闭，按 auto 档跳过逐页扫描）
     pragma: str
     #: 体检耗时（毫秒），含外键校验与必需表核对
     elapsed_ms: float
@@ -123,8 +119,7 @@ def listed_index_names(inspector: Any, table_name: str) -> set[str]:
             skipped.append(matched.group(1))
         else:
             deferred.append(item)
-    # 重放放在 ``catch_warnings`` 之外：此时外层过滤器（含 ``-W error``）已恢复，
-    # 别的告警该抛就抛，不会因为在上下文里被判成「always」而降级成一行打印。
+    # 重放放在 ``catch_warnings`` 之外：此时外层过滤器（含 ``-W error``）已恢复，别的告警该抛就抛，不会因为在上下文里被判成「always」而降级成一行打印。
     for item in deferred:
         warnings.warn_explicit(item.message, item.category, item.filename, item.lineno)
     if skipped:
@@ -186,16 +181,14 @@ def validate_database(
     clean_shutdown: bool | None = None
     skipped = False
     if integrity is None:
-        # 标记读即删：无论走哪一档都必须消费掉它，否则本次启动中途崩溃后，
-        # 下次会被误判成「上次干净关闭」而跳过扫描。
+        # 标记读即删：无论走哪一档都必须消费掉它，否则本次启动中途崩溃后，下次会被误判成「上次干净关闭」而跳过扫描。
         clean_shutdown = consume_clean_shutdown_marker(database_path)
         tier = integrity_tier_from_env() or "auto"
         if tier == "auto":
             skipped = clean_shutdown
             integrity = "quick"
         else:
-            # 环境变量显式指定强度：报告里 clean_shutdown 记 None，
-            # 调用方日志据此说「显式指定强度」；标记已在上面消费掉。
+            # 环境变量显式指定强度：报告里 clean_shutdown 记 None，调用方日志据此说「显式指定强度」；标记已在上面消费掉。
             clean_shutdown = None
             integrity = tier
     pragma = "skipped" if skipped else ("quick_check" if integrity == "quick" else "integrity_check")

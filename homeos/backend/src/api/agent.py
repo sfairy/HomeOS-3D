@@ -66,8 +66,7 @@ class ChatDto(BaseModel):
     message: Any = None
     history: Any = None
     sessionId: Any = None
-    #: 语音上下文（只有音箱端携带）：``protocolVersion`` / ``gatewayId`` / ``speakerId`` /
-    #: ``conversationId`` / ``turnId`` / ``capabilities``。web 对话不传。
+    #: 语音上下文（只有音箱端携带）：``protocolVersion`` / ``gatewayId`` / ``speakerId`` / ``conversationId`` / ``turnId`` / ``capabilities``。web 对话不传。
     voiceContext: Any = None
 
     @model_validator(mode="before")
@@ -274,9 +273,7 @@ async def forget(
     return {"ok": removed}
 
 
-# --- 模型连接自检 -------------------------------------------------------------
-# 对齐上游 ``POST /agent/model/test``：先测后存。密钥回传掩码时按沿用已保存密钥处理，
-# 且必须 base 与已保存一致（否则等于用已存密钥探任意服务器，SSRF + 凭据外泄）。
+# 模型连接自检对齐上游 ``POST /agent/model/test``：先测后存。密钥回传掩码时按沿用已保存密钥处理，且必须 base 与已保存一致（否则等于用已存密钥探任意服务器，SSRF + 凭据外泄）。
 
 
 class ModelTestDto(BaseModel):
@@ -457,8 +454,7 @@ async def chat_stream(
     )
 
 
-# --- 服务端 TTS：试听签发 + 音频下发 -------------------------------------------
-# 音频 URL 由签名的 cacheKey + 过期时间自证，GET 音频不做用户鉴权只验签；签发仍要登录。
+# 服务端 TTS：试听签发 + 音频下发音频 URL 由签名的 cacheKey + 过期时间自证，GET 音频不做用户鉴权只验签；签发仍要登录。
 
 #: 音频文件名：64 位十六进制 cacheKey + .mp3
 _AUDIO_FILENAME_RE = re.compile(r"^[a-f0-9]{64}\.mp3$", re.IGNORECASE)
@@ -626,9 +622,7 @@ async def tts_audio(
     return _audio_response(request, audio)
 
 
-# --- 自动化：家规 / 计划任务 / 巡检 / 诊断 -------------------------------------
-# 这些表由设置页直接 CRUD（不进布局保存），与对话里 LLM 调用的工具共用同一套服务，
-# 因此两边的冲突检测、权限与执行日志天然一致。
+# 自动化：家规 / 计划任务 / 巡检 / 诊断这些表由设置页直接 CRUD（不进布局保存），与对话里 LLM 调用的工具共用同一套服务，因此两边的冲突检测、权限与执行日志天然一致。
 
 
 class PolicyDto(BaseModel):

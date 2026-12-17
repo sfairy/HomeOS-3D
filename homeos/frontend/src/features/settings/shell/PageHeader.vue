@@ -1,4 +1,3 @@
-/** - 默认单行布局：图标 + 标题 · 描述，不再两行占高； */
 <template>
   <header
     :class="[
@@ -36,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+/** 默认单行布局：图标 + 标题 · 描述。 */
 import { computed } from 'vue'
 import { SETTINGS_HEADER_ICONS, SETTINGS_TAB_HEADER_ICONS } from '@/kernel/registry/settings-header-icons'
 // 设置页页头样式（premium-head）：随设置壳懒加载，不计入首屏 CSS。

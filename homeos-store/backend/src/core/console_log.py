@@ -13,9 +13,7 @@ from homeos_shared.uvicorn_messages import (
 #: 控制台行格式：时间、级别、logger 名、消息
 FORMAT = "%(asctime)s %(levelname)-7s %(name)s | %(message)s"
 
-#: 收到 WARNING 的第三方日志树：它们的 INFO 大多是「一行一次网络往返」
-#: （``httpx`` 的 ``HTTP Request: POST https://… 200 OK``），每笔支付查单/退款各一条。
-#: 这类往返有没有问题看状态码与业务结果就够，不必逐条铺在启动日志里。
+#: 收到 WARNING 的第三方日志树：它们的 INFO 大多是「一行一次网络往返」（``httpx`` 的 ``HTTP Request: POST https://… 200 OK``），每笔支付查单/退款各一条。这类往返有没有问题看状态码与业务结果就够，不必逐条铺在启动日志里。
 QUIET_LOGGERS = ("httpx", "httpcore", "urllib3")
 
 #: 需要一并接管的 uvicorn 日志器（不接管就会出现上文的「两套格式」）
@@ -24,8 +22,7 @@ UVICORN_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access")
 #: 重复状态去重的窗口变量（主应用侧是 ``LOG_STATUS_DEDUPE_MS``）
 STATUS_DEDUPE_ENV_VAR = "STORE_LOG_STATUS_DEDUPE_MS"
 
-#: **永不去重**的日志树：每一条都对应一笔真实资金动作或一条运营异常记录，
-#: 条数本身就是信息（少一条都可能意味着少一笔钱）。其余日志仍按窗口折叠。
+#: 永不去重**的日志树：每一条都对应一笔真实资金动作或一条运营异常记录，条数本身就是信息（少一条都可能意味着少一笔钱）。其余日志仍按窗口折叠。
 NEVER_FOLD_PREFIXES = ("src.payments", "src.ops.incidents")
 
 #: 标记自建 handler，便于幂等判断

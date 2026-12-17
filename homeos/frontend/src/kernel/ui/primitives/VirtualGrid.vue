@@ -1,4 +1,3 @@
-/** 再交给 VirtualList 进行行级虚拟滚动，适用于大量条目的网格场景。 */
 <template>
   <VirtualList
     :items="rows"
@@ -19,6 +18,7 @@
 </template>
 
 <script setup>
+/** 虚拟网格：按列数将一维列表切分为多行，再交给 VirtualList 行级虚拟滚动。 */
 import { computed } from 'vue'
 import VirtualList from '@/kernel/ui/primitives/VirtualList.vue'
 

@@ -1,14 +1,4 @@
-/**
- * 「请横屏使用」提示层：只在**手机竖屏**出现。
- *
- * 项目定位是大屏 / 平板 / 手机横屏，不做竖屏排版。iOS Safari 没有
- * `screen.orientation.lock()`，浏览器内无法自动旋转系统 UI；所以：Android 用
- * 「全屏 + 方向锁」，iOS 只能提示用户旋转设备或「添加到主屏幕」（PWA 的 manifest
- * `orientation` 在已安装时才会真正锁横屏）。
- *
- * 刻意**不**用 CSS `rotate(90deg)` 伪横屏：那会让 3D 舞台的指针坐标、
- * `getBoundingClientRect`、软键盘定位、原生 dialog 全失真。
- */
+/** 「请横屏使用」提示层：只在**手机竖屏**出现。 */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { isPhoneViewport } from '@/kernel/layout'
 

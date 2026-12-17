@@ -8,7 +8,6 @@ export function positionKey(x, y, z, tolerance = DEFAULT_WELD_TOLERANCE) {
 
 /**
  * 焊接重复顶点。
- *
  * @param {{positions: Float32Array, normals?: Float32Array, uvs?: Float32Array, indices: Uint32Array}} primitive
  * @param {{positionOnly?: boolean, tolerance?: number, uvTolerance?: number}} options
  * @returns {{primitive: object, removedVertices: number}}
@@ -78,7 +77,6 @@ export function triangleArea(positions, a, b, c) {
 
 /**
  * 删除退化面（面积为 0 或出现重复顶点下标），并顺带按「位置 + 绕序」去重完全重叠面。
- *
  * @param {{positions: Float32Array, indices: Uint32Array}} primitive
  * @param {{mergeable?: boolean, areaEpsilon?: number}} options `mergeable` 为真时同时去掉未使用的顶点
  */
@@ -143,10 +141,9 @@ export function cleanTriangles(primitive, { mergeable = true, areaEpsilon = 1e-1
 
 /**
  * 拓扑统计（按**位置焊接**口径）。
- *
  * @returns {{
- *   vertices: number, triangles: number, nonManifoldEdges: number, boundaryEdges: number,
- *   shells: number, boundaryLoops: number[][], signedVolume: number, eulerCharacteristic: number
+ * vertices: number, triangles: number, nonManifoldEdges: number, boundaryEdges: number,
+ * shells: number, boundaryLoops: number[][], signedVolume: number, eulerCharacteristic: number
  * }}
  */
 export function analyzeTopology(primitive, { tolerance = DEFAULT_WELD_TOLERANCE } = {}) {
@@ -197,12 +194,7 @@ export function analyzeTopology(primitive, { tolerance = DEFAULT_WELD_TOLERANCE 
   }
 }
 
-/**
- * 位置代表点映射（`vertex -> 首个同位置顶点下标`）。
- *
- * 与 `analyzeTopology` 的焊接口径**完全一致**（同一个 `positionKey` + 同一个容差），
- * 否则「修复后审计仍报开口」这种自欺欺人的结果就会出现。
- */
+/** 位置代表点映射（`vertex -> 首个同位置顶点下标`）。与 `analyzeTopology` 的焊接口径**完全一致**（同一个 `positionKey` + 同一个容差），否则「修复后审计仍报开口」这种自欺欺人的结果就会出现。 */
 function canonicalVertices(positions, tolerance = DEFAULT_WELD_TOLERANCE) {
   const vertexCount = positions.length / 3
   const canonical = new Uint32Array(vertexCount)
@@ -220,17 +212,7 @@ function canonicalVertices(positions, tolerance = DEFAULT_WELD_TOLERANCE) {
   return canonical
 }
 
-/**
- * 把三角面切成若干**连通片**。
- *
- * 连通口径是「**共享位置焊接后的顶点**」，与 `analyzeTopology` 的壳数口径一致。
- * 为什么不用「共享恰好 2 个面的边」：两块只在**一个点**相接的面片（bowtie / pinch 顶点）
- * 会因此被切成两片，两片各自加厚时那个共享点要各算一次法线 —— 法线相同时两份内层顶点
- * 落在同一位置，加厚反而凭空造出 4 面共用的边（router 实测 0 → 72 条）。
- * 按顶点连通把它们并成一片，共享点只算一次法线、只有一份内层顶点，这个来源就消失了。
- *
- * 返回的 `patchOfFace` 与面下标一一对应，供 `solidifyShells` 直接用。
- */
+/** 把三角面切成若干**连通片**。 */
 function partitionManifoldPatches(canonical, indices) {
   const faceCount = indices.length / 3
   const edgeFaces = new Map()
@@ -287,32 +269,7 @@ function partitionManifoldPatches(canonical, indices) {
 }
 
 /**
- * 薄壳加厚（solidify）：只处理**有边界边**的片，闭合片原样返回、零开销。
- *
- * 做法是标准的「内偏移 + 反向副本 + 侧壁」：
- * 1. 每个顶点沿 `-法线` 内移 `thickness`，得到内层顶点（法线取反）；
- * 2. 原面原样保留，再加一份用内层顶点、绕序反转的副本；
- * 3. 每条边界有向边 `a→b` 补一个四边形 `(b, a, a', b')`，两侧接缝方向相反。
- *
- * 这样原可见表面**一个像素都不动**（位置不变、法线不变），只多出一层放在物体内部的
- * 背面和一圈亚毫米侧壁。闭合之后每条边恰好 2 个面：原面与反向副本各 1 个。
- *
- * ## 为什么按「位置焊接后的片」算，而不是按索引拆顶点
- *
- * 审计（`analyzeTopology`）按 1e-5 m 焊接位置统计边。把重合顶点拆成两份**对审计毫无作用**
- * ——位置相同就等于同一个点；反过来，拆开再加侧壁会让两个片的侧壁落在同一位置，
- * 非流形边从 0 涨到两百多条（router 实测）。所以这里全程用位置代表点划分片，
- * 索引保持原样，不对顶点做任何拆分。
- *
- * ## 为什么已经是非流形的位置不加侧壁
- *
- * 一条边被 3 个以上面共用时，那条边在数学上就已经不是流形；在它上面补侧壁只会让面数
- * 从 3 涨到 6。这种接缝必须靠重拓扑（或删掉多余面）解决，不是加厚能处理的，
- * 因此这里跳过、并在 `skippedRimEdges` 里如实报出来，绝不制造更大的烂摊子。
- *
- * 为什么不用「平面补洞封口」：这批模型大量开口是薄片 / 板件的边缘，补出来的面
- * 与母面共面（z-fighting），还会把空气净化器的进风格栅三百多个穿孔封成一块平板。
- *
+ * 薄壳加厚（solidify）：只处理**有边界边**的片，闭合片原样返回、零开销。这种接缝必须靠重拓扑（或删掉多余面）解决，不是加厚能处理的，因此这里跳过、并在 `skippedRimEdges` 里如实报出来，绝不制造更大的烂摊子。
  * @param {{positions: Float32Array, normals?: Float32Array, uvs?: Float32Array, indices: Uint32Array}} primitive
  * @param {{thickness?: number, tolerance?: number}} options
  */
@@ -487,10 +444,7 @@ export function solidifyShells(primitive, { thickness, tolerance = DEFAULT_WELD_
     const beforeVerdict = analyzeTopology({ positions: basePositions, indices: originalSubIndices })
     boundaryEdgesBefore += beforeVerdict.boundaryEdges
 
-    // 内层顶点按**位置代表点**建，不能按原始下标建：
-    // 同一个代表点在导出件里常被拆成多个下标（UV 缝 / 硬边），边界边记的 from 是其中一个，
-    // 内层副本用的是另一个 —— 两边的内层顶点位置一样但不是同一个点，侧壁就接不上，
-    // 闭合后留下一圈开口（glass-stairs 实测 4 条边界边修完变 24 条）。
+    // 内层顶点按**位置代表点**建，不能按原始下标建：同一个代表点在导出件里常被拆成多个下标（UV 缝 / 硬边），边界边记的 from 是其中一个，内层副本用的是另一个 —— 两边的内层顶点位置一样但不是同一个点，侧壁就接不上，闭合后留下一圈开口（glass-stairs 实测 4 条边界边修完变 24 条）。
     const representativeOf = new Map()
     for (const vertex of vertices) {
       const id = vertexId[vertex]
@@ -516,8 +470,7 @@ export function solidifyShells(primitive, { thickness, tolerance = DEFAULT_WELD_
       canonicalNormal.set(id, [nx, ny, nz])
     }
 
-    // 厚度从 1 倍开始逐次减半重试：加厚层在极小零件上可能与本体自相接触，
-    // 减薄后通常就躲开了。内层朝内、肉眼看不到，0.05mm 也完全够用。
+    // 厚度从 1 倍开始逐次减半重试：加厚层在极小零件上可能与本体自相接触，减薄后通常就躲开了。内层朝内、肉眼看不到，0.05mm 也完全够用。
     let accepted = null
     let lastVerdict = beforeVerdict
     for (const scale of [1, 0.5, 0.25, 0.125]) {
@@ -561,10 +514,7 @@ export function solidifyShells(primitive, { thickness, tolerance = DEFAULT_WELD_
         candidate.push(b, aInner, bInner)
       }
 
-      // 实测判定：把「本片原面 + 反向副本 + 侧壁」单独拼成子网格跑一次拓扑分析，
-      // 只有真正变成 0 边界边、0 非流形边才落地。
-      // 片按共享顶点划分，片与片之间不共边，所以子网格的结论与全件一致；
-      // 这比手工推算哪条边会撞在一起可靠得多。
+      // 实测判定：把「本片原面 + 反向副本 + 侧壁」单独拼成子网格跑一次拓扑分析，只有真正变成 0 边界边、0 非流形边才落地。片按共享顶点划分，片与片之间不共边，所以子网格的结论与全件一致；这比手工推算哪条边会撞在一起可靠得多。
       const toSub = (index) => (index < vertexCount ? localOf.get(index) : patchVertices.length + (index - base))
       const subPositions = new Float32Array(basePositions.length + pendingPositions.length)
       subPositions.set(basePositions, 0)
@@ -583,10 +533,7 @@ export function solidifyShells(primitive, { thickness, tolerance = DEFAULT_WELD_
     }
 
     if (!accepted) {
-      // 退一步：加厚盖不住就改走「扇形端盖」——每条边界环单独封一个锥形盖，
-      // 环心沿环法线内移 t 当作锥顶。这样每条环边正好补 1 个面（共边补齐 2 个），
-      // 锥顶是本环私有顶点，bowtie 上两条环各用各的锥顶，不会互相撞。
-      // 几乎闭合的壳（洞在面上）也走这条路：补的面与周围几乎共面，正是它缺的那一块。
+      // 退一步：加厚盖不住就改走「扇形端盖」——每条边界环单独封一个锥形盖，环心沿环法线内移 t 当作锥顶。
       const capPositions = []
       const capAnchors = []
       const capNormals = []
@@ -685,8 +632,7 @@ export function solidifyShells(primitive, { thickness, tolerance = DEFAULT_WELD_
     }
 
     if (!accepted) {
-      // 加厚盖不住这条接缝（bowtie 边界 / 与相邻件贴在一起）：保持原样，
-      // 绝不制造更大的烂摊子，也不写任何例外。
+      // 加厚盖不住这条接缝（bowtie 边界 / 与相邻件贴在一起）：保持原样，绝不制造更大的烂摊子，也不写任何例外。
       if (lastVerdict.nonManifoldEdges > beforeVerdict.nonManifoldEdges) rejectedOverflow += 1
       else rejectedNoGain += 1
       if (noGainSamples.length < 6) {

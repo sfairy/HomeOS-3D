@@ -52,10 +52,6 @@ MAX_TEXTURE_LINKS = 64
 #: 贴图边长上限（像素）。超过 2048 的装饰贴图意义不大，却显著拖慢首屏。
 MAX_IMAGE_SIDE = 2_048
 #: 全部贴图的**像素总量**上限（上游 `imagePixels`）。
-#:
-#: 单张边长限制挡不住「32 张 2048×2048」这种组合（= 1.3 亿像素，移动端直接 OOM），
-#: 所以另有一条总和限制。取 16 Mi 像素：4 张 2048² 或 16 张 1024²，
-#: 对「一件家具/摆件」级别的装饰绰绰有余。
 MAX_IMAGE_PIXELS = 16 * 1024 * 1024
 #: 属性总字节上限（顶点+索引），约 24 MiB。
 MAX_ATTRIBUTE_BYTES = 24 * 1024 * 1024
@@ -215,8 +211,7 @@ def _image_bytes_at(gltf: dict, image: dict, bin_payload: bytes) -> bytes:
         try:
             return base64.b64decode(payload, validate=False)
         except (ValueError, TypeError):  # fmt: skip
-            # 内嵌贴图的 data: URI 坏了：按「没有这张贴图」处理（GLB 仍可加载），
-            # 但要留下线索 —— 否则「材质变白」会无从排查。
+            # 内嵌贴图的 data: URI 坏了：按「没有这张贴图」处理（GLB 仍可加载），但要留下线索 —— 否则「材质变白」会无从排查。
             _logger.warning("内嵌贴图 base64 解码失败，按缺失处理", exc_info=True)
             return b""
     return b""

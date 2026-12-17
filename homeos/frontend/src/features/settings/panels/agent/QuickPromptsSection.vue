@@ -1,15 +1,4 @@
-<!--
-  快捷指令编辑器（写进 `ui.agentQuickPrompts`，无需后端改动即可自定义）
-
-  为什么单独一张卡而不是塞进「模型」表单：
-  - 这排按钮属于**界面表现**，存在 app config 的 `ui` 分区，与管家模型/密钥的
-    layout 表单是两条保存链路（一个走 /system/config，一个走 layout），混在一张
-    卡里会出现「点了保存但只保存了一半」的错觉；
-  - 清单可能为 0 条（用户就是不想看见这排按钮），需要自己的空态与「恢复默认」。
-
-  语义（与 `shared/agent/constants/agent-quick-prompts.ts` 注释同口径）：
-  字段缺省 = 用内置 6 条；显式空数组 = 关闭。保存按钮只有 dirty 时才可点。
--->
+<!-- 快捷指令编辑器（写进 `ui.agentQuickPrompts`，无需后端改动即可自定义）。清单可能为 0 条（用户就是不想看见这排按钮），需要自己的空态与「恢复默认」。 -->
 <script setup lang="ts">
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { Plus, RotateCcw, Save, Trash2 } from '@lucide/vue'
@@ -43,12 +32,7 @@ function toRows(list: readonly { label: string; prompt: string; hint?: string }[
   })
 }
 
-/**
- * 洗掉编辑态里的「空行 / 前后空白」，得到真正要写进配置的数组。
- *
- * 新增行允许先空着（用户正在输入），保存时才丢弃：不这样做，一个误点「添加一条」
- * 就会因为「指令不能为空」让整张卡永远存不下去。
- */
+/** 洗掉编辑态里的「空行 / 前后空白」，得到真正要写进配置的数组。新增行允许先空着（用户正在输入），保存时才丢弃：不这样做，一个误点「添加一条」就会因为「指令不能为空」让整张卡永远存不下去。 */
 function toConfigRows(rows: PromptRow[]): Array<{ label: string; prompt: string; hint: string }> {
   return rows
     .map((row) => {

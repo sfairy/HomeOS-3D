@@ -1,5 +1,4 @@
-// 从编辑器单体迁出（P4 studio 拆分，声明级切片）。
-// 检查器同步：变换回填、图标预览模式、共享引用预览按钮、动作控件同步。
+// 从编辑器单体迁出（P4 studio 拆分，声明级切片）。检查器同步：变换回填、图标预览模式、共享引用预览按钮、动作控件同步。
 
 import {
   ACTION_TYPES,
@@ -14,10 +13,7 @@ import { manualRelatedEntityConfig, relatedPopupContext } from '../../shared/rel
 import { previewFlowLineInspectorTransform } from './flow-line-inspector'
 import { previewPercentageBarInspector } from './percentage-bar-inspector'
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
- * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
- * 薄转发器，调用点零改写（函数声明保持提升语义）。族内互调留在模块内，不进依赖袋。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名薄转发器，调用点零改写（函数声明保持提升语义）。 */
 interface InspectorSyncDeps {
   initActionPopupConfig: any
   lightStatisticsActionNoteElement: any

@@ -1,7 +1,4 @@
-<!--
-  浮动组件编辑器 - 布局区段。配置组件在户型图上的锚点位置（X/Y 百分比）、
-  尺寸（宽高，支持步进与方向键微调）与主题色。
--->
+<!-- 浮动组件编辑器 - 布局区段。配置组件在户型图上的锚点位置（X/Y 百分比）、尺寸（宽高，支持步进与方向键微调）与主题色。 -->
 <script setup>
 import { ChevronUp, ChevronDown } from '@lucide/vue'
 import RangeField from '@/features/settings/shared/layout/RangeField.vue'

@@ -280,9 +280,7 @@ export async function openInteraction3dEditor({
     aspectBoxElement = previewHandle.aspect,
     stageHostElement = previewHandle.viewport,
     statusElement = createElement('p', 'i3d-editor-status')
-  // 弹窗骨架样式（表头 flex、右栏网格与内边距、输入框 / 按钮外观）全挂在 `.i3d-editor`
-  // 上：自建弹窗创建时就带着这个类，借用编辑器宿主时（`dialog.hb-interaction3d-runtime`）
-  // 却没人替它加，少了它表头会挤成一团、右栏也拿不到字体与间距。
+  // 弹窗骨架样式（表头 flex、右栏网格与内边距、输入框 / 按钮外观）全挂在 `.i3d-editor` 上：自建弹窗创建时就带着这个类，借用编辑器宿主时（`dialog.hb-interaction3d-runtime`）却没人替它加，少了它表头会挤成一团、右栏也拿不到字体与间距。
   editorDialogElement.classList.add('i3d-editor')
   editorDialogElement.setAttribute('aria-label', '3D ' + editorKindTitle + '配置'),
     editorDialogElement.setAttribute('data-i3d-preview-scope', ''),
@@ -304,10 +302,7 @@ export async function openInteraction3dEditor({
   draftProperties.environment?.temperatureHumidity &&
     (draftProperties.environment.temperatureHumidity =
       draftProperties.environment.temperatureHumidity.map(normalizeTemperatureHumidity))
-  // 借用编辑器里的运行时：它早就 `ready` 过一次，配置会话换上来的新 `onReady` 不会再被
-  // 调用一次（舞台只在首次加载 / 重载户型时发 `ready` / `model-metadata`），所以元数据
-  // 不会自己送到这里。不补这一步，`sceneMetadata` 一直是 null：画面正常、右栏却是空的
-  // （楼层下拉、条目列表、状态规则全都按 `sceneMetadata` 渲染），选楼层也拿不到基准。
+  // 借用编辑器里的运行时：它早就 `ready` 过一次，配置会话换上来的新 `onReady` 不会再被调用一次（舞台只在首次加载 / 重载户型时发 `ready` / `model-metadata`），所以元数据不会自己送到这里。不补这一步，`sceneMetadata` 一直是 null：画面正常、右栏却是空的（楼层下拉、条目列表、状态规则全都按 `sceneMetadata` 渲染），选楼层也拿不到基准。
   if (isBorrowedPreview && Array.isArray(editorView?.metadata?.floors)) {
     sceneMetadata = editorView.metadata
     sceneMetadata.floors.some((floor: { id?: string }) => floor.id === floorSelection) ||
@@ -808,13 +803,7 @@ export async function openInteraction3dEditor({
     openAddDialog,
     renderPanel,
   } = __editorHost
-  /**
-   * 「显示本类全部标签」点击预览标记：把编辑对象切到被点的设备（`_0x59a404`）。
-   *
-   * - 同类：只换选中项，不重建会话；
-   * - 跨类：先 `switchEditorKind` 切会话，再用第三参把选中项带过去；
-   * - 扫地机快捷指令：传入的是 `vacuum-room:<vacuumId>:<shortcutId>`，要还原出 shortcutId。
-   */
+  /** 「显示本类全部标签」点击预览标记：把编辑对象切到被点的设备（`_0x59a404`）。 */
   function selectPreviewReferenceItem(previewEditEvent: any) {
     if (
       isDisposed ||

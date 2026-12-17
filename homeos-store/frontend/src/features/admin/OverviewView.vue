@@ -375,8 +375,7 @@ async function toggleMaintenance() {
   try {
     const current = await adminApi<{ store?: { maintenanceMode?: boolean } }>("/settings");
     const next = !current.store?.maintenanceMode;
-    // 维护模式直接决定「全站能不能下单」：此前点一下即生效、无任何确认，
-    // 误触的后果是客户下单页全部失败。
+    // 维护模式直接决定「全站能不能下单」：此前点一下即生效、无任何确认，误触的后果是客户下单页全部失败。
     const ok = await confirm.confirm({
       title: next ? "开启维护模式？" : "关闭维护模式？",
       message: next

@@ -1,9 +1,4 @@
-/**
- * 创作态应用运行时的**契约**：`StudioAppRuntime` 的形状 + 少量只依赖它类型的助手。
- *
- * 文件名用 `contract` 而不是 `runtime`：它导出的主体是接口（运行时的实现由
- * `app-boot.ts` 装配），叫 `runtime` 会让人以为这里是入口。
- */
+/** 创作态应用运行时的**契约**：`StudioAppRuntime` 的形状 + 少量只依赖它类型的助手。文件名用 `contract` 而不是 `runtime`：它导出的主体是接口（运行时的实现由`app-boot.ts` 装配），叫 `runtime` 会让人以为这里是入口。 */
 import { type StudioAppContext } from '../app-context'
 import { type defaultViewSettings } from '../scene/payload/view-settings'
 import { type doorTypeCatalog } from '../scene/payload/scene-payload'
@@ -140,12 +135,7 @@ export interface StudioAppRuntime {
   readonly createOutlinePath: (...args: any[]) => any
   readonly createRugMaterial: (...args: any[]) => any
   readonly createSceneItem: (...args: any[]) => any
-  /**
-   * 把一件「自定义」放进户型。
-   *
-   * 会先按 assetId 注册模型 URL，再在视图中心建物品 —— 少了注册那一步，
-   * 物品能建出来但画不出任何网格（`user-decoration` 没有程序化兜底几何）。
-   */
+  /** 把一件「自定义」放进户型。会先按 assetId 注册模型 URL，再在视图中心建物品 —— 少了注册那一步，物品能建出来但画不出任何网格（`user-decoration` 没有程序化兜底几何）。 */
   readonly placeUserDecoration: ((model: { assetId: string; name?: string }) => void) | undefined
   readonly createSelectionRef: (...args: any[]) => any
   readonly cursorPositionElement: any

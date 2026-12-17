@@ -1,32 +1,5 @@
 #!/usr/bin/env node
-/**
- * 生成 store 图标样式子集与字体二进制子集。
- *
- * ## 为什么要有这个脚本
- *
- * 完整字体会让 store 首页下载 **634,548B** 的 `font.woff2` 与 198,133B 的 `font.min.css`，
- * 合计占首屏编码传输的 64%（实测 1,068,991B 里的 690,631B）。而整站实际只用到
- * 50 个图标字形。这里做两件事：
- *
- * 1. 按 `src/` 里真实出现的 `fa-*` 类名裁剪 CSS 规则；
- * 2. 按裁剪后仍在使用的 codepoint 生成 `font-subset.woff2`，完整字体只留作兜底
- *    （`src` 里排在子集之后，woff2 正常可用时浏览器不会请求它）。
- *
- * ## 用法
- *
- * ```bash
- * node homeos-store/frontend/scripts/build-font-subset.mjs --write   # 生成 CSS + 字体子集
- * node homeos-store/frontend/scripts/build-font-subset.mjs --check   # 只校验，不写盘
- * ```
- *
- * `--write` 生成字体二进制需要 fontTools + brotli（`python -m pip install fonttools brotli`），
- * 但它们**不是构建依赖**：产物已入库，`--check` 只读产物做断言，CI 不需要 Python 字体工具。
- *
- * ## 会漏什么
- *
- * - 运行时字符串拼接出来的类名（`"fa-" + name`）：扫描不到，必须人工确认；
- * - 伪元素 `content` 里直接写 unicode 而不是用类名的场景：不受影响，因为规则被保留了。
- */
+/** 生成 store 图标样式子集与字体二进制子集。会漏什么：运行时字符串拼接出来的类名（`"fa-" + name`）：扫描不到，必须人工确认； */
 
 import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from "node:fs";
@@ -134,14 +107,7 @@ function splitTopLevelRules(css) {
   return rules;
 }
 
-/**
- * 图标规则的判据。
- *
- * Font Awesome 6.7 起不再把 codepoint 写进 `content`，而是先落成自定义属性：
- *   `.fa-user{--fa:"\f007";--fa--fa:"\f007\f007"}`
- * 再由 `.fas:before{content:var(--fa)}` 统一取用。所以「图标规则」= 声明了 `--fa`
- * 的那条，`content` 那条是结构规则。
- */
+/** 图标规则的判据。 */
 const ICON_RULE = /--fa:\s*["']\\[0-9a-f]{2,6}/i;
 const SELECTOR_CLASS = /\.(fa-[a-z0-9-]+)/g;
 const CODEPOINT = /--fa:\s*["']\\([0-9a-f]{2,6})/gi;
@@ -241,12 +207,7 @@ function subsetReport() {
   return { exists: true, subsetBytes: subset, fullBytes: full };
 }
 
-/**
- * 校验子集字体真的覆盖了 CSS 里用到的 codepoint。
- *
- * 只有装了 fontTools 才能读 cmap；缺失时返回 `null` 表示「无法判定」，由调用方
- * 降级成「体积变小」+「CSS 与扫描一致」两条断言，而不是伪造通过。
- */
+/** 校验子集字体真的覆盖了 CSS 里用到的 codepoint。只有装了 fontTools 才能读 cmap；缺失时返回 `null` 表示「无法判定」，由调用方降级成「体积变小」+「CSS 与扫描一致」两条断言，而不是伪造通过。 */
 function verifyCoverage(codepoints) {
   const interpreter = resolvePython({ probeArgs: FONT_TOOLS_PROBE });
   if (!interpreter) return null;
@@ -333,11 +294,7 @@ function main() {
           .join(","),
     );
   }
-  /** check 模式：预载 URL 是否与 `@font-face` 解析结果一致。
-   *
-   * 两个路径都能 200（`/fonts` 是后端单独 mount 的），所以「预载没用上」不会报任何错，
-   * 只会白下一遍字体 + 控制台一条警告。这里把两边算出来逐字比。
-   */
+  /** check 模式：预载 URL 是否与 `@font-face` 解析结果一致。 */
   function checkPreloadMatchesFontFace() {
     if (!existsSync(OUT_CSS) || !existsSync(SHELL_HTML)) return null;
     const css = readFileSync(OUT_CSS, "utf8");
@@ -358,9 +315,7 @@ function main() {
   }
 
   const cssBytes = existsSync(OUT_CSS) ? statSync(OUT_CSS).size : 0;
-  // 预载 URL 必须与 `@font-face` 的解析结果一致，否则浏览器当成两个资源：
-  // 预载白下、字体再下一遍，控制台还会报 "preloaded but not used"。
-  // 两个路径都能 200（`/fonts` 是后端单独 mount 的），所以只能靠这条断言兜住。
+  // 预载 URL 必须与 `@font-face` 的解析结果一致，否则浏览器当成两个资源：预载白下、字体再下一遍，控制台还会报 "preloaded but not used"。两个路径都能 200（`/fonts` 是后端单独 mount 的），所以只能靠这条断言兜住。
   const preloadProblem = checkPreloadMatchesFontFace();
   if (preloadProblem) problems.push(preloadProblem);
   console.log(

@@ -1,7 +1,4 @@
-<!--
-  访问控制页签（恢复原 homeos「访客模式与设置锁」区块）。提供设置锁启停开关、
-  4–6 位访问 PIN 的分段输入、PIN 强度评估与弱口令提示；配置随侧栏全局「保存全部」持久化。
--->
+<!-- 访问控制页签（恢复原 homeos「访客模式与设置锁」区块）。提供设置锁启停开关、4–6 位访问 PIN 的分段输入、PIN 强度评估与弱口令提示；配置随侧栏全局「保存全部」持久化。 -->
 <template>
   <PageShell
     :active-tab="activeTab"
@@ -134,10 +131,7 @@
 </template>
 
 <script setup>
-/**
- * 访问控制页签：设置锁启停 + 访问 PIN 配置。
- * 禁用态默认展示引导卡，点击「设置访问 PIN」展开输入区，避免「未设 PIN 无法启用」的死循环。
- */
+/** 访问控制页签：设置锁启停 + 访问 PIN 配置。禁用态默认展示引导卡，点击「设置访问 PIN」展开输入区，避免「未设 PIN 无法启用」的死循环。 */
 import { computed, ref } from 'vue'
 import { Lock, ShieldCheck } from '@lucide/vue'
 import PageShell from '@/features/settings/shell/PageShell.vue'

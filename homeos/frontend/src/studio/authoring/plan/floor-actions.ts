@@ -93,10 +93,7 @@ function remapItemLightGroups(floor: CopyableFloor, lightGroupIds: ReadonlyMap<s
   }
 }
 
-/**
- * 原位置复制一层：绘图坐标不动，id 全部换新，标高接到现有最高层之上。
- * 庭院门洞关系按物件顺序重挂；失效的墙或灯组关联直接抛错，不写出半份楼层。
- */
+/** 原位置复制一层：绘图坐标不动，id 全部换新，标高接到现有最高层之上。庭院门洞关系按物件顺序重挂；失效的墙或灯组关联直接抛错，不写出半份楼层。 */
 export function createFloorCopy<T extends CopyableFloor>(
   floors: readonly T[],
   floorId: string,

@@ -73,7 +73,7 @@ import { isSecurityUtilityNoise } from '@/features/security/sensor-filter'
 import { CO_KEYS, DOOR_KEYS, GAS_KEYS, LEAK_KEYS, MOTION_KEYS, SENSOR_TYPE_LABELS, SMOKE_KEYS } from './zone-room'
 import { isSensorAlertState } from '@/features/security/zone-mode'
 
-/* ── 原 useSecurityAuditEvents.ts 的实现 ── */
+/* 原 useSecurityAuditEvents.ts 的实现 */
 
 /**
  * 会话内即时事件结构
@@ -212,7 +212,7 @@ export function useSecurityAuditEvents(liveZones: Ref<Array<{ id: string; name: 
   }
 }
 
-/* ── 原 useSecurityEventsCalendar.ts 的实现 ── */
+/* 原 useSecurityEventsCalendar.ts 的实现 */
 /** 安防页门禁事件日历：按月网格、按日筛选、视频预览、缩略图滚动 */
 
 export function useSecurityEventsCalendar(eventsPath: Ref<string> | ComputedRef<string>) {
@@ -357,7 +357,7 @@ export function useSecurityEventsCalendar(eventsPath: Ref<string> | ComputedRef<
   }
 }
 
-/* ── 原 useSecurityPanelStatus.ts 的实现 ── */
+/* 原 useSecurityPanelStatus.ts 的实现 */
 
 /** 安防面板区域结构 */
 type SecurityPanelZone = {
@@ -706,7 +706,7 @@ export function useSecurityPanelStatus() {
   }
 }
 
-/* ── 原 useSecuritySensors.ts 的实现 ── */
+/* 原 useSecuritySensors.ts 的实现 */
 
 // 传感器关键词表与类型标签的**唯一真源**在 `zone-room.ts`（见文件顶部的 import）：
 // 此前本文件抄了一份同样的数组，两处各自维护会让「哪些名字算烟感」在不同面板里不一致。

@@ -2,11 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useHomeView } from "@store/features/storefront/home/use-home-view";
 
-/**
- * 首屏右侧的中控画面。对照主项目 3D 舞台：一层户型上的设备锚点，
- * 以及「3D / 灯光 / 环境 / 设备 / 扫地机 / 安防」点选后的控制条。
- * 只轮播，不提供可点控件。
- */
+/** 首屏右侧的中控画面。 */
 const { stage } = useHomeView();
 const view = stage;
 /** 从「灯光」起：点中一盏灯再出亮度与色温，是这组交互里最直观的一帧。 */

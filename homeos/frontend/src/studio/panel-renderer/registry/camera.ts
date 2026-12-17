@@ -45,8 +45,7 @@ export function register(registerComponent: (type: any, def: any) => void) {
                   ?.friendly_name || '摄像头',
               objectFit: cameraProperties.fit === 'contain' ? 'contain' : 'fill',
               placeholder: runtimeCameraPlaceholderElement,
-              // go2rtc 来源时地址必须透传给 MSE 通路，否则会退回 HA 的 HLS；服务端只认 ID，
-              // projectId/componentId 用来让 `/api/v1/go2rtc/ws` 从已保存的文档里取回权威地址。
+              // go2rtc 来源时地址必须透传给 MSE 通路，否则会退回 HA 的 HLS；服务端只认 ID，projectId/componentId 用来让 `/api/v1/go2rtc/ws` 从已保存的文档里取回权威地址。
               go2rtcUrl: runtimeCameraGo2rtcUrl,
               projectId: cameraRenderEnvironment.document?.projectId || '',
               componentId: cameraComponent.id || '',

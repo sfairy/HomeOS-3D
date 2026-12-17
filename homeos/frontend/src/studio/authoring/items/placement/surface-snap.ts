@@ -1,16 +1,4 @@
-/**
- * 台面吸附：把物件落到它能站上去的那个支撑面上（`studio-surface-snap.js`）。
- *
- * 两张类型表**逐项对齐 **（从 `studio-surface-snap.js` 的 `q` / `z` 两个 Set 反解）：
- * - `SNAPPABLE_TYPES`（65 项）决定「谁能贴到台面上」，拖动松手与属性面板的「贴合台面」
- * 共用这一张：少抄一项，那件家具（台灯、音箱、空气炸锅、植物、投影、游戏机…）就贴不上，
- * 用户看到的是一颗没反应的按钮。
- * - `SUPPORT_TYPES`（17 项）决定「谁算支撑面」：漏一项（如 `side-table` / `kitchen-island`）
- * 就会落到地面而不是台面上。
- *
- * 智能屏是唯一不在表里也能贴的：桌面款必须能摆到柜面 / 餐边柜上，壁挂款则不该落台
- * （条件是 `type === 'smart-display' && smartDisplayMount!== 'wall'`）。
- */
+/** 台面吸附：把物件落到它能站上去的那个支撑面上（`studio-surface-snap.js`）。智能屏是唯一不在表里也能贴的：桌面款必须能摆到柜面 / 餐边柜上，壁挂款则不该落台（条件是 `type === 'smart-display' && smartDisplayMount!== 'wall'`）。 */
 const SNAPPABLE_TYPES = [
   'soundbar',
   'coffee-machine',
@@ -118,13 +106,7 @@ function isSnappableItem(item: { type?: unknown; smartDisplayMount?: unknown }):
   return canSitOnSurface(item)
 }
 
-/**
- * 量支撑面时临时挂载的模型。
- *
- * 传 `modelCache` 时按「支撑物快照」复用同一个 Group：同一笔操作里多个采样点不该反复
- * 克隆模型。调用方负责在操作结束后释放（见 `finalizeAddedItem`）—— 这些 Group 只用来
- * 量高度，不进入场景，不释放就会一直挂着 mesh。
- */
+/** 量支撑面时临时挂载的模型。 */
 type SupportModelCache = Map<string, unknown>
 
 export function snapItemToSurface({

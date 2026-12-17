@@ -37,8 +37,7 @@ def describe_energy_entity(attrs: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
-# ---- 统计口径（scope）----
-#: 口径 → 该粒度能否「直接读表」（否则只能靠读数差分/求和）
+# 统计口径（scope）口径 → 该粒度能否「直接读表」（否则只能靠读数差分/求和）
 _SCOPE_DIRECT_GRAINS: dict[str, tuple[str, ...]] = {
     SCOPE_TOTAL: (),
     SCOPE_YEAR: ("year",),

@@ -1,17 +1,4 @@
-<!--
- * 组件：ActiveAutomationsSection.vue
- *
- * 所属模块：frontend / features/settings/groups/automation
- * 职责：设置页「自动化草案」tab 内的「已生效的自动化」总览。消费
- *      `GET /automation/discover`，把 HA 自动化 / 本机计划任务 / 家规三种来源汇到一处。
- *
- * 为什么放在设置页而不是单独建页：这个接口的语义就是「看看现在都有什么在跑」，
- * 用户排查「谁在我睡觉时开了灯」的路径本来就在设置里；单开一级页没有入口价值。
- * （此前它零消费方 —— 后端早就返回这三种来源，前端从来没人读。）
- *
- * 只读：本区块不提供任何写操作。真正的改动入口是上方的草案卡片与
- * 「联动与布防设置」/「家庭模式」两个 tab。
- -->
+<!-- 组件：ActiveAutomationsSection.vue。只读：本区块不提供任何写操作。 -->
 <template>
   <SettingsCard full static>
     <header class="active-auto-head">
@@ -33,8 +20,7 @@
             {{ sourceLabel(source) }}
           </option>
         </select>
-        <!-- 刻意不放刷新按钮：页面头部已有一个，它同时刷新本区块（见下方 defineExpose）。
-             同一页两个「刷新」用户不知道点哪个，也容易只刷新一半。 -->
+        <!-- 刻意不放刷新按钮：页面头部已有一个，它同时刷新本区块（见下方 defineExpose）。同一页两个「刷新」用户不知道点哪个，也容易只刷新一半。 -->
       </div>
     </header>
 
@@ -144,8 +130,7 @@ onMounted(() => {
   void reload()
 })
 
-// 页面头部的「刷新」通过 ref 调到这里，保证一个按钮刷新整页（草案 + 已生效规则）。
-// 本区块不再自带刷新按钮：同一页出现两个「刷新」用户不知道点哪个。
+// 页面头部的「刷新」通过 ref 调到这里，保证一个按钮刷新整页（草案 + 已生效规则）。本区块不再自带刷新按钮：同一页出现两个「刷新」用户不知道点哪个。
 defineExpose({ reload })
 </script>
 

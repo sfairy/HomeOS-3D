@@ -1,7 +1,4 @@
-<!--
-  智能管家「诊断日志」区段：设备离线 / 恢复 / 低电量 / 连接变化。
-  只读列表，数据来自后端诊断服务（已按实体 ACL 过滤，受限账号看不到无权设备）。
--->
+<!-- 智能管家「诊断日志」区段：设备离线 / 恢复 / 低电量 / 连接变化。只读列表，数据来自后端诊断服务（已按实体 ACL 过滤，受限账号看不到无权设备）。 -->
 <template>
   <section class="settings-hub-section">
     <SettingsCard static extra-class="agent-scene-voice-workspace">

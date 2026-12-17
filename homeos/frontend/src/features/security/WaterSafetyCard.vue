@@ -1,22 +1,5 @@
 <script setup lang="ts">
-/**
- * 用水安全卡片：主水阀状态 + 实时流量 + 手动关阀。
- *
- * 分工说明（避免重复告警与误导）：
- * - **水浸传感器**（device_class water/moisture）由安防危险联动负责 —— 那条链路会按 3D
- *   布局里的危险绑定执行关阀/排风，并发出 ``security.alarm``；后端用水监测刻意不重复告警。
- * - 本卡片提供「持续流水」之外的手动关阀入口：洗浴、换水都是短时大流量，自动关阀的
- *   误报代价是全屋断水，所以这里要求明确点击。
- *
- * 三种呈现（而不是一律渲染两个数字）：
- * - **未接入**：没有主水阀也没有流量传感器时只给一条配置引导，不摆「0.00 L/min」；
- * - **正常**：状态胶囊 + 两块指标瓦片 + 操作按钮；
- * - **异常**：出错时给可重试的错误行，而不是静默显示 0。
- *
- * 布局：两段式。头部（标题 / 副标题 / 状态 / 刷新）恒定一行；下面「指标 + 操作」是一条
- * 可换行的横排 —— 大屏时并成一行（不用媒体查询，因为画布宽度由缩放决定而非视口宽度），
- * 窄屏时自然折成两行，且全程不产生横向滚动。
- */
+/** 用水安全卡片：主水阀状态 + 实时流量 + 手动关阀。分工说明（避免重复告警与误导）。 */
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Droplets, RefreshCw, ShieldAlert, Waves } from '@lucide/vue'
@@ -213,7 +196,7 @@ onMounted(() => {
   opacity: 0.72;
 }
 
-/* ── 头部（恒定一行，窄屏时副标题折行） ── */
+/* 头部（恒定一行，窄屏时副标题折行） */
 .water-safety__head {
   display: flex;
   align-items: center;
@@ -243,8 +226,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  /* 允许标题区吸收剩余宽度：副标题超长时才能正确出现省略号，
-   * 而不是把右侧的状态胶囊 / 去配置链接挤出容器。 */
+  /* 允许标题区吸收剩余宽度：副标题超长时才能正确出现省略号，而不是把右侧的状态胶囊 / 去配置链接挤出容器。 */
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -266,7 +248,7 @@ onMounted(() => {
   overflow-wrap: anywhere;
 }
 
-/* ── 状态胶囊 ── */
+/* 状态胶囊 */
 .water-safety__pill {
   margin-left: auto;
   flex: 0 0 auto;
@@ -298,8 +280,7 @@ onMounted(() => {
   color: var(--security-hub-accent, var(--hos-color-accent));
 }
 
-/* ── 指标 + 操作：一条可换行的横排 ──
- * 不用媒体查询：画布宽度由缩放决定，视口断点在这里是错的判据。 */
+/* ── 指标 + 操作：一条可换行的横排 ── 不用媒体查询：画布宽度由缩放决定，视口断点在这里是错的判据。 */
 .water-safety__bar {
   display: flex;
   align-items: center;
@@ -382,7 +363,7 @@ onMounted(() => {
   color: var(--hos-text-tertiary);
 }
 
-/* ── 操作区 ── */
+/* 操作区 */
 .water-safety__actions {
   display: flex;
   align-items: center;
@@ -429,7 +410,7 @@ onMounted(() => {
   opacity: 0.55;
 }
 
-/* ── 未接入：整张卡片降级成单行提示条 ── */
+/* 未接入：整张卡片降级成单行提示条 */
 .water-safety--compact {
   gap: 0;
   padding-block: var(--hos-space-sm);
@@ -459,7 +440,7 @@ onMounted(() => {
   color: var(--hos-text-strong);
 }
 
-/* ── 分传感器明细 ── */
+/* 分传感器明细 */
 .water-safety__flows {
   display: flex;
   flex-direction: column;

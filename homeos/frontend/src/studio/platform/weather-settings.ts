@@ -1,27 +1,8 @@
-/**
- * 天气特效的纯函数层：实体 ID 校验 + 实体显示名 + HA 状态 → 可渲染的天气态。
- *
- * 放在 platform 而不是 runtime：配置面板（`studio/bridge/editor.ts` 的天气预览按钮组）
- * 与运行时特效（`runtime/environment/weather-effects.ts`）都要用同一张
- * 「哪些 HA 状态有对应 3D 效果」的表，而 app ↛ runtime 是硬边界。
- *
- * 这张表是**唯一口径**：预览按钮、运行时预设、合法状态校验都从 `WEATHER_EFFECTS` 派生，
- * 新增一种天气只改这里（以及在渲染层补一条同名预设）。
- */
+/** 天气特效的纯函数层：实体 ID 校验 + 实体显示名 + HA 状态 → 可渲染的天气态。 */
 
 import { entityDisplayName, unwrapEntityState } from './entity-display'
 
-/**
- * 可渲染的天气效果键（等于归一后的 HA `weather.*` state）。
- *
- * 一共六种：雨 / 雪 / 雷雨 / 雨夹雪这四种降水天气，外加**多云**与**晴夜**两种
- * 只画局部元素的天气——多云是一朵朵漂移的云，晴夜是一闪一闪的星。
- *
- * **所有效果都不许有背景遮盖层**：没有全屏天空渐变、没有压下来的云幕、没有雾幕、
- * 没有全屏调色与暗角。天气层是一张透明画布，画面里只能出现「具体的物体」
- * （雨丝、雪花、云朵、星星、地面水痕），绝不能给整屏上一层色。
- * 晴、阴、雾、霾、大风、冰雹仍不出特效。大雨（`pouring`）按普通下雨处理。
- */
+/** 可渲染的天气效果键（等于归一后的 HA `weather.*` state）。天气层是一张透明画布，画面里只能出现「具体的物体」（雨丝、雪花、云朵、星星、地面水痕），绝不能给整屏上一层色。 */
 export type WeatherEffectKey = 'rainy' | 'snowy' | 'lightning-rainy' | 'snowy-rainy' | 'partlycloudy' | 'clear-night'
 
 /** 单个效果键的元数据：按钮文案、是否可手动预览、HA 同义 state。 */
@@ -34,12 +15,7 @@ type WeatherEffectDefinition = {
   readonly aliases: readonly string[]
 }
 
-/**
- * 效果键清单。**顺序即预览按钮顺序**（降水在前，只有局部元素的天气在后）。
- *
- * 别名只做「归并到六种效果」，不新增效果种类：雨量档位（毛毛雨 / 大雨 / 暴雨）
- * 全部落到雨，雷电单独出现时也按雷雨处理（只有它有闪电层）。
- */
+/** 效果键清单。**顺序即预览按钮顺序**（降水在前，只有局部元素的天气在后）。 */
 export const WEATHER_EFFECTS: Readonly<Record<WeatherEffectKey, WeatherEffectDefinition>> = Object.freeze({
   rainy: {
     label: '雨',
@@ -79,14 +55,7 @@ export const WEATHER_EFFECTS: Readonly<Record<WeatherEffectKey, WeatherEffectDef
   },
 })
 
-/**
- * 这几个 state 表示「实体根本没有有效天气」，必须直接判空，**不能再去读属性**——
- * 否则离线实体只要属性里还留着上次的 `skycon`，画面就会一直下雪。
- *
- * `unknown` 也算在内：它代表「实体状态读不出来」（刚重连、集成重启、实体被改名），
- * 此时属性里那套机读枚举同样是上一轮的残留，拿来出效果只会画出过期的天气。
- * 空串同理——配置里只写了实体 ID、状态还没到达时，属性一定是空的或过期的。
- */
+/** 这几个 state 表示「实体根本没有有效天气」，必须直接判空，**不能再去读属性**—— 否则离线实体只要属性里还留着上次的 `skycon`，画面就会一直下雪。 */
 const UNAVAILABLE_STATES = Object.freeze(['', 'none', 'unknown', 'unavailable'])
 
 /** 预览时长：运行时到期自动恢复真实天气，面板文案用同一份数字。 */
@@ -97,9 +66,7 @@ const WEATHER_PREVIEW_KEYS: readonly WeatherEffectKey[] = Object.freeze(
   (Object.keys(WEATHER_EFFECTS) as WeatherEffectKey[]).filter((key) => WEATHER_EFFECTS[key].preview),
 )
 
-/**
- * 预览按钮清单，保持 `[state, label]` 元组形状（编辑器按它直接生成按钮）。
- */
+/** 预览按钮清单，保持 `[state, label]` 元组形状（编辑器按它直接生成按钮）。 */
 export const WEATHER_PREVIEWS: ReadonlyArray<readonly [WeatherEffectKey, string]> = Object.freeze(
   WEATHER_PREVIEW_KEYS.map((key) => [key, WEATHER_EFFECTS[key].label] as const),
 )
@@ -117,12 +84,7 @@ const WEATHER_STATE_ALIASES: Readonly<Record<string, WeatherEffectKey>> = (() =>
   return Object.freeze(aliases)
 })()
 
-/**
- * 去掉分隔符后的反查表：`MODERATE_RAIN_DAY` / `moderateRainDay` 都能落到 `rainy`。
- *
- * 只收录能归并到已支持效果的机读枚举；晴 / 阴 / 雾 / 霾 / 大风这类
- * 「不画特效」的状态**故意不登记**，解析结果为空串时天气层连画布都不会建。
- */
+/** 去掉分隔符后的反查表：`MODERATE_RAIN_DAY` / `moderateRainDay` 都能落到 `rainy`。只收录能归并到已支持效果的机读枚举；晴 / 阴 / 雾 / 霾 / 大风这类「不画特效」的状态**故意不登记**，解析结果为空串时天气层连画布都不会建。 */
 const WEATHER_COMPACT_ALIASES: Readonly<Record<string, WeatherEffectKey>> = (() => {
   const compact: Record<string, WeatherEffectKey> = {}
   for (const [alias, key] of Object.entries(WEATHER_STATE_ALIASES)) compact[alias.replace(/[\s_-]+/g, '')] = key
@@ -151,15 +113,7 @@ const WEATHER_COMPACT_ALIASES: Readonly<Record<string, WeatherEffectKey>> = (() 
   })
 })()
 
-/**
- * 中文天气描述 → 效果键，**按顺序取第一个命中**。
- *
- * 顺序很重要：`雷阵雨` / `雨夹雪` 必须先于 `雨`，`暴雪` 必须先于 `雪`，
- * `晴夜` 必须先于 `晴`（否则「晴夜」会被当成「晴」而判空），
- * 所以「晴夜」也压在所有含「晴」的片段之前。
- *
- * 表里没有的天气（晴 / 阴 / 雾 / 霾 / 大风 / 冰雹 …）返回空串：它们不产生 3D 特效。
- */
+/** 中文天气描述 → 效果键，**按顺序取第一个命中**。顺序很重要：`雷阵雨` / `雨夹雪` 必须先于 `雨`，`暴雪` 必须先于 `雪`，`晴夜` 必须先于 `晴`（否则「晴夜」会被当成「晴」而判空），所以「晴夜」也压在所有含「晴」的片段之前。 */
 const WEATHER_TEXT_ALIASES: ReadonlyArray<readonly [string, WeatherEffectKey]> = Object.freeze([
   ['雷阵雨', 'lightning-rainy'],
   ['雷雨', 'lightning-rainy'],
@@ -194,13 +148,7 @@ const WEATHER_TEXT_ALIASES: ReadonlyArray<readonly [string, WeatherEffectKey]> =
   ['雪', 'snowy'],
 ])
 
-/**
- * 把任意一种「天气文本」翻译成效果键：英文 state、机读枚举、中文描述都吃。
- *
- * 这是「绑了实体却不出效果」的主因修复：国内天气集成常把 `state` 写成
- * 「中雨」，机读值放在 `attributes.skycon`（如 `MODERATE_RAIN_DAY`），
- * 只认 `weather.rainy` 的实现会直接判空。
- */
+/** 把任意一种「天气文本」翻译成效果键：英文 state、机读枚举、中文描述都吃。这是「绑了实体却不出效果」的主因修复：国内天气集成常把 `state` 写成「中雨」，机读值放在 `attributes.skycon`（如 `MODERATE_RAIN_DAY`），只认 `weather.rainy` 的实现会直接判空。 */
 function resolveWeatherEffectText(value: unknown): WeatherEffectKey | '' {
   const text = normalizeWeatherState(value)
   if (!text) return ''
@@ -212,15 +160,7 @@ function resolveWeatherEffectText(value: unknown): WeatherEffectKey | '' {
   return ''
 }
 
-/**
- * 明确「不产生 3D 特效」的天气。
- *
- * 这类 state 必须与「解不出来」区分开：解不出来时可以退到属性里的机读枚举，
- * 而「晴」是**确定没有特效**——它的属性里若还留着上一轮的 `skycon: "SNOWY"`，
- * 继续退下去就会在晴天飘雪。命中这里直接判空。
- *
- * 多云（`partlycloudy`）与晴夜（`clear-night`）**不在这里**：它们是要出云 / 出星的。
- */
+/** 明确「不产生 3D 特效」的天气。这类 state 必须与「解不出来」区分开：解不出来时可以退到属性里的机读枚举，而「晴」是**确定没有特效**——它的属性里若还留着上一轮的 `skycon: "SNOWY"`，继续退下去就会在晴天飘雪。 */
 const NON_EFFECT_STATES = Object.freeze([
   'sunny',
   'clearday',
@@ -282,12 +222,7 @@ type WeatherStateRecord = {
   attributes?: Record<string, unknown> | null
 }
 
-/**
- * 事件载荷可能包一层 `newState`；普通状态对象与纯 state 字符串也一并吃下。
- *
- * 与 `platform/entity-display.ts` 的 `unwrapEntityState` 同一套判据，这里额外接受
- * 裸 state 字符串（预览按钮会直接传 `'rainy'`）。
- */
+/** 事件载荷可能包一层 `newState`；普通状态对象与纯 state 字符串也一并吃下。与 `platform/entity-display.ts` 的 `unwrapEntityState` 同一套判据，这里额外接受裸 state 字符串（预览按钮会直接传 `'rainy'`）。 */
 function unwrapWeatherState(input: unknown): WeatherStateRecord | null {
   if (typeof input === 'string') return { state: input }
   return unwrapEntityState(input) as WeatherStateRecord | null
@@ -297,11 +232,7 @@ function normalizeWeatherState(value: unknown): string {
   return typeof value === 'string' ? value.trim().toLowerCase() : ''
 }
 
-/**
- * 从场景配置的 `weather` 段取天气实体 ID。
- *
- * 非法值（缺省、域名写成了别的域、超长）一律返回空串，调用方据此判定「未绑定」。
- */
+/** 从场景配置的 `weather` 段取天气实体 ID。非法值（缺省、域名写成了别的域、超长）一律返回空串，调用方据此判定「未绑定」。 */
 function weatherEntityId(properties: unknown): string {
   const entityId = (properties as { entityId?: unknown } | null | undefined)?.entityId
   return typeof entityId === 'string' && WEATHER_ENTITY_PATTERN.test(entityId) ? entityId : ''
@@ -323,44 +254,28 @@ export function boundWeatherEntityId(properties: unknown): string {
   return weatherEntityIds(properties)[0] || ''
 }
 
-/**
- * 读一个实体状态。状态中枢（`renderer.states`）是 `Map`，而配置草稿 / 序列化快照里
- * 是普通对象，两种形状都要能吃下 —— 否则绑定按钮就只能显示实体 ID。
- */
+/** 读一个实体状态。状态中枢（`renderer.states`）是 `Map`，而配置草稿 / 序列化快照里是普通对象，两种形状都要能吃下 —— 否则绑定按钮就只能显示实体 ID。 */
 export function weatherEntityState(states: unknown, entityId: string): unknown {
   if (!entityId || !states) return null
   if (states instanceof Map) return states.get(entityId) ?? null
   return (states as Record<string, unknown>)[entityId] ?? null
 }
 
-/**
- * 天气绑定按钮的显示文案：实体名 → 所属设备名，**都不命中时返回空串**，
- * 由调用方给占位文案。实体 ID（如 `weather.wulumuqi`）只进按钮的 `title`。
- *
- * 实现委托给 `platform/entity-display.ts`：3D 配置面板、仪表盘编辑器里的其它
- * 实体绑定控件也走同一套解析，避免「这一处显示了名字、那一处又印回 ID」。
- */
+/** 天气绑定按钮的显示文案：实体名 → 所属设备名，**都不命中时返回空串**，由调用方给占位文案。实现委托给 `platform/entity-display.ts`：3D 配置面板、仪表盘编辑器里的其它实体绑定控件也走同一套解析，避免「这一处显示了名字、那一处又印回 ID」。 */
 export function weatherEntityLabel(entityId: string, entity?: unknown, state?: unknown, deviceName?: unknown): string {
   return entityDisplayName(entityId, entity, state, deviceName)
 }
 
-/**
- * 把 HA 的天气实体状态翻译成可渲染的效果键，无法渲染时返回空串。
- *
- * 入参既可以是状态对象、带 `newState` 的事件载荷，也可以是预览用的裸 state 字符串。
- * `available: false`（实体不可用）不算天气态 —— 否则离线实体也会一直下雪。
- */
+/** 把 HA 的天气实体状态翻译成可渲染的效果键，无法渲染时返回空串。`available: false`（实体不可用）不算天气态 —— 否则离线实体也会一直下雪。 */
 export function weatherEffectKey(input: unknown): WeatherEffectKey | '' {
   const source = unwrapWeatherState(input)
   if (!source || source.available === false) return ''
   const state = normalizeWeatherState(source.state)
-  // 空 / none / unknown / unavailable：实体当前没有可用天气，属性里那套机读枚举
-  // 也是上一轮的残留，不能拿来出效果（否则离线实体会一直下雪）。
+  // 空 / none / unknown / unavailable：实体当前没有可用天气，属性里那套机读枚举也是上一轮的残留，不能拿来出效果（否则离线实体会一直下雪）。
   if (UNAVAILABLE_STATES.includes(state)) return ''
   const fromState = resolveWeatherEffectText(state)
   if (fromState) return fromState
-  // 「晴 / 多云 / 阴 / 雾 / 霾 / 大风 / 冰雹 / 夜间」等明确不出特效：直接判空，
-  // 不能退到属性——属性里的机读枚举可能是上一轮残留（晴天飘雪就是这么来的）。
+  // 「晴 / 多云 / 阴 / 雾 / 霾 / 大风 / 冰雹 / 夜间」等明确不出特效：直接判空，不能退到属性——属性里的机读枚举可能是上一轮残留（晴天飘雪就是这么来的）。
   if (isKnownNonEffectWeather(state)) return ''
   // state 是人话但不在词表里（如厂商自定义「小雨转多云」）：退到属性的机读枚举。
   const attributes = source.attributes
@@ -393,13 +308,7 @@ const WIND_UNIT_TO_MPS: Readonly<Record<string, number>> = Object.freeze({
   节: 0.514444,
 })
 
-/**
- * 没有 `wind_speed_unit` 时的缺省换算：按 m/s 读。
- *
- * HA 的气象实体会把 `wind_speed` 与 `wind_speed_unit` 一起下发，所以有单位时走
- * 上表；没有单位时只能取最保守的 m/s —— 把 km/h 当 m/s 只会让风偏大，
- * 而把 m/s 当 km/h 会让大风天完全没反应。
- */
+/** 没有 `wind_speed_unit` 时的缺省换算：按 m/s 读。HA 的气象实体会把 `wind_speed` 与 `wind_speed_unit` 一起下发，所以有单位时走上表；没有单位时只能取最保守的 m/s —— 把 km/h 当 m/s 只会让风偏大，而把 m/s 当 km/h 会让大风天完全没反应。 */
 const DEFAULT_WIND_UNIT_SCALE = 1
 
 /** 天气实体的风速（m/s）；缺失或非法时按 0 处理，上限 30 钳制异常值。 */

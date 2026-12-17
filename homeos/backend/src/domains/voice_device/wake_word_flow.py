@@ -115,7 +115,7 @@ class VoiceWakeWordFlow:
             return spoken("本次会话没有待确认的唤醒词。") if text in _CONFIRMS else None
         return self._propose(grant_id, candidate, conversation_id, turn_id, is_current)
 
-    # ── 提出 ─────────────────────────────────────────────────
+    # ── 提出
     def _propose(
         self,
         grant_id: str,
@@ -151,7 +151,7 @@ class VoiceWakeWordFlow:
         )
         return spoken(f"要添加唤醒词「{word}」吗？原来的唤醒词仍然可用。请说确认添加，或取消。")
 
-    # ── 确认 ─────────────────────────────────────────────────
+    # ── 确认
     def _confirm(
         self,
         grant_id: str,
@@ -170,8 +170,7 @@ class VoiceWakeWordFlow:
                 raise VoiceDeviceError("词表或当前会话已变化，请重新提出添加。", 409)
 
         try:
-            # 返回值不用：网关已经写进本地镜像（见 WakeWordGateway._mirror），
-            # 这里只关心「有没有成功」，回话里的词就是 pending.word。
+            # 返回值不用：网关已经写进本地镜像（见 WakeWordGateway._mirror），这里只关心「有没有成功」，回话里的词就是 pending.word。
             self._gateway.update("add", [pending.word], pending.version, before_write=before_write)
         except VoiceDeviceError as error:
             self._pending.pop(grant_id, None)

@@ -1,7 +1,4 @@
-/**
- * 常用设备快捷组（QuickActionsCard）可选按钮的统一元数据。
- * 同时供卡片渲染与设置页「配置统计源」的按钮自定义复用，保证两端一致。
- */
+/** 常用设备快捷组（QuickActionsCard）可选按钮的统一元数据。同时供卡片渲染与设置页「配置统计源」的按钮自定义复用，保证两端一致。 */
 import { Sun, Wind, BatteryWarning, AlertCircle, Blinds, Music, Fan, Lock } from '@lucide/vue'
 import type { Component } from 'vue'
 

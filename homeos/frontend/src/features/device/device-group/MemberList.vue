@@ -15,15 +15,7 @@
       :executing="batchExecuting"
       @retry="emit('retry')"
     />
-    <!--
-      实体卡片网格：根据域与是否为紧凑网格切换不同样式
-      - climate 域：固定 2/4 列
-      - light/switch 紧凑网格：使用 dgm-light-grid / dgm-light-card
-      - 其它：使用通用网格 + entity-card-large
-
-      light/switch 大列表走虚拟滚动（按 4 列分块 + VirtualList），
-      避免成百上千张紧凑卡片同时挂载 DOM。
-    -->
+    <!-- 实体卡片网格：根据域与是否为紧凑网格切换不同样式。light/switch 大列表走虚拟滚动（按 4 列分块 + VirtualList），避免成百上千张紧凑卡片同时挂载 DOM。 -->
     <VirtualList
       v-if="useVirtualGrid"
       :items="virtualRows"
@@ -157,10 +149,7 @@
               </div>
             </div>
 
-            <!--
-              HVAC 模式 / 风速档位控制区
-              仅在存在 hvac_modes、fan_modes 或 fan_mode 时渲染
-            -->
+            <!-- HVAC 模式 / 风速档位控制区仅在存在 hvac_modes、fan_modes 或 fan_mode 时渲染 -->
             <div
               v-if="
                 hvacModes(eid).length > 0 ||
@@ -245,14 +234,7 @@
   </template>
 </template>
 <script setup>
-/**
- * 设备群组成员列表组件
- * - 按域（light/switch/climate/其它）渲染不同的实体卡片布局
- * - light/switch 紧凑网格卡片，点击直接切换开关
- * - climate 卡片含当前/设定温度、HVAC 模式与风速档位控制
- * - 通用域仅展示名称与状态文案
- * - 顶部嵌入批量操作工具条与执行结果展示
- */
+/** 设备群组成员列表组件 */
 import { computed, ref } from 'vue'
 import { Minus, Plus, Power } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
@@ -295,10 +277,7 @@ const emit = defineEmits(['batch-toggle', 'retry'])
 
 const entitiesStore = useEntitiesStore()
 const chrome = useChromeStore()
-/**
- * 列表版本号：每次实体状态变化时自增，触发依赖此 ref 的 computed 重新计算
- * 用于在 usePausableStateListener 回调中强制刷新派生数据
- */
+/** 列表版本号：每次实体状态变化时自增，触发依赖此 ref 的 computed 重新计算用于在 usePausableStateListener 回调中强制刷新派生数据 */
 const listEpoch = ref(0)
 
 /** 紧凑网格虚拟滚动：实体数超过该值启用（卡片行高固定，虚拟化收益明确） */
@@ -308,10 +287,7 @@ const VIRTUAL_GRID_COLUMNS = 4
 /** 紧凑卡片单行高度（px）：padding 12×2 + 单行文本/图标 28，配合 dgm-light-grid gap 10px */
 const COMPACT_CARD_HEIGHT = 52
 
-/**
- * 监听 props.entityIds 中实体的状态变化（可暂停）
- * 状态变化时自增 listEpoch 以触发 activeEntityCount / displayEntityIds 等重新计算
- */
+/** 监听 props.entityIds 中实体的状态变化（可暂停）状态变化时自增 listEpoch 以触发 activeEntityCount / displayEntityIds 等重新计算 */
 usePausableStateListener(
   () => {
     listEpoch.value++
@@ -329,9 +305,6 @@ const isCompactGrid = computed(() => props.domain === 'light' || props.domain ==
 
 /**
  * 是否显示批量工具条
- * - 实体数 <=1 时不显示
- * - climate 域始终显示（用于批量关闭）
- * - light/switch 域或存在 deviceGroupId 时显示
  * @returns {boolean}
  */
 const showBatchBar = computed(() => {
@@ -341,9 +314,7 @@ const showBatchBar = computed(() => {
 })
 
 /**
- * 当前处于活动状态的实体数量
- * climate 域：state !== 'off' 计为活动
- * 其它域：state === 'on' 计为活动
+ * 当前处于活动状态的实体数量climate 域：state !== 'off' 计为活动其它域：state === 'on' 计为活动
  * @returns {number}
  */
 const activeEntityCount = computed(() => {
@@ -355,9 +326,7 @@ const activeEntityCount = computed(() => {
 })
 
 /**
- * 实际渲染的 entity_id 列表
- * 紧凑网格下：开启项优先排在前面，其次按名称排序（中文 localeCompare）
- * 其它布局下：保持原顺序
+ * 实际渲染的 entity_id 列表紧凑网格下：开启项优先排在前面，其次按名称排序（中文 localeCompare）其它布局下：保持原顺序
  * @returns {Array<string>}
  */
 const displayEntityIds = computed(() => {
@@ -375,16 +344,10 @@ const displayEntityIds = computed(() => {
   })
 })
 
-/**
- * 是否启用紧凑网格虚拟滚动：仅 light/switch 域且实体数超过阈值时启用。
- * 大列表按固定 4 列分块后交给 VirtualList 按行窗口化渲染，大幅减少 DOM 节点。
- */
+/** 是否启用紧凑网格虚拟滚动：仅 light/switch 域且实体数超过阈值时启用。大列表按固定 4 列分块后交给 VirtualList 按行窗口化渲染，大幅减少 DOM 节点。 */
 const useVirtualGrid = computed(() => isCompactGrid.value && displayEntityIds.value.length > VIRTUAL_GRID_MIN_ITEMS)
 
-/**
- * 虚拟滚动行分块：每行固定 VIRTUAL_GRID_COLUMNS 个实体 ID。
- * 排序变化（listEpoch 递增）会触发重新分块，VirtualList 相应重建窗口。
- */
+/** 虚拟滚动行分块：每行固定 VIRTUAL_GRID_COLUMNS 个实体 ID。排序变化（listEpoch 递增）会触发重新分块，VirtualList 相应重建窗口。 */
 const virtualRows = computed(() => {
   if (!useVirtualGrid.value) return []
   const ids = displayEntityIds.value
@@ -395,8 +358,7 @@ const virtualRows = computed(() => {
   return rows
 })
 /**
- * 根据 entity_id 从 store 中查询实体
- * 内部 void listEpoch.value 以确保在状态变化时返回最新值
+ * 根据 entity_id 从 store 中查询实体内部 void listEpoch.value 以确保在状态变化时返回最新值
  * @param {string} eid - 实体 ID
  * @returns {Object|undefined} 实体对象
  */
@@ -405,12 +367,7 @@ function getEntity(eid) {
   return getEntityFromStore(entitiesStore.entities, eid)
 }
 
-/**
- * 该实体是否有指令在途（卡片 loading 态 / 禁止重复点击）。
- *
- * 读 `listEpoch` 之外还要读 pending 集合的变化：调用开始/结束不会改动实体状态，
- * 只靠实体版本号无法触发重算。
- */
+/** 该实体是否有指令在途（卡片 loading 态 / 禁止重复点击）。读 `listEpoch` 之外还要读 pending 集合的变化：调用开始/结束不会改动实体状态，只靠实体版本号无法触发重算。 */
 function isPending(eid) {
   void listEpoch.value
   return entitiesStore.isEntityCallPending(eid)
@@ -427,10 +384,7 @@ function formatMemberState(eid) {
   return displayEntityStateLabel(eid, entity.state)
 }
 
-/**
- * climate 域专用逻辑组合式函数
- * 提供温度读取/格式化、HVAC 模式切换、风速档位切换、状态颜色与图标等能力
- */
+/** climate 域专用逻辑组合式函数提供温度读取/格式化、HVAC 模式切换、风速档位切换、状态颜色与图标等能力 */
 const {
   getClimateCurrentTemp,
   getClimateTargetTemp,
@@ -451,9 +405,7 @@ const {
 } = useDeviceGroupClimate(getEntity, entitiesStore)
 
 /**
- * 切换 light/switch 实体的开关状态
- * 根据 entity.state 决定调用 turn_on / turn_off 服务
- * 失败时通过 chrome.notify 弹出错误提示
+ * 切换 light/switch 实体的开关状态根据 entity.state 决定调用 turn_on / turn_off 服务失败时通过 chrome.notify 弹出错误提示
  * @param {string} eid - 实体 ID
  * @returns {Promise<void>}
  */
@@ -469,9 +421,7 @@ function toggleLightSwitch(eid) {
 
 <style scoped src="./device-group.css"></style>
 <style scoped>
-/* 虚拟滚动容器：限高以建立独立滚动区（外层面板已 overflow-y-auto，内层需自限高）。
-   用画布单位而不是 `60vh`：弹窗挂在缩放壳层内，`vh` 读物理窗口，缩放比不为 1 时
-   列表高度会跟着窗口跳。 */
+/* 虚拟滚动容器：限高以建立独立滚动区（外层面板已 overflow-y-auto，内层需自限高）。用画布单位而不是 `60vh`：弹窗挂在缩放壳层内，`vh` 读物理窗口，缩放比不为 1 时列表高度会跟着窗口跳。 */
 .dgm-virtual-wrap {
   max-height: min(calc(var(--hos-screen-h, 100vh) * 0.6), 480px);
 }

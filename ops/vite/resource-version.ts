@@ -112,8 +112,7 @@ function collectStableAssets(outDir: string, layout: ResourceVersionLayout): Sta
         absPath: file,
         kind,
       })
-      // 同一份静态文件挂载到第二个 URL 前缀时（商店 `/fonts/**`）只登记二进制素材：
-      // 文本资源经不同 URL 解析相对引用会得到不同内容哈希，不能共享同一份文件。
+      // 同一份静态文件挂载到第二个 URL 前缀时（商店 `/fonts/**`）只登记二进制素材：文本资源经不同 URL 解析相对引用会得到不同内容哈希，不能共享同一份文件。
       if (kind === 'binary') {
         for (const alias of layout.extraStaticAliases) {
           if (!relPath.startsWith(alias.relDir)) continue
@@ -344,8 +343,7 @@ function computeAssetVersions(
 
   let converged = false
   let rewritten = new Map<string, string>()
-  // 引用链每深一层至少要多一轮才能把目标哈希传播到上游；32 轮足够覆盖现实嵌套，
-  // 同时保留上限让真正的循环引用（互相重写）能快速失败而不是死循环。
+  // 引用链每深一层至少要多一轮才能把目标哈希传播到上游；32 轮足够覆盖现实嵌套，同时保留上限让真正的循环引用（互相重写）能快速失败而不是死循环。
   const MAX_HASH_PASSES = 32
   for (let pass = 0; pass < MAX_HASH_PASSES; pass += 1) {
     rewritten = new Map<string, string>()
@@ -400,8 +398,7 @@ function computeGlobalRevision(outDir: string, files: Record<string, string>): s
     hash.update(digest)
     hash.update('\n')
   }
-  // 已哈希 chunk / vendor / 模型文件的**文件名**也要参与全局 revision：主应用 chunk 换了
-  // 文件名时即使稳定文件不变，Service Worker 的壳缓存也必须换名；否则旧壳会继续引用已删除 chunk。
+  // 已哈希 chunk / vendor / 模型文件的**文件名**也要参与全局 revision：主应用 chunk 换了文件名时即使稳定文件不变，Service Worker 的壳缓存也必须换名；否则旧壳会继续引用已删除 chunk。
   const extraNames = walkFiles(outDir)
     .map((file) => toPosixRelative(outDir, file))
     .filter(
@@ -430,8 +427,7 @@ function stampShellResourceUrls(html: string, files: Record<string, string>, lay
 
 function stampServiceWorker(source: string, revision: string): string {
   if (source.includes(RESOURCE_VERSION_TOKEN)) return source.split(RESOURCE_VERSION_TOKEN).join(revision)
-  // 压缩器会把 `const BUILD_REVISION = 'xxx'` 改写成 `const BUILD_REVISION="xxx",...`，
-  // 因此不能依赖空格 / 分号，只要拿到引号内 16 位旧 revision 就能幂等重写。
+  // 压缩器会把 `const BUILD_REVISION = 'xxx'` 改写成 `const BUILD_REVISION="xxx",...`，因此不能依赖空格 / 分号，只要拿到引号内 16 位旧 revision 就能幂等重写。
   const built = /(const\s+BUILD_REVISION\s*=\s*)(['"])[0-9a-f]{16}\2/
   if (built.test(source)) return source.replace(built, `$1$2${revision}$2`)
   throw new Error(`sw.js 缺少资源版本占位符 ${RESOURCE_VERSION_TOKEN}：SW 缓存名将退化为固定值，升级后会混用旧缓存`)
@@ -522,23 +518,11 @@ export function checkResourceVersion(opts: WriteResourceVersionOptions): CheckRe
   return { ok: errors.length === 0, errors }
 }
 
-/**
- * 生成构建期资源版本清单（resource-version.json）。
- *
- * 与旧版「全产物一个 revision」不同：每个稳定 URL 文件按**自身内容**算 16 位哈希，
- * 改一个 CSS/JSON 只让依赖它的引用换 URL，而不是全站 cache busting；同时全局 revision
- * 仍覆盖稳定文件哈希与缺失 chunk 文件名，后端 fallback 与 SW 缓存名照常整体失效。
- *
- * 稳定资源（`/static/**` 非哈希文件 + `/api/v1/modules/interaction3d/**` 非 chunk 文件）：
- *   1. 内容里引用的其他稳定资源 URL 追加/替换 `?v=<目标文件哈希>`（固定点迭代）；
- *   2. index.html 里的 `/static/**` 引用同样替换，并注入 `homeos-asset-hashes` meta；
- *   3. sw.js 占位符/idempotent 常量写入全局 revision。
- */
+/** 生成构建期资源版本清单（resource-version.json）。与旧版「全产物一个 revision」不同：每个稳定 URL 文件按**自身内容**算 16 位哈希，改一个 CSS/JSON 只让依赖它的引用换 URL，而不是全站 cache busting；同时全局 revision 仍覆盖稳定文件哈希与缺失 chunk 文件名，后端 fallback 与 SW 缓存名照常整体失效。 */
 export async function writeResourceVersion(opts: WriteResourceVersionOptions): Promise<void> {
   const { outDir, spaEntry } = opts
   const layout = layoutFor(opts.target)
-  // 主应用与 3D 运行时是两个独立 watcher，closeBundle 可能同时完成并重写同一棵线上产物；
-  // 串行化整段「读文件算哈希 → 回写 CSS/HTML/清单」避免互相覆盖出半旧半新的清单。
+  // 主应用与 3D 运行时是两个独立 watcher，closeBundle 可能同时完成并重写同一棵线上产物；串行化整段「读文件算哈希 → 回写 CSS/HTML/清单」避免互相覆盖出半旧半新的清单。
   const lockPath = path.join(path.resolve(outDir, '..'), '.resource-version.lock')
   await withFileLock(lockPath, () => {
     const assets = collectStableAssets(outDir, layout)

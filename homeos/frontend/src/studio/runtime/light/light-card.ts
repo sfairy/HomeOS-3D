@@ -1,9 +1,4 @@
-/**
- * 舞台灯光卡：主面板单灯控制与灯光组合面板的单灯卡片共用同一套 DOM 工厂。
- *
- * 上游 `light-card.js` 移植：标题/状态/灯光模式菜单、灯具电源按钮与灯泡绘制、
- * 取色板、亮度/色温滑杆（输入时 3D 实时预览，提交时下发指令）、灯光预设与错误提示。
- */
+/** 舞台灯光卡：主面板单灯控制与灯光组合面板的单灯卡片共用同一套 DOM 工厂。上游 `light-card.js` 移植：标题/状态/灯光模式菜单、灯具电源按钮与灯泡绘制、取色板、亮度/色温滑杆（输入时 3D 实时预览，提交时下发指令）、灯光预设与错误提示。 */
 import { createLightColorPicker, createLightModeMenu, hsToRgbColor } from './light'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import { lightPresetEntries } from '../core/stage/stage-shared'

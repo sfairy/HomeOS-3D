@@ -8,15 +8,7 @@ import {
 } from '@/kernel/ui/popup/position-dropdown'
 import type { PopupPlacementBounds } from '@/kernel/ui/popup-placement'
 
-/**
- * 读取弹窗定位坐标系里的可用尺寸。
- *
- * - **画布坐标系**（缩放开启，或 teleport 祖先带包含块属性）：`#teleport-target` 被
- *   `transform` / `contain` 收成固定包含块，锚点矩形已由 `viewportRectToPopupCoords`
- *   换算到画布单位，边界用「壳层尺寸 / 缩放比」；
- * - **视口坐标系**（流式模式）：`fixed` 包含块是视口，边界必须是 `window.innerWidth/Height`。
- *   壳层可能有 `max-width`，误用壳宽会把视口右侧的弹窗夹到左边。
- */
+/** 读取弹窗定位坐标系里的可用尺寸。**视口坐标系**（流式模式）：`fixed` 包含块是视口，边界必须是 `window.innerWidth/Height`。 */
 export function getTeleportContainerSize() {
   const tel = typeof document !== 'undefined' ? document.getElementById('teleport-target') : null
   if (tel && shouldUseTeleportCanvasCoords(tel)) {
@@ -58,10 +50,7 @@ function viewportRectToPopupCoords(rect: DOMRectReadOnly) {
   }
 }
 
-/**
- * 户型图 / 仪表盘显示区边界（弹窗不应越出）。
- * 优先 `.floorplan-wrapper`，其次 `.floorplan-area`；找不到则退回整容器。
- */
+/** 户型图 / 仪表盘显示区边界（弹窗不应越出）。优先 `.floorplan-wrapper`，其次 `.floorplan-area`；找不到则退回整容器。 */
 export function getPopupPlacementBounds(): PopupPlacementBounds & { cw: number; ch: number } {
   const { cw, ch } = getTeleportContainerSize()
   const full = { left: 0, top: 0, right: cw, bottom: ch, cw, ch }

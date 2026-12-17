@@ -1,7 +1,4 @@
-<!--
-  事件历史「分析」子视图——渲染 KPI 卡 + 三个 ECharts 图表
-  （域分布饼图 / 事件时序折线 / 高频实体横向条形）。
--->
+<!-- 事件历史「分析」子视图——渲染 KPI 卡 + 三个 ECharts 图表（域分布饼图 / 事件时序折线 / 高频实体横向条形）。 -->
 <template>
   <div class="ev-analytics">
     <div class="ev-analytics__glow ev-analytics__glow--tl" aria-hidden="true" />
@@ -89,8 +86,7 @@ const domainChartRef = ref(null)
 const timeChartRef = ref(null)
 const entityChartRef = ref(null)
 
-// 注册三张图表并统一调度：每张图提供「取 DOM」+「构造 option」两个回调，
-// onRendered 钩子在渲染完成后绑定点击事件以联动筛选
+// 注册三张图表并统一调度：每张图提供「取 DOM」+「构造 option」两个回调，onRendered 钩子在渲染完成后绑定点击事件以联动筛选
 const { schedule, get, getChartBase } = useEchartsHost({
   charts: {
     domain: { el: () => domainChartRef.value, build: buildDomainOption },

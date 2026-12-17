@@ -1,19 +1,4 @@
-/**
- * 后端领域环检测。
- *
- * 为什么需要：`domains/*` 之间出现环时，导入顺序会变得敏感 —— 改一处 import 可能让
- * 另一个模块在求值期读到半初始化的对象（表现为启动期 `AttributeError` / `None`），
- * 而类型检查完全看不见。这类问题只在「谁先被导入」变化时才浮现，事后极难定位。
- *
- * 判定口径：
- * - 只看 `homeos/backend/src` 内的模块；第三方与 stdlib 忽略；
- * - 把相对导入（`from ..x`）与 `src.` 绝对导入都解析成仓库内路径；
- * - 在**目录粒度**（`domains/<域>` 与 `platform/<子层>`）上建图，求强连通分量（SCC）；
- * - 大小 > 1 的 SCC 即环。
- *
- * 已知环登记在 `KNOWN_CYCLES` 里，必须写清为什么保留。新增环直接失败 ——
- * 环「只减不增」，与桶名台账同一套思路。
- */
+/** 后端领域环检测。已知环登记在 `KNOWN_CYCLES` 里，必须写清为什么保留。 */
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -22,20 +7,7 @@ import { REPO_ROOT } from '../../lib/repo.mjs'
 
 const SRC = path.join(REPO_ROOT, 'homeos/backend/src')
 
-/**
- * 已知环：键是排序后的成员列表（`:` 连接），值是保留理由。
- *
- * 实测（2026-12-11）剩下一处**五域强连通分量**：`client_power / energy / ha / logs / security`。
- * 真实边是：
- * - `energy → logs`（电量实体判定、报表范围归一）与 `logs → energy`（事件日志组合能耗 mixin）
- * - `logs → client_power`（电量上报）与 `energy → client_power`（电表读数）
- * - `client_power → security`（终端与安防联动）与 `security → ha`（区域/实体来源）
- * - `ha → logs`（HA 状态变更写事件日志）
- *
- * 它不是「一次改错」，而是这五个域共同围绕「实体 → 状态 → 事件 → 能耗」同一条数据链，
- * 各自持有链条的一段。拆解需要先把这条链收敛成中立的事件总线或共享模型层，属独立重构。
- * 本检查的职责是**防止新增环**，并把既有环写成可检索的事实而不是口口相传。
- */
+/** 已知环：键是排序后的成员列表（`:` 连接），值是保留理由。本检查的职责是**防止新增环**，并把既有环写成可检索的事实而不是口口相传。 */
 const KNOWN_CYCLES = new Map([
   [
     'domains/client_power:domains/energy:domains/ha:domains/logs:domains/security',
@@ -49,8 +21,7 @@ const ABSOLUTE_IMPORT = /^(?:from|import)\s+src\.([\w.]+)/m
 /** 目录粒度：只看 `domains/<域>`；其它位置返回 null（不参与环判定）。 */
 function scopeOf(relPath) {
   const parts = relPath.split('/')
-  // 环判定只覆盖领域层：`platform/**` 内部的互引与 `src/` 根级模块属于另一层设计，
-  // 不在本检查口径内（计划 §2.4.3 列的也是三组领域环）。
+  // 环判定只覆盖领域层：`platform/**` 内部的互引与 `src/` 根级模块属于另一层设计，不在本检查口径内（计划 §2.4.3 列的也是三组领域环）。
   if (parts[0] === 'domains' && parts.length > 2) return `domains/${parts[1]}`
   return null
 }

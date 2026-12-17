@@ -1,4 +1,4 @@
-/* ── 原 useSliderCommit.ts 的实现 ── */
+/* 原 useSliderCommit.ts 的实现 */
 import { ref, watch, unref, computed, type MaybeRefOrGetter } from 'vue'
 import { snapToSliderStep } from '@/kernel/ui/progress-bar-gradient'
 import { sliderTrackStyle } from '@/kernel/ui/progress-bar'

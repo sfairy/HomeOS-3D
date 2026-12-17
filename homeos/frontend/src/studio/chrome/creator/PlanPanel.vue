@@ -1,18 +1,5 @@
 <script setup lang="ts">
-/**
- * 平面图栏（`main.studio-shell` 中栏，静态壳）。
- *
- * 从 `entries/StudioView.vue` 模板整段切出（`studio_template_seam` 一次性脚本（已随 2026-11-28 瘦身删除））。
- * 这些段落是**引擎命令式填充的静态 DOM 契约**（`getElementById` / `querySelector`），
- * 零 Vue 指令，故无需 props / emits；用多根模板渲染，DOM 结构与切片前一致（不新增包裹元素）。
- *
- * 改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。
- *
- * 例外：工具栏「撤销 / 重做」不走引擎直接操作 DOM —— 它读的是 facade 里的
- * `history.canUndo / canRedo`（引擎每次落历史都会 patch），所以这里保留 Vue 绑定：
- * 按钮禁用态必须跟历史栈同步，命令式改 `disabled` 会在 facade patch 与 DOM 之间留一份影子状态。
- * 命令仍走 `floorplanStore.command({ type: "undo" | "redo" })`，与顶栏按钮同一条链路。
- */
+/** 平面图栏（`main.studio-shell` 中栏，静态壳）。改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。 */
 import { useStudioFloorplanStore } from '@/studio/state/floorplan.store'
 
 const floorplanStore = useStudioFloorplanStore()
@@ -123,12 +110,7 @@ const floorplanStore = useStudioFloorplanStore()
                             </svg>
                         </button>
                     </div>
-                    <!--
-                      删除 / 旋转画布的 **id 与 class 是对外契约**：`studio-app.ts` 用
-                      `#delete-selection` 挂 clearSelection、用 `#rotate-plan-view` 挂 rotatePlanView，
-                      `refreshStudioUiInner` 还会直接写 `#delete-selection.disabled`。
-                      所以这里保留 id、禁用态交给引擎（不加 :disabled 绑定，避免两处抢着写）。
-                    -->
+                    <!-- 删除 / 旋转画布的 **id 与 class 是对外契约**：`studio-app.ts` 用`#delete-selection` 挂 clearSelection、用 `#rotate-plan-view` 挂 rotatePlanView，`refreshStudioUiInner` 还会直接写 `#delete-selection.disabled`。所以这里保留 id、禁用态交给引擎（不加 :disabled 绑定，避免两处抢着写）。 -->
                     <div class="plan-edit-actions" role="group" aria-label="删除与画布旋转">
                         <button id="delete-selection" class="plan-history-button danger-action" type="button"
                             aria-label="删除" disabled>
@@ -198,10 +180,7 @@ const floorplanStore = useStudioFloorplanStore()
                     </small>
                     <div class="plan-coordinates"></div>
                 </div>
-                <!--
-                  操作提示留在画布左上角 HUD 内（与一致）：`#tool-help` 是对外契约，
-                  副视图里由 CSS 隐藏，主视图里始终跟着工具名显示。
-                -->
+                <!-- 操作提示留在画布左上角 HUD 内（与一致）：`#tool-help` 是对外契约，副视图里由 CSS 隐藏，主视图里始终跟着工具名显示。 -->
                 <div class="canvas-hud top-left"><span id="active-tool-label">选择工具</span><small
                         id="tool-help">单击精确选择，空白处拖拽框选；滚轮缩放，空格拖动画布</small></div>
                 <div id="overlap-items" class="overlap-items" role="group" aria-label="重叠物件" hidden></div>

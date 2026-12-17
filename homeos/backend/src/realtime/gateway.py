@@ -75,8 +75,7 @@ from ..platform.security.entity_access import (
 )
 from ..platform.security.ws_auth import extract_auth_token_from_cookie, resolve_ws_user
 
-# 这些实例字段由组合方 ``RealtimeGateway.__init__`` 初始化；mixin 只提供方法，
-# 不重复声明默认值（那会在类上留下共享可变对象）。
+# 这些实例字段由组合方 ``RealtimeGateway.__init__`` 初始化；mixin 只提供方法，不重复声明默认值（那会在类上留下共享可变对象）。
 # pyright: reportUninitializedInstanceVariable=false
 
 
@@ -96,7 +95,7 @@ class BroadcastMixin:
         # 会话镜像由 SubscriptionIndexMixin 提供；这里只声明契约。
         def _session_for(self, sid: str) -> dict[str, Any]: ...
 
-    # ------------------------------------------------------------------ HA 状态
+    # HA 状态
     async def broadcast_ha_status(self, status: str, **extra: Any) -> None:
         await self.sio.emit("ha_status", ha_status_payload(status, extra))
 
@@ -132,7 +131,7 @@ class BroadcastMixin:
         )
         await self.sio.emit("entity_catalog_changed", payload)
 
-    # ------------------------------------------------------------------ 站内通知
+    # 站内通知
     async def broadcast_notification(self, event: NotificationBroadcastEvent | dict[str, Any]) -> None:
         """站内通知广播（对齐 ws-push ``handleNotification``）。
 
@@ -149,9 +148,7 @@ class BroadcastMixin:
         entity_id = event.get("entityId")
         delivered = 0
         failed = 0
-        # 自定义管理器会吞掉每个收件人的异常，``emit`` 永远不抛。用管理器的失败计数
-        # 做前后差值，才能知道这一轮是否真的有失败 —— 否则「一个字节都没送出去」也会
-        # 被记成送达，pending 重投再也不会发生。
+        # 自定义管理器会吞掉每个收件人的异常，``emit`` 永远不抛。用管理器的失败计数做前后差值，才能知道这一轮是否真的有失败 —— 否则「一个字节都没送出去」也会被记成送达，pending 重投再也不会发生。
         manager = getattr(self.sio, "manager", None)
         failed_before = int(getattr(manager, "failed_send_count", 0) or 0)
         if not entity_id:
@@ -188,8 +185,7 @@ class BroadcastMixin:
         notification_id = event.get("id")
         # 把管理器吞掉的逐收件人失败算进本轮结果。
         failed += max(0, int(getattr(manager, "failed_send_count", 0) or 0) - failed_before)
-        # 只有「全部目标都推送成功」才回写 deliveredAt；任何失败都保持 pending，
-        # 交由重投任务再次尝试（前端按 notification id 去重，重复投递无副作用）。
+        # 只有「全部目标都推送成功」才回写 deliveredAt；任何失败都保持 pending，交由重投任务再次尝试（前端按 notification id 去重，重复投递无副作用）。
         if delivered > 0 and failed == 0 and notification_id:
             await self._mark_notification_delivered(str(notification_id), ["socket"])
 
@@ -217,7 +213,7 @@ class BroadcastMixin:
                 "通知送达回写失败（下轮将重投）：id=%s channels=%s", notification_id, channels, exc_info=True
             )
 
-    # ------------------------------------------------------------------ 地震预警
+    # 地震预警
     async def broadcast_earthquake_alert(self, event: DomainBroadcastEvent | dict[str, Any]) -> None:
         """地震早期预警：高优先级全屏推送，携带震感与震中信息。"""
         await self.sio.emit("earthquake_alert", ws_event("earthquake_alert", event, timestamp=iso_now()))
@@ -229,7 +225,7 @@ class BroadcastMixin:
         payload["timestamp"] = iso_now()
         await self.sio.emit("earthquake_confirmation", payload)
 
-    # ------------------------------------------------------------------ 领域事件 fan-out
+    # 领域事件 fan-out
     async def _emit_domain(self, event: str, message: DomainBroadcastEvent | dict[str, Any]) -> None:
         await self.sio.emit(event, message)
 
@@ -409,8 +405,7 @@ class BroadcastMixin:
         return "ha", "", success, result.get("message")
 
 
-# 这些实例字段由组合方 ``RealtimeGateway.__init__`` 初始化；mixin 只提供方法，
-# 不重复声明默认值（那会在类上留下共享可变对象）。
+# 这些实例字段由组合方 ``RealtimeGateway.__init__`` 初始化；mixin 只提供方法，不重复声明默认值（那会在类上留下共享可变对象）。
 # pyright: reportUninitializedInstanceVariable=false
 
 
@@ -461,10 +456,9 @@ class ConnectionLifecycleMixin:
 
         def _session_for(self, sid: str) -> dict[str, Any]: ...
 
-    # ------------------------------------------------------------------ 首推
+    # 首推
     async def _emit_connect_state_replay(self, sid: str, user: Any, auth_fields: dict[str, Any]) -> str:
-        # 只有明确声明「本地已有基线」的客户端才走增量：首次打开页面（无缓存）时
-        # 前端也会带一个 60s 前的 since，若据此跳过快照，新客户端会拿到空实体表。
+        # 只有明确声明「本地已有基线」的客户端才走增量：首次打开页面（无缓存）时前端也会带一个 60s 前的 since，若据此跳过快照，新客户端会拿到空实体表。
         if not auth_fields.get("hasBaseline"):
             return "none"
         since_raw = auth_fields.get("since")
@@ -472,10 +466,7 @@ class ConnectionLifecycleMixin:
         since_ms, last_event_id = parse_state_replay_params(since_raw, last_event_raw)
         if not should_replay_state(since_ms, last_event_id):
             return "none"
-        # 客户端基线之后发生过全量同步：``set_all`` 会把差异写进 ``_recent``，但
-        # 「查出 0 处差异」或「差异已被环形缓冲挤出」两种情况下回放都会是空的，
-        # 而客户端会把空回放当成「已经补齐」→ 实体表永久停在基线时刻。
-        # 只有当回放记录确实覆盖到那次全量同步的时刻，增量才可信。
+        # 客户端基线之后发生过全量同步：``set_all`` 会把差异写进 ``_recent``，但「查出 0 处差异」或「差异已被环形缓冲挤出」两种情况下回放都会是空的，而客户端会把空回放当成「已经补齐」→ 实体表永久停在基线时刻。只有当回放记录确实覆盖到那次全量同步的时刻，增量才可信。
         full_sync_ms = self.state_store.get_last_full_sync_ms()
         if full_sync_ms and since_ms and full_sync_ms > since_ms:
             covered = any(
@@ -493,9 +484,7 @@ class ConnectionLifecycleMixin:
                 return "resync"
         truncation_reason = self.state_store.replay_truncation_reason(since_ms, last_event_id)
         if truncation_reason is not None:
-            # 两种「游标不可信」的处置相同（整包重拉），但原因必须分开记：
-            # 后端每次重启后，所有页面的游标都必然「超前」新进程的 seq，缓冲一条都没淘汰；
-            # 若统一打成「起点已淘汰」，排障时会把重启噪声误读成缓冲容量不足。
+            # 两种「游标不可信」的处置相同（整包重拉），但原因必须分开记：后端每次重启后，所有页面的游标都必然「超前」新进程的 seq，缓冲一条都没淘汰；若统一打成「起点已淘汰」，排障时会把重启噪声误读成缓冲容量不足。
             if truncation_reason == REPLAY_TRUNCATION_CURSOR_STALE:
                 logger.info(
                     "state_replay 游标来自旧进程(本进程seq=%d<lastEventId=%d),建议客户端重同步 sid=%s",
@@ -522,8 +511,7 @@ class ConnectionLifecycleMixin:
             logger.info("state_replay 变更过多(%d),退回全量快照 sid=%s", len(replay), sid)
             await self.sio.emit("resync_suggested", resync_suggested_payload("replay_too_large"), to=sid)
             return "resync"
-        # 即使回放为空也要下发：客户端靠这条消息判定「基线已补齐」（服务端返回
-        # replayed 后不会再发 initial_states），漏发会让前端一直停在未同步状态。
+        # 即使回放为空也要下发：客户端靠这条消息判定「基线已补齐」（服务端返回replayed 后不会再发 initial_states），漏发会让前端一直停在未同步状态。
         await self.sio.emit(
             "state_replay",
             {
@@ -535,9 +523,7 @@ class ConnectionLifecycleMixin:
                             "old_state": None,
                             "new_state": record["new_state"],
                             "changed_at": ms_to_iso(record["at"]),
-                            # 回放里 ``new_state is None`` 就是「该实体已被删除」：
-                            # 不带标记的话客户端会把它当成一条空 delta 合并掉，
-                            # 幽灵实体只能等下一次全量才消失。
+                            # 回放里 ``new_state is None`` 就是「该实体已被删除」：不带标记的话客户端会把它当成一条空 delta 合并掉，幽灵实体只能等下一次全量才消失。
                             **({"removed": True} if record["new_state"] is None else {}),
                         }
                     )
@@ -561,19 +547,15 @@ class ConnectionLifecycleMixin:
         critical_domains: list[str] | None = None,
     ) -> None:
         """全量初态（或增量回放）+ 最终 ha_status。"""
-        # 先尝试增量回放：客户端带了可用的 since/lastEventId 且缓冲未截断时，
-        # 回放本身就是「当前状态」，再推 705 条全量快照纯属重复下行。
+        # 先尝试增量回放：客户端带了可用的 since/lastEventId 且缓冲未截断时，回放本身就是「当前状态」，再推 705 条全量快照纯属重复下行。
         replay_result = await self._emit_connect_state_replay(sid, user, auth_fields)
         if replay_result != "replayed":
-            # 重新取一次快照。``entities`` 是握手早期生成的，之后到这里有几个 await
-            # （订阅索引、回放判定）；此期间并发广播会把更新的增量推给本连接，而前端
-            # 用 ``initStates(force: true)`` 处理初态 —— 旧快照会把刚推来的新值覆盖回旧值。
+            # 重新取一次快照。``entities`` 是握手早期生成的，之后到这里有几个 await（订阅索引、回放判定）；此期间并发广播会把更新的增量推给本连接，而前端用 ``initStates(force: true)`` 处理初态 —— 旧快照会把刚推来的新值覆盖回旧值。
             entities = self._fresh_connect_snapshot(user, entities, critical_domains or [])
             try:
                 await self._emit_initial_states(sid, entities, replay_chunk_size)
             except Exception:
-                # 前端已经收到 sync_error 提示，但服务端此前一个字都没记 ——
-                # 初态下发失败（多半是序列化或 socket 异常）只能靠客户端现象反推。
+                # 前端已经收到 sync_error 提示，但服务端此前一个字都没记 ——初态下发失败（多半是序列化或 socket 异常）只能靠客户端现象反推。
                 logger.warning("初态下发失败：sid=%s entities=%d", sid, len(entities), exc_info=True)
                 await self.sio.emit(
                     "sync_error",
@@ -659,8 +641,7 @@ class ConnectionLifecycleMixin:
         if not self._ha_configured():
             return
         if not self.state_store.is_ha_connected():
-            # 连接断了 / 正在重连：缓存是此刻能给的全部，先推出去，同步完成后再靠
-            # 重同步广播与增量补齐。
+            # 连接断了 / 正在重连：缓存是此刻能给的全部，先推出去，同步完成后再靠重同步广播与增量补齐。
             logger.debug("HA 未连接，跳过首轮同步等待，先下发缓存快照")
             return
         deadline = asyncio.get_event_loop().time() + timeout_ms / 1000
@@ -681,7 +662,7 @@ class ConnectionLifecycleMixin:
             engineio.max_http_buffer_size = target
             logger.info("Socket.IO 帧缓冲已按实体数 %s 调整为 %sMB", count, round(target / 1024 / 1024))
 
-    # ------------------------------------------------------------------ 握手
+    # 握手
     async def _on_connect(self, sid: str, environ: dict[str, Any], auth: Any) -> None:
         """握手入口：标记「正在握手」，并把握手期间断连的 sid 统一收尾清理。
 
@@ -698,8 +679,7 @@ class ConnectionLifecycleMixin:
             self._connecting.discard(sid)
             if sid in self._closed_sids:
                 self._closed_sids.discard(sid)
-                # 登记动作可能已经跑过（断连清理早于登记）：按断连路径再清一次。
-                # _on_disconnect 是幂等的，正常情况这里是 no-op。
+                # 登记动作可能已经跑过（断连清理早于登记）：按断连路径再清一次。_on_disconnect 是幂等的，正常情况这里是 no-op。
                 await self._on_disconnect(sid)
 
     async def _establish_connection(self, sid: str, environ: dict[str, Any], auth: Any) -> None:
@@ -715,8 +695,7 @@ class ConnectionLifecycleMixin:
         database = self.app.state.database
 
         def _resolve_user() -> Any:
-            # 同步 SQLite 会话在握手路径里会阻塞事件循环（connect 处理函数本身是协程），
-            # 因此整个「开库 + 查会话 + 读用户」放进工作线程；返回值是纯 dict，不跨线程持有 ORM 对象。
+            # 同步 SQLite 会话在握手路径里会阻塞事件循环（connect 处理函数本身是协程），因此整个「开库 + 查会话 + 读用户」放进工作线程；返回值是纯 dict，不跨线程持有 ORM 对象。
             with database.session_factory() as session:
                 return resolve_ws_user(token, session)
 
@@ -725,9 +704,7 @@ class ConnectionLifecycleMixin:
         except Exception:
             raise SocketConnectionRefusedError("unauthorized") from None
 
-        # 授权门禁：HTTP 侧由 LicenseGuardMiddleware 拦，但 socket.io 的流量走
-        # socketio.ASGIApp，根本不经过 FastAPI 中间件栈 —— 这里必须自己再判一次，
-        # 否则授权失效后已登录账号仍能通过 WS 持续收到家中状态与站内通知。
+        # 授权门禁：HTTP 侧由 LicenseGuardMiddleware 拦，但 socket.io 的流量走socketio.ASGIApp，根本不经过 FastAPI 中间件栈 —— 这里必须自己再判一次，否则授权失效后已登录账号仍能通过 WS 持续收到家中状态与站内通知。
         service = getattr(self.app.state, "license_service", None)
         self._watch_license(service)
         if service is not None and self.settings.license_required:
@@ -751,7 +728,7 @@ class ConnectionLifecycleMixin:
         self.connected.add(sid)
         self.app.state.socket_clients = len(self.connected)
 
-        # 1) 尽早推送 HA 状态，避免前端在等全量时误判掉线
+        # 尽早推送 HA 状态，避免前端在等全量时误判掉线
         early = self._ha_status_snapshot()
         await self.sio.emit(
             "ha_status",
@@ -763,30 +740,15 @@ class ConnectionLifecycleMixin:
         await self._apply_state_config_async()
         await self._wait_for_ha_entity_sync(ws_cfg.ha_sync_wait_ms)
 
-        # 初态下发的是**全量**（仅按 ACL 过滤），增量则按「域订阅 + pinned +
-        # coldEntityOnDemand」收窄。这是刻意的口径差异，不是遗漏：
-        # - 全量是前端的实体表基线（列表 / 搜索 / 详情 / 设备页都要用），按订阅域裁剪会
-        #   让未订阅域的实体彻底消失，连 REST 按需补全的机会都没有；
-        # - 增量只推「关心的」实体是冷实体策略的本体，可见的冷实体由前端
-        #   `useEnsureVisibleEntities` / cold-refresh 按需 REST 补全；
-        # - `coldEntityOnDemand=false` 时增量侧不过滤（见 subscription.py），与全量对齐，
-        #   因此不会出现「初态有、之后永不更新」的实体。
+        # 初态下发的是**全量**（仅按 ACL 过滤），增量则按「域订阅 + pinned + coldEntityOnDemand」收窄。
         entities = sort_entities_by_sync_priority(
             filter_entities_by_access(self.state_store.get_all(), user),
             list(ws_cfg.critical_domains),
         )
-        # 等待期内客户端可能已经断开：connect / disconnect 处理函数各自跑在独立 task 里
-        # （engineio 对每个消息都走 start_background_task），所以 _on_disconnect 完全可能
-        # 已经跑完并清理过一遍；此刻若继续登记，sid 会被永久留在 _baseline_ready 与订阅
-        # 索引里，而 _session_for 对缺失会话是 fail-open（视作无订阅限制），于是每个死 sid
-        # 都会参与之后的每一次广播，候选集与内存只增不减。
-        # 这里覆盖「等待期断开」；握手更早阶段（鉴权线程 / 授权查询等 await）的断开由
-        # _on_connect 的 finally 通过 _closed_sids 墓碑兜底清理。
+        # 等待期内客户端可能已经断开：connect / disconnect 处理函数各自跑在独立 task 里（engineio 对每个消息都走 start_background_task），所以 _on_disconnect 完全可能已经跑完并清理过一遍；此刻若继续登记，sid 会被永久留在 _baseline_ready 与订阅索引里，而 _session_for 对缺失会话是 fail-open（视作无订阅限制），于是每个死 sid都会参与之后的每一次广播，候选集与内存只增不减。
         if sid not in self.connected:
             return
-        # 快照已生成：此刻起该 sid 才有「基线」。
-        # 等待期（_wait_for_ha_entity_sync）内的增量不晚于本快照，已包含在 entities 中，
-        # 无需再以 delta 下发，可避免前端「全量同步完成前丢弃 delta」的告警与无效带宽。
+        # 快照已生成：此刻起该 sid 才有「基线」。等待期（_wait_for_ha_entity_sync）内的增量不晚于本快照，已包含在 entities 中，无需再以 delta 下发，可避免前端「全量同步完成前丢弃 delta」的告警与无效带宽。
         self._baseline_ready.add(sid)
         self._index_subscription(
             sid,
@@ -803,7 +765,7 @@ class ConnectionLifecycleMixin:
             list(ws_cfg.critical_domains),
         )
 
-    # ------------------------------------------------------------------ 授权终态
+    # 授权终态
     def _watch_license(self, service: Any) -> None:
         """惰性把授权终态监听器挂到授权服务上（只挂一次）。
 
@@ -847,7 +809,7 @@ class ConnectionLifecycleMixin:
         if closed:
             logger.info("授权进入终态，已断开 %s 条 WS 连接。", closed)
 
-    # ------------------------------------------------------------------ 断开
+    # 断开
     async def _disconnect_sids(self, sids: list[str], *, reason: str) -> int:
         closed = 0
         for sid in sids:
@@ -860,9 +822,7 @@ class ConnectionLifecycleMixin:
 
     async def _on_disconnect(self, sid: str, reason: Any = None) -> None:
         if sid in self._connecting:
-            # 握手还没返回：登记动作可能尚未执行，这次清理会漏掉之后才写入的
-            # connected / _baseline_ready / 订阅索引 / 会话镜像。留 tombstone 让
-            # _on_connect 的 finally 在握手结束时再按断连路径清一次。
+            # 握手还没返回：登记动作可能尚未执行，这次清理会漏掉之后才写入的connected / _baseline_ready / 订阅索引 / 会话镜像。留 tombstone 让_on_connect 的 finally 在握手结束时再按断连路径清一次。
             self._closed_sids.add(sid)
         self.connected.discard(sid)
         self._baseline_ready.discard(sid)
@@ -900,8 +860,7 @@ class ConnectionLifecycleMixin:
         return await self._disconnect_sids(list(self.connected), reason=reason)
 
 
-# 这些实例字段由组合方 ``RealtimeGateway.__init__`` 初始化；mixin 只提供方法，
-# 不重复声明默认值（那会在类上留下共享可变对象）。
+# 这些实例字段由组合方 ``RealtimeGateway.__init__`` 初始化；mixin 只提供方法，不重复声明默认值（那会在类上留下共享可变对象）。
 # pyright: reportUninitializedInstanceVariable=false
 
 
@@ -1003,8 +962,7 @@ class SubscriptionIndexMixin:
             if bucket:
                 candidates |= bucket
         if not candidates:
-            # 只回退「基线就绪但还没建索引」的连接；已索引的连接确实没有匹配订阅，
-            # 再全量广播只会放大每条变更的序列化与发送成本。
+            # 只回退「基线就绪但还没建索引」的连接；已索引的连接确实没有匹配订阅，再全量广播只会放大每条变更的序列化与发送成本。
             return set(self._baseline_ready) - self._indexed_sids
         return candidates & self._baseline_ready
 
@@ -1152,11 +1110,7 @@ class HomeOSAsyncManager(AsyncManager):
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        #: 累计「单收件人发送失败」次数。
-        #:
-        #: 自定义投递会在这里吞掉每个收件人的异常（一条失败不该中断整轮广播），于是
-        #: ``emit`` 永远不抛 —— 调用方看到的就是「全部成功」，即使一个字节都没送出去。
-        #: 用它做前/后差值，才能判断这一轮到底有没有失败。
+        #: 累计「单收件人发送失败」次数。自定义投递会在这里吞掉每个收件人的异常（一条失败不该中断整轮广播），于是``emit`` 永远不抛 —— 调用方看到的就是「全部成功」，即使一个字节都没送出去。
         self.failed_send_count = 0
 
     async def emit(
@@ -1262,8 +1216,7 @@ def _restriction_key(user: dict[str, Any]) -> Any:
     return () if not restrictions else tuple(restrictions)
 
 
-#: 单客户端 websocket 写缓冲背压阈值默认值（对齐 Nest ``WS_PUSH_BACKPRESSURE_WRITE_BUFFER``）。
-#: 实际生效值在实例化时由 ``HOMEOS_WS_PUSH_BACKPRESSURE_FRAMES`` 覆盖（见 ws_buffer.py）。
+#: 单客户端 websocket 写缓冲背压阈值默认值（对齐 Nest ``WS_PUSH_BACKPRESSURE_WRITE_BUFFER``）。实际生效值在实例化时由 ``HOMEOS_WS_PUSH_BACKPRESSURE_FRAMES`` 覆盖（见 ws_buffer.py）。
 WS_PUSH_BACKPRESSURE_WRITE_BUFFER = 512
 
 
@@ -1283,15 +1236,12 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
             logger=False,
             engineio_logger=False,
             max_http_buffer_size=resolve_ws_max_buffer_bytes(),
-            # 心跳必须显式给值：engineio 默认 25s/20s，一块断电/断网的墙屏会先「在线」
-            # 最多约 45 秒，期间照收广播帧、照占一个订阅队列。20/10 把僵尸连接收敛到
-            # ~30s，对正常网络抖动仍然宽松（一次丢包不会误判断线）。
+            # 心跳必须显式给值：engineio 默认 25s/20s，一块断电/断网的墙屏会先「在线」最多约 45 秒，期间照收广播帧、照占一个订阅队列。20/10 把僵尸连接收敛到~30s，对正常网络抖动仍然宽松（一次丢包不会误判断线）。
             ping_interval=20,
             ping_timeout=10,
         )
         self.connected: set[str] = set()
-        #: 已收到全量基线的 sid。未就绪前不参与 ``state_changed_batch`` 广播：
-        # 全量快照生成前的增量已包含在快照里，再以 delta 下发只会被前端丢弃并告警。
+        #: 已收到全量基线的 sid。未就绪前不参与 ``state_changed_batch`` 广播：全量快照生成前的增量已包含在快照里，再以 delta 下发只会被前端丢弃并告警。
         self._baseline_ready: set[str] = set()
         #: 已完成订阅索引的 sid：空候选只回退「未索引」的基线连接，不再无差别全量。
         self._indexed_sids: set[str] = set()
@@ -1302,18 +1252,10 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         self._sid_sub_domains: dict[str, set[str] | None] = {}
         self._sid_pinned: dict[str, set[str]] = {}
         #: 订阅范围缓存：``(区域 ids, 设备 ids, 索引 generation) → 实体集合``。
-        #: 只缓存**真实解析出的集合**：抓不到范围（索引未就绪 / 解析失败 / 返回形状不对）
-        #: 一律不入缓存，下一轮广播重新尝试。把 ``None`` 缓进来会把这个「暂时收不到范围」
-        #: 永久化，而且和「本来不需要收窄」在线路上没法区分。
         self._scope_cache: dict[tuple[tuple[str, ...], tuple[str, ...], int], set[str]] = {}
-        #: 会话镜像（sid → session dict）。广播是热路径：每次都对每个候选 sid 走一次
-        # ``sio.get_session``（引擎侧存储往返），
-        # 客户端多、变更频繁时会成为 WS 推送的主成本。会话只在此处（connect）与
-        # ``update_subscription`` 写入，disconnect 清除，镜像与引擎会话保持同步。
+        #: 会话镜像（sid → session dict）。
         self._sessions: dict[str, dict[str, Any]] = {}
-        #: 已就背压发过 ``resync_suggested`` 的 sid。背压期间每个变更都发一条只会往
-        #: engineio 的无界写队列里继续灌水，形成正反馈；同一轮背压内只提示一次，
-        #: 待该连接恢复正常（不再背压）后清除，下次真正背压时再提示。
+        #: 已就背压发过 ``resync_suggested`` 的 sid。背压期间每个变更都发一条只会往engineio 的无界写队列里继续灌水，形成正反馈；同一轮背压内只提示一次，待该连接恢复正常（不再背压）后清除，下次真正背压时再提示。
         self._resync_pending: set[str] = set()
         #: 单连接写队列背压帧上限（env 可调）。超过该值的连接不再收状态批量推送。
         self._backpressure_frames = resolve_ws_push_backpressure_frames()
@@ -1321,16 +1263,13 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         self._backpressure_drops: dict[str, int] = {}
         #: 全局背压丢弃计数，供状态接口/日志快速观测。
         self._backpressure_drop_total = 0
-        #: 正在握手（``_on_connect`` 尚未返回）的 sid。``connect``/``disconnect`` 各自跑在
-        #: 独立 task 里，客户端「连上就断」时断连清理可能先于登记跑完；这些集合用来识别
-        #: 这种交错，避免死 sid 被重新登记后永久参与广播。
+        #: 正在握手（``_on_connect`` 尚未返回）的 sid。``connect``/``disconnect`` 各自跑在独立 task 里，客户端「连上就断」时断连清理可能先于登记跑完；这些集合用来识别这种交错，避免死 sid 被重新登记后永久参与广播。
         self._connecting: set[str] = set()
         #: 握手期间收到断连的 sid（tombstone，只存活到该次 ``_on_connect`` 收尾）。
         self._closed_sids: set[str] = set()
         #: 广播分桶的一次性房间序号（同可见集的连接共用一个临时房间，只序列化一次）。
         self._batch_room_seq = 0
-        #: 授权终态监听器只注册一次。注册时机只能是首次 connect：__init__ 跑在 lifespan
-        #: 之前，那时 app.state.license_service 还不存在。
+        #: 授权终态监听器只注册一次。注册时机只能是首次 connect：__init__ 跑在 lifespan之前，那时 app.state.license_service 还不存在。
         self._license_listener_registered = False
         #: 监听器可能在任意线程被调用，跨线程调度协程需要事件循环句柄。
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -1351,17 +1290,9 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
             if is_origin_allowed(origin, resolve_allowed_origins()):
                 return True
         except Exception as error:
-            # 这个 callable 由 engineio 在**每次响应**的 CORS 头阶段调用，且位于它的
-            # try/except 之外（见 platform/core/http/socketio_transport.py 的同源说明）：
-            # 这里抛任何异常都会把一次来源判定失败升级成整条 socket.io 通道的 500。
-            # 判定不出来就按「不受理」，同源兜底在下面继续，权限面只收紧不放宽。
+            # 这个 callable 由 engineio 在**每次响应**的 CORS 头阶段调用，且位于它的try/except 之外（见 platform/core/http/socketio_transport.py 的同源说明）：这里抛任何异常都会把一次来源判定失败升级成整条 socket.io 通道的 500。判定不出来就按「不受理」，同源兜底在下面继续，权限面只收紧不放宽。
             logger.warning("Socket.IO 来源白名单判定失败，按未授权处理：%r", error)
-        # 同源兜底：握手一定带 Origin，而请求的 Host 就是浏览器此刻真正在访问的地址。
-        # 这条不能只靠白名单：`APP_BASE_URL` 在客户机那份 compose 里默认留空（客户用
-        # 自己的域名 / 穿透域名访问时根本不知道该填什么），只认白名单会把公网域名的实时
-        # 通道判成「Not an accepted origin」，表现为面板连上又掉、状态不刷新。
-        # 只比 netloc（主机 + 端口）：scheme 在隧道 / 内置 HTTPS 两条链路上不可靠，
-        # 跨站页面无法把自己的 Origin 写成目标主机，所以这不削弱 CSRF 面。
+        # 同源兜底：握手一定带 Origin，而请求的 Host 就是浏览器此刻真正在访问的地址。这条不能只靠白名单：`APP_BASE_URL` 在客户机那份 compose 里默认留空（客户用自己的域名 / 穿透域名访问时根本不知道该填什么），只认白名单会把公网域名的实时通道判成「Not an accepted origin」，表现为面板连上又掉、状态不刷新。
         host = str((environ or {}).get("HTTP_HOST") or "").strip()
         if not host:
             return False
@@ -1492,17 +1423,13 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         devices = session.get("deviceIds")
         if not areas and not devices:
             return None
-        # ``entity_area`` 是启动期才挂到 ``app.state`` 的（lifespan 顺序 + 精简装配 / 测试
-        # 替身都可能没有它），静态类型在这里拿不到真实类型，故按 ``Any`` 处理并**逐个校验
-        # 实际用到的成员**：``callable`` 判方法、``isinstance`` 判返回集合。
+        # ``entity_area`` 是启动期才挂到 ``app.state`` 的（lifespan 顺序 + 精简装配 / 测试替身都可能没有它），静态类型在这里拿不到真实类型，故按 ``Any`` 处理并**逐个校验实际用到的成员**：``callable`` 判方法、``isinstance`` 判返回集合。
         entity_area: Any = getattr(self.app.state, "entity_area", None)
         resolver = getattr(entity_area, "resolve_scope_entities", None)
         if not callable(resolver):
             # 注册表索引还没就绪：本轮不收窄（宁可多推，也不要漏推导致墙屏空白）。
             return None
-        # 索引未加载时 resolver 会返回空集合 —— 但空集合的语义是「范围内确实没有实体」，
-        # 与「索引还没建」必须区分。把前者缓存下来会让这个会话永久收不到任何推送，
-        # 而且是按范围键共享的：一个早到连接会毒化所有同房间的客户端。
+        # 索引未加载时 resolver 会返回空集合 —— 但空集合的语义是「范围内确实没有实体」，与「索引还没建」必须区分。把前者缓存下来会让这个会话永久收不到任何推送，而且是按范围键共享的：一个早到连接会毒化所有同房间的客户端。
         readiness = getattr(entity_area, "is_ready", None)
         if readiness is not None and not bool(readiness):
             return None
@@ -1515,8 +1442,7 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         except Exception:  # 解析失败按「不收窄」处理，但留痕
             logger.warning("解析区域/设备订阅范围失败，本轮按不收窄处理", exc_info=True)
             return None
-        # 只接受集合（注册表索引的实现返回 ``set[str]``）。拿到别的形状就按「不收窄」
-        # 处理：宁可不缓存，也不要把脏值写进共享缓存让后续连接跟着错。
+        # 只接受集合（注册表索引的实现返回 ``set[str]``）。拿到别的形状就按「不收窄」处理：宁可不缓存，也不要把脏值写进共享缓存让后续连接跟着错。
         if not isinstance(raw_scope, (set, frozenset)):
             logger.warning(
                 "区域/设备订阅范围返回了非集合值（%s），本轮按不收窄处理",
@@ -1552,8 +1478,7 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         if not changes:
             return
         event_log = getattr(self.app.state, "event_log", None)
-        # 没有已完成基线的连接：一个帧都不会发，但历史照写（事件列表是产品功能，
-        # 与「当前有没有人看」无关）。提前返回省掉整批 delta 计算与时间戳注入。
+        # 没有已完成基线的连接：一个帧都不会发，但历史照写（事件列表是产品功能，与「当前有没有人看」无关）。提前返回省掉整批 delta 计算与时间戳注入。
         if not self._baseline_ready:
             self._log_state_changes_if_present(event_log, changes)
             return
@@ -1561,35 +1486,26 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         ws_cfg = await self._ws_config_async()
         await self._apply_state_config_async()
         critical = set(ws_cfg.critical_domains)
-        # 先算候选再构 payload：没有任何连接关心这批变更时，delta 计算与 `_pipelineTs`
-        # 注入都是白做。候选为空是常态（例如只订阅了别的域的墙板 + 没有钉选）。
+        # 先算候选再构 payload：没有任何连接关心这批变更时，delta 计算与 `_pipelineTs`注入都是白做。候选为空是常态（例如只订阅了别的域的墙板 + 没有钉选）。
         candidates = self._candidate_sids_for_changes(changes, critical)
         if not candidates:
             self._log_state_changes_if_present(event_log, changes)
             return
         payloads = [to_ws_state_change_payload(change) for change in changes]
-        # 出站时刻（epoch ms）：前端据此对齐「后端广播 → UI apply」这一段。
-        # 之前 payloads 只读 event.pipeline_ts，而没有任何地方写入它，于是前端
-        # fe_e2e_apply 永远没有样本 —— 实时性无法回归，等于没有基线。
+        # 出站时刻（epoch ms）：前端据此对齐「后端广播 → UI apply」这一段。之前 payloads 只读 event.pipeline_ts，而没有任何地方写入它，于是前端fe_e2e_apply 永远没有样本 —— 实时性无法回归，等于没有基线。
         emitted_at_ms = time.time() * 1000
         for payload in payloads:
             payload.setdefault("_pipelineTs", emitted_at_ms)
         timestamp = iso_now()
-        # 可见性判定按用户缓存：同一账号可能有多个连接（多端/多标签），
-        # `is_entity_allowed` 会对每个 (连接 × 变更) 重算一次限制列表；
-        # 这里按「限制列表指纹」复用同一批次内的判定结果。
+        # 可见性判定按用户缓存：同一账号可能有多个连接（多端/多标签），`is_entity_allowed` 会对每个 (连接 × 变更) 重算一次限制列表；这里按「限制列表指纹」复用同一批次内的判定结果。
         visibility_cache: dict[Any, dict[str, bool]] = {}
-        # 先按域/钉选收窄候选，再对候选做精确可见性过滤（见 _baseline_ready 说明）。
-        # 记录「可见的 payload 下标」而不是 payload 本身：多客户端往往看到完全相同的
-        # 集合，按集合下标分桶后可以共享同一份列表、只序列化一次。
+        # 先按域/钉选收窄候选，再对候选做精确可见性过滤（见 _baseline_ready 说明）。记录「可见的 payload 下标」而不是 payload 本身：多客户端往往看到完全相同的集合，按集合下标分桶后可以共享同一份列表、只序列化一次。
         deliveries = self._collect_deliveries(candidates, changes, critical, ws_cfg, visibility_cache)
         if deliveries:
             buckets: dict[tuple[tuple[int, ...], bool], list[str]] = {}
             for sid, indices, has_pinned in deliveries:
                 buckets.setdefault((indices, has_pinned), []).append(sid)
-            # 逐连接串行 await 会让一轮广播的耗时 = Σ 每个连接的写队列/背压耗时，
-            # 慢连接会拖住其后所有连接（队头阻塞）。这里并发投递：每个连接仍只收到
-            # 一条本批消息、批内顺序不变；整个 gather 结束后才返回，故跨批次顺序不变。
+            # 逐连接串行 await 会让一轮广播的耗时 = Σ 每个连接的写队列/背压耗时，慢连接会拖住其后所有连接（队头阻塞）。这里并发投递：每个连接仍只收到一条本批消息、批内顺序不变；整个 gather 结束后才返回，故跨批次顺序不变。
             results = await asyncio.gather(
                 *(
                     self._emit_state_changes(
@@ -1604,16 +1520,10 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
             )
             for ((_indices, _pinned), bucket_sids), result in zip(buckets.items(), results, strict=False):
                 if isinstance(result, Exception):
-                    # 单个连接发送失败（连接刚断、序列化异常等）不能让整轮广播中断，
-                    # 否则后面所有订阅者都会漏掉这一批变更。
+                    # 单个连接发送失败（连接刚断、序列化异常等）不能让整轮广播中断，否则后面所有订阅者都会漏掉这一批变更。
                     logger.warning("推送状态变更失败 sids=%s", bucket_sids, exc_info=result)
         record_ha_sync_latency("ws_emit", (time.monotonic() - started) * 1000)
         # 事件日志放在广播**之后**。
-        #
-        # 它是纯内存入队，但每行要做分级判定（`resolve_event_log_tier`）与两次属性
-        # 序列化，CPU 成本随批大小线性增长 —— 排在「构 payload → 广播」前面时，用户按
-        # 开关到墙屏亮起之间就白白多了这段。历史晚一个批窗写进去没有任何损失，顺序仍按
-        # 批次（同一个单消费者队列）。
         self._log_state_changes_if_present(event_log, changes)
 
     def _log_state_changes_if_present(self, event_log: Any, changes: list[dict[str, Any]]) -> None:
@@ -1655,9 +1565,7 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         subscribed = as_set(session.get("subscribedDomains"))
         pinned = as_set(session.get("pinnedEntityIds"), require_dot=True)
         scope_entities = self._scope_entities_for(session)
-        # 快路径：无实体限制、无区域范围、不限域 —— 整批都可见。这是墙屏的默认形态
-        # （`subscribeDomains` 为空即「全收」），占安装里的大多数；跳过逐条判定能把这
-        # 类连接的扇出成本从「变更条数 × 3 次函数调用」压到一次列表构造。
+        # 快路径：无实体限制、无区域范围、不限域 —— 整批都可见。这是墙屏的默认形态（`subscribeDomains` 为空即「全收」），占安装里的大多数；跳过逐条判定能把这类连接的扇出成本从「变更条数 × 3 次函数调用」压到一次列表构造。
         if scope_entities is None and subscribed is None and _restriction_key(user) is None:
             if not pinned:
                 return list(range(len(changes))), False
@@ -1666,9 +1574,7 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
             return list(range(len(changes))), has_pinned
         visible_indices: list[int] = []
         has_pinned = False
-        # 第二道快路径：订阅了具体域（仪表盘默认发 ~30 个域）但本批**全部落在**订阅集合
-        # 或关键域里 —— 逐条判定只会重复同样的结论。用一次集合运算替代 E 次函数调用，
-        # 这是墙屏最常见的形态，此前却因为 ``subscribed is not None`` 一直走慢路径。
+        # 第二道快路径：订阅了具体域（仪表盘默认发 ~30 个域）但本批**全部落在**订阅集合或关键域里 —— 逐条判定只会重复同样的结论。用一次集合运算替代 E 次函数调用，这是墙屏最常见的形态，此前却因为 ``subscribed is not None`` 一直走慢路径。
         if scope_entities is None and _restriction_key(user) is None and pinned is None and subscribed:
             critical = set(critical) if not isinstance(critical, set) else critical
             covered = subscribed | critical
@@ -1743,9 +1649,7 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
             return
         room = self._next_batch_room()
         joined: list[str] = []
-        # 直调 manager 的同步原语：`sio.enter_room/leave_room` 是协程，且内部每次都会
-        # 走一遍 logger.info（server logger 关掉了，但调用开销仍在）。60 批/s × 10 客户端
-        # × 2 ≈ 1200 次房间变更/s，纯记账就能吃掉几毫秒。这里只做房间集合的增删。
+        # 直调 manager 的同步原语：`sio.enter_room/leave_room` 是协程，且内部每次都会走一遍 logger.info（server logger 关掉了，但调用开销仍在）。
         manager = self.sio.manager
         try:
             for sid in ready:
@@ -1788,8 +1692,7 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
                 self._resync_pending.discard(sid)
                 ready.append(sid)
                 continue
-            # 背压时即使有钉选，也不得整批（含非钉选）绕过：只强制推送该连接的钉选子集，
-            # 其余走 resync_suggested，避免慢墙板写队列被传感器洪水灌爆。
+            # 背压时即使有钉选，也不得整批（含非钉选）绕过：只强制推送该连接的钉选子集，其余走 resync_suggested，避免慢墙板写队列被传感器洪水灌爆。
             if has_pinned:
                 await self._emit_pinned_under_backpressure(sid, visible, timestamp)
             await self._suggest_resync_under_backpressure(sid, has_pinned=has_pinned)
@@ -1848,9 +1751,7 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
             return False
         if eio_socket is None:
             return False
-        # 注意：**不能**在 ``upgraded`` 为假时直接放行。前端是 polling 优先
-        # （弱网 / 移动端首连），那一阶段写队列同样会被撑大；此前这里 return False
-        # 等于给「连接建立期」开了个无保护的窗口。
+        # 注意：**不能**在 ``upgraded`` 为假时直接放行。前端是 polling 优先（弱网 / 移动端首连），那一阶段写队列同样会被撑大；此前这里 return False等于给「连接建立期」开了个无保护的窗口。
         queue = getattr(eio_socket, "queue", None)
         size = getattr(queue, "qsize", None)
         if callable(size):

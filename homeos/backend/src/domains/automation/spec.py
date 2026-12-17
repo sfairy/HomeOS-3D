@@ -259,8 +259,7 @@ def _normalize_trigger(item: Any) -> dict[str, Any] | None:
             trigger[key] = value if isinstance(value, (list, dict)) else text(value)
         elif key == "entityId" and kind == "state":
             trigger[key] = ""
-    # 结构化字段（at / cron / state 实体）优先于模型写的描述：修订只改 at 时，
-    # 不能让预览继续显示旧的「每天 22:00」。
+    # 结构化字段（at / cron / state 实体）优先于模型写的描述：修订只改 at 时，不能让预览继续显示旧的「每天 22:00」。
     structural = bool(trigger.get("at") or trigger.get("cron") or (kind == "state" and trigger.get("entityId")))
     description = describe_trigger(trigger) if structural else text(item.get("description"))
     trigger["description"] = sanitize_untrusted_text(description or describe_trigger(trigger), TRIGGER_DESCRIPTION_MAX)

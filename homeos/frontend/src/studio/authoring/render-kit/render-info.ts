@@ -6,10 +6,7 @@ export function createRenderInfoSnapshot(): RenderInfoSnapshot {
   return { calls: -1, triangles: -1, lines: -1 }
 }
 
-/**
- * 把 `renderer.info.render` 同步到画布的 `data-render-*`（统计 HUD 与 publishRenderStats 从这里读）。
- * 只在数值变化时写：每帧无条件写属性会触发 DOM 属性变更并分配字符串。
- */
+/** 把 `renderer.info.render` 同步到画布的 `data-render-*`（统计 HUD 与 publishRenderStats 从这里读）。只在数值变化时写：每帧无条件写属性会触发 DOM 属性变更并分配字符串。 */
 export function syncRenderInfoDataset(dataset: DOMStringMap, render: RenderInfoLike, last: RenderInfoSnapshot): void {
   if (render.calls !== last.calls) {
     last.calls = render.calls

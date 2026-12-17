@@ -1,7 +1,4 @@
-<!--
-  ConnectionOverview区域组件
-  HA 连接总览、流程带与部署提示
--->
+<!-- ConnectionOverview区域组件HA 连接总览、流程带与部署提示 -->
 <template>
   <CardIntro
     :icon="PlugZap"

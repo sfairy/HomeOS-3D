@@ -628,15 +628,7 @@ import type { StudioAppRuntime } from './app-runtime/contract'
 let planPainter: any = null,
   gardenGateItemType = 'garden-gate',
   gardenGateSnapCandidate: any = null
-/**
- * 3D Studio 渲染性能模块（与同名同义）。
- *
- * - `effectCache`：静态帧缓存，背景动画时只重绘动态体；
- * - `interactionBatches`：静态网格按楼层/几何/材质合并 InstancedMesh；
- * - `previewResources`：预览重建期间的资源延后回收；
- * - `shouldForceEffectFrame`：下一次渲染强制重建效果缓存；
- * - `shouldTrimSharedGeometry`：下一次渲染后修剪一次共享几何缓存。
- */
+/** 3D Studio 渲染性能模块（与同名同义）。 */
 let effectCache: any = null,
   interactionBatches: any = null,
   previewResources: any = null,
@@ -722,25 +714,14 @@ import {
   takeStudioFlush,
 } from './boot/session'
 
-/**
- * 引导户型图绘制。
- *
- * 由 `StudioView.vue` 在 `onMounted` 调用、`onBeforeUnmount` 调 `teardownStudio()`。
- * 原实现以顶层 `startupStudio()` 收尾、顶层直读 DOM 契约 —— 一次性引导，视图只能整页
- * 跳转。现在整包搬入本函数内：DOM 契约、three.js 场景与全部模块状态按次重建，
- * 卸载时释放渲染器/缓存写入器/观察者与文档级残留。
- *
- * 同一时刻只允许一个活动实例：上一实例的回收是异步的（需先落盘），无法在此同步等待，
- * 所以重复调用会被拒绝并打日志，调用方必须先 `await teardownStudio()`。
- */
+/** 引导户型图绘制。同一时刻只允许一个活动实例：上一实例的回收是异步的（需先落盘），无法在此同步等待，所以重复调用会被拒绝并打日志，调用方必须先 `await teardownStudio()`。 */
 export function bootStudio(): void {
   if (hasActiveStudio()) {
     console.error('[studio] bootStudio 重复调用被拒绝：上一实例尚未 teardownStudio()。')
     return
   }
   const scope = createLegacyScope('studio-app')
-  // 渐进迁移：本实例自有资源的显式回收器。已被迁移的模块（如键盘快捷键）经它登记，
-  // 未迁移的仍由上面的 legacy 窗口改写兜底 —— 两者并存，互不干扰。
+  // 渐进迁移：本实例自有资源的显式回收器。已被迁移的模块（如键盘快捷键）经它登记，未迁移的仍由上面的 legacy 窗口改写兜底 —— 两者并存，互不干扰。
   const studioResources = createEditorResources('studio-app')
   let innerCleanup: (() => void) | null = null
   let flushBeforeTeardownRef: (() => Promise<void>) | null = null
@@ -2455,8 +2436,7 @@ export function bootStudio(): void {
           /* 诊断上报 best-effort：失败不能反过来影响渲染 */
         }
       })
-      // 主题取色用的场景调色板：工作台「继承基底」、2D 导图墙色、程序化门都只有 slotId，
-      // 不注册会退回槽位兜底常量（`floor` 深蓝 / `wall` 橄榄）。
+      // 主题取色用的场景调色板：工作台「继承基底」、2D 导图墙色、程序化门都只有 slotId，不注册会退回槽位兜底常量（`floor` 深蓝 / `wall` 橄榄）。
       setMaterialThemeScenePaletteProvider(() => {
         try {
           return studioRuntime.backgroundSettings()
@@ -3066,8 +3046,7 @@ export function bootStudio(): void {
 
       const appCtx = createStudioAppContext()
 
-      // 路由 fade 过渡期间编辑器与户型页会短暂共存；必须限定在本页根节点内查询，
-      // 否则 #inspector-empty / #backup-open 等撞 id 会拿到对方 DOM（例如编辑器空态没有 <strong>）。
+      // 路由 fade 过渡期间编辑器与户型页会短暂共存；必须限定在本页根节点内查询，否则 #inspector-empty / #backup-open 等撞 id 会拿到对方 DOM（例如编辑器空态没有 <strong>）。
       const studioRootElement = document.querySelector('.studio-chrome-root') || document
       const selectElement = (selectorText: any) => studioRootElement.querySelector(selectorText),
         isEmbeddedStage = window.location.pathname === '/api/v1/modules/interaction3d/stage.html',
@@ -3097,8 +3076,7 @@ export function bootStudio(): void {
           ? new URLSearchParams(window.location.search).get('floor-selection')
           : null
       isAutoDiagramEmbed && document.body.classList.add('auto-diagram-embedded')
-      // 嵌入舞台（总览 / 展示 iframe）默认透明底：等父页 config 再决定是否显示网格/星空。
-      // 否则场景 JSON 默认 backgroundVisible:true 会先铺一层不透明背景，房子周围看起来「没铺满」。
+      // 嵌入舞台（总览 / 展示 iframe）默认透明底：等父页 config 再决定是否显示网格/星空。否则场景 JSON 默认 backgroundVisible:true 会先铺一层不透明背景，房子周围看起来「没铺满」。
       if (isEmbeddedStage) {
         document.body.classList.add('is-background-hidden')
       }
@@ -3308,9 +3286,7 @@ export function bootStudio(): void {
         lightGroupAreaSelectElement = selectElement('#light-group-area-select'),
         lightGroupAreaNameElement = selectElement('#light-group-area-name'),
         lampsLayerIndex = 2
-      // 首帧要等全部模型就绪：下载/解码并发直接决定这段等待。按设备核数放宽，低端机仍保底 2 路。
-      // 每个并发槽位各有一个 DRACOLoader，Draco worker 总数 = 并发数 × 单 loader 上限，
-      // 所以单 loader 保持 1 个 worker，避免成倍创建 worker 并各自编译一遍 wasm。
+      // 首帧要等全部模型就绪：下载/解码并发直接决定这段等待。每个并发槽位各有一个 DRACOLoader，Draco worker 总数 = 并发数 × 单 loader 上限，所以单 loader 保持 1 个 worker，避免成倍创建 worker 并各自编译一遍 wasm。
       function resolveStageModelConcurrency() {
         const deviceCoreCount = Math.max(1, Math.floor(Number(navigator.hardwareConcurrency) || 2))
         return Math.min(6, Math.max(2, deviceCoreCount))
@@ -3329,8 +3305,7 @@ export function bootStudio(): void {
             dracoLoader.setDecoderConfig({
               type: 'wasm',
             }),
-            // 340/340 个 `-lite` 模型都是 Draco：单 worker 会把解码串行化（40 类型 0.2–0.8s）。
-            // 3 个 worker 与 `maxConcurrentLoads=2` 匹配，再多只会争抢主线程回调。
+            // 340/340 个 `-lite` 模型都是 Draco：单 worker 会把解码串行化（40 类型 0.2–0.8s）。3 个 worker 与 `maxConcurrentLoads=2` 匹配，再多只会争抢主线程回调。
             dracoLoader.setWorkerLimit(3),
             dracoLoader
           )
@@ -3375,13 +3350,7 @@ export function bootStudio(): void {
           preloadPersistentModels: preloadPersistentModels,
           modelTypeForItem: modelTypeForItem,
         } = externalModelRegistry
-      /**
-       * 楼层预准备（上游 `prepareFloorTravel` / `enableFloorModelWarmup`）。
-       *
-       * 切层过渡开始前把目标层用到的模型类型提到加载队列队首；切走时用
-       * `cancelFloorModelWarmup` 丢掉还没开始的排队任务。渲染层在 `floorTransition`
-       * 之前调用这两支，避免过渡动画期间模型一层层「长出来」。
-       */
+      /** 楼层预准备（上游 `prepareFloorTravel` / `enableFloorModelWarmup`）。渲染层在 `floorTransition` 之前调用这两支，避免过渡动画期间模型一层层「长出来」。 */
       const floorModelTypes = (floorIds: readonly string[]) => {
         const modelTypes = new Set<string>()
         for (const floorId of floorIds) {
@@ -3401,9 +3370,7 @@ export function bootStudio(): void {
         externalModelRegistry.cancelPendingLoads(keepTypes.size ? keepTypes : null)
       }
       /** 楼层文档净化需要的外部状态（见 `scene/studio-document-payload`）：注册表 + 当前项目（只读默认层高）。 */
-      // `studioProject` 用 getter 转发：它在 `let` 声明（约 1222 行）之前就可能被这里**构造** deps，
-      // 取值必须推迟到目标函数真正读它的那一刻，否则会把「只读一次」变成「构造即读」，
-      // 在声明的 TDZ 里炸（原实现只有 createFloorRecord 那一支会读它）。
+      // `studioProject` 用 getter 转发：它在 `let` 声明（约 1222 行）之前就可能被这里**构造** deps，取值必须推迟到目标函数真正读它的那一刻，否则会把「只读一次」变成「构造即读」，在声明的 TDZ 里炸（原实现只有 createFloorRecord 那一支会读它）。
       const studioDocumentDeps = () => ({
         externalModelRegistry,
         get studioProject() {
@@ -3443,9 +3410,7 @@ export function bootStudio(): void {
           'rounddiningtable',
         ]),
         optimizationItemTypeSet = new Set([
-          // 用户装饰：它的网格**完全**来自外部 GLB（`user-decoration` 没有程序化兜底
-          // 几何），必须走「挂外部模型」这条链路。不加进这个集合的实际表现是：
-          // 物品建出来了、也在物品列表里，但场景里什么都看不见。
+          // 用户装饰：它的网格**完全**来自外部 GLB（`user-decoration` 没有程序化兜底几何），必须走「挂外部模型」这条链路。不加进这个集合的实际表现是：物品建出来了、也在物品列表里，但场景里什么都看不见。
           'user-decoration',
           'drawer-chest',
           'wardrobe',
@@ -3573,22 +3538,14 @@ export function bootStudio(): void {
       const DRAWING_LIGHT_NOTICE_THRESHOLD = 6
       /** 灯光性能提示每次进入绘制页只弹一次（`Wh` 语义）。 */
       let hasShownDrawingLightNotice = false
-      /* ===== C2/C3 接线（task-8）：文档版本权威 + 保存状态机 =====
-       * 版本权威从 appCtx.localSaveRevision/remoteSaveRevision（UI 派生值）迁到 StudioDocumentStore；
-       * 保存流程（防抖 / 退避重试 / 409 / 428 / 退出 / pagehide）迁到 StudioSaveStore，
-       * 本文件只保留 DOM 闸门、状态文案与冲突三出口的交互。
-       */
+      /* C2/C3 接线（task-8）：文档版本权威 + 保存状态机版本权威从 appCtx.localSaveRevision/remoteSaveRevision（UI 派生值）迁到 StudioDocumentStore；保存流程（防抖 / 退避重试 / 409 / 428 / 退出 / pagehide）迁到 StudioSaveStore，本文件只保留 DOM 闸门、状态文案与冲突三出口的交互。 */
       const studioDocumentStore = new StudioDocumentStore()
       const studioDraftRepository = createStudioDraftRepository()
       let studioSaveStore: StudioSaveStore | null = null
       let studioDraftReadonly = false
       let studioReadonlyBannerElement: HTMLElement | null = null
 
-      /* ===== C5 接线（task-11）：撤销 / 重做改走文档补丁历史栈 =====
-       * 历史条目是 DocumentPatch（跨楼层 add/remove/update/move 或 batch），选择、相机、
-       * 切楼层不产生补丁因此不入栈；编辑前快照先挂在 pendingHistoryScene，直到
-       * markDocumentDirty（= 一次操作真正落地）才 diff 入栈，于是纯选择 / 切换工具不留条目。
-       */
+      /* C5 接线（task-11）：撤销 / 重做改走文档补丁历史栈历史条目是 DocumentPatch（跨楼层 add/remove/update/move 或 batch），选择、相机、切楼层不产生补丁因此不入栈；编辑前快照先挂在 pendingHistoryScene，直到markDocumentDirty（= 一次操作真正落地）才 diff 入栈，于是纯选择 / 切换工具不留条目。 */
       let studioHistoryStore: StudioHistoryStore | null = null
       let pendingHistoryScene: { floorId: string; scene: any } | null = null
 
@@ -3605,8 +3562,7 @@ export function bootStudio(): void {
         getRuntimeScene: () => appCtx.studioProject,
         isDirty: sceneSyncFlushIsDirty,
         flush: flushSceneSyncRuntime,
-        // 全量重建由 stage adopt 流程负责（见 readSceneUpdate 注释），编辑器侧不重复实现：
-        // 因此**不注入** `replaceScene`（缺省时控制器返回 reload-unavailable，而不是假装重建完成）。
+        // 全量重建由 stage adopt 流程负责（见 readSceneUpdate 注释），编辑器侧不重复实现：因此**不注入** `replaceScene`（缺省时控制器返回 reload-unavailable，而不是假装重建完成）。
         isEmbedded: () => isEmbeddedStage,
         isPageSuspended: () => !!appCtx.isPageSuspended,
       })
@@ -3614,10 +3570,7 @@ export function bootStudio(): void {
       /** 灯光派生刷新钩子：`ctx` / `trimRetainedFloors` 只存在于渲染循环作用域，由循环内注册。 */
       let refreshSceneSyncLightingDerived: (() => void) | null = null
 
-      /**
-       * 轮询游标（服务端 `syncKey`）：仅用于让服务端在无变化时回 204，**不进入**保存文档 /
-       * 版本线（因此不写 `loadedDraft.syncKey`，避免把同步载荷当成保存基线）。
-       */
+      /** 轮询游标（服务端 `syncKey`）：仅用于让服务端在无变化时回 204，**不进入**保存文档 / 版本线（因此不写 `loadedDraft.syncKey`，避免把同步载荷当成保存基线）。 */
       let sceneSyncSinceKey: string | null = null
       class StudioApiError extends Error {
         /** HTTP 状态码，调用方按它分支（409 冲突 / 428 需要交互确认）。 */
@@ -3689,9 +3642,7 @@ export function bootStudio(): void {
       /** 等待进行中保存完成的解析器；等待交互结束再落盘的解析器（退出「保存并退出」用）。 */
       const saveWaiterResolvers = new Set<() => void>(),
         exitWaiterResolvers = new Set<() => void>()
-      // 409 三出口：加载服务器版本（先导出本地副本）/ 覆盖服务器（显式 currentRevision PUT）/ 导出本地副本。
-      // 用 document 委托而不是绑死 boot 时的 dialog 节点：Vue HMR / StudioDialogs 重挂后
-      // 旧 HTMLDialogElement 会游离，直接 addEventListener 的按钮会失效，showModal 还会抛 InvalidStateError。
+      // 409 三出口：加载服务器版本（先导出本地副本）/ 覆盖服务器（显式 currentRevision PUT）/ 导出本地副本。用 document 委托而不是绑死 boot 时的 dialog 节点：Vue HMR / StudioDialogs 重挂后旧 HTMLDialogElement 会游离，直接 addEventListener 的按钮会失效，showModal 还会抛 InvalidStateError。
       const liveSaveConflictDialog = () => {
         const live = selectElement('#save-conflict-dialog')
         return live instanceof HTMLDialogElement && live.isConnected ? live : null
@@ -4212,15 +4163,7 @@ export function bootStudio(): void {
       const studioBoxMeshDeps = () => ({ geometryCacheByKey, textureCacheByKey, backgroundSettings })
       /** 电视模型构件的外部状态（见 `items/model/television-model`）：嵌入舞台标记 + 渲染器（只读）+ 主题视图设置。 */
       const studioTelevisionDeps = () => ({ isEmbeddedStage, threeRenderer: appCtx.threeRenderer, backgroundSettings })
-      /**
-       * 物品模型总装的外部句柄（见 `items/studio-item-model`）：13 个宿主兄弟构件
-       * （圆柱网格 / 灯具 / 铭牌 / 墙面材质 / 释放 / 合批 / 优化 …）+ 12 项只读状态
-       * （项目文档 / 当前楼层 / 诊断统计表 / 主题视图 / 类型集合）。
-       *
-       * 这些都是 `let`／函数声明，全部在**本行之前**已就位，且本工厂只在 `buildItemModel`
-       * 被调用时才求值（16200 / 16664 / 20036 三处，都在更深的内层函数里），所以不像
-       * `studioDocumentDeps` 那样需要 getter 转发。
-       */
+      /** 物品模型总装的外部句柄（见 `items/studio-item-model`）：13 个宿主兄弟构件（圆柱网格 / 灯具 / 铭牌 / 墙面材质 / 释放 / 合批 / 优化 …）+ 12 项只读状态（项目文档 / 当前楼层 / 诊断统计表 / 主题视图 / 类型集合）。 */
       /** 墙体构件族的外部状态（见 `scene/studio-walls`）。 */
       const studioWallsDeps = () => ({
         activeFloorId: appCtx.activeFloorId,
@@ -4272,14 +4215,7 @@ export function bootStudio(): void {
         optimizationItemTypeSet,
         applianceOptimizationTypeSet,
       })
-      /**
-       * 平面图物品绘制的外部句柄（见 `plan/item-drawing`）：平面画布与坐标换算
-       * （`planCanvasRenderer` / `planView` / `planToScreen` / `getPixelsPerMeter`）+ 宿主从
-       * `createPlanDrawingTools` 解构出的三个画笔别名 + 灯具判据 / 铭牌配色 / 门部件材质通道。
-       *
-       * 引用的 `let`（画布、视图、三个画笔别名，约 1183~1196 行）都在**本行之前**，且工厂只在
-       * `drawDoor` / `drawCourtyardArea` 被调用时求值（7 处调用点都在更深的内层函数里）。
-       */
+      /** 平面图物品绘制的外部句柄（见 `plan/item-drawing`）：平面画布与坐标换算（`planCanvasRenderer` / `planView` / `planToScreen` / `getPixelsPerMeter`）+ 宿主从`createPlanDrawingTools` 解构出的三个画笔别名 + 灯具判据 / 铭牌配色 / 门部件材质通道。 */
       const studioPlanItemDrawingDeps = () => ({
         planCanvasRenderer,
         planView: appCtx.planView,
@@ -4347,10 +4283,7 @@ export function bootStudio(): void {
           resolveLightGroup,
         }
       }
-      /**
-       * 静态合批句柄（同族转发见 `items/batch/static-item-meshes`）：`appCtx` 按引用传（本族只读它的
-       * `threeRenderer`），其余三项是宿主闭包里的常量与判定句柄。工厂每次调用现取，快照不外溢。
-       */
+      /** 静态合批句柄（同族转发见 `items/batch/static-item-meshes`）：`appCtx` 按引用传（本族只读它的`threeRenderer`），其余三项是宿主闭包里的常量与判定句柄。工厂每次调用现取，快照不外溢。 */
       const studioStaticItemMeshesDeps = (): StudioStaticItemMeshesDeps => ({
         appCtx,
         isEmbeddedStage,
@@ -4558,16 +4491,7 @@ export function bootStudio(): void {
           refreshScopeItems(),
           markDocumentDirty()
       })
-      /*
-       * 地面分区检查器的交互。
-       *
-       * 检查器能显示但按钮是死的：`data-floor-finish` / 深浅输入 / 「移除分区」
-       * 之前没有任何事件处理。绑定集中在这里（appCtx 在作用域内），
-       * 判定与落盘仍在 `commit*` 纯函数里。
-       *
-       * 提交后走 `refreshSceneRender` 整帧重建：铺面与色档都参与材质构建，
-       * 单独改材质会漏掉盘管与相邻分区的明度聚合。
-       */
+      /* 地面分区检查器的交互。 */
       bindFloorRegionInspector({
         activeFloorId: appCtx.activeFloorId,
         floors: (appCtx.studioProject?.floors || []) as any,
@@ -4578,8 +4502,7 @@ export function bootStudio(): void {
         notify: showToast,
         refresh: () => refreshSceneRender(),
       })
-      // 分组标题在标记里是普通 div：这里补上按钮语义，点标题或按 Enter / 空格都能展开整组。
-      // 展开态默认全收起（`data-asset-expanded="false"`），且一次只展开一个分组。
+      // 分组标题在标记里是普通 div：这里补上按钮语义，点标题或按 Enter / 空格都能展开整组。展开态默认全收起（`data-asset-expanded="false"`），且一次只展开一个分组。
       for (const assetCategoryClickButton of assetCategoryButtons)
         assetCategoryClickButton.addEventListener('click', () =>
           setAssetCategory(assetCategoryClickButton.dataset.assetCategory),
@@ -5167,14 +5090,7 @@ export function bootStudio(): void {
           resetCameraButton.addEventListener('change', () => {
             updateBaseLightingFromInput(resetCameraButton), syncBaseLightingControls()
           })
-      /*
-       * 「进阶设置」是**开关**：面板开着再点一次要关掉。
-       *
-       * 之前这里直接绑 `saveBaseLightingEdit`，它无条件 `hidden = false` ——
-       * 面板开着时再点等于「重新定位到同一处」，看起来就是点不动。
-       * 这个面板盖在 3D 画布上、又不是 `<dialog>`（没有 Esc / 遮罩点击可退），
-       * 所以这颗按钮是唯一的开关，必须能关。
-       */
+      /* 「进阶设置」是**开关**：面板开着再点一次要关掉。这个面板盖在 3D 画布上、又不是 `<dialog>`（没有 Esc / 遮罩点击可退），所以这颗按钮是唯一的开关，必须能关。 */
       for (const baseLightingToggleButton of openBaseLightingButtons)
         baseLightingToggleButton.addEventListener('click', toggleBaseLightingPanel)
       // 首帧把开合态写进 aria（面板初始是 `hidden`）。
@@ -5844,13 +5760,12 @@ export function bootStudio(): void {
       })
       refreshStepChecklist(appCtx)
       syncStudioHistoryFacade()
-      // ── 显式回收：需要访问引导体内作用域的资源 ──────────────────────────────
+      // ── 显式回收：需要访问引导体内作用域的资源
       return () => {
         registerStudioCommandHandler(null)
         studioChrome.dispose()
         naturalWoodRuntimeFor(appCtx).dispose()
-        // SPA 内路由不会触发 pagehide / beforeunload（那是整页导航的路径），所以在拆场景之前
-        // 尽力提交一次未保存修改；「不保存并退出」（isLeavingStudio）时按用户意愿跳过。
+        // SPA 内路由不会触发 pagehide / beforeunload（那是整页导航的路径），所以在拆场景之前尽力提交一次未保存修改；「不保存并退出」（isLeavingStudio）时按用户意愿跳过。
         if (!isEmbeddedStage && !appCtx.isLeavingStudio && hasUnsavedChanges()) {
           try {
             void flushAutosave()
@@ -5879,9 +5794,7 @@ export function bootStudio(): void {
         document.removeEventListener('click', onSaveConflictDialogClick)
         window.clearTimeout(appCtx.previewShieldTimeoutId)
         window.clearTimeout(appCtx.modelLoadTimeoutId)
-        // 灯光淡入（lightCaptureFrameId）与灯光淡出/缓存预热（cacheWarmFrameId）的帧步进
-        // 会自行续约：句柄只存在 appCtx 上，不在这里取消就会在实例回收后继续对着已释放的
-        // scene 出帧，并每帧调一次 renderStudioFrame（旧的渲染器已被 dispose）。
+        // 灯光淡入（lightCaptureFrameId）与灯光淡出/缓存预热（cacheWarmFrameId）的帧步进会自行续约：句柄只存在 appCtx 上，不在这里取消就会在实例回收后继续对着已释放的scene 出帧，并每帧调一次 renderStudioFrame（旧的渲染器已被 dispose）。
         if (appCtx.lightCaptureFrameId) cancelAnimationFrame(appCtx.lightCaptureFrameId)
         appCtx.lightCaptureFrameId = 0
         if (appCtx.cacheWarmFrameId) cancelAnimationFrame(appCtx.cacheWarmFrameId)
@@ -5940,8 +5853,7 @@ export function bootStudio(): void {
         } catch {
           /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
         }
-        // 模块级状态声明在引导函数之外（跨次引导存活），这里复位到声明时的默认值，
-        // 避免下一次进入 /3d-studio 时带着上一次的画笔/围栏选择与渲染缓存。
+        // 模块级状态声明在引导函数之外（跨次引导存活），这里复位到声明时的默认值，避免下一次进入 /3d-studio 时带着上一次的画笔/围栏选择与渲染缓存。
         planPainter = null
         gardenGateItemType = 'garden-gate'
         gardenGateSnapCandidate = null
@@ -5955,8 +5867,7 @@ export function bootStudio(): void {
           /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
         }
         try {
-          // 入场演示 / 地面反射探针 / 总览细节 / 交互批次 + 渲染循环自管的 RAF 与定时器：
-          // 不能只挂 pagehide：SPA 路由切换时会整批漏掉，必须早于 renderer.dispose()。
+          // 入场演示 / 地面反射探针 / 总览细节 / 交互批次 + 渲染循环自管的 RAF 与定时器：不能只挂 pagehide：SPA 路由切换时会整批漏掉，必须早于 renderer.dispose()。
           peekStudioRenderLoop()?.dispose?.(), setStudioRenderLoop(null)
         } catch {
           /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
@@ -5974,8 +5885,7 @@ export function bootStudio(): void {
       }
     })
   } catch (error) {
-    // 引导中途抛错时 ``disposeActiveStudio`` 还没登记，若不在此收尾，本次已登记的全局
-    // 监听/定时器/观察器将永久泄漏，且 facade 停留在半初始化状态。
+    // 引导中途抛错时 ``disposeActiveStudio`` 还没登记，若不在此收尾，本次已登记的全局监听/定时器/观察器将永久泄漏，且 facade 停留在半初始化状态。
     scope.dispose()
     resetStudioFacade()
     throw error
@@ -5991,8 +5901,7 @@ export function bootStudio(): void {
       } finally {
         // 已经迁到显式登记的模块先释放；未迁移的仍由 legacy 窗口改写兜底。
         studioResources.dispose()
-        // 装饰素材库：它的两条 document 监听注册在「用户点分类页签」时，发生在引导窗口之外，
-        // legacy 接管抓不到；同时要复位模块级 bound，否则二次进入路由后新面板绑不上处理。
+        // 装饰素材库：它的两条 document 监听注册在「用户点分类页签」时，发生在引导窗口之外，legacy 接管抓不到；同时要复位模块级 bound，否则二次进入路由后新面板绑不上处理。
         disposeDecorationLibrary()
         // 无论显式回收是否成功，登记过的全局监听/定时器/观察器都必须释放
         scope.dispose()

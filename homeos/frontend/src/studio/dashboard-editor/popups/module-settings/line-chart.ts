@@ -41,7 +41,7 @@ function resolveLineChartThresholds(lineChartModule: any) {
 export function createPopupLineChartSettings(ctx: LineChartSettingsContext, popupId: any, lineChartModule: any) {
   const chartSettingsElement = domElement(document, 'div', 'popup-line-chart-settings')
 
-  // ── 数值小数位 ────────────────────────────────────────────────
+  // ── 数值小数位
   const precisionRowElement = domElement(document, 'div', 'popup-line-chart-setting-row')
   const precisionLabelElement = domElement(document, 'span', null, '数值小数位')
   const precisionSelectElement = document.createElement('select')
@@ -106,7 +106,7 @@ export function createPopupLineChartSettings(ctx: LineChartSettingsContext, popu
     })
   })
 
-  // ── 阈值模式 ──────────────────────────────────────────────────
+  // ── 阈值模式
   const thresholdModeRowElement = domElement(document, 'div', 'popup-line-chart-setting-row')
   const thresholdModeLabelElement = domElement(document, 'span', null, '阈值模式')
   const thresholdModeSelectElement = document.createElement('select')
@@ -138,7 +138,7 @@ export function createPopupLineChartSettings(ctx: LineChartSettingsContext, popu
   thresholdModeRowElement.append(thresholdModeLabelElement, thresholdModeSelectElement)
   chartSettingsElement.append(thresholdModeRowElement)
 
-  // ── 阈值数值 ──────────────────────────────────────────────────
+  // ── 阈值数值
   const resolvedThresholds = resolveLineChartThresholds(lineChartModule)
   const thresholdRowElement = domElement(document, 'div', 'popup-line-chart-setting-row')
   const thresholdLabelElement = domElement(document, 'span', null, '阈值')
@@ -173,7 +173,7 @@ export function createPopupLineChartSettings(ctx: LineChartSettingsContext, popu
   thresholdRowElement.append(thresholdLabelElement, thresholdValuesElement)
   chartSettingsElement.append(thresholdRowElement)
 
-  // ── 折线配色 ──────────────────────────────────────────────────
+  // ── 折线配色
   addColorRow(
     '折线颜色',
     resolvedThresholds.map((colorThresholdRow) => colorThresholdRow.color),

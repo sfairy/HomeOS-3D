@@ -31,8 +31,7 @@ async def durable_work(function: Any, *args: Any, **kwargs: Any) -> Any:
     try:
         return await asyncio.shield(worker)
     except get_cancelled_exc_class():
-        # 关键：屏蔽取消的作用域里再等一次。这里必须循环等，因为 ``shield`` 只是
-        # 「本次 await 不被取消打断」，worker 可能还要跑很久。
+        # 关键：屏蔽取消的作用域里再等一次。这里必须循环等，因为 ``shield`` 只是「本次 await 不被取消打断」，worker 可能还要跑很久。
         with CancelScope(shield=True):
             while not worker.done():
                 try:
@@ -42,14 +41,10 @@ async def durable_work(function: Any, *args: Any, **kwargs: Any) -> Any:
                     LOGGER.debug('屏蔽取消的作用域里再次收到取消，继续等待 worker 结束')
                     continue
                 except Exception:
-                    # worker 自己失败了：``shield`` 会把它的异常直接抛出来。跳出循环，
-                    # 交给下面统一消费 —— 这里抛出去会把取消换成写入异常。
+                    # worker 自己失败了：``shield`` 会把它的异常直接抛出来。跳出循环，交给下面统一消费 —— 这里抛出去会把取消换成写入异常。
                     LOGGER.warning('已提交的后台写入在取消后失败', exc_info=True)
                     break
-            # 取出结果：worker 里抛的异常在这里被消费掉，避免
-            # 「Task exception was never retrieved」掩盖真正的取消原因，也避免把
-            # ``CancelledError`` 换成写入异常（调用方是主动取消的，它需要看到取消）。
-            # 但失败不能丢：记日志，排查半截文件时还有线索。
+            # 取出结果：worker 里抛的异常在这里被消费掉，避免「Task exception was never retrieved」掩盖真正的取消原因，也避免把``CancelledError`` 换成写入异常（调用方是主动取消的，它需要看到取消）。但失败不能丢：记日志，排查半截文件时还有线索。
             try:
                 worker.result()
             except Exception:

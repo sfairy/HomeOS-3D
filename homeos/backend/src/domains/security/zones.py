@@ -83,9 +83,7 @@ def resolve_home_mode_link_for_security_change(
         target = next((home_mode for home_mode in modes if home_mode.get("id") == linked), None)
         if target is not None:
             return {"action": "activate", "modeId": target["id"]}
-        # 绑定 id 指向的家庭模式已被删除：继续走名称回退，而不是直接 none。
-        # 删除家庭模式时没有任何地方清理 securityModeLinks，留一个死 id 就等于
-        # 把「安防 → 家庭模式」整条链路永久静默关掉，界面上却仍显示已绑定。
+        # 绑定 id 指向的家庭模式已被删除：继续走名称回退，而不是直接 none。删除家庭模式时没有任何地方清理 securityModeLinks，留一个死 id 就等于把「安防 → 家庭模式」整条链路永久静默关掉，界面上却仍显示已绑定。
         logger.debug("安防联动绑定的家庭模式不存在，改按名称回退: %s", linked)
 
     if not allow_name_fallback:

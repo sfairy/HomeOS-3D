@@ -1,10 +1,4 @@
-/**
- * 控制命令绑定校验（上游 `modules/interaction3d/control-bindings.js`）。
- *
- * 运行时收到 `/control` 请求前、以及后端返回「绑定不存在」时判断当前已保存配置里
- * 是否真的包含该控件绑定。覆盖独立附加卡片（必须带齐 `bindingId` / `bindingFloorId` /
- * `bindingModelId`）、通用设备附加集合、媒体设备附加、门锁与环境设备。
- */
+/** 控制命令绑定校验（上游 `modules/interaction3d/control-bindings.js`）。覆盖独立附加卡片（必须带齐 `bindingId` / `bindingFloorId` / `bindingModelId`）、通用设备附加集合、媒体设备附加、门锁与环境设备。 */
 
 import { mediaDeviceProfile } from '@/studio/bridge/presets'
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../device/device'

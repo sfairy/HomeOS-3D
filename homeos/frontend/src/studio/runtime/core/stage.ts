@@ -142,13 +142,7 @@ import { settleControlRequest, trackControlRequest } from './stage/control-reque
 import { createFocusExitListeners } from './stage/focus-exit-listeners'
 import { controlErrorText } from '@/studio/shared/util/control-error'
 
-/**
- * 注入依赖袋的 `getComputedStyle` 必须**钉死接收者**：消费者写成 `deps.getComputedStyle(el)` 时
- * 接收者是袋对象本身，而 WebIDL 只认 Window，普通对象直接 `TypeError: Illegal invocation`
- * （断点会在 `syncPanelChrome → refreshStageUi → toggleModuleTabsCore` 才暴露，而
- * `stage-handlers.ts` 里的裸调用反而没事）。包一层钉成 window，与 `climate-panel` 用
- * `defaultView.getComputedStyle` 同理。
- */
+/** 注入依赖袋的 `getComputedStyle` 必须**钉死接收者**：消费者写成 `deps.getComputedStyle(el)` 时接收者是袋对象本身，而 WebIDL 只认 Window，普通对象直接 `TypeError: Illegal invocation`（断点会在 `syncPanelChrome → refreshStageUi → toggleModuleTabsCore` 才暴露，而`stage-handlers.ts` 里的裸调用反而没事）。 */
 const getComputedStyleForDeps = (measurementTarget: Element) => window.getComputedStyle(measurementTarget)
 
 export function mountStage(mountOptions: any) {
@@ -506,17 +500,11 @@ export function mountStage(mountOptions: any) {
   lightControlsElement.append(lightPresetsElement)
   const controlErrorElement = createStageElement('p', 'i3d-control-error')
   controlErrorElement.setAttribute('role', 'status')
-  /**
-   * 在途控制请求登记表：`requestId → { resolve, reject }`。
-   * 与 `postHostMessage({type:'control'})` 成对使用：发出时登记，收到回执 / 超时 / 错误时结算。
-   */
+  /** 在途控制请求登记表：`requestId → { resolve, reject }`。与 `postHostMessage({type:'control'})` 成对使用：发出时登记，收到回执 / 超时 / 错误时结算。 */
   const pendingControlRequestsByRequestId = new Map(),
     buildBindingCommand = (commandBinding: any, commandDevice: any) => ({
       ...commandBinding,
-      // 绑定身份一律发**文档裸 id**：后端 `binding.id` 逐字比对（主绑定走
-      // `_filter_environment_bindings`，媒体走 `_match_media_bindings`），舞台定位键
-      // （`television:<uuid>` / `cover:<uuid>`）一条都匹配不上 → 恒定 403。
-      // 换算只有一处，见 `entry-id.ts`；`documentIdOf` 对裸 id 是恒等变换，无需分支。
+      // 绑定身份一律发**文档裸 id**：后端 `binding.id` 逐字比对（主绑定走`_filter_environment_bindings`，媒体走 `_match_media_bindings`），舞台定位键（`television:<uuid>` / `cover:<uuid>`）一条都匹配不上 → 恒定 403。换算只有一处，见 `entry-id.ts`；`documentIdOf` 对裸 id 是恒等变换，无需分支。
       bindingId: documentIdOf(commandDevice),
       bindingFloorId: commandDevice.floorId,
       bindingModelId: commandDevice.modelId,
@@ -1004,9 +992,7 @@ export function mountStage(mountOptions: any) {
           postHostMessage({
             type: 'control',
             requestId: mediaRequestId,
-            // 绑定身份走 `buildBindingCommand`：它会剥掉「设备」大类的 `<deviceKind>:` 前缀。
-            // 直接传 `mediaTargetEntry.id` 会把 `television:<uuid>` 当成绑定 id 发给后端，
-            // 后端按裸 id 比对必然落空 → 403「此电源实体未配置到当前电视。」。
+            // 绑定身份走 `buildBindingCommand`：它会剥掉「设备」大类的 `<deviceKind>:` 前缀。直接传 `mediaTargetEntry.id` 会把 `television:<uuid>` 当成绑定 id 发给后端，后端按裸 id 比对必然落空 → 403「此电源实体未配置到当前电视。」。
             command: buildBindingCommand(mediaCommand, mediaTargetEntry),
           })
       }),
@@ -1253,9 +1239,7 @@ export function mountStage(mountOptions: any) {
     return rebuildCurtainMotionCore(stageCurtainMotionDeps())
   }
   mountOptions.setCurtainSync?.(rebuildCurtainMotion)
-  // 舞台内的状态指示灯自己算迟滞：reader 持有 memory，数值落在恢复区间时保持上一次状态。
-  // 渲染路径始终读 `states`；`status-history-states` 只用历史快照**预热迟滞记忆**
-  // （`_0x71f4b0` 分支：仅调用 reader，不参与渲染），也不触发重算。
+  // 舞台内的状态指示灯自己算迟滞：reader 持有 memory，数值落在恢复区间时保持上一次状态。渲染路径始终读 `states`；`status-history-states` 只用历史快照**预热迟滞记忆**（`_0x71f4b0` 分支：仅调用 reader，不参与渲染），也不触发重算。
   const deviceStatusHistoryStates: Record<string, any> = {},
     deviceStatusReader = createDeviceStatusReader(),
     readDeviceStatus = (device: any, entityStates: any = {}) => deviceStatusReader(device, entityStates || {}),
@@ -1281,13 +1265,7 @@ export function mountStage(mountOptions: any) {
       for (const indicatorDevice of indicatorHistoryDevices())
         deviceStatusReader(indicatorDevice, deviceStatusHistoryStates)
     },
-    /**
-     * 让若干实体的**迟滞记忆**失效（同款：直接转给 reader，不重算、不动渲染结果）。
-     *
-     * 什么时候会调：订阅态被重置（重连 / 场景订阅变更 / 停用 / 连接失败）时，主线程会发
-     * `status-history-invalidated`。旧记忆已经和服务器对不上，留着会让数值指示灯
-     * 拿过期判断卡在「激活/恢复」某一侧；清掉后等下一帧真实状态重新判定。
-     */
+    /** 让若干实体的**迟滞记忆**失效（同款：直接转给 reader，不重算、不动渲染结果）。旧记忆已经和服务器对不上，留着会让数值指示灯拿过期判断卡在「激活/恢复」某一侧；清掉后等下一帧真实状态重新判定。 */
     invalidateStatusHistory = (invalidatedEntityIds: any, scopeSource?: any) => {
       deviceStatusReader.forgetEntities(invalidatedEntityIds, scopeSource)
     },
@@ -1644,8 +1622,7 @@ export function mountStage(mountOptions: any) {
   function syncStageVisibility() {
     return syncStageVisibilityCore(stageLayersSyncDeps())
   }
-  // 动画可见性裁剪：包围球 + 视锥（`animation-work`）。
-  // 反射通道单独放行（镜子里的设备仍要动），与上游 `mayReflect` 语义一致。
+  // 动画可见性裁剪：包围球 + 视锥（`animation-work`）。反射通道单独放行（镜子里的设备仍要动），与上游 `mayReflect` 语义一致。
   const animationVisibility = createAnimationVisibility({
       THREE: three,
       getCamera: (visibilityTarget: any) => mountOptions.presentationCamera?.(visibilityTarget) || mountOptions.camera,
@@ -1693,12 +1670,7 @@ export function mountStage(mountOptions: any) {
       },
       isVisible: (carModel: any) => animationVisibility.visible(carModel, { reflected: true }),
     }),
-    /**
-     * 车辆「在家 / 离家」驶离动画。
-     *
-     * 与 `carCharging` 同一套节流通道：`setDynamicRenderObjects('car-presence', …)`
-     * 把在动的车交给反射 / 阴影重算，`requestFrame` 只做唤醒。
-     */
+    /** 车辆「在家 / 离家」驶离动画。与 `carCharging` 同一套节流通道：`setDynamicRenderObjects('car-presence', …)` 把在动的车交给反射 / 阴影重算，`requestFrame` 只做唤醒。 */
     carPresence = createCarPresence({
       requestFrame: () => {
         mountOptions.requestRender?.(), wakeBackgroundAnimation()
@@ -1757,16 +1729,14 @@ export function mountStage(mountOptions: any) {
       ctx.startupDeviceSyncSnapshot.source === startupSyncDocument &&
       ctx.startupDeviceSyncSnapshot.config === ctx.options &&
       ctx.startupDeviceSyncSnapshot.states === ctx.deviceStates) ||
-      // 启动阶段同样按壁挂炉制热状态同步地暖盘管显隐（`syncEnvironmentLayers` 在
-      // `startupProgress === 0` 时会提前返回）；编辑态保留楼层开关预览。
+      // 启动阶段同样按壁挂炉制热状态同步地暖盘管显隐（`syncEnvironmentLayers` 在`startupProgress === 0` 时会提前返回）；编辑态保留楼层开关预览。
       (!ctx.isEditing &&
         syncUnderfloorHeatingVisibility({
           root: startupSyncRoot,
           environment: ctx.options.environment,
           states: ctx.deviceStates,
         }),
-      // 逐 sync 器缓存「绑定 + 实体状态」：状态批次里只有别的实体变了不必重跑外观。
-      // context 带上根节点 / revision / 配置对象，重建后不会误用旧绑定。
+      // 逐 sync 器缓存「绑定 + 实体状态」：状态批次里只有别的实体变了不必重跑外观。context 带上根节点 / revision / 配置对象，重建后不会误用旧绑定。
       deviceStateMemo.run(
         carCharging,
         [startupSyncRoot, environmentRevision, ctx.options],
@@ -1879,8 +1849,7 @@ export function mountStage(mountOptions: any) {
   }
   const environmentAirflow = createEnvironmentAirflow(environmentAirflowOptions)
   mountOptions.setEnvironmentAirflow?.(environmentAirflow)
-  // 设备类环境特效（喷雾 / 吸风 / 电脑屏幕）与气候气流分开：前者跟随通用设备绑定，
-  // 后者只服务空调类实体；三者都在同一渲染帧循环里 tick。
+  // 设备类环境特效（喷雾 / 吸风 / 电脑屏幕）与气候气流分开：前者跟随通用设备绑定，后者只服务空调类实体；三者都在同一渲染帧循环里 tick。
   const deviceMistOptions = {
     THREE: three,
     requestFrame: () => {
@@ -1922,20 +1891,13 @@ export function mountStage(mountOptions: any) {
     ),
     navigationLayerElement.append(toolbarElement),
     element.append(focusVignetteElement, presentationLayerElement)
-  /**
-   * 天气地面投影：把地板矩形投影成归一化屏幕四边形发回宿主，让雨滴溅在真实地板上。
-   *
-   * 地板包围盒按 `sceneRevision` 缓存（切户型才重算），相机姿态作为指纹交给
-   * `createWeatherGroundEmitter` 自己节流，这条路径在相机滑动时每帧都会被调到。
-   */
+  /** 天气地面投影：把地板矩形投影成归一化屏幕四边形发回宿主，让雨滴溅在真实地板上。地板包围盒按 `sceneRevision` 缓存（切户型才重算），相机姿态作为指纹交给`createWeatherGroundEmitter` 自己节流，这条路径在相机滑动时每帧都会被调到。 */
   let weatherGroundBoundsCache: {
     revision: unknown
     root: unknown
     bounds: WeatherGroundBounds | null
   } | null = null
-  /**
-   * 包围盒计算只需要节点上的这几个字段（`three` 本身在这里是 any，没必要为它引入类型依赖）。
-   */
+  /** 包围盒计算只需要节点上的这几个字段（`three` 本身在这里是 any，没必要为它引入类型依赖）。 */
   type WeatherGroundSceneNode = {
     isMesh?: boolean
     geometry?: unknown
@@ -2063,24 +2025,11 @@ export function mountStage(mountOptions: any) {
       },
     )
   }
-  /**
-   * 环境「开门器」的绑定视图。
-   *
-   * 与窗帘 / 晾衣架分开收集：门的宿主是户型里画的**门**（`door:{id}`），不是可摆放模型，
-   * 所以坐标与高度只能从门模型上取。门没有「位置百分比」概念，`coverKind` 用
-   * `door-opener` 让面板走门专用文案（`doorPanelLabel`）。
-   */
+  /** 环境「开门器」的绑定视图。 */
   function collectDoorOpenerBindings() {
     return (ctx.options.environment?.doorOpeners || []).map((doorOpenerSourceEntry: any) => {
       const doorModel = stageModelIndex.item(doorOpenerSourceEntry.floorId, doorOpenerSourceEntry.modelId, 'door')
-      /**
-       * 同一扇门上的门磁（安防 `security.locks`）。
-       *
-       * 开门器负责**控制**、门磁负责**确认**；两者绑在同一扇门上是常态。面板需要门磁读数
-       * 才能说出「已发送 · 等待门磁回报」，也才能发现「开门器说自己关了、门磁说还开着」这种
-       * 不一致（`开门器与门磁状态不一致，请核对门或设备回报。`）。
-       * 匹配口径用 `(floorId, modelId)`：门是户型里画出来的，没有实体可以互认。
-       */
+      /** 同一扇门上的门磁（安防 `security.locks`）。面板需要门磁读数才能说出「已发送 · 等待门磁回报」，也才能发现「开门器说自己关了、门磁说还开着」这种不一致（`开门器与门磁状态不一致，请核对门或设备回报。`）。 */
       const doorContact = (ctx.options.security?.locks || []).find(
         (lockCandidate: any) =>
           lockCandidate.floorId === doorOpenerSourceEntry.floorId &&
@@ -2785,10 +2734,7 @@ export function mountStage(mountOptions: any) {
       ]
     return []
   }
-  /**
-   * 标记渲染用的条目表：编辑态打开「显示本类全部标签」时，把同一大类下的
-   * 其它设备也追加成 `preview-reference:*` 条目（点击即切换编辑对象）。
-   */
+  /** 标记渲染用的条目表：编辑态打开「显示本类全部标签」时，把同一大类下的其它设备也追加成 `preview-reference:*` 条目（点击即切换编辑对象）。 */
   const markerBindings = () => {
     const baseBindings = currentModuleBindings()
     if (!ctx.isEditing || !ctx.showAllLabels || ctx.activeModule === 'light') return baseBindings
@@ -3175,8 +3121,7 @@ export function mountStage(mountOptions: any) {
   function buildWindowMotionInput() {
     const securityWindows = ctx.options.security?.windows || [],
       configuredOpeners = ctx.options.environment?.windowOpeners || []
-    // 配置态只预览「当前选中的那一扇」：把它的窗磁换成临时实体，按开/关铺一帧目标值。
-    // 上游 `_0x4bda73('window')` 同口径，其余窗扇保持几何默认开度。
+    // 配置态只预览「当前选中的那一扇」：把它的窗磁换成临时实体，按开/关铺一帧目标值。上游 `_0x4bda73('window')` 同口径，其余窗扇保持几何默认开度。
     if (ctx.isEditing) {
       windowOpenerResolver.begin(mountOptions.document?.sceneId, [])
       windowOpenerPreviews.clear()
@@ -3488,10 +3433,7 @@ export function mountStage(mountOptions: any) {
     securityCameraBindings().find((cameraLookupBinding: any) => cameraLookupBinding.id === bindingLookupId) ||
     presenceBindings().find((presenceLookupBinding: any) => presenceLookupBinding.id === bindingLookupId) ||
     alarmBindings().find((alarmLookupBinding: any) => alarmLookupBinding.id === bindingLookupId)
-  /**
-   * 配置编辑器只认文档裸 id，舞台内部只认自己的条目 id（「设备」大类带 `<deviceKind>:` 前缀）。
-   * 把宿主传回的选中项换回舞台 id；找不到（换了楼层 / 分类）就原样保留，让调用方照旧处理。
-   */
+  /** 配置编辑器只认文档裸 id，舞台内部只认自己的条目 id（「设备」大类带 `<deviceKind>:` 前缀）。把宿主传回的选中项换回舞台 id；找不到（换了楼层 / 分类）就原样保留，让调用方照旧处理。 */
   const stageEntryId = (documentId: any) =>
     findBindingById(documentId)?.id || (typeof documentId === 'string' ? documentId : '')
   function cancelGhostAnimation() {
@@ -3501,10 +3443,7 @@ export function mountStage(mountOptions: any) {
       ghostAnimation.ghost.remove(), markerLayerElement.removeAttribute('inert')
     }
   }
-  /**
-   * 分类过渡采样：只在 `selectModule()` 的一次切换期间开启。
-   * 采样结果通过 `reportLifecycle` 上报（`category-transition-profile` / `-slow`）。
-   */
+  /** 分类过渡采样：只在 `selectModule()` 的一次切换期间开启。采样结果通过 `reportLifecycle` 上报（`category-transition-profile` / `-slow`）。 */
   const categoryTransitionDiagnostics = createCategoryTransitionDiagnostics({
       report: (diagnosticsCode: any, diagnosticsCounts: Record<string, any>) =>
         mountOptions.reportLifecycle?.(diagnosticsCode, diagnosticsCounts),
@@ -3619,8 +3558,7 @@ export function mountStage(mountOptions: any) {
     mountOptions.setLightStates(
       targetLightBindings.map((targetLightBinding: any) => {
         const targetLightStateView = previewEditedLight(targetLightBinding),
-          // 光影参数口径由 `withInteractionLightEffects` 统一：轻量柔光 / 未开启自定义
-          // 一律回落固定值，等价于 `withFixedLightEffects`。
+          // 光影参数口径由 `withInteractionLightEffects` 统一：轻量柔光 / 未开启自定义一律回落固定值，等价于 `withFixedLightEffects`。
           lightingMode = ctx.baseStageConfig?.lightingMode === 'standard' ? 'standard' : 'region'
         return {
           ...applyInteractionLightEffects(targetLightBinding, lightingMode),
@@ -4453,9 +4391,7 @@ export function mountStage(mountOptions: any) {
   canvasElement.addEventListener('pointerup', releaseFocusExit, { capture: true }),
     canvasElement.addEventListener('pointercancel', releaseFocusExit, { capture: true }),
     focusExitListeners.install(),
-    // 单层浏览手势：默认关闭，由控件配置 `viewGesturesEnabled` 打开。
-    // 只在「非编辑态 + 无面板编辑 + 无照射范围编辑 + 非跟随扫地机」时接管指针，
-    // 其余情况直接不认领（点击 / 长按路径完全不受影响）。
+    // 单层浏览手势：默认关闭，由控件配置 `viewGesturesEnabled` 打开。只在「非编辑态 + 无面板编辑 + 无照射范围编辑 + 非跟随扫地机」时接管指针，其余情况直接不认领（点击 / 长按路径完全不受影响）。
     canvasElement.addEventListener('pointerdown', (gestureStartEvent: any) => {
       ctx.pointerGesture =
         (gestureStartEvent.button == null || gestureStartEvent.button === 0) && gestureStartEvent.isPrimary !== false
@@ -4563,10 +4499,6 @@ export function mountStage(mountOptions: any) {
       stageKeydownEvent.key === 'Escape' && exitFocusMode()
     })
   // 具名句柄：上面这条是 mountStage 里唯一没有卸载路径的 window 监听。
-  // 其余（活动输入、blur、visibilitychange、focus-exit 组、ResizeObserver）都在
-  // permanent pagehide 块里成对移除；匿名箭头函数做不到，只能留一个 pin 住整个
-  // mountStage 闭包的残留处理器 —— 同一文档内重新 mount（测试夹具 / 宿主换配置）时
-  // 会出现重复 Escape 处理，并对已释放的 ctx 调用 exitFocusMode。
   const handleStageEscapeKeydown = (keydownEvent: KeyboardEvent) => {
     keydownEvent.key === 'Escape' && exitFocusMode()
   }

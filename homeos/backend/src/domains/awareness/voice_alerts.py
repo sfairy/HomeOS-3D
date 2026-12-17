@@ -266,6 +266,5 @@ __all__ = [
     "voice_alert_key",
 ]
 
-#: 实现已收到 ``alerts/templates``（两处逐字相同）；本模块保留同名导出，
-#: ``notification/pipeline`` 与 ``awareness/*`` 按它导入。
+#: 实现已收到 ``alerts/templates``（两处逐字相同）；本模块保留同名导出，``notification/pipeline`` 与 ``awareness/*`` 按它导入。
 from ..alerts.templates import apply_alert_template

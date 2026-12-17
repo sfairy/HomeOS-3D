@@ -1,11 +1,4 @@
-<!--
-  TriggerLogsPage.vue / features/home-mode
-  模式触发日志页：HomeOS 居家模式（回家/离家/睡眠/自定义）触发历史列表页，
-  顶部 PageHero（模式专色 accent）+ ListPageMetrics 聚合统计，
-  中部复用 LogsAnalyticsRail 三个 ECharts 分析图，下方按触发源分页日志表。
-  路由：Vue Router `/mode-logs` 挂载（name: mode-logs）；登录后可访问，管理员可查看全家庭日志。
-  位置：本文件是页面本体；`views/ModeTriggerLogsView.vue` 只是 7 行薄壳适配器。
--->
+<!-- TriggerLogsPage.vue / features/home-mode 模式触发日志页：HomeOS 居家模式（回家/离家/睡眠/自定义）触发历史列表页，顶部 PageHero（模式专色 accent）+ ListPageMetrics 聚合统计，中部复用 LogsAnalyticsRail 三个 ECharts 分析图，下方按触发源分页日志表。 -->
 <template>
   <div
     class="list-page mode-logs-view"

@@ -1,20 +1,4 @@
-/**
- * 结构构件（横梁）的几何与吸附（上游 `studio-beam-geometry.js` 中本仓库用到的部分）。
- *
- * 横梁在本仓库是**普通场景 item**（`type: 'beam'`），不是墙：
- * - `width`  = 沿 `rotation` 方向的长度（米）；
- * - `depth`  = 梁厚（米）；
- * - `height` = 梁高（米，垂直方向）；
- * - `elevation` = 离地高度（米）；
- * - `x/y` + `rotation` = 平面中点与朝向。
- *
- * 这样它能直接复用现有的选中、拖动、缩放、复制、撤销与导出链路；上游把它做成独立
- * 结构体（带剪裁/交并）是因为它的墙是带厚度的实体并且要与柱体交并，本仓库的柱体本来就
- * 是 item，重叠部分在视觉上只差一两个像素，不值得引入一套结构布尔运算。
- *
- * 两点放置：起点/终点先各自吸附（墙端点 → 墙投影/交点由 `snapPoint` 负责，
- * 立柱由本模块负责），再把两点折算成「中点 + 长度 + 朝向」。
- */
+/** 结构构件（横梁）的几何与吸附（上游 `studio-beam-geometry.js` 中本仓库用到的部分）。 */
 
 interface BeamEndpoint {
   x: number
@@ -53,12 +37,7 @@ interface PillarLike {
   type?: string
 }
 
-/**
- * 把一点吸附到立柱的**中心**或**四个角**（取最近且在容差内的那个）。
- *
- * 为什么只吸中心与角、不吸边：梁通常从柱心起算，角点用来贴柱边对齐；边中点
- * 在梁厚与柱宽相差较大时会吸到一个「看起来偏了半格」的位置，反而更难用。
- */
+/** 把一点吸附到立柱的**中心**或**四个角**（取最近且在容差内的那个）。为什么只吸中心与角、不吸边：梁通常从柱心起算，角点用来贴柱边对齐；边中点在梁厚与柱宽相差较大时会吸到一个「看起来偏了半格」的位置，反而更难用。 */
 export function snapBeamPointToPillars(
   point: BeamEndpoint,
   pillars: readonly PillarLike[],
@@ -96,17 +75,7 @@ export function snapBeamPointToPillars(
   return best ?? point
 }
 
-// ---------------------------------------------------------------------------
 // 结构布尔：梁与柱的交并（上游 `studio-beam-geometry.js`）
-//
-// 本仓库的梁是 item 盒体，柱子也是 item。两者重叠时盒子会互相穿插：梁的端头插进
-// 柱子内部，画面上会出现一条不该有的暗线。下面这组函数把「梁的盒体」按柱子的
-// 平面轮廓切成若干段，只保留柱外的部分，并把被柱子顶住/托住的面切成顶/底盖片。
-//
-// 坐标口径：平面 (x, y) 与 item 的 `x/y` 同口径（米），`elevation`/`height` 为竖直方向。
-// `pillarBeamJoint` 会把柱子变换到**梁的局部坐标系**，因此返回的 `footprint` 与
-// `sides[].start/end` 都可以直接当「梁局部平面坐标」用（x 沿梁长，y 即深度方向）。
-// ---------------------------------------------------------------------------
 
 const STRUCTURE_EPS = 1e-7
 const STRUCTURE_TOUCH = 2e-5
@@ -231,11 +200,7 @@ function lerpPoint(
   return { x: from.x + (to.x - from.x) * amount, y: from.y + (to.y - from.y) * amount }
 }
 
-/**
- * 把一条梁边按柱体在竖直方向的占位切成若干段（柱外的段保留）。
- *
- * 返回值 `cut` 表示「这条边确实被柱子打断过」；`patches` 是保留的段。
- */
+/** 把一条梁边按柱体在竖直方向的占位切成若干段（柱外的段保留）。返回值 `cut` 表示「这条边确实被柱子打断过」；`patches` 是保留的段。 */
 function clipEdgeByPillars(
   start: { x: number; y: number },
   end: { x: number; y: number },
@@ -396,12 +361,7 @@ function clipStructureCaps(
     : result
 }
 
-/**
- * 梁与柱的交并：把柱体变换到梁的局部坐标系，返回被裁开的侧壁与顶/底盖。
- *
- * 局部坐标系约定：原点在梁中点、`x` 轴沿梁长、`y` 轴为梁厚方向；柱子在此坐标系里
- * 是 `{x,y}`。柱体与梁在竖直方向不重叠、或平面距离超过两者半径之和时直接跳过。
- */
+/** 梁与柱的交并：把柱体变换到梁的局部坐标系，返回被裁开的侧壁与顶/底盖。 */
 export function pillarBeamJoint(
   beam: {
     x: number
@@ -479,12 +439,7 @@ export function pillarBeamJoint(
   }
 }
 
-/**
- * 把裁剪后的侧壁段拼成 y 轴朝上的几何（梁局部坐标，原点在梁中点、底面 y=0）。
- *
- * `groupSlot` 用于 `addGroup`：本仓库的梁侧壁只有一个材质，占 slot 1（与盒体的
- * 材质数组顺序一致，`tagMaterialThemeSlot` 打的是同一个 `wall` 槽）。
- */
+/** 把裁剪后的侧壁段拼成 y 轴朝上的几何（梁局部坐标，原点在梁中点、底面 y=0）。`groupSlot` 用于 `addGroup`：本仓库的梁侧壁只有一个材质，占 slot 1（与盒体的材质数组顺序一致，`tagMaterialThemeSlot` 打的是同一个 `wall` 槽）。 */
 export function beamSideGeometry(
   threeNamespace: any,
   patches: readonly StructurePatch[],

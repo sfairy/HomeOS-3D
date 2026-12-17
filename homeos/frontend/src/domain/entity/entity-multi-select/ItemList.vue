@@ -59,13 +59,7 @@
 </template>
 
 <script setup>
-/**
- * ItemList - 实体候选列表组件
- * 功能特性：
- * - 实体数超过 VIRTUAL_THRESHOLD 时切换 VirtualList 虚拟滚动（平铺，无分组头）
- * - 小列表保留按域分组渲染
- * - 点击切换选中状态
- */
+/** ItemList - 实体候选列表组件功能特性 */
 import { computed } from 'vue'
 import { Check } from '@lucide/vue'
 import VirtualList from '@/kernel/ui/primitives/VirtualList.vue'

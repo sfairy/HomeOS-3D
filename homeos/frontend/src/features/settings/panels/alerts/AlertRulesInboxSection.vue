@@ -1,7 +1,4 @@
-<!--
-  应用内告警规则收件箱。展示规则列表（名称/级别/实体/条件），提供新建、编辑、删除、测试入口，
-  并引导跳转至实体自定义播报配置。
--->
+<!-- 应用内告警规则收件箱。展示规则列表（名称/级别/实体/条件），提供新建、编辑、删除、测试入口，并引导跳转至实体自定义播报配置。 -->
 <template>
   <div class="settings-hub-section alert-inbox-hub">
     <SettingsCard static extra-class="!py-3 !px-4 ar-inbox-workspace">

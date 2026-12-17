@@ -1,25 +1,4 @@
-/**
- * 展示端「原页恢复」（上游 `display-recovery.js`）。
- *
- * ## 解决什么
- *
- * 墙屏 / 平板在弱网或路由器重启后，REST 刷新会连续失败。旧行为是弹一个「重新加载」
- * 或直接 `location.reload`：整页重来意味着 3D 场景重建（几秒黑屏），而且会丢掉
- * 用户正在看的弹窗与楼层。改成**在原页内退避重试**：临时性错误（网关 5xx、
- * 传输中断）自动重试；确定性拒绝（未授权 / UI 方案受限）才交回上层处理。
- *
- * ## 边界
- *
- * - 「临时」= 没有 HTTP 状态码的传输失败，或 502/503/504；408/429 不在此列（它们
- * 带明确的等待语义，由调用方决定）；
- * - 授权/许可类错误**绝不重试**：重试只会把「未激活」刷成一片失败请求；
- * - 退避：启动阶段（仍在首屏加载）1–2 s 快速重试最多 4 次，之后 2–6 s，封顶 6 s。
- *
- * ## 与「资源级重试」的区别
- *
- * 这里只负责**刷新周期**的恢复；单张图片 / 单路摄像头各自的加载失败仍由它们自己的
- * 重试逻辑处理，两者互不吞噬。
- */
+/** 展示端「原页恢复」（上游 `display-recovery.js`）。授权/许可类错误**绝不重试**：重试只会把「未激活」刷成一片失败请求； */
 
 interface DisplayRecoveryResource {
   state: 'opening' | 'live' | 'retry'
@@ -29,10 +8,7 @@ interface DisplayRecoveryResource {
 interface DisplayRecoveryOptions {
   /** 重新拉取一次展示内容；抛错表示仍失败。 */
   refresh: (interrupted: boolean) => Promise<void>
-  /**
-   * 恢复状态变化（横幅/提示用）。
-   * `interrupted` = 正在中断恢复；`haOffline` = 只是 Home Assistant 侧断开（本地内容仍可看）。
-   */
+  /** 恢复状态变化（横幅/提示用）。`interrupted` = 正在中断恢复；`haOffline` = 只是 Home Assistant 侧断开（本地内容仍可看）。 */
   notify: (interrupted: boolean, haOffline: boolean) => void
   /** 确定性失败（授权/许可）：交回上层，停止重试。 */
   block: (error: unknown) => void
@@ -89,9 +65,9 @@ export function createDisplayRecovery({
   let stopped = false
   let paused = false
   let interrupted = false
-  //: 连续失败次数。第一次临时失败只静默重试，第二次才进入「中断」态。
+  // : 连续失败次数。第一次临时失败只静默重试，第二次才进入「中断」态。
   let consecutiveFailures = 0
-  //: 本轮恢复是否已经降级（只用于「没有任何内容可展示」的场景）。
+  // : 本轮恢复是否已经降级（只用于「没有任何内容可展示」的场景）。
   let haDegraded = false
   let epoch = 0
   let attempts = 0
@@ -174,18 +150,12 @@ export function createDisplayRecovery({
           return
         }
         consecutiveFailures += 1
-        // 连续两次才判定「连接已中断」：一次网络抖动就打断横幅、暂停设备控制，
-        // 在墙屏上是比失败本身更糟的体验。
+        // 连续两次才判定「连接已中断」：一次网络抖动就打断横幅、暂停设备控制，在墙屏上是比失败本身更糟的体验。
         if (consecutiveFailures >= 2) {
           lost()
           return
         }
         // 首次失败：只有「本来就没有可展示内容」时才进入中断态。
-        // 已加载的户型继续展示，`controlsAvailable` 也保持为真。
-        //
-        // 判据用 `isStarting` 而不是上游的「没有登记资源」：本仓库的渲染器不向
-        // 恢复控制器登记资源（`resources` 常为空），照抄 `!resources.size` 会让每一次
-        // 网络抖动都被判成中断 —— 那正是要修的现象。
         if (hasDeadResources() || isStarting()) {
           haDegraded = true
           interrupted = true
@@ -224,8 +194,7 @@ export function createDisplayRecovery({
       return !stopped && !paused && !hasDeadResources()
     },
     opening(key, retire) {
-      // 恢复期间（含「首次失败、正在静默重试」）不接新的资源加载：否则每张图都会
-      // 发起一次注定失败的请求，把退避节奏打乱。
+      // 恢复期间（含「首次失败、正在静默重试」）不接新的资源加载：否则每张图都会发起一次注定失败的请求，把退避节奏打乱。
       if (stopped || paused || retrying || consecutiveFailures > 0) {
         if (!stopped) resources.set(key, { state: 'retry', retire })
         return false

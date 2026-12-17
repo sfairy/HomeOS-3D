@@ -57,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-/** - 文件/文件夹统一展示； */
+/** 文件/文件夹统一展示。 */
 import { computed } from 'vue'
 import { FolderOpen, FileImage, Copy, Trash2 } from '@lucide/vue'
 

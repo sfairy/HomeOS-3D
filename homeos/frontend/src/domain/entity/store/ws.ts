@@ -736,7 +736,7 @@ function bindEntitySocketDomainEvents(socket: Socket, ctx: EntitySocketHandlerCo
   )
 }
 
-/* ── 原 ws-bind-ha-sync.ts 的实现 ── */
+/* 原 ws-bind-ha-sync.ts 的实现 */
 
 /** 暂存 delta 的上限：异常流量下宁可丢掉一部分（下次全量兜底），也不让内存无界增长。 */
 const MAX_PENDING_PRE_CHUNK_DELTAS = 2000
@@ -1188,7 +1188,7 @@ function bindEntitySocketHaSync(socket: Socket, ctx: EntitySocketHandlerContext,
   )
 }
 
-/* ── 原 ws-bind-lifecycle.ts 的实现 ── */
+/* 原 ws-bind-lifecycle.ts 的实现 */
 
 function bindEntitySocketLifecycle(socket: Socket, ctx: EntitySocketHandlerContext, sync: EntitySocketSyncState): void {
   const { logger, getInitialStatesWaitMs, getPreloadPromise, refs, track, actions } = ctx
@@ -1340,7 +1340,7 @@ function bindEntitySocketLifecycle(socket: Socket, ctx: EntitySocketHandlerConte
   socket.io.on('reconnect', onManagerReconnect)
 }
 
-/* ── 原 entity-ws-bind.ts 的实现 ── */
+/* 原 entity-ws-bind.ts 的实现 */
 
 export function bindEntitySocketHandlers(
   socket: Socket,

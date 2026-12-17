@@ -1,7 +1,3 @@
-/**
- * @file editor-actions.internals.ts
- * @module frontend/src/features/home-mode/composables
- */
 /** 家居模式：动作段落编辑 */
 
 import { computed, nextTick, reactive, ref, type Ref } from 'vue'

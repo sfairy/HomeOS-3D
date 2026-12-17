@@ -1,4 +1,3 @@
-/* ── 原 useHomeModes.ts 的实现 ── */
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import {
   fetchHomeModes,
@@ -43,7 +42,7 @@ interface UseHomeModesOptions {
   autoSeed?: boolean
 }
 
-// ── 应用级单例状态：生命周期 = 页面会话，随最后一个订阅者卸载而复位 ──
+// 应用级单例状态：生命周期 = 页面会话，随最后一个订阅者卸载而复位
 const modes = ref<HomeModeRow[]>([])
 const activeModes = ref<HomeModeRow[]>([])
 const activeMode = ref<HomeModeRow | null>(null)
@@ -71,14 +70,13 @@ function applyActiveModes(list: HomeModeRow[]) {
   syncModesActiveFlags(list.map((mode) => mode.id))
 }
 
-// ── WS 事件分支：三个事件各自独立成函数，便于单测与按事件排错 ──
+// WS 事件分支：三个事件各自独立成函数，便于单测与按事件排错
 
 /** `home_mode_activated`：刷新激活列表，并按失败设备数选提示语气。 */
 function handleModeActivated(data: HomeModeWsPayload) {
   void fetchActive()
   if (data.modeId) {
-    // 不能只把 data.modeId 标为激活：多互斥组下其它组仍然是激活态，
-    // 单值同步会把它们刷成未激活（菜单里只剩一个模式高亮，与 header 的复合标签不一致）。
+    // 不能只把 data.modeId 标为激活：多互斥组下其它组仍然是激活态，单值同步会把它们刷成未激活（菜单里只剩一个模式高亮，与 header 的复合标签不一致）。
     const ids = new Set(activeModes.value.map((mode) => mode.id))
     ids.add(String(data.modeId))
     syncModesActiveFlags([...ids])
@@ -146,8 +144,7 @@ async function fetchModes(options: { silent?: boolean } = {}) {
   try {
     const { data } = await fetchHomeModes()
     modes.value = normalizeCrudListResponse(data).rows as HomeModeRow[]
-    // 激活标记必须以「全部激活模式」为准：只同步主模式会把其它互斥组的激活态刷成 false，
-    // 菜单/设置页看起来像被退出了，实际它们仍在生效。
+    // 激活标记必须以「全部激活模式」为准：只同步主模式会把其它互斥组的激活态刷成 false，菜单/设置页看起来像被退出了，实际它们仍在生效。
     syncModesActiveFlags(activeModes.value.map((mode) => mode.id))
   } catch (e) {
     if (showLoading || modes.value.length === 0) {
@@ -167,8 +164,7 @@ async function fetchActive() {
     applyActiveModes(list)
     activeLoadError.value = ''
   } catch (e) {
-    // 不能清空成「没有激活模式」：网络抖动时 header 会显示「日常」而设备仍在某个模式里，
-    // 用户接下来的激活 / 退出全部建立在错误前提上。保留上次结果并标记错误态。
+    // 不能清空成「没有激活模式」：网络抖动时 header 会显示「日常」而设备仍在某个模式里，用户接下来的激活 / 退出全部建立在错误前提上。保留上次结果并标记错误态。
     activeLoadError.value = getApiErrorMessage(e, '模式激活状态读取失败')
   }
 }
@@ -185,8 +181,7 @@ async function activate(modeId: string | number) {
     const targetId = String(modeId)
     const { data } = await activateHomeMode(targetId)
     await fetchActive()
-    // 仅以服务端 active / fetchActive 结果为准，避免 HA 离线时误标激活。
-    // fetchActive 已带回全部激活模式（多互斥组），这里只按需补一条「响应说激活但列表还没同步」。
+    // 仅以服务端 active / fetchActive 结果为准，避免 HA 离线时误标激活。fetchActive 已带回全部激活模式（多互斥组），这里只按需补一条「响应说激活但列表还没同步」。
     if (data?.active === true) {
       const ids = new Set(activeModes.value.map((mode) => mode.id))
       ids.add(String(data?.modeId ?? targetId))
@@ -222,8 +217,7 @@ async function deactivate(modeId?: string | number, options?: { force?: boolean 
       force: options?.force,
     })
     if (data?.restoreIncomplete && !options?.force) {
-      // 恢复不完整：服务端仍把模式标为激活并保留快照，界面上不能假装已经退出，
-      // 否则用户既看不到「还有设备没恢复」，也失去了重试入口。
+      // 恢复不完整：服务端仍把模式标为激活并保留快照，界面上不能假装已经退出，否则用户既看不到「还有设备没恢复」，也失去了重试入口。
       await fetchActive()
       useChromeStore().notify(data?.message || '停用未完成：部分设备恢复失败，已保留快照，可重试', 'warning')
       return data

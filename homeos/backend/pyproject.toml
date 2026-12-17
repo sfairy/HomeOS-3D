@@ -3,9 +3,6 @@ name = "homeos-backend-py"
 version = "0.0.0"
 description = "HomeOS 后端（FastAPI / Python），NestJS 的透明替换实现"
 # 下界 = 我们真正运行的解释器版本（镜像 `PYTHON_IMAGE` 与 `.venv-store` 都是 3.15）。
-# 此前写的是 ">=3.11"：那既不阻止在 3.11 上安装（跑不起来），也没有任何门禁读它 ——
-# 属于「声明了但永远不生效」。这条声明的下界应落在
-# `运行时 - 1 ~ 运行时` 之间，落后超过一个 minor 即视为漂移。
 requires-python = ">=3.15"
 dynamic = ["version"]
 
@@ -16,19 +13,6 @@ version = { attr = "src.__version__" }
 where = ["."]
 include = ["src*"]
 
-# Ruff：仓库根目录 ruff.toml 为唯一配置源（含 select/ignore）。
-# 勿在此重复 [tool.ruff]，以免与根配置冲突或覆盖。
-# 在本目录单独跑 ruff 时请：ruff check --config ../../ruff.toml src
+# Ruff：仓库根目录 ruff.toml 为唯一配置源（含 select/ignore）。勿在此重复 [tool.ruff]，以免与根配置冲突或覆盖。
 
-# Pyright：同理，唯一配置源是**仓库根** pyrightconfig.json，勿在此重复 [tool.pyright]。
-#
-# 这里原本有一段 venvPath="." / venv=".venv"，两个问题叠在一起：
-#   1) `.venv` 这个目录不存在 —— 仓库只在 monorepo 根建 `.venv-store`（ops/dev.mjs 的
-#      VENV_DIR），没有任何环节会建 backend/.venv；
-#   2) 它**永远不会被读到** —— pyright / basedpyright / Pylance 都会从 cwd 逐级向上找
-#      pyrightconfig.json，只要在仓库内跑就必然命中根那份（实测 `--verbose` 输出
-#      “Loading configuration file at …/pyrightconfig.json”）。于是这段既错误又失效，
-#      唯一作用是让后来人照它去建一个白建的 venv。
-#
-# 根 pyrightconfig.json 负责：点名 `.venv-store`、按目录配 import 根（两个后端的
-# sys.path 注入约定不同）、按项开关规则、排除产物目录。要调整分析口径改那一份。
+# Pyright：同理，唯一配置源是**仓库根** pyrightconfig.json，勿在此重复 [tool.pyright]。于是这段既错误又失效，唯一作用是让后来人照它去建一个白建的 venv。

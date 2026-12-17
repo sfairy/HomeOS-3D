@@ -1,4 +1,3 @@
-/** - 支持时钟/天气两种模式，响应缩放布局与点击/触摸唤醒； */
 <template>
   <Teleport to="body">
     <Transition name="ss-overlay">
@@ -67,6 +66,7 @@
 </template>
 
 <script setup lang="ts">
+/** 屏保：支持时钟/天气两种模式、响应式缩放布局与点击/触摸唤醒。 */
 import { useScreensaver } from '@/features/dashboard/screensaver/use-screensaver'
 import ScreensaverBackground from '@/features/dashboard/screensaver/Background.vue'
 import ScreensaverBrand from '@/features/dashboard/screensaver/Brand.vue'

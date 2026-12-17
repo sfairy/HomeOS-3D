@@ -1,12 +1,5 @@
 <script setup lang="ts">
-/**
- * 设备定时芯片：「15 / 30 / 60 分钟后关闭或开启」+ 剩余时间 + 取消。
- *
- * 剩余时间**以服务端为准**：组件只做本地倒计时插值（每秒减 1），并在每次设置/取消后
- * 重新拉取。浏览器切后台、平板息屏会让本地的 `setInterval` 漂移，若完全靠本地计时，
- * 用户回来会出现「显示还剩 2 分钟，灯其实早灭了」的错觉。挂载时先问一次服务端，
- * 得到的剩余秒数就是唯一基准。
- */
+/** 设备定时芯片：「15 / 30 / 60 分钟后关闭或开启」+ 剩余时间 + 取消。 */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Timer, X } from '@lucide/vue'
 import { cancelDeviceTimer, listDeviceTimers, setDeviceTimer } from '@/domain/api/device'

@@ -30,13 +30,7 @@ CLIMATE_KINDS = (
 )
 #: HA 原生 ``water_heater`` 域只区分「热水器 / 未定」：形态（储水 / 燃气 / 热泵）由用户确认。
 WATER_HEATER_KINDS = ("water_heater", "unknown")
-#: kind → 前端渲染形态（3D 面板 / 控制弹窗只有三种形态）。
-#:
-#: 这张表是「分类结论 → UI 形态」的唯一换算，必须与
-#: ``packages/shared/src/entity/device-kind.ts`` 的 ``CLIMATE_RENDER_TYPE_BY_KIND``
-#: 逐条相等 —— 由前后端两表对齐的约定保证。
-#: 供暖类（``boiler`` / ``floor_heating``）复用空调面板：温度 + 模式的交互同构，
-#: 单开第四套 UI 只会让四份气候代码变成五份。
+#: kind → 前端渲染形态（3D 面板 / 控制弹窗只有三种形态）。这张表是「分类结论 → UI 形态」的唯一换算，必须与``packages/shared/src/entity/device-kind.ts`` 的 ``CLIMATE_RENDER_TYPE_BY_KIND``逐条相等 —— 由前后端两表对齐的约定保证。
 CLIMATE_RENDER_TYPE_BY_KIND: dict[str, str] = {
     "ac_split": "air-conditioner",
     "ac_central": "air-conditioner",
@@ -148,9 +142,7 @@ def normalize_mode_key(raw: Any) -> str:
     return value
 
 
-#: 浴霸（风暖）独有的运行模式：出现任意一个就说明它不是普通空调。
-#:
-#: 与前端旧启发式逐条一致（含中文别名）：换气 / 吹风 / 除雾 / 干燥这些档位普通空调没有。
+#: 浴霸（风暖）独有的运行模式：出现任意一个就说明它不是普通空调。与前端旧启发式逐条一致（含中文别名）：换气 / 吹风 / 除雾 / 干燥这些档位普通空调没有。
 BATH_HEATER_MODE_KEYS = frozenset(
     {
         "vent",
@@ -171,8 +163,7 @@ BATH_HEATER_MODE_KEYS = frozenset(
 )
 #: 名称里出现这些词即可判定浴霸（中文集成普遍只在 friendly_name 里体现形态）。
 _BATH_HEATER_NAME_PATTERN = re.compile(r"(浴霸|风暖|暖风|浴室取暖|bath.?heater)", re.IGNORECASE)
-#: 形态推断的置信度：全部低于 ``AVAILABLE_CONFIDENCE``，因此**永远不会**被语音 / 管家
-#: 自动选中 —— 只是让面板一开始就画对形态，仍需用户确认后才算可用画像。
+#: 形态推断的置信度：全部低于 ``AVAILABLE_CONFIDENCE``，因此**永远不会**被语音 / 管家自动选中 —— 只是让面板一开始就画对形态，仍需用户确认后才算可用画像。
 _INFERRED_KIND_CONFIDENCE = 0.55
 _INFERRED_KIND_WEAK_CONFIDENCE = 0.45
 
@@ -182,8 +173,7 @@ def _classify_climate(domain: str, attrs: dict[str, Any], entity: dict[str, Any]
     mode_list = [str(item) for item in modes] if isinstance(modes, list) else []
     capability = ",".join(mode_list) or "unknown"
     if domain == "water_heater":
-        # 形态（储水 / 燃气 / 热泵）不在 HA 属性里，且 kind 只有 water_heater 一个取值，
-        # 因此仍要求人工确认：``water_heater`` 域本身不足以推进 ``usable`` 状态。
+        # 形态（储水 / 燃气 / 热泵）不在 HA 属性里，且 kind 只有 water_heater 一个取值，因此仍要求人工确认：``water_heater`` 域本身不足以推进 ``usable`` 状态。
         return {
             "kind": "unknown",
             "confidence": 0.0,

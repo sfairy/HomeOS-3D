@@ -45,14 +45,7 @@ const forgetCooldown = useCooldown();
 
 const mode = computed(() => props.mode);
 
-/**
- * 账号访问的三步：编号只在这条轨道里出现一次。
- *
- * 改造前三页各自手写「账号 · 01/03」「账号 · 02/03」「账号 · 03/03」，而「找回密码」占掉了
- * 登录的下一号，注册反而是最后一步 —— 但注册才是新客户的第一个动作。现在注册与登录并列为
- * 入口，找回密码作为登录的兜底排在最后，编号与语义对齐；视觉来自 scene/panel.css 的
- * .hos-steps（与主应用认证页同一套轨道）。
- */
+/** 账号访问的三步：编号只在这条轨道里出现一次。 */
 const AUTH_FLOW_STEPS = [
   { key: "login", label: "登录" },
   { key: "register", label: "注册" },
@@ -69,10 +62,7 @@ const stepList = computed<EntryStep[]>(() => {
   }));
 });
 
-/**
- * 三页共用一套坞体（描边、四角、开通轨、抬头），只有表单不同 —— 抬头文案随模式取。
- * 文案与改造前逐字一致，只是从模板搬进数据里，省掉三份重复的面板骨架。
- */
+/** 三页共用一套坞体（描边、四角、开通轨、抬头），只有表单不同 —— 抬头文案随模式取。文案与改造前逐字一致，只是从模板搬进数据里，省掉三份重复的面板骨架。 */
 const PANEL_COPY = {
   login: {
     eyebrow: "登录",
@@ -154,8 +144,7 @@ async function applyVerification(
 }
 
 async function sendCode(purpose: "register" | "reset") {
-  // 防连点：此前完全没有在途标记，双击会发两封验证码邮件，第二封还可能撞上服务端冷却
-  // 而弹出「请稍后再试」—— 用户以为自己点错了。
+  // 防连点：此前完全没有在途标记，双击会发两封验证码邮件，第二封还可能撞上服务端冷却而弹出「请稍后再试」—— 用户以为自己点错了。
   if (sendingCode.value) return;
   errorText.value = "";
   const target = purpose === "register" ? register : forget;
@@ -176,8 +165,7 @@ async function sendCode(purpose: "register" | "reset") {
     }>("/verifications", { method: "POST", body: JSON.stringify({ email, purpose }) });
     await applyVerification(result, cooldown);
   } catch (error) {
-    // 等待时间由 `api-error` 统一解析（`errorMessage` 也会把它拼进提示语），
-    // 这里额外读一次是为了让发送按钮就地进入冷却，而不是让用户反复点。
+    // 等待时间由 `api-error` 统一解析（`errorMessage` 也会把它拼进提示语），这里额外读一次是为了让发送按钮就地进入冷却，而不是让用户反复点。
     const wait = retryAfterSeconds(error);
     if (wait) cooldown.start(wait);
     errorText.value = errorMessage(error);
@@ -186,12 +174,7 @@ async function sendCode(purpose: "register" | "reset") {
   }
 }
 
-/**
- * 认证成功后的跳转。
- *
- * `submitting` 在跳转前**不释放**：否则 350ms 的间隙里按钮会重新可点，用户能再发一次
- * `POST /auth/login`（成功页还没到）。用一个 `navigating` 标记让各个 `finally` 跳过复位。
- */
+/** 认证成功后的跳转。`submitting` 在跳转前**不释放**：否则 350ms 的间隙里按钮会重新可点，用户能再发一次`POST /auth/login`（成功页还没到）。 */
 function afterAuth() {
   navigating = true;
   const target = session.hasPermanentLicense ? "/user/dashboard/index" : "/products";
@@ -268,10 +251,7 @@ async function submitForget() {
 </script>
 
 <template>
-  <!-- 外壳：`.hos-page / 背景 / .hos-dock / .hos-panel / 边缘光 / 四角 / 入轨信号` 全部来自
-       @homeos/shared 的 EntryShell（主应用五个入户页同一份）。本页只声明内容。
-       `:panel-key="mode"` 让切换模式时只重建坞体、重放 hos-rise 入场；场景（SceneStage）
-       留在外壳里不重建，避免切页时背景闪一下。 -->
+  <!-- 外壳：`.hos-page / 背景 / .hos-dock / .hos-panel / 边缘光 / 四角 / 入轨信号` 全部来自@homeos/shared 的 EntryShell（主应用五个入户页同一份）。`:panel-key="mode"` 让切换模式时只重建坞体、重放 hos-rise 入场；场景（SceneStage）留在外壳里不重建，避免切页时背景闪一下。 -->
   <EntryShell
     class="hb-auth-stage"
     tone="accent"
@@ -443,8 +423,7 @@ async function submitForget() {
       <p class="hos-switch">已有账号？<RouterLink to="/user/authentication/login">立即登录</RouterLink></p>
     </template>
 
-    <!-- 坞脚：三种模式共用一块结构，只有条目与那句说明随模式变。
-         改造前三个分支各写一份 .hos-panel__copy，分隔条的判定也要各写一遍。 -->
+    <!-- 坞脚：三种模式共用一块结构，只有条目与那句说明随模式变。改造前三个分支各写一份 .hos-panel__copy，分隔条的判定也要各写一遍。 -->
     <template #copy>
       <div class="hos-panel__meta">
         <template v-for="(item, index) in panelCopy.meta" :key="item">

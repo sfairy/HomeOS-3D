@@ -76,8 +76,7 @@ def evaluate_self_charge_actions(
     peak_emergency = _is_peak_emergency(tou_enabled, is_peak, critical_percent)
 
     if level < low_percent:
-        # 峰谷错峰：峰段仅当跌破应急阈值时强制充电；处于 [critical, lowPercent) 时保持现状（死区），
-        # 避免在应急阈值处反复通断（充过临界点即关、掉回又开，形成震荡）。
+        # 峰谷错峰：峰段仅当跌破应急阈值时强制充电；处于 [critical, lowPercent) 时保持现状（死区），避免在应急阈值处反复通断（充过临界点即关、掉回又开，形成震荡）。
         if peak_emergency and level >= critical_percent:
             return actions
         reason = (

@@ -77,8 +77,7 @@ class HAServiceCallRequest(BaseModel):
     #: 0.9.6：窗帘控件位置（梦幻帘/普通轨道判定用）；其它域可省略。
     cover_binding: CoverControlRef | None = Field(default=None, alias="coverBinding")
     dream_blades: bool = Field(default=False, alias="dreamBlades")
-    #: 同一用户手势的幂等键（前端生成，自动重试时复用）。缺省时不去重 ——
-    #: 「连按两次更亮」是两次独立手势，不该被服务端窗口合并掉。
+    #: 同一用户手势的幂等键（前端生成，自动重试时复用）。缺省时不去重 ——「连按两次更亮」是两次独立手势，不该被服务端窗口合并掉。
     idempotency_key: str | None = Field(default=None, alias="idempotencyKey", max_length=128)
     expected_ha_source: str | None = Field(default=None, alias="expectedHaSource", max_length=128)
 
@@ -118,8 +117,7 @@ class ProjectDraftUpdate(BaseModel):
     document: dict[str, Any]
     #: 撤销删除全局弹窗时，带回其它仪表盘被清空引用的撤销回执。
     popup_undo: list[dict[str, Any]] = Field(default_factory=list, alias="popupUndo")
-    #: 调用方「以为自己连的是哪台 HA」。换 HA 后旧页面保存会 409，
-    #: 而不是把旧页面里的实体绑定悄悄写进新机器的项目。
+    #: 调用方「以为自己连的是哪台 HA」。换 HA 后旧页面保存会 409，而不是把旧页面里的实体绑定悄悄写进新机器的项目。
     expected_ha_source: str | None = Field(default=None, alias="expectedHaSource", max_length=128)
 
 

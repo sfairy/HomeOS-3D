@@ -34,20 +34,12 @@ import {
 } from './rendering/panel-session'
 
 export function attachEditorPanelRendering(editorHost: any) {
-  /**
-   * 「按功能分类折叠」当前展开的分区序号（同一时刻最多一个分区展开）。
-   * 状态留这里而不是 DOM 节点上（面板重绘会重建 DOM）。`undefined` 首帧全部收起。
-   */
+  /** 「按功能分类折叠」当前展开的分区序号（同一时刻最多一个分区展开）。 */
   let openConfigSectionKey: number | undefined
   let configSectionSerial = 0
-  /**
-   * 配置弹窗原生 `<select>` 统一换自绘下拉（`../select-controls`）。
-   * 用全应用共享实例（观察根在 body，覆盖宿主 dialog 及子弹窗）。
-   */
+  /** 配置弹窗原生 `<select>` 统一换自绘下拉（`../select-controls`）。用全应用共享实例（观察根在 body，覆盖宿主 dialog 及子弹窗）。 */
   const selectControls = ensureInteraction3dSelectControls()
-  /**
-   * 「一键应用」按钮重建器的可变单元，代理宿主 `let refreshBatchButtons`（两个切片会重新赋值）。
-   */
+  /** 「一键应用」按钮重建器的可变单元，代理宿主 `let refreshBatchButtons`（两个切片会重新赋值）。 */
   const refreshBatchButtonsCell: { current: () => any } = {
     get current() {
       return refreshBatchButtons
@@ -56,13 +48,7 @@ export function attachEditorPanelRendering(editorHost: any) {
       refreshBatchButtons = next
     },
   }
-  /**
-   * 面板分区渲染的外部句柄（见 `rendering/panel-sections`）：上下文对象 `e` + 12 个兄弟函数
-   * （6c 的 4 项 + 6d-2 新增 8 项；只被部分分区用到的那几项由各函数自行解构子集）。
-   *
-   * 这些兄弟都是本函数体内的**函数声明**（提升到函数体顶部；声明晚于本袋定义的那 6 个成员一律写成
-   * 访问器，裸值简写 = 提前构造即 TDZ），放在函数体首行是为了让体内第一处调用也不撞 TDZ。
-   */
+  /** 面板分区渲染的外部句柄（见 `rendering/panel-sections`）：上下文对象 `e` + 12 个兄弟函数（6c 的 4 项 + 6d-2 新增 8 项；只被部分分区用到的那几项由各函数自行解构子集）。这些兄弟都是本函数体内的**函数声明**（提升到函数体顶部；声明晚于本袋定义的那 6 个成员一律写成访问器，裸值简写 = 提前构造即 TDZ），放在函数体首行是为了让体内第一处调用也不撞 TDZ。 */
   const panelSectionsDeps = () => ({
     editorHost,
     closeAddDialog,
@@ -107,12 +93,7 @@ export function attachEditorPanelRendering(editorHost: any) {
   function renderExtraControlsSection() {
     return renderExtraControlsSectionCore(panelSectionsDeps())
   }
-  /**
-   * 采暖分区（取暖壁挂炉）。
-   *
-   * 传入 `renderPanel`：选完实体要重绘分段标题，而 `panelSectionsDeps` 里没有它
-   * （它是面板总装的局部递归句柄）。
-   */
+  /** 采暖分区（取暖壁挂炉）。传入 `renderPanel`：选完实体要重绘分段标题，而 `panelSectionsDeps` 里没有它（它是面板总装的局部递归句柄）。 */
   function renderBoilerSection() {
     return renderBoilerSectionCore({ ...panelSectionsDeps(), renderPanel })
   }
@@ -130,10 +111,7 @@ export function attachEditorPanelRendering(editorHost: any) {
     return renderVacuumShortcutPanelCore(panelSectionsDeps())
   }
 
-  /**
-   * 面板弹窗的外部句柄（见 `rendering/panel-dialogs`）：上下文对象 `e` + 13 个兄弟函数。
-   * 7 条弹窗都无可变捕获（宿主 `let` 一个都不碰）；`editorSession` 是按引用注入的会话对象。
-   */
+  /** 面板弹窗的外部句柄（见 `rendering/panel-dialogs`）：上下文对象 `e` + 13 个兄弟函数。7 条弹窗都无可变捕获（宿主 `let` 一个都不碰）；`editorSession` 是按引用注入的会话对象。 */
   const panelDialogsDeps = () => ({
     editorHost,
     closeAddDialog,
@@ -185,13 +163,7 @@ export function attachEditorPanelRendering(editorHost: any) {
     return openLabelBatchApplyDialogCore(panelDialogsDeps(), sourceSection)
   }
 
-  /**
-   * 编辑会话域的外部句柄（见 `rendering/panel-session`）：上下文对象 `e` + 两份**每实例一份**的
-   * 会话状态（`editorSession` / `kindSessionsByKind`）+ 7 个兄弟函数。
-   *
-   * 这两份状态由宿主创建、按引用注入 —— 模块内只改字段（`editorSession.fieldDefs = …`）与
-   * 增删改 Map 条目，不重新绑定，所以按对象引用传下去与闭包捕获等价。
-   */
+  /** 编辑会话域的外部句柄（见 `rendering/panel-session`）：上下文对象 `e` + 两份**每实例一份**的会话状态（`editorSession` / `kindSessionsByKind`）+ 7 个兄弟函数。这两份状态由宿主创建、按引用注入 —— 模块内只改字段（`editorSession.fieldDefs = …`）与增删改 Map 条目，不重新绑定，所以按对象引用传下去与闭包捕获等价。 */
   const panelSessionDeps = () => ({
     editorHost,
     get editorSession() {
@@ -223,12 +195,7 @@ export function attachEditorPanelRendering(editorHost: any) {
     return switchEditorKindCore(panelSessionDeps(), nextDeviceKind, shouldOpenAddDialog, selection)
   }
 
-  /**
-   * 面板总装的外部句柄（见 `rendering/panel-assembly`）：上下文对象 `e` + 20 个兄弟函数 + 1 个可变单元。
-   *
-   * `refreshBatchButtonsCell` 用访问器代理到宿主的 `let refreshBatchButtons` —— 切片内会**重新赋值**它
-   * （宿主另有 3 处读写），按快照解构注入会把赋值留在切片局部、宿主看不到，故走可变单元。
-   */
+  /** 面板总装的外部句柄（见 `rendering/panel-assembly`）：上下文对象 `e` + 20 个兄弟函数 + 1 个可变单元。`refreshBatchButtonsCell` 用访问器代理到宿主的 `let refreshBatchButtons` —— 切片内会**重新赋值**它（宿主另有 3 处读写），按快照解构注入会把赋值留在切片局部、宿主看不到，故走可变单元。 */
   const panelAssemblyDeps = () => ({
     editorHost,
     refreshBatchButtonsCell,
@@ -343,8 +310,7 @@ export function attachEditorPanelRendering(editorHost: any) {
             ['size', '按钮大小', 'px'],
             ['hitSize', '点击范围', 'px'],
             ['fadeDuration', '缓开缓灭', '秒'],
-            // 灯光专属：这份清单同时决定「N 项修改」计数与「一键应用到其他灯光」的范围，
-            // 漏掉它就会出现「下拉改了、计数不动、也同步不出去」。
+            // 灯光专属：这份清单同时决定「N 项修改」计数与「一键应用到其他灯光」的范围，漏掉它就会出现「下拉改了、计数不动、也同步不出去」。
             ...(editorHost.deviceKind === 'light'
               ? ([['temperatureFallback', '不支持调色温时', '']] as [string, string, string][])
               : []),
@@ -383,9 +349,6 @@ export function attachEditorPanelRendering(editorHost: any) {
         editorHost.pickerGeneration++,
         editorHost.pickerHandle?.close(),
         // 共享装饰器不在这里回收：安防 / 存在感应等入口用的是同一份，关掉本弹窗不该让它失效。
-        // 关窗即销毁运行时（`keep: false`）：与一致，下次打开重新挂一份干净的。
-        // 池里「保留 2 分钟再复用」会把 `viewport` 清空，而运行时不会再把自己接回去 ——
-        // 复用出来的第二次打开只剩面板、没有 3D 画面，所以这里不走保留分支。
         editorHost.previewHandle ? editorHost.previewHandle.release({ keep: false }) : editorHost.editorRuntime?.(),
         editorHost.accessUnsubscribe?.(),
         configurationFeedback.dispose(),
@@ -400,8 +363,7 @@ export function attachEditorPanelRendering(editorHost: any) {
     read: () => editorHost.draftProperties,
     status: saveStatusElement,
     document,
-    // 扫地机窗口是从「设备与地图」跳过来的子流程：上游在保存后要求用户回到上一窗口，
-    // 不是笼统的「配置已应用」。
+    // 扫地机窗口是从「设备与地图」跳过来的子流程：上游在保存后要求用户回到上一窗口，不是笼统的「配置已应用」。
     savedMessage: editorHost.isVacuumShortcutMode
       ? '已应用到扫地机窗口，请返回并保存配置。'
       : '配置已应用，请保存仪表盘。',
@@ -670,10 +632,7 @@ export function attachEditorPanelRendering(editorHost: any) {
       editorHost.addDialogState?.remove(),
       (editorHost.addDialogState = null)
   }
-  /**
-   * 面板分区：默认菜单式折叠、同一面板最多一个展开、首次全部收起。
-   * `{ collapsible: false }` 常驻展开；`{ hideTitle: true }` 隐藏标题。
-   */
+  /** 面板分区：默认菜单式折叠、同一面板最多一个展开、首次全部收起。`{ collapsible: false }` 常驻展开；`{ hideTitle: true }` 隐藏标题。 */
   function createConfigSection(sectionTitle: any, sectionOptions: any = {}) {
     const configSectionElement = editorHost.createElement('section', 'i3d-config-section')
     if (sectionOptions.collapsible === false) {
@@ -705,12 +664,7 @@ export function attachEditorPanelRendering(editorHost: any) {
     }
     return (editorHost.panelElement.append(configSectionElement), configSectionElement)
   }
-  /**
-   * 把 `openConfigSectionKey` 落到 DOM：面板每次重绘后调用一次。
-   *
-   * **默认全部收起**：首帧（`undefined`）与「记住的序号在本轮渲染里不存在」（换了设备类别 /
-   * 走了别的分支）都归零，面板先呈现成一份功能目录，点哪一段才展开哪一段。
-   */
+  /** 把 `openConfigSectionKey` 落到 DOM：面板每次重绘后调用一次。**默认全部收起**：首帧（`undefined`）与「记住的序号在本轮渲染里不存在」（换了设备类别 / 走了别的分支）都归零，面板先呈现成一份功能目录，点哪一段才展开哪一段。 */
   function syncConfigSectionOpenState() {
     const sectionElements = Array.from(
       editorHost.panelElement.querySelectorAll('.i3d-collapsible-section'),
@@ -727,12 +681,7 @@ export function attachEditorPanelRendering(editorHost: any) {
         ?.setAttribute('aria-expanded', isOpen ? 'true' : 'false')
     }
   }
-  /**
-   * 清空分区内容、保留折叠标题。
-   *
-   * 「出风 / 喷雾 / 吸风动画」这类分区会在运行时反复重绘内容；直接 `replaceChildren()` 会把
-   * 标题连同折叠事件一起冲掉，之后标题点了没反应。重绘一律走这里。
-   */
+  /** 清空分区内容、保留折叠标题。 */
   function resetConfigSectionContent(configSectionElement: any) {
     const sectionToggleElement = configSectionElement.querySelector(':scope > .i3d-collapsible-section-toggle')
     configSectionElement.replaceChildren(...(sectionToggleElement ? [sectionToggleElement] : []))

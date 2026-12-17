@@ -1,31 +1,5 @@
 #!/usr/bin/env node
-/**
- * 删除「全仓没有任何引用」的 CSS 规则（项目内长期工具）。
- *
- * 判据与 `geometry-audit.mjs` 的 `dead-class-selector` 规则逐条一致 —— 两处必须给出
- * 同一个答案，否则「能不能删」会变成「看哪个脚本先跑」：
- *
- * 1. 选择器里出现的每个 class 都在**全仓语料**（ts/vue/html/js/mjs）里检索不到
- *    （直接子串检索：模板字符串与数据表里的类名都会被算作「有引用」）；
- * 2. 不是 Vue 过渡类（`*-enter-from` / `*-leave-to` / `*-enter-active` …）；
- * 3. 不以「动态族前缀」开头（语料里出现过 `` `<prefix>-${…}` `` 的形态）；
- * 4. 规则体里**定义 `--*` 变量**的一律保留（变量会被别处的 `var()` 消费）。
- *
- * 只处理「纯 class 选择器」：含元素名 / `*` / `#id` / 属性选择器 / `:not(...)` 的一律跳过
- * —— `*:not(.x)` 里那个 class 只是**排除项**，删掉整条规则等于改掉对所有元素的样式。
- *
- * 覆盖范围：两套前端的 `src/**` 与 `public/static/**`（后者按路由真实加载，见
- * `studio/page-assets.ts`，不是死文件）。生成的 scene 副本与字体图标表整份跳过：图标类名
- * 是运行时按名拼接的（`fa-${name}`），静态判活必然误杀。
- *
- * 用法：
- *   node ops/checks/frontend/prune-dead-css.mjs            # 只列清单（dry run）
- *   node ops/checks/frontend/prune-dead-css.mjs --write    # 实际删除
- *   node ops/checks/frontend/prune-dead-css.mjs --json     # 机器可读清单
- *
- * 删完必须跑：`check:css-syntax`、`build:frontend`，并在浏览器里过一遍设置面板 /
- * 浮动部件弹窗 / auth 场景（`/static/auth/scene/*`）。
- */
+/** 删除「全仓没有任何引用」的 CSS 规则（项目内长期工具）。判据与 `geometry-audit.mjs` 的 `dead-class-selector` 规则逐条一致 —— 两处必须给出同一个答案，否则「能不能删」会变成「看哪个脚本先跑」。 */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { relative } from 'node:path'
 import postcss from 'postcss'
@@ -79,18 +53,7 @@ function buildCorpus() {
 const corpusChunks = buildCorpus()
 const corpus = corpusChunks.join('\n')
 
-/**
- * 动态类名检测必须**逐文件**做：拼成一整串语料后，某个文件里一个落单的反引号就会
- * 把后面文件的模板字符串两两错配，`[^`]*` 会跨文件吞掉整段内容，于是漏掉本该保护
- * 的 `__query-grid` / `-cal-cell--future` 之类后缀。
- *
- * 之所以要保护「插值后的字面后缀」：`QueryToolbar.vue` 用 `` `${viewPrefix}__query-card` ``
- * 生成 `events-view__query-card` / `notifications-view__query-grid`，
- * `UtilityMeterExpandPanel` 的 `ele-` / `gas-` / `w-` 前缀来自
- * `utility-meter-presets.ts` 的数据表 —— 语料里既没有完整类名字面量，也没有
- * `events-view-${…}` 这种「前缀-插值」形态，旧判据于是把它们判成死规则删掉：
- * 工具栏失去 flex/grid（筛选器竖排、内容区被挤成 0 高），水电气展开面板整块失去样式。
- */
+/** 动态类名检测必须**逐文件**做：拼成一整串语料后，某个文件里一个落单的反引号就会把后面文件的模板字符串两两错配，`[^`]*` 会跨文件吞掉整段内容，于是漏掉本该保护的 `__query-grid` / `-cal-cell--future` 之类后缀。之所以要保护「插值后的字面后缀」：`QueryToolbar.vue` 用 `` `${viewPrefix}__query-card` `` 生成 `events-view__query-card` / `notifications-view__query-grid`，`UtilityMeterExpandPanel` 的 `ele-` / `gas-` / `w-` 前缀来自`utility-meter-presets.ts` 的数据表 —— 语料里既没有完整类名字面量，也没有`events-view-${…}` 这种「前缀-插值」形态，旧判据于是把它们判成死规则删掉：工具栏失去 flex/grid（筛选器竖排、内容区被挤成 0 高），水电气展开面板整块失去样式。 */
 const dynamicPrefixes = new Set()
 const dynamicSuffixes = new Set()
 for (const chunk of corpusChunks) {

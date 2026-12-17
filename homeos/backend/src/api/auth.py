@@ -338,8 +338,7 @@ async def send_verification(
         store_purpose = "homeos_register"
     else:
         if not await run_db(_email_registered, session_factory, payload.email):
-            # 返回与成功逐字段同形的响应：不泄露账号不存在，也不消耗商店发信配额。
-            # resendAfter 取 60s 默认冷却；不回 deliveryMode（留着会泄露投递方式）。
+            # 返回与成功逐字段同形的响应：不泄露账号不存在，也不消耗商店发信配额。resendAfter 取 60s 默认冷却；不回 deliveryMode（留着会泄露投递方式）。
             return {
                 "email": payload.email,
                 "delivered": True,
@@ -563,8 +562,7 @@ async def register(
     "/auth/login",
     response_model=UserResponse,
     status_code=status.HTTP_200_OK,
-    # 路由级节流：账号桶之外还有一层「同 IP 每分钟最多 10 次」的粗粒度闸门。
-    # 登录本身是低频操作，正常用户一次会话只发一两次请求。
+    # 路由级节流：账号桶之外还有一层「同 IP 每分钟最多 10 次」的粗粒度闸门。登录本身是低频操作，正常用户一次会话只发一两次请求。
     dependencies=[Depends(rate_limit(10, 60.0))],
 )
 def login(payload: LoginRequest, request: Request, response: Response) -> UserResponse:
@@ -605,8 +603,7 @@ def _login(session: Session, payload: LoginRequest, request: Request, response: 
             headers=retry_after_headers(retry_after),
         )
     user = session.scalar(select(User).where(or_(User.username == account, func.lower(User.email) == account_lower)))
-    # ``verify_password_or_dummy``：账号不存在 / 已停用时也跑一次 argon2，
-    # 避免用响应时间判断「本机唯一管理员账号是否存在」。
+    # ``verify_password_or_dummy``：账号不存在 / 已停用时也跑一次 argon2，避免用响应时间判断「本机唯一管理员账号是否存在」。
     password_ok = verify_password_or_dummy(payload.password, user.password if user is not None else None)
     if user is None or not user.is_active or not password_ok:
         for key in limiter_keys:
@@ -797,8 +794,7 @@ def me(request: Request, response: Response, database: DatabaseSession) -> UserR
     except BusinessException as error:
         settings = request.app.state.settings
         if request.cookies.get(settings.cookie_name):
-            # 失效 Cookie 不清的话外壳每次探测都多一发必然 401。仅在首屏探测这一处清，
-            # 其它接口可能与刚完成的登录并发，删 Cookie 会误删新会话。
+            # 失效 Cookie 不清的话外壳每次探测都多一发必然 401。仅在首屏探测这一处清，其它接口可能与刚完成的登录并发，删 Cookie 会误删新会话。
             cleared = Response()
             clear_session_cookie(cleared, settings, request)
             error.headers = {"set-cookie": cleared.headers["set-cookie"]}

@@ -236,8 +236,7 @@ class MoviePilotProxyService:
         logger.debug("代理 %s 请求到:%s", method, target_url)
 
         headers = filter_forward_headers(incoming_headers)
-        # 同 safe_context：带 `dict[...] | None` 注解的参数直接 `(query or {}).items()`
-        # 会让 Cython 3.3.0 在 AnalyseExpressionsTransform 里崩溃，先落局部变量绕开。
+        # 同 safe_context：带 `dict[...] | None` 注解的参数直接 `(query or {}).items()`会让 Cython 3.3.0 在 AnalyseExpressionsTransform 里崩溃，先落局部变量绕开。
         query_items = query or {}
         params = {str(key): value for key, value in query_items.items()}
         try:
@@ -271,8 +270,7 @@ FORWARD_HEADER_EXCLUDE = frozenset(
         "content-length",
         "content-encoding",
         "transfer-encoding",
-        # HomeOS 的会话凭据不转发给上游：MoviePilot 是管理员配置的独立服务，
-        # 一旦该地址被指向被攻破/恶意的 LAN 主机，Cookie 就是可直接复用的登录态。
+        # HomeOS 的会话凭据不转发给上游：MoviePilot 是管理员配置的独立服务，一旦该地址被指向被攻破/恶意的 LAN 主机，Cookie 就是可直接复用的登录态。
         "cookie",
         "authorization",
         "proxy-authorization",

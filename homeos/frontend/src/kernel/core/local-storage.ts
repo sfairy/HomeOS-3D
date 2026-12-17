@@ -1,9 +1,4 @@
-/**
- * 浏览器 localStorage 的安全读写封装（前端唯一入口）。
- * Safari 隐私模式、企业策略禁用存储、配额写满等场景下读写会直接抛出
- * `SecurityError` / `QuotaExceededError`，一旦抛出会中断 store 首次 hydrate 等初始化流程，
- * 故统一收敛并提供 JSON 便捷方法。
- */
+/** 浏览器 localStorage 的安全读写封装（前端唯一入口）。Safari 隐私模式、企业策略禁用存储、配额写满等场景下读写会直接抛出`SecurityError` / `QuotaExceededError`，一旦抛出会中断 store 首次 hydrate 等初始化流程，故统一收敛并提供 JSON 便捷方法。 */
 import {
   readStorage,
   readStorageJson,

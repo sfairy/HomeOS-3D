@@ -128,8 +128,7 @@ def admin_issue_license(
     moment = utcnow()
     validity_days = payload.validity_days if payload.validity_days is not None else product.validity_days
 
-    # 手工开授权也要校验商品是否配置了功能码：``features_for`` 是 fail-closed 的，
-    # 没有功能码的商品发出去的码永远激活失败（客户拿着一张用不了的码）。
+    # 手工开授权也要校验商品是否配置了功能码：``features_for`` 是 fail-closed 的，没有功能码的商品发出去的码永远激活失败（客户拿着一张用不了的码）。
     if not fulfill.product_grants_features(session, product):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

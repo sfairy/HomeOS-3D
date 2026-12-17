@@ -84,8 +84,7 @@ def _default_notification_section() -> dict[str, Any]:
             "lowBatteryNotifyEnabled": True,
             "offlineCooldownMin": 30,
             "lowBatteryCooldownMin": 120,
-            # 按来源静音（exact 或「同族前缀」，如 ``earthquake`` 覆盖 ``earthquake-eew``）。
-            # danger 级与生命安全通知不受它影响 —— 静音永远不能挡掉真正的告警。
+            # 按来源静音（exact 或「同族前缀」，如 ``earthquake`` 覆盖 ``earthquake-eew``）。danger 级与生命安全通知不受它影响 —— 静音永远不能挡掉真正的告警。
             "mutedSources": [],
             # 免打扰只在指定星期生效（0=周日）；空数组 = 每天。
             "dndWeekdays": [],
@@ -99,8 +98,7 @@ def _default_safety_and_iaq_sections() -> dict[str, Any]:
         # 用水监测配置
         "water": {
             "anomalyCooldownMin": 30,
-            # 「一键关阀」目标（valve.* / switch.*）。水浸传感器本身的告警与自动关阀
-            # 由安防危险联动按 3D 布局绑定处理，本字段只服务于手动确认入口。
+            # 「一键关阀」目标（valve.* / switch.*）。水浸传感器本身的告警与自动关阀由安防危险联动按 3D 布局绑定处理，本字段只服务于手动确认入口。
             "mainValveEntityId": "",
             # 水表与流量表：留空时自动从实体属性识别（device_class / 单位）。
             "meterEntityId": "",
@@ -139,11 +137,9 @@ def _default_safety_and_iaq_sections() -> dict[str, Any]:
             "alertChannels": ["in_app"],
             "alertBypassDnd": True,
             "armExitGraceSeconds": 30,
-            # 进入延时：布防后开门进屋先给 N 秒撤防窗口，0 = 关闭。
-            # 与「撤离宽限」是两个方向，互不重叠（那个管出门，这个管进门）。
+            # 进入延时：布防后开门进屋先给 N 秒撤防窗口，0 = 关闭。与「撤离宽限」是两个方向，互不重叠（那个管出门，这个管进门）。
             "entryDelaySeconds": 30,
-            # 危险告警（烟雾 / 燃气 / 漏水）是否执行 3D 布局里绑定的自动动作（关阀 / 排风）。
-            # 默认开＝保留既有行为；关掉后只告警，由用户在大屏上手动处置。
+            # 危险告警（烟雾 / 燃气 / 漏水）是否执行 3D 布局里绑定的自动动作（关阀 / 排风）。默认开＝保留既有行为；关掉后只告警，由用户在大屏上手动处置。
             "hazardAutoActions": True,
         },
         # 昼夜节律照明配置
@@ -235,12 +231,7 @@ def _default_misc_and_frontend_sections() -> dict[str, Any]:
             "haHistoryCacheMin": 5,
             "speakCooldownMin": 10,
             "tipCooldownHours": 2,
-            #: 已知死配置（PR-31 待接）：管家建议的「绑定动作」表。
-            #:
-            #: 现在只被 ``service.get_public`` 转成 ``advisorTipActionsBound`` 下发，
-            #: 而前端对该字段没有任何渲染或执行器 —— 用户绑定了动作也不会执行。
-            #: 保留结构是避免前端 JSON 编辑器出现「字段消失」；接上需要一个「建议动作执行器」
-            #: （读取这里 → 匹配 suggestion id → 调 command_proxy），属独立特性，不在清理范围。
+            #: 已知死配置（PR-31 待接）：管家建议的「绑定动作」表。保留结构是避免前端 JSON 编辑器出现「字段消失」；接上需要一个「建议动作执行器」（读取这里 → 匹配 suggestion id → 调 command_proxy），属独立特性，不在清理范围。
             "advisorTipActions": {},
             "setupChecklistDismissedAt": None,
         },
@@ -278,9 +269,7 @@ def _default_profile_and_ui_sections() -> dict[str, Any]:
             "newTerminalDefault": "activeProfile",
             "terminalBindings": [],
         },
-        # 用户界面配置
-        # accentColor 默认系统蓝：暖铜（#ffc46a）只属于 597637a3 的收敛配色，
-        # 新装实例直接落到彩色模块主题，不再需要前端运行时兜底迁移。
+        # 用户界面配置accentColor 默认系统蓝：暖铜（#ffc46a）只属于 597637a3 的收敛配色，新装实例直接落到彩色模块主题，不再需要前端运行时兜底迁移。
         "ui": {
             "scaleBaseWidth": 1366,
             "scaleBaseHeight": 1024,
@@ -385,24 +374,18 @@ def _ha_connector_defaults() -> dict[str, Any]:
         "maxReconnectDelayMs": 10_000,
         "historyCacheMaxSize": 300,
         "ingressCoalesceEnabled": True,
-        # 入口微窗默认 4ms（一帧的四分之一）：只吸收同一瞬间到达的突发，不再让单条
-        # 更新白等 8ms；env HOMEOS_HA_INGRESS_COALESCE_WINDOW_MS 可覆盖。
+        # 入口微窗默认 4ms（一帧的四分之一）：只吸收同一瞬间到达的突发，不再让单条更新白等 8ms；env HOMEOS_HA_INGRESS_COALESCE_WINDOW_MS 可覆盖。
         "ingressCoalesceWindowMs": 4,
         "ingressCoalesceDomains": list(DEFAULT_INGRESS_COALESCE_DOMAINS),
         "syncOnlyEnabledEntities": True,
         # 应用层心跳：15s 一次 ping、单次等待 10s、连续 2 次未响应即判死。
-        # 判死窗口 ≈ 25s（ping 间隔 + 超时），是「拔网线/Wi-Fi 漫游后墙屏多久变离线」
-        # 的实际上限。此前 45s/25s×3 ≈ 120s：家庭网络抖动常被拖成两分钟「假死」，
-        # 期间面板仍在展示冻结的旧值。WS 事件帧极少（一帧最多几百字节），
-        # 15s 一次 ping 的额外流量可忽略。
         "wsPingIntervalMs": 15_000,
         "wsPongTimeoutMs": 10_000,
         "wsHeartbeatMaxMisses": 2,
         "useSubscribeEntities": False,
         # 诊断期影子对比：同时订阅 state_changed 校验解码结果（流量翻倍，别长期开）。
         "subscribeEntitiesShadow": False,
-        # 重连时若距上次全量成功不足该窗口（且在用压缩状态流），跳过全量同步，
-        # 由 subscribe_entities 首帧补齐差异 —— 一次 1 秒抖动不再等于数秒全量重建。
+        # 重连时若距上次全量成功不足该窗口（且在用压缩状态流），跳过全量同步，由 subscribe_entities 首帧补齐差异 —— 一次 1 秒抖动不再等于数秒全量重建。
         "fastReconnectEnabled": True,
         "fastReconnectWindowMs": 120_000,
     }
@@ -462,13 +445,7 @@ def _default_data_pipeline_sections() -> dict[str, Any]:
             "staleThresholdMs": 12_000,
             "initialStatesPriorityEnabled": True,
         },
-        # WebSocket 推送配置
-        #: 注意：`sensorFlushIntervalMs` / `stateBatchMax` 已移除。
-        #:
-        #: 它们从来没有运行时消费者（``ws_config`` 只装 criticalDomains / haSyncWaitMs /
-        #: replayChunkSize / coldEntityOnDemand），却在设置页暴露成「可调参数」——
-        #: 用户改了不生效，比不提供更糟。合批窗口与批量上限由摄取层常量决定
-        #: （见 ``live_events`` / ``state_ingress_coalesce``）。
+        # WebSocket 推送配置注意：`sensorFlushIntervalMs` / `stateBatchMax` 已移除。
         "wsPush": {
             "criticalDomains": list(WS_PUSH_CRITICAL_DOMAINS),
             "haSyncWaitMs": 90_000,

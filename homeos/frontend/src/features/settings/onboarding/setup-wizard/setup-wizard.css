@@ -1,22 +1,9 @@
 /* color-debt: 本表 189 处色值几乎全部是「白色 / 黑色 + 透明度」的玻璃层刻度（rgba(255,255,255,0.02–0.5) 一类），与设计系统里 --hos-line-* / --hos-surface-* 的刻度并不重合（实测精确匹配率约 28%）。机械替换会整体改变玻璃层次，属需要视觉稿确认的令牌化任务；计数保留在审计 meta 里作为趋势指标。 */
-/*
- * 【加载契约 · 多组件共用】
- * 本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。
- *
- * 为什么：`scoped` 会给选择器最后一段加 `[data-v-xxxx]`，同一份表在不同组件里
- * 就变成两套规则 —— 一半命中、一半落空，且同一份 CSS 会重复打进每个 chunk。
- * 混着写时的症状是「某个面板的间距只在打开顺序不同的时候才对」。
- *
- * 约定：同一份表只以全局方式加载一次（不再由自动门禁检查，靠评审遵守）。
- */
+/* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。 */
 /* 合并自：setup-wizard-tokens.css, setup-wizard-shared.css, setup-wizard-panel.css, setup-wizard-progress.css, setup-wizard-env.css, setup-wizard-presence.css, setup-wizard-doorbell.css */
 
-/* ── setup-wizard-tokens.css ── */
-/* ── 首装向导 · 配色令牌 ──
- * 主线程：automation 模块琥珀 + 紫罗兰辅色（--page-accent-rgb）
- * 步骤色谱：天蓝 → 玫红 → 琥珀 → 青绿 → 翡翠（完成/进度）
- * 表面层：对齐 --set-card-surface / --set-mini-surface
- */
+/* setup-wizard-tokens.css */
+/* ── 首装向导 · 配色令牌 ── 主线程：automation 模块琥珀 + 紫罗兰辅色（--page-accent-rgb）步骤色谱：天蓝 → 玫红 → 琥珀 → 青绿 → 翡翠（完成/进度）表面层：对齐 --set-card-surface / --set-mini-surface */
 .setup-wizard-hub,
 .setup-wizard-hub__body {
   /* 基础表面 */
@@ -89,8 +76,8 @@
   --sw-violet-border-strong: rgba(var(--page-accent-rgb, 126, 184, 255), 0.36);
 }
 
-/* ── setup-wizard-shared.css ── */
-/* ── 首装向导 · 共享视觉（参考 HA 连接面板风格） ── */
+/* setup-wizard-shared.css */
+/* 首装向导 · 共享视觉（参考 HA 连接面板风格） */
 .sw-step {
   display: flex;
   flex-direction: column;
@@ -302,7 +289,7 @@
   }
 }
 
-/* ── setup-wizard-panel.css ── */
+/* setup-wizard-panel.css */
 /* 首装向导 · 工作区外壳 */
 .sw-workspace {
   width: 100%;
@@ -323,8 +310,8 @@
   }
 }
 
-/* ── setup-wizard-progress.css ── */
-/* ── 首装向导 · 欢迎区 & 时间轴 ── */
+/* setup-wizard-progress.css */
+/* 首装向导 · 欢迎区 & 时间轴 */
 .sw-welcome {
   margin-bottom: 16px;
 }
@@ -714,8 +701,8 @@
   }
 }
 
-/* ── setup-wizard-env.css ── */
-/* ── 环境传感器步骤 ── */
+/* setup-wizard-env.css */
+/* 环境传感器步骤 */
 .sw-env-progress {
   padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px);
   border-radius: var(--hos-radius-card);
@@ -1002,8 +989,8 @@
   color: var(--set-text-label);
 }
 
-/* ── setup-wizard-presence.css ── */
-/* ── 人员 Presence · 高密度玻璃态 ── */
+/* setup-wizard-presence.css */
+/* 人员 Presence · 高密度玻璃态 */
 .sw-presence {
   --sp-radius: 18px;
   --sp-line: rgba(255, 255, 255, 0.08);
@@ -1666,8 +1653,8 @@
   }
 }
 
-/* ── setup-wizard-doorbell.css ── */
-/* ── 门铃步骤（玫瑰色） ── */
+/* setup-wizard-doorbell.css */
+/* 门铃步骤（玫瑰色） */
 .sw-doorbell__head {
   display: flex;
   align-items: flex-start;
@@ -1825,7 +1812,7 @@
   color: var(--set-text-faint);
 }
 
-/* —— SecurityStep —— */
+/* SecurityStep */
 .sw-doorbell-block {
   padding: 12px 14px;
   border-radius: var(--hos-radius-card, 14px);

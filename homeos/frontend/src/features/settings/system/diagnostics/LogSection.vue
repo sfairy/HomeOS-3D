@@ -1,7 +1,4 @@
-<!--
-  诊断日志区段。展示系统诊断快照（diag），支持复制、下载 txt、查看 traceId 与同步错误、
-  跳转至联动器排查。数据由 useDiagnosticsSection 注入。
--->
+<!-- 诊断日志区段。展示系统诊断快照（diag），支持复制、下载 txt、查看 traceId 与同步错误、跳转至联动器排查。 -->
 <template>
   <div class="settings-hub-section diag-page">
     <template v-if="diag?.copyText">

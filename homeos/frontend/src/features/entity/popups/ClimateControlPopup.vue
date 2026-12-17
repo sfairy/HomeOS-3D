@@ -1,4 +1,3 @@
-/** 恒温/空调控制弹窗 */
 <template>
   <PopupShell
     :entity="liveEntity"
@@ -267,6 +266,7 @@
 </template>
 
 <script setup>
+/** 恒温/空调控制弹窗。 */
 import { Fan, Power, Minus, Plus, Thermometer } from '@lucide/vue'
 import PopupShell from '@/features/entity/popups/PopupShell.vue'
 import PopupHead from '@/features/entity/popups/PopupHead.vue'
@@ -278,16 +278,7 @@ const props = defineProps(defineEntityPopupProps())
 
 defineEmits(['close'])
 
-// 从 composable 解构全部业务状态与行为：
-// - 实体数据：liveEntity / entityName / stateColor
-// - 模式与选项：activeHvacModes / fanModes / swingModes / presetModes / isFan / modeInfo
-// - 文案映射：getFanModeLabel / getHvacStateLabel / getPresetLabel
-// - 目标温度：hasTargetTemp / currentTemp / currentTempDisplay / currentTempTone / targetTemp
-//            / minTemp / maxTemp / tempStep / tempRange / tempTrackStyle
-//            / onTempInput / onTempChange / commitTemp / adjustTemp / setHvacMode
-// - 风扇：setFanMode / toggleFan
-// - 双温区：hasDualSetpoint / dualTempLow / dualTempHigh / adjustDualTemp
-// - 摆风与预设：setSwingMode / setPreset
+// 从 composable 解构全部业务状态与行为
 const {
   liveEntity,
   entityName,

@@ -5,12 +5,7 @@ export type CameraPageChangeHandler = (page: number) => void | (() => void)
 
 const CAMERA_PAGE_LABELS = ['第一画面', '第二画面'] as const
 
-/**
- * 在摄像头预览容器内挂载双画面分页。
- *
- * 返回销毁函数；销毁时移除圆点、解绑手势并取消尚未完成的活动页清理。
- * 初始会回调一次 `onPageChange(0)`（第一画面）。
- */
+/** 在摄像头预览容器内挂载双画面分页。 */
 export function mountCameraPages(container: HTMLElement, onPageChange: CameraPageChangeHandler): () => void {
   const ownerDocument = container.ownerDocument
   const pagesHost = ownerDocument.createElement('div')

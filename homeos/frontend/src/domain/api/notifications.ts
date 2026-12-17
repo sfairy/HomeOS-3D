@@ -14,12 +14,7 @@ interface NotificationPage<T = Record<string, unknown>> {
   hasMore: boolean
 }
 
-/**
- * 通知中心键集分页。
- *
- * 游标是服务端给的不透明串：前端只负责把上一页的 `nextBefore` 原样带回，
- * 不解析、不比较、不拼接。
- */
+/** 通知中心键集分页。游标是服务端给的不透明串：前端只负责把上一页的 `nextBefore` 原样带回，不解析、不比较、不拼接。 */
 export function fetchNotificationsPage<T = Record<string, unknown>>(
   params?: { before?: string | null; after?: string | null; source?: string },
   config?: AxiosRequestConfig,

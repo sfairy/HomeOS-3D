@@ -1,14 +1,4 @@
-/**
- * 家用收藏模型注册表：98 款新增 + 重绘替换 12 款，共 110 条，另外收录从其中一款
- * **派生**出来的单件模型（`台面`，取 `basin` 的台面构件）。
- *
- * 每款给出摆放尺寸、挂载方式、细分类目与角色配色。`replaces` 为 `true` 的 12 款是
- * 重绘后顶替既有同名模型的（微波炉 / 洗衣机 / 烘干机 / 台盆 / 绿植 …），它们的
- * `-lite` 与完整 GLB 均已覆盖。
- *
- * 角色配色是 `[冷色, 暖木色]` 二元组：取值为名字时由调用方传入的调色板解析，
- * 为数字时直接当色值用（见 `collectionRoleColorSpec`）。
- */
+/** 家用收藏模型注册表：98 款新增 + 重绘替换 12 款，共 110 条，另外收录从其中一款**派生**出来的单件模型（`台面`，取 `basin` 的台面构件）。 */
 import type { LibraryGroupId } from '../../items/model-library'
 
 type CollectionModelMount = 'floor' | 'tabletop' | 'wall'
@@ -619,24 +609,7 @@ const COLLECTION_MODEL_TABLE: Readonly<Record<string, CollectionModelDefinition>
     soft: 'applianceSoft',
     glass: 'glass',
   }),
-  /**
-   * 台面：一块**实心**台面板（几何按程序生成后入库，不是从台盆抽的）。
-   *
-   * 台盆那张台面是块 4cm 的**环板**（中间按盆口挖空、板面在 y = 0.81–0.85m，孔 0.436 × 0.296m）
-   * ——抽出来单摆就是「中间空一圈」的台面沿，补面也只是把它封成一张不像样品的薄片。台面这件素材因此
-   * 直接建几何：外轮廓 0.90 × 0.50m（与台盆台面同尺寸，能和台盆柜对齐）、板厚 0.05m
-   * （一块板就是 5cm 厚；属性面板「高（m）」的下限同样钉在 0.05 —— 见
-   * `normalization.ts` 的 `itemMinimumHeight`，再薄就不像台面板了），
-   * **底面落在 y = 0**（与其它落地件同一套坐标约定），离地高度交给目录
-   * （`collection-item-catalog.ts` 的 `elevation = 0.80m` → 台面高 0.85m，与厨房台面族
-   * `kitchenbase` / `kitchensink` / `kitchencooktop` 的 0.85m 对齐）。
-   *
-   * 材质**与台盆那张台面同一套**：槽位 token 取 `light`（= 台盆台面构件的槽位名），
-   * 角色落 `rim`（见 `MODEL_SLOT_ROLES_SEMANTIC.countertop`），家族按台盆给 `ceramic`，
-   * 档位组**直接挂台盆那一组**（`studio-material-presets.ts` 的 `PRESET_GROUP_BY_MODEL_TYPE.countertop
-   * = "basin"`，不再另做一份复制的 `COUNTERTOP_STYLES`）——于是「盆沿什么颜色，台面就什么颜色」，
-   * **同一个档位 id**（`basin-marble-white`…）在两件素材上都合法、都出同一个色。
-   */
+  /** 台面：一块**实心**台面板（几何按程序生成后入库，不是从台盆抽的）。 */
   countertop: model('台面', [0.9, 0.05, 0.5], 'floor', 'home', 'bathroom', { light: 'furnitureLight' }),
   ricecooker: model('电饭煲', [0.28, 0.25, 0.32], 'tabletop', 'appliance', 'kitchen-devices', {
     body: 'appliance',
@@ -682,10 +655,7 @@ const COLLECTION_MODEL_TABLE: Readonly<Record<string, CollectionModelDefinition>
     soft: 'applianceSoft',
     light: 'furnitureLight',
   }),
-  /**
-   * 语义角色配色（`model-slot-roles.ts` 把 `-candidate-*` 还原成真实构件）：
-   * 盆 = 陶土、托盘 = 浅瓷、叶 = 叶绿 / 浅叶绿。冷暖两套都给植物色，不再出现「选鲜绿全是棕」。
-   */
+  /** 语义角色配色（`model-slot-roles.ts` 把 `-candidate-*` 还原成真实构件）：盆 = 陶土、托盘 = 浅瓷、叶 = 叶绿 / 浅叶绿。冷暖两套都给植物色，不再出现「选鲜绿全是棕」。 */
   plant: model('室内绿植', [0.75, 1.6, 0.75], 'floor', 'home', 'plants', {
     pot: 'decorAccent',
     saucer: 'countertop',
@@ -735,11 +705,7 @@ export const COLLECTION_MODELS: Readonly<Record<string, CollectionModelDefinitio
   ),
 )
 
-/**
- * 取某款模型某个角色的**色号**（调色板键或固定色值）；暖木色取每对里的第二个。
- * 模型不在注册表、或该角色没登记配色时返回 `null` —— 调用方（`model-material-roles.ts`
- * 的角色配方）会退回通用家族配方。
- */
+/** 取某款模型某个角色的**色号**（调色板键或固定色值）；暖木色取每对里的第二个。模型不在注册表、或该角色没登记配色时返回 `null` —— 调用方（`model-material-roles.ts` 的角色配方）会退回通用家族配方。 */
 export function collectionRoleColorSpec(modelId: string, role: string, warm: boolean): string | number | null {
   const rolePair = COLLECTION_MODELS[modelId]?.roles?.[role]
   if (!rolePair) return null

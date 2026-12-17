@@ -50,9 +50,7 @@ def _normalize_backfill_totals(
 ) -> dict[tuple[str, str], float]:
     """把 ``{entity: {day: kwh}}`` 摊平成 ``(entity, day) → kwh``：丢非法值、同日取最大。"""
     day_values: dict[tuple[str, str], float] = {}
-    # 先落到局部变量再迭代：Cython 3.3.0 会在 `(totals or {}).items()` 这种
-    # 「带 `dict[...] | None` 注解的参数 + or 兜底 + 直接 .items()」的组合上崩在
-    # AnalyseExpressionsTransform（SimpleCallNode.args 为 None），构建期直接失败。
+    # 先落到局部变量再迭代：Cython 3.3.0 会在 `(totals or {}).items()` 这种「带 `dict[...] | None` 注解的参数 + or 兜底 + 直接 .items()」的组合上崩在AnalyseExpressionsTransform（SimpleCallNode.args 为 None），构建期直接失败。
     backfill = totals or {}
     for entity_id, per_day in backfill.items():
         if not isinstance(per_day, dict):
@@ -271,8 +269,7 @@ def _merge_grain_totals(
     for key, entry in delta_totals.items():
         merged[key] = {"kwh": entry["kwh"], "count": entry["count"], "mode": "delta"}
     for key, kwh in reading_totals.items():
-        # 读数覆盖差分：同一周期内读数是单调的真值，覆盖比累加安全；
-        # 也避免用户中途补绑权威表时，当天已有的差分增量被再叠一次。
+        # 读数覆盖差分：同一周期内读数是单调的真值，覆盖比累加安全；也避免用户中途补绑权威表时，当天已有的差分增量被再叠一次。
         merged[key] = {
             "kwh": kwh,
             "count": max(int(merged.get(key, {}).get("count", 1)), 1),
@@ -362,19 +359,16 @@ def accumulate_energy_totals(
     day_deltas, month_deltas, hour_deltas, day_readings, month_readings, reset_count = _collect_bound_points(
         batch, primary, primary_entities, day_sources, month_sources, timezone_name
     )
-    # 读数统一记在主表名下：报表按主表过滤、by_entity 语义都不变，
-    # 否则日/月表会作为独立实体再被求和一次。
+    # 读数统一记在主表名下：报表按主表过滤、by_entity 语义都不变，否则日/月表会作为独立实体再被求和一次。
     day_totals = {(primary, key): value for key, value in _merge_grain_totals(day_deltas, day_readings).items()}
     month_totals = {(primary, key): value for key, value in _merge_grain_totals(month_deltas, month_readings).items()}
-    # 小时桶**只用差分**：权威读数是「周期内最大值」，没有小时级的对应物，
-    # 用它填小时会把这个小时的电量写成累计值（量级差 10 倍以上）。
+    # 小时桶**只用差分**：权威读数是「周期内最大值」，没有小时级的对应物，用它填小时会把这个小时的电量写成累计值（量级差 10 倍以上）。
     hour_totals = {
         (primary, key): {"kwh": entry["kwh"], "count": entry["count"], "mode": "delta"}
         for key, entry in hour_deltas.items()
     }
     if circuits:
-        # 分回路各自记账：**不并进主表**（否则总耗翻倍），但必须写行，否则「回路排行」
-        # 永远是空的 —— 这正是 ``energy.circuitEntityIds`` 之前只被向导读取的原因。
+        # 分回路各自记账：**不并进主表**（否则总耗翻倍），但必须写行，否则「回路排行」永远是空的 —— 这正是 ``energy.circuitEntityIds`` 之前只被向导读取的原因。
         circuit_day, circuit_month, circuit_hour, circuit_resets = _accumulate_per_entity(
             batch, circuits, timezone_name
         )
@@ -418,8 +412,7 @@ def _collect_bound_points(
             _bump_reading(day_readings, business_day_key(created_at, timezone_name), row)
         if entity_id in month_sources:
             _bump_reading(month_readings, business_month_key(created_at, timezone_name), row)
-        # 绑定模式下差分只认主表：佐证表的读数是「月内/日内累计」，当增量累加会
-        # 把整月电量摊进当天（月表 155 kWh 会被当成今天用了 35 kWh）。
+        # 绑定模式下差分只认主表：佐证表的读数是「月内/日内累计」，当增量累加会把整月电量摊进当天（月表 155 kWh 会被当成今天用了 35 kWh）。
         if entity_id != primary:
             continue
         if primary_entities and entity_id not in primary_entities:
@@ -458,8 +451,7 @@ def _accumulate_primary_delta(
     产生的电量正好在整点被观测到，归属到该小时与真实负荷分布最接近。
     """
     if is_meter_reset(row["old_state"], row["new_state"]):
-        # 表底重置会让该区间增量等于「重置后累积量」，属预期口径，
-        # 但必须留下痕迹，避免报表出现无法解释的用电跳变时无据可查。
+        # 表底重置会让该区间增量等于「重置后累积量」，属预期口径，但必须留下痕迹，避免报表出现无法解释的用电跳变时无据可查。
         reset_count[entity_id] = reset_count.get(entity_id, 0) + 1
     delta = compute_meter_delta(row["old_state"], row["new_state"])
     if delta <= 0:

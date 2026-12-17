@@ -1,7 +1,4 @@
-<!--
-  高级参数字段单元格。按字段类型渲染对应输入控件（文本/数字/开关/选择/实体/多选/嵌套对象），
-  支持掩码切换、开发 key 显示、修改标记与紧凑模式。
--->
+<!-- 高级参数字段单元格。按字段类型渲染对应输入控件（文本/数字/开关/选择/实体/多选/嵌套对象），支持掩码切换、开发 key 显示、修改标记与紧凑模式。 -->
 <template>
   <div
     :data-field-id="inputId"
@@ -272,12 +269,7 @@ const entityListIds = computed({
 
 const multiOptions = computed(() => systemConfigMultiOptions(props.field.key))
 
-/**
- * 已选值集合。
- *
- * 表单里多选与 ``array`` 共用同一种表示（逗号串）：``fromEditableSections`` 负责按字段
- * 类型还原成字符串数组或数字数组。这里只做展示与切换，不改变存储形状。
- */
+/** 已选值集合。 */
 const multiSelected = computed(() => {
   const raw = fieldValue.value
   const items = Array.isArray(raw) ? raw.map(String) : String(raw ?? '').split(/[,，\s]+/)

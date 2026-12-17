@@ -11,17 +11,7 @@ import { refreshDecorationLibrary } from './decoration-library'
 export { installAssetNameScroll } from './asset-name-scroll'
 import { type StudioControlElement } from '../app-types'
 
-/**
- * 素材库页签模式的只读镜像（`vo`）。
- *
- * 为什么单独一个文件：3D 叠层要按「选中灯具 / 已放置页签 / 灯光分类」决定画不画灯位圆点
- * （`createEditorLightGizmo` 调用方的门控），而页签状态活在 `placed-items-wiring` 的
- * 闭包里。若直接从那边导出读取口，`editor-light-toolbar-options → placed-items-wiring →
- * editor-3d-wiring → editor-light-toolbar-options` 就成环；这里只放一个 WeakMap，
- * 双方都只依赖它，环自然消失。
- *
- * 用 WeakMap 而不是往 `appCtx` 塞字段：引擎的状态形状不为一个只读判定而改动。
- */
+/** 素材库页签模式的只读镜像（`vo`）。用 WeakMap 而不是往 `appCtx` 塞字段：引擎的状态形状不为一个只读判定而改动。 */
 type LibraryMode = 'assets' | 'placed'
 
 const modes = new WeakMap<object, LibraryMode>()
@@ -58,12 +48,7 @@ export function materialSlotGroupView(appCtx: StudioAppContext, materialSlotEntr
   }
 }
 
-/**
- * 显示/隐藏「自定义」面板，并在进入时刷新列表。
- *
- * 面板常驻标记（`#decoration-library`）只切 `hidden`：上传按钮与删除菜单都按固定选择器
- * 绑定过一次，重建节点会让绑定失效。
- */
+/** 显示/隐藏「自定义」面板，并在进入时刷新列表。面板常驻标记（`#decoration-library`）只切 `hidden`：上传按钮与删除菜单都按固定选择器绑定过一次，重建节点会让绑定失效。 */
 function syncDecorationPanel(runtime: StudioAppRuntime, selectedCategory: string): void {
   const panel = document.getElementById('decoration-library')
   if (!panel) return
@@ -85,13 +70,7 @@ function assetGroupCards(assetGroupHeading: StudioControlElement): StudioControl
   return groupCards
 }
 
-/**
- * 模型卡分组**没有折叠**：标题只是分类小标签，卡片始终全部展开
- * （上游 HTML 里既没有 `data-asset-expanded`，也没有对应的点击处理）。
- *
- * 这里保留一个空实现，是为了让 `setAssetCategory` 的调用点不必改动，
- * 同时明确「不要再引入手风琴」：默认全收起会让素材库看起来是空的。
- */
+/** 模型卡分组**没有折叠**：标题只是分类小标签，卡片始终全部展开（上游 HTML 里既没有 `data-asset-expanded`，也没有对应的点击处理）。这里保留一个空实现，是为了让 `setAssetCategory` 的调用点不必改动，同时明确「不要再引入手风琴」：默认全收起会让素材库看起来是空的。 */
 function resetAssetGroupExpansion(_runtime: StudioAppRuntime): void {
   /* 上游无折叠态，无需重置 */
 }
@@ -103,8 +82,7 @@ export function filterAssetList(runtime: StudioAppRuntime) {
   runtime.libraryNameScroll.cancelAll()
   let assetMatchCount = 0
   for (const assetToolbarEntryButton of runtime.itemTypeButtons) {
-    // 「灯光」大类单独一行（`#light-asset-row`），卡片上不带 `data-library-*`，只能按类型集合判；
-    // 其余三个大类（home / appliance / courtyard）一律交给模型库的 DOM 判定，避免两处各写一套。
+    // 「灯光」大类单独一行（`#light-asset-row`），卡片上不带 `data-library-*`，只能按类型集合判；其余三个大类（home / appliance / courtyard）一律交给模型库的 DOM 判定，避免两处各写一套。
     const itemType = assetToolbarEntryButton.dataset.itemType,
       isAssetCardVisible =
         activeLibraryCategory === 'light'
@@ -126,19 +104,13 @@ export function filterAssetList(runtime: StudioAppRuntime) {
       assetGroupHeading.dataset.assetHeadingCategory !== activeLibraryCategory || groupMatchCount === 0
     for (const groupCard of groupCards) groupCard.hidden = groupCard.dataset.assetMatch !== '1'
   }
-  // 「自定义」是动态列表（卡片由 JS 建），不走上面的静态卡片循环，
-  // 所以搜索必须在这里额外把装饰也算进「是否有匹配」——否则搜不到时不会提示。
+  // 「自定义」是动态列表（卡片由 JS 建），不走上面的静态卡片循环，所以搜索必须在这里额外把装饰也算进「是否有匹配」——否则搜不到时不会提示。
   const decorationMatchCount = filterDecorationCards(librarySearchText)
   runtime.assetSearchEmptyElement &&
     (runtime.assetSearchEmptyElement.hidden = !librarySearchText || assetMatchCount + decorationMatchCount > 0)
 }
 
-/**
- * 按搜索词过滤装饰卡片，返回命中数。
- *
- * 装饰列表每次刷新重建卡片，所以这里直接对现有 DOM 切片 —— 不重建、不打乱顺序，
- * 搜索框每敲一个字符都重建一次卡片的代价远高于切 `hidden`。
- */
+/** 按搜索词过滤装饰卡片，返回命中数。装饰列表每次刷新重建卡片，所以这里直接对现有 DOM 切片 —— 不重建、不打乱顺序，搜索框每敲一个字符都重建一次卡片的代价远高于切 `hidden`。 */
 function filterDecorationCards(searchText: string): number {
   const cards = [...document.querySelectorAll<HTMLElement>('#decoration-library [data-place-decoration]')]
   if (cards.length === 0) return 0
@@ -179,8 +151,7 @@ export function setAssetCategory(runtime: StudioAppRuntime, assetCategory: any) 
   }
   ;(runtime.assetGridElement.hidden = selectedAssetCategory === 'light'),
     (runtime.lightAssetRowElement.hidden = selectedAssetCategory !== 'light')
-  // 「自定义」：动态大类。隐藏静态栅格、显示面板，并在进入时刷新列表
-  // （列表走服务端，切分类就是最自然的刷新时机，也让上传/删除后的改动可见）。
+  // 「自定义」：动态大类。隐藏静态栅格、显示面板，并在进入时刷新列表（列表走服务端，切分类就是最自然的刷新时机，也让上传/删除后的改动可见）。
   syncDecorationPanel(runtime, selectedAssetCategory)
   runtime.appCtx.selectedItem && !runtime.isSelectionAllowed(runtime.appCtx.selectedItem) && runtime.refreshSelection(),
     runtime.appCtx.selectedItems.length && runtime.refreshSelection(),

@@ -1,22 +1,6 @@
-<!--
-组件：PresenceEntitiesSection.vue
-所属模块：frontend / src / features / settings / automate
-职责：「人员在线判定」面板。展示跟踪人员 / 在家 / 外出统计，工具栏展示当前汇总状态，
-      并通过 PresencePersonListInput 编辑人员列表；支持自动模式提示与保存/刷新。
-关键依赖：
-  - PresencePersonListInput：人员列表输入子组件
-  - usePresenceEntitiesDisplay：派生人员状态、在家计数与汇总文案
-  - Loader2 / Home / MapPin / RefreshCw / Save / Sparkles 图标来自 @lucide/vue
-数据来源：父级透传的 presencePersons / autoMode / presencePreview + composable 派生
--->
+<!-- 组件：PresenceEntitiesSection.vue 所属模块：frontend / src / features / settings / automate 职责：「人员在线判定」面板。 -->
 <script setup lang="ts">
-/**
- * 所属模块：frontend/features/settings/automate
- * 职责：渲染 PresenceEntitiesSection 设置页视图，整合子组件与业务数据。
- * 关键依赖：Pinia 全局状态、页面级子组件与 API services。
- * 约定：- 页面通过组合式函数拉取数据，卸载时清理副作用；
-  - 与子组件通信走 props/emit，不在视图层内直接写业务逻辑。
- */
+/** 所属模块：frontend/features/settings/automate 职责：渲染 PresenceEntitiesSection 设置页视图，整合子组件与业务数据。 */
 import { Loader2, Home, MapPin, RefreshCw, Save, Sparkles } from '@lucide/vue'
 import { PresencePersonListInput } from '@/features/presence'
 import { usePresenceEntitiesDisplay } from '@/features/settings/automation/presence-linkage'

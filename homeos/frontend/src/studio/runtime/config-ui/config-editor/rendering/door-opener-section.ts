@@ -1,21 +1,4 @@
-/**
- * 「开门器」配置段（环境 → 开门器）。
- *
- * ## 与开窗器的分工
- *
- * 开窗器的宿主是**窗扇**、实体是 `cover.*`；开门器的宿主是**户型里画的门**、实体是
- * `switch.*`。两者共用「控制 + 接触确认」这套心智，但开关语义不同：
- *
- * - **保持型**（默认）：`开 / 关` 各对应一次 `switch` 调用；
- * - **点动型**：脉冲触发、开关自动复位 —— 只能开门，且复位前禁止再发。
- * 所以点动型必须**隐藏「开门对应状态」**：这个概念在复位语义下不成立。
- *
- * ## 与门磁的关系
- *
- * 门磁负责**确认**门是否关上，开门器负责**控制**。两者可以同时绑在同一扇门上，
- * 但只有一套动画来源（`motionSource`）。首行说明要让用户知道「本层哪些门已经在
- * 安防里配了门磁」，否则会以为开门器能独立确认关闭。
- */
+/** 「开门器」配置段（环境 → 开门器）。**点动型**：脉冲触发、开关自动复位 —— 只能开门，且复位前禁止再发。 */
 
 import {
   appendEstimateMotionRow,
@@ -99,12 +82,7 @@ export function normalizeDoorSwitchMode(switchMode: unknown): 'maintained' | 'mo
   return switchMode === 'momentary' ? 'momentary' : 'maintained'
 }
 
-/**
- * 渲染「开门器」分区，返回分区元素。
- *
- * 顺序刻意与开窗器一致（说明 → 动画来源 → 估算 → 行程 → 开度 → 预览），
- * 只在「点动型」这一档上分叉：那档不显示「开门对应状态」。
- */
+/** 渲染「开门器」分区，返回分区元素。顺序刻意与开窗器一致（说明 → 动画来源 → 估算 → 行程 → 开度 → 预览），只在「点动型」这一档上分叉：那档不显示「开门对应状态」。 */
 export function renderDoorOpenerSection(deps: DoorOpenerSectionDeps, item: DoorOpenerItem): HTMLElement {
   const { editorHost, createConfigSection, createConfigRow, createSelectRow } = deps,
     sectionElement = createConfigSection('开门器'),
@@ -112,8 +90,7 @@ export function renderDoorOpenerSection(deps: DoorOpenerSectionDeps, item: DoorO
     switchMode = normalizeDoorSwitchMode(item.switchMode),
     floorContacts = floorDoorContacts(editorHost.draftProperties.environment, String(item.floorId || ''))
   sectionElement.append(editorHost.createElement('p', 'i3d-note', doorContactNote(floorContacts)))
-  // 开关动作：方式 + 极性。点动型隐藏极性（复位语义下不成立）。
-  // `cover` 域的门机自己带行程，没有「开关方式」这一档 —— 与上游「绑定 cover 或 switch 实体」同口径。
+  // 开关动作：方式 + 极性。
   const switchRow = createConfigRow(sectionElement),
     isCoverDoor = isCoverDoorOpener(item.entityId)
   if (isCoverDoor)

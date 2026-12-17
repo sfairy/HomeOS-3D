@@ -50,28 +50,18 @@ import {
   buildEntitySocketUrl,
 } from '@/domain/entity/store/ws'
 
-/* ------------------------------------------------------------------
- * refresh-pinned-entities-after-stale
- * ------------------------------------------------------------------ */
+/* refresh-pinned-entities-after-stale */
 
 const MAX_ENSURE = 120
 
 interface EntitiesEnsureStore {
-  /**
-   * 批量冷补全（POST /entities/batch/get）。
-   *
-   * 这里必须是**批量**而不是逐条 `ensureEntity`：断线重连后 pinned + 活跃投影最多
-   * 120 个 ID，逐条发就是 120 个并行 GET，其中已被 HA 删除的还会各打一条 404。
-   */
+  /** 批量冷补全（POST /entities/batch/get）。这里必须是**批量**而不是逐条 `ensureEntity`：断线重连后 pinned + 活跃投影最多120 个 ID，逐条发就是 120 个并行 GET，其中已被 HA 删除的还会各打一条 404。 */
   ensureEntities: (ids: string[]) => Promise<unknown>
 }
 
 type LayoutSubscriptionConfig = Parameters<typeof collectPinnedEntityIds>[0]
 
-/**
- * 在 WS 断线 / entities_stale 后批量补全 pinned 热点实体。
- * 合并 pinned + 活跃投影 ID，截取前 MAX_ENSURE 条并发 ensure，单条失败仅记警告。
- */
+/** 在 WS 断线 / entities_stale 后批量补全 pinned 热点实体。合并 pinned + 活跃投影 ID，截取前 MAX_ENSURE 条并发 ensure，单条失败仅记警告。 */
 export async function refreshPinnedEntitiesAfterStale(
   entitiesStore: EntitiesEnsureStore,
   layoutConfig: LayoutSubscriptionConfig,
@@ -90,9 +80,7 @@ export async function refreshPinnedEntitiesAfterStale(
   }
 }
 
-/* ------------------------------------------------------------------
- * create-entity-mode-event-registry
- * ------------------------------------------------------------------ */
+/* create-entity-mode-event-registry */
 
 type ModeEventHandler = (payload: unknown) => void
 
@@ -114,9 +102,7 @@ export function createEntityModeEventRegistry() {
   }
 }
 
-/* ------------------------------------------------------------------
- * create-entity-init-helpers
- * ------------------------------------------------------------------ */
+/* create-entity-init-helpers */
 
 function writeEntityPreferringNewer(deps: EntityInitDeps, id: string, entity: HaEntityState): void {
   const previous = deps.entities[id]
@@ -154,21 +140,13 @@ export function createEntityInitHelpers(deps: EntityInitDeps) {
     return n
   }
 
-  /**
-   * 是否接受本次全量快照（防缩小快照污染）。
-   * - force / fromCache：直接接受
-   * - 权限收紧（restrictionsVersion 变化）：强制接受，清除已无权查看的陈旧实体
-   * - 内存为空 / incoming >= current：接受
-   * - quiet 模式下 incoming < current：静默跳过（轮询刷新场景）
-   * - incoming >= current * 接受（少量波动视为可接受）
-   */
+  /** 是否接受本次全量快照（防缩小快照污染）。 */
   function shouldAcceptEntitySnapshot(
     incomingVisible: number,
     { force = false, fromCache = false, quiet = false, reason = '' }: SnapshotAcceptOptions = {},
   ): boolean {
     if (force || fromCache) return true
-    // ACL/restrictions 变化后强制接受快照：权限收紧时 incomingVisible 变小，
-    // 若仍按 quiet 拒绝，已无权查看的陈旧实体将残留。
+    // ACL/restrictions 变化后强制接受快照：权限收紧时 incomingVisible 变小，若仍按 quiet 拒绝，已无权查看的陈旧实体将残留。
     if (typeof deps.restrictionsVersion === 'function') {
       if (deps.restrictionsVersion() !== lastAcceptedRestrictionsVersion) return true
     }
@@ -183,13 +161,7 @@ export function createEntityInitHelpers(deps: EntityInitDeps) {
     return false
   }
 
-  /**
-   * 应用一批实体到内存（追加合并），返回本次新增的可见实体数。
-   *
-   * `friendlyNamesMap` 取名的来源区分：
-   * - `merged`：用**合并后**的实体 —— append 场景下本地可能已有 delta，名字以合并结果为准；
-   * - `incoming`：用 chunk 原实体 —— 启动分片是快照，名字以快照为准。
-   */
+  /** 应用一批实体到内存（追加合并），返回本次新增的可见实体数。 */
   function applyEntityBatch(entityList: readonly HaEntityState[], nameSource: 'merged' | 'incoming'): number {
     let added = 0
     for (const entity of entityList) {
@@ -197,8 +169,7 @@ export function createEntityInitHelpers(deps: EntityInitDeps) {
       if (!deps.entityVisible(id)) continue
       const previous = deps.entities[id]
       const had = Boolean(previous)
-      // 与 mergeInitialStatesChunk 同口径：IDB deferred 可能晚于已应用的 WS 增量，
-      // 直接覆盖会把灯/锁闪回小时级旧缓存，且之后没有推送纠正。
+      // 与 mergeInitialStatesChunk 同口径：IDB deferred 可能晚于已应用的 WS 增量，直接覆盖会把灯/锁闪回小时级旧缓存，且之后没有推送纠正。
       if (!isStaleState(entity.last_updated ?? entity.last_changed, previous)) {
         deps.entities[id] = entity
       } else if (previous) {
@@ -246,14 +217,7 @@ export function createEntityInitHelpers(deps: EntityInitDeps) {
     deps.logger.info(`IndexedDB 余量实体 idle 补全 ${total} 个`)
   }
 
-  /**
-   * 同步写入实体列表（小数据量路径，无分批）。
-   *
-   * **不能「先清空再写入」**：REST 全量快照是异步拉取的，期间 WS 可能已经推来更新的
-   * 状态；清空重写会让旧快照最后落地并覆盖它们。HA 不会重推未变化的实体，界面就会
-   * 一直停在错误状态（例如灯实际开着、显示关闭），直到用户再操作一次。
-   * 与分批路径同口径：内存里更新的版本保留（可合并属性），快照里没有的实体才删除。
-   */
+  /** 同步写入实体列表（小数据量路径，无分批）。**不能「先清空再写入」**：REST 全量快照是异步拉取的，期间 WS 可能已经推来更新的状态；清空重写会让旧快照最后落地并覆盖它们。 */
   function applyEntityListSync(entityList: HaEntityState[]): number {
     const next: Record<string, HaEntityState> = {}
     let visibleCount = 0
@@ -312,8 +276,7 @@ export function createEntityInitHelpers(deps: EntityInitDeps) {
         }
       })
 
-    // 软重建：不先清空。critical 队列与 batch 分队时，硬清空会在 yield 窗口丢掉
-    // 已写入的新态，随后又被旧快照盖回。
+    // 软重建：不先清空。critical 队列与 batch 分队时，硬清空会在 yield 窗口丢掉已写入的新态，随后又被旧快照盖回。
     const incomingIds = new Set<string>()
     for (let i = 0; i < total; i += batchSize) {
       if (token !== initStatesBatchToken) return false
@@ -374,8 +337,7 @@ export function createEntityInitHelpers(deps: EntityInitDeps) {
   function mergeInitialStatesChunk(chunk: HaEntityState[], token: number, expectedTotal = 0): void {
     if (token !== initStatesBatchToken) return
     const sorted = sortEntitiesBySyncPriority(chunk)
-    // 启动分片是**快照**：chunk 生成早于 WS 增量时，直接覆盖会把刚到的新状态写回旧值，
-    // 而且之后没有任何推送会来纠正它（HA 只在真正变化时才发）。
+    // 启动分片是**快照**：chunk 生成早于 WS 增量时，直接覆盖会把刚到的新状态写回旧值，而且之后没有任何推送会来纠正它（HA 只在真正变化时才发）。
     const visibleAdded = applyEntityBatch(sorted, 'incoming')
     deps.totalCount.value += visibleAdded
     if (expectedTotal > 0) {
@@ -417,10 +379,7 @@ export function createEntityInitHelpers(deps: EntityInitDeps) {
     return Promise.resolve()
   }
 
-  /**
-   * 主入口：写入一批实体到内存（来自 WS initial_states 或 REST 回退）。
-   * force=true 时抢占已有批次；经 shouldAcceptEntitySnapshot 决策后按数据量选同步/分批路径。
-   */
+  /** 主入口：写入一批实体到内存（来自 WS initial_states 或 REST 回退）。force=true 时抢占已有批次；经 shouldAcceptEntitySnapshot 决策后按数据量选同步/分批路径。 */
   function initStates(entityList: HaEntityState[], opts: EntityInitOptions = {}): Promise<void> {
     const { fromCache = false, force = false, reason = '', deferredRemainder = null } = opts
     if (force && !fromCache) {
@@ -485,9 +444,7 @@ export function createEntityInitHelpers(deps: EntityInitDeps) {
   }
 }
 
-/* ------------------------------------------------------------------
- * create-entity-rest-fallback-helpers
- * ------------------------------------------------------------------ */
+/* create-entity-rest-fallback-helpers */
 
 function optionalText(value: unknown): string | undefined {
   return value ? String(value) : undefined
@@ -497,12 +454,7 @@ function optionalText(value: unknown): string | undefined {
 export function createEntityRestFallbackHelpers(deps: EntityRestFallbackDeps) {
   let restFetchInFlight: Promise<HaEntityState[]> | null = null
 
-  /**
-   * 通过 REST 分页拉取全量实体。
-   * 优先 cursor 翻页；服务端在「未传 page 的页模式」响应里不含 nextCursor，
-   * 此时按 total/totalPages 续翻，否则 706 个实体只会拿回第一页（400 条）导致 REST 回退截断。
-   * 最多 50 轮保护（防止 nextCursor / totalPages 异常导致死循环）。
-   */
+  /** 通过 REST 分页拉取全量实体。最多 50 轮保护（防止 nextCursor / totalPages 异常导致死循环）。 */
   async function fetchAllEntitiesViaRest(): Promise<HaEntityState[]> {
     if (restFetchInFlight) return restFetchInFlight
 
@@ -566,11 +518,7 @@ export function createEntityRestFallbackHelpers(deps: EntityRestFallbackDeps) {
     return false
   }
 
-  /**
-   * REST 增量同步：拉取离线期间的实体变更。
-   * 截断（游标不可信、环形缓冲已淘汰）时增量必然有洞，只能整包重拉。
-   * 此前无论拿到什么都 `return true`，于是「空结果」被当成已对齐 —— 墙屏永久陈旧。
-   */
+  /** REST 增量同步：拉取离线期间的实体变更。截断（游标不可信、环形缓冲已淘汰）时增量必然有洞，只能整包重拉。 */
   async function fetchEntitiesChangedSince(): Promise<boolean> {
     if (!deps.connected.value) return false
     try {
@@ -624,9 +572,7 @@ export function createEntityRestFallbackHelpers(deps: EntityRestFallbackDeps) {
   }
 }
 
-/* ------------------------------------------------------------------
- * create-entity-subscription-helpers
- * ------------------------------------------------------------------ */
+/* create-entity-subscription-helpers */
 
 export function createEntitySubscriptionHelpers(deps: EntitySubscriptionDeps) {
   const remoteNotifications = shallowReactive<RemoteNotificationEntry[]>([])
@@ -686,11 +632,7 @@ export function createEntitySubscriptionHelpers(deps: EntitySubscriptionDeps) {
     remoteNotifications.splice(Math.min(Math.max(0, index), remoteNotifications.length), 0, entry)
   }
 
-  /**
-   * 订阅实体状态变化。
-   * 达上限时先 reloadFrontendConfig 热重载（5s 节流），再尝试 LRU 淘汰宽订阅监听器，
-   * 仍超限则返回空函数并 30s 节流警告。
-   */
+  /** 订阅实体状态变化。达上限时先 reloadFrontendConfig 热重载（5s 节流），再尝试 LRU 淘汰宽订阅监听器，仍超限则返回空函数并 30s 节流警告。 */
   function onStateChanged(fn: EntityStateListenerFn, options: RegisterStateListenerOptions = {}): () => void {
     if (typeof fn !== 'function') return () => {}
     const count = getStateListenerCount()
@@ -747,9 +689,7 @@ export function createEntitySubscriptionHelpers(deps: EntitySubscriptionDeps) {
   }
 }
 
-/* ------------------------------------------------------------------
- * create-entity-transport
- * ------------------------------------------------------------------ */
+/* create-entity-transport */
 
 /** 创建 Socket.IO 传输层（connect / disconnect / getSocket）。 */
 export function createEntityTransport(deps: EntityTransportDeps) {
@@ -802,10 +742,7 @@ export function createEntityTransport(deps: EntityTransportDeps) {
     return cacheHydrated
   }
 
-  /**
-   * 动态加载 socket.io-client 与 msgpack parser。
-   * 失败只记 warn 并返回 null，由调用方放弃本次建连。
-   */
+  /** 动态加载 socket.io-client 与 msgpack parser。失败只记 warn 并返回 null，由调用方放弃本次建连。 */
   async function loadSocketIoModules(): Promise<{
     ioClient: typeof import('socket.io-client').io
     msgpackParser: unknown
@@ -835,11 +772,7 @@ export function createEntityTransport(deps: EntityTransportDeps) {
     })
   }
 
-  /**
-   * 真正执行建连。
-   * hydrate 可能耗时（IndexedDB），期间若发生 disconnect() / 登出，epoch 变了就放弃本次建连，
-   * 避免建出一个「已登出仍在连」的 socket。
-   */
+  /** 真正执行建连。hydrate 可能耗时（IndexedDB），期间若发生 disconnect() / 登出，epoch 变了就放弃本次建连，避免建出一个「已登出仍在连」的 socket。 */
   async function doConnect(epoch: number): Promise<void> {
     clearExistingSocket()
     const cacheHydrated = await hydrateCacheIfNeeded()
@@ -853,8 +786,7 @@ export function createEntityTransport(deps: EntityTransportDeps) {
       })
     }
 
-    // 只有「本会话已经收到过事件」才声明基线：仅靠缓存 hydrate 不足以证明本地是最新的
-    // （缓存可能是几小时前的，而 since 只回放最近 60s）。
+    // 只有「本会话已经收到过事件」才声明基线：仅靠缓存 hydrate 不足以证明本地是最新的（缓存可能是几小时前的，而 since 只回放最近 60s）。
     const socketAuth = buildEntitySocketAuth(
       deps.track.lastSocketEventAt,
       deps.track.lastEventId,

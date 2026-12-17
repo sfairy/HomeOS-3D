@@ -187,8 +187,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
-        # 用 OrjsonResponse（快 5x），配合 fast_json 跳过 jsonable_encoder。
-        # 刻意不用 FastAPI 自带的 ORJSONResponse（已标记弃用）。
+        # 用 OrjsonResponse（快 5x），配合 fast_json 跳过 jsonable_encoder。刻意不用 FastAPI 自带的 ORJSONResponse（已标记弃用）。
         default_response_class=OrjsonResponse,
     )
     install_fast_json_encoder()

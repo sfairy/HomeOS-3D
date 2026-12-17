@@ -177,8 +177,7 @@ async def test_and_sync(
     scheme = urlsplit(base).scheme
     port = urlsplit(base).port or (443 if scheme == "https" else HA_DEFAULT_PORT)
     host = urlsplit(base).hostname or ""
-    # 指纹探测是明文 HTTP 会话：https 地址走它必然握手失败，
-    # 会给出「地址不对」的假结论。https 交给下面的保存链路（那里的 TLS 探测是完整的）。
+    # 指纹探测是明文 HTTP 会话：https 地址走它必然握手失败，会给出「地址不对」的假结论。https 交给下面的保存链路（那里的 TLS 探测是完整的）。
     if scheme == "http":
         probe = await probe_host(host, port)
         if probe is None:

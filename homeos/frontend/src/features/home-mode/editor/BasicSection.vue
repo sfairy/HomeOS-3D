@@ -1,7 +1,4 @@
-<!--
-  家庭模式编辑器「基础信息」分区。编辑模式名称、图标、互斥组与触发优先级，
-  并展示推荐动作模板卡片供快速加入动作列表。
--->
+<!-- 家庭模式编辑器「基础信息」分区。编辑模式名称、图标、互斥组与触发优先级，并展示推荐动作模板卡片供快速加入动作列表。 -->
 <template>
   <div class="hm-panel__section hm-panel__section--fill hm-basic-section">
     <div class="hm-section-body">

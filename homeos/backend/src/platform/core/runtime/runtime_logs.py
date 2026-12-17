@@ -87,8 +87,7 @@ def matches_runtime_log_filter(entry: dict[str, Any], opts: dict[str, Any] | Non
     return True
 
 
-#: 订阅者回调失败的 stderr 提示节流窗口（秒）：日志管线自身出错时不能再写日志，
-#: 否则 handler → buffer.push → 失败 → 再写日志，无限递归。
+#: 订阅者回调失败的 stderr 提示节流窗口（秒）：日志管线自身出错时不能再写日志，否则 handler → buffer.push → 失败 → 再写日志，无限递归。
 _LISTENER_FAILURE_NOTICE_SECONDS = 60.0
 _listener_failure_lock = threading.Lock()
 _listener_failure_state: dict[int, float] = {}
@@ -221,8 +220,7 @@ class RuntimeLogHandler(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:
         try:
             level = _LEVEL_MAP.get(record.levelno, "log")
-            # 与控制台/前端展示统一：缓冲里存**本地化后**的 context 与 message
-            # （对齐 Nest ``capture(level, localized, ctx)`` 的入库内容）。
+            # 与控制台/前端展示统一：缓冲里存**本地化后**的 context 与 message（对齐 Nest ``capture(level, localized, ctx)`` 的入库内容）。
             message = localize_log_record(record.name, record.getMessage())
             if record.exc_info and not record.exc_text:
                 record.exc_text = logging.Formatter().formatException(record.exc_info)

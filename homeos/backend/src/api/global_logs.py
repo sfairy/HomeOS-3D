@@ -215,9 +215,7 @@ class ClientLogLimiter:
             for queue in (bucket, self._all):
                 while queue and queue[0] <= now - 60:
                     queue.popleft()
-            # 预算：已登录上报 120 条/分钟（后端或 HA 重启会成批冒出断连日志），
-            # 匿名上报 30 条/分钟，Web Vitals 每 10s 最多一批 8 项同样 120 条/分钟；
-            # 全局 600 条/分钟兜底。
+            # 预算：已登录上报 120 条/分钟（后端或 HA 重启会成批冒出断连日志），匿名上报 30 条/分钟，Web Vitals 每 10s 最多一批 8 项同样 120 条/分钟；全局 600 条/分钟兜底。
             if len(bucket) >= per_client_limit or len(self._all) >= 600:
                 return False
             bucket.append(now)
@@ -231,8 +229,7 @@ def _limit_client_log(request: Request, *, anonymous: bool, per_client_limit: in
         if not hasattr(store, 'client_limiter'):
             store.client_limiter = ClientLogLimiter()
         limiter = store.client_limiter
-    # 按可信代理解析后的真实客户端分桶；无法判定时退化为全局桶，
-    # 避免反代部署下所有客户端共享同一预算。
+    # 按可信代理解析后的真实客户端分桶；无法判定时退化为全局桶，避免反代部署下所有客户端共享同一预算。
     address = resolve_client_address_from_request(request)
     peer = address.ip if address.per_client and address.ip else 'unknown'
     if not limiter.allow(peer, anonymous=anonymous, per_client_limit=per_client_limit):

@@ -1,6 +1,5 @@
 @import "@/features/entity/popups/popup-entities.css";
 
-/* —— LightControlPopup —— */
 .lcp-section-label {
   color: var(--set-text-secondary, rgba(255, 255, 255, 0.55));
 }

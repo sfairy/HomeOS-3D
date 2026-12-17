@@ -1,12 +1,4 @@
-/**
- * 自然木语的渲染档位（`natural-wood-render-profile.js` 的对应实现）。
- *
- * 「档位」= 曝光 / 像素比 / 阴影类型与参数 / 相机远近平面的成套取值。
- * 单独成模块的原因：这三组值必须**成套**生效 —— 只调曝光会过曝阴影，
- * 只调阴影半径会让浅色墙面出现一圈灰边，只有一起换才是观感。
- *
- * 数值来源： `NATURAL_WOOD_RENDER_PROFILE`（含方位角/高度角按向量换算的结果）。
- */
+/** 自然木语的渲染档位（`natural-wood-render-profile.js` 的对应实现）。单独成模块的原因：这三组值必须**成套**生效 —— 只调曝光会过曝阴影，只调阴影半径会让浅色墙面出现一圈灰边，只有一起换才是观感。 */
 
 /** 由「指向光源的向量」换算方位角与高度角（度）。与同一公式。 */
 function angleFromVector(x: number, y: number, z: number): { azimuth: number; elevation: number } {

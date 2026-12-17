@@ -1,9 +1,4 @@
-/**
- * `airpurifier`（340 × 700 × 340 mm 塔式空气净化器）参数化重建。
- *
- * 槽位：0 机身 / 1 前格栅 / 2 内凹滤芯窗 / 3 上下饰环 / 4 顶部触控盘。
- * 原模型是一个光面方盒，进风格栅、滤芯窗与出风盘都没有。
- */
+/** `airpurifier`（340 × 700 × 340 mm 塔式空气净化器）参数化重建。 */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
 import { b } from '../lib/furniture-parts.mjs'
 

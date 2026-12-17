@@ -79,16 +79,12 @@ def build_current_scene_entry(
     """``command`` 为 None 表示草稿不可用、退回快照。"""
     fallback = command is None
     if fallback:
-        # 缓存里的快照只读：退回路径会就地注入底图 URL，先深拷贝（referenceScene 与 scene
-        # 同一对象，与原行为一致）。``copy.deepcopy`` 而不是 ``json.loads(json.dumps())``：
-        # 后者对 160KB 的场景要真实编码 + 解析一遍，纯 C 的 deepcopy 快一个数量级，
-        # 且不会把 int 键 / 元组这类结构悄悄变成 str / list。
+        # 缓存里的快照只读：退回路径会就地注入底图 URL，先深拷贝（referenceScene 与 scene同一对象，与原行为一致）。``copy.deepcopy`` 而不是 ``json.loads(json.dumps())``：后者对 160KB 的场景要真实编码 + 解析一遍，纯 C 的 deepcopy 快一个数量级，且不会把 int 键 / 元组这类结构悄悄变成 str / list。
         command = copy.deepcopy(reference)
         reference_scene = command["scene"]
     else:
         reference_scene = reference["scene"]
-    # 规范哈希必须继续用标准库 ``sort_keys``：它是 ``syncKey`` 的稳定口径，orjson 没有
-    # 这个选项（改口径 = 所有客户端的缓存同时失效）。
+    # 规范哈希必须继续用标准库 ``sort_keys``：它是 ``syncKey`` 的稳定口径，orjson 没有这个选项（改口径 = 所有客户端的缓存同时失效）。
     key = hashlib.sha256(json.dumps(command["scene"], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     command["syncKey"] = key
     command["referenceScene"] = reference_scene

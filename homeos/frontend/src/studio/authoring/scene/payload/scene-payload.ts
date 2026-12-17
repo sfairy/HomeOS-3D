@@ -1,11 +1,4 @@
-/**
- * 场景负载（scene payload）的**入库净化**：
- * `normalizeScenePayload`（楼层 / 平面图 / 相机 / 灯光 / 物件逐项规整）及其材质净化助手、
- * `createStudioDocument`（空白文档工厂）与随切片搬出的常量（门类型目录 / 平面图标签默认色等）。
- *
- * 从 studio-app.ts 单体切出（P4）。只读输入、无闭包可变状态；唯一的外部状态是
- * `externalModelRegistry`（外部模型注册表），按参数显式传入 —— 其余依赖都是 import。
- */
+/** 场景负载（scene payload）的**入库净化**：`normalizeScenePayload`（楼层 / 平面图 / 相机 / 灯光 / 物件逐项规整）及其材质净化助手、`createStudioDocument`（空白文档工厂）与随切片搬出的常量（门类型目录 / 平面图标签默认色等）。只读输入、无闭包可变状态；唯一的外部状态是`externalModelRegistry`（外部模型注册表），按参数显式传入 —— 其余依赖都是 import。 */
 
 import { SCENE_SCHEMA_VERSION } from '@homeos/shared/contracts/artifact-versions'
 import { isVehicleModelType } from '../../items/models'
@@ -45,10 +38,7 @@ import { normalizePillarAxis, normalizePillarShape } from '../../items/item-post
 import { stripLoadRecord } from '../../lights/strip-light'
 import { remapOpeningsToWalls } from '../../plan/wall-segments'
 
-/**
- * 智能屏安装方式字段：只有智能屏才有；缺失时按 type 反推（老文档只有 `smart-display-wall`）。
- * 抽成函数是为了不给下面那个巨型归一化函数再加两个分支（它有复杂度预算）。
- */
+/** 智能屏安装方式字段：只有智能屏才有；缺失时按 type 反推（老文档只有 `smart-display-wall`）。抽成函数是为了不给下面那个巨型归一化函数再加两个分支（它有复杂度预算）。 */
 function smartDisplayMountRecord(item: Record<string, unknown> | null | undefined): Record<string, string> {
   const type = String(item?.type || '')
   if (!type.startsWith('smart-display')) return {}
@@ -109,9 +99,7 @@ export function createStudioDocument() {
       wallThickness: 0.15,
       wallOpacity: defaultViewSettings.wallOpacity,
       floorEdgeVisible: true,
-      // 绘制页 3D 预览的光影管线：standard = 逐灯按距离/光束角投光（默认），
-      // region = 按柔光范围照亮。与 3D 交互控件的 `lightingMode` 同义词，
-      // 但**分开存**：控件的模式属于组件属性，绘制页的模式属于这份户型草稿。
+      // 绘制页 3D 预览的光影管线：standard = 逐灯按距离/光束角投光（默认），region = 按柔光范围照亮。与 3D 交互控件的 `lightingMode` 同义词，但**分开存**：控件的模式属于组件属性，绘制页的模式属于这份户型草稿。
       lightingMode: 'standard' as 'standard' | 'region',
       lightingModeVersion: 2,
       planViewRotation: 0,
@@ -232,12 +220,7 @@ export function normalizeMaterialSurfaceOverrides(rawSurfaceOverrides: any) {
 /** 自定义装饰的资产 id 形状（与后端 `MODEL_UUID` 同一正则）。 */
 const USER_DECORATION_ASSET_ID = /^[0-9a-f]{32}$/
 
-/**
- * 剥掉上游的 `model:` 前缀（本仓存裸 hex，上游带前缀）。
- *
- * 不剥的后果：从导入的户型里，装饰的 `assetId` 会被清成空串
- * —— 物件还在原位，但渲染不出任何网格（表现为「导入后装饰消失」）。
- */
+/** 剥掉上游的 `model:` 前缀（本仓存裸 hex，上游带前缀）。不剥的后果：从导入的户型里，装饰的 `assetId` 会被清成空串—— 物件还在原位，但渲染不出任何网格（表现为「导入后装饰消失」）。 */
 function strippedDecorationAssetId(raw: unknown): string {
   const text = String(raw || '').toLowerCase()
   return text.startsWith('model:') ? text.slice('model:'.length) : text
@@ -245,27 +228,17 @@ function strippedDecorationAssetId(raw: unknown): string {
 /** 展示名上限（与后端 `MODEL_NAME_LIMIT` 同口径）。 */
 const USER_DECORATION_NAME_LIMIT = 64
 
-/**
- * 自定义装饰条目净化。
- *
- * 只带 `assetId` / `name` / `modelScale` 三个额外字段：
- * - 非 ``user-decoration`` 返回空对象（调用方直接展开，不给大函数加三元）；
- * - `assetId` 非法时**保留条目但标记为空**（`assetId: ''`），由 UI 显示「模型已失联」，
- *   比整条丢弃更接近用户预期（物体还在原位，只是暂时画不出来）；
- * - `modelScale` 夹到 `0.05..20`，避免一份坏草稿把场景撑爆。
- */
+/** 自定义装饰条目净化。`modelScale` 夹到 `0.05..20`，避免一份坏草稿把场景撑爆。 */
 function normalizeUserDecorationRecord(rawItemRecord: Record<string, unknown> | null | undefined) {
   if (rawItemRecord?.type !== 'user-decoration') return {}
-  // 双键读取：上游存 `modelAssetId` / `modelName`，本仓存 `assetId` / `name`。
-  // 只读一边的后果是「从导入的装饰拿不到 assetId，物件在原位但画不出来」。
+  // 双键读取：上游存 `modelAssetId` / `modelName`，本仓存 `assetId` / `name`。只读一边的后果是「从导入的装饰拿不到 assetId，物件在原位但画不出来」。
   const assetId = strippedDecorationAssetId(rawItemRecord?.assetId ?? rawItemRecord?.modelAssetId)
   const rawNameSource = rawItemRecord?.name ?? rawItemRecord?.modelName
   const rawName = typeof rawNameSource === 'string' ? rawNameSource.trim() : ''
   return {
     assetId: USER_DECORATION_ASSET_ID.test(assetId) ? assetId : '',
     name: rawName.slice(0, USER_DECORATION_NAME_LIMIT),
-    // 同时写出上游键名：这份文档若被打开，`modelAssetId` / `modelName` 仍需可读。
-    // 带 `model:` 前缀是上游 `isDecorationAssetId` 的要求。
+    // 同时写出上游键名：这份文档若被打开，`modelAssetId` / `modelName` 仍需可读。带 `model:` 前缀是上游 `isDecorationAssetId` 的要求。
     modelAssetId: USER_DECORATION_ASSET_ID.test(assetId) ? `model:${assetId}` : '',
     modelName: rawName.slice(0, USER_DECORATION_NAME_LIMIT),
     modelScale: clamp(finite(rawItemRecord?.modelScale, 1), 0.05, 20),
@@ -320,8 +293,7 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
             height: clamp(finite(rawWindow?.height, 1.35), 0.3, 20),
             sill: clamp(finite(rawWindow?.sill, 0.85), 0, 20),
             hasDivider: rawWindow?.hasDivider !== false,
-            // 自定义窗型必须原样带过：这里只挑固定字段，少写一行就等于
-            // 「保存一次，窗型设计全部退回普通窗」——载入时被丢掉，下一次整份 PUT 就再也写不回去。
+            // 自定义窗型必须原样带过：这里只挑固定字段，少写一行就等于「保存一次，窗型设计全部退回普通窗」——载入时被丢掉，下一次整份 PUT 就再也写不回去。
             ...(rawWindow?.windowDesign ? { windowDesign: structuredClone(rawWindow.windowDesign) } : {}),
             // 窗户备注同样是 `WindowRecord` 的正式字段（3D 里窗扇模型的显示名用它）。
             ...(typeof rawWindow?.remark === 'string' && rawWindow.remark ? { remark: rawWindow.remark } : {}),
@@ -529,9 +501,7 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                 6,
               ),
               ...(rawItemRecord?.type === 'airer' ? airerDimensions(rawItemRecord) : {}),
-              // 三轴旋转：普通家具 / 上传模型 / 独立庭院模型都可带两个额外自由度。
-              // `verticalRotation` 表示「绕自身 Z 轴的安装倾角」、`rollRotation` 表示「绕 X 轴的滚转」，
-              // 与 `rotation`（yaw）一起构成 YXZ 顺序的朝向；范围全角，超界归一化。
+              // 三轴旋转：普通家具 / 上传模型 / 独立庭院模型都可带两个额外自由度。`verticalRotation` 表示「绕自身 Z 轴的安装倾角」、`rollRotation` 表示「绕 X 轴的滚转」，与 `rotation`（yaw）一起构成 YXZ 顺序的朝向；范围全角，超界归一化。
               ...(supportsItemThreeRotation(rawItemRecord)
                 ? {
                     verticalRotation: normalizeFullRotation(finite(rawItemRecord?.verticalRotation, 0)),
@@ -606,10 +576,7 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                     cabinetSections: rawItemRecord.cabinetSections === 'two-section' ? 'two-section' : 'full',
                   }
                 : {}),
-              /**
-               * 排气扇：`depth` 是吸墙后沿墙面法线方向的机身厚（缺省 0.16，挂墙时会被墙厚覆写），
-               * `elevation` 是离地中心高（缺省 1.83，与卡片一致）。
-               */
+              /** 排气扇：`depth` 是吸墙后沿墙面法线方向的机身厚（缺省 0.16，挂墙时会被墙厚覆写），`elevation` 是离地中心高（缺省 1.83，与卡片一致）。 */
               ...(rawItemRecord?.type === 'exhaust-fan'
                 ? {
                     depth: clamp(finite(rawItemRecord?.depth, 0.16), 0.04, 0.6),
@@ -650,9 +617,7 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                     pillarAxis: normalizePillarAxis(rawItemRecord?.pillarAxis),
                   }
                 : {}),
-              // 自定义装饰：模型库条目（32 位 hex）+ 展示名 + 等比缩放。
-              // 少了这三项，保存一次就会退化成一张普通桌子（`type` 兜底 `table`）。
-              // 非装饰类型时函数返回 `{}`，展开即为空。
+              // 自定义装饰：模型库条目（32 位 hex）+ 展示名 + 等比缩放。少了这三项，保存一次就会退化成一张普通桌子（`type` 兜底 `table`）。
               ...normalizeUserDecorationRecord(rawItemRecord),
               ...(rawItemRecord?.type === 'sofa-l'
                 ? {

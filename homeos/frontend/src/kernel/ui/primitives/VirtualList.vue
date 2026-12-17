@@ -1,4 +1,3 @@
-/** - itemGap：行间距计入步长（stride = itemHeight + itemGap），避免滚到底部高度抖动； */
 <template>
   <div
     v-bind="isVirtual ? containerProps : staticContainerProps"
@@ -37,6 +36,7 @@
 </template>
 
 <script setup lang="ts" generic="T">
+/** itemGap：行间距计入步长（stride = itemHeight + itemGap），避免滚到底部高度抖动。 */
 import { computed, onBeforeUnmount, ref, shallowRef, watch, type PropType } from 'vue'
 
 const props = defineProps({
@@ -114,12 +114,7 @@ const rootStyle = computed(() => {
   return props.itemGap > 0 ? { gap: `${props.itemGap}px` } : undefined
 })
 
-/**
- * 生成条目 key：优先使用自定义函数，其次取 entity_id，最后回退到 index。
- * @param data 条目数据
- * @param index 条目索引
- * @returns key 值
- */
+/** 生成条目 key：优先使用自定义函数，其次取 entity_id，最后回退到 index。 */
 function getKey(data: T, index: number): PropertyKey {
   if (props.itemKey) return props.itemKey(data, index)
   return data && typeof data === 'object' && 'entity_id' in data ? (data.entity_id as PropertyKey) : index

@@ -93,7 +93,7 @@ const routes: RouteRecordRaw[] = [
     component: lazyView(() => import('@/features/auth/views/LicenseRecoveryView.vue')),
     meta: { assets: STUDIO_ASSETS.licenseRecovery },
   },
-  // ── 3D Studio 视图 ──
+  // 3D Studio 视图
   // 展示页（渲染 3D 仪表盘）
   {
     path: '/display/:projectId',
@@ -220,7 +220,7 @@ const routes: RouteRecordRaw[] = [
   },
 ]
 
-// ── keep-alive 页面滚动位置记忆 ──
+// keep-alive 页面滚动位置记忆
 // 浏览器后退/前进（popstate）标记：仅此类导航恢复记忆的滚动位置
 let isPopNavigation = false
 // 路由是应用级单例（且这里只为标记「这次导航来自前进/后退」），不配对移除。
@@ -455,7 +455,7 @@ router.beforeEach(async (to, from) => {
   const forceLicenseRefresh = to.name === 'activation'
   const earlyLicenseAvailability = startEarlyLicenseAvailability(forceLicenseRefresh)
 
-  // ── 1. 系统初始化 + 登录会话探测（首装流程的第一、二段）──
+  // 1. 系统初始化 + 登录会话探测（首装流程的第一、二段）
   //
   // 必须先于授权探测：全新部署时本机零用户、也没有授权，若先跑授权门禁会把用户直接
   // 送进激活页，永远到不了注册页。`GET /setup/status` 兼任 CSRF 引导，故无需再叠一次
@@ -493,7 +493,7 @@ router.beforeEach(async (to, from) => {
   // 初始化状态仍未确定时暂不放行（等待下次探测完成）
   if (getSystemInitialized() === null) return
 
-  // ── 2. 登录 → 注册（授权检测之前）──
+  // 2. 登录 → 注册（授权检测之前）
   // 未初始化：本机零用户。登录页与注册页都放行，其余地址一律先去登录页。
   //
   // 为什么不直接送 `/register`：零用户时确实只能注册，但「先把人扔到注册表单」等于替他决定
@@ -522,7 +522,7 @@ router.beforeEach(async (to, from) => {
   // 需认证但未登录：先登录，登录后再谈授权
   if (!auth.isAuthenticated && to.meta?.requiresAuth) return '/login'
 
-  // ── 3. 商业授权检测（登录之后）──
+  // 3. 商业授权检测（登录之后）
   //
   // 走 `/license/availability` 而不是 `/license/status`：后者要求登录会话，而这里可能
   // 还没建立会话（公开展示页）；`/availability` 公开脱敏，同样返回 `required` / `allowed`。
@@ -555,7 +555,7 @@ router.beforeEach(async (to, from) => {
     return false
   }
 
-  // ── 4. 管理员边界：设置与编辑器仅管理员可进 ──
+  // 4. 管理员边界：设置与编辑器仅管理员可进
   //
   // 后端已把系统配置的写入口收敛到 `require_owner`（导出明文密钥还要过设置锁）。
   // 若前端仍放非管理员进来，他们会看到一屏设置项、点保存吃 403 —— 比直接说明
@@ -565,7 +565,7 @@ router.beforeEach(async (to, from) => {
     return '/'
   }
 
-  // ── 5. 设置锁：以服务端状态为准 ──
+  // 5. 设置锁：以服务端状态为准
   //
   // 布局里的 `settingsLock.enabled` 只是副本，而布局本身能被任意写接口改写
   // （`/config/project/*` 不受设置锁约束 —— 3D 编辑器与仪表盘编辑共用它）。

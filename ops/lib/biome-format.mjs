@@ -6,7 +6,7 @@ import { createRequire } from 'node:module'
 /**
  * @param {string} text 生成器拼好的文本（不要求已含结尾换行）
  * @param {string} filePath 该文本最终落盘的**绝对路径**：Biome 用它定位属于哪一片
- *   `files.includes` 与哪一条 `overrides`（例如 `homeos-store/**` 仍是双引号 + 分号）。
+ * `files.includes` 与哪一条 `overrides`（例如 `homeos-store/**` 仍是双引号 + 分号）。
  * @returns {string} 与磁盘文件应逐字节一致的文本
  */
 export function formatGenerated(text, filePath) {

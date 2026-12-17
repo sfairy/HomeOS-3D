@@ -1,14 +1,4 @@
-/**
- * 展示页启动层：splash 相位机、文档主题、首屏稳定性轮询。
- *
- * 由 `DisplayView.vue` 在 `onMounted` 调 `bootDisplayBoot()`、`onBeforeUnmount` 调
- * `teardownDisplayBoot()`。视图现在是 shell 内的可重入路由
- * （总览 `/` 会被反复进出），因此所有状态在 boot 时重建、监听/定时器在 teardown 时回收，
- * 每次进入都能拿到干净的 splash 相位与 `window.HomeOSDisplayBoot`。
- *
- * 对外契约（供 `display.ts` 调用，id 与形状不可改）：
- * `window.HomeOSDisplayBoot = { setDocument, ready, fail, reveal, pending, failed }`
- */
+/** 展示页启动层：splash 相位机、文档主题、首屏稳定性轮询。对外契约（供 `display.ts` 调用，id 与形状不可改）：`window.HomeOSDisplayBoot = { setDocument, ready, fail, reveal, pending, failed }` */
 import { readLocalStorage, removeLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
 
 const SPLASH_PHASE_LOADING = 'loading' as const
@@ -126,9 +116,7 @@ export function bootDisplayBoot(): void {
               () => {
                 const splashEl = displaySplashLookup()
                 const hadFocusInside = !!splashEl?.contains(document.activeElement)
-                // 只通知 Vue（DisplayView `splashPresent=false` / v-if）卸节点。
-                // 禁止原生 `.remove()`：本仓库 Vue 无 flushSync，命令式摘节点会让父树
-                // 重渲染时对已脱离 vnode 做 insertBefore → ErrorBoundary 卡死。
+                // 只通知 Vue（DisplayView `splashPresent=false` / v-if）卸节点。禁止原生 `.remove()`：本仓库 Vue 无 flushSync，命令式摘节点会让父树重渲染时对已脱离 vnode 做 insertBefore → ErrorBoundary 卡死。
                 window.dispatchEvent?.(new Event('hb-display-splash-detach'))
                 documentElement.classList.remove('display-booting')
                 splashPhase = 'done'
@@ -212,10 +200,7 @@ export function bootDisplayBoot(): void {
       return false
     }
   }
-  /**
-   * 首屏之后的后台探测：只记一条诊断，不改 splash 相位。
-   * 用 `requestIdleCallback` 让出主线程；没有该 API 的老内核退化为 2s 定时器。
-   */
+  /** 首屏之后的后台探测：只记一条诊断，不改 splash 相位。用 `requestIdleCallback` 让出主线程；没有该 API 的老内核退化为 2s 定时器。 */
   function scheduleWebglDiagnostics() {
     const run = () => {
       const available = isWebglAvailable()
@@ -246,8 +231,7 @@ export function bootDisplayBoot(): void {
       pollIntervalMs = isWarmBoot ? 32 : 80,
       poll = () => {
         if (splashPhase !== 'waiting' && splashPhase !== 'slow') return
-        // 3D 户型 host 就绪但仍带 `.is-load-error`：说明运行时已判定加载失败，
-        // 在等待阶段就让 splash 给出「重新加载 / 先进入」，而不是干等到稳定超时。
+        // 3D 户型 host 就绪但仍带 `.is-load-error`：说明运行时已判定加载失败，在等待阶段就让 splash 给出「重新加载 / 先进入」，而不是干等到稳定超时。
         if (
           [...shellElement.querySelectorAll('.hb-interaction3d-host')].find(
             (hostElement: any) => isVisible(hostElement) && hostElement.querySelector('.is-load-error'),
@@ -297,9 +281,7 @@ export function bootDisplayBoot(): void {
     setDocument: applyDocumentTheme,
     ready: handleReady,
     fail: showError,
-    // 收起启动 splash 并放行外壳。用于「总览尚未创建任何仪表盘」这类**空状态**：
-    // 提示文案本身要求用户去「设置 → 布局」，而 splash 是 fixed + z-index 2.1e9 的整屏层，
-    // 留着它会把 MainLayout 的顶栏/侧边栏/页脚一起盖住，用户点不到导航、彻底卡死。
+    // 收起启动 splash 并放行外壳。用于「总览尚未创建任何仪表盘」这类**空状态**：提示文案本身要求用户去「设置 → 布局」，而 splash 是 fixed + z-index 2.1e9 的整屏层，留着它会把 MainLayout 的顶栏/侧边栏/页脚一起盖住，用户点不到导航、彻底卡死。
     reveal: () => finishLoading(),
     get pending() {
       return splashPhase !== 'done'
@@ -318,8 +300,7 @@ export function bootDisplayBoot(): void {
           (displaySplashMessageLookup!()!.textContent = '正在准备你的家，请稍候…')
       }, 8000)),
       (loadingTimeoutTimer = setTimeout(
-        // 超时不再把用户锁死在 splash：仍然允许「先进入仪表盘」，
-        // 否则 3D 资源失败时连顶栏 / 侧边栏都点不到。
+        // 超时不再把用户锁死在 splash：仍然允许「先进入仪表盘」，否则 3D 资源失败时连顶栏 / 侧边栏都点不到。
         () => showError(new Error('仪表盘加载超时，可重试或先进入仪表盘。'), true),
         45000,
       )),

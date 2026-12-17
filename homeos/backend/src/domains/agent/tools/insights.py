@@ -157,10 +157,7 @@ class HomeToolsInsightsMixin(HomeToolsHost):
         per_day: dict[str, float] = {}
         per_entity: dict[str, float] = {}
         today_kwh = 0.0
-        # 只统计绑定的主电表：日/月/年累计与各回路表是同一度电的其它口径，
-        # 一起求和会给出成倍偏大的「今日用电」。未绑定时按账户身份只留一个代表
-        # （与报表同一口径，见 ``select_energy_candidates``），否则
-        # ``ele_8107_{daily,month,year}_ele_num`` 会被求和三遍。
+        # 只统计绑定的主电表：日/月/年累计与各回路表是同一度电的其它口径，一起求和会给出成倍偏大的「今日用电」。未绑定时按账户身份只留一个代表（与报表同一口径，见 ``select_energy_candidates``），否则``ele_8107_{daily,month,year}_ele_num`` 会被求和三遍。
         primary = self._energy_primary_entities()
         scoped = (
             set(primary)
@@ -256,8 +253,7 @@ class HomeToolsInsightsMixin(HomeToolsHost):
     # 通知
     async def _get_notifications(self, args: dict[str, Any], actor: AgentActor | None = None) -> dict[str, Any]:
         """查询通知中心：未读数 + 最近通知列表；支持全部标记已读。"""
-        # 标记已读是「账号级」动作，不依赖实体可见范围；放在读 ACL 之前，
-        # 否则受限账号会被「没有可查看设备」拦住而无法清理自己的未读。
+        # 标记已读是「账号级」动作，不依赖实体可见范围；放在读 ACL 之前，否则受限账号会被「没有可查看设备」拦住而无法清理自己的未读。
         if _s(args.get("action")).strip().lower() == "mark_all_read":
             return await self._mark_all_notifications_read()
         denied = self._read_denied(actor)
@@ -343,8 +339,7 @@ class HomeToolsInsightsMixin(HomeToolsHost):
         if not callable(fetch):
             return {"items": [], "message": "当前环境未配置天气预报服务"}
         try:
-            # ``fetch_forecast`` 在真实实现里是协程，但配置层允许注入同步桩；
-            # 统一用 ``isawaitable`` 兜住两种形态（直接 ``await`` 会让同步桩报错）。
+            # ``fetch_forecast`` 在真实实现里是协程，但配置层允许注入同步桩；统一用 ``isawaitable`` 兜住两种形态（直接 ``await`` 会让同步桩报错）。
             pending = fetch(items_limit)
             raw = await pending if inspect.isawaitable(pending) else pending
         except Exception as exc:

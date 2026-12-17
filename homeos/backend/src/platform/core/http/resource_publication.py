@@ -91,8 +91,7 @@ def replace_export_directory(staging: Path, target: Path) -> None:
         raise ValueError("导图临时目录无效。")
     if staging.is_symlink() or target.is_symlink():
         raise RuntimeError("导图发布路径不能是符号链接。")
-    # 先把 staging 里每个文件刷盘：只 fsync 目录不保证文件内容已经落盘，
-    # 那样「改名成功 + 掉电」会得到一个空壳目录，比不做还糟。
+    # 先把 staging 里每个文件刷盘：只 fsync 目录不保证文件内容已经落盘，那样「改名成功 + 掉电」会得到一个空壳目录，比不做还糟。
     for file in staging.iterdir():
         with file.open("rb") as source:
             os.fsync(source.fileno())

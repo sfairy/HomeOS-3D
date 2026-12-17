@@ -1,7 +1,4 @@
-<!--
-  语音合成模板编辑器。提供预设话术选择、自定义模板编辑、变量插入与播报预览，
-  供语音命令、告警规则、每日问候等场景复用。
--->
+<!-- 语音合成模板编辑器。提供预设话术选择、自定义模板编辑、变量插入与播报预览，供语音命令、告警规则、每日问候等场景复用。 -->
 <template>
   <div class="vsc-root" :class="{ 'vsc-root--compact': compact }">
     <div v-if="presets.length" class="vsc-presets">

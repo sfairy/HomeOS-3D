@@ -1,13 +1,5 @@
 <script setup lang="ts">
-/**
- * 编辑器对话框壳（弹出模块 / 项目 / 页面 / 复制 / 删除 / 错误与恢复）。
- *
- * 从 `entries/EditorView.vue` 模板整段切出（`studio_template_seam` 一次性脚本（已随 2026-11-28 瘦身删除））。
- * 这些段落是**引擎命令式填充的静态 DOM 契约**（`getElementById` / `querySelector`），
- * 零 Vue 指令，故无需 props / emits；用多根模板渲染，DOM 结构与切片前一致（不新增包裹元素）。
- *
- * 改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。
- */
+/** 编辑器对话框壳（弹出模块 / 项目 / 页面 / 复制 / 删除 / 错误与恢复）。改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。 */
 </script>
 
 <template>
@@ -287,10 +279,7 @@
         </div>
         <div class="settings-form">
             <div id="error-dialog-message" class="settings-message error"></div>
-            <!--
-              配置保存失败时追加一行**可操作**提示 + 一个「检查失效配置」入口。
-              两者默认隐藏，只有错误里带 `configDiagnostics` 时由 `editor-dialogs.ts` 打开。
-            -->
+            <!-- 配置保存失败时追加一行**可操作**提示 + 一个「检查失效配置」入口。两者默认隐藏，只有错误里带 `configDiagnostics` 时由 `editor-dialogs.ts` 打开。 -->
             <p id="error-dialog-hint" class="settings-note" hidden></p>
             <div class="dialog-actions"><button id="error-dialog-confirm" class="primary" type="button">知道了</button>
                 <button id="error-dialog-check" class="primary" type="button" hidden>检查失效配置</button>

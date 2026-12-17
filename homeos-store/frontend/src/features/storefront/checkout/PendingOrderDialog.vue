@@ -39,8 +39,7 @@ async function continuePayment() {
       headers: target.lookupToken ? { "X-Order-Token": target.lookupToken } : {},
     })) as StoreOrder;
     const status = String(refreshed.status || "");
-    // 先看状态，再看二维码：`payment.qrCode` 在 paid / cancelled / expired 之后仍留在
-    // 载荷里（建单时写入的），只判「有没有二维码」会把已结清的订单重新弹出可扫的付款码。
+    // 先看状态，再看二维码：`payment.qrCode` 在 paid / cancelled / expired 之后仍留在载荷里（建单时写入的），只判「有没有二维码」会把已结清的订单重新弹出可扫的付款码。
     if (!status || status === "pending") {
       if (!refreshed.payment?.qrCode) {
         toast.show("这笔订单暂时没有可用的付款二维码，请稍后刷新重试。", "err");

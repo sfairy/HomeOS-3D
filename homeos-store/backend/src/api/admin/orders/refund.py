@@ -218,10 +218,7 @@ def _attempt_channel_refund(
                 "请先用**相同的金额**重试那一笔，或到渠道后台确认后再操作，不要改成别的金额。"
             ),
         )
-    # ``open_refund_gate`` 自己开独立事务写 ``running`` 闸门，所以这里的 commit 唯一作用是
-    # 把「请求前半段」的挂起写入落库 —— 是个**隐式契约**：任何调用方在调渠道前顺手写了别的
-    # 业务数据，都会在「渠道还没答应」时被一起提交（退款失败也回滚不了那些写入）。
-    # 与其依赖调用顺序，不如让违反契约这件事在日志里可见。
+    # ``open_refund_gate`` 自己开独立事务写 ``running`` 闸门，所以这里的 commit 唯一作用是把「请求前半段」的挂起写入落库 —— 是个**隐式契约**：任何调用方在调渠道前顺手写了别的业务数据，都会在「渠道还没答应」时被一起提交（退款失败也回滚不了那些写入）。与其依赖调用顺序，不如让违反契约这件事在日志里可见。
     _warn_on_unrelated_pending_writes(session)
     session.commit()
     gate, _gate_row = refunds.open_refund_gate(session, refund)
@@ -347,9 +344,7 @@ def _finalize_unchanged_refund(
         )
     else:
         refund.status = "succeeded"
-        # 不覆盖 ``amount_cents``：它是**申请金额**。渠道确认「本次无新增资金变动」时
-        # 实际退出 0 元，写成 0 会把「没申请过退款」和「申请了但渠道退了 0」抹成同一行，
-        # 事后核对退款账目只能靠猜。实际退出金额记进 detail。
+        # 不覆盖 ``amount_cents``：它是**申请金额**。
         refund.detail = (
             f"{no_change_detail}（实际退出 ¥{money.format_centi(0)}，申请 ¥{money.format_centi(plan.amount_cents)}）"
         )[:255]
@@ -478,9 +473,7 @@ def _apply_refund_order_state(
         order.refunded_at = utcnow()
         coupons.release_coupon(session, order, reason="全额退款，归还优惠码名额")
     elif not undelivered:
-        # 已交付部分退款：按「本笔退款占**剩余可退金额**的比例」扣回邀请奖励。
-        # 基数是剩余未冲销奖励，所以分母必须同样是剩余可退金额；用订单总额做分母时，
-        # 多次部分退款会变成复利式少扣（10% 退三次只扣 27.1% 而不是 30%）。
+        # 已交付部分退款：按「本笔退款占**剩余可退金额**的比例」扣回邀请奖励。基数是剩余未冲销奖励，所以分母必须同样是剩余可退金额；用订单总额做分母时，多次部分退款会变成复利式少扣（10% 退三次只扣 27.1% 而不是 30%）。
         remaining_refundable = max(0, int(plan.total_cents or 0) - int(plan.refunded_cents or 0))
         this_amount = max(0, int(plan.amount_cents or 0))
         ratio = (

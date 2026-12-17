@@ -1,27 +1,5 @@
 #!/usr/bin/env bun
-/**
- * 从磁盘 GLB + 运行时角色解析器**重建材质审计快照**
- * （`homeos/frontend/scripts/models/specs/model-material-audit.json`，**入库**）。
- *
- * 背景：`build-slot-contracts.mjs` 的唯一外部输入是这份快照，而生成它的旧审计脚本
- * 已随 `ops/checks` 瘦身一起被删掉。快照一旦丢失，契约与规格就只能停在旧版本 ——
- * 新加的模型（`outdoor-camera` / `spiral-stairs`）会永远进不了门禁。
- *
- * 本脚本不复制「人工裁定」：
- * - `role` / `roleSource` / `surface` 一律**调用运行时解析器**（`resolveModelMaterialRole`
- *   + 配方里的 `surface`），保证审计口径与出图口径同源；
- * - 已有的 `target`（美术设定的目标 PBR 值）**沿用上一版契约**，只在名字对不上时留空 ——
- *   那是设计意图，不能靠代码推导；
- * - `embedded` 等几何事实全部从 GLB 现场读。
- *
- * **输出是确定性的**：`generatedAt` 默认沿用已有快照里的时间戳（只有 `--stamp` 才刷新），
- * 所以内容没变时重新生成不会改一个字节 —— 仓库里的这份快照才能参与「是否最新」的比对。
- *
- * 用法：
- *   bun scripts/models/build-material-audit.mjs            # dry-run，打印统计
- *   bun scripts/models/build-material-audit.mjs --write    # 写入入库位置
- *   bun scripts/models/build-material-audit.mjs --write --stamp   # 同时刷新 generatedAt
- */
+/** 从磁盘 GLB + 运行时角色解析器**重建材质审计快照**（`homeos/frontend/scripts/models/specs/model-material-audit.json`，**入库**）。已有的 `target`（美术设定的目标 PBR 值）**沿用上一版契约**，只在名字对不上时留空 —— 那是设计意图，不能靠代码推导； */
 import fs from 'node:fs'
 import path from 'node:path'
 import {
@@ -47,12 +25,7 @@ const stamp = process.argv.includes('--stamp')
 /** `--check`：不写盘，只比对「已提交的快照」是否等于「重新生成的结果」。 */
 const checkOnly = process.argv.includes('--check')
 
-/**
- * 输出时间戳：默认沿用已有快照（或旧位置快照）的 `generatedAt`。
- *
- * 每次都用 `now()` 会让「重新生成」在内容未变时也产生 diff，入库的这份快照就再也
- * 没法参与「是否最新」的比对。`--stamp` 才是显式的「我要刷新版本戳」。
- */
+/** 输出时间戳：默认沿用已有快照（或旧位置快照）的 `generatedAt`。 */
 function resolveGeneratedAt() {
   if (stamp) return new Date().toISOString()
   for (const candidate of [materialAuditFile, legacyMaterialAuditFile]) {
@@ -66,14 +39,7 @@ function resolveGeneratedAt() {
   return new Date().toISOString()
 }
 
-/**
- * 磁盘相对路径 / 磁盘 id → **运行时 itemType**。
- *
- * 不能直接用 `parseModelPath().id`：那是磁盘 stem 归一出来的 id
- * （`steel-stairs` / `air-outlet` / `pipeline-water-purifier`），而运行时注册表
- * （`ALL_ITEM_MODELS`）用的是 `steelstairs` / `airoutlet` / `pipelinewaterpurifier`。
- * 用磁盘 id 写契约会把这份漂移固化下来，材质家族 / 档位组 / 主题槽三张表全部命中不了。
- */
+/** 磁盘相对路径 / 磁盘 id → **运行时 itemType**。不能直接用 `parseModelPath().id`：那是磁盘 stem 归一出来的 id（`steel-stairs` / `air-outlet` / `pipeline-water-purifier`），而运行时注册表（`ALL_ITEM_MODELS`）用的是 `steelstairs` / `airoutlet` / `pipelinewaterpurifier`。 */
 const { ALL_ITEM_MODELS } = await import(path.join(frontendSrc, 'loaders/external-models/all-item-models.ts'))
 const { modelAssetUrl } = await import(path.join(frontendSrc, 'loaders/external-models/model-asset-folders.ts'))
 
@@ -91,8 +57,7 @@ function buildItemTypeIndex() {
   const byPath = new Map()
   const byDiskId = new Map()
   for (const [itemType, definition] of Object.entries(ALL_ITEM_MODELS)) {
-    // 直接读注册表里**真正会上场**的 URL，而不是自己按 id 拼路径：
-    // 楼梯 / 车辆 / 管线机 / 柱体形状这些的 URL 是显式写死的，拼路径拼不出来。
+    // 直接读注册表里**真正会上场**的 URL，而不是自己按 id 拼路径：楼梯 / 车辆 / 管线机 / 柱体形状这些的 URL 是显式写死的，拼路径拼不出来。
     const urls = [definition?.url, definition?.fallbackUrl]
     for (const variant of ['lite', 'full']) {
       try {
@@ -122,9 +87,7 @@ function readPreviousTargets() {
     for (const slot of model.slots ?? []) {
       const key = `${model.itemType}|${String(slot.name).toLowerCase()}`
       if (slot.target) {
-        // 契约里的 `target` 是扁平写法（`roughness` / `metalness`），审计快照用的是
-        // GLTF 字段名（`roughnessFactor` / `metallicFactor`）—— 契约生成器读后者，
-        // 直接沿用扁平对象会让重新生成后的 target 丢掉粗糙度 / 金属度。
+        // 契约里的 `target` 是扁平写法（`roughness` / `metalness`），审计快照用的是GLTF 字段名（`roughnessFactor` / `metallicFactor`）—— 契约生成器读后者，直接沿用扁平对象会让重新生成后的 target 丢掉粗糙度 / 金属度。
         targets.set(key, {
           baseColorHex: slot.target.baseColorHex ?? null,
           roughnessFactor: slot.target.roughness ?? null,
@@ -141,25 +104,10 @@ function readPreviousTargets() {
   return { targets, surfaces }
 }
 
-/**
- * 「明度候选」词（导出器的统一命名：`<模型>-candidate-<token>`）。
- *
- * `glass` 不在其中：它是**真实构件词**（玻璃面），名字直接给出角色，置信度最高。
- */
+/** 「明度候选」词（导出器的统一命名：`<模型>-candidate-<token>`）。`glass` 不在其中：它是**真实构件词**（玻璃面），名字直接给出角色，置信度最高。 */
 const LIGHTNESS_TOKENS = new Set(['body', 'dark', 'soft', 'light', 'accent'])
 
-/**
- * 命名语义分类（契约里的 `confidence` / `basis` 由它推导）。
- *
- * 这段逻辑在旧审计脚本里；脚本被删掉后需要在这里复现，否则重新生成的契约会
- * 把所有槽位的置信度统一打成 0.5，把「哪些角色是靠名字判出来的」这条线索丢掉。
- *
- * 判据是「名字里的词 vs 最终角色」：
- * - 词就是角色 → 名字直接给出角色（semantic，最高置信）；
- * - 词是明度候选（`dark` / `soft` / `light` / `accent` / `body` / `glass`）而角色不是它
- *   → 角色是被语义表**还原**出来的（lightness-remapped）；
- * - 词只有序号 / 是符号缩写 → 靠几何推断。
- */
+/** 命名语义分类（契约里的 `confidence` / `basis` 由它推导）。这段逻辑在旧审计脚本里；脚本被删掉后需要在这里复现，否则重新生成的契约会把所有槽位的置信度统一打成 0.5，把「哪些角色是靠名字判出来的」这条线索丢掉。 */
 function namingOf(materialName, role) {
   const lower = String(materialName || '').toLowerCase()
   if (/^material-\d+$/.test(lower) || /-material-\d+$/.test(lower)) return { semantics: 'indexed', action: 'keep' }
@@ -172,12 +120,7 @@ function namingOf(materialName, role) {
   return { semantics: LIGHTNESS_TOKENS.has(token) ? 'lightness-remapped' : 'semantic', action: 'keep' }
 }
 
-/**
- * 枚举一件 GLB 的材质。
- *
- * `used` 按「有没有 primitive 引用」判定 —— 契约里的 `required` 直接取它的反：
- * 导出后残留的孤立材质不该被当成必修项。
- */
+/** 枚举一件 GLB 的材质。`used` 按「有没有 primitive 引用」判定 —— 契约里的 `required` 直接取它的反：导出后残留的孤立材质不该被当成必修项。 */
 function readGlbMaterials(relativePath) {
   const { json } = readGlbFile(path.join(modelsDir, relativePath))
   const materials = json.materials ?? []
@@ -193,11 +136,7 @@ function readGlbMaterials(relativePath) {
   return materials.map((material, index) => {
     const pbr = material.pbrMetallicRoughness ?? {}
     const alphaMode = material.alphaMode ?? 'OPAQUE'
-    /**
-     * 数值**不做预先取整**：契约生成器会按自己的口径取整（3 位）。
-     * 这里先 round(4) 再被 round(3) 会二次取整 —— `0.6795424 → 0.6795 → 0.679`，
-     * 与直接 `0.6795424 → 0.680` 结果不同，会让整份契约出现一片纯数值抖动。
-     */
+    /** 数值**不做预先取整**：契约生成器会按自己的口径取整（3 位）。这里先 round(4) 再被 round(3) 会二次取整 —— `0.6795424 → 0.6795 → 0.679`，与直接 `0.6795424 → 0.680` 结果不同，会让整份契约出现一片纯数值抖动。 */
     return {
       index,
       name: String(material.name ?? ''),
@@ -277,8 +216,7 @@ function main() {
       }
     })
     models.push({
-      // `id` 保留**磁盘 id**：契约生成器要靠它去 `collectModelVariants()` 里找 GLB
-      // 以取几何指纹（磁盘 id 与运行时 itemType 不一定相同，见上）。
+      // `id` 保留**磁盘 id**：契约生成器要靠它去 `collectModelVariants()` 里找 GLB 以取几何指纹（磁盘 id 与运行时 itemType 不一定相同，见上）。
       id: diskId,
       diskId,
       itemType,

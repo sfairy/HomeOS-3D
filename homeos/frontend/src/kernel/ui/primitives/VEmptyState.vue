@@ -1,4 +1,3 @@
-/** 可按 tone 切换配色主题（sky/violet/emerald/amber/rose/indigo/neutral）。 */
 <template>
   <div
     :class="['v-empty', compact && 'v-empty--compact', resolvedTone && `v-empty--${resolvedTone}`]"
@@ -8,8 +7,7 @@
       <component :is="iconComponent" v-if="iconComponent" class="v-empty__icon-svg" />
       <template v-else>{{ icon }}</template>
     </div>
-    <!-- 标题与描述：放入 aria-live 区域，屏幕阅读器可感知内容变化；
-         容器自身为 group，避免将内部的交互按钮暴露为 status 朗读 -->
+    <!-- 标题与描述：放入 aria-live 区域，屏幕阅读器可感知内容变化；容器自身为 group，避免将内部的交互按钮暴露为 status 朗读 -->
     <div v-if="title || description" aria-live="polite">
       <p v-if="title" class="v-empty__title">{{ title }}</p>
       <p v-if="description" class="v-empty__desc">{{ description }}</p>
@@ -21,6 +19,7 @@
 </template>
 
 <script setup lang="ts">
+/** 可按 tone 切换配色主题（sky/violet/emerald/amber/rose/indigo/neutral）。 */
 import { computed } from 'vue'
 
 const props = defineProps({

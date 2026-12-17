@@ -1,10 +1,4 @@
-/**
- * 0.9.7 交互 3D / 日志诊断共享契约类型。
- *
- * 对应上游 `modules/interaction3d/extra-sources.js`、`light-combinations.js`、
- * `solar-binding.js` 与 `static/global-log.js` 新增字段；供配置编辑器、舞台、日志弹窗
- * 和后端校验共用，避免各模块重复声明后再漂移。
- */
+/** 0.9.7 交互 3D / 日志诊断共享契约类型。对应上游 `modules/interaction3d/extra-sources.js`、`light-combinations.js`、`solar-binding.js` 与 `static/global-log.js` 新增字段；供配置编辑器、舞台、日志弹窗和后端校验共用，避免各模块重复声明后再漂移。 */
 
 /** 关联设备 / 独立实体来源的公共字段。 */
 export interface InteractionDeviceBindingBase {

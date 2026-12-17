@@ -1,23 +1,11 @@
-/*
- * 【加载契约 · 多组件共用】
- * 本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。
- *
- * 为什么：`scoped` 会给选择器最后一段加 `[data-v-xxxx]`，同一份表在不同组件里
- * 就变成两套规则 —— 一半命中、一半落空，且同一份 CSS 会重复打进每个 chunk。
- * 混着写时的症状是「某个面板的间距只在打开顺序不同的时候才对」。
- *
- * 约定：同一份表只以全局方式加载一次（不再由自动门禁检查，靠评审遵守）。
- */
-/* 绑定面板主题：sky 主色（--page-accent）+ amber 子色 + 语义状态色。
-   主色由 SettingsPageShell 注入 --page-accent=var(--module-accent-bindings)，
-   此处同步覆盖 --page-accent-rgb 以匹配 sky，使派生变量自动跟随。 */
+/* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。 */
+/* 绑定面板主题：sky 主色（--page-accent）+ amber 子色 + 语义状态色。主色由 SettingsPageShell 注入 --page-accent=var(--module-accent-bindings)，此处同步覆盖 --page-accent-rgb 以匹配 sky，使派生变量自动跟随。 */
 
 @import "./hero-card-shell.css";
 
 .bindings-hub {
   --page-accent-rgb: var(--module-accent-bindings-rgb);
-  /* 子色（琥珀）：hub 工作区 / flow band 等共享样式会消费
-     --page-accent-secondary(-rgb)，没有声明时 rgba(var(--x)) 会整条失效。 */
+  /* 子色（琥珀）：hub 工作区 / flow band 等共享样式会消费--page-accent-secondary(-rgb)，没有声明时 rgba(var(--x)) 会整条失效。 */
   --page-accent-secondary: var(--module-accent-bindings-sub);
   --page-accent-secondary-rgb: var(--module-accent-bindings-sub-rgb);
 }
@@ -571,8 +559,7 @@
   min-height: auto;
 }
 
-/* 房间目录精简视图：一屏只有一个「显示名」输入框，卡片不该撑满视口。
-   传感器视图才需要撑满（那侧用的是 .bind-env-workspace-card，不受这里影响）。 */
+/* 房间目录精简视图：一屏只有一个「显示名」输入框，卡片不该撑满视口。传感器视图才需要撑满（那侧用的是 .bind-env-workspace-card，不受这里影响）。 */
 .rooms-hub .rooms-catalog-card.settings-card {
   flex: 0 0 auto;
   min-height: auto;
@@ -896,9 +883,9 @@
   border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.36);
 }
 
-/* —— SettingsEnvHealthPanel —— */
+/* SettingsEnvHealthPanel */
 
-/* —— RoomsPanel —— */
+/* RoomsPanel */
 .rooms-flow-band {
   padding-top: 4px;
 }

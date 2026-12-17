@@ -1,6 +1,4 @@
-/* HomeOS 场景层
-   真源：packages/shared/scene/static/scene.css —— 只改这里，
-   两个前端的 public 副本由 `bun run --cwd packages/shared sync:scene` 生成，且不入库。 */
+/* HomeOS 场景层真源：packages/shared/scene/static/scene.css —— 只改这里，两个前端的 public 副本由 `bun run --cwd packages/shared sync:scene` 生成，且不入库。 */
 
 ﻿.hos-scene {
   position: relative;
@@ -16,14 +14,11 @@
   pointer-events: none;
 }
 
-/* ===== 指针视差（已退役） =====
-   CSS 侧还原那条 translate 声明与每层的 --hos-depth 倍率即可。 */
+/* 指针视差（已退役）CSS 侧还原那条 translate 声明与每层的 --hos-depth 倍率即可。 */
 
-/* 随取用点一起删掉的两条明细 —— 值抄在这里，将来想恢复时有据可查：
-   它兜的就是上面那条声明，声明没了，它也没有对象。 */
+/* 随取用点一起删掉的两条明细 —— 值抄在这里，将来想恢复时有据可查：它兜的就是上面那条声明，声明没了，它也没有对象。 */
 
-/* 天幕。四团氛围光按「家的四个方向」铺开：左上是页面色调（山背后的信号），
-   另外三团刻意保持固定色相 —— 它们是「家」的客观光，不该跟着入口色变。 */
+/* 天幕。四团氛围光按「家的四个方向」铺开：左上是页面色调（山背后的信号），另外三团刻意保持固定色相 —— 它们是「家」的客观光，不该跟着入口色变。 */
 .hos-scene__sky {
   position: absolute;
   inset: 0;
@@ -51,8 +46,7 @@
   opacity: 0.55;
 }
 
-/* 极光两条：主带是主控暖金→极光紫，副带是居家暖光→薄荷 —— 一暖一冷，各自交代一种光。
-   两条错开相位漂移，合起来才像「天在动」；同一条渐变里放四个色相会糊成灰。 */
+/* 极光两条：主带是主控暖金→极光紫，副带是居家暖光→薄荷 —— 一暖一冷，各自交代一种光。两条错开相位漂移，合起来才像「天在动」；同一条渐变里放四个色相会糊成灰。 */
 .hos-scene__aurora--a {
   top: -8%;
   left: 4%;
@@ -125,9 +119,7 @@
   position: absolute;
   inset: 0;
   opacity: 0.34;
-  /* 自身裁剪：::before 外扩了一个漂移周期，裁到本体盒上防止它在
-     `.hos-page { overflow: auto }` 的窄屏档被算进可滚动区域。
-     图案层全程都盖满本体盒（见 ::before 的说明），所以裁掉外溢视觉上完全等价。 */
+  /* 自身裁剪：::before 外扩了一个漂移周期，裁到本体盒上防止它在`.hos-page { overflow: auto }` 的窄屏档被算进可滚动区域。图案层全程都盖满本体盒（见 ::before 的说明），所以裁掉外溢视觉上完全等价。 */
   overflow: hidden;
   mask-image: radial-gradient(ellipse at 28% 46%, black 22%, transparent 70%);
   -webkit-mask-image: radial-gradient(ellipse at 28% 46%, black 22%, transparent 70%);
@@ -159,8 +151,7 @@
   animation-direction: reverse;
 }
 
-/* 天光核心：主控暖金核 + 极光紫过渡 + 居家暖光外晕。三停靠色让「光源」有方向感，
-   单色径向渐变看起来只是一团雾。 */
+/* 天光核心：主控暖金核 + 极光紫过渡 + 居家暖光外晕。三停靠色让「光源」有方向感，单色径向渐变看起来只是一团雾。 */
 .hos-scene__dawn {
   position: absolute;
   top: 4%;
@@ -180,22 +171,19 @@
   animation: hosDawnBreath 12s ease-in-out infinite;
 }
 
-/* ===== 轨道环 =====
-   外环最暗最细（远处），内环最亮最粗（近处），三者靠明度差读出前后，而不是靠倾角。 */
+/* 轨道环外环最暗最细（远处），内环最亮最粗（近处），三者靠明度差读出前后，而不是靠倾角。 */
 .hos-scene__orbit {
   position: absolute;
   top: 48%;
   left: 28%;
   border-radius: 50%;
-  /* 三个环与圆心光斑共用同一个 transform 形状。rotate 写在这里、不写进动画的
-     所以「转」读得出来，而「轮廓在摆」不会发生。 */
+  /* 三个环与圆心光斑共用同一个 transform 形状。rotate 写在这里、不写进动画的所以「转」读得出来，而「轮廓在摆」不会发生。 */
   transform: translate(-50%, -50%) rotate(0deg);
   pointer-events: none;
   box-sizing: border-box;
 }
 
-/* 三个环的尺寸写成纯 cqw 份额，不再 `min(…cqw, 固定px)`。份额按 Activate 那张
-   ≤ 56cqw。45.4cqw 留了余量，1920 宽下离左边缘 37px；份额制所以任何窗宽都同比例，不会更近。 */
+/* 三个环的尺寸写成纯 cqw 份额，不再 `min(…cqw, 固定px)`。 */
 .hos-scene__orbit--outer {
   width: 45.4cqw;
   height: 45.4cqw;
@@ -203,8 +191,7 @@
   box-shadow:
     0 0 18px rgba(var(--hos-tone-rgb), 0.07),
     inset 0 0 18px rgba(var(--hos-tone-rgb), 0.045);
-  /* 三个环都自转，速度与方向各不相同（42s 正 / 28s 反 / 16s 正）。
-     而三个环里只有一个在动，整组就只剩半个仪表，另一个半是死的。 */
+  /* 三个环都自转，速度与方向各不相同（42s 正 / 28s 反 / 16s 正）。而三个环里只有一个在动，整组就只剩半个仪表，另一个半是死的。 */
   animation:
     hosOrbitSpin 42s linear infinite,
     hosOrbitBreath 7s ease-in-out infinite;
@@ -214,8 +201,7 @@
 .hos-scene__orbit--mid {
   width: 32.2cqw;
   height: 32.2cqw;
-  /* 中环没有实心边：它整圈都由下面的细密刻度说话，是三个环里唯一的「虚」环 ——
-     一实一虚一实，比三个都是实心圆更容易一眼分出内外。 */
+  /* 中环没有实心边：它整圈都由下面的细密刻度说话，是三个环里唯一的「虚」环 —— 一实一虚一实，比三个都是实心圆更容易一眼分出内外。 */
   box-shadow:
     0 0 14px rgba(var(--hos-tone-rgb), 0.055),
     inset 0 0 12px rgba(var(--hos-tone-rgb), 0.035);
@@ -235,8 +221,7 @@
     rgba(var(--hos-tone-rgb), 0.5) 0deg 1.875deg,
     rgba(var(--hos-tone-rgb), 0) 1.875deg 3.75deg
   );
-  /* 刻度只留环**边缘那一条**：radial mask 从「离边 2.4px」处开始不透明，
-     于是这份 conic 渐变只在圆环的轮廓上留下一圈刻度，圆内部是空的。 */
+  /* 刻度只留环**边缘那一条**：radial mask 从「离边 2.4px」处开始不透明，于是这份 conic 渐变只在圆环的轮廓上留下一圈刻度，圆内部是空的。 */
   mask-image: radial-gradient(
     circle closest-side,
     transparent calc(100% - 2.4px),
@@ -253,8 +238,7 @@
   );
 }
 
-/* 内环：三个环里最亮最粗的一枚 —— 大气透视里它最近。份额 280 / 1366 = 20.5cqw。
-   自转相位与外环、中环都错开（16s，比中环反向的 28s 快）。 */
+/* 内环：三个环里最亮最粗的一枚 —— 大气透视里它最近。 */
 .hos-scene__orbit--inner {
   width: 20.5cqw;
   height: 20.5cqw;
@@ -325,8 +309,7 @@
   bottom: -3px;
 }
 
-/* 外环的 4 枚主刻度：12 / 3 / 6 / 9 点方向各一枚，3.5° 宽、比细刻度亮一档。
-   看不出来）。刻度与节点是两种不同周期的读法：刻度每 42s 一圈，节点本身还在呼吸。 */
+/* 外环的 4 枚主刻度：12 / 3 / 6 / 9 点方向各一枚，3.5° 宽、比细刻度亮一档。 */
 .hos-scene__orbit-tick {
   position: absolute;
   inset: 0;
@@ -367,8 +350,7 @@
   animation: hosOrbitTickPulse 3.6s ease-in-out infinite;
 }
 
-/* 中环的扫掠光弧：一枚「彗星」而不是一段对称的亮斑。
-   净角速度仍由这条 4.8s 的扫掠主导），光弧始终「向前跑」。 */
+/* 中环的扫掠光弧：一枚「彗星」而不是一段对称的亮斑。净角速度仍由这条 4.8s 的扫掠主导），光弧始终「向前跑」。 */
 .hos-scene__orbit-arc {
   position: absolute;
   inset: 0;
@@ -404,8 +386,7 @@
   animation: hosOrbitArcSweep 4.8s linear infinite;
 }
 
-/* 圆心光斑与雷达扫描和三个环同心，尺寸也按同一份 1366 画布标定：
-   160 / 1366 = 11.7cqw、380 / 1366 = 27.8cqw。 */
+/* 圆心光斑与雷达扫描和三个环同心，尺寸也按同一份 1366 画布标定：160 / 1366 = 11.7cqw、380 / 1366 = 27.8cqw。 */
 .hos-scene__orbit-core {
   position: absolute;
   top: 48%;
@@ -488,8 +469,7 @@
   overflow: hidden;
 }
 
-/* 浮尘：8 粒，4 冷 + 2 暖 + 2 紫。默认冷色，后四粒逐个改色 —— 全是冷色会像屏幕上的噪点，
-   四枚色值全部来自 page.css 的 --hos-star-*（淡一档的「一点光」，而不是标记色）。 */
+/* 浮尘：8 粒，4 冷 + 2 暖 + 2 紫。默认冷色，后四粒逐个改色 —— 全是冷色会像屏幕上的噪点，四枚色值全部来自 page.css 的 --hos-star-*（淡一档的「一点光」，而不是标记色）。 */
 .hos-scene__motes i {
   position: absolute;
   width: 2px;
@@ -586,8 +566,7 @@
 }
 
 .hos-scene__home {
-  /* 禁止 opacity:0 入场：fill-mode:both 会让小屋/左栏文案先隐形一整段，
-     入户页看起来像「闪一下只剩山景」。 */
+  /* 禁止 opacity:0 入场：fill-mode:both 会让小屋/左栏文案先隐形一整段，入户页看起来像「闪一下只剩山景」。 */
   opacity: 1;
   animation: none;
 }
@@ -712,8 +691,7 @@
   left: -8%;
   right: -8%;
   height: 24%;
-  /* 远景地平线的雾。走 --hos-dawn-rgb —— page.css 里这枚令牌的用途写的就是
-     用 --hos-cool 会变成「制冷的语义色」，两枚都是错档。 */
+  /* 远景地平线的雾。走 --hos-dawn-rgb —— page.css 里这枚令牌的用途写的就是用 --hos-cool 会变成「制冷的语义色」，两枚都是错档。 */
   background: linear-gradient(
     90deg,
     transparent,
@@ -747,8 +725,7 @@
   );
 }
 
-/* 地平线：山脊背后同时有两种光——主控暖金（左，山那侧）与居家暖光（屋那侧）。
-   两个色相叠在同一处，才像是「山后有信号塔，屋里有灯」。 */
+/* 地平线：山脊背后同时有两种光——主控暖金（左，山那侧）与居家暖光（屋那侧）。两个色相叠在同一处，才像是「山后有信号塔，屋里有灯」。 */
 .hos-scene__horizon {
   position: absolute;
   left: 0;
@@ -806,8 +783,7 @@
   background: none;
 }
 
-/* 顶栏底边的一道光带。只勾左侧三分之二并向右淡出：整条拉满会把画面从上到下切一刀，
-   而它要标的是「指挥条到此为止」，不是「屏幕中分」。 */
+/* 顶栏底边的一道光带。只勾左侧三分之二并向右淡出：整条拉满会把画面从上到下切一刀，而它要标的是「指挥条到此为止」，不是「屏幕中分」。 */
 .hos-scene__head::after {
   content: "";
   position: absolute;
@@ -838,8 +814,7 @@
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  /* 顶栏不做呼吸：呼吸是「主视觉」的语气，一个每 3.6 秒亮一次的 38px 图标在页首
-     只会把视线从右栏的表单上拽走。 */
+  /* 顶栏不做呼吸：呼吸是「主视觉」的语气，一个每 3.6 秒亮一次的 38px 图标在页首只会把视线从右栏的表单上拽走。 */
   animation: none;
 }
 
@@ -866,8 +841,7 @@
   filter: drop-shadow(0 0 10px rgba(var(--hos-tone-rgb), 0.35));
 }
 
-/* 字标那一行：HomeOS + 分隔符 + 全屋智能家居。按基线对齐 —— 21px 的拉丁大写与
-   11px 的中文并排时，居中会让中文浮在字标的视觉中线之上。 */
+/* 字标那一行：HomeOS + 分隔符 + 全屋智能家居。按基线对齐 —— 21px 的拉丁大写与11px 的中文并排时，居中会让中文浮在字标的视觉中线之上。 */
 .hos-scene__head .hos-scene__wordmark {
   display: inline-flex;
   align-items: baseline;
@@ -882,16 +856,14 @@
   background: rgba(var(--hos-muted-rgb), 0.26);
 }
 
-/* 定位语（「全屋智能家居」）。它是字标右侧的一句同位语，不是第二个字标：
-   用两次就等于没有重点。 */
+/* 定位语（「全屋智能家居」）。它是字标右侧的一句同位语，不是第二个字标：用两次就等于没有重点。 */
 .hos-scene__head .hos-scene__label {
   font-family: var(--hos-font-mono);
   font-size: 11px;
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0.3em;
-  /* 字距在最后一个字后面也占一格：不补回来，「家居」右端会多出一段空气，
-     看着像与上方的字标没有对齐。 */
+  /* 字距在最后一个字后面也占一格：不补回来，「家居」右端会多出一段空气，看着像与上方的字标没有对齐。 */
   margin-right: -0.3em;
   white-space: nowrap;
   color: rgba(var(--hos-muted-rgb), 0.7);
@@ -999,8 +971,7 @@
   place-items: center;
   border-radius: 24px;
   border: 1px solid rgba(var(--hos-tone-rgb), 0.32);
-  /* 底板走夜空族令牌而不是写死的两个十六进制：它是场景里最亮的一块「面」，
-     徽标底板会变成画面上一块不跟队形的青灰。 */
+  /* 底板走夜空族令牌而不是写死的两个十六进制：它是场景里最亮的一块「面」，徽标底板会变成画面上一块不跟队形的青灰。 */
   background: linear-gradient(145deg, rgba(var(--hos-sky-high-rgb), 0.78) 0%, rgba(var(--hos-sky-deep-rgb), 0.58) 100%);
   box-shadow:
     0 0 36px rgba(var(--hos-tone-rgb), 0.22),
@@ -1067,15 +1038,13 @@
 .hos-scene__name {
   margin: 0;
   font-family: var(--hos-font-brand);
-  /* 字标只在顶栏出现（见 .hos-scene__head .hos-scene__name 的收窄覆写），
-     这里的 clamp 是它作为独立元素时的兜底尺寸。 */
+  /* 字标只在顶栏出现（见 .hos-scene__head .hos-scene__name 的收窄覆写），这里的 clamp 是它作为独立元素时的兜底尺寸。 */
   font-size: clamp(28px, 2.4cqw, 34px);
   font-weight: 700;
   letter-spacing: 0.08em;
   line-height: 1;
   text-transform: uppercase;
-  /* 品牌字走本页色调的四档渐变：近白 → tone-bright → tone → tone-deep。
-     配对=极光紫、恢复=珊瑚。没有 tone 类的页面由 :root 兜底成主控暖金，与从前一致。 */
+  /* 品牌字走本页色调的四档渐变：近白 → tone-bright → tone → tone-deep。 */
   background: linear-gradient(
     118deg,
     var(--hos-ink-bright) 0%,
@@ -1157,14 +1126,12 @@
   text-shadow: 0 0 14px rgba(var(--hos-tone-rgb), 0.12);
 }
 
-/* 宽度写死而不是 min(100%, 470px)：左栏那块是「按内容收缩」的绝对定位块，
-   max-width 再兜住窄屏。 */
+/* 宽度写死而不是 min(100%, 470px)：左栏那块是「按内容收缩」的绝对定位块，max-width 再兜住窄屏。 */
 .hos-scene__dossier {
   margin: 24px 0 0;
   width: 470px;
   max-width: 100%;
-  /* 用自己那组关键帧（只位移 16px），不是 .hos-scene__brand 那组按 -54% 居中的 ——
-     借错的那一版把整张表抬了自己高度的 54%，压到标题上。见 @keyframes hosDossierIn。 */
+  /* 用自己那组关键帧（只位移 16px），不是 .hos-scene__brand 那组按 -54% 居中的 —— 借错的那一版把整张表抬了自己高度的 54%，压到标题上。见 @keyframes hosDossierIn。 */
   opacity: 1;
   animation: none;
 }
@@ -1184,8 +1151,7 @@
   text-shadow: 0 0 12px rgba(var(--hos-tone-rgb), 0.3);
 }
 
-/* 恒绿点。与坞体里的 .hos-secure-dot 是同一句话（机制在跑 / 一切正常），
-   顶栏那枚跟随色调的 live 点说的是「这一页属于哪条通道」，两者刻意不同色。 */
+/* 恒绿点。与坞体里的 .hos-secure-dot 是同一句话（机制在跑 / 一切正常），顶栏那枚跟随色调的 live 点说的是「这一页属于哪条通道」，两者刻意不同色。 */
 .hos-scene__dossier-dot {
   flex: 0 0 auto;
   width: 5px;
@@ -1200,8 +1166,7 @@
   margin: 0;
 }
 
-/* 每一行自己带上边线，第一条与上面那条头线相接 —— 头是表头，行是表体。
-   这张表三块，表的行距一收紧，半个屏幕就只剩三行小字。 */
+/* 每一行自己带上边线，第一条与上面那条头线相接 —— 头是表头，行是表体。这张表三块，表的行距一收紧，半个屏幕就只剩三行小字。 */
 .hos-scene__dossier-row {
   display: grid;
   grid-template-columns: 5.6em minmax(0, 1fr);
@@ -1224,8 +1189,7 @@
   white-space: nowrap;
 }
 
-/* 这张表压在插画中段 —— 山脊的雾与暖光正好在它背后。两行字的字号都不大
-   不引入一个画面里没有的颜色。标题、标语早就是这么做的。 */
+/* 这张表压在插画中段 —— 山脊的雾与暖光正好在它背后。 */
 .hos-scene__dossier-row dt,
 .hos-scene__dossier-row dd {
   text-shadow: 0 1px 12px rgba(var(--hos-sky-deep-rgb), 0.85);
@@ -1379,8 +1343,7 @@
   }
 }
 
-/* 平移而非改 background-position：见 .hos-scene__hex 的说明。
-   位移量取一个 tile 周期（56×100），首尾同相位，循环处看不出接缝。 */
+/* 平移而非改 background-position：见 .hos-scene__hex 的说明。位移量取一个 tile 周期（56×100），首尾同相位，循环处看不出接缝。 */
 @keyframes hosHexDrift {
   from {
     transform: translate3d(0, 0, 0);
@@ -1428,16 +1391,14 @@
   }
 }
 
-/* 函数列表必须与 .hos-scene__orbit 的基线逐项一致（translate → rotate）。
-   两边不一致时插值会退化成矩阵分解，rotate(360deg) 会被当成「几乎没动」，环就不转了。 */
+/* 函数列表必须与 .hos-scene__orbit 的基线逐项一致（translate → rotate）。两边不一致时插值会退化成矩阵分解，rotate(360deg) 会被当成「几乎没动」，环就不转了。 */
 @keyframes hosOrbitSpin {
   to {
     transform: translate(-50%, -50%) rotate(360deg);
   }
 }
 
-/* 三个环共用一条呼吸，相位各自错开（见各自 animation-delay）。
-   三层的最亮与最暗互不重叠，呼吸只让整组「活着」，不再改变谁前谁后。 */
+/* 三个环共用一条呼吸，相位各自错开（见各自 animation-delay）。三层的最亮与最暗互不重叠，呼吸只让整组「活着」，不再改变谁前谁后。 */
 @keyframes hosOrbitBreath {
   0%,
   100% {
@@ -1721,8 +1682,7 @@
   }
 }
 
-/* 左栏标题 + 标语的入场：整块是 absolute + top: 50%，用 -54% 把自己在竖向上摆正。
-   这一组**专属** .hos-scene__brand —— 流内的块别借（见下面 hosDossierIn 的注释）。 */
+/* 左栏标题 + 标语的入场：整块是 absolute + top: 50%，用 -54% 把自己在竖向上摆正。这一组**专属** .hos-scene__brand —— 流内的块别借（见下面 hosDossierIn 的注释）。 */
 @keyframes hosHeroIn {
   from {
     opacity: 0;
@@ -1734,8 +1694,7 @@
   }
 }
 
-/* 档案表自己的入场。**不能借 hosHeroIn**：那是一组为「absolute + top: 50%」的块做
-   两个关键帧名字不同、语义不同，是刻意的：共用名字会让「谁该被居中」这件事无从检查。 */
+/* 档案表自己的入场。**不能借 hosHeroIn**：那是一组为「absolute + top: 50%」的块做两个关键帧名字不同、语义不同，是刻意的：共用名字会让「谁该被居中」这件事无从检查。 */
 @keyframes hosDossierIn {
   from {
     opacity: 0;
@@ -1760,21 +1719,14 @@
 }
 
 @media (max-width: 900px) {
-  /* 窄屏（手机 / 平板竖屏）的场景是**整屏固定背景层**（定位由 page.css 的
-     `.hos-page > .hos-scene` 给出），不再是 dock 里的一个矮条。
-
-     所以这一档只保留「画面」：顶栏、标题、档案表这些文字性覆盖层一律不画 —— 面板自带
-     标题与说明，两套文案叠在一起既读不清，也会从半透明坞体后面透出来变成噪点。
-     不要再按「260px 矮条」加缩小 / 隐藏 / 停动画规则：矮条已经不存在，这些规则只会
-     描述一个不存在的盒子，还会和动效档位（见文件末尾）抢着改同一批属性。 */
+  /* 窄屏（手机 / 平板竖屏）的场景是**整屏固定背景层**（定位由 page.css 的`.hos-page > .hos-scene` 给出），不再是 dock 里的一个矮条。 */
   .hos-scene__head,
   .hos-scene__brand,
   .hos-scene__nodes {
     display: none;
   }
 
-  /* 背景铺满整屏后，压暗方向从「右侧竖条」换成「整体自上而下」：
-     面板浮在场景之上，暗角只负责让四角不刺眼、让坞体边缘与画面接得住。 */
+  /* 背景铺满整屏后，压暗方向从「右侧竖条」换成「整体自上而下」：面板浮在场景之上，暗角只负责让四角不刺眼、让坞体边缘与画面接得住。 */
   .hos-scene__shade {
     width: 100%;
     background: linear-gradient(
@@ -1785,8 +1737,7 @@
     );
   }
 
-  /* 窄屏的中环只有 32.2cqw ≈ 116px（容器宽 360px），96 枚刻度分下来每枚 1.9px ——
-     但**最低可分辨段长**是有下限的，缩到阈值以下就该减枚数，不该继续等比缩。 */
+  /* 窄屏的中环只有 32.2cqw ≈ 116px（容器宽 360px），96 枚刻度分下来每枚 1.9px —— 但**最低可分辨段长**是有下限的，缩到阈值以下就该减枚数，不该继续等比缩。 */
   .hos-scene__orbit--mid::before {
     background: repeating-conic-gradient(
       from 0deg,
@@ -1796,27 +1747,11 @@
   }
 }
 
-/* ===== 动效档位：冻结（手机 / 减少动效）+ 底座（平板） =====
- *
- * 档位由 `<html data-hos-motion>` 给出，真源是 `packages/shared/src/scene/touch-profile.ts`：
- *   · `frozen` —— 手机（触摸且宽 < 768px）或 `prefers-reduced-motion: reduce`：全冻；
- *   · `ambient` —— 平板：**先全冻**，再逐条解冻「纯 transform / opacity」的白名单（见文件末尾）；
- *   · `full` —— 桌面：本节不生效，特效与改造前逐帧一致。
- *
- * 「先全冻、再解冻」而不是「逐条点名要关的」是刻意的：以后新加的动画默认不会跑在平板上，
- * 想放行必须显式写进白名单 —— 反过来写的话，每加一个特效都是一次性能回归。
- *
- * 为什么不再用 `(pointer: coarse)` 媒体查询 + `.hos-touch` 两份逐字重复的规则：那份重复
- * 是「iPad 接了妙控键盘后媒体查询改口」的补丁，而补丁本身会让同一批动画在页面存活期间
- * 半路开又关 —— 那正是入户页闪烁的一大来源。档位现在由 JS 首帧前算定、会话内只降不升。
- */
+/* 动效档位：冻结（手机 / 减少动效）+ 底座（平板）。「先全冻、再解冻」而不是「逐条点名要关的」是刻意的：以后新加的动画默认不会跑在平板上，想放行必须显式写进白名单 —— 反过来写的话，每加一个特效都是一次性能回归。 */
 
-/* 冻结帧读数。有些层的可见性完全来自动画，停掉动画就得把读数补回来 ——
-   关键帧的中点：冻的是「动画里的一帧」，不是一个比动画更亮的新配色。 */
+/* 冻结帧读数。有些层的可见性完全来自动画，停掉动画就得把读数补回来 —— 关键帧的中点：冻的是「动画里的一帧」，不是一个比动画更亮的新配色。 */
 
-/* `*` 不匹配伪元素：hex 的漂移已经搬到 ::before 上，这里必须单独点名，
-   否则手持档下唯独这一层还在动（而它恰恰是白名单里唯一允许在平板继续漂的一层，
-   见文件末尾 —— 这里冻的是 `frozen`，`ambient` 会在末尾解冻回来）。 */
+/* `*` 不匹配伪元素：hex 的漂移已经搬到 ::before 上，这里必须单独点名，否则手持档下唯独这一层还在动（而它恰恰是白名单里唯一允许在平板继续漂的一层，见文件末尾 —— 这里冻的是 `frozen`，`ambient` 会在末尾解冻回来）。 */
 
 /* stage 之外的装饰要逐个点名：它们与标题、徽标、档案表同处一层，吃不到上面那条兜底。 */
 html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__stage,
@@ -1833,9 +1768,7 @@ html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__nod
   animation: none !important;
 }
 
-/* 冻结帧读数（续）。注意 `--stars--near` / `--mist--a` 不在这里、只在 `frozen` 档里补：
-   它们的动画在 `ambient` 档被解冻，而一条 `!important` 的 opacity 会连动画一起压住
-   （`!important` 声明优先于动画），补了就等于没解冻。 */
+/* 冻结帧读数（续）。注意 `--stars--near` / `--mist--a` 不在这里、只在 `frozen` 档里补：它们的动画在 `ambient` 档被解冻，而一条 `!important` 的 opacity 会连动画一起压住（`!important` 声明优先于动画），补了就等于没解冻。 */
 html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__home {
   opacity: 1 !important;
 }
@@ -1903,31 +1836,7 @@ html[data-hos-motion="frozen"] .hos-scene__stars--near {
   opacity: 0.85 !important;
 }
 
-/* ===== ambient 解冻白名单（平板） =====
- *
- * 只有「纯 transform / opacity」且实测廉价的三层能进这份名单：
- *   · `.hos-scene__hex::before` / `.hos-scene__hex--fine::before` —— 平移只走合成层
- *     （`will-change: transform` 就写在它们的规则里，注释还记着实测数据：停掉背景位移改走
- *     transform 之后 p95 帧间隔 17.5ms → 9.5ms、>12ms 的异常帧 50 → 0）；
- *   · 两层星野 —— 关键帧只改 opacity。
- *
- * 被**刻意排除**的层，以及排除的理由（它们正好是最像「该有的那种动效」的几层）：
- *   · 极光（`.hos-scene__aurora`）：`filter: blur(28px)` + `mix-blend-mode: screen`。
- *     让它漂 = 每帧重新模糊一整块全屏图层再混色，DPR 2/3 的平板上就是「每帧重模糊」，
- *     和当年坞体实时毛玻璃一样，是帧率杀手而不是氛围。
- *   · 雾（`.hos-scene__mist`）：`filter: blur(18px)`，同上。
- *   · 雷达 / 轨道弧（`.hos-scene__radar` / `.hos-scene__orbit-arc`）：都带 `filter: blur()`，
- *     旋转时必须重新栅格化。
- *   · 三条山脊（`.hos-scene__ridge-*`）：它们是 SVG `<g>`，transform 无法交给合成器，
- *     每帧都要重绘整张全屏山景。
- *   · 屋 / 灯 / 信标 / 徽标 / 扫光（`hosHome*` / `hosWin*` / `hosUplink*` / `hosBeaconRing` /
- *     `hosMark*` / `hosSheen` / `hos*Scan` / `hosStepBreathe` / `hosLivePulse`）：关键帧里有
- *     `box-shadow` / `stroke-opacity`，每帧都要重绘，而且它们的「正在发生」语义在静止帧里
- *     已经由补读数表达出来了。
- *
- * 选择器都写成 `html[data-hos-motion='ambient'] .hos-scene__stage …`：比冻结那条
- * （`html:is(…) .hos-scene__stage *`，特异性 (0,2,1)）高一级，靠特异性赢而不是靠书写顺序赢。
- */
+/* ambient 解冻白名单（平板）。雷达 / 轨道弧（`.hos-scene__radar` / `.hos-scene__orbit-arc`）：都带 `filter: blur()`，旋转时必须重新栅格化。 */
 html[data-hos-motion="ambient"] .hos-scene__stage .hos-scene__hex::before {
   animation: hosHexDrift 36s linear infinite !important;
 }

@@ -41,9 +41,7 @@ interface CameraInspectorContext {
   syncComponentActionControls: any
 }
 
-/**
- * go2rtc 地址的默认提示文案：校验失败时会被换成具体错误，切换摄像头或改回合法地址时复原。
- */
+/** go2rtc 地址的默认提示文案：校验失败时会被换成具体错误，切换摄像头或改回合法地址时复原。 */
 const CAMERA_GO2RTC_NOTE_TEXT =
   '请填写 go2rtc 的 stream.html 网页播放地址。将示例 IP 换成 go2rtc 所在设备的局域网 IP，camera1 换成 go2rtc 中配置的流名称。视频经 HA Bridge 中转，保存仪表盘后播放。'
 
@@ -139,35 +137,14 @@ export function syncCameraInspector(ctx: CameraInspectorContext, cameraComponent
   ctx.syncComponentActionControls(componentWithTapAction, ctx.cameraActionControlsElement)
 }
 
-/**
- * 挂一个「改属性」控件的交互（同元素只挂一次）。
- *
- * ⚠ 去重标记必须存在**元素自己**身上，不能用模块级 `let installed = false`：`bootEditor()`
- * 每次挂载都会重跑整个引导体（见 `boot/lifecycle.ts` 顶部说明：卸载后回到同一文档，要「每次挂载重新
- * 采集 DOM 契约」），模块级闩在第二次进编辑器时依然为 `true` → 静默跳过注册 → 所有摄像头
- * 控件失灵（仓库里 `_request_json_smoke.ts` 守的就是这类「每实例状态被提到模块作用域」）。
- * 挂在元素上则随节点重建一起消失，语义正好等价于「每次挂载重挂一遍」，且同一次挂载里
- * 反复同步也不会重复注册（重复注册会让显隐开关一次点击连翻两次，等于失效）。
- */
+/** 挂一个「改属性」控件的交互（同元素只挂一次）。 */
 function bindCameraInspectorControl(controlElement: any, eventName: string, handler: (event: any) => void) {
   if (!controlElement?.dataset || controlElement.dataset.cameraInspectorBound === '1') return
   controlElement.dataset.cameraInspectorBound = '1'
   controlElement.addEventListener(eventName, handler)
 }
 
-/**
- * 挂摄像头检查器里所有「改属性」控件的交互：来源 / go2rtc 地址 / 填充方式 / 显示方式 /
- * 刷新间隔 / 画面显隐 / 边框显隐。
- *
- * 为什么在这里挂、且由 `syncCameraInspector` 每次同步时挂：拆分前的编辑器单体（现 `@/studio/dashboard-editor/boot/lifecycle.ts`）是 KPI 门禁
- * 盯着的 panel 宿主（只减不增），而这些控件与 `syncCameraInspector` 同属摄像头检查器。
- * 元素句柄仍由宿主用**页面根内查询**（`findElement`）解析后经 ctx 传进来 —— 这里不能改用全局
- * `document.getElementById`：路由 fade 期间户型页与编辑器会短暂共存，撞 id 会取到另一页的节点。
- *
- * 时序安全：这些控件只在选中摄像头、检查器显示后才点得到，而显示检查器的那条路径
- * （`home-cover-motor-inspector.ts` 里 `cameraInspectorElement.hidden = !isCamera`）紧跟着
- * 就调用同步，所以挂载一定发生在第一次点击之前。
- */
+/** 挂摄像头检查器里所有「改属性」控件的交互：来源 / go2rtc 地址 / 填充方式 / 显示方式 / 刷新间隔 / 画面显隐 / 边框显隐。元素句柄仍由宿主用**页面根内查询**（`findElement`）解析后经 ctx 传进来 —— 这里不能改用全局`document.getElementById`：路由 fade 期间户型页与编辑器会短暂共存，撞 id 会取到另一页的节点。 */
 function installCameraInspectorControls(ctx: CameraInspectorContext) {
   bindCameraInspectorControl(ctx.cameraSourceOptionsElement, 'click', (cameraSourceClickEvent: any) => {
     const cameraSourceOptionElement = cameraSourceClickEvent.target.closest('[data-camera-source]'),

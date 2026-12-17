@@ -58,8 +58,7 @@ async def run_with_execution_mode(
         current = current_task_holder[0]
         if current is not None and not current.done() and current is not asyncio.current_task():
             current.cancel()
-            # 必须等它跑完：取消会走「回滚已执行动作」，回滚与新激活并发会让设备停在
-            # 一个既不属于旧模式也不属于新模式的状态上。
+            # 必须等它跑完：取消会走「回滚已执行动作」，回滚与新激活并发会让设备停在一个既不属于旧模式也不属于新模式的状态上。
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await current
         async with lock:
@@ -99,8 +98,7 @@ HOME_MODE_DEFAULT_CONFIG: dict[str, Any] = {
     "showHomeMode": True,
     "manualLockTtlMin": 30,
     "linkageClaimTtlMin": 15,
-    #: 单选语义（默认开）：家只有一个「当前状态」。到家后切睡眠，回家模式随之退场，
-    #: 而不是两个勾同时挂在 header 上。关掉它才启用「不同互斥组可同时生效」的进阶用法。
+    #: 单选语义（默认开）：家只有一个「当前状态」。
     "singleActiveMode": True,
 }
 
@@ -110,8 +108,7 @@ SECURITY_DEFAULT_CONFIG: dict[str, Any] = {
     "autoDisarmOnFirstHome": False,
 }
 
-#: HA 连接静置窗口（毫秒）：刚连上/刚启动时，状态是快照补齐而非「旧态 → 新态」，
-#: 触发器整体跳过。0 关闭。
+#: HA 连接静置窗口（毫秒）：刚连上/刚启动时，状态是快照补齐而非「旧态 → 新态」，触发器整体跳过。0 关闭。
 BASELINE_SETTLE_ENV = "HOMEOS_HOME_MODE_TRIGGER_SETTLE_MS"
 DEFAULT_BASELINE_SETTLE_MS = 30_000
 
@@ -172,9 +169,7 @@ def assert_mode_actions_allowed(config: Any) -> None:
         bad_request(rejected.message())
 
 
-#: 应急开关：设为 ``0`` 时家庭模式动作退回直连连接器（跳过命令通道）。
-#: 只用于线上排障 —— 此时写时校验与运行时白名单兜底仍然生效，损失的是幂等、
-#: 断连高风险拦截与后置三态校验。
+#: 应急开关：设为 ``0`` 时家庭模式动作退回直连连接器（跳过命令通道）。只用于线上排障 —— 此时写时校验与运行时白名单兜底仍然生效，损失的是幂等、断连高风险拦截与后置三态校验。
 PROXY_CALL_ENV = "HOMEOS_HOME_MODE_PROXY_CALL"
 
 
@@ -213,10 +208,6 @@ async def call_service_via_proxy(
 HOME_MODE_RUNTIME_CONFIG_ID = "home-mode-runtime"
 
 #: 时间触发器「当天已触发」记录的 runtime_kv 键。
-#:
-#: 为什么必须持久化：``fired_time_occurrences`` 原先只在内存里。进程在触发后的
-#: 宽限期（默认 10 分钟）内重启 —— 傍晚发版就是常态 —— 那次 22:30 的触发已经执行过，
-#: 但新进程没有任何记录，于是**再执行一遍**（模式脚本 / 场景重放，锁与阀门动两次）。
 TIME_OCCURRENCES_CONFIG_ID = "home-mode-time-occurrences-v1"
 
 

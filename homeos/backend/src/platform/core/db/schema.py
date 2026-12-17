@@ -26,9 +26,7 @@ from homeos_shared.schema_migrate import run_migrations
 from .migrations import MIGRATIONS
 from ....config import Settings
 
-# 名字必须落在 ``homeos`` 树下：控制台 handler 与运行日志缓冲只挂在这棵树与 uvicorn 上，
-# 用 ``__name__``（``src.platform.core.db.schema``）会一路传播到没有 handler 的 root，
-# 最终被 ``logging.lastResort`` 丢掉 —— INFO 级的迁移进度就这样整段消失。
+# 名字必须落在 ``homeos`` 树下：控制台 handler 与运行日志缓冲只挂在这棵树与 uvicorn 上，用 ``__name__``（``src.platform.core.db.schema``）会一路传播到没有 handler 的 root，最终被 ``logging.lastResort`` 丢掉 —— INFO 级的迁移进度就这样整段消失。
 LOGGER = logging.getLogger("homeos.platform.core.schema")
 
 
@@ -88,9 +86,7 @@ def prepare_schema(settings: Settings, *, metadata: MetaData, log_metadata: Meta
             missing += missing_schema_objects(log_database.engine, log_metadata)
             if missing:
                 raise SchemaError("库结构与 ORM 元数据不一致：\n  - " + "\n  - ".join(missing))
-            # 老库把日志行留在 ``homeos.db`` 里：搬到日志库后清空原表（表结构保留）。
-            # 必须在两个库都建好表之后做，且分块提交 —— 大表（实测最坏 12M 行）中断后
-            # 下次启动会从断点继续。
+            # 老库把日志行留在 ``homeos.db`` 里：搬到日志库后清空原表（表结构保留）。必须在两个库都建好表之后做，且分块提交 —— 大表（实测最坏 12M 行）中断后下次启动会从断点继续。
             moved = move_legacy_rows(settings.database_path, log_path, logger=LOGGER)
             if moved:
                 LOGGER.info(
@@ -101,8 +97,7 @@ def prepare_schema(settings: Settings, *, metadata: MetaData, log_metadata: Meta
         database.dispose()
         log_database.dispose()
     report = validate_database(settings.database_path, metadata.tables)
-    # 体检强度与耗时写出来：默认档位按「上次是否干净关闭」自动选，日志里必须能看出这次
-    # 是逐页全查还是轻量校验，否则「启动快了点」到底是运气还是改了档位说不清。
+    # 体检强度与耗时写出来：默认档位按「上次是否干净关闭」自动选，日志里必须能看出这次是逐页全查还是轻量校验，否则「启动快了点」到底是运气还是改了档位说不清。
     LOGGER.info("数据库完整性体检通过:%s(%s),%.1f ms", report.pragma, _integrity_note(report), report.elapsed_ms)
     log_report = validate_database(settings.log_database_path, log_metadata.tables)
     LOGGER.info(

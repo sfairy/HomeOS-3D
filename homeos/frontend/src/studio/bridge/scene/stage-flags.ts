@@ -1,9 +1,4 @@
-/**
- * 宿主页 → 舞台 iframe 透传的 URL 开关白名单。
- *
- * 舞台 URL 由宿主重新拼装，未列入白名单的查询参数不会到达 iframe；
- * 诊断开关与运行时回退开关（A/B 对比用）都必须登记在这里，值也按白名单收窄。
- */
+/** 宿主页 → 舞台 iframe 透传的 URL 开关白名单。舞台 URL 由宿主重新拼装，未列入白名单的查询参数不会到达 iframe；诊断开关与运行时回退开关（A/B 对比用）都必须登记在这里，值也按白名单收窄。 */
 
 const FORWARDED_STAGE_FLAGS: ReadonlyArray<readonly [name: string, allowed: readonly string[]]> = [
   ['furniture-runtime', ['compact']],
@@ -13,8 +8,7 @@ const FORWARDED_STAGE_FLAGS: ReadonlyArray<readonly [name: string, allowed: read
   ['reflection-motion-resolution', ['cap']],
   ['marker-position', ['legacy']],
   ['dpr-cap', ['legacy', '1.5', '1.6', '2']],
-  // 兼容模式的手动开关：像素比 / 反射 / 阴影图都由舞台内部判定，
-  // 不透传的话面板上写的 `?studio-compat=0` 到不了 iframe（等于一句空话）。
+  // 兼容模式的手动开关：像素比 / 反射 / 阴影图都由舞台内部判定，不透传的话面板上写的 `?studio-compat=0` 到不了 iframe（等于一句空话）。
   ['studio-compat', ['0', '1', 'false', 'true', 'off', 'on']],
   ['max-fps', ['90', '120']],
 ]

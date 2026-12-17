@@ -44,8 +44,7 @@ class Account(Base):
     __tablename__ = "accounts"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_id)
-    #: 登录用账号名（与主应用口径一致）；老账号可为空，仅靠邮箱登录。
-    #: 购买 / 发码 / 授权归属仍以 ``email`` 为主线，账号名只用于登录与展示。
+    #: 登录用账号名（与主应用口径一致）；老账号可为空，仅靠邮箱登录。购买 / 发码 / 授权归属仍以 ``email`` 为主线，账号名只用于登录与展示。
     username: Mapped[str | None] = mapped_column(String(64), unique=True, index=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(512))

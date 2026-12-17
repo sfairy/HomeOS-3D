@@ -1,4 +1,4 @@
-/** 屏保后台 idle：暂停被遮挡层动画；用 visibility 保留布局盒，避免等比缩放偏移 */
+/* 屏保后台 idle：暂停被遮挡层动画；用 visibility 保留布局盒，避免等比缩放偏移 */
 
 html[data-screensaver-idle] .app-shell__content {
   visibility: hidden;

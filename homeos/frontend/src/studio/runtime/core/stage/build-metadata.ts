@@ -26,10 +26,7 @@ function boilerBindingsFrom(
   return boilers.filter((entry): entry is BoilerBindingLike => Boolean(entry) && typeof entry === 'object')
 }
 
-/**
- * 一条绑定记录是否属于「这个楼层的这台设备」。
- * `deviceId` 为空或 item 无实体 id 时按楼层兜底匹配。
- */
+/** 一条绑定记录是否属于「这个楼层的这台设备」。`deviceId` 为空或 item 无实体 id 时按楼层兜底匹配。 */
 function bindingMatchesFloor(binding: BoilerBindingLike, floorId: unknown, entityId: string): boolean {
   if (String(binding.floorId || '') !== String(floorId ?? '')) return false
   const legacyDeviceId = String(binding.deviceId || '')
@@ -37,10 +34,7 @@ function bindingMatchesFloor(binding: BoilerBindingLike, floorId: unknown, entit
   return !boundId || !entityId || boundId === entityId
 }
 
-/**
- * 壁挂炉面板形态：item 上显式配了就照它，否则回落到 environment.heatingBoilers 绑定记录（按楼层 + 主实体匹配）。
- * 判据：`climate` 是空调卡，其余一律温控卡。
- */
+/** 壁挂炉面板形态：item 上显式配了就照它，否则回落到 environment.heatingBoilers 绑定记录（按楼层 + 主实体匹配）。判据：`climate` 是空调卡，其余一律温控卡。 */
 function boilerPanelStyleFor(
   mountOptions: { document?: { environment?: { heatingBoilers?: unknown } } } | null | undefined,
   floorId: unknown,
@@ -319,8 +313,7 @@ export function buildMetadata(
             .filter((boilerSceneItem: Record<string, unknown>) => boilerSceneItem.type === 'heating-boiler')
             .map((boilerMetadataItem: Record<string, unknown>, boilerMetadataIndex: number) => ({
               ...boilerMetadataItem,
-              // 面板形态配在 `environment.heatingBoilers[]`（本项目的绑定记录），
-              // 运行态面板读的是 item 上的同名属性（与一致），这里做一次楼层归一。
+              // 面板形态配在 `environment.heatingBoilers[]`（本项目的绑定记录），运行态面板读的是 item 上的同名属性（与一致），这里做一次楼层归一。
               heatingPanelStyle: boilerPanelStyleFor(mountOptions, metadataFloorItem.id, boilerMetadataItem),
               remark: normalizeModelRemark(boilerMetadataItem.remark),
               name: boilerMetadataItem.name || '取暖壁挂炉 ' + (boilerMetadataIndex + 1),

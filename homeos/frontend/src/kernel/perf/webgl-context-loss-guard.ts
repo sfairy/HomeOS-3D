@@ -1,14 +1,4 @@
-/**
- * WebGL 上下文丢失 / 恢复守卫（B22）。
- *
- * 舞台渲染器已有自恢复实现（authoring 的 bindFrameDriver），这里补齐两类缺口：
- * 1. 独立小渲染器（窗型预览等）：丢失时 `preventDefault()`（不阻止默认行为浏览器就
- *    不会发 restored），暂停自己的渲染循环并给出可恢复提示；恢复后重绘。
- * 2. 全局兜底：`webglcontextlost` 不冒泡，只能在 capture 阶段监听；同时向 RUM 派发
- *    事件（采集端把 lost 计为 error），便于线上判断上下文丢失频率。
- *
- * `?webgl-guard=0` 可整体关闭本守卫回退旧行为。
- */
+/** WebGL 上下文丢失 / 恢复守卫（B22）。全局兜底：`webglcontextlost` 不冒泡，只能在 capture 阶段监听；同时向 RUM 派发事件（采集端把 lost 计为 error），便于线上判断上下文丢失频率。 */
 
 const CONTEXT_LOST_EVENT = 'homeos:webgl-context-lost'
 const CONTEXT_RESTORED_EVENT = 'homeos:webgl-context-restored'
@@ -75,10 +65,7 @@ export function installWebglContextLossGuard(
   }
 }
 
-/**
- * 全局兜底监听（capture 阶段）：只派发事件给 RUM，不接管任何渲染器的恢复逻辑
- * （舞台的恢复仍由它自己的 bindFrameDriver 负责，避免双重恢复）。
- */
+/** 全局兜底监听（capture 阶段）：只派发事件给 RUM，不接管任何渲染器的恢复逻辑（舞台的恢复仍由它自己的 bindFrameDriver 负责，避免双重恢复）。 */
 export function installGlobalWebglContextLossGuard(): () => void {
   if (typeof window === 'undefined' || !isGuardEnabled() || globalGuardInstalled) return () => {}
   globalGuardInstalled = true

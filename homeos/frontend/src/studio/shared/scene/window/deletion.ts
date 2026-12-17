@@ -1,12 +1,4 @@
-/**
- * 窗扇删除的**可撤销快照**与合并（`studio-window-layout` 的删扇三件套）。
- *
- * 为什么从 `layout.ts` 拆出来：版式引擎（分格树 / 约束 / 校验）已经接近单文件上限，
- * 而「删扇快照 + 三方合并」是一块**独立语义**（配合文档层撤销，不在窗型编辑器里用）。
- *
- * 三方合并（current / before / after）的规则见 `restoreWindowDeletion`：只把消失的窗扇
- * 加回来，保留之后对其它窗扇的修改；结构对不上就抛错，绝不猜。
- */
+/** 窗扇删除的**可撤销快照**与合并（`studio-window-layout` 的删扇三件套）。为什么从 `layout.ts` 拆出来：版式引擎（分格树 / 约束 / 校验）已经接近单文件上限，而「删扇快照 + 三方合并」是一块**独立语义**（配合文档层撤销，不在窗型编辑器里用）。 */
 
 import type { WindowDesign, WindowKind, WindowLeaf, WindowRecord } from './layout'
 import { entries, isCustomWindow, validateWindowRecord } from './layout'
@@ -19,12 +11,7 @@ export interface WindowWallSegment {
   end: { x: number; y: number }
 }
 
-/** 改动一条墙的端点后，把窗型朝向（`wallDirection`）一并修正。
- *
- * 合并同一直线墙时 `mergeCollinearWallSegments` 可能把墙的 start/end 对调：
- * 此时窗口沿墙的参数 `t` 仍落在同一位置，但「内开 / 外开」会翻到另一侧。
- * 上游口径：只有 `version === 1` 的自定义窗型带朝向；走向点积 < 0 才取反。
- */
+/** 改动一条墙的端点后，把窗型朝向（`wallDirection`）一并修正。 */
 export function remapWindowOrientation<T extends WindowRecord>(
   window: T,
   sourceWall: WindowWallSegment,
@@ -54,8 +41,7 @@ interface WindowSashTarget {
 /** 当前窗型里**可删除**的窗扇：固定扇不参与（删掉它等于删整窗，走整窗删除）。 */
 export function windowSashTargets(window: WindowRecord | null | undefined): WindowSashTarget[] {
   if (!isCustomWindow(window)) return []
-  // 脏数据兜底：`mode === 'custom'` 但 `layout` 缺失（老草稿 / 手改文件）时按「没有窗扇」处理。
-  // 遍历会一路 `flatten(node.children)`，缺 layout 会直接抛 TypeError —— 撤销不该因此炸掉。
+  // 脏数据兜底：`mode === 'custom'` 但 `layout` 缺失（老草稿 / 手改文件）时按「没有窗扇」处理。遍历会一路 `flatten(node.children)`，缺 layout 会直接抛 TypeError —— 撤销不该因此炸掉。
   if (!window?.windowDesign?.layout) return []
   return entries(window)
     .filter((entry) => !entry.node.children && (entry.node as WindowLeaf).kind !== 'fixed')
@@ -143,12 +129,7 @@ function hasComparableLength(now: unknown, before: unknown, after: unknown): boo
   return (after as unknown[]).length === beforeLength && (now as unknown[]).length === beforeLength
 }
 
-/**
- * 能不能继续向下逐键合并。
- *
- * 条件是「三者都是对象 + 同类容器 + 同一身份 + 数组长度一致」：形状不同的两个值没有共同的
- * 键可谈，继续合并只会把一边的字段静默删掉 —— 那是猜，不是合并。
- */
+/** 能不能继续向下逐键合并。条件是「三者都是对象 + 同类容器 + 同一身份 + 数组长度一致」：形状不同的两个值没有共同的键可谈，继续合并只会把一边的字段静默删掉 —— 那是猜，不是合并。 */
 function isMergeableValue(now: unknown, before: unknown, after: unknown): boolean {
   if (!isObjectLike(now) || !isObjectLike(before) || !isObjectLike(after)) return false
   if (!hasSameContainerKind(now, before, after)) return false
@@ -156,13 +137,7 @@ function isMergeableValue(now: unknown, before: unknown, after: unknown): boolea
   return idOfValue(before) === idOfValue(after) && idOfValue(now) === idOfValue(after)
 }
 
-/**
- * 三方合并（current / before / after）：
- * - 当前与删除后一致 → 这个字段之后没人动过，回到删除前的值；
- * - 当前与删除前一致 → 已经是目标值，保持；
- * - 删除前后本来就相同 → 与这次删除无关，保持当前；
- * - 否则两者都动过且互不相让 → 抛错（让用户先撤销后续改动），绝不猜。
- */
+/** 三方合并（current / before / after）：否则两者都动过且互不相让 → 抛错（让用户先撤销后续改动），绝不猜。 */
 function mergeWindowValue(now: unknown, before: unknown, after: unknown): unknown {
   if (sameWindowValue(before, after) || sameWindowValue(now, before)) return now
   if (sameWindowValue(now, after)) return clone(before)

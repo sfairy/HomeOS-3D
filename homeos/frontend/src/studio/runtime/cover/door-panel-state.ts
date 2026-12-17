@@ -1,18 +1,4 @@
-/**
- * 门面板的状态机文案（`cover-panel.js` 的 `doorOpener` 分支）。
- *
- * ## 为什么门面板不能复用窗帘的文案
- *
- * 窗帘报 `open / closed / opening / closing` 四态，文案是「已开启 / 已关闭 / 正在开启 / 正在关闭」。
- * 门机多出两个窗帘没有的信息维度：
- *
- * 1. **指令是否被受理**（「已发送 · 等待门磁回报」）—— 门机常不回报位置，用户必须知道
- * 「发了但还没确认」和「发了却没人应答」是两件事；
- * 2. **开度是否已知**（「门已打开 · 开度未知」）—— 门磁只能给开/关，给不出 73%。
- *
- * 所以门面板的文案是**状态 × 确认 × 可用性**的组合，不是单一状态映射。
- * 把它写成一个纯函数，组合规则才能逐条断言。
- */
+/** 门面板的状态机文案（`cover-panel.js` 的 `doorOpener` 分支）。为什么门面板不能复用窗帘的文案：窗帘报 `open / closed / opening / closing` 四态，文案是「已开启 / 已关闭 / 正在开启 / 正在关闭」。 */
 
 /** 面板按钮的可用性。 */
 
@@ -40,18 +26,18 @@ type DoorPanelInput = {
 
 /** 面板主标题文案。 */
 function doorPanelLabel(input: DoorPanelInput): string {
-  // 1) 在途指令优先：用户刚点了按钮，最想知道「到底发出去没有」。
+  // 在途指令优先：用户刚点了按钮，最想知道「到底发出去没有」。
   if (input.awaitingReport) return input.doorOpen === null ? '已发送 · 门状态未知' : '已发送 · 等待门磁回报'
-  // 2) 门机不可用：这时谈开合没有意义，先把「点不动」的原因说清楚。
+  // 门机不可用：这时谈开合没有意义，先把「点不动」的原因说清楚。
   if (!input.openerAvailable)
     return input.doorOpen === null
       ? '门状态未知'
       : input.doorOpen
         ? '门已打开 · 开门器不可用'
         : '门已关闭 · 开门器不可用'
-  // 3) 未匹配：门磁没给可识别状态。
+  // 未匹配：门磁没给可识别状态。
   if (input.doorOpen === null) return '门状态未确认'
-  // 4) 已匹配但开度未知：只有门磁、没有位置回报的常见情形。
+  // 已匹配但开度未知：只有门磁、没有位置回报的常见情形。
   if (input.doorOpen && !input.positionKnown) return '门已打开 · 开度未知'
   return input.doorOpen ? '门已打开' : '门已关闭'
 }
@@ -59,12 +45,7 @@ function doorPanelLabel(input: DoorPanelInput): string {
 /** 开关实体掉线时追加的后缀（与「开门器不可用」是两档）。 */
 const DOOR_SWITCH_UNAVAILABLE_SUFFIX = ' · 开关不可用'
 
-/**
- * 面板最终标题：`doorPanelLabel` + 可选的「开关不可用」后缀。
- *
- * 分成两级是为了让「门没配好」与「HA 实体掉了」在文案上可区分 —— 前者要重新配置，
- * 后者等设备恢复即可，合成一句会让用户去改本来没问题的配置。
- */
+/** 面板最终标题：`doorPanelLabel` + 可选的「开关不可用」后缀。分成两级是为了让「门没配好」与「HA 实体掉了」在文案上可区分 —— 前者要重新配置，后者等设备恢复即可，合成一句会让用户去改本来没问题的配置。 */
 export function doorPanelTitle(input: DoorPanelInput): string {
   const label = doorPanelLabel(input)
   return input.switchAvailable === false ? label + DOOR_SWITCH_UNAVAILABLE_SUFFIX : label
@@ -78,13 +59,7 @@ export function doorPanelTitle(input: DoorPanelInput): string {
 
 /** 按钮可用性。 */
 
-/**
- * 门面板的「开门器 vs 门磁」一致性提示（`cover-panel.js`）。
- *
- * 两个读数都**明确**且互相矛盾时才算不一致：
- * - 任一侧是 `null`（没门磁 / 门磁没匹配上）→ 不提示，那是「未确认」，不是「矛盾」；
- * - 点动型在等复位时也不提示 —— 那期间门磁本来就会短暂滞后。
- */
+/** 门面板的「开门器 vs 门磁」一致性提示（`cover-panel.js`）。 */
 export function doorContactMismatchNotice(
   openerOpen: boolean | null,
   contactOpen: boolean | null,

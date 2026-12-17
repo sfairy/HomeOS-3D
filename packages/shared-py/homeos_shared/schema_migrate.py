@@ -30,10 +30,6 @@ BASELINE_VERSION = 0
 #: 迁移前快照默认保留份数。
 MIGRATION_BACKUP_KEEP = 10
 #: 迁移前快照的总字节预算（默认 8 GiB）。
-#:
-#: 只按「份数」保留在库很小的时候没问题，但快照是整库副本：实测一个 9.9 GB 的库配 10 份
-#: 就是 ~99 GB —— 客户机磁盘先满，然后迁移快照写失败、应用起不来。所以份数只是上限，
-#: 真正约束是总字节预算：超出就从最旧的开始删，**至少保留最新 1 份**（那是唯一有用的那份）。
 MIGRATION_BACKUP_BYTES = 8 * 1024**3
 
 
@@ -224,9 +220,9 @@ def prune_backups(
         except OSError:
             return 0
 
-    # 1) 份数：超出 keep 的最旧部分。
+    # 份数：超出 keep 的最旧部分。
     stale = backups[:-keep]
-    # 2) 预算：从最旧的开始删，直到总量不超过预算；最新的那份永远保留。
+    # 预算：从最旧的开始删，直到总量不超过预算；最新的那份永远保留。
     survivors = [path for path in backups if path not in stale]
     total = sum(size_of(path) for path in survivors)
     index = 0
@@ -350,8 +346,7 @@ def run_migrations(
                     raise MigrationPending(f"{app} 数据库没有版本表；请以 auto 模式启动一次。")
                 if not migrations_table_exists(probe) or not read_applied(probe, app):
                     if has_business_tables(probe):
-                        # 全新系统不接管未版本化的旧库：它的结构是不是当前形状无从证明，
-                        # 硬接管等于把「可能缺列」的库标成最新。宁可拒绝启动。
+                        # 全新系统不接管未版本化的旧库：它的结构是不是当前形状无从证明，硬接管等于把「可能缺列」的库标成最新。宁可拒绝启动。
                         raise SchemaMigrationError(
                             f"{app} 数据库已有业务表但没有迁移版本记录（旧库）；本版本不提供升级路径。{reset_hint}"
                         )

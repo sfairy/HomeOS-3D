@@ -10,16 +10,7 @@ import { setActiveNaturalWoodLibrary } from '../materials/natural-wood/model-the
 import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
 import { beginViewportTransition } from '@/studio/shared/viewport-transition'
 
-/**
- * 预览风格（`#editor-scene-style`）的读写与应用。
- *
- * 为什么是 localStorage 而不是写进草稿：风格是**这台设备上预览用什么材质**的偏好，
- * 不是户型数据。用 `ha-bridge:studio:preview-style` 存裸字符串，
- * 换设备 / 清存储就回到默认，不会把「我在别的机器上选的木纹」写进共享草稿。
- *
- * 与草稿里 `project.sceneStyle` 的关系：草稿里那一份供导出与嵌入舞台使用；
- * 编辑器里的预览偏好优先级更高。没选过时回落到草稿值，再回落到默认。
- */
+/** 预览风格（`#editor-scene-style`）的读写与应用。 */
 
 const PREVIEW_STYLE_STORAGE_KEY = 'ha-bridge:studio:preview-style'
 
@@ -95,9 +86,7 @@ function applyPreviewStyle(runtime: StudioAppRuntime, requested: unknown): void 
   })
   const heldCamera = holdCamera(runtime)
   appCtx.sceneStyle = style
-  // 回写草稿：之前风格只存在本机 localStorage，导出的文档里 `sceneStyle` 永远是旧值，
-  // 换设备 / 重新载入后观感会「自己变回去」。这里与草稿字段对齐并标记脏，
-  // 让「当前风格」成为文档的一部分（设备偏好仍然存在，作为首屏兜底）。
+  // 回写草稿：之前风格只存在本机 localStorage，导出的文档里 `sceneStyle` 永远是旧值，换设备 / 重新载入后观感会「自己变回去」。这里与草稿字段对齐并标记脏，让「当前风格」成为文档的一部分（设备偏好仍然存在，作为首屏兜底）。
   if (appCtx.studioProject && typeof appCtx.studioProject === 'object') {
     appCtx.studioProject.sceneStyle = style
     runtime.markDocumentDirty()
@@ -124,19 +113,11 @@ export function syncExportSceneStyleLabel(runtime: StudioAppRuntime, requested?:
   if (label) label.textContent = sceneStyleLabel(requested ?? runtime.appCtx.sceneStyle)
 }
 
-/**
- * 绑定 `#editor-scene-style`：进入时同步选中值，变更时应用并持久化。
- * 选择器是每次 boot 重新渲染的 DOM，所以每次都要重新绑定。
- */
+/** 绑定 `#editor-scene-style`：进入时同步选中值，变更时应用并持久化。选择器是每次 boot 重新渲染的 DOM，所以每次都要重新绑定。 */
 /** 只需读取风格与只读标志：草稿加载完也要用它把选择器拉回当前实际值。 */
 type PreviewStyleState = { appCtx: { sceneStyle: string }; isEmbeddedStage?: boolean }
 
-/**
- * 把选择器与 `<html data-studio-style>` 同步到当前 `appCtx.sceneStyle`。
- *
- * 草稿是异步读回来的：boot 阶段绑定选择器时还是默认值，加载完成后必须再同步一次，
- * 否则会出现「上次选了自然木语、打开后选择器却显示默认」。
- */
+/** 把选择器与 `<html data-studio-style>` 同步到当前 `appCtx.sceneStyle`。草稿是异步读回来的：boot 阶段绑定选择器时还是默认值，加载完成后必须再同步一次，否则会出现「上次选了自然木语、打开后选择器却显示默认」。 */
 export function syncPreviewStyleSelect(runtime: PreviewStyleState): void {
   const select = globalThis.document.getElementById('editor-scene-style') as HTMLSelectElement | null
   if (!select) return
@@ -157,16 +138,7 @@ export function bindPreviewStyleSelect(runtime: StudioAppRuntime): void {
   })
 }
 
-/**
- * 自然木语主题的运行时装配（贴图预载 + 材质库 + PMREM 环境）。
- *
- * 为什么单独一层：这三个对象有**共同的生命周期**（进场景时预载、切风格时启停、卸载时释放），
- * 而 boot 已经贴着行数预算。集中在这里之后，boot 只需要 `createNaturalWoodRuntime(...)`
- * 一行创建、一行 `dispose()`。
- *
- * 与 `applyPreviewStyle` 的关系：风格切换时由它调用 `sync(style)`，本模块只负责
- * 「自然木语开着就加载 / 关掉就释放」这一个判断，不参与 UI 状态。
- */
+/** 自然木语主题的运行时装配（贴图预载 + 材质库 + PMREM 环境）。 */
 
 interface NaturalWoodRuntime {
   /** 材质库；未启用时为 `null`（调用方用可选链）。 */
@@ -243,12 +215,7 @@ function createNaturalWoodRuntime(appCtx: StudioAppContext): NaturalWoodRuntime 
   }
 }
 
-/**
- * 按 `appCtx` 取（或首次创建）自然木语运行时。
- *
- * 用 WeakMap 而不是在 boot 里持有 `const`：boot 已贴着行数预算，
- * 且「一份运行时对应一个 appCtx」本来就是它的真实语义（SPA 内可能重建舞台）。
- */
+/** 按 `appCtx` 取（或首次创建）自然木语运行时。用 WeakMap 而不是在 boot 里持有 `const`：boot 已贴着行数预算，且「一份运行时对应一个 appCtx」本来就是它的真实语义（SPA 内可能重建舞台）。 */
 const runtimesByAppCtx = new WeakMap<object, NaturalWoodRuntime>()
 
 export function naturalWoodRuntimeFor(appCtx: StudioAppContext): NaturalWoodRuntime {

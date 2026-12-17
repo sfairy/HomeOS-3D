@@ -1,13 +1,10 @@
-/**
- * Premium UI 设计 token（全站共享）
- * settings-theme / list-page / dashboard 编辑区共用
- */
+/* Premium UI 设计 token（全站共享）settings-theme / list-page / dashboard 编辑区共用 */
 :root {
   /* 玻璃态背景：真实值定义在 hos-design-system.css（--hos-surface-*），此处仅作别名引用 */
   --premium-glass-bg: var(--hos-surface-1);
   --premium-glass-bg-hover: var(--hos-surface-2);
   --premium-glass-bg-open: rgba(255, 255, 255, 0.06);
-  /** Dashboard 右侧/左侧信息面板：半透明毛玻璃，兼顾可读性与通透感 */
+  /* Dashboard 右侧/左侧信息面板：半透明毛玻璃，兼顾可读性与通透感 */
   --dashboard-sidebar-bg: linear-gradient(180deg, rgba(18, 20, 30, 0.82) 0%, rgba(10, 12, 20, 0.88) 100%);
   --dashboard-sidebar-border: rgba(255, 255, 255, 0.09);
   /* 边框与阴影：规范源 hos-design-system.css（--hos-border-* / --hos-shadow-panel），此处仅作别名引用 */
@@ -43,15 +40,10 @@
   --control-height-lg: 44px;
   --control-padding-y: 8px;
   --control-padding-inline-compact: 6px;
-  /**
-   * 触控目标下限（WCAG 2.5.5 / iOS HIG）。
-   *
-   * 别名到 canonical 的 `--hos-touch-min`（design-tokens.css 里 44px），不再自己写死：
-   * 两处都写 44px 时，将来只改一处就会出现「主站 44 / 设置页 48」这类分裂。
-   */
+  /* 触控目标下限（WCAG 2.5.5 / iOS HIG）。别名到 canonical 的 `--hos-touch-min`（design-tokens.css 里 44px），不再自己写死：两处都写 44px 时，将来只改一处就会出现「主站 44 / 设置页 48」这类分裂。 */
   --touch-target-min: var(--hos-touch-min, 44px);
 
-  /* ── 模块主题色映射（17 个模块） ── */
+  /* 模块主题色映射（17 个模块） */
   --module-accent-devices: #38bdf8;
   --module-accent-devices-rgb: 56, 189, 248;
   --module-accent-devices-sub: #22d3ee;
@@ -88,7 +80,7 @@
   --module-accent-voice-sub: #22d3ee;
   --module-accent-voice-sub-rgb: 34, 211, 238;
 
-  /* ── 文字色（全局共享；规范源 hos-design-system.css 的 --hos-text-*，此处仅作别名引用） ── */
+  /* 文字色（全局共享；规范源 hos-design-system.css 的 --hos-text-*，此处仅作别名引用） */
   --set-text-strong: var(--hos-text-strong);
   --set-text-primary: var(--hos-text-primary);
   --set-text-heading: var(--hos-text-primary);
@@ -97,33 +89,23 @@
   --set-text-tertiary: var(--hos-text-tertiary);
   --set-text-label: var(--hos-text-label);
   --set-text-faint: var(--hos-text-faint);
-  /*
-   * 中间两档（quiet / soft）。
-   *
-   * 为什么需要：`--hos-text-*` 是 7 档刻度，但**次级说明 0.62 与正文 0.89 之间没有过渡**。
-   * 设置页有 188 处硬编码 `color: rgba(255,255,255,α)`，其中 0.65 / 0.70 / 0.72 / 0.78 /
-   * 0.80 / 0.82 六个值全落在这个空档里 —— 每个面板各自挑一个，于是同一层次级文字在不同
-   * 页面深浅不一。补两档后这六种取值收敛成两个可复用的档位。
-   *
-   * 取值由原分布的中位数决定（0.70/0.72 → 0.72；0.78/0.80/0.82 → 0.82），
-   * 单处最大偏移 0.04，肉眼不可分辨。
-   */
+  /* 中间两档（quiet / soft）。 */
   --set-text-quiet: rgba(255, 255, 255, 0.72);
   --set-text-soft: rgba(255, 255, 255, 0.82);
 
-  /* ── 玻璃态背景（全局共享；真实值在 hos-design-system.css 的 --hos-surface-*，此处仅作别名引用） ── */
+  /* 玻璃态背景（全局共享；真实值在 hos-design-system.css 的 --hos-surface-*，此处仅作别名引用） */
   --set-glass-bg: var(--hos-surface-2);
   --set-glass-bg-hover: var(--hos-surface-3);
   --set-glass-bg-subtle: var(--hos-surface-1);
 
-  /* ── 边框（全局共享；规范源 hos-design-system.css 的 --hos-border-*） ── */
+  /* 边框（全局共享；规范源 hos-design-system.css 的 --hos-border-*） */
   --set-border: var(--hos-border-strong);
   --set-border-subtle: var(--premium-border);
   --set-border-strong: var(--premium-border-strong);
 
-  /* ── 暗色背景（全局共享 · 内凹井；最终值由 theme-overrides.css 统一给出） ── */
+  /* 暗色背景（全局共享 · 内凹井；最终值由 theme-overrides.css 统一给出） */
 
-  /* ── 语义强调色（全局共享） ── */
+  /* 语义强调色（全局共享） */
   --set-info: #7dd3fc;
   --set-info-rgb: 56, 189, 248;
   --set-info-bg: rgba(56, 189, 248, 0.12);
@@ -148,21 +130,15 @@
   --set-neutral: #94a3b8;
   --set-neutral-border: rgba(148, 163, 184, 0.18);
 
-  /*
-   * 紫（强调态 / 「已启用」开关 / 自动化）。
-   *
-   * 设置页原本有三种紫并存：`#818cf8`（indigo-400）、`#c084fc`（purple-400）、
-   * `#a78bfa`（violet-400，即 `--module-accent-layout/voice`）。三者都表示「开启 / 编辑」
-   * 这一种语义，收成一档。取 `#a78bfa`：它已被两个模块 accent 使用，是既有真源。
-   */
+  /* 紫（强调态 / 「已启用」开关 / 自动化）。 */
   --set-violet: #a78bfa;
   --set-violet-rgb: 167, 139, 250;
 
-  /* ── 过渡（全局共享） ── */
+  /* 过渡（全局共享） */
   --set-transition-fast: 0.15s ease;
   --set-transition-normal: 0.2s ease;
 
-  /* ── 页面主色派生（--page-accent / --page-accent-rgb 由 theme-overrides.css 提供，默认 emerald） ── */
+  /* 页面主色派生（--page-accent / --page-accent-rgb 由 theme-overrides.css 提供，默认 emerald） */
   --page-accent-bg: rgba(var(--page-accent-rgb), 0.12);
   --page-accent-bg-strong: rgba(var(--page-accent-rgb), 0.18);
   --page-accent-border: rgba(var(--page-accent-rgb), 0.22);
@@ -170,21 +146,7 @@
   --page-accent-text: var(--page-accent, #34d399);
 }
 
-/**
- * 页面主色派生族必须在「覆盖主色的同一作用域」重新声明。
- *
- * CSS 自定义属性的 var() 在**声明元素**处就完成替换：本文件 :root 里的
- * --page-accent-bg / -bg-strong / -border / -glow / -text 会被冻结成默认色
- * （emerald / #60a5fa），再原样继承给整棵子树。页面若只覆盖
- * --page-accent / --page-accent-rgb（这是各 Hub 与 View 的通用写法），
- * 则主色已是模块色、派生面色却仍停在默认色 —— 表现为
- * 「同一张卡片描边/光晕是模块色，内嵌 orb 底色与 CTA 文字却是绿/蓝」，
- * 而点击选中后走的是主色本身，所以又显示正常。
- *
- * 这里用 :where() 保持零特异性：任何页面显式声明过的派生 token
- * （如告警中心 EEW 琥珀橙）依然优先，本规则只负责在缺少显式声明时
- * 按页面主色重新求值。
- */
+/* 页面主色派生族必须在「覆盖主色的同一作用域」重新声明。CSS 自定义属性的 var() 在**声明元素**处就完成替换：本文件 :root 里的--page-accent-bg / -bg-strong / -border / -glow / -text 会被冻结成默认色（emerald / #60a5fa），再原样继承给整棵子树。 */
 :where(.settings-page, .list-page, .notification-drawer) {
   --page-accent-bg: rgba(var(--page-accent-rgb), 0.12);
   --page-accent-bg-strong: rgba(var(--page-accent-rgb), 0.18);
@@ -193,11 +155,7 @@
   --page-accent-text: rgb(var(--page-accent-rgb));
 }
 
-/**
- * 触控 / 窄屏：彩色外发光在低 DPR 的圆角处会被抗锯齿渲成光晕，
- * hos-design-system.css 已在 :root 关掉；上面那组重算是元素级声明，
- * 会盖过 :root 的继承值，因此这里必须同步关一次。
- */
+/* 触控 / 窄屏：彩色外发光在低 DPR 的圆角处会被抗锯齿渲成光晕，hos-design-system.css 已在 :root 关掉；上面那组重算是元素级声明，会盖过 :root 的继承值，因此这里必须同步关一次。 */
 @media (pointer: coarse), (hover: none) {
   :where(.settings-page, .list-page, .notification-drawer) {
     --page-accent-glow: transparent;
@@ -208,9 +166,9 @@
     --page-accent-glow: transparent;
   }
 }
-/** 毛玻璃 backdrop 双行合一（避免各 CSS 重复写 -webkit- 前缀） */
+/* 毛玻璃 backdrop 双行合一（避免各 CSS 重复写 -webkit- 前缀） */
 
-/** 玻璃面板基础面（border + 默认背景 + 阴影；圆角/padding 由场景 modifier 覆盖） */
+/* 玻璃面板基础面（border + 默认背景 + 阴影；圆角/padding 由场景 modifier 覆盖） */
 .premium-glass-surface {
   border: var(--hos-hairline) solid var(--premium-border);
   background: var(--hos-surface-panel, var(--premium-glass-bg));
@@ -225,15 +183,7 @@
   box-shadow: var(--premium-shadow), var(--hos-surface-inset, inset 0 1px 0 rgba(255, 255, 255, 0.07));
 }
 
-/**
- * 页面级壳层（premium 公共类）
- * —— 单一来源：下列选择器共享同一套「细边框 + 页面色染 + 面板底色 + 玻璃模糊 + 阴影」声明。
- *    · .premium-glass-surface--panel：通用面板玻璃面
- *    · .list-page__panel：列表/中心类页面的页面级壳层（与上一项同源，页面直接用这一个类即可，
- *      不要再叠加 premium-glass-surface--panel，避免同元素重复声明）
- *    · .page-shell：语义别名，供非 list-page 体系的新页面使用
- * 圆角与内边距由场景 modifier 覆盖，不在此处锁定。
- */
+/* 页面级壳层（premium 公共类）—— 单一来源：下列选择器共享同一套「细边框 + 页面色染 + 面板底色 + 玻璃模糊 + 阴影」声明。.list-page__panel：列表/中心类页面的页面级壳层（与上一项同源，页面直接用这一个类即可，不要再叠加 premium-glass-surface--panel，避免同元素重复声明） */
 .premium-glass-surface--panel,
 .list-page__panel,
 .page-shell {
@@ -269,9 +219,7 @@
 }
 @media (pointer: coarse), (hover: none) {
   :root {
-    /* coarse 下抬高控件高度 token，HosSelect / SearchableSelect / EntityInput 等自动受益。
-       同样只用设备判定，不带窗口宽度：`:root` 进不了容器查询，而窗口宽度会在
-       整页缩放时与画布宽度分叉（理由见 hos-design-system.css 同位置的长注释）。 */
+    /* coarse 下抬高控件高度 token，HosSelect / SearchableSelect / EntityInput 等自动受益。同样只用设备判定，不带窗口宽度：`:root` 进不了容器查询，而窗口宽度会在整页缩放时与画布宽度分叉（理由见 hos-design-system.css 同位置的长注释）。 */
     --control-height-md: var(--touch-target-min, 44px);
     --control-padding-y: 10px;
   }

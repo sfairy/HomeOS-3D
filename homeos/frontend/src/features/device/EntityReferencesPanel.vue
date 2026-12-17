@@ -1,12 +1,4 @@
-<!--
-  @file EntityReferencesPanel.vue
-  @module 设备详情/功能引用面板
-  @description 设备详情页的「功能引用」子面板：扫描自动化、场景、脚本、家庭模式、告警、布局绑定等配置中
-               对该实体的引用，支持按引用类型筛选、跳转与（有权限时）移除引用。
-               数据由 useDeviceEntityReferences 组合式函数提供，组件负责展示与筛选交互。
-  @dependencies vue（computed/ref/watch）、@lucide/vue、useDeviceEntityReferences、
-                entity-references 类型与标签常量（ENTITY_REFERENCE_KIND_LABELS 等）。
--->
+<!-- @file EntityReferencesPanel.vue @module 设备详情/功能引用面板@description 设备详情页的「功能引用」子面板：扫描自动化、场景、脚本、家庭模式、告警、布局绑定等配置中对该实体的引用，支持按引用类型筛选、跳转与（有权限时）移除引用。 -->
 <template>
   <div class="device-detail-tab device-refs-tab">
     <div
@@ -193,24 +185,18 @@ const kindFilter = ref<EntityReferenceKind | ''>('')
 const { canUnlinkItem, unlinkDisabledReason, loading, unlinkingId, error, total, items, counts, refresh, unlink } =
   useDeviceEntityReferences(entityIdRef, visibleRef)
 
-/**
- * 监听 entityId 变化：切换实体时重置类型筛选，避免残留无效筛选态。
- */
+/** 监听 entityId 变化：切换实体时重置类型筛选，避免残留无效筛选态。 */
 watch(entityIdRef, () => {
   kindFilter.value = ''
 })
 
-/**
- * 计算属性：当前引用中实际存在的类型，按预设顺序排列，用于渲染筛选按钮。
- */
+/** 计算属性：当前引用中实际存在的类型，按预设顺序排列，用于渲染筛选按钮。 */
 const presentKinds = computed(() => ENTITY_REFERENCE_KIND_ORDER.filter((kind) => (counts.value[kind] || 0) > 0))
 
 // 计算属性：涉及的功能类型数，用于指标卡。
 const kindGroupCount = computed(() => presentKinds.value.length)
 
-/**
- * 计算属性：联动编排数 = automation + scene + script + template + home_mode 计数之和。
- */
+/** 计算属性：联动编排数 = automation + scene + script + template + home_mode 计数之和。 */
 const orchestratorCount = computed(
   () =>
     (counts.value.automation || 0) +
@@ -220,9 +206,7 @@ const orchestratorCount = computed(
     (counts.value.home_mode || 0),
 )
 
-/**
- * 计算属性：按当前类型筛选后的引用列表；kindFilter 为空时返回全部。
- */
+/** 计算属性：按当前类型筛选后的引用列表；kindFilter 为空时返回全部。 */
 const filteredItems = computed(() => {
   if (!kindFilter.value) return items.value
   return items.value.filter((item) => item.kind === kindFilter.value)

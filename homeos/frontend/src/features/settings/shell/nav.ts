@@ -1,10 +1,6 @@
 /** 设置面板导航元数据与图标注册表 */
 import type { Component } from 'vue'
-/**
- * Settings 面板注册表与导航元数据
- * 组装设置侧栏导航分组（含图标），并转出
- * 默认 Tab、有效性校验、独立保存集合与 PANEL_MAP 等元数据供容器消费。
- */
+/** Settings 面板注册表与导航元数据组装设置侧栏导航分组（含图标），并转出默认 Tab、有效性校验、独立保存集合与 PANEL_MAP 等元数据供容器消费。 */
 import {
   Star,
   Settings as SettingsIcon,

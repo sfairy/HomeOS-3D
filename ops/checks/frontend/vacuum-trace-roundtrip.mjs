@@ -1,29 +1,5 @@
 #!/usr/bin/env node
-/**
- * 扫地机轨迹帧的方向与比例检查。
- *
- * ## 为什么需要
- *
- * `traceOnly` 把厂商轨迹（SVG / JSON）画成一张透明贴图，铺在与位图地图**同一块** mesh 上。
- * 两个地方容易悄悄画歪，而且都不会报错：
- *
- * 1. **viewBox 原点**：`viewBox="minX minY width height"` 只除以宽高、不减原点，
- *    轨迹会整体偏移并越界（实测首点从 0.0 变成 0.25）；
- * 2. **长宽比**：canvas 用轨迹自身比例、贴片用 `map.width / map.depth` 时，
- *    两者不一致会把轨迹拉伸。
- *
- * ## 本脚本断言什么
- *
- * - SVG 解析：零原点、**非零原点**、`polyline` 形式、仅宽高属性；
- * - JSON 轨迹：`{trace}` / `{path}` / `{points}` 三种形状；
- * - 归一化范围：所有点在 `[0, 1]` 内（越界 = 原点算错）；
- * - 贴片 uv 与顶点顺序契约、两条路径显式 `flipY`、轨迹按贴片比例绘制；
- * - 控制失败文案与 `stale` 回报（第 3 项）。
- *
- * 用法：
- *   bun ops/checks/frontend/vacuum-trace-roundtrip.mjs
- * 退出码：0 通过，1 有不一致（门禁按失败处理）。
- */
+/** 扫地机轨迹帧的方向与比例检查。为什么需要：`traceOnly` 把厂商轨迹（SVG / JSON）画成一张透明贴图，铺在与位图地图**同一块** mesh 上。 */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -48,7 +24,7 @@ function near(actual, expected, tolerance = 1e-6) {
   return Number.isFinite(actual) && Math.abs(actual - expected) <= tolerance
 }
 
-// --- 1. viewBox 解析与尺寸归一 ------------------------------------------------
+// viewBox 解析与尺寸归一
 {
   const frame = parseVacuumMapSvg('<svg viewBox="0 0 400 300"><path d="M 0 0 L 400 300"/></svg>')
   check('零原点：解析成功', !!frame)
@@ -63,13 +39,13 @@ function near(actual, expected, tolerance = 1e-6) {
   check('非零原点：viewBox 原样保留', frame?.viewBox?.join(',') === '100,200,400,300')
 }
 
-// --- 2. 仅 width/height 或无效 SVG --------------------------------------------
+// 仅 width/height 或无效 SVG
 {
   check('缺少 viewBox：拒绝解析', parseVacuumMapSvg('<svg width="200" height="100"></svg>') === null)
   check('非 SVG：拒绝解析', parseVacuumMapSvg('<div></div>') === null)
 }
 
-// --- 3. 科沃斯：机器人/基站标记与路径提取 -------------------------------------
+// 科沃斯：机器人/基站标记与路径提取
 {
   const frame = parseVacuumMapSvg(
     '<svg viewBox="0 0 100 100"><use href="#d" x="20" y="30"/><use href="#c" x="80" y="10"/><path fill="none" transform="scale(0.2 -0.2)" d="M 10 20 L 30 40"/></svg>',
@@ -85,7 +61,7 @@ function near(actual, expected, tolerance = 1e-6) {
   )
 }
 
-// --- 4. 追觅 JSON 轨迹 -------------------------------------------------------
+// 追觅 JSON 轨迹
 {
   const valid = {
     size: [1, 2, 3, 4, 100, 80, 50, 90, [0, 0, 1, 1]],
@@ -100,7 +76,7 @@ function near(actual, expected, tolerance = 1e-6) {
   check('追觅：空地图拒绝', dreameTracePaths({ ...valid, empty_map: true }) === null)
 }
 
-// --- 8. 贴片 uv 与顶点顺序契约 ----------------------------------------------
+// 贴片 uv 与顶点顺序契约
 {
   const vacuumSource = readFileSync(path.join(VACUUM_SRC, 'vacuum.ts'), 'utf8')
   check(
@@ -117,7 +93,7 @@ function near(actual, expected, tolerance = 1e-6) {
   )
 }
 
-// --- 9. 控制失败文案（第 3 项：连接已更新的触发点） ---------------------------
+// 控制失败文案（第 3 项：连接已更新的触发点）
 {
   const { controlErrorText } = await import(path.join(SRC, 'shared/util/control-error.ts'))
   check('文案：HA 断开', controlErrorText({ haOffline: true }) === 'Home Assistant 连接已断开，等待恢复…')

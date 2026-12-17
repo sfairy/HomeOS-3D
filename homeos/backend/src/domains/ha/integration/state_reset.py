@@ -71,8 +71,7 @@ async def _notify_catalog_cleared(connector: Any, reason: str) -> None:
     notifier = getattr(connector, "notify_catalog_changed", None) if connector is not None else None
     if not callable(notifier):
         return
-    # ``getattr`` 拿到的可调用对象只能是 ``Any``：这里显式声明它的协程签名，
-    # 否则 await 一个 ``object`` 会被类型检查判成「不可等待」。
+    # ``getattr`` 拿到的可调用对象只能是 ``Any``：这里显式声明它的协程签名，否则 await 一个 ``object`` 会被类型检查判成「不可等待」。
     broadcast = cast(Callable[[str, dict[str, int]], Awaitable[None]], notifier)
     try:
         await broadcast("cleared", {"entities": 0, "devices": 0, "areas": 0})

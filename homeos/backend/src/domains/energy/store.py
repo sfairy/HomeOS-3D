@@ -52,9 +52,7 @@ logger = logging.getLogger("homeos.event_log")
 class EnergyStoreMixin:
     """能耗副作用与历史回填（宿主注入 ``_database`` / ``_ops`` 与三个绑定回调）。"""
 
-    #: 宿主装配期注入（见 ``EventLogService.__init__``）。类体给 ``None`` 默认值，
-    #: 满足 ``reportUninitializedInstanceVariable``：混入类不该在 ``__init__`` 里初始化，
-    #: 但「声明为可能未初始化」正是它被当成可单独实例化的信号，检查器有权报出来。
+    #: 宿主装配期注入（见 ``EventLogService.__init__``）。类体给 ``None`` 默认值，满足 ``reportUninitializedInstanceVariable``：混入类不该在 ``__init__`` 里初始化，但「声明为可能未初始化」正是它被当成可单独实例化的信号，检查器有权报出来。
     _database: Any = None
     #: ops 配置（时区 / 家庭参数）：日切月切与报价口径都从这里取。
     _ops: Any = None
@@ -134,8 +132,7 @@ class EnergyStoreMixin:
         )
         # 日切/月切跟随家庭时区（ops.homeTimezone），与前端报表口径一致。
         timezone_name = resolve_ops_timezone_name(self._ops)
-        # 绑定了主电表就只聚它：HA 里同表的日/月/年累计与各回路电量表都算进来，
-        # 会让「今日用电」凭空翻几倍。未绑定时（老装机）保持全量识别。
+        # 绑定了主电表就只聚它：HA 里同表的日/月/年累计与各回路电量表都算进来，会让「今日用电」凭空翻几倍。未绑定时（老装机）保持全量识别。
         day_totals, month_totals, hour_totals, reset_count = accumulate_energy_totals(
             batch,
             self._resolve_energy_primary_entities(),
@@ -154,14 +151,11 @@ class EnergyStoreMixin:
             _write_daily_rows(session, accepted, daily_rows)
             monthly_totals = _guard_month_readings(session, month_totals)
             _write_monthly_rows(session, monthly_totals, monthly_rows, rejected)
-            # 小时行只服务峰谷计价，量级是日行的 24 倍 —— 单独一张表、单独写入，
-            # 且**不受**月度护栏影响（护栏判的是「整月总量跳变」，与小时无关）。
-            # 但它必须跟随**日护栏**：同一笔读数跳变同时进了日桶和小时桶，只拦日行会让
-            # 那笔假电量继续留在小时表里，而峰谷计价优先用小时行 → 「本月电费」照样放大。
+            # 小时行只服务峰谷计价，量级是日行的 24 倍 —— 单独一张表、单独写入，且**不受**月度护栏影响（护栏判的是「整月总量跳变」，与小时无关）。但它必须跟随**日护栏**：同一笔读数跳变同时进了日桶和小时桶，只拦日行会让那笔假电量继续留在小时表里，而峰谷计价优先用小时行 → 「本月电费」照样放大。
             _write_hourly_rows(session, _guard_hourly_rows(accepted, hour_totals, caps))
             session.commit()
 
-    # ---- 能耗历史回填 ----
+    # 能耗历史回填
     def ops_timezone_name(self) -> str | None:
         """家庭业务时区（能耗日切/月切口径，取自 ``ops.homeTimezone``）。"""
         return resolve_ops_timezone_name(self._ops)
@@ -228,15 +222,11 @@ class EnergyStoreMixin:
         month_values.update(_normalize_backfill_months(authoritative_months))
         if not day_values and not month_values:
             return {"daily": 0, "monthly": 0, "entities": 0}
-        # 回填同样只认主电表，否则「日/月/年累计 + 各回路表」会被各写一份日行，
-        # 与实时链路口径不一致、也让报表总量重复。国网账户在调用方已归到目标实体
-        # （主表或账户实体），因此这里不再需要「跳过主表过滤」的特殊开关。
+        # 回填同样只认主电表，否则「日/月/年累计 + 各回路表」会被各写一份日行，与实时链路口径不一致、也让报表总量重复。国网账户在调用方已归到目标实体（主表或账户实体），因此这里不再需要「跳过主表过滤」的特殊开关。
         primary_entities = self._resolve_energy_primary_entities()
         circuits = self._resolve_energy_circuit_entities()
         if primary_entities:
-            # 账单级权威值即使不在主表名下也照写：那是另一个户号自己的账户历史，
-            # 存在它自己的实体行上，报表按主表过滤时自然不会计入合计。丢掉它等于
-            # 用户换绑/补绑主表时又要重新等一次集成刷新。
+            # 账单级权威值即使不在主表名下也照写：那是另一个户号自己的账户历史，存在它自己的实体行上，报表按主表过滤时自然不会计入合计。丢掉它等于用户换绑/补绑主表时又要重新等一次集成刷新。
             day_values = {
                 key: value
                 for key, value in day_values.items()
@@ -265,8 +255,7 @@ class EnergyStoreMixin:
                     return {"daily": 0, "monthly": 0, "entities": 0}
                 days = sorted({day for _, day in day_values})
                 months = sorted({month for _, month in month_values} | {day[:7] for day in days})
-                # 本月日行被账单口径改写过的月份：日行落库后必须重算月表，
-                # 否则「日行已修正、月行仍是 4626」会长期存在。
+                # 本月日行被账单口径改写过的月份：日行落库后必须重算月表，否则「日行已修正、月行仍是 4626」会长期存在。
                 refresh_months = {(entity_id, day[:7]) for entity_id, day in forced_days}
                 _register_backfill_candidates(session, entities)
                 daily_written = _merge_backfill_daily(session, day_values, entities, days, forced_days)
@@ -416,8 +405,7 @@ def _guard_hourly_rows(
         for hour, kwh in sorted(entries, key=lambda item: item[1], reverse=True):
             if excess <= 0:
                 break
-            # 保留这一小时里「原本可能真实」的部分？不做部分保留：小时桶只服务峰谷计价，
-            # 半个小时的电量没有可信的时段归属，剪掉整桶比编一个数字更诚实。
+            # 保留这一小时里「原本可能真实」的部分？不做部分保留：小时桶只服务峰谷计价，半个小时的电量没有可信的时段归属，剪掉整桶比编一个数字更诚实。
             drop_hours.add((day_key[0], hour))
             excess -= kwh
     if not drop_hours:
@@ -546,8 +534,7 @@ def _write_daily_rows(
             daily_rows[(entity_id, day)] = row
             session.add(row)
         elif value.get("mode") == "reading":
-            # 权威读数直接覆盖：同一周期内读数单调递增，覆盖不会丢量，
-            # 也不会把「先差分、后补绑权威表」的当天用量叠加成两倍。
+            # 权威读数直接覆盖：同一周期内读数单调递增，覆盖不会丢量，也不会把「先差分、后补绑权威表」的当天用量叠加成两倍。
             row.kwh = value["kwh"]
             row.sample_count = max(row.sample_count, int(value["count"]))
         else:

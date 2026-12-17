@@ -1,9 +1,4 @@
-/**
- * `dishwasher`（600 × 820 × 600 mm 嵌入式洗碗机）参数化重建。
- *
- * 槽位：0 门板 / 1 箱体 / 2 控制面板 / 3 拉手。
- * 原模型门板与箱体共面、没有踢脚与把手，正视图只剩一块深色贴片。
- */
+/** `dishwasher`（600 × 820 × 600 mm 嵌入式洗碗机）参数化重建。 */
 import { merge } from '../lib/primitive-kit.mjs'
 import { b, pullBar } from '../lib/furniture-parts.mjs'
 

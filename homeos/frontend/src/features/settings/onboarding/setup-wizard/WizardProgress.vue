@@ -1,11 +1,4 @@
-<!--
-  初始化向导整页顶部的欢迎横幅 + 进度环形 + 时间线总览组件。顶部欢迎语
-  「欢迎开启你的智能家居之旅」与当前步骤文案「第 X/Y 步 · 步骤名」；右侧 SVG 圆环
-  显示当前整体进度百分比；中间展示能源学习期提示（如果已开始）；底部为可点击时间线
-  节点（6 步：连接/安防/能源/环境/墙屏/完成），按状态着色并支持点击跳转已完成步骤。
-  注意事项：只有状态为 done 的时间线节点才可点击跳回；active/idle 状态节点不可点击；
-  CSS 通过 --sw-pct 变量驱动 SVG 圆环 strokeDashoffset 百分比。
--->
+<!-- 初始化向导整页顶部的欢迎横幅 + 进度环形 + 时间线总览组件。注意事项：只有状态为 done 的时间线节点才可点击跳回；active/idle 状态节点不可点击；CSS 通过 --sw-pct 变量驱动 SVG 圆环 strokeDashoffset 百分比。 -->
 <script setup>
 import { computed } from 'vue'
 import { Wifi, Shield, Zap, Thermometer, LayoutTemplate, PartyPopper } from '@lucide/vue'

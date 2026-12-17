@@ -1,5 +1,4 @@
 /* 卡片、统计条、列表 */
-/* ── 高大上 · 卡片引导头 ── */
 .settings-card-intro {
   display: flex;
   align-items: flex-start;
@@ -53,7 +52,7 @@
   border-bottom: var(--hos-hairline) solid var(--set-border-subtle);
 }
 
-/* ── Hub 紧凑统计 / 顶栏（语音、告警、诊断等复用） ── */
+/* Hub 紧凑统计 / 顶栏（语音、告警、诊断等复用）。 */
 .hub-stat-row {
   display: flex;
   align-items: stretch;
@@ -217,12 +216,11 @@
   z-index: 1;
 }
 
-/* ── 页头 Hero（布局见 premium-head.css） ── */
+/* 页头 Hero（布局见 premium-head.css）。 */
 .settings-hero {
   width: 100%;
 }
 
-/* ── 子区块标题 ── */
 .settings-section-head {
   display: flex;
   align-items: flex-start;

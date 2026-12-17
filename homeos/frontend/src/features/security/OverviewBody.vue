@@ -1,8 +1,4 @@
-<!--
-  安防总览主体工作区。左侧渲染 ZoneHub（区域布防/编辑），右侧渲染
-  OverviewSidebar（传感器列表 + 审计日志双 Tab），并把双向绑定的筛选状态
-  透传到子组件。
--->
+<!-- 安防总览主体工作区。左侧渲染 ZoneHub（区域布防/编辑），右侧渲染OverviewSidebar（传感器列表 + 审计日志双 Tab），并把双向绑定的筛选状态透传到子组件。 -->
 <template>
   <div class="sov-workspace">
     <main class="sov-main">

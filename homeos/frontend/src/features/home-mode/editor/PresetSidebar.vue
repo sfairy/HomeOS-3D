@@ -1,7 +1,4 @@
-<!--
-  家庭模式预设包侧栏容器。包头部介绍与滚动区，内部复用 PresetCards 以
-  单列堆叠形式展示预设卡片，安装事件向上透传。
--->
+<!-- 家庭模式预设包侧栏容器。包头部介绍与滚动区，内部复用 PresetCards 以单列堆叠形式展示预设卡片，安装事件向上透传。 -->
 <template>
   <aside class="hm-preset-sidebar" :aria-label="'全屋场景预设包'">
     <header class="hm-preset-sidebar__head">

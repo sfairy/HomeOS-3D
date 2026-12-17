@@ -1,11 +1,6 @@
 <template>
   <div ref="wrapRef" :class="['hos-select', rootClass]">
-    <!--
-      按 WAI-ARIA 1.2 的 button-combobox 模式声明：键盘焦点留在触发按钮上，
-      用 `aria-activedescendant` 指向当前高亮项，而不是把焦点搬进列表里。
-      注意 `aria-label` 必须显式给：`role="combobox"` 的可访问名只认作者标注，
-      不再从按钮文字内容推导 —— 缺了它，空值/图标化时 `button-name` 是 axe critical。
-    -->
+    <!-- 按 WAI-ARIA 1.2 的 button-combobox 模式声明：键盘焦点留在触发按钮上，用 `aria-activedescendant` 指向当前高亮项，而不是把焦点搬进列表里。注意 `aria-label` 必须显式给：`role="combobox"` 的可访问名只认作者标注，不再从按钮文字内容推导 —— 缺了它，空值/图标化时 `button-name` 是 axe critical。 -->
     <button
       type="button"
       ref="triggerRef"
@@ -69,10 +64,7 @@
             />
           </div>
 
-          <!--
-            选项不进 Tab 序列（`tabindex="-1"`），键盘完全交给上面的触发按钮 / 搜索框，
-            这是 combobox 模式的关键：Tab 一次就离开整个控件，不是逐个选项走。
-          -->
+          <!-- 选项不进 Tab 序列（`tabindex="-1"`），键盘完全交给上面的触发按钮 / 搜索框，这是 combobox 模式的关键：Tab 一次就离开整个控件，不是逐个选项走。 -->
           <div v-if="visibleOptions.length" class="hos-select__list" role="presentation">
             <template v-for="(opt, idx) in visibleOptions" :key="`${opt.value}-${idx}`">
               <div
@@ -189,12 +181,7 @@ const query = ref('')
 /** 当前键盘导航激活的选项索引 */
 const activeIdx = ref(0)
 
-/**
- * 面板 / 选项的 id 前缀。
- *
- * 用 `useId()` 而不是固定字符串：同一个页面里往往有十几个 HosSelect，
- * 固定 id 会让 `aria-controls` / `aria-activedescendant` 全部指向第一个实例的选项。
- */
+/** 面板 / 选项的 id 前缀。用 `useId()` 而不是固定字符串：同一个页面里往往有十几个 HosSelect，固定 id 会让 `aria-controls` / `aria-activedescendant` 全部指向第一个实例的选项。 */
 const panelId = useId()
 /** 第 idx 个选项的 DOM id（combobox 的 `aria-activedescendant` 靠它定位高亮项）。 */
 function optionId(idx) {
@@ -406,8 +393,7 @@ function openPanel() {
 
 /** 关闭下拉面板并清空搜索关键词 */
 function close() {
-  // 键盘用户在搜索框里按 Enter 选中后，搜索框会随面板一起卸载 ——
-  // 焦点会掉到 <body>，下一次按 Tab 得从页面开头重来。这里把焦点还给触发按钮。
+  // 键盘用户在搜索框里按 Enter 选中后，搜索框会随面板一起卸载 —— 焦点会掉到 <body>，下一次按 Tab 得从页面开头重来。这里把焦点还给触发按钮。
   const active = document.activeElement
   const focusWasInPanel = !!dropdownRef.value && active instanceof HTMLElement && dropdownRef.value.contains(active)
   open.value = false
@@ -443,12 +429,7 @@ function moveUp() {
   scrollActiveIntoView()
 }
 
-/**
- * 把高亮项滚进可视区。
- *
- * 用 `block: 'nearest'`：元素本来就可见时是 no-op，只有被面板高度裁掉才滚，
- * 且只滚最近的滚动祖先 —— 不会像默认 `start` 那样把整页翻一下。
- */
+/** 把高亮项滚进可视区。用 `block: 'nearest'`：元素本来就可见时是 no-op，只有被面板高度裁掉才滚，且只滚最近的滚动祖先 —— 不会像默认 `start` 那样把整页翻一下。 */
 function scrollActiveIntoView() {
   nextTick(() => {
     const el = dropdownRef.value?.querySelector('[data-active-option="true"]')

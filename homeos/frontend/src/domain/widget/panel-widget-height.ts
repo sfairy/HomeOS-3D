@@ -23,10 +23,7 @@ export function clampPanelCardHeightPx(raw: unknown): number {
   return Math.min(PANEL_CARD_HEIGHT_MAX, Math.max(PANEL_CARD_HEIGHT_MIN, n))
 }
 
-/**
- * 侧栏实际采用的卡片高度：有自定义用自定义，否则用类型预设。
- * 时钟无自定义时返回 0，保持内容自适应，避免裁切秒/日期行。
- */
+/** 侧栏实际采用的卡片高度：有自定义用自定义，否则用类型预设。时钟无自定义时返回 0，保持内容自适应，避免裁切秒/日期行。 */
 export function resolveSidebarWidgetHeightPx(type: string, cardHeight: unknown): number {
   const custom = parsePanelCardHeightPx(cardHeight)
   if (custom > 0) return custom

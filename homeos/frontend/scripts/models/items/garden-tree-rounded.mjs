@@ -1,13 +1,4 @@
-/**
- * 圆冠乔木（2.1 × 3.0 × 2.1）
- *
- * 参照：球形冠的景观阔叶树（椴树 / 枫杨 / 球形修剪的榆树）
- * - 净干高 1.2–1.4m，冠高 : 冠宽 ≈ 0.85，冠形接近正球；
- * - 树干笔直（不摆动），只在冠内分 3 根短主枝；
- * - 14 个大叶簇 + 8 个次级叶簇，叶簇沿球壳分布，冠心留空。
- *
- * 槽位：0 base=树干(trunk) / 1 light=受光叶 / 2 dark=分枝(branch) / 3 leaf=主叶。
- */
+/** 圆冠乔木（2.1 × 3.0 × 2.1）参照：球形冠的景观阔叶树（椴树 / 枫杨 / 球形修剪的榆树） */
 import { merge } from '../lib/primitive-kit.mjs'
 import { fitGroups, scatterBlobs, tubeChain } from '../lib/garden-parts.mjs'
 

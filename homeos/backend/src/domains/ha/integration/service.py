@@ -98,8 +98,7 @@ class HAConnectorService(
         self._decoder_heal_pending: set[str] = set()
         #: 注册表事件队列（收包循环只入队，落库由独立 worker 成批完成）。
         self._registry_event_queue: asyncio.Queue[tuple[str, dict[str, Any]]] | None = None
-        #: 读取类请求「单飞」的共享登记表：HAClient 每次 client_for 都是新实例，
-        #: 在途任务挂在实例上等于没有合并。
+        #: 读取类请求「单飞」的共享登记表：HAClient 每次 client_for 都是新实例，在途任务挂在实例上等于没有合并。
         self._states_snapshot_tasks: dict[str, asyncio.Task[Any]] = {}
         self._database_lock = asyncio.Lock()
         self._connected = False
@@ -113,8 +112,7 @@ class HAConnectorService(
         #: 连接生命周期外发通道：homeos 侧据此维护 app.state.ha_connected 与 ha.* 事件。
         self._connection_listener: Any = None
         self._last_connection_status: str | None = None
-        #: homeos 状态监听：StateHub 只承载 3D 侧 watched 子集，
-        #: homeos 读模型与 socket.io 广播需要全部实体，所以两者分开走。
+        #: homeos 状态监听：StateHub 只承载 3D 侧 watched 子集，homeos 读模型与 socket.io 广播需要全部实体，所以两者分开走。
         self._state_listener: Any = None
         #: 上一次「状态外发失败」告警的时刻（单调时钟）：限流用，避免每个事件刷一行。
         self._notify_state_failed_at: float = 0.0
@@ -125,14 +123,11 @@ class HAConnectorService(
         self._watch_lock = asyncio.Lock()
         self._registry_refresh_tasks = { }
         self._history_semaphore = asyncio.Semaphore(HISTORY_FETCH_CONCURRENCY)
-        # 缓存用 OrderedDict 做 O(1) LRU：超限时用 `min(...)` 找最旧键是 O(n) 且持锁执行，
-        # 而历史缓存上限 256、翻译缓存 32，清理一旦触发就会阻塞并发请求。
+        # 缓存用 OrderedDict 做 O(1) LRU：超限时用 `min(...)` 找最旧键是 O(n) 且持锁执行，而历史缓存上限 256、翻译缓存 32，清理一旦触发就会阻塞并发请求。
         self._history_cache: OrderedDict[tuple[str, str, int], tuple[float, list[dict[str, Any]]]] = OrderedDict()
         self._history_fetches: dict[tuple[str, str, int], asyncio.Task[list[dict[str, Any]]]] = {}
         self._history_cache_lock = asyncio.Lock()
-        # 历史缓存的「代」：每次作废（停连 / 换连接）自增。进行中的查询带着发起时的代，
-        # 回来发现代变了就只把结果交给调用方、不写回缓存 —— 否则一次换连接后旧连接的数据
-        # 会重新灌进新缓存，图表显示上一台 HA 的历史。
+        # 历史缓存的「代」：每次作废（停连 / 换连接）自增。进行中的查询带着发起时的代，回来发现代变了就只把结果交给调用方、不写回缓存 —— 否则一次换连接后旧连接的数据会重新灌进新缓存，图表显示上一台 HA 的历史。
         self._history_generation = 0
         self._translation_cache: OrderedDict[tuple[str, str, tuple[str, ...]], tuple[float, dict[str, str]]] = OrderedDict()
         self._translation_lock = asyncio.Lock()
@@ -182,8 +177,7 @@ class HAConnectorService(
         memory = self.cover_memory
         memory.activate(connection)
         self.state_hub.source_key = memory.scope
-        # 同时刷新「面向浏览器的连接身份」。身份只由 base_url + 凭据指纹决定，
-        # 因此同一台 HA 断连重连不会换身份（前端缓存继续有效），换 HA 才会换（旧页面失效）。
+        # 同时刷新「面向浏览器的连接身份」。身份只由 base_url + 凭据指纹决定，因此同一台 HA 断连重连不会换身份（前端缓存继续有效），换 HA 才会换（旧页面失效）。
         base_url = str(getattr(connection, 'base_url', '') or '')
         credential = str(getattr(connection, 'encrypted_access_token', '') or '')
         identity = (
@@ -428,8 +422,7 @@ class HAConnectorService(
         ``/ws/runtime``（3D 墙屏）订阅的是 StateHub，拿不到 socket.io 的 ``ha_status``，
         于是 HA 掉线时墙屏只会看到「数值再也不变」，无法区分「设备关着」与「中枢失联」。
         """
-        # StateHub 推送不受去重影响：新连上的墙屏需要立刻拿到当前状态（见
-        # ``_runtime_subscribe_and_stream`` 的快照）。它按事件类型走同一条队列。
+        # StateHub 推送不受去重影响：新连上的墙屏需要立刻拿到当前状态（见``_runtime_subscribe_and_stream`` 的快照）。它按事件类型走同一条队列。
         await self.state_hub.publish({
             'type': 'ha_status',
             'status': status,

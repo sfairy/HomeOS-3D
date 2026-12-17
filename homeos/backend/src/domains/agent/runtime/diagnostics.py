@@ -222,8 +222,7 @@ class AgentDiagnosticsService:
                 level=level or None,
                 category=category or DIAG_CATEGORY,
                 search=search or None,
-                # kind 是 context 里的子类型，只能在取回后过滤；仍要给一个上界，
-                # 否则按分类全量解析会把整份日志读进内存（limit=None 即无上界）。
+                # kind 是 context 里的子类型，只能在取回后过滤；仍要给一个上界，否则按分类全量解析会把整份日志读进内存（limit=None 即无上界）。
                 limit=max(500, capped * 10),
             )
         except Exception as exc:

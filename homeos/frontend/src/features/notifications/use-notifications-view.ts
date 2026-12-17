@@ -50,7 +50,7 @@ import {
   watch,
 } from 'vue'
 
-/* ── 原 useNotificationsView.ts 的实现 ── */
+/* 原 useNotificationsView.ts 的实现 */
 
 export function useNotificationsView() {
   const state = inject(NOTIFICATION_CENTER_KEY, null) ?? useNotificationCenter()

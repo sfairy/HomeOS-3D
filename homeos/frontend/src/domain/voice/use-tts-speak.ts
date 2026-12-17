@@ -1,16 +1,4 @@
-/**
- * 统一 TTS 播报 composable。
- *
- * 三件事在这里收口：
- * - **路由**：按 ``voice.ttsOutputMode``（local | ha | auto）决定「让谁说」；
- * - **总开关**：默认尊重 ``voice.ttsEnabled``，只有手动触发（设置页试听、媒体弹窗
- *   的「播报」按钮）传 ``manual: true`` 才绕过 —— 关掉开关应当静音，但试听必须能试；
- * - **冷却**：自动播报传 ``dedupKey`` 时，同一 key 在 ``other.speakCooldownMin``
- *   分钟内只播一次。这是纯前端兜底，多终端各自计时（真正的全局去重在后端）。
- *
- * 返回结构统一带 ``path``，让设置页能把「实际走了哪条链路」如实告诉用户，
- * 而不是只回一句无信息量的「试听完成」。
- */
+/** 统一 TTS 播报 composable。**总开关**：默认尊重 ``voice.ttsEnabled``，只有手动触发（设置页试听、媒体弹窗的「播报」按钮）传 ``manual: true`` 才绕过 —— 关掉开关应当静音，但试听必须能试； */
 import { ref, computed } from 'vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { getConfigSection } from '@/kernel/config/frontend-config.store'
@@ -47,9 +35,7 @@ function skipped(message: string): TtsSpeakResult {
   return { ok: false, path: 'skipped', message }
 }
 
-/**
- * 列出所有可用的媒体播放器实体（排除 unavailable），按名称中文排序。
- */
+/** 列出所有可用的媒体播放器实体（排除 unavailable），按名称中文排序。 */
 function listMediaPlayers(
   entities: Record<string, { state?: string; attributes?: Record<string, unknown> } | undefined>,
 ) {
@@ -104,12 +90,7 @@ function pruneCooldown(now: number, minutes: number): void {
   }
 }
 
-/**
- * 冷却判定：窗口内已播过返回 false；未播过则现在占位放行。
- *
- * 先占位再播：并发重复请求都能通过的写法会让一次告警播三遍。
- * 失败时调用方用 ``releaseCooldown`` 归还名额。
- */
+/** 冷却判定：窗口内已播过返回 false；未播过则现在占位放行。先占位再播：并发重复请求都能通过的写法会让一次告警播三遍。 */
 function claimCooldown(key: string, minutes: number): boolean {
   if (!key || minutes <= 0) return true
   const now = Date.now()
@@ -124,9 +105,7 @@ function releaseCooldown(key: string): void {
   if (key) lastSpokenAt.delete(key)
 }
 
-/**
- * 总开关与冷却的联合拦截；放行返回 ``null``。
- */
+/** 总开关与冷却的联合拦截；放行返回 ``null``。 */
 function blockReason(opts: TtsSpeakOptions): TtsSpeakResult | null {
   if (opts.manual) return null
   if (!isTtsEnabled()) return skipped('语音播报已在设置中关闭')
@@ -150,9 +129,7 @@ function haMessage(raw: unknown, ok: boolean, count: number): string {
   return count > 1 ? `已播报到 ${count} 个音箱` : '播报已发送'
 }
 
-/**
- * 统一 TTS 播报 composable。
- */
+/** 统一 TTS 播报 composable。 */
 export function useTtsSpeak() {
   const entitiesStore = useEntitiesStore()
   const speaking = ref(false)
@@ -196,9 +173,7 @@ export function useTtsSpeak() {
     return configuredPlayerIds.value
   }
 
-  /**
-   * 经 HA 音箱播报（多台走一条批量请求，由后端并发下发并汇总结果）。
-   */
+  /** 经 HA 音箱播报（多台走一条批量请求，由后端并发下发并汇总结果）。 */
   async function speakViaHa(text: string, opts: TtsSpeakOptions = {}): Promise<TtsSpeakResult> {
     const targetIds = resolveTargetIds(opts)
     if (targetIds.length === 0) {
@@ -238,9 +213,7 @@ export function useTtsSpeak() {
     return speakHaFirst(text, opts, dedupKey)
   }
 
-  /**
-   * 播报文本（按 ttsOutputMode 路由本机 / HA）。
-   */
+  /** 播报文本（按 ttsOutputMode 路由本机 / HA）。 */
   async function speak(message: string | null | undefined, opts: TtsSpeakOptions = {}): Promise<TtsSpeakResult> {
     const text = String(message || '').trim()
     if (!text) return skipped('请输入播报内容')

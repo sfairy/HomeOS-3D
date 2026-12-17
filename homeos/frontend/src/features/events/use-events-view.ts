@@ -1,4 +1,3 @@
-/* ── 原 useEventsView.ts 的实现 ── */
 import { ref, onMounted, onUnmounted, watch, type Ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'

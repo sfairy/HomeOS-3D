@@ -1,13 +1,4 @@
-/**
- * 温湿度读数的舒适度分级（纯函数，零运行时依赖）。
- *
- * 为什么单独成文件：分级阈值是产品口径，前端多处（摘要行、未来的工具提示）都要
- * 用同一套；抽出来后 `node --test` 能直接覆盖，改阈值也不必翻组件。
- *
- * 阈值参考常见室内舒适区间：
- *  - 温度 22–26 °C 记为舒适，16 °C 以下偏冷，29 °C 以上偏热；
- *  - 湿度 40–60% 记为舒适，30% 以下偏干，70% 以上偏湿。
- */
+/** 温湿度读数的舒适度分级（纯函数，零运行时依赖）。 */
 
 /** 分级 key，同时作为 CSS 类名后缀（`is-temp-comfortable` 等）。 */
 type ClimateLevelKey = 'cold' | 'cool' | 'comfortable' | 'warm' | 'hot'
@@ -41,12 +32,7 @@ export function humidityLevel(value: number | null | undefined): ClimateLevel<Hu
   return { key: 'humid', label: '潮湿' }
 }
 
-/**
- * 华氏度读数折算成摄氏度，供分级判断用。
- *
- * 只影响分级，不改变界面显示的数字 —— 用户绑的传感器报 °F 就继续显示 °F，
- * 但舒适度是按摄氏阈值算出来的。
- */
+/** 华氏度读数折算成摄氏度，供分级判断用。只影响分级，不改变界面显示的数字 —— 用户绑的传感器报 °F 就继续显示 °F，但舒适度是按摄氏阈值算出来的。 */
 export function toCelsius(value: number, unit: string | null | undefined) {
   const normalized = String(unit || '')
     .trim()

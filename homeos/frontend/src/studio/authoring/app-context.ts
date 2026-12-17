@@ -1,17 +1,4 @@
-/**
- * StudioAppContext —— `studio-app.ts` 的 `arrow@305` 宿主闭包里可变状态的显式上下文。
- *
- * 由 `ops/studio/studio_state_context.mjs --emit-ctx` 依据宿主 `let` 声明生成（可手工润色）：
- * 字段顺序 / 类型 / 初值一一对应。**纯字面量初值**已搬进工厂；**初值依赖宿主作用域**的字段
- * 只放占位值（`undefined` / `false` / `0` / `""`），由宿主在**原 `let` 位置**写回真值，
- * 因此不会出现「先读到占位值」的窗口。
- *
- * 显式字段类型（禁止 `{[key:string]: any}` 开放袋子）。类型按「能精确就精确」推导：
- * 112/196 个字段是精确类型（原注解 / `ReturnType<typeof f>` / `InstanceType<typeof X>` / 字面量）；
- * 其余 84 个退 `any`：宿主里本就不自足（原文件自己的 `: any` 注解，或本地私有类型）。
- * **不要**把退化成 `any` 的 receiver 当小事 —— 宿主里 `ctx.x.items.map(cb)` 一旦 receiver 是 `any`，
- * `cb` 就退化成隐式 `any`（`TS7006`），精确类型的价值正是在这里。
- */
+/** StudioAppContext —— `studio-app.ts` 的 `arrow@305` 宿主闭包里可变状态的显式上下文。显式字段类型（禁止 `{[key:string]: any}` 开放袋子）。 */
 import type { normalizeBaseLighting } from './loaders/normalization'
 import type { createStudioDocument } from './scene/payload/scene-payload'
 import type { ListDragRowSession } from './app-types'
@@ -62,15 +49,9 @@ export interface StudioAppContext {
   activeFloorId: string
   overriddenFloorIds: any
   backgroundImageSource: any
-  /**
-   * 绘制页 3D 预览的光影管线：`standard` 逐灯投光 / `region` 按柔光范围照亮。
-   * 与户型草稿的 `settings.lightingMode` 同源，创建渲染器时读一次作为初值。
-   */
+  /** 绘制页 3D 预览的光影管线：`standard` 逐灯投光 / `region` 按柔光范围照亮。与户型草稿的 `settings.lightingMode` 同源，创建渲染器时读一次作为初值。 */
   previewLightingMode: 'standard' | 'region'
-  /**
-   * 切换光影管线（换控制器 + 重建灯光层）。由 `createStudioRenderer` 装配，
-   * 未装配时为 `null`（嵌入舞台固定管线，不需要切换）。
-   */
+  /** 切换光影管线（换控制器 + 重建灯光层）。由 `createStudioRenderer` 装配，未装配时为 `null`（嵌入舞台固定管线，不需要切换）。 */
   applyLightingPipeline: ((mode: 'standard' | 'region', options?: { render?: boolean }) => void) | null
   activeToolName: string
   activeLibraryCategory: string
@@ -102,20 +83,14 @@ export interface StudioAppContext {
   doorPlacement: any
   railingPlacement: any
   marqueeBox: any
-  /**
-   * 拖动中的对齐引导线。只在平面手势期间有值，
-   * 松手 / 取消时由 `handlePointerUp` 清空 —— 它不进文档，也不参与场景指纹。
-   */
+  /** 拖动中的对齐引导线。只在平面手势期间有值，松手 / 取消时由 `handlePointerUp` 清空 —— 它不进文档，也不参与场景指纹。 */
   placementGuides: Array<{
     start: { x: number; y: number }
     end: { x: number; y: number }
     targetId: string
     label: string
   }>
-  /**
-   * 拖动中的画布反馈（`Bo`）：`point` 是标签锚点，`label` 是「移动 1.23 m · 边缘对齐 · 沙发」。
-   * 与 `placementGuides` 同生命周期，都不进文档。
-   */
+  /** 拖动中的画布反馈（`Bo`）：`point` 是标签锚点，`label` 是「移动 1.23 m · 边缘对齐 · 沙发」。与 `placementGuides` 同生命周期，都不进文档。 */
   dragFeedback: { point: { x: number; y: number }; label: string; guides: unknown[] } | null
   isMiddleButtonPanning: boolean
   isForceSnapDisabled: boolean
@@ -172,12 +147,7 @@ export interface StudioAppContext {
   fillDirectionalLight: any
   topDirectionalLight: any
   lightPrecompileController: any
-  /**
-   * 天气大气控制器：把天气键换成光照系数（主光 / 环境光 / 曝光 / 雾）。
-   *
-   * 单独声明成结构类型而不是 import 控制器的具体类型：上下文与控制器互相引用，
-   * 只用类型也会形成环，结构声明把契约写在调用点这一侧。
-   */
+  /** 天气大气控制器：把天气键换成光照系数（主光 / 环境光 / 曝光 / 雾）。单独声明成结构类型而不是 import 控制器的具体类型：上下文与控制器互相引用，只用类型也会形成环，结构声明把契约写在调用点这一侧。 */
   weatherAtmosphere: {
     setWeather(weatherKey: unknown): void
     pulseStrike(intensity: unknown): void

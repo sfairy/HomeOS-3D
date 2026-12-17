@@ -1,10 +1,4 @@
-<!--
-  EarthquakeHistoryView.vue / views
-  地震历史视图页面：路由归属一级「地震信息」页面，本地 EEW 与全球地震双 Tab，
-  顶部 PageHero 标题 + 指标条、ListPageMetrics KPI、中部 Analytics 折线/柱状分析图，
-  下方表格展示事件详情，支持按强度/时间筛选、清空本地、模拟演练事件标注。
-  路由：由 Vue Router /earthquake-history 挂载；登录态用户进入，访客受限只读。
--->
+<!-- EarthquakeHistoryView.vue / views 地震历史视图页面：路由归属一级「地震信息」页面，本地 EEW 与全球地震双 Tab，顶部 PageHero 标题 + 指标条、ListPageMetrics KPI、中部 Analytics 折线/柱状分析图，下方表格展示事件详情，支持按强度/时间筛选、清空本地、模拟演练事件标注。路由：由 Vue Router /earthquake-history 挂载；登录态用户进入，访客受限只读。 -->
 <template>
   <div class="list-page earthquake-history-view">
     <PageHero
@@ -584,9 +578,7 @@ function onGlobalFilterChange() {
   load()
 }
 
-/**
- * @param {number} seq 本次加载的序号（过期即丢弃）
- */
+/** @param {number} seq 本次加载的序号（过期即丢弃） */
 async function loadGlobal(seq) {
   const data = await fetchGlobalEarthquakes({
     source: globalSource.value,
@@ -601,13 +593,10 @@ async function loadGlobal(seq) {
     stale: !!data?.stale,
     fetchedAt: data?.fetchedAt || 0,
   }
-  // 不再回写 `globalSource`：旧实现在过期响应里会把用户刚选的 CENC→USGS 改回 cenc，
-  // 表现为「下拉框自己跳回去」。源以后端为准的部分交给 meta 展示，不覆盖用户选择。
+  // 不再回写 `globalSource`：旧实现在过期响应里会把用户刚选的 CENC→USGS 改回 cenc，表现为「下拉框自己跳回去」。源以后端为准的部分交给 meta 展示，不覆盖用户选择。
 }
 
-/**
- * @param {number} seq 本次加载的序号（过期即丢弃）
- */
+/** @param {number} seq 本次加载的序号（过期即丢弃） */
 async function loadLocal(seq) {
   const { data } = await fetchEarthquakeHistory()
   if (!loadSeq.isCurrent(seq)) return

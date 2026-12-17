@@ -232,8 +232,7 @@ def _safety_regressions() -> None:
         _ha_counter_metric_lines,
     )
 
-    #: 家庭坐标单独留常量：``CFG.home_lat`` 是 ``float | None``，直接参与加法会在
-    #: 静态检查里变成「None 不支持 +」（这正是测试夹具想表达的真实类型）。
+    #: 家庭坐标单独留常量：``CFG.home_lat`` 是 ``float | None``，直接参与加法会在静态检查里变成「None 不支持 +」（这正是测试夹具想表达的真实类型）。
     HOME_LAT = 43.86
     HOME_LON = 87.49
     CFG = EarthquakeRuntimeConfig(
@@ -273,7 +272,7 @@ def _safety_regressions() -> None:
         return _eew("cenc_20261130", "cenc_eew", lat=HOME_LAT + offset, lon=HOME_LON + offset, magnitude=magnitude, at=at)
 
 
-    # ── 1. 演练与真实去重隔离 ─────────────────────────────────────────────
+    # ── 1.演练与真实去重隔离
 
 
     def test_simulation_detection() -> None:
@@ -314,7 +313,7 @@ def _safety_regressions() -> None:
         check("跨源时空相近仍被抑制", third["kind"] == "suppress_duplicate")
 
 
-    # ── 2. 指标可见性 ─────────────────────────────────────────────────────
+    # ── 2.指标可见性
 
 
     def test_notify_state_failed_is_exported() -> None:
@@ -346,7 +345,7 @@ def _safety_regressions() -> None:
         check("所有 record 的计数都在 /metrics 白名单里", missing == [], str(missing))
 
 
-    # ── 3. 内嵌目标解析复检 ───────────────────────────────────────────────
+    # ── 3.内嵌目标解析复检
 
 
     def test_host_literal_detection() -> None:

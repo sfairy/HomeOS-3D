@@ -79,8 +79,7 @@ def get_frigate_events(
 
     with request.app.state.database.session_factory() as session:
         default_limit = int(load_security_config(session).get("frigateMaxEvents") or 50)
-    # 环形缓冲最多保留 `frigateMaxEvents` 条，因此上限就是缓冲容量本身：
-    # 超过它的 `limit` 不可能多拿到数据，这里显式封顶，避免无界查询面。
+    # 环形缓冲最多保留 `frigateMaxEvents` 条，因此上限就是缓冲容量本身：超过它的 `limit` 不可能多拿到数据，这里显式封顶，避免无界查询面。
     requested = parse_bounded_limit(limit, default_limit, minimum=0, maximum=default_limit)
     return _frigate(request).get_recent_events(requested if requested > 0 else default_limit)
 

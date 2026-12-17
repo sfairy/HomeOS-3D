@@ -1,4 +1,3 @@
-/** - 仪表弹窗的展开视图：按日/月/年 Tab 切换用量与费用图表 */
 <template>
   <div :class="`${prefix}-expand`">
     <div :class="`${prefix}-expand-tabs`">
@@ -114,6 +113,7 @@
 </template>
 
 <script setup>
+/** 仪表弹窗展开视图：按日/月/年 Tab 切换用量与费用图表。 */
 import { X } from '@lucide/vue'
 import CircuitUsageSection from '@/features/entity/popups/CircuitUsageSection.vue'
 defineProps({

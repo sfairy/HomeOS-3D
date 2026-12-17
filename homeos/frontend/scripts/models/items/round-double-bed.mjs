@@ -1,9 +1,4 @@
-/**
- * `round-double-bed`（2070 × 871 × 2161 mm 圆床）参数化重建。
- *
- * 槽位：0 平台框 / 1 底座 / 2 床垫 / 3 软包（床头 + 靠枕）/ 4 支脚。
- * 原模型是「圆柱 + 薄片床头」，坐高、圆角与软包层次都不对。
- */
+/** `round-double-bed`（2070 × 871 × 2161 mm 圆床）参数化重建。 */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
 import { b } from '../lib/furniture-parts.mjs'
 

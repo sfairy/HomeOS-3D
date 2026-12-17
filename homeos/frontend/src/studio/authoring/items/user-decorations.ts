@@ -1,38 +1,11 @@
-/**
- * 自定义静态 GLB 装饰的**客户端库**（「自定义」）。
- *
- * 只负责「跟后端模型库对话 + 把结果归一成渲染层认识的形状」，不碰 three：
- *
- * - 列表 / 上传 / 改名 / 删除，全部在 `onLibraryChanged` 之后重新拉列表（后端是唯一事实源）；
- * - 失败按 `apiErrorCode` 分派（`STUDIO3D_MODEL_TOO_LARGE` 要单独提示「文件太大」）；
- * - 上传走 `fetch` + `FormData`，**不用 XHR**：进度条不是必需品，而 XHR 会绕过
- * 统一 fetch 的 CSRF 注入（见 `services/api/csrf.ts`），写请求会 403。
- *
- * 三条必须保持的行为：
- *
- * 1. **删除是墓碑**：删除成功后本地立刻移除该条目，但**不**清理场景里的引用 ——
- * 那是保存时核对的事（`STUDIO3D_BINDING_CONFLICT`）。提前清引用会让用户
- * 「删了一个模型，工具柜里的另一件东西消失了」。
- * 2. **上限来自服务端**：`maxBytes` / `maxModels` 由列表接口返回，前端不写死 ——
- * 写死就会出现「前端放行、后端拒绝」。
- * 3. **失败不静默**：每个错误都带回可展示文案（优先用后端 `message`）。
- */
+/** 自定义静态 GLB 装饰的**客户端库**（「自定义」）。三条必须保持的行为。 */
 
-/**
- * 装饰模型库的合约类型与路径真源在 `@/domain/api/studio`（domain 不得反向依赖 studio）。
- * 这里再导出，既有 `from './user-decorations'` 的引用无需改动。
- */
+/** 装饰模型库的合约类型与路径真源在 `@/domain/api/studio`（domain 不得反向依赖 studio）。这里再导出，既有 `from './user-decorations'` 的引用无需改动。 */
 import type { DecorationLibraryState, DecorationModel, DecorationUploadLimits } from '@/domain/api/studio'
 
 export type { DecorationLibraryState, DecorationModel }
 
-/**
- * 模型 id 形状（32 位小写 hex），与后端同一正则。
- *
- * 只校验**剥掉前缀之后**的部分：上游把 assetId 存成 `model:<hex32>`，
- * 本仓存裸 `<hex32>`。两种都要能读 —— 否则从导入的户型里，
- * 装饰会因为正则不匹配被清成空 assetId（物件还在原位，但画不出来）。
- */
+/** 模型 id 形状（32 位小写 hex），与后端同一正则。两种都要能读 —— 否则从导入的户型里，装饰会因为正则不匹配被清成空 assetId（物件还在原位，但画不出来）。 */
 const DECORATION_ASSET_ID = /^[0-9a-f]{32}$/
 
 /** 上游 assetId 的前缀。 */
@@ -108,9 +81,7 @@ export function normalizeDecorationLibrary(raw: unknown): DecorationLibraryState
     seen.add(model.assetId)
     models.push(model)
   }
-  // 按名称排序（上游 `localeCompare`）：同一个人的装饰通常按物件命名，
-  // 按名字找比按上传时间找更符合「我要找那个花瓶」的实际动作。
-  // 同名时退回创建时间倒序，保证顺序稳定（否则每次重载卡片位置都会跳动）。
+  // 按名称排序（上游 `localeCompare`）：同一个人的装饰通常按物件命名，按名字找比按上传时间找更符合「我要找那个花瓶」的实际动作。同名时退回创建时间倒序，保证顺序稳定（否则每次重载卡片位置都会跳动）。
   models.sort((left, right) => left.name.localeCompare(right.name, 'zh-Hans-CN') || right.createdAt - left.createdAt)
   return {
     models,
@@ -145,8 +116,7 @@ export function decorationUploadIssue(
   if (!/\.glb$/i.test(name)) return '请选择 .glb 文件。'
   const size = finiteNumber(file.size)
   if (size <= 0) return '文件为空，请重新选择模型。'
-  // 单文件上限优先用上游的 `maxUploadBytes`（与库总量不是一回事：库可以很大，
-  // 但单个 GLB 有独立上限）。文案对齐上游「文件大小为 X，单个 GLB 文件最多 Y」。
+  // 单文件上限优先用上游的 `maxUploadBytes`（与库总量不是一回事：库可以很大，但单个 GLB 有独立上限）。文案对齐上游「文件大小为 X，单个 GLB 文件最多 Y」。
   const maxUploadBytes = limits.maxUploadBytes > 0 ? limits.maxUploadBytes : limits.maxBytes
   if (maxUploadBytes > 0 && size > maxUploadBytes) {
     const limit = Math.round(maxUploadBytes / (1024 * 1024))

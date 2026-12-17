@@ -9,23 +9,13 @@ from ...platform.core.ha.service_payload_rules import ServicePayloadRejected, va
 
 logger = logging.getLogger("homeos.home_mode.validation")
 
-#: 只允许「设备类」实体的合法形态：``domain.object_id``，小写 + 数字 + 下划线。
-#: 不收空格 / 大写 / 中文，避免把自由文本（旧版通知消息）当实体下发。
+#: 只允许「设备类」实体的合法形态：``domain.object_id``，小写 + 数字 + 下划线。不收空格 / 大写 / 中文，避免把自由文本（旧版通知消息）当实体下发。
 _ENTITY_ID_RE = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
 
-#: 这些 kind 不是设备动作：notify 用消息文本、security 用布防档位，
-#: 二者都不该走 HA 服务白名单。
+#: 这些 kind 不是设备动作：notify 用消息文本、security 用布防档位，二者都不该走 HA 服务白名单。
 _NON_SERVICE_KINDS = frozenset({"notify", "security"})
 
-#: 家庭模式允许执行的域（在服务白名单之上的额外收窄）。
-#:
-#: 白名单本身已经排除了 ``shell_command`` / ``python_script`` 这类任意执行服务，
-#: 但 ``script.*`` / ``scene.*`` / ``automation.*`` 仍在白名单里（它们有合法用途）。
-#: 家庭模式是**无人值守**执行的，所以这里再挡一层：脚本与自动化只能由人显式触发，
-#: 不能被一个定时模式带起来。
-#:
-#: ``script`` 必须一起挡：``script.turn_on`` 是白名单内的合法服务，漏掉它等于
-#: 允许「定时模式无人值守跑任意脚本」（开门、关摄像头这类动作都能写进脚本）。
+#: 家庭模式允许执行的域（在服务白名单之上的额外收窄）。家庭模式是**无人值守**执行的，所以这里再挡一层：脚本与自动化只能由人显式触发，不能被一个定时模式带起来。
 _FORBIDDEN_ACTION_DOMAINS = frozenset({"shell_command", "python_script", "automation", "command_line", "script"})
 
 

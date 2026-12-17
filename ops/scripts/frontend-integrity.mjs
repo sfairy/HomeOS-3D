@@ -1,31 +1,5 @@
 #!/usr/bin/env node
-/**
- * 生成前端完整性清单（对应上游 `frontend-integrity.json` + `frontend.sha256`）。
- *
- * ## 为什么需要
- *
- * `resource-version.json` 只给「稳定 URL」补 `?v=`，解决的是缓存混用；它**证明不了**
- * 浏览器真正拿到的字节就是构建时那一份 —— 中间层换包、磁盘被改、镜像半更新，都会让
- * 页面在旧代码上跑新外壳。上游的做法是给产物算一份逐文件指纹清单，外壳 HTML 的
- * `<script>` / `<link>` 带 `integrity=`，后端在注入运行时资源时也校验一遍。
- *
- * ## 产物
- *
- * - `frontend-integrity.json`
- * - `files`：`相对路径 → sha256(hex)`，覆盖 `static/**` 与 `modules/**`；
- * - `sri`：后端注入用到的几个入口 `名称 → sha384-base64`（`stage` / `stageStyle` / `entry`）。
- * - `frontend.sha256`：`{"manifestSha256": sha256(清单原始字节)}`，给镜像与部署校验用。
- *
- * ## 口径
- *
- * - **包含**：`static/**`、`modules/**`（运行时产物）下的所有文件，含 `.br`/`.gz` sidecar；
- * - **排除**：`static/assets/**`（Vite 内容哈希 chunk，名字即指纹，逐文件登记会让清单
- * 随构建抖动且没有消费方）、`*.map`、以及本脚本自己的两个产物；
- * - `--check` 只校验已有清单与磁盘一致（不是「重新生成再比」，避免因遍历顺序变化误报）。
- *
- * 用法：
- * node ops/scripts/frontend-integrity.mjs [--dir dist/homeos/frontend] [--check]
- */
+/** 生成前端完整性清单（对应上游 `frontend-integrity.json` + `frontend.sha256`）。`--check` 只校验已有清单与磁盘一致（不是「重新生成再比」，避免因遍历顺序变化误报）。 */
 
 import crypto from 'node:crypto'
 import fs from 'node:fs'

@@ -1,12 +1,4 @@
-/* 设备组弹窗的色阶令牌。
- *
- * 为什么要令牌化：这 10 个色相在本文件里同时以 hex 与 rgba 两种形式出现，alpha 有 15 档
- * （0.03–0.75）。同一个「过热红」写了两份、alpha 又各写一遍，想调色就得在几十处里逐个找 ——
- * 漏一处就是「边框变了、底色没变」。
- *
- * 现在：色相只在这里定义一次，透明度全部由 `color-mix(in srgb, var(--token) N%, transparent)`
- * 从同一个色相派生（与 rgba 的合成结果等价，不是近似）。
- */
+/* 设备组弹窗的色阶令牌。 */
 
 :root {
   --dgm-temp-hot: #fb7185; /* 过热 */
@@ -77,7 +69,7 @@
   padding: 16px 12px;
 }
 
-/* === 气候卡片内部 === */
+/* 气候卡片内部 */
 .dgm-climate-card {
   display: flex;
   flex-direction: column;
@@ -506,11 +498,11 @@
   border-radius: var(--hos-radius-card);
 }
 
-/* === 气候模式按钮 === */
+/* 气候模式按钮 */
 
-/* === 风扇模式按钮 === */
+/* 风扇模式按钮 */
 
-/* === 弹层顶栏强调色 === */
+/* 弹层顶栏强调色 */
 .dgm-modal-head {
   flex-wrap: wrap;
   align-items: center;
@@ -571,7 +563,7 @@
   max-height: calc(var(--hos-screen-h, 100vh) * 0.6);
 }
 
-/* === DeviceGroupModal 关闭按钮（专属玻璃圆形） === */
+/* DeviceGroupModal 关闭按钮（专属玻璃圆形） */
 .dgm-modal-head .hos-modal-close {
   width: 42px;
   height: 42px;
@@ -623,7 +615,7 @@
     0 4px 18px rgba(0, 0, 0, 0.3);
 }
 
-/* === 空状态 === */
+/* 空状态 */
 .dgm-empty {
   display: flex;
   flex-direction: column;
@@ -668,7 +660,7 @@
   color: #93c5fd;
 }
 
-/* === 分区块 === */
+/* 分区块 */
 .dgm-section {
   margin-bottom: 1.5rem;
 }
@@ -760,7 +752,7 @@
   background: rgba(255, 255, 255, 0.06);
 }
 
-/* === 灯/开关卡片 === */
+/* 灯/开关卡片 */
 .dgm-light-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -788,10 +780,7 @@
   min-width: 0;
 }
 
-/*
- * 卡片根元素是 <button>（键盘 / 读屏可达），这里复位原生按钮外观：
- * 背景、边框、内边距、对齐全部由 .dgm-light-card 提供，视觉与改造前一致。
- */
+/* 卡片根元素是 <button>（键盘 / 读屏可达），这里复位原生按钮外观：背景、边框、内边距、对齐全部由 .dgm-light-card 提供，视觉与改造前一致。 */
 button.dgm-light-card {
   width: 100%;
   color: inherit;
@@ -831,11 +820,7 @@ button.dgm-light-card:focus-visible {
   box-shadow: 0 4px 20px color-mix(in srgb, var(--dgm-accent-green) 10%, transparent);
 }
 
-/*
- * 指令在途：降低不透明度 + 禁用指针。
- * 只用 opacity 而不改颜色，是因为卡片可能同时处于 is-active（开态高亮）——
- * 换色会与开/关两套配色互相打架，透明度则对两者都成立。
- */
+/* 指令在途：降低不透明度 + 禁用指针。只用 opacity 而不改颜色，是因为卡片可能同时处于 is-active（开态高亮）—— 换色会与开/关两套配色互相打架，透明度则对两者都成立。 */
 .dgm-light-card.is-pending {
   opacity: 0.6;
   cursor: progress;
@@ -942,7 +927,7 @@ button.dgm-light-card:focus-visible {
   color: var(--dgm-accent-green);
 }
 
-/* === 电量卡片 === */
+/* 电量卡片 */
 .dgm-battery-card {
   background: rgba(255, 255, 255, 0.02);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.05);
@@ -1055,7 +1040,7 @@ button.dgm-light-card:focus-visible {
   background: rgba(255, 255, 255, 0.22);
 }
 
-/* === 离线卡片 === */
+/* 离线卡片 */
 .dgm-offline-card {
   background: rgba(255, 255, 255, 0.02);
   border: var(--hos-hairline) solid rgba(255, 69, 58, 0.18);
@@ -1237,12 +1222,7 @@ button.dgm-light-card:focus-visible {
   white-space: nowrap;
 }
 
-/**
- * 集成名列：设备掉线时指向「去 HA 里看哪个集成」。
- *
- * 定宽 + 单行省略：`xiaomi_home` / `miwifi_router` 这类名字长度差很多，不定宽会让
- * 后面的状态列在一片行里左右跳。
- */
+/* 集成名列：设备掉线时指向「去 HA 里看哪个集成」。定宽 + 单行省略：`xiaomi_home` / `miwifi_router` 这类名字长度差很多，不定宽会让后面的状态列在一片行里左右跳。 */
 .dgm-audit-platform {
   flex: 0 0 auto;
   max-width: 8.5em;
@@ -1258,16 +1238,7 @@ button.dgm-light-card:focus-visible {
   white-space: nowrap;
 }
 
-/**
- * 故障性质列：按设备**全部实体**的状态算出，四档各有处置优先级。
- *
- * - `整台离线`：集成/电源层面断了 —— 危险色，按一台查；
- * - `部分失效 N/M`：单实体或子功能坏了 —— 警示色，按条目查；
- * - `无状态`：集在线但没上报 —— 中性，通常等等就好；
- * - `未同步`：状态还没到 —— 最弱，属于过渡态而不是故障。
- *
- * 用 `min-width` 而不是固定宽：`部分失效 3/12` 比 `整台离线` 长，定宽会截断数字。
- */
+/* 故障性质列：按设备**全部实体**的状态算出，四档各有处置优先级。 */
 .dgm-audit-state {
   flex: 0 0 auto;
   min-width: 5.5em;

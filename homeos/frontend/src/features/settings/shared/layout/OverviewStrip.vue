@@ -1,7 +1,4 @@
-<!--
-  设置总览条。两栏 hub-stat（配置健康评分 + 首装清单），整卡可跳转，不参与 stage 纵向撑满。
-  挂载时拉取配置健康评分与最近设置 Tab。
--->
+<!-- 设置总览条。 -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'

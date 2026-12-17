@@ -1,23 +1,4 @@
-/**
- * 文档级水密修复：把**开口的薄壳**真正加厚闭合。
- *
- * 为什么单独一层：`specs/model-specs.json` 的 `topology` 例外是靠实测自动生成的 ——
- * 门禁是绿的，但线上跑的模型确实漏光、没有体积、贴不紧。这里修的是**几何本身**：
- * 补不上就报错，绝不写例外。
- *
- * 做法（逐 primitive 独立，材质绑定不动）：
- * 1. `cleanTriangles` 去掉零面积 / 完全重叠面（只删面、不压实顶点，其它语义才不会错位）；
- * 2. `solidifyShells` 只对**有边界边的连通片**加厚：内层沿 `-normal` 偏移 t、绕序反转，
- *    边界环补侧壁四边形；闭合片原样返回；
- * 3. 片内用「原面 + 反向副本 + 侧壁」的子网格实测判定，0 边界边且 0 非流形边才落地。
- *
- * 厚度 `t = clamp(0.4mm, 最大边 × 0.0004, 1.5mm)`，朝内偏移，可见表面一个点都不动。
- * 局部坐标口径：节点带缩放的件按 `1 / maxAxisScale` 折算容差与厚度，
- * 否则「世界 0.01mm 焊接」在局部会跨过阈值、凭空多出几条非流形边。
- *
- * 判绿口径与审计完全一致：调用方用 `modelStatistics(doc)`（世界坐标、位置焊接 1e-5）复核，
- * `boundaryEdges === 0 && nonManifoldEdges === 0` 才算修好。
- */
+/** 文档级水密修复：把**开口的薄壳**真正加厚闭合。局部坐标口径：节点带缩放的件按 `1 / maxAxisScale` 折算容差与厚度，否则「世界 0.01mm 焊接」在局部会跨过阈值、凭空多出几条非流形边。 */
 import { maxAxisScale } from './glb-io.mjs'
 import { loadDocument, modelStatistics, worldBounds, writeDocument } from './model-document.mjs'
 import { writeLiteFrom } from './model-builder.mjs'
@@ -59,13 +40,7 @@ function readAttributes(primitive) {
   return attributes
 }
 
-/**
- * 写回一条 primitive。
- *
- * 新顶点只出现在 POSITION / NORMAL / TEXCOORD_0 上；TANGENT、COLOR_0 这类属性按
- * `additions`（每个新顶点是从哪个原顶点长出来的）整行复制 —— 漏掉任何一个语义，
- * 写出去的 GLB 属性长度就对不上，加载器会整件丢掉。
- */
+/** 写回一条 primitive。新顶点只出现在 POSITION / NORMAL / TEXCOORD_0 上；TANGENT、COLOR_0 这类属性按`additions`（每个新顶点是从哪个原顶点长出来的）整行复制 —— 漏掉任何一个语义，写出去的 GLB 属性长度就对不上，加载器会整件丢掉。 */
 function writeAttributes(doc, primitive, { attributes, indices, additions }) {
   if (additions) {
     for (const [semantic, rows] of additions) {
@@ -108,12 +83,7 @@ function snapshot(primitive) {
   return { attributes, indices }
 }
 
-/**
- * 剪掉不再被任何 primitive / skin / animation 引用的 accessor。
- *
- * 不走 glTF-Transform 的 `prune()`：它会往 stdout 打一行统计，`--json` 的输出就没法解析了。
- * 也必须剪：替换属性会为每条 primitive 新建 accessor，旧的留着会把 BIN 写两遍（文件翻倍）。
- */
+/** 剪掉不再被任何 primitive / skin / animation 引用的 accessor。也必须剪：替换属性会为每条 primitive 新建 accessor，旧的留着会把 BIN 写两遍（文件翻倍）。 */
 function pruneUnusedAccessors(doc) {
   const root = doc.getRoot()
   const used = new Set()
@@ -148,16 +118,7 @@ function thicknessFor(size) {
   return Math.min(THICKNESS_MAX, Math.max(THICKNESS_MIN, longest * THICKNESS_RATIO))
 }
 
-/**
- * 就地把整个文档的开口薄壳加厚。
- *
- * 共享网格（多个节点指向同一 mesh）只处理一次：容差按节点缩放折算，同一份顶点不可能
- * 同时满足两套容差。
- *
- * 注意别 `stripMeshCompression`：把 `KHR_draco_mesh_compression` 丢掉又写回，
- * `writeDocument` 的资产守卫会判「扩展丢失」直接拒绝（`floorlamp` 实测）。
- * glTF-Transform 读 Draco 时已经把数据解码进 accessor，扩展实例在写回时会按新数据重压。
- */
+/** 就地把整个文档的开口薄壳加厚。注意别 `stripMeshCompression`：把 `KHR_draco_mesh_compression` 丢掉又写回，`writeDocument` 的资产守卫会判「扩展丢失」直接拒绝（`floorlamp` 实测）。 */
 function repairDocumentWatertight(doc) {
   const report = {
     primitives: 0,
@@ -249,11 +210,7 @@ function repairDocumentWatertight(doc) {
 }
 
 /**
- * 把一个 GLB 文件修到水密（修不好就原样不动）。
- *
- * 只在**复核通过**时落盘：`modelStatistics` 与审计同口径（世界坐标、位置焊接 1e-5），
- * 修完仍有边界边或非流形边就整件作废 —— 不写盘、不写例外、不退回半成品。
- *
+ * 把一个 GLB 文件修到水密（修不好就原样不动）。只在**复核通过**时落盘：`modelStatistics` 与审计同口径（世界坐标、位置焊接 1e-5），修完仍有边界边或非流形边就整件作废 —— 不写盘、不写例外、不退回半成品。
  * @returns {{closed: boolean, wrote: boolean, liteRegenerated: boolean, before: object, after: object, geometry: object}}
  */
 export async function sealModelFile({ fullPath, litePath = null, write = false }) {

@@ -21,8 +21,7 @@ PRESETS: list[dict[str, Any]] = [
     {"id": "off", "label": "关闭", "opensPlayer": False},
 ]
 
-#: 一次场景下发里同时最多几个 HA 调用在飞。与 ``HA_ENTITY_FETCH_CONCURRENCY`` 同档：
-#: 再高不会更快（HA 的 control_pool 与 httpx 连接池都会排队），只会挤占其它实时请求。
+#: 一次场景下发里同时最多几个 HA 调用在飞。与 ``HA_ENTITY_FETCH_CONCURRENCY`` 同档：再高不会更快（HA 的 control_pool 与 httpx 连接池都会排队），只会挤占其它实时请求。
 MEDIA_SCENE_CONCURRENCY = 8
 
 
@@ -162,8 +161,7 @@ class MediaSceneService:
         lights: list[str] = options.get("lights") or []
         errors: list[dict[str, Any]] = []
 
-        # 预设 = 表项，不再是一条条 for 循环：步骤本身按「灯光先、播放器后」等语义排列，
-        # 单步内部对同组设备并发下发（串行会让延迟随设备数线性增长）。
+        # 预设 = 表项，不再是一条条 for 循环：步骤本身按「灯光先、播放器后」等语义排列，单步内部对同组设备并发下发（串行会让延迟随设备数线性增长）。
         plan = PRESET_PLANS.get(preset)
         if plan is not None:
             for step in plan.steps:

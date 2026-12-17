@@ -15,7 +15,7 @@
 </template>
 
 <script setup lang="ts">
-/** - 展示批量服务调用失败明细，并提供「重试失败项」入口 */
+/** 展示批量服务调用失败明细，并提供「重试失败项」入口 */
 import { computed, type PropType } from 'vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { getEntityDisplayName } from '@/domain/entity/derived'

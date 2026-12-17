@@ -1,8 +1,4 @@
-<!--
-  NotificationCenter.vue / components/widgets/system
-  系统通知中心：聚合多源通知（HA persistent_notification、Frigate、系统告警、
-  策略触发），支持按 source 过滤、单条/全部标记已读、分页/虚拟滚动、跳转设置。
--->
+<!-- NotificationCenter.vue / components/widgets/system 系统通知中心：聚合多源通知（HA persistent_notification、Frigate、系统告警、策略触发），支持按 source 过滤、单条/全部标记已读、分页/虚拟滚动、跳转设置。 -->
 <template>
   <div :class="['nc-root', variantClass]">
     <div v-if="showInlineHeader && authStore.isAuthenticated" class="nc-header">
@@ -167,10 +163,7 @@
       >
         下一页
       </button>
-      <!--
-        「加载更多」把服务端的下一页追加进本地列表（键集游标）。
-        它与上面的翻页互补：翻页只切已加载的数据，加载更多才真正向后端要更早的记录。
-      -->
+      <!-- 「加载更多」把服务端的下一页追加进本地列表（键集游标）。它与上面的翻页互补：翻页只切已加载的数据，加载更多才真正向后端要更早的记录。 -->
       <button
         type="button"
         class="list-page__btn"
@@ -206,19 +199,19 @@
  * @file NotificationCenter.vue
  * @module widgets/system
  * @description 通知中心部件：展示系统通知列表，支持按来源/类型筛选、分页加载、
- *              标为已读与跳转设置；通过 inject 获取通知中心上下文。
+ * 标为已读与跳转设置；通过 inject 获取通知中心上下文。
  * @dependencies
- *  - vue: computed/inject/watch 响应式与依赖注入
- *  - vue-router: RouterLink 路由跳转
- *  - @lucide/vue: ChevronRight / X 图标（已下沉到 NotificationRowContent）
- *  - @/components/common/ApiQueryState.vue: 查询状态容器
- *  - @/components/common/base/VirtualList.vue: 虚拟列表
- *  - @/components/common/base/VEmptyState.vue: 空态组件
- *  - @/shared/utils/registry/settings-route.util: 设置页路由常量
- *  - @/composables/widget/useNotificationCenter: 通知中心数据 composable
- *  - @/composables/widget/notification-center.context: 通知中心上下文注入键
- *  - @homeos/shared: 通知来源标签
- *  - @/composables/ui/hub-viewport.internals: 固定页码分页
+ * - vue: computed/inject/watch 响应式与依赖注入
+ * - vue-router: RouterLink 路由跳转
+ * - @lucide/vue: ChevronRight / X 图标（已下沉到 NotificationRowContent）
+ * - @/components/common/ApiQueryState.vue: 查询状态容器
+ * - @/components/common/base/VirtualList.vue: 虚拟列表
+ * - @/components/common/base/VEmptyState.vue: 空态组件
+ * - @/shared/utils/registry/settings-route.util: 设置页路由常量
+ * - @/composables/widget/useNotificationCenter: 通知中心数据 composable
+ * - @/composables/widget/notification-center.context: 通知中心上下文注入键
+ * - @homeos/shared: 通知来源标签
+ * - @/composables/ui/hub-viewport.internals: 固定页码分页
  */
 import { computed, inject, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -284,11 +277,7 @@ const unreadCount = computed(() => {
   return typeof unreadCountRaw === 'number' ? unreadCountRaw : (unreadCountRaw.value ?? 0)
 })
 
-/**
- * 分页相关的值同样可能是 ref（inject / HMR / 直接组合式调用三种来源）。
- * 模板里直接绑定裸 ref 会渲染成 `[object Object]`，所以统一在这里取 `.value`。
- * 本文件是 JS 脚本（不含 lang="ts"），这里不使用泛型与类型断言。
- */
+/** 分页相关的值同样可能是 ref（inject / HMR / 直接组合式调用三种来源）。 */
 function unwrapRef(source, fallback) {
   if (source && typeof source === 'object' && 'value' in source) {
     const value = source.value
@@ -313,12 +302,7 @@ const pagedNotifications = computed(() => {
   return props.page ? sliceItems(list) : list
 })
 
-/**
- * 「加载更多」是否已用过一次。
- *
- * 首次点之前 `hasMore` 还是 `false`（没问过后端，不能当作「没有更多」），所以按钮要可点；
- * 问过之后才按 `hasMore` 决定禁用。
- */
+/** 「加载更多」是否已用过一次。首次点之前 `hasMore` 还是 `false`（没问过后端，不能当作「没有更多」），所以按钮要可点；问过之后才按 `hasMore` 决定禁用。 */
 const loadedMoreOnce = ref(false)
 
 async function onLoadMore() {

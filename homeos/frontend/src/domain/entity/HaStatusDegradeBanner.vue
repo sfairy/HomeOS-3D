@@ -35,7 +35,7 @@
 </template>
 
 <script setup>
-/** - 根据 entitiesStore 的连接/重连/缓存过期状态，展示降级提示； */
+/** 根据 entitiesStore 的连接/重连/缓存过期状态，展示降级提示； */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { WifiOff, Loader2, Database } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
@@ -63,22 +63,11 @@ const props = defineProps({
 const entitiesStore = useEntitiesStore()
 const chrome = useChromeStore()
 
-/**
- * 降级态「熬过多久才值得打扰用户」。
- *
- * 为什么需要：后端重启（开发期文件监听 / 升级）/ socket 抖动会让 HA 状态瞬间变成
- * 「未知 → 重连」，实际 1~4 秒就恢复。立刻弹横幅会让用户以为家里设备一直掉线，
- * 而真正的中断（>5s）仍然照常提示。
- */
+/** 降级态「熬过多久才值得打扰用户」。为什么需要：后端重启（开发期文件监听 / 升级）/ socket 抖动会让 HA 状态瞬间变成「未知 → 重连」，实际 1~4 秒就恢复。 */
 const DEGRADE_HYSTERESIS_MS = 5000
 let degradeTimer = null
 
-/**
- * HA 状态是否由后端明确播报为断开/重连中。
- *
- * 只有这两态才说明「HA 真的不可用」。socket 层断开（后端重启、网络切换）时
- * 后端根本没机会播报，此时不能把锅甩给 HA。
- */
+/** HA 状态是否由后端明确播报为断开/重连中。socket 层断开（后端重启、网络切换）时后端根本没机会播报，此时不能把锅甩给 HA。 */
 const haDown = computed(() => entitiesStore.haStatus === 'disconnected' || entitiesStore.haStatus === 'reconnecting')
 /** 后端通道（socket.io）本身没连上：此时我们对 HA 状态一无所知 */
 const backendDown = computed(
@@ -151,8 +140,7 @@ const resolvedMessage = computed(() => {
   }
   if (entitiesStore.entitiesStale) parts.push('实体缓存可能已过期')
   if (entitiesStore.haQueueDroppedTotal > 0) {
-    // 语义修正：这是**状态推送**积压丢弃，不代表控制指令下发失败。
-    // 旧文案「有 N 条控制指令未能下发」会让用户在设备其实已执行成功时重复操作。
+    // 语义修正：这是**状态推送**积压丢弃，不代表控制指令下发失败。旧文案「有 N 条控制指令未能下发」会让用户在设备其实已执行成功时重复操作。
     parts.push(`实时状态积压，已丢弃 ${entitiesStore.haQueueDroppedTotal} 条更新`)
   }
   return parts.length ? parts.join('；') : '请检查 HA 连接与网络'
@@ -181,9 +169,7 @@ async function realignDroppedStates() {
 }
 
 /**
- * 重试连接 HA
- * 先断开再重连，并在 UI 上通知用户连接进度
- * 失败时弹出错误通知
+ * 重试连接 HA 先断开再重连，并在 UI 上通知用户连接进度失败时弹出错误通知
  * @returns {Promise<void>}
  */
 async function retryHa() {

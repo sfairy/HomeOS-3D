@@ -53,9 +53,7 @@ except ImportError:  # pragma: no cover - 依赖缺失的降级路径
 
 _INSTALLED = False
 
-#: orjson 的编码选项：与 FastAPI 自带的 ``ORJSONResponse`` 一致（非 str 的 dict 键也编码）。
-#: 那个类在新版 FastAPI 里已被标记弃用（推荐「设置返回类型让 Pydantic 直接出字节」），
-#: 而我们的路由大多没有 response_model —— 自己定义这个响应类最省事，也没有弃用告警。
+#: orjson 的编码选项：与 FastAPI 自带的 ``ORJSONResponse`` 一致（非 str 的 dict 键也编码）。那个类在新版 FastAPI 里已被标记弃用（推荐「设置返回类型让 Pydantic 直接出字节」），而我们的路由大多没有 response_model —— 自己定义这个响应类最省事，也没有弃用告警。
 _ORJSON_OPTIONS = 0
 if orjson is not None:
     _ORJSON_OPTIONS = orjson.OPT_NON_STR_KEYS | orjson.OPT_SERIALIZE_NUMPY
@@ -79,9 +77,7 @@ def _can_encode_directly(content: Any) -> bool:
     try:
         orjson.dumps(content)
     except orjson.JSONEncodeError:
-        # orjson 的编码错误是 TypeError 的子类：用单异常捕获，避免 `except A, B` 写法
-        # （ruff format 会去掉括号，而 Cython 3.3 会把它误编译成 `except A as B:`，
-        # 见 ruff.toml 对 PEP 758 的说明）。
+        # orjson 的编码错误是 TypeError 的子类：用单异常捕获，避免 `except A, B` 写法（ruff format 会去掉括号，而 Cython 3.3 会把它误编译成 `except A as B:`，见 ruff.toml 对 PEP 758 的说明）。
         logger.debug("内容无法被 orjson 直接编码，回退 jsonable_encoder")
         return False
     return True
@@ -95,10 +91,7 @@ def install_fast_json_encoder() -> None:
     from fastapi import routing
     from fastapi.encoders import jsonable_encoder as default_jsonable_encoder
 
-    # ``jsonable_encoder`` 是 ``fastapi.routing`` 从 ``fastapi.encoders`` 导入的模块级名字
-    # （``serialize_response`` 用的就是它），没有出现在 ``__all__`` 里。因此：
-    # - **读**走公开的 ``fastapi.encoders``，取不到时回落到它；
-    # - **写**必须直接改 ``fastapi.routing`` 的模块属性（见下），静态检查需要点名规则静音。
+    # ``jsonable_encoder`` 是 ``fastapi.routing`` 从 ``fastapi.encoders`` 导入的模块级名字（``serialize_response`` 用的就是它），没有出现在 ``__all__`` 里。**写**必须直接改 ``fastapi.routing`` 的模块属性（见下），静态检查需要点名规则静音。
     original = getattr(routing, "jsonable_encoder", default_jsonable_encoder)
 
     def jsonable_encoder(content: Any, **kwargs: Any) -> Any:
@@ -107,10 +100,7 @@ def install_fast_json_encoder() -> None:
             return content
         return original(content, **kwargs)
 
-    # 写侧必须直接改模块属性（``setattr`` 与直接赋值等价，ruff 的 B010 也要求后者）：
-    # ``serialize_response`` 读的是 ``routing.jsonable_encoder`` 这个名字本身，
-    # 只换 ``fastapi.encoders`` 里的不会生效。这里点名规则静音，是因为「patch 私有成员」
-    # 正是本函数的目的，不是误用。
+    # 写侧必须直接改模块属性（``setattr`` 与直接赋值等价，ruff 的 B010 也要求后者）：``serialize_response`` 读的是 ``routing.jsonable_encoder`` 这个名字本身，只换 ``fastapi.encoders`` 里的不会生效。这里点名规则静音，是因为「patch 私有成员」正是本函数的目的，不是误用。
     routing.jsonable_encoder = jsonable_encoder  # pyright: ignore[reportPrivateImportUsage]
     #: 标记：自检与重复调用据此判断「已经装过」，避免层层包装。
     routing._homeos_fast_json_encoder = True  # pyright: ignore[reportAttributeAccessIssue]

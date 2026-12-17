@@ -1,9 +1,4 @@
-/*
- * 工作区外壳：项目 / 页面 / 弹窗 / 组件列表 / 全局按钮与它们引起的对话框。
- *
- * 由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的
- * 元素查询，新增元素请加到对应族而不是汇总文件里。
- */
+/* 工作区外壳：项目 / 页面 / 弹窗 / 组件列表 / 全局按钮与它们引起的对话框。由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的元素查询，新增元素请加到对应族而不是汇总文件里。 */
 function chromeEditorElements(findElement: ElementQuery) {
   const saveButtonElement = findElement('#save')
   const projectNewElement = findElement('#project-new')
@@ -345,16 +340,7 @@ function chromeEditorElements(findElement: ElementQuery) {
   }
 }
 
-/*
- * 编辑器元素查询链的**汇总入口**（853 项）。
- *
- * 为什么拆成按面板族的多个文件：这里原本是单个 1,727 行的函数，前半是 853 条
- * `const x = findElement(...)`、后半是 853 项 `return`，两半严格一一对应。
- * 单个函数体没有任何分组，改一处要在 1,727 行里定位；按面板族拆开后，
- * 「这个元素属于哪个面板」由所在文件回答，新增元素只改对应族。
- *
- * 调用面不变：仍从本文件导入 `queryEditorElements(findElement)`，返回对象形状一致。
- */
+/* 编辑器元素查询链的**汇总入口**（853 项）。 */
 
 export function queryEditorElements(findElement: ElementQuery) {
   return {
@@ -366,12 +352,7 @@ export function queryEditorElements(findElement: ElementQuery) {
   }
 }
 
-/*
- * 图表族检视面板：折线图 / 事件日志 / 日期 / 时间 / 图片。
- *
- * 由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的
- * 元素查询，新增元素请加到对应族而不是汇总文件里。
- */
+/* 图表族检视面板：折线图 / 事件日志 / 日期 / 时间 / 图片。由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的元素查询，新增元素请加到对应族而不是汇总文件里。 */
 function inspectorsChartsElements(findElement: ElementQuery) {
   const imageInspectorElement = findElement('#image-inspector')
   const imageTypeElement = findElement('#image-type')
@@ -607,12 +588,7 @@ function inspectorsChartsElements(findElement: ElementQuery) {
   }
 }
 
-/*
- * 环境族检视面板：空调 / 天气 / 存在 / 窗帘 / 门。
- *
- * 由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的
- * 元素查询，新增元素请加到对应族而不是汇总文件里。
- */
+/* 环境族检视面板：空调 / 天气 / 存在 / 窗帘 / 门。由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的元素查询，新增元素请加到对应族而不是汇总文件里。 */
 function inspectorsClimateElements(findElement: ElementQuery) {
   const presenceSensorKindLabelElement = findElement('#presence-sensor-kind-label')
   const presenceSensorKindElement = findElement('#presence-sensor-kind')
@@ -856,12 +832,7 @@ function inspectorsClimateElements(findElement: ElementQuery) {
   }
 }
 
-/*
- * 设备族检视面板：灯光统计 / 扫地机 / 设备 / 相机 / 户型图 / 效果 / 恢复。
- *
- * 由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的
- * 元素查询，新增元素请加到对应族而不是汇总文件里。
- */
+/* 设备族检视面板：灯光统计 / 扫地机 / 设备 / 相机 / 户型图 / 效果 / 恢复。由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的元素查询，新增元素请加到对应族而不是汇总文件里。 */
 function inspectorsDevicesElements(findElement: ElementQuery) {
   const recoveryDialogElement = findElement('#recovery-dialog')
   const recoveryMessageTitleElement = findElement('#recovery-message-title')
@@ -1163,12 +1134,7 @@ function inspectorsDevicesElements(findElement: ElementQuery) {
   }
 }
 
-/*
- * 导航族检视面板：导航按钮 / 标题按钮 / 图标按钮 / 图标按钮（效果）/ 底图框。
- *
- * 由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的
- * 元素查询，新增元素请加到对应族而不是汇总文件里。
- */
+/* 导航族检视面板：导航按钮 / 标题按钮 / 图标按钮 / 图标按钮（效果）/ 底图框。由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的元素查询，新增元素请加到对应族而不是汇总文件里。 */
 function inspectorsNavigationElements(findElement: ElementQuery) {
   const iconButtonEffectInspectorElement = findElement('#icon-button-effect-inspector')
   const ibeLabelElement = findElement('#ibe-label')
@@ -1803,11 +1769,5 @@ function inspectorsNavigationElements(findElement: ElementQuery) {
   }
 }
 
-/**
- * 编辑器元素查询的类型契约。
- *
- * `findElement` 由 `lifecycle/boot.ts` 注入，包装的是 `document.querySelector` 一类的选择器
- * 查询（含少量 `querySelectorAll` 与派生映射）。元素的具体类型由各检视面板自己收窄，
- * 这里只声明「选择器 → 元素」这一层，避免在 5 个面板族文件 + 汇总入口里各写一遍同样的签名。
- */
+/** 编辑器元素查询的类型契约。元素的具体类型由各检视面板自己收窄，这里只声明「选择器 → 元素」这一层，避免在 5 个面板族文件 + 汇总入口里各写一遍同样的签名。 */
 type ElementQuery = (selectorState: any) => any

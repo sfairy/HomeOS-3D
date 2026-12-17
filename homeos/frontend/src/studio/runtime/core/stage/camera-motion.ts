@@ -1,8 +1,4 @@
-/**
- * 舞台相机运动与标记交互：聚焦 / 退出聚焦、拖动与标记激活、相机交互同步。
- *
- * 从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageCameraMotionDeps`。
- */
+/** 舞台相机运动与标记交互：聚焦 / 退出聚焦、拖动与标记激活、相机交互同步。从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageCameraMotionDeps`。 */
 
 import { automaticAirConditionerCamera, automaticLightCamera, automaticVehicleCamera } from '../../camera/camera'
 import { climateState } from '../../climate/climate'
@@ -16,10 +12,7 @@ import { resolvePageBehavior } from '../idle-rotation'
 import { televisionPower } from '../../television/television'
 import { vacuumStatusPresentation } from '../../vacuum/vacuum'
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
- * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
- * 薄转发器，调用点零改写（函数声明保持提升语义）。族内互调留在模块内，不进依赖袋。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名薄转发器，调用点零改写（函数声明保持提升语义）。 */
 interface StageCameraMotionDeps {
   isRangeEditorOpen: any
   rangeEditorHandle: any
@@ -253,10 +246,7 @@ export function exitFocusModeCore(
     syncCameraInteractionCore(deps)
 }
 
-/**
- * 车辆聚焦时是否需要为竖屏弹窗让位：车辆、非「仅聚焦」、弹窗无自定义锚点、画布竖屏。
- * 与上游 `_0x…` 的三段判断一致，缺一段都会让车被弹窗压住或让偏移白做。
- */
+/** 车辆聚焦时是否需要为竖屏弹窗让位：车辆、非「仅聚焦」、弹窗无自定义锚点、画布竖屏。与上游 `_0x…` 的三段判断一致，缺一段都会让车被弹窗压住或让偏移白做。 */
 function carPortraitPanelOpen(
   deps: StageCameraMotionDeps,
   carMarkerItem: { deviceKind?: string; clickAction?: string } | null | undefined,
@@ -413,8 +403,7 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
       postHostMessage({
         type: 'edit',
         action: 'select',
-        // 编辑器的选中项按文档裸 id 查条目：「设备」大类的标记 id 带 `<deviceKind>:` 前缀，
-        // 原样发出去面板找不到条目，表现为「点 3D 标签没选中设备」。
+        // 编辑器的选中项按文档裸 id 查条目：「设备」大类的标记 id 带 `<deviceKind>:` 前缀，原样发出去面板找不到条目，表现为「点 3D 标签没选中设备」。
         id: documentIdOf(activatedMarkerItem),
       }),
       deps.syncMarkers()

@@ -1,7 +1,4 @@
-<!--
-  内嵌网页面板。管理 MoviePilot URL 与多个自定义内嵌页面（名称、地址、图标、排序），
-  支持添加/移除/重排，并通过 iframe 嵌入到大屏 Tab。
--->
+<!-- 内嵌网页面板。管理 MoviePilot URL 与多个自定义内嵌页面（名称、地址、图标、排序），支持添加/移除/重排，并通过 iframe 嵌入到大屏 Tab。 -->
 <template>
   <PageShell
     :active-tab="activeTab"

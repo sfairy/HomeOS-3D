@@ -171,8 +171,7 @@ async def restore_entity_from_snapshot_if_not_changed(deps: Any, entity_id: str,
     try:
         current = await deps.fetch_entity_state(entity_id)
     except Exception:
-        # 读不到当前状态时按「与快照不一致」处理，会照常回写一次 —— 但这样一来
-        # 「恢复条数」里就混进了「其实没查成功」的条目，必须有日志可对账。
+        # 读不到当前状态时按「与快照不一致」处理，会照常回写一次 —— 但这样一来「恢复条数」里就混进了「其实没查成功」的条目，必须有日志可对账。
         logger.warning("恢复快照前读取实体当前状态失败，按需要回写处理: %s", entity_id, exc_info=True)
         current = None
     if snapshot_state_matches(current, snap):
@@ -277,8 +276,7 @@ async def restore_mode_snapshot(
         status = await deps.get_ha_status()
         if not status.get("connected"):
             outcome["incomplete"] = True
-            # 标记成「HA 离线」：此时 attempted=0，直接报「0/0 个设备恢复失败」既没线索
-            # 又让人以为设备真的失败了。停用流程据此给「可强制退出」的提示。
+            # 标记成「HA 离线」：此时 attempted=0，直接报「0/0 个设备恢复失败」既没线索又让人以为设备真的失败了。停用流程据此给「可强制退出」的提示。
             outcome["haOffline"] = True
             return outcome
 

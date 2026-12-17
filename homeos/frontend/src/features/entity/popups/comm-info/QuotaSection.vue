@@ -1,5 +1,5 @@
-/** - 渲染套餐标题与 QuotaPack 卡片列表 */
 <script setup lang="ts">
+/** 渲染套餐标题与 QuotaPack 卡片列表。 */
 import type { PropType } from 'vue'
 import QuotaPack from './QuotaPack.vue'
 

@@ -57,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-/** - 通过 useAssetManager 组合式函数管理目录列表、上传、删除等状态； */
+/** 通过 useAssetManager 组合式函数管理目录列表、上传、删除等状态。 */
 import { ref, type ComponentPublicInstance } from 'vue'
 import { Loader2, UploadCloud } from '@lucide/vue'
 import AssetManagerHeader from './AssetManagerHeader.vue'
@@ -135,7 +135,7 @@ function setFileInput(el: Element | ComponentPublicInstance | null) {
 </script>
 
 <style scoped>
-/* ── 作用域语义色类（替代 Tailwind 颜色工具类） ── */
+/* 作用域语义色类（替代 Tailwind 颜色工具类） */
 .am-text-muted {
   color: var(--hos-fg-2);
 }
@@ -144,7 +144,7 @@ function setFileInput(el: Element | ComponentPublicInstance | null) {
   position: relative;
 }
 
-/* ── 拖拽上传落点提示 ── */
+/* 拖拽上传落点提示 */
 .asset-drop-hint {
   position: absolute;
   inset: 0;
@@ -173,7 +173,7 @@ function setFileInput(el: Element | ComponentPublicInstance | null) {
   color: rgba(220, 234, 255, 0.6);
 }
 
-/* ── 分批上传进度条 ── */
+/* 分批上传进度条 */
 .asset-upload-bar {
   position: absolute;
   left: 12px;

@@ -1,4 +1,3 @@
-/** - 基于 PopupShell 渲染 light 域控制面板 */
 <template>
   <!-- LightControlPopup 灯光控制弹窗：按实体真实能力裁剪亮度 / 色温 / 彩色 / 灯效 / 渐入 -->
   <PopupShell
@@ -202,18 +201,8 @@
 </template>
 
 <script setup>
-/**
- * LightControlPopup - 灯光控制弹窗组件
- * 功能特性（按实体能力裁剪，不做「全都有」的固定面板）：
- * - 开关（所有灯具）
- * - 亮度（color_modes 含除 onoff 外的模式）
- * - 色温（color_modes 含 color_temp）
- * - RGB 颜色选择 / 颜色预设（color_modes 含 rgb/hs/xy/rgbw/rgbww）
- * - 色温 ↔ 色彩页签（两者同时支持时才出现）
- * - 灯效（设备上报 effect_list）
- * - 渐入时间（supported_features 含 transition 位）
- * - 弹出式面板
- */
+/** 基于 PopupShell 渲染 light 域控制面板。 */
+/** LightControlPopup - 灯光控制弹窗组件功能特性（按实体能力裁剪，不做「全都有」的固定面板） */
 import { Sun, Power } from '@lucide/vue'
 import PopupShell from '@/features/entity/popups/PopupShell.vue'
 import PopupHead from '@/features/entity/popups/PopupHead.vue'

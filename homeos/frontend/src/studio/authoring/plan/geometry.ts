@@ -5,14 +5,7 @@ export function clamp(rawValue: unknown, minValue: number, maxValue: number): nu
   return clampOr(rawValue, minValue, maxValue, minValue)
 }
 
-/**
- * 平面几何原语：点距、点到线段投影、线段求交、二维向量辅助。
- *
- * 从 `geometry.ts` 拆出（纯移动）。这三个函数同时被 `geometry.ts`（墙体/吸附）与
- * `geometry-polygons.ts`（多边形布尔运算）使用；放在独立模块里是为了让两个上层模块
- * 都向下依赖它，而不是互相 import 形成环 —— 跨 chunk 的循环 import 会让被 import 的
- * `const` 在初始化前读到 undefined（仓库里 `shared-registry` 分包的注释记录过这类黑屏）。
- */
+/** 平面几何原语：点距、点到线段投影、线段求交、二维向量辅助。 */
 
 export function distance(firstPoint: any, secondPoint: any) {
   return Math.hypot(secondPoint.x - firstPoint.x, secondPoint.y - firstPoint.y)
@@ -82,19 +75,7 @@ function lerpPoint(startPoint: any, endPoint: any, ratio: any) {
   }
 }
 
-/**
- * 多边形 / 墙体轮廓运算：面积、点在多边形内、布尔（差/并）、墙段闭合面与楼层多边形。
- *
- * 从 `geometry.ts` 拆出（纯移动，无逻辑改动）：这 611 行是**纯函数**（无 DOM / 无 three），
- * 依赖面只有三个几何原语与 `clamp`，与墙体的吸附/拖拽/尺寸调整没有交集。
- *
- * 调用方仍从 `./geometry` 导入（那里 `export *` 转发），因此没有任何调用点需要改。
- *
- * 注意：这里原本写「这组函数的正确性由 `check:plan-geometry` / `check:studio-placement` /
- * `check:scene-payload` 三条不变量门禁守着」—— 那三条门禁已在 2026-11-28 的瘦身里随
- * `ops/checks` 全量移除（见 `README.md` 的「行数不作任何判据」一节）。现在没有自动
- * 兜底，改这些纯函数时请手工核对调用点。
- */
+/** 多边形 / 墙体轮廓运算：面积、点在多边形内、布尔（差/并）、墙段闭合面与楼层多边形。 */
 
 export function polygonArea(polygonPoints: any) {
   let areaSum = 0
@@ -164,10 +145,7 @@ export function subtractPolygonLoops(targetLoops: any, holeLoops: any, loopToler
 function unionPolygonLoops(sourceLoops: any, unionTolerance = 0.000001, additionalLoops: any[] = []) {
   return unionLoops(sourceLoops, unionTolerance, additionalLoops)
 }
-/**
- * 按分类函数切分多边形并分别追踪闭合外环（`geometry.js#tracePartitionedPolygonLoops`）。
- * 返回 `Map<classKey, loops>`，`classKey === null` 的片段被丢弃。
- */
+/** 按分类函数切分多边形并分别追踪闭合外环（`geometry.js#tracePartitionedPolygonLoops`）。返回 `Map<classKey, loops>`，`classKey === null` 的片段被丢弃。 */
 export function tracePartitionedPolygonLoops(
   sourceLoops: any,
   classify: (point: { x: number; y: number }) => unknown,
@@ -915,30 +893,12 @@ export function closedWallFloorPolygons(floorSourceWalls: any, floorTolerance = 
   return keptFloorPolygons
 }
 
-/**
- * 灯光 / 阴影预算：按灯类型与设备能力决定「渲染多少、用多大阴影贴图」。
- *
- * 从 `geometry.ts` 拆出（纯移动，无逻辑改动）：这一组只依赖 `clamp`，与墙体/多边形
- * 几何没有任何交集，放在一起是为了让 `geometry.ts` 只保留「平面几何」这一件事。
- * 消费方仍从 `./geometry` 导入（那里 `export *` 转发），调用点无需改动。
- */
+/** 灯光 / 阴影预算：按灯类型与设备能力决定「渲染多少、用多大阴影贴图」。 */
 
-/**
- * 亮度响应顶端的软膝位置：85% 以下逐字线性（平方曲线不动），越往上越压。
- *
- * 为什么需要：亮度滑块上限就是 100%，而 100% 恰好等于「渲染白点」——
- * 灯本身打满 1.0，再叠加基底照明（主光 2.05 + 半球 0.58 + 环境 0.16）与曝光 1.05，
- * 合计越过 1.0 就被 `NeutralToneMapping` 截成平白，光斑内部失去层次。
- * 顶端压出 5–8% 的余量，灯「亮」的观感保留，但不再打满白点。
- */
+/** 亮度响应顶端的软膝位置：85% 以下逐字线性（平方曲线不动），越往上越压。 */
 const BRIGHTNESS_KNEE = 0.85
 
-/**
- * 顶端软膝：与区域光的 `plan2HighlightShoulder` 同一族（斜率连续、单调、有上界 1）。
- *
- * 只在 `> BRIGHTNESS_KNEE` 生效，因此 0–85% 的所有档位**逐字不变**，
- * 画质调优不会动到用户已经调好的中低亮度。
- */
+/** 顶端软膝：与区域光的 `plan2HighlightShoulder` 同一族（斜率连续、单调、有上界 1）。只在 `> BRIGHTNESS_KNEE` 生效，因此 0–85% 的所有档位**逐字不变**，画质调优不会动到用户已经调好的中低亮度。 */
 function brightnessTopKnee(normalizedBrightness: number) {
   if (normalizedBrightness <= BRIGHTNESS_KNEE) return normalizedBrightness
   const room = Math.max(1 - BRIGHTNESS_KNEE, 1e-6),
@@ -1777,13 +1737,7 @@ export interface CornerWallOpeningCut {
   height: number
 }
 
-/**
- * 转角洞口补切（`cornerWallOpeningCuts`）。
- *
- * 窗 / 栏杆贴到墙端时（间隙 ≤ 5mm），相邻正交墙在这条端部也会被窗框或栏杆占掉一条窄缝；
- * 不补切的话两面墙各自保留实体，转角会出现墙垛穿窗框。与上游 `mt` / `cn` 一致：
- * 只配正交墙对、两端同一节点、且该节点不能是其它墙的端点。
- */
+/** 转角洞口补切（`cornerWallOpeningCuts`）。与上游 `mt` / `cn` 一致：只配正交墙对、两端同一节点、且该节点不能是其它墙的端点。 */
 export function cornerWallOpeningCuts(scene: any, pixelsPerMeter: number): Map<string, CornerWallOpeningCut[]> {
   const windows = scene?.windows || [],
     railings = scene?.railings || []
@@ -1884,10 +1838,7 @@ export function cornerWallOpeningCuts(scene: any, pixelsPerMeter: number): Map<s
   return cutsByWall
 }
 
-/**
- * 门扇几何规格（`geometry.js#doorLeafSpec`）：门框宽、门扇长/枢轴、是否双开、默认开角和厚度。
- * 高差校验里的门扇扫掠碰撞直接复用这套尺寸，避免和门模型画出两套门。
- */
+/** 门扇几何规格（`geometry.js#doorLeafSpec`）：门框宽、门扇长/枢轴、是否双开、默认开角和厚度。高差校验里的门扇扫掠碰撞直接复用这套尺寸，避免和门模型画出两套门。 */
 export function doorLeafSpec(doorLeaf: any, doorWidth: number) {
   const doorType = doorLeaf?.doorType || 'solid'
   const frame = 0.065
@@ -2154,15 +2105,7 @@ export function pointInRotatedRectangle(testPoint: any, rotatedRectangle: any, s
     halfDepth = (Math.max(Number(rotatedRectangle.depth) || 0, 0) * sizeScale) / 2
   return Math.abs(rotatedX) <= halfWidth && Math.abs(rotatedY) <= halfDepth
 }
-/**
- * 鼠标拖动的位移（平面像素）。
- *
- * 拖动是「跟手」手势：结果**不做网格量化**，松手就落在指针下的任意位置。鼠标本身只有
- * 像素精度，再按 5cm / 1cm 步进取整只会让物件跳过光标位置、贴不上墙线和家具边 ——
- * 键盘方向键才是按步长走的编辑动作（`studio-app` 的 keydown）。
- *
- * `lockAxis`（Shift）只保留位移较大的一个轴，与被锁轴无关的分量直接归零。
- */
+/** 鼠标拖动的位移（平面像素）。 */
 export function planDragDelta(
   startPoint: { x: number; y: number },
   currentPoint: { x: number; y: number },
@@ -2182,12 +2125,7 @@ function roundPlanLength(rawLength: number) {
     : rawLength
 }
 
-/**
- * 缩放结果的取值精度：1 微米。
- *
- * 拖拽是像素 → 米的换算，结果天然带浮点尾巴（0.47299999999999997）。这里只去尾巴、
- * 不量化 —— 用户拖出来的任意尺寸照原样保留，只是不会把 17 位小数写进草稿与面板。
- */
+/** 缩放结果的取值精度：1 微米。 */
 const RESIZE_LENGTH_PRECISION = 1e6
 function roundResizeLength(rawLength: number) {
   return Number.isFinite(rawLength)
@@ -2333,8 +2271,7 @@ export function resizeRotatedItemFromCorner(
       (scaledWidth = rectangleWidth * dimensionScale),
       (scaledDepth = rectangleDepth * dimensionScale)
   }
-  // 像素 → 米的换算会留下一串浮点尾巴（0.47299999999999997），去尾巴但不量化：
-  // 任意尺寸仍然任意，只是不会把垃圾位数写进属性面板和草稿。
+  // 像素 → 米的换算会留下一串浮点尾巴，去尾巴但不量化：任意尺寸仍然任意，只是不会把垃圾位数写进属性面板和草稿。
   ;(scaledWidth = roundResizeLength(scaledWidth)), (scaledDepth = roundResizeLength(scaledDepth))
   const snappedRectangle: ResizedRectangle = {
     ...rotatedCenterFromSpan(
@@ -2414,15 +2351,7 @@ export function modelBounds(model: any) {
   }
 }
 
-/**
- * 门扇朝室内的一侧（`doorInteriorSide`）：贴着门洞中心往墙体法线两侧各探一点，
- * 落在楼层闭合多边形里的一侧就是室内。
- *
- * 返回值 **1 / -1 / 0**：1 表示室内在 `(-dy, dx)` 那一侧，-1 表示在另一侧，
- * 0 表示两侧都一样（墙不在闭合房间上）或拿不到楼层多边形 —— 这时调用方要走回退路径。
- * `lock-motion` 用它和铰链侧一起决定开门转向，所以它必须来自几何而不是 `swing`：
- * `swing` 只是「内外翻转」的美术开关，和这面墙到底哪边是屋里没有关系。
- */
+/** 门扇朝室内的一侧（`doorInteriorSide`）：贴着门洞中心往墙体法线两侧各探一点，落在楼层闭合多边形里的一侧就是室内。`lock-motion` 用它和铰链侧一起决定开门转向，所以它必须来自几何而不是 `swing`：`swing` 只是「内外翻转」的美术开关，和这面墙到底哪边是屋里没有关系。 */
 export function doorInteriorSide(
   wall:
     | {
@@ -2456,12 +2385,7 @@ export function doorInteriorSide(
   return positiveSideInside === negativeSideInside ? 0 : positiveSideInside ? 1 : -1
 }
 
-/**
- * 门铰链的横向位置与镜像系数（`hingeX` / `hingeScaleX`）。
- *
- * 右铰门的枢纽在 +x、左铰门在 -x；`hingeScaleX` 用 ±1 表示门扇是否镜像，
- * 供 `lock-motion` 在不重算几何的情况下把铰链链到正确一侧。
- */
+/** 门铰链的横向位置与镜像系数（`hingeX` / `hingeScaleX`）。右铰门的枢纽在 +x、左铰门在 -x；`hingeScaleX` 用 ±1 表示门扇是否镜像，供 `lock-motion` 在不重算几何的情况下把铰链链到正确一侧。 */
 export function doorHingePlacement(door: { hinge?: string } | null | undefined, leafWidth: number) {
   const hingeSign = door?.hinge === 'right' ? 1 : -1
   return {

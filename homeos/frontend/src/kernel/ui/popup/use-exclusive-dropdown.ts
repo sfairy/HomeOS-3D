@@ -1,4 +1,3 @@
-/* ── 原 useExclusiveDropdown.ts 的实现 ── */
 import { onUnmounted, watch, type Ref } from 'vue'
 
 let seq = 0
@@ -47,10 +46,7 @@ type ExclusiveDropdownOptions = {
   close?: () => void
 }
 
-/**
- * 将布尔打开状态接入全局互斥下拉。
- * 打开时 claim 并关掉其它菜单；关闭/卸载时 release。
- */
+/** 将布尔打开状态接入全局互斥下拉。打开时 claim 并关掉其它菜单；关闭/卸载时 release。 */
 export function useExclusiveDropdown(isOpenRef: Ref<boolean>, options: ExclusiveDropdownOptions = {}) {
   if (options.exclusive === false) {
     return { id: null as symbol | null }

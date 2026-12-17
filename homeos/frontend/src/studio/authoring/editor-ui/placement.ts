@@ -12,12 +12,7 @@ import { isPlacedItemHidden, isPlacedItemLocked } from '../items/placement/place
 import { cachePanelRatios } from './workspace'
 import { validateLevelsScene } from '../plan/levels-trial'
 
-/**
- * 平面画布的 2D 上下文（从 `boot.ts` 切出）。
- *
- * 嵌入舞台可能只挂一个隐藏 stub，缺节点时用离屏 canvas —— 否则 `bootStudio` 会在
- * 同步阶段抛异常，表现为「永不出图且没有报错」。
- */
+/** 平面画布的 2D 上下文（从 `boot.ts` 切出）。嵌入舞台可能只挂一个隐藏 stub，缺节点时用离屏 canvas —— 否则 `bootStudio` 会在同步阶段抛异常，表现为「永不出图且没有报错」。 */
 export function planCanvasContext(canvas: HTMLCanvasElement | null): CanvasRenderingContext2D | null {
   return (canvas || document.createElement('canvas')).getContext('2d')
 }
@@ -43,8 +38,7 @@ export function syncSnapControls(runtime: StudioAppRuntime) {
     runtime.snapToleranceInput,
     clamp(Math.round(finite(runtime.appCtx.studioState.settings.snapTolerance, 13)), 6, 24),
   ),
-    /* `hos-range-ui` 的左侧金色段靠 `--progress-pct` 裁切：每次回填数值都要同步一次，
-       否则改档位后条子还停在旧进度。 */
+    /* `hos-range-ui` 的左侧金色段靠 `--progress-pct` 裁切：每次回填数值都要同步一次，否则改档位后条子还停在旧进度。 */
     syncHtmlRangeProgress(runtime.snapToleranceInput),
     (runtime.snapToleranceValueElement.textContent = runtime.snapToleranceInput.value + ' px'),
     runtime.appCtx.activeSnapTarget ||
@@ -204,31 +198,16 @@ export function commitWallOpacity(runtime: StudioAppRuntime) {
   Math.abs(committedWallOpacity - runtime.appCtx.studioState.settings.wallOpacity) < 1e-8 ||
     (runtime.applyWallHeightInput(runtime.globalWallOpacityInput),
     (runtime.appCtx.studioState.settings.wallOpacity = committedWallOpacity),
-    /**
-     * 全局值必须**写穿**到每面墙。
-     *
-     * 场景解算时 `wall.opacity ?? settings.wallOpacity` —— 单面墙一旦存过自定义值（`DIY`
-     * 沿用户型、或者早先拖过单墙滑条），它就会永久盖住全局值：用户在「通用墙体透明度」
-     * 拖到 100%，那几面墙仍然停在 0.25，看上去就是「调到 100% 也不显示墙体」。
-     * 和 `commitWallThickness` 一样按「全局字段 = 全屋统一」处理：改全局就把单墙的覆盖
-     * 清掉，让它们回到跟随全局。要单独调某面墙，之后在墙面属性里再设即可。
-     */
+    /** 全局值必须**写穿**到每面墙。 */
     runtime.appCtx.studioState.walls.forEach((opacityResetWall: { opacity?: number | null }) => {
       opacityResetWall.opacity === null || opacityResetWall.opacity === undefined || (opacityResetWall.opacity = null)
     }),
     runtime.markDocumentDirty(),
-    // 滑条拖动时只有 `input` 事件，`change` 要等松手才来。这里按 80ms 合并一次重建，
-    // 墙才会跟着手指变浓变淡；否则整段拖动期间场景一直是旧透明度，看着像「调了没反应」。
+    // 滑条拖动时只有 `input` 事件，`change` 要等松手才来。这里按 80ms 合并一次重建，墙才会跟着手指变浓变淡；否则整段拖动期间场景一直是旧透明度，看着像「调了没反应」。
     runtime.scheduleWallApply(80))
 }
 
-/**
- * 把舞台上下文写入用户装饰的模型登记表。
- *
- * 嵌入舞台时用户装饰必须走**场景内**的模型 URL：编辑器那条 `/studio3d/models/{id}`
- * 只判登录，而舞台只该拿到「这份户型真的引用的」模型。不设置的实际表现是
- * 仪表盘 3D 控件里装饰全部缺失（请求被 404 拒绝）。
- */
+/** 把舞台上下文写入用户装饰的模型登记表。嵌入舞台时用户装饰必须走**场景内**的模型 URL：编辑器那条 `/studio3d/models/{id}` 只判登录，而舞台只该拿到「这份户型真的引用的」模型。 */
 
 export function applyUserDecorationStageContext(isStage: boolean): void {
   if (!isStage) return
@@ -236,13 +215,7 @@ export function applyUserDecorationStageContext(isStage: boolean): void {
   setUserDecorationStageContext(stageSearchParams.get('sceneId') || '', stageSearchParams.get('projectId') || '')
 }
 
-/**
- * 「自定义」放进户型。
- *
- * 从 `boot.ts` 切出来：该文件在 studio split 预算（4200 行）上，而这段是封闭的一小块
- * （注册模型 URL → 在视图中心建物品 → 用占位尺寸）。依赖以显式参数传入、不回头读
- * boot 的闭包，因此它可以在 node 里单测。
- */
+/** 「自定义」放进户型。 */
 
 /** 用户装饰的占位尺寸（米）：真实包围盒由加载后的 GLB 写回。 */
 const DECORATION_DEFAULT_SIZE = 0.4
@@ -258,15 +231,7 @@ type UserDecorationPlacementDeps = {
   showToast: (message: string, tone: string) => void
 }
 
-/**
- * 把一件「自定义」放进户型中心。
- *
- * 三步顺序不能变：
- * 1. **先注册模型 URL**（`model:<assetId>`）—— 建场景时靠它把 `user-decoration`
- *    映射到真实 GLB；没注册会得到一件看不见的物品；
- * 2. 再在**当前视图中心**建物品（与资源库卡片点击放置同一套坐标口径）；
- * 3. 尺寸用保守占位，真实包围盒由加载后的模型写回。
- */
+/** 把一件「自定义」放进户型中心。三步顺序不能变。 */
 export function placeUserDecorationAtViewCenter(
   model: { assetId: string; name?: string },
   deps: UserDecorationPlacementDeps,
@@ -331,12 +296,7 @@ function surfaceElevationOf(resolved: { elevation?: number } | null): number | n
   return resolved && Number.isFinite(elevation) ? elevation : null
 }
 
-/**
- * 把选中物件的离地高度落到当前支撑面上。
- *
- * 复用「拖放新物件」的台面吸附，因此支撑面识别与拖动松手完全一致；差别只在
- * `explicit`（见文件头）与「没变就不动」。
- */
+/** 把选中物件的离地高度落到当前支撑面上。复用「拖放新物件」的台面吸附，因此支撑面识别与拖动松手完全一致；差别只在`explicit`（见文件头）与「没变就不动」。 */
 export function placeSelectedItemOnSurface(deps: PlaceSurfaceDeps): void {
   const item = deps.getSelectedObject() as
     | { id?: string; elevation?: number; trialSupport?: unknown }

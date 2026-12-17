@@ -60,8 +60,7 @@ export function createModelAssetLoader({
     pendingAbortSet = new Set<(abortReason?: unknown) => void>(),
     effectiveTimeoutMs = Math.max(50, Number(requestTimeoutMs) || 60000)
   let isDisposed = false
-  // B21：GLTFLoader（three addon，~26KB gzip）只在真正要加载模型时才拉取；这里缓存
-  // 解析后的 Promise，并发加载共用一次网络请求，失败清缓存以便弱网恢复后重试。
+  // B21：GLTFLoader（three addon，~26KB gzip）只在真正要加载模型时才拉取；这里缓存解析后的 Promise，并发加载共用一次网络请求，失败清缓存以便弱网恢复后重试。
   let gltfLoaderClassPromise: Promise<unknown> | null = null
   function ensureGLTFLoaderClass() {
     if (gltfLoaderClass) return Promise.resolve(gltfLoaderClass)
@@ -83,9 +82,7 @@ export function createModelAssetLoader({
   function createLoaderBundle() {
     const loadTracker = new three.LoadingManager()
     loadTracker.setURLModifier(resolveAssetUrl)
-    // 贴图失败必须留痕：GLTFLoader 对贴图是静默 `catch → null`，材质会安静地丢掉
-    // `map`，模型照常显示成纯色壳（`car_tms` 就因此整台车变白）。没有这条日志，
-    // 这类问题只能靠肉眼比对贴图才能发现。
+    // 贴图失败必须留痕：GLTFLoader 对贴图是静默 `catch → null`，材质会安静地丢掉`map`，模型照常显示成纯色壳（`car_tms` 就因此整台车变白）。没有这条日志，这类问题只能靠肉眼比对贴图才能发现。
     loadTracker.onError = (assetUrl: any) => {
       console.error('[3D-model] 资源加载失败，材质可能缺少贴图：', assetUrl)
     }

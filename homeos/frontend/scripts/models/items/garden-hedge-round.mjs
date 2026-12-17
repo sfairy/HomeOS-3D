@@ -1,13 +1,4 @@
-/**
- * 圆顶绿篱（1.8 × 0.85 × 0.65）
- *
- * 参照：修剪成圆顶的长条绿篱 / 迷迭香矮篱
- * - 长向 1.8m 的连续圆顶（不是圆柱端头），端面收圆、顶面没有平段；
- * - 主体 = 一枚长椭球核 + 12 个外缘叶簇，叶片起伏沿长向均匀；
- * - 底部 7cm 土带，落地干净。
- *
- * 槽位：1 light=受光叶 / 2 dark=土带(soil) / 3 leaf=主叶。
- */
+/** 圆顶绿篱（1.8 × 0.85 × 0.65）参照：修剪成圆顶的长条绿篱 / 迷迭香矮篱 */
 import { merge } from '../lib/primitive-kit.mjs'
 import { fitGroups, scatterBlobs, sphere } from '../lib/garden-parts.mjs'
 import { box } from '../lib/primitive-kit.mjs'

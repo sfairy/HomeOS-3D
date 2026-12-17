@@ -1,6 +1,5 @@
 <template>
-  <!-- 加载态：仅当 loading 为真且无错误时展示骨架屏，避免与错误态叠加。
-       skeleton="list" 时使用列表型骨架（贴合通知/告警等列表排版），默认面板型。 -->
+  <!-- 加载态：仅当 loading 为真且无错误时展示骨架屏，避免与错误态叠加。skeleton="list" 时使用列表型骨架（贴合通知/告警等列表排版），默认面板型。 -->
   <VListSkeleton v-if="isLoading && !errorMessage && skeleton === 'list'" />
   <VPanelSkeleton v-else-if="isLoading && !errorMessage" />
   <VEmptyState
@@ -28,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-/** - 加载中渲染骨架屏（VPanelSkeleton）； */
+/** 加载中渲染骨架屏（VPanelSkeleton）； */
 import { computed, type PropType, type Ref, unref } from 'vue'
 import VEmptyState from '@/kernel/ui/primitives/VEmptyState.vue'
 import VListSkeleton from '@/kernel/ui/primitives/VListSkeleton.vue'

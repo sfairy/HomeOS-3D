@@ -38,7 +38,7 @@ class EntryDelayController:
         self._timer: Any = None
         self._tasks: set[Any] = set()
 
-    # ---- 判定 ----
+    # 判定
     def delay_seconds(self) -> int:
         try:
             return max(0, int(self._config_reader().get("entryDelaySeconds") or 0))
@@ -57,7 +57,7 @@ class EntryDelayController:
         device_class = str(attrs.get("device_class") or "").strip().lower()
         return device_class in _ENTRY_DEVICE_CLASSES
 
-    # ---- 生命周期 ----
+    # 生命周期
     def begin(
         self,
         entity_id: str,
@@ -185,7 +185,7 @@ class EntryDelayController:
             "deadlineAt": int(deadline * 1000),
         }
 
-    # ---- 到点 ----
+    # 到点
     def _on_deadline(self) -> None:
         """到点：仍在布防态才真的告警（期间撤防已被 :meth:`cancel` 清掉）。"""
         pending = self._pending
@@ -197,8 +197,7 @@ class EntryDelayController:
             logger.info("安防进入延时到点，但已撤防，不告警")
             self._emit_resolved(pending, reason="expired", alarmed=False)
             return
-        # 先发 resolved 再派发：告警联动可能耗时数十秒，倒计时要立刻收起；
-        # ``alarmed`` 让前端知道这次窗口是以告警收尾的。
+        # 先发 resolved 再派发：告警联动可能耗时数十秒，倒计时要立刻收起；``alarmed`` 让前端知道这次窗口是以告警收尾的。
         self._emit_resolved(pending, reason="expired", alarmed=True)
         task = asyncio.ensure_future(
             self._dispatch(
@@ -212,7 +211,7 @@ class EntryDelayController:
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
-    # ---- 广播 ----
+    # 广播
     def _emit_pending(self, pending: dict[str, Any], *, updated: bool) -> None:
         if self._bus is None:
             return
@@ -255,8 +254,7 @@ class EntryDelayController:
         )
 
 
-#: 联动动作的幂等逆操作。只收「不需要知道原状态就能安全撤销」的成对服务：
-#: 布防时关了水阀就开回来、开了摄像头就关掉、锁了门就解锁。
+#: 联动动作的幂等逆操作。只收「不需要知道原状态就能安全撤销」的成对服务：布防时关了水阀就开回来、开了摄像头就关掉、锁了门就解锁。
 INVERSE_SERVICES: dict[str, str] = {
     "turn_on": "turn_off",
     "turn_off": "turn_on",
@@ -268,8 +266,7 @@ INVERSE_SERVICES: dict[str, str] = {
     "unlock": "lock",
 }
 
-#: 没有逆操作的域：scene/script/automation 的 turn_on 是「执行」而不是「打开状态」，
-#: button/notify/tts 更没有反方向。它们一旦执行就无法撤销，只能如实列进 irreversibleItems。
+#: 没有逆操作的域：scene/script/automation 的 turn_on 是「执行」而不是「打开状态」，button/notify/tts 更没有反方向。它们一旦执行就无法撤销，只能如实列进 irreversibleItems。
 IRREVERSIBLE_DOMAINS = frozenset(
     {"scene", "script", "automation", "button", "input_button", "notify", "tts", "shell_command"}
 )
@@ -300,9 +297,6 @@ def is_replayable_action(action: dict[str, Any]) -> bool:
 
 
 #: 按域放行的服务（并集：任一条命中即允许）。
-#:
-#: 只列「目标态明确、可逆、可后置校验」的动作。``toggle`` 刻意不在列：
-#: 它的结果取决于执行瞬间的状态，无人值守时无法预测，也无法做三态校验。
 ALLOWED_LINKAGE_SERVICES: dict[str, frozenset[str]] = {
     "light": frozenset({"turn_on", "turn_off"}),
     "switch": frozenset({"turn_on", "turn_off"}),

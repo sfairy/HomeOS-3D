@@ -329,8 +329,7 @@
   grid-row: span var(--extra-rows, 1);
   overflow: hidden;
   overflow: clip;
-  /* 固定行高 + clip 会连内层控件的聚焦环一起裁掉：留 2px 余量，
-     并在卡片内获得焦点时彻底放行（见下条 :focus-within）。 */
+  /* 固定行高 + clip 会连内层控件的聚焦环一起裁掉：留 2px 余量，并在卡片内获得焦点时彻底放行（见下条 :focus-within）。 */
   overflow-clip-margin: 2px;
   align-content: center;
 }
@@ -371,10 +370,7 @@
   height: 26px;
   padding: 0 10px;
 }
-/*
- NAS 卡片底部的用量条（`nas-panel.css`）：`width` 由 JS 按百分比写内联样式，
- 这里只钉位置与颜色。缺了这条规则，`<i>` 是行内空元素 —— 高度 0，**整条状态条不可见**。
- */
+/* NAS 卡片底部的用量条（`nas-panel.css`）：`width` 由 JS 按百分比写内联样式，这里只钉位置与颜色。缺了这条规则，`<i>` 是行内空元素 —— 高度 0，**整条状态条不可见**。 */
 .i3d-nas-panel .i3d-extra-state-bar {
   position: absolute;
   bottom: 0;
@@ -582,9 +578,7 @@
 .i3d-extra-gesture-hint {
   position: fixed;
   pointer-events: none;
-  /* 原为裸值 10000：夹在 --z-modal(1000) 与 --z-drawer(11000) 之间，既盖不住抽屉、
-     又比模态高一个数量级，任何一层改 token 都会互相打架。手势提示只需要压住舞台与面板、
-     让位于模态，故走 --z-toast 档。 */
+  /* 原为裸值 10000：夹在 --z-modal(1000) 与 --z-drawer(11000) 之间，既盖不住抽屉、又比模态高一个数量级，任何一层改 token 都会互相打架。手势提示只需要压住舞台与面板、让位于模态，故走 --z-toast 档。 */
   z-index: var(--z-toast);
   padding: 6px 9px;
   border-radius: 6px;
@@ -1070,8 +1064,7 @@
     min-height: 34px;
   }
 }
-/* 风速档位按档数等分列（≤8 档一行，更多档对半两行），避免 auto-fit 把最后一档孤零零挤到第二行；
-   需排在 .is-fan-panel / .is-air-conditioner-panel 的 choices 规则之后覆盖它们。 */
+/* 风速档位按档数等分列（≤8 档一行，更多档对半两行），避免 auto-fit 把最后一档孤零零挤到第二行；需排在 .is-fan-panel / .is-air-conditioner-panel 的 choices 规则之后覆盖它们。 */
 .i3d-climate-panel .i3d-climate-choices.i3d-climate-speed-levels {
   display: grid;
   grid-template-columns: repeat(var(--i3d-speed-columns, 4), minmax(0, 1fr));
@@ -1082,13 +1075,7 @@
   white-space: nowrap;
 }
 
-/*
- ── 附加功能各形态的容器（`climate-panel.css`，逐条照搬） ───────────────
- 这一组类名在本项目的 TS 里**都已产出**（`i3d-extra-actions` 3 处、
- `i3d-extra-readouts` 2 处、`i3d-extra-camera-frame` 2 处……），但样式一直没跟过来：
- 于是「动作按钮」是裸 button 竖排、「读数」没有横排间距、摄像头帧没有 16:9 框。
- 这不是可选增强 —— 缺了它就是没排版。
- */
+/* ── 附加功能各形态的容器（`climate-panel.css`，逐条照搬）这一组类名在本项目的 TS 里**都已产出**（`i3d-extra-actions` 3 处、`i3d-extra-readouts` 2 处、`i3d-extra-camera-frame` 2 处……），但样式一直没跟过来：于是「动作按钮」是裸 button 竖排、「读数」没有横排间距、摄像头帧没有 16:9 框。这不是可选增强 —— 缺了它就是没排版。 */
 .i3d-extra-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1234,12 +1221,7 @@
   gap: 8px;
 }
 
-/*
- 输入型附加功能（`input_text` / `input_datetime` / `input_number`）：
- `input-extra-panel.js` 结构 = 「输入框 + 应用按钮」两列 + 下面通栏的提示/报错。
- 本项目 `runtime/panels/panels.ts` 的 `createInputExtraPanel` 产出同名类，
- 但样式一直没跟过来 —— 于是输入框与应用按钮会各自撑满整行、提示语挤在两列之间。
- */
+/* 输入型附加功能（`input_text` / `input_datetime` / `input_number`）：`input-extra-panel.js` 结构 = 「输入框 + 应用按钮」两列 + 下面通栏的提示/报错。本项目 `runtime/panels/panels.ts` 的 `createInputExtraPanel` 产出同名类，但样式一直没跟过来 —— 于是输入框与应用按钮会各自撑满整行、提示语挤在两列之间。 */
 .i3d-extra-input-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -1269,11 +1251,7 @@
   display: none;
 }
 
-/*
- 排序拖拽的「影子」与「占位」（`purifier-extras.js` + `climate-panel.css`）。
- 本项目的拖拽支持两种：缩放（虚线尺寸框 `i3d-extra-gesture-hint.is-size-outline`）
- 与排序（卡片形状的影子）。排序影子必须是卡片形状，否则用户看不出会落到哪一格。
- */
+/* 排序拖拽的「影子」与「占位」（`purifier-extras.js` + `climate-panel.css`）。排序影子必须是卡片形状，否则用户看不出会落到哪一格。 */
 .i3d-extra-sort-ghost {
   position: fixed;
   pointer-events: none;

@@ -15,7 +15,7 @@
   }
 }
 
-/* ---- 账单类弹窗外壳（气 / 电 / 通讯共用布局） ---- */
+/* 账单类弹窗外壳（气 / 电 / 通讯共用布局） */
 .gas-popup,
 .ele-popup,
 .comm-popup {
@@ -152,7 +152,7 @@
   transform: scale(1.04);
 }
 
-/* ---- 水费弹窗（略窄、青色调） ---- */
+/* 水费弹窗（略窄、青色调） */
 .w-popup {
   z-index: var(--z-modal-root);
   cursor: default;
@@ -232,7 +232,7 @@
   background: var(--premium-glass-bg-hover);
 }
 
-/* ---- 媒体播放器弹窗 ---- */
+/* 媒体播放器弹窗 */
 .media-popup-wrapper {
   z-index: var(--z-modal-root);
   cursor: default;
@@ -285,8 +285,7 @@
   }
 }
 
-/* 触控 / 低性能：弹窗外壳禁用 backdrop-filter（与全局 coarse 退化一致，
-   避免移动端 GPU 性能损耗与圆角抗锯齿白晕） */
+/* 触控 / 低性能：弹窗外壳禁用 backdrop-filter（与全局 coarse 退化一致，避免移动端 GPU 性能损耗与圆角抗锯齿白晕） */
 @media (pointer: coarse), (hover: none) {
   .gas-popup,
   .ele-popup,

@@ -1,10 +1,4 @@
-<!--
-  初始化向导每一步顶部统一的 Hero 横幅（纯展示小组件），根据 stepId 匹配
-  对应表情包/emoji、主题色 tone、标题、副标题与小提示；渲染统一的光晕 + emoji +
-  标题区三段式布局。
-  注意事项：传入未知 stepId 时自动回退到「连接」步骤的 Hero 配置，避免空白；
-  CSS 按 tone（sky/rose/amber/teal/emerald）提供差异化光晕配色。
--->
+<!-- 初始化向导每一步顶部统一的 Hero 横幅（纯展示小组件），根据 stepId 匹配对应表情包/emoji、主题色 tone、标题、副标题与小提示；渲染统一的光晕 + emoji + 标题区三段式布局。注意事项：传入未知 stepId 时自动回退到「连接」步骤的 Hero 配置，避免空白；CSS 按 tone（sky/rose/amber/teal/emerald）提供差异化光晕配色。 -->
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Sparkles } from '@lucide/vue'

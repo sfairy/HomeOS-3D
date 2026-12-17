@@ -264,7 +264,7 @@ function createUIChromeState() {
     notifications.value = notifications.value.filter((n) => n.id !== id)
   }
 
-  // ── 自动关闭计时器（可暂停） ──
+  // 自动关闭计时器（可暂停）
   // 悬停 / 键盘聚焦时暂停：长文案或需要点开的提示不该在鼠标还停在上面时消失。
   // 每个通知独立计时，剩余时长在暂停时按已过时间扣减，恢复后接着走。
   const notificationTimers = new Map<

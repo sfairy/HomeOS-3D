@@ -1,25 +1,11 @@
-/**
- * 组件模板列表的**缩略图**构建（增量）。
- *
- * 为什么要抽出来：模板卡片的构建函数已经是一长串 `if / else if`（交互式 3D / 流光线 /
- * 情景模式 / 百分比条各自一段内联 SVG），再加一个「页面背景 = 六图网格」的分支会让
- * 它继续膨胀，而这个函数每天都被改。
- *
- * 页面背景的缩略图特殊：它是 **6 张预设图拼的 3×2 网格**（`page-background-template-preview`），
- * 不是单张 `component-thumbnails/*.jpg`。用网格而不是单图，是因为「一张图代表六种可选背景」
- * 会让用户以为只有一种。
- */
+/** 组件模板列表的**缩略图**构建（增量）。用网格而不是单图，是因为「一张图代表六种可选背景」会让用户以为只有一种。 */
 import {
   PAGE_BACKGROUND_PRESETS,
   PAGE_BACKGROUND_TYPE,
   pageBackgroundPresetSource,
 } from '@/studio/shared/page-background'
 import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
-/**
- * 往预览容器里放缩略图（`preview` 已带 `component-template-preview` 类）。
- *
- * 页面背景走六图网格，其余沿用「`thumbnailId` 或 `id` 对应的 jpg」。
- */
+/** 往预览容器里放缩略图（`preview` 已带 `component-template-preview` 类）。页面背景走六图网格，其余沿用「`thumbnailId` 或 `id` 对应的 jpg」。 */
 export function appendTemplatePreview(preview: HTMLElement, template: { id: string; thumbnailId?: string }): void {
   if (template.id === PAGE_BACKGROUND_TYPE) {
     preview.classList.add('page-background-template-preview')

@@ -1,8 +1,4 @@
-<!--
-  语音面板入口。通过子导航切换 overview（概览）、output（播报输出+每日问候）、
-  input（语音交互+唤醒词+识别引擎）、commands（命令映射+导入模板）四个区段。
-  页头提供保存/取消；支持 TTS/顾问问候试听与全屋模板导入。
--->
+<!-- 语音面板入口。 -->
 <template>
   <PageShell
     :active-tab="activeTab"

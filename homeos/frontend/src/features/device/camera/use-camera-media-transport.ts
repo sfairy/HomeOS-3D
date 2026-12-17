@@ -1,11 +1,4 @@
-/**
- * 与 3D / mountCameraMedia 对齐：HLS → 12s/致命错误切 MJPEG（无 query）→ 7s 再快照。
- * 不因 hvc1 提前弃 HLS（本机可播 HEVC；HA MJPEG 常为空体）。
- *
- * 唯一例外是「播放地址失效」：HA 一路流只有一个 hls token，流 worker 重建后旧地址 404，
- * 此时必须先重新向 `/api/camera_hls` 换票再试（见 `isExpiredStreamAddressError`），
- * 因为后面两条降级路对通用摄像头都是死的（MJPEG 空体、快照 500）。
- */
+/** 与 3D / mountCameraMedia 对齐：HLS → 12s/致命错误切 MJPEG（无 query）→ 7s 再快照。唯一例外是「播放地址失效」：HA 一路流只有一个 hls token，流 worker 重建后旧地址 404，此时必须先重新向 `/api/camera_hls` 换票再试（见 `isExpiredStreamAddressError`），因为后面两条降级路对通用摄像头都是死的（MJPEG 空体、快照 500）。 */
 import { resolveCameraHlsPlayUrl } from '@/kernel/ha'
 import { logger } from '@/kernel/core/logger'
 import { ensureHls, isExpiredStreamAddressError, type HlsCtor } from '@/domain/camera/camera'
@@ -184,12 +177,7 @@ export async function startCameraMediaTransport(
     videoEl.removeEventListener('error', onVideoError)
   }
 
-  /**
-   * 起一路 HLS（`generation` 变了即作废）。
-   *
-   * 换票 → 换地址重试 → 降级三步都在这里：重试会自增 `generation` 并递归一次，
-   * 旧 player 的后续回调因 `isCurrent()` 不成立而全部失效。
-   */
+  /** 起一路 HLS（`generation` 变了即作废）。换票 → 换地址重试 → 降级三步都在这里：重试会自增 `generation` 并递归一次，旧 player 的后续回调因 `isCurrent()` 不成立而全部失效。 */
   const startHls = async (expectedGen: number): Promise<void> => {
     window.clearTimeout(hlsTimer)
     hlsTimer = window.setTimeout(() => startMjpeg(expectedGen), HLS_FALLBACK_MS)

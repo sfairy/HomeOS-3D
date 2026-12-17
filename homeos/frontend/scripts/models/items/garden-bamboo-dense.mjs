@@ -1,13 +1,4 @@
-/**
- * 浓密竹丛（1.2 × 2.4 × 1.0）
- *
- * 参照：密植的早园竹 / 凤尾竹（比「竹丛」更矮更密）
- * - 20 根秆，秆间距 8–18cm，高度 0.55–1.0 倍总高（2.4m）；
- * - 叶片更密（72 片），集中在 1.0m 以上，形成上密下疏的竹冠；
- * - 秆径 2.2–3.6cm，3 个竹节。
- *
- * 槽位：0 base=老秆(branch) / 1 light=嫩秆+嫩叶 / 2 dark=土面(soil) / 3 leaf=成叶。
- */
+/** 浓密竹丛（1.2 × 2.4 × 1.0）参照：密植的早园竹 / 凤尾竹（比「竹丛」更矮更密） */
 import { merge } from '../lib/primitive-kit.mjs'
 import { add, between, blade, culm, fitGroups, random, sphere } from '../lib/garden-parts.mjs'
 

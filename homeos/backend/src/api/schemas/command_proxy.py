@@ -12,8 +12,7 @@ from .base import StrictModel
 class CallServiceDto(StrictModel):
     domain: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9_]+$")
     service: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9_]+$")
-    #: 目标实体。这里与 ``/ha/services/call`` 用同一套形态约束，避免「校验 A、下发 B」：
-    #: 放开到任意字符串时，空格/大写/中文都会被原样送给 HA，再由 HA 静默跳过。
+    #: 目标实体。这里与 ``/ha/services/call`` 用同一套形态约束，避免「校验 A、下发 B」：放开到任意字符串时，空格/大写/中文都会被原样送给 HA，再由 HA 静默跳过。
     entity_id: str = Field(
         min_length=3,
         max_length=255,

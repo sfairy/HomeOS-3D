@@ -1,6 +1,4 @@
-/**
- * 底图框（panel-frame）控件检查器子域。
- */
+/** 底图框（panel-frame）控件检查器子域。 */
 import { clampNumber, roundField } from '../../editor'
 import { findComponent } from '../../component-tree'
 import { setInspectorToggle } from '../basic'

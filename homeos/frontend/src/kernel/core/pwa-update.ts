@@ -1,4 +1,4 @@
-/** - 注册 /sw.js 并监听 updatefound / controllerchange，在 SW 更新就绪时回调提示用户刷新； */
+/** 注册 /sw.js 并监听 updatefound / controllerchange，在 SW 更新就绪时回调提示用户刷新。 */
 import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
 
 /** sessionStorage key：标记本会话已确认 SW 无法注册，避免反复重试刷屏 */

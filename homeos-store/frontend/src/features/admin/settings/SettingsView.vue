@@ -317,8 +317,7 @@ async function save() {
     toast.push("站点配置还没读到，保存已被拦下。请先点侧栏的「站点配置」重新加载。", "danger");
     return;
   }
-  // 一次保存会同时改动「支付开关 / 维护模式 / 密钥清除标记」—— 任何一项写错都直接影响
-  // 能不能收钱与能不能下单，而此前点保存即生效、没有任何确认。
+  // 一次保存会同时改动「支付开关 / 维护模式 / 密钥清除标记」—— 任何一项写错都直接影响能不能收钱与能不能下单，而此前点保存即生效、没有任何确认。
   const impacts: string[] = [];
   if (form.maintenanceMode) impacts.push("当前处于<b>维护模式</b>（买家无法下单）");
   if (!form.paymentEnabled) impacts.push("<b>支付已关闭</b>（无法完成在线收款）");

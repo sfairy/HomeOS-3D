@@ -1,11 +1,4 @@
-/**
- * 本机中控入户页（注册 / 登录 / 授权激活 / 授权恢复）的场景壳文案。
- *
- * 字段名与取值规则（`SceneShell` / `SceneValues` / `resolveSceneValues`）在共享包
- * `@homeos/shared/scene/scene-values` 里单点化：商店那侧是**同一套形状、另一套文案**，
- * 只有把形状也共享了，「某侧字段改名导致另一侧左栏整块空掉」这类错误才可能在类型层被抓到。
- * 文案是各域的内容，留在本文件。
- */
+/** 本机中控入户页（注册 / 登录 / 授权激活 / 授权恢复）的场景壳文案。字段名与取值规则（`SceneShell` / `SceneValues` / `resolveSceneValues`）在共享包`@homeos/shared/scene/scene-values` 里单点化：商店那侧是**同一套形状、另一套文案**，只有把形状也共享了，「某侧字段改名导致另一侧左栏整块空掉」这类错误才可能在类型层被抓到。 */
 import { resolveSceneValues, type SceneValues } from '@homeos/shared/scene/scene-values'
 import { versionedAssetUrl } from './core/asset-version'
 
@@ -68,8 +61,7 @@ const VALUES: Record<string, SceneValues> = {
   recovery: {
     STATUS_LABEL: '连接异常',
     TITLE: '授权连接需要恢复',
-    // 这张页现在只服务「授权仍在、只是暂时连不上 / 租约待重续」。
-    // 未激活（UNACTIVATED）不再落到这里 —— 见 App.vue 的 licenseRecoveryVisible。
+    // 这张页现在只服务「授权仍在、只是暂时连不上 / 租约待重续」。未激活（UNACTIVATED）不再落到这里 —— 见 App.vue 的 licenseRecoveryVisible。
     TAGLINE: '本机授权凭证已保留，正在自动重连授权后台',
     DOSSIER_LABEL: '恢复档案',
     DOSSIER: [

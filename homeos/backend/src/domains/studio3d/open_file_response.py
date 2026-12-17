@@ -144,7 +144,7 @@ def open_file_response(
         raise
 
 
-# ── 兼容本项目旧调用点 ──────────────────────────────────────────────
+# ── 兼容本项目旧调用点
 def open_verified_file(path: Path, *, media_type: str = "", filename: str | None = None):
     """兼容旧接口：不跟随符号链接打开普通文件，返回 ``(fd, size)``。"""
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)

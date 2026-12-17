@@ -16,17 +16,10 @@ from ....platform.core.runtime.observability import record_ha_sync_latency
 
 logger = logging.getLogger("homeos.state_ingress_coalesce")
 
-#: 配置缓存有效期（毫秒）：避免每个事件都读一次 SystemConfig。
-#:
-#: 60 秒只是**兜底**，不是热更新延迟：``app.config.updated`` 一旦发布就会调用
-#: ``invalidate_config``（见 ``bootstrap/lifespan`` 的接线），用户改配置立即生效。
-#: 旧值 5 秒等于在安静环境里把所有分区（单行大 JSON）无谓地重新解析一遍。
+#: 配置缓存有效期（毫秒）：避免每个事件都读一次 SystemConfig。60 秒只是**兜底**，不是热更新延迟：``app.config.updated`` 一旦发布就会调用``invalidate_config``（见 ``bootstrap/lifespan`` 的接线），用户改配置立即生效。
 _CONFIG_TTL_MS = 60_000
 
 #: 默认合并域（配置缺失时回退，与 Nest 一致）。
-#:
-#: **不含 ``binary_sensor``**：门磁/烟感/水浸在窗口内可能「on → off」快速回弹，
-#: 覆盖式合并只保留末态，真实告警边沿会被抹掉。安防边沿域一律绕过合并。
 DEFAULT_COALESCE_DOMAINS: tuple[str, ...] = ("sensor",)
 
 #: 必须保留瞬时边沿的域：即使配置显式把它们写进合并域，也不参与微窗口合并。
@@ -105,11 +98,9 @@ class StateIngressCoalesceService:
         entity_id = str(event.get("entity_id") or "")
         if not entity_id:
             return
-        # 同步过滤只影响「是否推给客户端」，不能在这里丢事件：隐藏/禁用的烟感
-        # 依然必须触发告警。过滤放在广播层（bootstrap._run_state_change_effects）。
+        # 同步过滤只影响「是否推给客户端」，不能在这里丢事件：隐藏/禁用的烟感依然必须触发告警。过滤放在广播层（bootstrap._run_state_change_effects）。
         if event.get("removed"):
-            # 删除事件不参与微窗口合并：覆盖式合并只保留末态，一次「删了又出现」会在
-            # 窗口内被抹成其中一种，而两者语义完全不同（前者要清缓存，后者要建缓存）。
+            # 删除事件不参与微窗口合并：覆盖式合并只保留末态，一次「删了又出现」会在窗口内被抹成其中一种，而两者语义完全不同（前者要清缓存，后者要建缓存）。
             self._emit_now([event])
             return
 
@@ -150,8 +141,7 @@ class StateIngressCoalesceService:
     def _schedule(self) -> None:
         if self._timer is not None:
             return
-        # 入口微窗只收拢「同一瞬间到达」的突发：默认 4ms（一帧的四分之一），
-        # 不再让单条传感器更新白等 8ms。env > 配置 > 默认（见 perf_windows）。
+        # 入口微窗只收拢「同一瞬间到达」的突发：默认 4ms（一帧的四分之一），不再让单条传感器更新白等 8ms。env > 配置 > 默认（见 perf_windows）。
         window_ms = resolve_ingress_coalesce_window_ms(
             self._cfg()["ha"].get("ingressCoalesceWindowMs")
         )
@@ -170,8 +160,7 @@ class StateIngressCoalesceService:
         if not self._pending:
             return
         now_ms = time.monotonic() * 1000
-        # 合并窗口停留时长：入队 → flush。这是「为了让同一实体只发一帧」刻意加的延迟，
-        # 单独成段统计，才能区分「设定的窗口」和「事件循环排不上队造成的额外停留」。
+        # 合并窗口停留时长：入队 → flush。这是「为了让同一实体只发一帧」刻意加的延迟，单独成段统计，才能区分「设定的窗口」和「事件循环排不上队造成的额外停留」。
         for entry in self._pending.values():
             record_ha_sync_latency("ingress_coalesce_dwell", max(0.0, now_ms - entry["enqueued_at"]))
         batch = [entry["event"] for entry in self._pending.values()]

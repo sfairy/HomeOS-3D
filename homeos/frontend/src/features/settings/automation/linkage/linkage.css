@@ -1,4 +1,4 @@
-/** 全屋联动工作区样式（人员判定 / 安防↔家庭模式 / 跨模块联动 三分区） */
+/* 全屋联动工作区样式（人员判定 / 安防↔家庭模式 / 跨模块联动 三分区） */
 .link-workspace {
   /* 三分区角色色：人员 / 安防 / 跨模块 */
   --link-presence: var(--set-info);
@@ -18,12 +18,12 @@
   --link-fill-deep: rgba(0, 0, 0, 0.18);
 }
 
-/* ── linkage-hero.css ── */
+/* linkage-hero.css */
 /* 全屋联动 · 概览流程与统计 */
 
 /* 合并自：linkage-hero.css, linkage-panel.css, linkage-automation.css */
 
-/* ── linkage-hero.css ── */
+/* linkage-hero.css */
 /* 全屋联动 · 概览流程与统计 */
 
 .linkage-overview {
@@ -45,7 +45,7 @@
   padding: 2px 0;
 }
 
-/* ── linkage-panel.css ── */
+/* linkage-panel.css */
 /* 全屋联动 · workspace 内分区（SettingsCard 壳见 settings-hub.css 的 workspace 段） */
 
 .link-workspace {
@@ -286,7 +286,7 @@
   font-weight: 700;
 }
 
-/* ── 自动化预设/参数（已恢复） ── */
+/* 自动化预设/参数（已恢复） */
 .linkage-loading {
   display: flex;
   align-items: center;

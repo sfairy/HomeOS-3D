@@ -1,34 +1,8 @@
-/**
- * 创作态应用的**运行时单例资源**：上下文资源、效果缓存、交互批处理、轨道控制、
- * 预览资源、渲染上下文、资源策略。
- *
- * 这七个模块的共同点：都由 `app-boot.ts` 在装配时创建、随应用生命周期存在，
- * 彼此共享 `StudioAppContext`，且 import 集合相同（唯一消费方是装配层）。
- * 合并后 `app-boot` 只需一条导入。
- */
+/** 创作态应用的**运行时单例资源**：上下文资源、效果缓存、交互批处理、轨道控制、预览资源、渲染上下文、资源策略。 */
 
-/* ======================================================================
- * context-resources
- * ====================================================================== */
+/* context-resources */
 
-/**
- * WebGL 上下文资源追踪（`studio-context-resources.js`）。
- *
- * 大户型/反复切楼层时会不停重建几何与材质。正常 `dispose` 由 three 自己释放 GPU 侧对象；
- * 但**上下文丢失**（驱动重置、显存压力、长时间切后台）之后 three 不会替我们走一遍 dispose，
- * 那些仍占着显存的对象就变成悬空资源，恢复上下文时还得整批重建 —— 这正是「再进大户型特别慢」
- * 的来源之一。
- *
- * 做法：给 `EventDispatcher.prototype.addEventListener` 打一层**引用计数**补丁。在 renderer 的
- * 渲染入口（`render` / `compile` / `setRenderTarget` 等）执行期间，把对象上注册的 `dispose`
- * 监听截获下来 —— 凡是渲染期间挂过 dispose 监听、且属于几何/材质/贴图/渲染目标/实例化网格的
- * 对象，都算上下文相关资源；`releaseLostContext` 时就地替它们触发一次 `dispose`。
- *
- * 三条实现约束：
- * - 补丁必须引用计数：多实例/热更新会重复创建 tracker，最后一个走时才还原原函数；
- * - 只在 renderer 的渲染入口内记账，不把页面其它 three 用法的资源算进来；
- * - `releaseLostContext` 只在 `isContextLost` 为真时动手，正常销毁一律走 `dispose`。
- */
+/** WebGL 上下文资源追踪（`studio-context-resources.js`）。补丁必须引用计数：多实例/热更新会重复创建 tracker，最后一个走时才还原原函数； */
 import { EventDispatcher } from '/static/vendor/three/0.187.0/three.module.min.js'
 
 /** 渲染期被登记的资源：`callbacks` 是挂在它身上的 dispose 监听集合。 */
@@ -116,12 +90,7 @@ function releaseDispatcherPatch(activePatch: DispatcherPatch) {
   if (dispatcherPatch === activePatch) dispatcherPatch = null
 }
 
-/**
- * 在渲染期登记之外挂 `dispose` 监听（与上游 `addApplicationDisposeListener` 一致）。
- *
- * 反射裁剪的实例代理在 `apply`（可能仍处于渲染记账 owner 下）挂 `dispose` 监听，
- * 若直接 `addEventListener` 会被上下文资源追踪误登记，导致上下文丢失时重复 dispose。
- */
+/** 在渲染期登记之外挂 `dispose` 监听（与上游 `addApplicationDisposeListener` 一致）。反射裁剪的实例代理在 `apply`（可能仍处于渲染记账 owner 下）挂 `dispose` 监听，若直接 `addEventListener` 会被上下文资源追踪误登记，导致上下文丢失时重复 dispose。 */
 export function addApplicationDisposeListener(
   target: { addEventListener: (type: string, listener: any) => unknown },
   listener: any,
@@ -140,11 +109,7 @@ export function addApplicationDisposeListener(
   }
 }
 
-/**
- * 为一个 `WebGLRenderer` 建立上下文资源追踪。
- *
- * 只包装渲染入口（存在才包），这样其它 three 用法（离屏烘焙、缩略图渲染）不会被误记账。
- */
+/** 为一个 `WebGLRenderer` 建立上下文资源追踪。只包装渲染入口（存在才包），这样其它 three 用法（离屏烘焙、缩略图渲染）不会被误记账。 */
 export function createContextResourceTracker(renderer: Record<string, unknown>): ContextResourceTracker {
   const activePatch = acquireDispatcherPatch(),
     trackedResources = new Map<unknown, TrackedResourceRecord>(),
@@ -236,20 +201,9 @@ export function createContextResourceTracker(renderer: Record<string, unknown>):
   }
 }
 
-/* ======================================================================
- * effect-cache
- * ====================================================================== */
+/* effect-cache */
 
-/**
- * 静态画面效果缓存（`studio-effect-cache`）。
- *
- * 相机、背景与场景都没变化时，把「不透明体 + 光照」那一帧缓存到带深度纹理的
- * RenderTarget 里，后续帧只重绘动态体（电视画面、喷雾、充电流光等），再贴回缓存帧。
- * 这样静态空镜不再每帧重算整套平面光照 shader，交互中的动画仍然实时。
- *
- * 失败即回退：帧缓冲不完整、超预算、渲染期有改动都会退化成一帧普通渲染，
- * 并把 `failed` 记住，避免在坏驱动上反复尝试。
- */
+/** 静态画面效果缓存（`studio-effect-cache`）。失败即回退：帧缓冲不完整、超预算、渲染期有改动都会退化成一帧普通渲染，并把 `failed` 记住，避免在坏驱动上反复尝试。 */
 
 type EffectCacheStats = {
   captures: number
@@ -269,11 +223,7 @@ type EffectCacheOptions = {
 }
 
 const CACHE_SETTLE_MS = 200
-/**
- * 效果缓存相机签名长度：两个 4x4 矩阵（32）+ toneMapping + exposure + layers.mask
- * + background.layers.mask + viewport(x,y,width,height) 共 41 项，按 8 对齐到 48。
- * 字符串型字段（outputColorSpace / background.uuid）不进数组，单独比较。
- */
+/** 效果缓存相机签名长度：两个 4x4 矩阵（32）+ toneMapping + exposure + layers.mask + background.layers.mask + viewport(x,y,width,height) 共 41 项，按 8 对齐到 48。字符串型字段（outputColorSpace / background.uuid）不进数组，单独比较。 */
 const CAMERA_KEY_LENGTH = 48
 
 export function createEffectCache({
@@ -488,10 +438,7 @@ export function createEffectCache({
     }
 
     camera.updateWorldMatrix(true, false)
-    // ── 相机签名（零分配）──────────────────────────────────────────────────
-    // 过去每帧拼一个约 45 元素的数组（展开两个 16 元素矩阵 + `getViewport(new Vector4()).toArray()`），
-    // 大场景下这是纯垃圾：每帧 3 个临时对象 + 一次数组扩容。
-    // 现在写进预分配 Float64Array，字符串型字段（色彩空间 / 背景 uuid）单独比较。
+    // ── 相机签名（零分配）过去每帧拼一个约 45 元素的数组（展开两个 16 元素矩阵 + `getViewport(new Vector4()).toArray()`），大场景下这是纯垃圾：每帧 3 个临时对象 + 一次数组扩容。现在写进预分配 Float64Array，字符串型字段（色彩空间 / 背景 uuid）单独比较。
     let keyCursor = 0
     const matrixWorldElements = camera.matrixWorld.elements
     for (let elementIndex = 0; elementIndex < 16; elementIndex++)
@@ -517,9 +464,7 @@ export function createEffectCache({
     )
       isCacheValid = false
 
-    // ── 可见对象分组（平行数组 + 游标）─────────────────────────────────────
-    // 过去是 `[node, mask]` 元组数组：2000 个可见 mesh = 2000 个数组对象/帧。
-    // 平行数组复用到容量上限，长度游标表示本帧有效条数。
+    // ── 可见对象分组（平行数组 + 游标）过去是 `[node, mask]` 元组数组：2000 个可见 mesh = 2000 个数组对象/帧。平行数组复用到容量上限，长度游标表示本帧有效条数。
     let opaqueCount = 0,
       effectCount = 0,
       hasTransmissiveMaterial = false
@@ -565,15 +510,7 @@ export function createEffectCache({
       previousOnBeforeRender = scene.onBeforeRender,
       previousBackground = scene.background,
       previousBackgroundLayerMask = background?.layers.mask
-    /**
-     * 回放分支会为了「只画缓存里的不透明部分」而临时篡改场景状态：
-     * `scene.onBeforeRender` 置空、`scene.background` 置 null、不透明对象与背景层的
-     * `layers.mask` 清零。这些**必须**在成功与异常路径都恢复，否则：
-     * - 区域灯光 `onBeforeRender` 钩子被永久替换成空函数，之后 `sync()` 再也不跑；
-     * - 不透明网格的 `layers.mask` 停在 0，下一次全量重绘（窗口缩放 / 失效 / 切层）
-     *   会把它们全部跳过 —— 表现为「房子突然消失」。
-     * 恢复必须是幂等的：同一次 render 的成功/异常路径只能结算一次。
-     */
+    /** 回放分支会为了「只画缓存里的不透明部分」而临时篡改场景状态：`scene.onBeforeRender` 置空、`scene.background` 置 null、不透明对象与背景层的`layers.mask` 清零。恢复必须是幂等的：同一次 render 的成功/异常路径只能结算一次。 */
     let hasSceneStateRestored = false
     const restoreSceneState = () => {
       if (hasSceneStateRestored) return
@@ -707,43 +644,12 @@ export function createEffectCache({
   }
 }
 
-/* ======================================================================
- * interaction-batches
- * ====================================================================== */
+/* interaction-batches */
 
-/**
- * 交互渲染代理（上游 `studio-interaction-batches.js`，整体重写）。
- *
- * ## 与版本的区别
- *
- * 只是把「同几何同材质」的静态网格合并成 `InstancedMesh`，减少的是 draw call 数量。
- * 换了一个思路：**把静态几何按楼层烘焙成一份合并几何**（`bakeIncrementally`），
- * 每个合并结果是一份独立 `BufferGeometry`，用普通 `Mesh` 渲染；原始网格在渲染前隐藏。
- *
- * 这么换有三个收益：
- *
- * 1. **draw call 数量与网格数量无关**：同一楼层几百个同材质部件烘焙成 1 份几何 = 1 次绘制，
- * 而 `InstancedMesh` 只能合并「同一个 geometry」的网格（家具里几乎不存在）。
- * 2. **烘焙可以后台分片**：`bakeIncrementally` 是生成器，一次只跑 `sliceMs`（默认 2ms），
- * 大户型加载时不再有一次几百毫秒的长任务；烘焙完成的几何按内容键缓存复用。
- * 3. **显存有预算**：几何缓存 `maxBytes`（默认 8MB）封顶，超出按 LRU 逐出，
- * 切层再来时靠缓存命中避免重烘焙。
- *
- * ## 三条必须守住的不变量
- *
- * - **拾取必须看到真实对象树**：代理只在 `render` 期间存在，渲染前后成对地
- * 「隐藏原网格 / 挂上代理」，所以射线检测、动画、面板绑定读到的仍是原始 mesh。
- * - **局部矩阵相对楼层根**：候选的 `matrix` 是「相对楼层根节点」的，不是世界矩阵。
- * 这样楼层整体位移（总览堆叠）时只需重算 `sceneInverse × frame.world × localMatrix`，
- * 不用重烘焙几何。
- * - **内容键决定能否复用**：`cacheKey` 由「几何 token + 相对锚点的矩阵」组成，
- * 锚点取第一个成员的平移量，避免楼层整体挪动导致键变化。
- *
- * 本模块只依赖 `studio-interaction-geometry` 的生成器与字节估算，不直接持有 three 类型。
- */
+/** 交互渲染代理（上游 `studio-interaction-batches.js`，整体重写）。**显存有预算**：几何缓存 `maxBytes`（默认 8MB）封顶，超出按 LRU 逐出，切层再来时靠缓存命中避免重烘焙。 */
 import { bakeIncrementally, mergedBytes, type BakeSource, type BakeThree } from './scene/interaction-geometry'
 
-/* ─────────────────────────── three.js 最小结构面 ─────────────────────────── */
+/* three.js 最小结构面 */
 
 type Matrix4Like = {
   elements: ArrayLike<number>
@@ -868,7 +774,7 @@ type ScheduledHandle = { kind: 'idle' | 'timer'; id: number }
 
 type FloorId = unknown
 
-/* ─────────────────────────────── 内部状态 ─────────────────────────────── */
+/* 内部状态 */
 
 /** 候选网格：一次 `prepare` 遍历的产物，跨帧复用（只在 `rev` 变化时重算键）。 */
 type Candidate = {
@@ -1016,11 +922,7 @@ type InteractionBatchesOptions = {
   getFloorRoot?: ((floor: FloorId, mesh: Object3DLike) => Object3DLike | null) | null
   /** 动态对象判定（电视画面、喷雾、流光、转动部件都不能合并）。 */
   isDynamicObject?: (object: Object3DLike) => boolean
-  /**
-   * 静态版本号。**只有它能保证「值相同 ⇒ 场景静态不变」时才注入**：
-   * 注入后同版本的帧会跳过逐网格校验，直接把上一帧的候选集拿来用。
-   * 不注入就是每帧全量校验（更慢，但任何变化都立即生效）。
-   */
+  /** 静态版本号。**只有它能保证「值相同 ⇒ 场景静态不变」时才注入**：注入后同版本的帧会跳过逐网格校验，直接把上一帧的候选集拿来用。 */
   getStaticRevision?: (() => unknown) | null
   /** 关闭后完全退回 `InstancedMesh` 合并（同几何才合并），用于排查烘焙问题。 */
   merge?: boolean
@@ -1121,12 +1023,7 @@ function cancelIdle(id: number) {
   host.cancelIdleCallback?.(id)
 }
 
-/**
- * 创建交互渲染代理。
- *
- * 生命周期：`prepare(root, token)` 声明当前场景根 → 每帧 `begin(camera)` 前把代理挂上去、
- * `renderer.render` 结束后自动摘掉并恢复原网格 → `dispose()` 释放全部几何缓存。
- */
+/** 创建交互渲染代理。生命周期：`prepare(root, token)` 声明当前场景根 → 每帧 `begin(camera)` 前把代理挂上去、`renderer.render` 结束后自动摘掉并恢复原网格 → `dispose()` 释放全部几何缓存。 */
 export function createInteractionBatches({
   THREE: three,
   renderer,
@@ -1249,7 +1146,7 @@ export function createInteractionBatches({
     )
   }
 
-  /* ── 渲染期接管 ── */
+  /* 渲染期接管 */
 
   function restoreBatches() {
     for (const mesh of hiddenMeshes) mesh.visible = true
@@ -1279,7 +1176,7 @@ export function createInteractionBatches({
     }
   renderer.render = wrappedRender
 
-  /* ── 统计与预算 ── */
+  /* 统计与预算 */
 
   function recomputeStats() {
     stats.activeBytes = stats.cachedBytes = stats.ready = 0
@@ -1372,7 +1269,7 @@ export function createInteractionBatches({
       recomputeStats()
   }
 
-  /* ── 候选与指纹 ── */
+  /* 候选与指纹 */
 
   function makeCandidate(mesh: Object3DLike): Candidate | null {
     if (!isBatchable(mesh)) return null
@@ -1614,7 +1511,7 @@ export function createInteractionBatches({
     return frustumByFloor.get(floor)!
   }
 
-  /* ── 代理生成 ── */
+  /* 代理生成 */
 
   function buildProxy(group: RenderGroup, geometry: GeometryLike, record: GeometryRecord | null) {
     const firstMesh = group.entries[0].mesh,
@@ -1652,7 +1549,7 @@ export function createInteractionBatches({
       stats.groupBuilds++
   }
 
-  /* ── 分片调度 ── */
+  /* 分片调度 */
 
   function scheduleIfNeeded() {
     if (disposed || scheduledHandle || (!pendingJobs.length && !prewarm)) return
@@ -1724,7 +1621,7 @@ export function createInteractionBatches({
     }
   }
 
-  /* ── 分组与烘焙 ── */
+  /* 分组与烘焙 */
 
   function createGroup(key: string, entries: Candidate[], warm = false): RenderGroup | null {
     const group: RenderGroup = {
@@ -1864,7 +1761,7 @@ export function createInteractionBatches({
       scheduleIfNeeded()
   }
 
-  /* ── 逐候选校验 ── */
+  /* 逐候选校验 */
 
   function validateCandidate(
     candidate: Candidate,
@@ -1941,7 +1838,7 @@ export function createInteractionBatches({
     return true
   }
 
-  /* ── 每帧驱动 ── */
+  /* 每帧驱动 */
 
   function begin(camera: CameraLike | null = null) {
     if ((restoreBatches(), (stats.batches = stats.savedDraws = 0), disposed)) return
@@ -2000,7 +1897,7 @@ export function createInteractionBatches({
     scheduleIfNeeded()
   }
 
-  /* ── 预热 ── */
+  /* 预热 */
 
   function* walkNodes(node: Object3DLike): Generator<Object3DLike, void, undefined> {
     yield node
@@ -2081,31 +1978,16 @@ export function createInteractionBatches({
   }
 }
 
-/* ======================================================================
- * orbit-controls
- * ====================================================================== */
+/* orbit-controls */
 
-/**
- * OrbitControls 本地包装（B6）。
- *
- * vendor 的 0.187.0 没有 `rotateSmoothing` / `rotateSmoothingThreshold` /
- * `touchDragThreshold` 这三个字段，直接赋值等于写进对象但没人读：
- * 视觉上就是「没有平滑」，触屏还会被 1px 抖动带跑。这里在包装层实现：
- *
- * - `_rotateLeft/_rotateUp` 只累积目标增量，由 `update(dt)` 按指数平滑消费；
- * - damping 按 `dt` 归一化，120Hz 与 60Hz 的手感一致；
- * - 触摸移动小于 `touchDragThreshold` 时拦截事件，避免误触旋转。
- */
+/** OrbitControls 本地包装（B6）。触摸移动小于 `touchDragThreshold` 时拦截事件，避免误触旋转。 */
 type StudioOrbitControlsOptions = {
   rotateSmoothing?: number
   rotateSmoothingThreshold?: number
   touchDragThreshold?: number
 }
 
-/**
- * 松手后的惯性滑行剩余量低于这两个值就直接停：剩下的总位移约 1px，肉眼看不出「提前停」，
- * 但 vendor 只在每帧位移 < 1e-3 世界单位时才报静止，按阻尼衰减要多渲染约 2s 的亚像素帧。
- */
+/** 松手后的惯性滑行剩余量低于这两个值就直接停：剩下的总位移约 1px，肉眼看不出「提前停」，但 vendor 只在每帧位移 < 1e-3 世界单位时才报静止，按阻尼衰减要多渲染约 2s 的亚像素帧。 */
 const GLIDE_STOP_RADIANS = 0.002
 const GLIDE_STOP_PAN = 0.001
 /** vendor `_STATE.NONE`：没有按住的指针（拖拽中剩余增量里还有未消费的输入，不能截断）。 */
@@ -2169,8 +2051,7 @@ export function createStudioOrbitControls<C extends OrbitControlsConstructor>(
     Math.abs(pendingTheta) < rotateSmoothingThreshold && (pendingTheta = 0)
     Math.abs(pendingPhi) < rotateSmoothingThreshold && (pendingPhi = 0)
     appliedTheta && baseRotateLeft(appliedTheta), appliedPhi && baseRotateUp(appliedPhi)
-    // 阻尼原本按「每次 update 衰减 22%」写死，帧率翻倍衰减也翻倍；
-    // 用 60Hz 等效换算回本帧的衰减系数。
+    // 阻尼原本按「每次 update 衰减 22%」写死，帧率翻倍衰减也翻倍；用 60Hz 等效换算回本帧的衰减系数。
     controls.dampingFactor =
       deltaTime === 1 / 60 ? baseDampingFactor : 1 - Math.pow(1 - baseDampingFactor, deltaTime * 60)
     try {
@@ -2229,16 +2110,9 @@ export function createStudioOrbitControls<C extends OrbitControlsConstructor>(
     Required<StudioOrbitControlsOptions>
 }
 
-/* ======================================================================
- * preview-resources
- * ====================================================================== */
+/* preview-resources */
 
-/**
- * 预览资源的延后回收（`studio-preview-resources`）。
- *
- * 编辑器重建预览场景时，旧资源不能立刻释放（正在渲染的帧还持有引用），
- * 统一挂到交接队列，等下一次安全的空闲点再销毁。
- */
+/** 预览资源的延后回收（`studio-preview-resources`）。编辑器重建预览场景时，旧资源不能立刻释放（正在渲染的帧还持有引用），统一挂到交接队列，等下一次安全的空闲点再销毁。 */
 
 type PreviewResourceHandoff = {
   /** 把资源排进回收队列；交接阶段已结束则返回 false。 */
@@ -2283,24 +2157,9 @@ export function createPreviewResourceHandoff(disposeResource: (resource: any) =>
   }
 }
 
-/* ======================================================================
- * render-context
- * ====================================================================== */
+/* render-context */
 
-/**
- * StudioRenderContext —— `studio-app.ts` 的 `runStudioRenderLoop` 宿主闭包里可变状态的显式上下文。
- *
- * 由 `ops/studio/studio_state_context.mjs --emit-ctx` 依据宿主 `let` 声明生成（可手工润色）：
- * 字段顺序 / 类型 / 初值一一对应。**纯字面量初值**已搬进工厂；**初值依赖宿主作用域**的字段
- * 只放占位值（`undefined` / `false` / `0` / `""`），由宿主在**原 `let` 位置**写回真值，
- * 因此不会出现「先读到占位值」的窗口。
- *
- * 显式字段类型（禁止 `{[key:string]: any}` 开放袋子）。类型按「能精确就精确」推导：
- * 29/72 个字段是精确类型（原注解 / `ReturnType<typeof f>` / `InstanceType<typeof X>` / 字面量）；
- * 其余 43 个退 `any`：宿主里本就不自足（原文件自己的 `: any` 注解，或本地私有类型）。
- * **不要**把退化成 `any` 的 receiver 当小事 —— 宿主里 `ctx.x.items.map(cb)` 一旦 receiver 是 `any`，
- * `cb` 就退化成隐式 `any`（`TS7006`），精确类型的价值正是在这里。
- */
+/** StudioRenderContext —— `studio-app.ts` 的 `runStudioRenderLoop` 宿主闭包里可变状态的显式上下文。显式字段类型（禁止 `{[key:string]: any}` 开放袋子）。 */
 interface StudioRenderContext {
   unusedRenderHandle: any
   lastRenderSignature: string
@@ -2456,17 +2315,9 @@ export function createStudioRenderContext(): StudioRenderContext {
   }
 }
 
-/* ======================================================================
- * resource-policy
- * ====================================================================== */
+/* resource-policy */
 
-/**
- * 交互式预览（3D 场景）的资源策略：按设备能力给接触阴影、反射、动效定预算。
- * 桌面端（G=true）才启用这些预算，移动端走更保守的默认值。
- *
- * WaveUI-C：运动路径保持锐利/省预算；闲时/近场可升 anisotropy、反射分辨率与接触影。
- * 禁止默认 perf-low / 永久全局砍阴影。
- */
+/** 交互式预览（3D 场景）的资源策略：按设备能力给接触阴影、反射、动效定预算。禁止默认 perf-low / 永久全局砍阴影。 */
 import { urlFlag } from './render-kit/url-flags'
 import {
   STUDIO_COMPAT_MAX_PIXEL_RATIO,
@@ -2507,20 +2358,13 @@ export const interactionResourcePolicy = Object.freeze({
   stageSunShadow: Object.freeze({
     enabled: true,
     mapSize: 1024,
-    // VSM 在 1m 级墙面上很容易出漏光条纹：负 bias 收一点自阴影，normalBias 撑开
-    // 大平面的采样偏移。
+    // VSM 在 1m 级墙面上很容易出漏光条纹：负 bias 收一点自阴影，normalBias 撑开大平面的采样偏移。
     bias: -0.0006,
     normalBias: 0.02,
   }),
 })
 
-/**
- * 反射分辨率预算：运动压到 maxResolution；闲时恢复外观档（含 512/768，不压低用户更高档）。
- * 低端设备全程卡在 maxResolution。`idleMaxResolution` 文档化为闲时目标上限参考。
- *
- * 兼容模式（GPU 崩溃熔断，见 `studio-gpu-compat.ts`）再压到 256：反射是每帧多一趟
- * 全屏捕获 + 一条额外的 resolve，是最容易把 GPU 看门狗拖超时的可选项。
- */
+/** 反射分辨率预算：运动压到 maxResolution；闲时恢复外观档（含 512/768，不压低用户更高档）。兼容模式（GPU 崩溃熔断，见 `studio-gpu-compat.ts`）再压到 256：反射是每帧多一趟全屏捕获 + 一条额外的 resolve，是最容易把 GPU 看门狗拖超时的可选项。 */
 export function resolveReflectionResolution(isIdle: boolean, appearanceResolution: number): number {
   const { maxResolution } = interactionResourcePolicy.reflections
   if (isStudioCompatMode()) {
@@ -2538,12 +2382,7 @@ export function resolveTextureAnisotropy(isIdle: boolean, deviceMax = 1): number
   return Math.min(Math.max(1, deviceMax || 1), budget)
 }
 
-/**
- * 太阳光阴影贴图分辨率（B12）。
- *
- * 舞台沿用 `stageSunShadow` 的静态预算；编辑器默认 2048，移动端/低端设备降到 1024
- * （阴影边缘略糊，但首帧阴影图渲染成本减半）。
- */
+/** 太阳光阴影贴图分辨率（B12）。舞台沿用 `stageSunShadow` 的静态预算；编辑器默认 2048，移动端/低端设备降到 1024（阴影边缘略糊，但首帧阴影图渲染成本减半）。 */
 export function resolveSunShadowMapSize(isEmbedStageMode: boolean): number {
   if (isEmbedStageMode) return interactionResourcePolicy.stageSunShadow.mapSize
   // 兼容模式：阴影图渲染是场景重建里最贵的一趟，先降到 1024（边缘略糊，但先不崩）。
@@ -2551,14 +2390,7 @@ export function resolveSunShadowMapSize(isEmbedStageMode: boolean): number {
   return isLowEndDevice() ? 1024 : 2048
 }
 
-/**
- * 编辑器（非嵌入舞台）一帧内允许烘焙几层接触阴影。
- *
- * 旧值 `Infinity`：多层户型的冷启动会在**一帧**里连做 N 次「1024² 接触图 + 表面图集」
- * 全屏烘焙。GPU 看门狗按「单次提交耗时」判超时，这种一帧几十毫秒起步的提交正是它的
- * 目标，崩了之后浏览器还会把 GPU 进程降级成 `--use-gl=disabled`（3D 直接不可用）。
- * 拆帧对最终结果没有影响：控制器把剩余楼层放回待办并 requestFrame，只是多几帧才补齐。
- */
+/** 编辑器（非嵌入舞台）一帧内允许烘焙几层接触阴影。GPU 看门狗按「单次提交耗时」判超时，这种一帧几十毫秒起步的提交正是它的目标，崩了之后浏览器还会把 GPU 进程降级成 `--use-gl=disabled`（3D 直接不可用）。 */
 export const EDITOR_CONTACT_SHADOW_CAPTURES_PER_SYNC = 2
 
 /** 移动端 / 低端设备判定：粗指针、<=4GB 内存或 <=4 逻辑核都按低端处理。 */
@@ -2579,12 +2411,7 @@ export function idleRenderPixelRatio(renderScale: number): number {
   return clampCompatPixelRatio(Math.min(Math.min(devicePixelRatio, limit) * renderScale, limit))
 }
 
-/**
- * 兼容模式的像素比封顶（GPU 崩溃熔断，见 `studio-gpu-compat.ts`）。
- *
- * DPR 2 时像素数是 DPR 1 的 4 倍，是 GPU 负载最直接的一阶项；放在这里是因为所有
- * 渲染档位最终都经过 `idleRenderPixelRatio`，一处收口比在每个调用点各写一次可靠。
- */
+/** 兼容模式的像素比封顶（GPU 崩溃熔断，见 `studio-gpu-compat.ts`）。DPR 2 时像素数是 DPR 1 的 4 倍，是 GPU 负载最直接的一阶项；放在这里是因为所有渲染档位最终都经过 `idleRenderPixelRatio`，一处收口比在每个调用点各写一次可靠。 */
 function clampCompatPixelRatio(ratio: number): number {
   if (!isStudioCompatMode()) return ratio
   return Math.min(ratio, STUDIO_COMPAT_MAX_PIXEL_RATIO)

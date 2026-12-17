@@ -6,10 +6,7 @@ type DracoPendingCallback = {
   reject: (error: any) => void
 }
 
-/**
- * 同源 Draco Worker：基类在 Worker 实例上挂的运行时字段（expando）。
- * 这些字段不属于 DOM 的 Worker，单独声明以替代散落的 `any`。
- */
+/** 同源 Draco Worker：基类在 Worker 实例上挂的运行时字段（expando）。这些字段不属于 DOM 的 Worker，单独声明以替代散落的 `any`。 */
 type DracoWorker = Worker & {
   _callbacks: Record<string, DracoPendingCallback>
   _taskCosts: Record<string, number>

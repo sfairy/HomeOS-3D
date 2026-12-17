@@ -1,9 +1,4 @@
-/**
- * 配置编辑器「编辑会话」域：条目 → 可持久化形状（`buildItemPayload`）、
- * 与基线的字段差异（`listChangedFields`）、切换设备种类的会话重建（`switchEditorKind`）。
- *
- * `fieldDefs` / `baselineItemsById` 是 `editorSession.*` 上的可变单元（见接口注释）。
- */
+/** 配置编辑器「编辑会话」域：条目 → 可持久化形状（`buildItemPayload`）、与基线的字段差异（`listChangedFields`）、切换设备种类的会话重建（`switchEditorKind`）。`fieldDefs` / `baselineItemsById` 是 `editorSession.*` 上的可变单元（见接口注释）。 */
 
 import { CARD_TEXT_SIZE_PX } from '@/studio/bridge/presets'
 import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
@@ -12,13 +7,7 @@ import { MEDIA_DEVICE_KINDS } from '@/studio/bridge/presets'
 import { readNestedPath } from '../config-editor-shared'
 import { ENVIRONMENT_CATEGORY_LABELS } from './picker-row'
 
-/**
- * 编辑会话域需要的外部句柄。
- *
- * 这一族的可变状态是**宿主每实例一份**的，所以不能提到模块级：`editorSession`（字段清单 + 条目基线）
- * 与 `kindSessionsByKind`（各设备种类的会话快照）由宿主创建后按引用注入，模块内只读写字段、不重新绑定。
- * 其余都是宿主里的兄弟函数（函数声明，提升到函数体顶部）。
- */
+/** 编辑会话域需要的外部句柄。这一族的可变状态是**宿主每实例一份**的，所以不能提到模块级：`editorSession`（字段清单 + 条目基线）与 `kindSessionsByKind`（各设备种类的会话快照）由宿主创建后按引用注入，模块内只读写字段、不重新绑定。 */
 interface PanelSessionDeps {
   /** 配置编辑器上下文对象（`editorHost.deviceKind` / `editorHost.usesModelBinding` / `editorHost.getItemList` 等）。 */
   editorHost: any
@@ -83,9 +72,7 @@ export function buildItemPayload(deps: PanelSessionDeps, item: any) {
           iconSize: item.iconSize ?? buttonIconSize(item.size ?? DEFAULT_BUTTON_SIZE),
           hitSize: item.hitSize ?? Math.max(DEFAULT_BUTTON_SIZE, item.size ?? DEFAULT_BUTTON_SIZE),
           fadeDuration: item.fadeDuration ?? 0.3,
-          // 灯光专属：不入载荷时 `listChangedFields` 永远判为未改，
-          // 「一键应用到其他灯光」也不会带上这一项。其它种类的条目没有这个字段，
-          // 不写进去以免后端按分区白名单 422。
+          // 灯光专属：不入载荷时 `listChangedFields` 永远判为未改，「一键应用到其他灯光」也不会带上这一项。其它种类的条目没有这个字段，不写进去以免后端按分区白名单 422。
           ...(editorHost.deviceKind === 'light'
             ? {
                 temperatureFallback: item.temperatureFallback === 'floorplan' ? 'floorplan' : 'default',
@@ -107,13 +94,7 @@ export function listChangedFields(deps: PanelSessionDeps, changedItem: any) {
   )
 }
 
-/**
- * 可切换的「设备」类编辑会话（与 `device-category-choices.ts` 的可选类别一一对应）。
- *
- * 取暖壁挂炉只做配置 session 切换，没有卡片集合（见 `boiler-section.ts`）。
- * 提成常量而不是内联数组：`switchEditorKind` 的函数长度在棘轮基线上，
- * 内联的 8 行数组会把它顶过 80 行阈值。
- */
+/** 可切换的「设备」类编辑会话（与 `device-category-choices.ts` 的可选类别一一对应）。 */
 const DEVICE_EDITOR_KINDS: readonly string[] = [
   'nas',
   ...MEDIA_DEVICE_KINDS,

@@ -1,4 +1,3 @@
-/** - 基于 AnchoredPopupShell 渲染水电气仪表详细信息面板 */
 <template>
   <!-- UtilityMeterInfoPopup 公事业仪表信息弹窗：展示水电气等仪表详细信息 -->
   <AnchoredPopupShell
@@ -96,14 +95,8 @@
 </template>
 
 <script setup>
-/**
- * UtilityMeterInfoPopup - 公事业仪表信息弹窗组件
- * 功能特性：
- * - 展示水、电、气等仪表详细信息
- * - 显示使用量和历史数据
- * - 可能包含费用计算
- * - 弹出式面板
- */
+/** 基于 AnchoredPopupShell 渲染水电气仪表详细信息面板。 */
+/** UtilityMeterInfoPopup - 公事业仪表信息弹窗组件功能特性 */
 import { computed } from 'vue'
 import AnchoredPopupShell from '@/features/entity/popups/AnchoredPopupShell.vue'
 import UtilityMeterPopupShell from '@/features/entity/popups/UtilityMeterPopupShell.vue'

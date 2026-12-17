@@ -23,7 +23,7 @@ from typing import Any
 from ....platform.core.http.errors import BusinessException
 
 
-# ===== base =====
+# base
 class HomeToolsHost:
     """宿主与各族 mixin 共享的成员声明（仅类型契约，运行期由实现方覆盖）。"""
 
@@ -41,8 +41,7 @@ class HomeToolsHost:
     _presence: Any = None
     _scheduler: Any = None
     _session_factory: Any = None
-    #: 日志库会话工厂（``homeos-logs.db``：event_logs / agent_context_timeline）。
-    #: 与业务库分开是为了让「读事件历史的工具调用」不去和业务写入抢同一个库。
+    #: 日志库会话工厂（``homeos-logs.db``：event_logs / agent_context_timeline）。与业务库分开是为了让「读事件历史的工具调用」不去和业务写入抢同一个库。
     _log_session_factory: Any = None
     _state_store: Any = None
     _timeline: Any = None
@@ -111,11 +110,10 @@ class HomeToolsHost:
     _web_search: Any = None
 
 
-# ===== primitives =====
+# primitives
 logger = logging.getLogger("homeos.agent.home_tools")
 
-#: 实体属性中含凭证/密钥特征的字段：返回给 LLM 前剔除，避免敏感信息外泄。
-#: HA 部分集成（媒体播放器 / 摄像头等）会在 attributes 暴露 access_token 等字段。
+#: 实体属性中含凭证/密钥特征的字段：返回给 LLM 前剔除，避免敏感信息外泄。HA 部分集成（媒体播放器 / 摄像头等）会在 attributes 暴露 access_token 等字段。
 SENSITIVE_ATTRIBUTE_KEYS = frozenset(
     {
         "access_token",
@@ -279,13 +277,10 @@ def sanitize_entity_attributes(
     return out
 
 
-# ===== args_validator =====
-#: entity_id 格式正则：domain.entity，domain 与 entity 均为小写字母/数字/下划线
+# args_validator entity_id 格式正则：domain.entity，domain 与 entity 均为小写字母/数字/下划线
 ENTITY_ID_PATTERN = re.compile(r"^[a-z_][a-z0-9_]*\.[a-z0-9_]+$")
 
-#: service_data 白名单字段：仅允许常见的 HA 服务安全参数。
-#: 危险字段（如 entity_id / service / domain / token / password 等）会被过滤，
-#: 防止 LLM 通过 service_data 注入覆盖目标实体或服务，或注入敏感凭证字段。
+#: service_data 白名单字段：仅允许常见的 HA 服务安全参数。危险字段（如 entity_id / service / domain / token / password 等）会被过滤，防止 LLM 通过 service_data 注入覆盖目标实体或服务，或注入敏感凭证字段。
 SERVICE_DATA_ALLOWED_FIELDS = frozenset(
     {
         # 温度 / 湿度
@@ -336,11 +331,7 @@ SERVICE_DATA_ALLOWED_FIELDS = frozenset(
     }
 )
 
-#: 按 domain 额外放行的 service_data 字段（`code` 只对需要口令的域生效）。
-#:
-#: HA 的 ``alarm_control_panel.alarm_arm_*`` / ``lock.*`` 需要 ``code`` 参数，但 ``code``
-#: 属于凭证类字段，不能进全局白名单——否则 LLM 可以把它塞进任何域的调用里。
-#: 这里按实体实际 domain 精确放行，跨域调用仍会被过滤掉。
+#: 按 domain 额外放行的 service_data 字段（`code` 只对需要口令的域生效）。HA 的 ``alarm_control_panel.alarm_arm_*`` / ``lock.*`` 需要 ``code`` 参数，但 ``code``属于凭证类字段，不能进全局白名单——否则 LLM 可以把它塞进任何域的调用里。
 DOMAIN_SERVICE_DATA_FIELDS: dict[str, frozenset[str]] = {
     "alarm_control_panel": frozenset({"code"}),
     "lock": frozenset({"code"}),

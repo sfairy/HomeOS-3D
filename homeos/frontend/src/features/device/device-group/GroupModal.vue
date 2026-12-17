@@ -1,4 +1,3 @@
-/** - 按设备域（light/climate/switch/battery/offline 等）批量展示和控制设备组 */
 <template>
   <Teleport :to="teleportTarget" :disabled="teleportDisabled">
     <Transition name="hos-modal" appear>
@@ -114,6 +113,7 @@
 </template>
 
 <script setup>
+/** 设备组弹窗：按设备域（light/climate/switch/battery/offline 等）批量展示和控制设备组。 */
 import { computed, watch, ref } from 'vue'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
 import { useEscLayer } from '@/kernel/ui/use-esc-stack'
@@ -210,13 +210,7 @@ function getEntity(eid) {
 const { offlineStats, batteryStats, offlineIcon, offlineReason, offlineState, integration, timeAgo, batteryColor } =
   useDeviceGroupOffline(props, entityIds, entitiesStore, layoutStore, getEntity)
 
-/**
- * 标题下方的计数。
- *
- * 离线按**设备**数（`offlineStats.deviceCount`），其余域仍按实体数 —— 「灯 12」指的是
- * 12 个灯实体，而「离线 9」指 9 台设备，两者本来就是不同量纲。离线若用实体数，
- * 一台多传感器设备会贡献 5~10 个，标题会写着「共 131 个设备」却只列出十几条。
- */
+/** 标题下方的计数。 */
 const deviceCountLabel = computed(() => {
   if (props.domain === 'offline' && offlineStats.value) {
     const devices = offlineStats.value.deviceCount

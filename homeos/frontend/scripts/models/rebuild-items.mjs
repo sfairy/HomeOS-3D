@@ -1,11 +1,4 @@
-/**
- * 精修件重建执行器：跑 `items/<id>.mjs` 的配方，校验尺寸后写完整件 + lite。
- *
- * 用法：
- *   bun homeos/frontend/scripts/models/rebuild-items.mjs tv_standard        # dry-run，打印尺寸
- *   bun homeos/frontend/scripts/models/rebuild-items.mjs tv_standard --write
- *   bun homeos/frontend/scripts/models/rebuild-items.mjs --all --write
- */
+/** 精修件重建执行器：跑 `items/<id>.mjs` 的配方，校验尺寸后写完整件 + lite。 */
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -22,13 +15,7 @@ const valueOf = (name) => {
   return index >= 0 ? args[index + 1] : undefined
 }
 const write = hasFlag('write')
-/**
- * 结构性重建的两个显式口子（都只允许配合**显式 id**，禁止 `--all`）：
- * - `--allow-renames`：重建后每个材质槽各占一个子节点（`<id>-<role>`），节点名必然变；
- *   材质名与顺序仍然原样保留，运行期按名取色的分支不受影响。
- * - `--allow-growth`：精修件从占位级几何（几 KB）换成真实结构（几十 KB），体积必然上涨；
- *   总预算仍按全库 30MB / lite 8MB 兜底。
- */
+/** 结构性重建的两个显式口子（都只允许配合**显式 id**，禁止 `--all`） */
 const allowStructural = !hasFlag('all')
 const allowRenames = hasFlag('allow-renames') && allowStructural
 const allowGrowth = hasFlag('allow-growth') && allowStructural
@@ -104,12 +91,7 @@ async function rebuild(id) {
   if (worst > 0.02) {
     return { ...summary, error: `配方尺寸与规格偏差 ${(worst * 100).toFixed(1)}% > 2%，拒绝落盘` }
   }
-  /**
-   * 源材质带贴图时默认拒绝：重建的 UV 是每个基元自己的 0..1，贴图会被拉伸。
-   * 2026-10-23 追加：`--allow-textured` 只能和**显式模型 id** 一起用（禁止 `--all`），
-   * 且落盘后仍要过 `assertPreserved` —— 上一轮就是用 `--all --allow-textured`
-   * 把 `car` 的车漆图集和 `floor-lamp` 的拉丝贴图整片抹掉的。
-   */
+  /** 源材质带贴图时默认拒绝：重建的 UV 是每个基元自己的 0..1，贴图会被拉伸。2026-10-23 追加：`--allow-textured` 只能和**显式模型 id** 一起用（禁止 `--all`），且落盘后仍要过 `assertPreserved` —— 上一轮就是用 `--all --allow-textured` 把 `car` 的车漆图集和 `floor-lamp` 的拉丝贴图整片抹掉的。 */
   const textured = materials.filter((material) => material.textured)
   if (textured.length && !hasFlag('allow-textured')) {
     return { ...summary, error: '源材质带贴图，重建会丢 UV 贴图，需先单独处理（或确认贴图可丢后加 --allow-textured）' }
@@ -118,21 +100,14 @@ async function rebuild(id) {
     return { ...summary, error: '带贴图的件禁止随 --all 批量重建，请逐个指定 id 并显式确认' }
   }
 
-  /**
-   * 先写临时文件，过「不许变坏」闸门后再替换原件。
-   *
-   * 闸门会挡住这些退化：面数掉 >10%（`sofa` 3804→180）、
-   * 丢贴图（`car`）、材质/节点改名（249 个文件被打穿）。
-   * 只有 `--allow-regression` + 显式 id 才放行，且结果会打在报告里。
-   */
+  /** 先写临时文件，过「不许变坏」闸门后再替换原件。 */
   const sourceBytes = fs.readFileSync(fullPath)
   const stagingPath = fullPath.replace(/\.glb$/i, '.rebuild.tmp.glb')
   await writeFullModel({
     filePath: stagingPath,
     materials,
     groups,
-    // 根节点名沿用**英文 id**：它是模型内部标识，模板 codec 与材质角色都按它对齐，
-    // 不跟着磁盘中文文件名走。
+    // 根节点名沿用**英文 id**：它是模型内部标识，模板 codec 与材质角色都按它对齐，不跟着磁盘中文文件名走。
     rootName: id,
     extras: {
       mount: spec.mount,
@@ -141,8 +116,7 @@ async function rebuild(id) {
   })
   let drift = []
   try {
-    // 体积口径：结构性重建允许从「占位级几 KB」涨到真实结构，但单件完整件封顶 1.2MB；
-    // 全库总量仍按 30MB / lite 8MB 兜底。
+    // 体积口径：结构性重建允许从「占位级几 KB」涨到真实结构，但单件完整件封顶 1.2MB；全库总量仍按 30MB / lite 8MB 兜底。
     const maxGrowth = allowGrowth ? Math.max(1.5, 1_200_000 / Math.max(1, sourceBytes.length)) : 1.5
     assertPreserved(`重建 ${id}`, sourceBytes, stagingPath, {
       minTriangleRatio: 0.9,
@@ -157,14 +131,7 @@ async function rebuild(id) {
     }
   }
   fs.renameSync(stagingPath, fullPath)
-  /**
-   * 配方产物统一过一遍水密加厚。
-   *
-   * 为什么放在闸门**之后**：闸门比的是「配方输出 vs 原件」的面数/材质，加厚会凭空多出
-   * 一倍上下的面，混进闸门会把正常重建判成退化。放在这里，闸门只审配方本身，
-   * 加厚只负责把薄壳封起来 —— 而且「只在 GLB 上修好、下次重建又开口」这条回退路被堵死。
-   * 修不好（仍有边界边 / 非流形边）就保持配方原样，`sealModelFile` 不落盘。
-   */
+  /** 配方产物统一过一遍水密加厚。 */
   const watertight = await sealModelFile({ fullPath, litePath, write: true })
   summary.watertight = {
     closed: watertight.closed,

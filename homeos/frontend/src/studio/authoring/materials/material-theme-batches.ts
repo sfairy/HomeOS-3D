@@ -1,25 +1,9 @@
-/**
- * 场景里「按槽位批量套用主题」的薄层（上游 `material-theme-batches.js` 的本仓库口径）。
- *
- * 上游用顶点属性 `hbMaterialRole` 让一批合并网格在同一次 draw call 里按角色选色。
- * 本仓库的盒体/建筑网格本身就是「一份材质一个合并几何」（`scene/box-mesh.ts`），
- * 所以不需要顶点属性 —— 只需把**网格 → 槽位**的标记写在 `userData.hbMaterialSlot`
- * 上，然后由 :func:`applyMaterialThemeToTree` 统一套用。
- *
- * 为什么不按材质名猜：墙顶切面与墙身共用一份墙体材质的地方很多，按名字猜会把
- * 踢脚线一起刷成墙色。显式标槽位是唯一不会误伤的做法。
- */
+/** 场景里「按槽位批量套用主题」的薄层（上游 `material-theme-batches.js` 的本仓库口径）。 */
 
 import { isMaterialThemeSlot, type MaterialThemeSlotId, pickMaterialThemeSlot } from './material-theme-slots'
 import type { MaterialThemeController } from './material-theme'
 
-/**
- * 整块楼板这类「一块面可能对应多个槽」的材质：主槽没被主题覆盖时，退回备选槽。
- *
- * 现状：没有手工分区的户型只有一块整板，铺面类型（木地板 / 瓷砖）在文档里并不存在
- * （只有分区板带 `finish`）。所以整板同时声明 `floorWood` 与备选 `floorTile`，
- * 主题改哪个就跟着哪个，不会出现「选了瓷砖地面完全没反应」。
- */
+/** 整块楼板这类「一块面可能对应多个槽」的材质：主槽没被主题覆盖时，退回备选槽。 */
 function resolveThemeSlotForMaterial(
   material: any,
   fallbackSlot: MaterialThemeSlotId | null,
@@ -61,12 +45,7 @@ interface MaterialThemeTreeResult {
   skipped: number
 }
 
-/**
- * 遍历整棵树，把主题套到所有标了槽位的材质上。
- *
- * 幂等：同一份材质（共享）只处理一次；切换主题后重新调用即可。
- * 调用方应在「场景重建」之后调用一次，或在主题变更后对现存树调用一次 + `requestFrame`。
- */
+/** 遍历整棵树，把主题套到所有标了槽位的材质上。幂等：同一份材质（共享）只处理一次；切换主题后重新调用即可。 */
 export function applyMaterialThemeToTree(
   three: any,
   root: any,
@@ -81,8 +60,7 @@ export function applyMaterialThemeToTree(
     const materials = Array.isArray(object.material) ? object.material : [object.material]
     for (const material of materials) {
       if (!material) continue
-      // 槽位**逐材质**判：墙体的材质数组是 `[隐藏遮罩, 墙面]`，只有第二份标了槽；
-      // 只看 `materials[0]` 会把整面墙判成「没标槽位」而跳过（改了墙色没反应）。
+      // 槽位**逐材质**判：墙体的材质数组是 `[隐藏遮罩, 墙面]`，只有第二份标了槽；只看 `materials[0]` 会把整面墙判成「没标槽位」而跳过（改了墙色没反应）。
       const materialSlot = material.userData?.hbMaterialSlot
       const fallbackSlot = isMaterialThemeSlot(materialSlot) ? materialSlot : readMaterialThemeSlot(object)
       const slot = resolveThemeSlotForMaterial(material, fallbackSlot, controller)

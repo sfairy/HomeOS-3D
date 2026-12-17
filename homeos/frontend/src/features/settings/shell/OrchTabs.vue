@@ -1,7 +1,4 @@
-<!--
-  设置页 OrchTabs 子导航。横向 Tab 按钮列表，支持激活指示条、溢出滚动、排序（左右箭头移动）、
-  工具栏模式与 plain 嵌套模式。用于设置各面板内子区段切换。
--->
+<!-- 设置页 OrchTabs 子导航。 -->
 <template>
   <div
     :class="[
@@ -113,8 +110,7 @@
       </div>
     </div>
 
-    <!-- 跟随指针的浮动块：Teleport 到 body，避免被轨道的 overflow:hidden 裁掉。
-         用 transform 位移（不触发重排），并且 pointer-events:none 让它不干扰命中。 -->
+    <!-- 跟随指针的浮动块：Teleport 到 body，避免被轨道的 overflow:hidden 裁掉。用 transform 位移（不触发重排），并且 pointer-events:none 让它不干扰命中。 -->
     <Teleport to="body">
       <div v-if="ghost" class="settings-orch-drag-ghost" :style="ghostStyle">
         <div class="settings-orch-orb">
@@ -162,11 +158,7 @@ const canSortShiftRight = computed(
   () => props.sortable && activeSortIndex.value >= 0 && activeSortIndex.value < safeTabs.value.length - 1,
 )
 
-/**
- * 是否渲染「左右移动」箭头。
- * 开了拖拽就隐藏：两套入口同时出现时，箭头会和溢出滚动箭头挤在同一侧，
- * 视觉上互相压住、还把第一个 Tab 裁掉（实测截图）。
- */
+/** 是否渲染「左右移动」箭头。开了拖拽就隐藏：两套入口同时出现时，箭头会和溢出滚动箭头挤在同一侧，视觉上互相压住、还把第一个 Tab 裁掉（实测截图）。 */
 const showSortArrows = computed(() => props.sortable && !props.draggable && safeTabs.value.length > 1)
 
 let resizeObserver = null
@@ -222,8 +214,7 @@ function measureIndicator() {
     indicatorStyle.value = { opacity: '0' }
     return
   }
-  // offsetLeft/Width 相对 track padding box，与 absolute 指示条坐标系一致；
-  // toolbar 圆角更小，内收略少；默认磁贴 Tab 内收更多，避免底条“漏”进相邻空隙。
+  // offsetLeft/Width 相对 track padding box，与 absolute 指示条坐标系一致；toolbar 圆角更小，内收略少；默认磁贴 Tab 内收更多，避免底条“漏”进相邻空隙。
   const inset = props.toolbar ? 6 : 8
   const width = Math.max(0, el.offsetWidth - inset * 2)
   const left = Math.max(0, el.offsetLeft + inset)
@@ -300,13 +291,7 @@ function moveSort(delta) {
   emit('reorder', { fromIndex, toIndex })
 }
 
-// ── 拖拽排序（Pointer Events：鼠标 / 触屏 / 手写笔统一） ──
-// 用指针而不是 HTML5 DnD：原生 draggable 在触屏上不触发，墙屏就完全没法拖。
-// 鼠标：按下后移动超过阈值即开始拖；触屏/笔：需长按一小会儿，避免和横向滚动抢手势。
-//
-// 落点用**几何计算**而不是 elementFromPoint：Tab 之间有 gap，指针落在空隙里会把落点
-// 清空，拖动过程中高亮就会闪；而且「命中某个 Tab」无法表达「插到它左边还是右边」，
-// 拖到相邻位置时常差一格。这里直接算插入下标（第几个位置），语义更准也更稳。
+// ── 拖拽排序（Pointer Events：鼠标 / 触屏 / 手写笔统一） ── 用指针而不是 HTML5 DnD：原生 draggable 在触屏上不触发，墙屏就完全没法拖。鼠标：按下后移动超过阈值即开始拖；触屏/笔：需长按一小会儿，避免和横向滚动抢手势。
 const dragSourceId = ref('')
 /** 当前插入位置（0..n），即「松手后这个 Tab 会落在第几个」。 */
 const dropIndex = ref(-1)
@@ -349,12 +334,7 @@ const ghostStyle = computed(() => {
   }
 })
 
-/**
- * 插入位竖线的横向位置。
- *
- * 与激活指示条同一坐标系（Tab 的 `offsetLeft` 相对轨道内容，随轨道一起滚动），
- * 因此左右拖动滚动时竖线会自然跟着内容走，不需要额外监听 scroll。
- */
+/** 插入位竖线的横向位置。与激活指示条同一坐标系（Tab 的 `offsetLeft` 相对轨道内容，随轨道一起滚动），因此左右拖动滚动时竖线会自然跟着内容走，不需要额外监听 scroll。 */
 const insertionStyle = computed(() => {
   const index = dropIndex.value
   if (index < 0 || !dragSourceId.value) return null
@@ -388,12 +368,7 @@ function canDragTab(tab) {
   return props.draggable && !tab.disabled && displayTabs.value.length > 1
 }
 
-/**
- * 计算插入下标：统计「中心点落在指针左边的 Tab 个数」。
- *
- * 用中心点而不是边缘，是为了让判定阈值落在 Tab 正中间——手感与系统级拖拽排序一致，
- * 也不会因为 Tab 宽度不同而偏向某一侧。
- */
+/** 计算插入下标：统计「中心点落在指针左边的 Tab 个数」。用中心点而不是边缘，是为了让判定阈值落在 Tab 正中间——手感与系统级拖拽排序一致，也不会因为 Tab 宽度不同而偏向某一侧。 */
 function insertionIndexFromPointer(x) {
   let index = 0
   for (const tab of displayTabs.value) {
@@ -409,8 +384,7 @@ function startPointerDrag() {
   if (!pointerState) return
   dragSourceId.value = pointerState.id
   dropIndex.value = -1
-  // 拖拽期间关掉平滑滚动与吸附：两者会与每帧 ±12px 的自动滚动互相打断，
-  // 表现为「拖到边缘不动」或「轨道自己弹回去」。
+  // 拖拽期间关掉平滑滚动与吸附：两者会与每帧 ±12px 的自动滚动互相打断，表现为「拖到边缘不动」或「轨道自己弹回去」。
   const track = trackRef.value
   if (track) {
     track.style.scrollBehavior = 'auto'
@@ -436,8 +410,7 @@ function beginGhost() {
     accent: source.accent || '',
     width: rect.width,
     height: rect.height,
-    // 抓取点相对块左上角：ghost 用 translate3d(pointer - grab) 定位，
-    // 因此按在图标左侧还是右侧，拿起后都保持在指针下的同一处，不会瞬移居中。
+    // 抓取点相对块左上角：ghost 用 translate3d(pointer - grab) 定位，因此按在图标左侧还是右侧，拿起后都保持在指针下的同一处，不会瞬移居中。
     grabX: pointerState.startX - rect.left,
     grabY: pointerState.startY - rect.top,
   }
@@ -531,8 +504,7 @@ function onTabPointerDown(event, tab) {
     kind,
     startX: event.clientX,
     startY: event.clientY,
-    // 长按直接进入拖拽时还没收到 pointermove，用按下点作为初始位置，
-    // 否则自动滚动会拿不到坐标、误判成「贴左边」而一直往左滚。
+    // 长按直接进入拖拽时还没收到 pointermove，用按下点作为初始位置，否则自动滚动会拿不到坐标、误判成「贴左边」而一直往左滚。
     x: event.clientX,
     y: event.clientY,
   }
@@ -577,8 +549,7 @@ function selectTab(tab) {
 }
 
 /**
- * 方向键 / Home / End 在 Tab 间移动（APG WAI-ARIA tabs 的自动激活模式）：
- * 只跳过 disabled 项、首尾循环，选中即切换并聚焦，避免平板外接键盘时 Tab 键要按十几次。
+ * 方向键 / Home / End 在 Tab 间移动（APG WAI-ARIA tabs 的自动激活模式）：只跳过 disabled 项、首尾循环，选中即切换并聚焦，避免平板外接键盘时 Tab 键要按十几次。
  * @param {KeyboardEvent} event - 键盘事件
  * @param {{id: string, disabled?: boolean}} tab - 当前聚焦的 Tab
  */

@@ -1,21 +1,5 @@
 #!/usr/bin/env node
-/**
- * 布局与交互审计：把「模板写得出来、跑起来也像能用，但键盘 / 读屏 / 慢网下会坏」的问题找出来。
- *
- * 为什么需要它：Vue 模板的类型检查只看 props 与事件签名，看不见
- * `role="dialog"` 有没有焦点陷阱、表单控件有没有可访问名、`v-for` 的 key
- * 用的是不是下标。这些缺陷**永远不会**让类型检查失败，只能靠结构审计。
- *
- * 用法：
- *   node ops/checks/frontend/layout-audit.mjs            # 只报告
- *   node ops/checks/frontend/layout-audit.mjs --check    # P1 及以上即失败
- *   node ops/checks/frontend/layout-audit.mjs --json     # 机器可读摘要
- *
- * 判定口径（每条都在代码里写明了为什么这样判）：
- * - 原生 `<dialog>` + `showModal()` 的焦点陷阱由浏览器提供，不要求调用 `useFocusTrap`；
- * - 被 `<label>` 包裹的控件已有隐含可访问名，不再要求 `aria-label`；
- * - `aria-hidden="true"` 的遮罩层点击关闭属正确写法，不算「非语义可交互元素」。
- */
+/** 布局与交互审计：把「模板写得出来、跑起来也像能用，但键盘 / 读屏 / 慢网下会坏」的问题找出来。为什么需要它：Vue 模板的类型检查只看 props 与事件签名，看不见`role="dialog"` 有没有焦点陷阱、表单控件有没有可访问名、`v-for` 的 key 用的是不是下标。 */
 import { readFileSync } from 'node:fs'
 import {
   attrValue,
@@ -47,12 +31,7 @@ const NEEDS_NAME = new Set(['input', 'select', 'textarea'])
 /** 可变列表的常见命名：这些集合用下标当 key，中段增删会整段重渲染。 */
 const MUTABLE_LIST_HINT = /(items|rows|entries|messages|clauses|list|records|results|options|candidates|sources)/i
 
-/**
- * 已人工核对过的 `v-html`：来源固定、不含任何请求数据 / 用户输入。
- *
- * 每条必须写清「那份 HTML 到底从哪来」。新增条目要求同样的核对，
- * 不允许只写「已确认安全」—— 这类声明的价值全在理由里。
- */
+/** 已人工核对过的 `v-html`：来源固定、不含任何请求数据 / 用户输入。每条必须写清「那份 HTML 到底从哪来」。 */
 const VERIFIED_V_HTML = new Map([
   [
     'homeos/frontend/src/kernel/ui/primitives/VNotification.vue',
@@ -91,7 +70,7 @@ for (const entry of files) {
   auditVHtml(entry.rel, template.content)
 }
 
-// ── 规则实现 ──
+// 规则实现
 
 function auditDialogs(rel, tags, whole, script) {
   const dialogTags = tags.filter((tag) => {
@@ -150,12 +129,9 @@ function auditDialogs(rel, tags, whole, script) {
 }
 
 function auditControls(rel, tags, templateContent, scriptSource) {
-  // 模板里出现过的 `:for` 表达式：与控件的 `:id` 相同即已建立关联
-  // （`<label :for="inputId">` + `<input :id="inputId">` 是动态绑定，静态 for 检查抓不到）。
+  // 模板里出现过的 `:for` 表达式：与控件的 `:id` 相同即已建立关联（`<label :for="inputId">` + `<input :id="inputId">` 是动态绑定，静态 for 检查抓不到）。
   const boundForExprs = new Set([...templateContent.matchAll(/:for\s*=\s*"([^"]+)"/g)].map((match) => match[1].trim()))
-  // `:for` 常写成 `:for="nativeLabelFor || undefined"`，而真正的 id 藏在
-  // `const nativeLabelFor = computed(() => props.inputId)` 里。仅凭模板无法求值，
-  // 退一步：文件里存在 `:for` 绑定、且控件的 `:id` 标识符在脚本中出现过 —— 视为已关联。
+  // `:for` 常写成 `:for="nativeLabelFor || undefined"`，而真正的 id 藏在`const nativeLabelFor = computed(() => props.inputId)` 里。仅凭模板无法求值，退一步：文件里存在 `:for` 绑定、且控件的 `:id` 标识符在脚本中出现过 —— 视为已关联。
   const hasBoundFor = boundForExprs.size > 0
 
   for (const tag of tags) {
@@ -203,8 +179,7 @@ function auditLists(rel, tags) {
       })
       continue
     }
-    // `v-for="i in list"` 里 i 是**条目**，不是下标；只有 `(item, index) in list`
-    // 的第二个别名才是下标。把两者混为一谈会诬告「key 用下标」。
+    // `v-for="i in list"` 里 i 是**条目**，不是下标；只有 `(item, index) in list` 的第二个别名才是下标。把两者混为一谈会诬告「key 用下标」。
     const aliasMatch = /^\(([^)]*)\)\s*(?:in|of)\s+([\s\S]+)$/.exec(vFor.value.trim())
     if (!aliasMatch) continue
     const aliases = aliasMatch[1].split(',').map((part) => part.trim())
@@ -298,8 +273,7 @@ function auditNonSemanticClicks(rel, tags) {
 function auditPageStates(rel, whole) {
   if (!/(^|\/)features\//.test(rel)) return
   if (!/Page\.vue$/.test(rel)) return
-  // 纯装配型页面（如设置页把各分组面板拼起来）不自己取数，三态由面板各自负责，
-  // 在页面层要求它画骨架是错的。
+  // 纯装配型页面（如设置页把各分组面板拼起来）不自己取数，三态由面板各自负责，在页面层要求它画骨架是错的。
   if (!OWNS_DATA_FETCH.test(whole)) return
   if (STATE_WORDS.test(whole)) return
   issues.push({
@@ -310,21 +284,10 @@ function auditPageStates(rel, whole) {
   })
 }
 
-/**
- * 判定「async 入口是否已有 in-flight 守卫」。
- *
- * 只认字面 `submitting` 会误伤大部分代码：本仓库常见的写法是
- * `savingCreate.value = true` / `creating.value = true` / `releaseSubmitting.value = true`
- * 配合 `finally` 复位，或开头 `if (x.submitting) return`。
- * 因此判定放宽为「函数体前半段里既把某个状态位设为 true，又有 finally 复位它」，
- * 或者「开头存在 if (<状态位>) return」。
- */
+/** 判定「async 入口是否已有 in-flight 守卫」。 */
 function hasInFlightGuard(body) {
   const head = body.slice(0, 600)
-  // 条件里可能还有嵌套括号（`if (pending.value || !canRun(x)) return`），
-  // 所以只要求 if(… 里出现过状态位，不强求它紧贴右括号。
-  // 状态位命名很自由（issuing / patching / unbinding / applying…），这里按「动名词或已知忙态词」
-  // 统一识别，而不是维护一张永远不全的名字表。
+  // 条件里可能还有嵌套括号（`if (pending.value || !canRun(x)) return`），所以只要求 if(… 里出现过状态位，不强求它紧贴右括号。状态位命名很自由（issuing / patching / unbinding / applying…），这里按「动名词或已知忙态词」统一识别，而不是维护一张永远不全的名字表。
   if (/if\s*\([^;]{0,200}(\w+ing|busy|pending|locked|inFlight|inflight)/i.test(head)) return true
   for (const match of body.matchAll(/([\w.]+)\s*=\s*true/g)) {
     const flag = match[1]
@@ -337,9 +300,7 @@ function hasInFlightGuard(body) {
 }
 
 function auditAsyncEntries(rel, script) {
-  // 只关心「用户点一下就会发请求」的入口：函数名像提交动作、是 async、且函数体里
-  // 没有任何 in-flight 证据。纯读取（refresh*）与剪贴板（copy*）不算 —— 重复执行
-  // 既不改状态也不扣款，报出来只会稀释真正需要修的项。
+  // 只关心「用户点一下就会发请求」的入口：函数名像提交动作、是 async、且函数体里没有任何 in-flight 证据。纯读取（refresh*）与剪贴板（copy*）不算 —— 重复执行既不改状态也不扣款，报出来只会稀释真正需要修的项。
   for (const match of script.matchAll(/async function (\w+)\s*\(/g)) {
     const name = match[1]
     if (

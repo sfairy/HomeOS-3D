@@ -1,14 +1,5 @@
 <script setup lang="ts">
-/**
- * 认证 / 开通页的外壳（主应用侧）。
- *
- * 这里**只剩一层转发**：真正的结构与槽位在 `@homeos/shared/components/EntryShell.vue`，
- * 商店的登录 / 初始化 / 后台登录三屏用的是同一个组件。保留本文件是为了让五个调用方
- * 零改动地继续 import `AuthShell`，同时把「主应用专属」的东西（如果有）留在一个地方。
- *
- * 不要在这里再抄一遍 `.hos-page / .hos-dock / .hos-panel / 边缘光 / 四角`：同一段结构
- * 一抄就是九份，类名与四角顺序必然漂。详见 EntryShell 的注释。
- */
+/** 认证 / 开通页的外壳（主应用侧）。不要在这里再抄一遍 `.hos-page / .hos-dock / .hos-panel / 边缘光 / 四角`：同一段结构一抄就是九份，类名与四角顺序必然漂。 */
 import EntryShell from '@homeos/shared/components/EntryShell.vue'
 import type { EntryStep } from '@homeos/shared/components/entry-step'
 
@@ -40,12 +31,10 @@ defineProps<{
     :steps="steps"
     :steps-label="stepsLabel"
   >
-    <!-- 场景背景由调用方以 slot 传入：src/shared 不允许反向 import app 层组件
-         （biome.json 的 noRestrictedImports），把「背景是什么」留给页面自己声明。 -->
+    <!-- 场景背景由调用方以 slot 传入：src/shared 不允许反向 import app 层组件（biome.json 的 noRestrictedImports），把「背景是什么」留给页面自己声明。 -->
     <template #scene><slot name="scene" /></template>
     <template #head-extra><slot name="head-extra" /></template>
-    <!-- 坞脚整块由页面决定有没有：不判断的话，没有 copy 的页面会多出一个空的
-         `.hos-panel__copy`（它自带上边框与内距，光靠空内容也占位）。 -->
+    <!-- 坞脚整块由页面决定有没有：不判断的话，没有 copy 的页面会多出一个空的`.hos-panel__copy`（它自带上边框与内距，光靠空内容也占位）。 -->
     <template v-if="$slots.copy" #copy><slot name="copy" /></template>
 
     <slot />

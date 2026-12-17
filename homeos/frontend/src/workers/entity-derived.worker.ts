@@ -51,10 +51,7 @@ function rebuildDerivedSnapshot(
   return { epoch, snapshot: snapshotFromDerivedAcc(acc) }
 }
 
-/**
- * 基于现有基线对实体补丁进行增量更新，仅产出受影响域/实体的增量片段。
- * 失步（无基线或 expectedEpoch 不匹配）时返回 null，触发主线程回退全量重建。
- */
+/** 基于现有基线对实体补丁进行增量更新，仅产出受影响域/实体的增量片段。失步（无基线或 expectedEpoch 不匹配）时返回 null，触发主线程回退全量重建。 */
 function patchDerivedSnapshot(
   patches: EntityPatch[],
   opts: { deferSecondary?: boolean; expectedEpoch: number } = {

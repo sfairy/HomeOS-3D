@@ -9,12 +9,7 @@ type EnhanceResult = ReturnType<typeof enhancePopupSelects>
 /** 已经增强过的容器，避免重复挂监听与重复包裹。 */
 const enhancedHosts = new WeakMap<Element, EnhanceResult>()
 
-/**
- * 给 `host` 里所有 `<select>`（含 `hb-choice` 内部那个）套上富下拉。
- *
- * 幂等：同一个容器重复调用只返回同一份增强器；容器重建后需要重新调用（与
- * `enhancePopupSelects` 的 `sync()` 语义一致）。
- */
+/** 给 `host` 里所有 `<select>`（含 `hb-choice` 内部那个）套上富下拉。幂等：同一个容器重复调用只返回同一份增强器；容器重建后需要重新调用（与`enhancePopupSelects` 的 `sync()` 语义一致）。 */
 function enhanceChoiceControls(host: Element | null | undefined): EnhanceResult | null {
   if (!host) return null
   const existing = enhancedHosts.get(host)
@@ -33,19 +28,7 @@ type ChoiceElement = HTMLElement & {
   syncOptions: () => void
 }
 
-/**
- * `hb-choice` 的实现。
- *
- * 用法（与原生 `<select>` 同构）：
- * ```html
- * <hb-choice name="theme" aria-label="材质主题">
- *   <option value="default">深蓝静境</option>
- * </hb-choice>
- * ```
- *
- * 升级后：把 light DOM 里的 `<option>` / `<optgroup>` 搬进内部 `<select>`，
- * 对外仍以 `change` / `input` 事件与 `value` 属性通信。
- */
+/** `hb-choice` 的实现。 */
 class HbChoiceElement extends HTMLElement implements ChoiceElement {
   static observedAttributes = ['disabled', 'value', 'name', 'aria-label']
 
@@ -74,13 +57,7 @@ class HbChoiceElement extends HTMLElement implements ChoiceElement {
       select.addEventListener('change', () => {
         this.dispatchEvent(new (doc.defaultView?.Event || Event)('change', { bubbles: true }))
       })
-      /**
-       * 选项是**异步补进来**的场景（主题库拉回来才 append）必须也能 work。
-       *
-       * 调用方拿到的仍是这个宿主元素，`append(option)` 落在 light DOM 上；
-       * 不搬进内部 `<select>` 的话，选项永远不显示。观察 childList 把后到的
-       * `option` / `optgroup` 就地搬过去，并同步一次富下拉。
-       */
+      /** 选项是**异步补进来**的场景（主题库拉回来才 append）必须也能 work。 */
       this.lateOptionObserver = new (doc.defaultView?.MutationObserver || MutationObserver)((records) => {
         let moved = false
         for (const record of records)
@@ -143,10 +120,7 @@ class HbChoiceElement extends HTMLElement implements ChoiceElement {
 
 let defined = false
 
-/**
- * 注册 `hb-choice`。必须在 `DOMContentLoaded` 之前（或模块加载时）调用一次；
- * 多次调用安全。
- */
+/** 注册 `hb-choice`。必须在 `DOMContentLoaded` 之前（或模块加载时）调用一次；多次调用安全。 */
 export function defineChoiceControl(): void {
   if (defined) return
   const registry = globalThis.customElements
@@ -158,9 +132,7 @@ export function defineChoiceControl(): void {
   defined = true
 }
 
-// `<hb-choice>` 运行期是自定义元素（Vite 编译侧由 `isCustomElement` 放行）；TS 7 的
-// Content Mapper 不读取 Vite 配置，模板检查会把未知标签当作待解析组件报 TS2339。
-// 在 GlobalComponents 里声明成宽松类型，仅用于让模板类型检查放行这个标签。
+// `<hb-choice>` 运行期是自定义元素（Vite 编译侧由 `isCustomElement` 放行）；TS 7 的Content Mapper 不读取 Vite 配置，模板检查会把未知标签当作待解析组件报 TS2339。在 GlobalComponents 里声明成宽松类型，仅用于让模板类型检查放行这个标签。
 declare module 'vue' {
   interface GlobalComponents {
     'hb-choice': any

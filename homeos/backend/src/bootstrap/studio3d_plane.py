@@ -77,8 +77,7 @@ async def install(
         settings.effect_variants_dir,
         settings.fonts_dir,
     )
-    # 材质纹理库 + 材质主题库：文件型存储（目录 + 一把写锁），不进数据库。
-    # 内置材质直接读前端产物里的 `catalog.json`，所以 store 需要 frontend_dir。
+    # 材质纹理库 + 材质主题库：文件型存储（目录 + 一把写锁），不进数据库。内置材质直接读前端产物里的 `catalog.json`，所以 store 需要 frontend_dir。
     app.state.material_store = MaterialStore(settings.user_assets_dir / "materials", settings.frontend_dir)
     app.state.material_themes = MaterialThemeStore(
         settings.user_assets_dir / "material-themes", app.state.material_store
@@ -112,12 +111,9 @@ async def install(
         )
     # 按显示尺寸派生的图片缓存：纯派生数据，不进备份，可随时清空重算。
     app.state.display_images = DisplayImageCache(settings.display_images_cache_dir)
-    # 单用户注册下「是否已注册」直接查 ``users`` 表，无需外置文件。
-    # 3D 登录限流器（配对码 / 授权激活等端点使用）。
-    # 登录桶开启指数退避：反复被封的键从 600s 起翻倍，避免「每天试几次」的慢速爆破。
+    # 单用户注册下「是否已注册」直接查 ``users`` 表，无需外置文件。登录桶开启指数退避：反复被封的键从 600s 起翻倍，避免「每天试几次」的慢速爆破。
     app.state.login_limiter = LoginAttemptLimiter(escalate=True)
-    #: 跨 IP 聚合的账号桶：阈值比 IP 桶宽得多（20 次 / 10 分钟），
-    #: 既能让分布式爆破唯一管理员口令的成本变高，又不会 5 次失败就锁死全家唯一账号。
+    #: 跨 IP 聚合的账号桶：阈值比 IP 桶宽得多（20 次 / 10 分钟），既能让分布式爆破唯一管理员口令的成本变高，又不会 5 次失败就锁死全家唯一账号。
     app.state.login_account_limiter = LoginAttemptLimiter(
         max_failures=20, window_seconds=600, block_seconds=600, escalate=True
     )

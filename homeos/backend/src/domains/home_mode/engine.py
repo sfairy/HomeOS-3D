@@ -395,8 +395,7 @@ async def settle_home_mode(state: HomeModeActivateState, deps: Any, mode_id: str
     }
 
 
-#: 时间触发器的补偿窗口：定时检查若被阻塞 / 服务重启跨过了 HH:MM，
-#: 在这个窗口内仍会补触发一次；超过窗口视为「已经错过」，不再回放几小时前的模式。
+#: 时间触发器的补偿窗口：定时检查若被阻塞 / 服务重启跨过了 HH:MM，在这个窗口内仍会补触发一次；超过窗口视为「已经错过」，不再回放几小时前的模式。
 TIME_TRIGGER_GRACE_MINUTES = 10
 
 
@@ -416,17 +415,14 @@ class HomeModeTriggersState:
     cached_modes: list[dict[str, Any]] = field(default_factory=list)
     trigger_cooldown: dict[str, int] = field(default_factory=dict)
     last_time_trigger_minute: str = ""
-    #: 已触发过的时间触发器 occurrence：``mode_id@HH:MM@YYYY-MM-DD``。
-    #: 用它替代「当前分钟相等」判定，错过一整分钟也能在宽限期内补触发。
+    #: 已触发过的时间触发器 occurrence：``mode_id@HH:MM@YYYY-MM-DD``。用它替代「当前分钟相等」判定，错过一整分钟也能在宽限期内补触发。
     fired_time_occurrences: dict[str, int] = field(default_factory=dict)
     #: occurrence 集合所属的自然日（跨天时清空，避免无界增长）。
     time_occurrence_day: str = ""
     calendar_away: bool = False
-    #: 日历外出**开始时**还处于激活态的模式 id 集合（可能跨多个互斥组）。
-    #: 只记内存指针会漏掉「另一个互斥组同时激活」的模式，外出结束后它就永远留在激活态。
+    #: 日历外出**开始时**还处于激活态的模式 id 集合（可能跨多个互斥组）。只记内存指针会漏掉「另一个互斥组同时激活」的模式，外出结束后它就永远留在激活态。
     pre_away_mode_ids: list[str] = field(default_factory=list)
-    #: 持续判定（``forSeconds``）的待触发定时器：key 是「模式:类型:实体」。
-    #: 回落时必须取消，否则「开一下就关」的门磁仍会在到点时触发。
+    #: 持续判定（``forSeconds``）的待触发定时器：key 是「模式:类型:实体」。回落时必须取消，否则「开一下就关」的门磁仍会在到点时触发。
     hold_timers: dict[str, Any] = field(default_factory=dict)
     #: 定时器到点后创建的异步任务（持有引用防止被 GC 提前回收）。
     hold_tasks: set[Any] = field(default_factory=set)
@@ -496,8 +492,7 @@ def parse_home_mode_trigger_bindings(
             if trigger.get("enabled") is False:
                 continue
             if trigger["type"] in ("lock_unlock", "state") and not str(trigger.get("entityId") or "").strip():
-                # 历史配置里可能有解绑后残留的空 entityId：留着会被状态事件当成通配符，
-                # 在加载绑定这一步就丢掉，比在每次事件里判空更稳。
+                # 历史配置里可能有解绑后残留的空 entityId：留着会被状态事件当成通配符，在加载绑定这一步就丢掉，比在每次事件里判空更稳。
                 logger.warning(
                     "忽略缺少 entityId 的家庭模式触发器 mode=%s type=%s",
                     mode.get("id"),
@@ -538,9 +533,7 @@ async def _fire_triggered_home_mode(
     ``False`` 表示激活失败且应当允许在宽限期内重试。调用方据此决定是否消费冷却与
     记录时间触发 occurrence —— 消费早了会让一次失败把整天的自动化吞掉。
     """
-    # 「本次模式是否已在激活态」必须读库：多互斥组下内存指针只指向其中一个，
-    # 拿指针判断会把「另一个组里已经激活的同名模式」当成未激活，于是反复走一遍
-    # 激活流程（幂等但空转、还会占掉冷却），日历 / 在场链路也会据此误判。
+    # 「本次模式是否已在激活态」必须读库：多互斥组下内存指针只指向其中一个，拿指针判断会把「另一个组里已经激活的同名模式」当成未激活，于是反复走一遍激活流程（幂等但空转、还会占掉冷却），日历 / 在场链路也会据此误判。
     active_modes = await deps.get_active_modes()
     if any(str(mode.get("id")) == binding.mode_id for mode in active_modes):
         return True
@@ -551,8 +544,7 @@ async def _fire_triggered_home_mode(
     if not incoming:
         return True
     incoming_group = incoming.get("exclusiveGroup") or "default"
-    # 只在**同一个互斥组**里比优先级：全局主模式可能属于另一个组，拿它当对手会让
-    # 「同组互斥 + 优先级让位」在多互斥组下完全失效（低优先级模式直接顶掉同组高优先级）。
+    # 只在**同一个互斥组**里比优先级：全局主模式可能属于另一个组，拿它当对手会让「同组互斥 + 优先级让位」在多互斥组下完全失效（低优先级模式直接顶掉同组高优先级）。
     active = next(
         (
             mode
@@ -564,10 +556,7 @@ async def _fire_triggered_home_mode(
     if active is not None:
         incoming_priority = incoming.get("priority")
         active_priority = active.get("priority")
-        # 严格小于才让位：同优先级视为「后触发的意图更新」，必须能切过去。
-        # 用 ``<=`` 会让两个预置模式（回家 / 离家，都没配 priority，默认都是 50）
-        # 同组互斥时永远卡在离家：回家开锁的触发器被判定为「让位」，家里保持关灯 +
-        # 布防，下一次移动就触发入侵告警。
+        # 严格小于才让位：同优先级视为「后触发的意图更新」，必须能切过去。用 ``<=`` 会让两个预置模式（回家 / 离家，都没配 priority，默认都是 50）同组互斥时永远卡在离家：回家开锁的触发器被判定为「让位」，家里保持关灯 +布防，下一次移动就触发入侵告警。
         if (50 if incoming_priority is None else incoming_priority) < (
             50 if active_priority is None else active_priority
         ):
@@ -608,8 +597,7 @@ async def check_home_mode_time_triggers(state: HomeModeTriggersState, deps: Any)
         persist = getattr(deps, "persist_time_occurrences", None)
         if callable(persist):
             with contextlib.suppress(Exception):
-                # 依赖口允许同步桩：``callable()`` 窄化后返回类型退化成 ``object``，
-                # 无条件 await 既过不了类型检查，也会在同步实现上抛 TypeError。
+                # 依赖口允许同步桩：``callable()`` 窄化后返回类型退化成 ``object``，无条件 await 既过不了类型检查，也会在同步实现上抛 TypeError。
                 pending = persist(day_key, {})
                 if inspect.isawaitable(pending):
                     await pending
@@ -733,8 +721,7 @@ async def _read_sun_state(state: HomeModeTriggersState, deps: Any) -> dict[str, 
     if not callable(probe):
         return None
     try:
-        # 同上：``callable()`` 窄化把返回类型退化成 ``object``，用 ``isawaitable``
-        # 兜住同步桩（内存实现直接给 dict），也避免无条件 await 的类型告警。
+        # 同上：``callable()`` 窄化把返回类型退化成 ``object``，用 ``isawaitable``兜住同步桩（内存实现直接给 dict），也避免无条件 await 的类型告警。
         pending = probe("sun.sun")
         if inspect.isawaitable(pending):
             pending = await pending
@@ -767,11 +754,9 @@ async def _handle_time_binding(
         logger.warning("时间触发器执行失败: mode=%s at=%s", binding.mode_id, at, exc_info=True)
         return
     if fired:
-        # 只有整轮动作成功（activate 未抛错且未返回 success=False）才记 occurrence，
-        # 失败可在宽限期内重试。
+        # 只有整轮动作成功（activate 未抛错且未返回 success=False）才记 occurrence，失败可在宽限期内重试。
         state.fired_time_occurrences[occurrence_key] = 1
-        # 落盘：进程在宽限期内重启（傍晚发版）时，新进程要能知道这次已经执行过 ——
-        # 否则模式脚本 / 场景 / 锁阀会被重放第二遍。落盘失败不影响本次触发。
+        # 落盘：进程在宽限期内重启（傍晚发版）时，新进程要能知道这次已经执行过 ——否则模式脚本 / 场景 / 锁阀会被重放第二遍。落盘失败不影响本次触发。
         persist = getattr(deps, "persist_time_occurrences", None)
         if callable(persist):
             with contextlib.suppress(Exception):
@@ -783,9 +768,7 @@ async def _handle_time_binding(
 async def handle_home_mode_state_trigger(state: HomeModeTriggersState, deps: Any, event: dict[str, Any]) -> None:
     if not deps.is_leader():
         return
-    # 重连/冷启动静置期：这一窗口内的状态变更来自快照补齐或首轮上报，没有可信的
-    # 「旧态 → 新态」语义。默认「回家模式」以 `lock_unlock` 为触发，若不抑制，
-    # 进程重启时门锁当前就是 unlocked 也会被判成一次「刚开锁」并直接布防。
+    # 重连/冷启动静置期：这一窗口内的状态变更来自快照补齐或首轮上报，没有可信的「旧态 → 新态」语义。默认「回家模式」以 `lock_unlock` 为触发，若不抑制，进程重启时门锁当前就是 unlocked 也会被判成一次「刚开锁」并直接布防。
     settle_check = getattr(deps, "is_baseline_settling", None)
     if callable(settle_check) and settle_check():
         logger.debug("HA 连接静置期内跳过家庭模式状态触发器: entity=%s", event.get("entity_id"))
@@ -840,12 +823,10 @@ def _state_binding_matches(trigger: dict[str, Any], entity_id: str, old_state: A
     if trigger_type == "lock_unlock":
         bound_lock = str(trigger.get("entityId") or "").strip()
         if not bound_lock:
-            # 空 entityId 绝不能当通配符：一旦被当成「任意锁」，删掉前门锁之后
-            # 任意一把锁解锁都会激活回家模式。跳过并留日志。
+            # 空 entityId 绝不能当通配符：一旦被当成「任意锁」，删掉前门锁之后任意一把锁解锁都会激活回家模式。跳过并留日志。
             logger.warning("跳过缺少 entityId 的 lock_unlock 触发器 trigger=%s", trigger)
             return False
-        # 必须是**锁本体**从 locked → unlocked 的真实边沿。缺旧态时（首次观测、
-        # 快照补齐、实体重建）一律不触发 —— 那不是「有人开了门」。
+        # 必须是**锁本体**从 locked → unlocked 的真实边沿。缺旧态时（首次观测、快照补齐、实体重建）一律不触发 —— 那不是「有人开了门」。
         if old_state != "locked":
             return False
         return bound_lock == entity_id and entity_id.startswith("lock.") and new_state == "unlocked"
@@ -855,8 +836,7 @@ def _state_binding_matches(trigger: dict[str, Any], entity_id: str, old_state: A
         return False
     if trigger.get("from") and old_state != trigger["from"]:
         return False
-    # 只声明了 `to` 的触发器依赖「真的发生了这次变化」。没有旧态说明这是
-    # 首次观测（冷启动 / 重连补齐），不是边沿，跳过。
+    # 只声明了 `to` 的触发器依赖「真的发生了这次变化」。没有旧态说明这是首次观测（冷启动 / 重连补齐），不是边沿，跳过。
     return not (trigger.get("to") and not trigger.get("from") and old_state is None)
 
 
@@ -958,8 +938,7 @@ async def handle_home_mode_calendar_away(state: HomeModeTriggersState, deps: Any
     if not deps.is_leader():
         return
     away = bool(data.get("away"))
-    # 激活态必须读库（可跨互斥组）：内存指针只指向「优先级最高的那一个」，
-    # 用它判「是否已激活 / 该退哪一个」会让另一个组的外部模式残留（退出后仍占着激活态）。
+    # 激活态必须读库（可跨互斥组）：内存指针只指向「优先级最高的那一个」，用它判「是否已激活 / 该退哪一个」会让另一个组的外部模式残留（退出后仍占着激活态）。
     active_ids = {str(mode.get("id")) for mode in await deps.get_active_modes()}
     if away and not state.calendar_away:
         state.pre_away_mode_ids = sorted(active_ids)

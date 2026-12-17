@@ -1,23 +1,6 @@
-<!--
- * 组件：HomeModeMatrixSection.vue
- *
- * 所属模块：frontend / src / features / settings / automate / linkage
- * 职责：安防 ↔ 家庭模式对照表。布防状态变更时按对照表激活对应家庭模式；写入显式映射时
- *      自动开启反向联动总开关。联动总开关见「跨模块联动」。
- * 关键依赖：
- *  - HOME_SECURITY_LINK_ROWS：安防↔家庭模式对照行定义
- *  - useLayoutStore：读写 securityModeLinks 映射
- *  - useChromeStore / fetchHomeModes：通知与家庭模式列表加载
- * 数据来源：layoutStore.securityModeLinks + 父级透传的 linkageSecurity / loading
--->
+<!-- 组件：HomeModeMatrixSection.vue。useChromeStore / fetchHomeModes：通知与家庭模式列表加载数据来源：layoutStore.securityModeLinks + 父级透传的 linkageSecurity / loading -->
 <script setup lang="ts">
-/**
- * 所属模块：frontend/features/settings/automate/linkage
- * 职责：渲染安防↔家庭模式对照表，整合子组件与业务数据。
- * 关键依赖：Pinia 全局状态、页面级子组件与 API services。
- * 约定：- 页面通过 onMounted 拉取数据，卸载时清理副作用；
- *  - 与子组件通信走 props/emit，不在视图层内直接写业务逻辑。
- */
+/** 所属模块：frontend/features/settings/automate/linkage 职责：渲染安防↔家庭模式对照表，整合子组件与业务数据。 */
 import { onMounted, ref, computed } from 'vue'
 import { Home, Loader2 } from '@lucide/vue'
 import { HOME_SECURITY_LINK_ROWS } from '@homeos/shared'

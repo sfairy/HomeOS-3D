@@ -1,23 +1,4 @@
-/**
- * 全屏 DIY 材质工作台（上游 `theme-studio.js`）。
- *
- * 布局与上游对齐：**左 = 材质槽位列表 / 中 = 户型实时预览 / 右 = 当前槽位参数**。
- *
- * ## 为什么预览要「搬画布」而不是另开一个渲染器
- *
- * 上游让宿主把**编辑器自己的画布**挂进工作台（`mountPreview`），关掉时再放回去。
- * 这样预览里的东西就是最终效果（同一份场景、同一套光照、同一台相机），不需要维护
- * 第二套渲染管线，也避免「工作台里好看、回到编辑器变形」这类不一致。
- *
- * 本仓库编辑器本来就做过同样的事（导出面板把 `threeRenderer.domElement` 挂进
- * `#export-preview-stage`），这里复用同一条链路。
- *
- * ## 继承语义
- *
- * 每个槽位的每一项都可以是「继承基底」：没有显式值的项显示「继承基底」并留空，
- * 有值的项才写进主题。这比「永远写全量」重要 —— 后者会让主题与基底风格脱钩，
- * 换基底后旧的每一项都把人拽回原样。
- */
+/** 全屏 DIY 材质工作台（上游 `theme-studio.js`）。这样预览里的东西就是最终效果（同一份场景、同一套光照、同一台相机），不需要维护第二套渲染管线，也避免「工作台里好看、回到编辑器变形」这类不一致。 */
 
 import {
   MATERIAL_THEME_SLOT_GROUPS,
@@ -125,7 +106,7 @@ async function loadMaterials(signal?: AbortSignal): Promise<BuiltinMaterial[]> {
   }
 }
 
-/* ── 颜色工具：由基底色生成一排「同族」候选色，避免给用户一个空取色板 ───────── */
+/* ── 颜色工具：由基底色生成一排「同族」候选色，避免给用户一个空取色板 */
 
 function rgbToHsl(hex: number): [number, number, number] {
   const r = ((hex >> 16) & 255) / 255
@@ -239,7 +220,7 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
     redoStack.length = 0
   }
 
-  /* ── 头部 ──────────────────────────────────────────────────────────── */
+  /* ── 头部 */
 
   const header = el('header', 'mts-header')
   const heading = el('div', 'mts-heading')
@@ -260,13 +241,7 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
   })
   nameInput.addEventListener('change', () => applyDraft())
 
-  /**
-   * 「基底」不再给下拉：主题只是叠在**当前场景风格**之上的一层覆盖。
-   *
-   * 3D 工作台换了 `baseStyle` 并不会切换场景风格（那要走 `applyPreviewStyle` 并写脏文档，
-   * 取消工作台时无法原样恢复），此前表现为「切了基底，预览一点没变」。
-   * `baseStyle` 字段继续随主题保存给 2D 自动导图用（它靠这个字段选基底）。
-   */
+  /** 「基底」不再给下拉：主题只是叠在**当前场景风格**之上的一层覆盖。 */
   const baseStyleNote = el('span', 'mts-muted', STYLE_OPTIONS.find(([id]) => id === draft.baseStyle)?.[1] || '默认')
 
   const themeSelect = el('select')
@@ -328,7 +303,7 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
   )
   header.append(heading, identity, actions)
 
-  /* ── 工作区 ────────────────────────────────────────────────────────── */
+  /* ── 工作区 */
 
   const workspace = el('div', 'mts-workspace')
   const slotsColumn = el('nav', 'mts-slots')
@@ -360,7 +335,7 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
     return wrapper
   }
 
-  /* ── 应用 / 渲染 ───────────────────────────────────────────────────── */
+  /* ── 应用 / 渲染 */
 
   function applyDraft(): void {
     onApply(
@@ -435,8 +410,7 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
   function updateSlot(patch: MaterialThemeSlotValue | null): void {
     pushHistory()
     const slots = { ...draft.slots }
-    // `color: undefined` 这类「显式置空」的键必须剔除：留着会让 `Object.keys().length` 为 1，
-    // 「重置此槽位」按钮显示为可点，但槽位其实什么都没写（保存后还是继承基底）。
+    // `color: undefined` 这类「显式置空」的键必须剔除：留着会让 `Object.keys().length` 为 1，「重置此槽位」按钮显示为可点，但槽位其实什么都没写（保存后还是继承基底）。
     const cleanedPatch = patch
       ? Object.fromEntries(Object.entries(patch).filter(([, patchValue]) => patchValue !== undefined))
       : null
@@ -566,12 +540,7 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
       const thumb = el('img')
       thumb.src = material.thumbUrl || material.url || ''
       thumb.alt = material.name
-      /*
-       * 不用 `loading="lazy"`：材质库一屏最多几十张小图，外层又是 208px 高的滚动容器，
-       * Chromium 会先把它们换成占位符（控制台那条 "Images loaded lazily and replaced
-       * with placeholders. Load events are deferred." 就是它），打开工作台时整片灰块、
-       * 滚动才逐张补图。这里直接加载，解码仍放异步线程，不阻塞渲染。
-       */
+      /* 不用 `loading="lazy"`：材质库一屏最多几十张小图，外层又是 208px 高的滚动容器，Chromium 会先把它们换成占位符（控制台那条 "Images loaded lazily and replaced with placeholders. Load events are deferred." 就是它），打开工作台时整片灰块、滚动才逐张补图。这里直接加载，解码仍放异步线程，不阻塞渲染。 */
       thumb.decoding = 'async'
       item.append(thumb)
       if (value.textureId === material.id) item.classList.add('is-active')
@@ -590,15 +559,7 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
     return section
   }
 
-  /**
-   * 微调滑块与选项。
-   *
-   * 每行是「标签 + 数值胶囊」上排、滑块下排：
-   * - 数值胶囊是**按钮**：点一下把这个字段退回「继承基底」（比再点一次滑块猜值快）；
-   * - 滑块复用全站 `hos-range-ui`；未设置时只把强调色换成中性灰（胶囊同时写着「继承基底」），
-   *   不再画虚线轨道 + 空心拇指 —— 300px 宽的面板里那个样子更像控件坏了；
-   * - 拖动时胶囊实时显示当前值，松手才写进主题（避免每像素一次历史）。
-   */
+  /** 微调滑块与选项。拖动时胶囊实时显示当前值，松手才写进主题（避免每像素一次历史）。 */
   function adjustmentSection(
     slot: (typeof MATERIAL_THEME_SLOTS)[keyof typeof MATERIAL_THEME_SLOTS],
     value: MaterialThemeSlotValue,
@@ -629,8 +590,7 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
     ) => {
       const raw = value[key]
       const hasValue = typeof raw === 'number'
-      // 几何与配色统一走 `main.css` 的 `hos-range-ui`：同屏检查器 / 材质槽 / 吸附距离
-      // 都是这套 8px 胶囊轨道 + 16px 圆点，工作台不再自带一条细轨。
+      // 几何与配色统一走 `main.css` 的 `hos-range-ui`：同屏检查器 / 材质槽 / 吸附距离都是这套 8px 胶囊轨道 + 16px 圆点，工作台不再自带一条细轨。
       const input = el('input', 'mts-range hos-range-ui')
       input.type = 'range'
       input.min = String(min)
@@ -767,8 +727,7 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
   }
 
   async function save(): Promise<void> {
-    // 名字以输入框为准：`input` 事件在某些输入法/程序化赋值下可能没触发，
-    // 只读草稿会把用户刚敲的名字丢掉。
+    // 名字以输入框为准：`input` 事件在某些输入法/程序化赋值下可能没触发，只读草稿会把用户刚敲的名字丢掉。
     const typedName = nameInput.value.trim()
     if (typedName && typedName !== draft.name) draft = { ...draft, name: typedName }
     if (!draft.name.trim()) {

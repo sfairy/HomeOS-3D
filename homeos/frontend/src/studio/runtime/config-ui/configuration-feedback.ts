@@ -17,11 +17,7 @@ interface ConfigurationFeedback {
   readonly saving: boolean
   /** 数据被改过：之后按「已改动」口径判断脏。 */
   changed(): void
-  /**
-   * 批量应用之后的状态行（上游 `已应用到 N 个目标，待保存配置`）。
-   *
-   * 与 `changed()` 的区别只有文案：同样把数据标脏，否则「改了一半直接退出」的拦截会失效。
-   */
+  /** 批量应用之后的状态行（上游 `已应用到 N 个目标，待保存配置`）。与 `changed()` 的区别只有文案：同样把数据标脏，否则「改了一半直接退出」的拦截会失效。 */
   applied(statusText: string): void
   /** 外部数据换了基线（未改动过时才重取基线）。 */
   refresh(): void
@@ -176,8 +172,7 @@ export function createConfigurationFeedback({
       saveAndExitButton.className = 'hos-modal-btn hos-modal-btn--primary primary'
       dialogElement.append(headingElement, noteElement, actionsElement)
       dialogElement.addEventListener('cancel', (cancelEvent: Event) => {
-        // `cancel` 会继续冒泡到外层弹窗（配置/安防编辑器本身也是一个 dialog），
-        // 不拦住就会「关掉未保存提示的同时把整个配置弹窗一起关了」。
+        // `cancel` 会继续冒泡到外层弹窗（配置/安防编辑器本身也是一个 dialog），不拦住就会「关掉未保存提示的同时把整个配置弹窗一起关了」。
         cancelEvent.preventDefault()
         cancelEvent.stopPropagation()
         if (!isSaving) closeUnsavedDialog()

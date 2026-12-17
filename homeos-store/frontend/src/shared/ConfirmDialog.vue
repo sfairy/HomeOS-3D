@@ -80,8 +80,7 @@ watch(
         </div>
         <h2 :id="ids.title">{{ opts.title || "确认操作" }}</h2>
         <p :id="ids.message">{{ opts.message }}</p>
-        <!-- 不再用 v-html：即使当前调用点全是静态字面量，未来把 detail 换成
-             请求数据/用户输入时就会直接变成注入面。强调语气可用 CSS 表达。 -->
+        <!-- 不再用 v-html：即使当前调用点全是静态字面量，未来把 detail 换成请求数据/用户输入时就会直接变成注入面。强调语气可用 CSS 表达。 -->
         <div v-if="opts.detail" :id="ids.detail" class="confirm-dialog__impact">{{ detailText }}</div>
       </div>
       <div class="confirm-dialog__actions">

@@ -128,9 +128,7 @@ class HARegistryMixin(HAConnectorHost):
                 setattr(record, field, event_data.get(field))
         if 'has_entity_name' in event_data:
             record.has_entity_name = event_data.get('has_entity_name')
-        # 精度只写在 ``options.sensor`` 里。``changes`` 存的是**变更前**旧值，
-        # 绝不能回落到 changes.options，否则精度会短暂回退到旧显示，直到防抖全量刷新。
-        # 事件未带 options 时保持库内现有值，由 1.5s 后的全量刷新补齐。
+        # 精度只写在 ``options.sensor`` 里。``changes`` 存的是**变更前**旧值，绝不能回落到 changes.options，否则精度会短暂回退到旧显示，直到防抖全量刷新。
         if 'options' in event_data and isinstance(event_data.get('options'), dict):
             apply_sensor_display_precision(record, {'entity_id': entity_id, 'options': event_data['options']})
         record.domain = entity_id.partition('.')[0]

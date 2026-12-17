@@ -199,9 +199,7 @@ def localize_http_exception_message(message: str, status: int, error_name: str =
 # apiErrorCode 正查表（api-error-messages.ts 的等价移植）
 _F = Callable[..., str]
 
-#: 错误码 → 文案。值为「静态字符串」或「惰性工厂（lambda，需参数）」的联合类型。
-#: 调用方一律使用 :func:`api_error`（``api_error(key, *args)``）取值，
-#: 不要直接 ``API_ERROR[key]`` 下标——联合类型会破坏静态检查，且工厂需传参。
+#: 错误码 → 文案。调用方一律使用 :func:`api_error`（``api_error(key, *args)``）取值，不要直接 ``API_ERROR[key]`` 下标——联合类型会破坏静态检查，且工厂需传参。
 API_ERROR: dict[str, str | _F] = {
     "AUTH_SESSION_EXPIRED": "会话已失效，请重新登录",
     "AUTH_LOGIN_STATE_EXPIRED": "登录状态已失效，请重新登录。",

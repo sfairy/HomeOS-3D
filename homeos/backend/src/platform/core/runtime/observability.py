@@ -79,8 +79,7 @@ class LatencySnapshot:
 ALL_HA_SYNC_STAGES: tuple[str, ...] = (
     "ha_receive",
     "ha_deferred_dwell",
-    # 关键控制域单独一段：常规 50ms 合并窗对灯光/开关是纯延迟，这里只统计关键域，
-    # 用来证明「点灯反馈」这条链路的停留时间（详见 live_events 的 critical 短窗口）。
+    # 关键控制域单独一段：常规 50ms 合并窗对灯光/开关是纯延迟，这里只统计关键域，用来证明「点灯反馈」这条链路的停留时间（详见 live_events 的 critical 短窗口）。
     "ha_deferred_dwell_critical",
     "ingress_coalesce_dwell",
     "ingress_flush",
@@ -136,28 +135,19 @@ HA_COUNTER_NAMES: tuple[str, ...] = (
     "handshake_replay_stale",
     "handshake_coalesced",
     "handshake_overflow",
-    # 单调守卫拒绝的「晚到但更旧」帧：L1 热路径与 StateHub 各一个计数。
-    # 这两个数长期大于 0 说明存在乱序来源（合并窗口 / 重放），而不是正常抖动。
+    # 单调守卫拒绝的「晚到但更旧」帧：L1 热路径与 StateHub 各一个计数。这两个数长期大于 0 说明存在乱序来源（合并窗口 / 重放），而不是正常抖动。
     "state_stale_rejected",
     "state_hub_stale_rejected",
-    # StateHub 与 StateStore（L1）的真差异条数。只在**快照点**采样
-    # （见 realtime/state_divergence）：非零说明存在结构性漏写，不是正常的传播窗口。
-    #
-    # 刻意**不**统计「L1 有而 Hub 无」：Hub 只装 watched 实体、L1 收全量，那是设计，
-    # 不是差异（实测每个快照 549 条，收进指标只会稀释真正的告警）。
+    # StateHub 与 StateStore（L1）的真差异条数。
     "state_divergence_missing_in_l1",
     "state_divergence_state_mismatch",
-    # ``/ws/runtime`` 队列溢出时的「按实体合并」次数。这个数持续增长说明墙屏侧的
-    # 消费速度跟不上推送（订阅范围过大 / 前端卡顿），而中间态正在被吃掉。
+    # ``/ws/runtime`` 队列溢出时的「按实体合并」次数。这个数持续增长说明墙屏侧的消费速度跟不上推送（订阅范围过大 / 前端卡顿），而中间态正在被吃掉。
     "ws_runtime_compacted",
-    # 压缩流解码器缺基线时的**定向**补齐次数（只重拉那几个实体）。
-    # 与 ``decode_resync``（退化成整轮全量对账）分开：前者是常态，后者才说明补齐失败。
+    # 压缩流解码器缺基线时的**定向**补齐次数（只重拉那几个实体）。与 ``decode_resync``（退化成整轮全量对账）分开：前者是常态，后者才说明补齐失败。
     "decode_baseline_healed",
     # 注册表事件队列溢出丢弃（HA 重启 / 集成重载时成串到达）：丢弃后由周期对账补齐目录。
     "registry_event_dropped",
-    # 状态监听回调抛出异常的次数（``service.py`` 的 ``_notify_state_listener``）。
-    # 静默失败的表现是「界面显示已连接，但状态再也不刷新」—— 采集了却不在这个白名单里，
-    # 等于这条链路唯一的机器可读信号是空的（``_ha_counter_metric_lines`` 只遍历本元组）。
+    # 状态监听回调抛出异常的次数（``service.py`` 的 ``_notify_state_listener``）。静默失败的表现是「界面显示已连接，但状态再也不刷新」—— 采集了却不在这个白名单里，等于这条链路唯一的机器可读信号是空的（``_ha_counter_metric_lines`` 只遍历本元组）。
     "notify_state_failed",
 )
 
@@ -176,9 +166,7 @@ def get_ha_counters() -> dict[str, int]:
         return dict(_ha_counters)
 
 
-# HTTP 路由延迟直方图（Phase 4 观测）：按路由模板 / 方法 / 状态聚合，避免把路径参数
-# 变成指标标签（基数会随项目、商品、实体 id 线性膨胀）。路由种类超过上限后统一归入
-# __other__，代价是少量精度，换来 /metrics 文本大小可控。
+# HTTP 路由延迟直方图（Phase 4 观测）：按路由模板 / 方法 / 状态聚合，避免把路径参数变成指标标签（基数会随项目、商品、实体 id 线性膨胀）。路由种类超过上限后统一归入__other__，代价是少量精度，换来 /metrics 文本大小可控。
 HTTP_DURATION_BUCKETS: tuple[float, ...] = (
     0.005,
     0.01,

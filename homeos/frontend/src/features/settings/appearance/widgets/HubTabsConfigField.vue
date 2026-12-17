@@ -1,10 +1,4 @@
-<!--
-  各类 Hub 小部件（天气/安防/快捷自动化/媒体）的通用 Tab 配置字段组件。
-  上半部分为可见 Tab 勾选与排序（按点击顺序编号，至少保留 1 个），下半部分为默认
-  Tab 段式选择（仅在可见 Tab 内切换）。
-  注意事项：visibleTabs 为空或类型异常时，resolveDraft 安全兜底为空数组避免崩溃；
-  默认 Tab 必须在 visibleTabs 中才显示为选项。
--->
+<!-- 各类 Hub 小部件（天气/安防/快捷自动化/媒体）的通用 Tab 配置字段组件。注意事项：visibleTabs 为空或类型异常时，resolveDraft 安全兜底为空数组避免崩溃；默认 Tab 必须在 visibleTabs 中才显示为选项。 -->
 <template>
   <div class="hub-tabs-config">
     <div class="hub-tabs-config__section">

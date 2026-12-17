@@ -1,16 +1,4 @@
-<!--
-  @file AnalyticsPanel.vue
-  @module 设备详情/深度分析面板
-  @description 设备详情页的「深度分析」子面板：展示切换次数、运行时长、事件总数、域内对比四项指标，
-               并渲染使用趋势图（柱+线双轴）、时段分布图（按小时面积图）与雷达图（本设备 vs 域平均）。
-               数据由 useDeviceUsageStats、useDeviceEventStats 组合式函数提供；域平均通过
-               fetchAdvisorUsageSummary/fetchEventStats 计算得到。图表使用 ECharts，仅在 visible 且
-               DOM 尺寸就绪时渲染，并通过 ResizeObserver 自适应。
-  @dependencies vue（ref/computed/watch/nextTick/onMounted/onUnmounted）、@homeos/shared（getEntityDomain）、
-                @lucide/vue、echarts、useDeviceUsageStats、useDeviceEventStats、
-                fetchAdvisorUsageSummary/fetchEventStats API、ChartHeader、
-                device-chart-copy.util/device-chart-theme（图表文案与主题）。
--->
+<!-- @file AnalyticsPanel.vue @module 设备详情/深度分析面板@description 设备详情页的「深度分析」子面板：展示切换次数、运行时长、事件总数、域内对比四项指标，并渲染使用趋势图（柱+线双轴）、时段分布图（按小时面积图）与雷达图（本设备 vs 域平均）。 -->
 <template>
   <div ref="panelRef" class="device-detail-tab device-analytics-tab">
     <div class="dev-metric-grid device-detail-tab__metrics">
@@ -305,10 +293,7 @@ async function fetchDomainMedian() {
   }
 }
 
-/**
- * echarts vendor 通过动态 import 按需加载，保持大依赖独立分包。
- * 导入是异步的：期间组件可能隐藏/卸载或容器变化，重新校验避免僵尸实例。
- */
+/** echarts vendor 通过动态 import 按需加载，保持大依赖独立分包。导入是异步的：期间组件可能隐藏/卸载或容器变化，重新校验避免僵尸实例。 */
 async function renderUsageChart() {
   if (!props.visible || !usageReport.value?.daily.length) return
   usageChart = await ensureDeviceChartOnElement(usageChartRef.value, usageChart, () => props.visible)

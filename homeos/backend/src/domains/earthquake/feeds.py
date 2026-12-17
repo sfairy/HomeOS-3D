@@ -20,7 +20,7 @@ from ...platform.core.db.json_field import object_field
 from ...platform.core.runtime.clock import now_ms_float
 from ...platform.core.runtime.numbers import number_or_nan
 
-# ── CENC feed ──────────────────────────────────────────────────────────
+# ── CENC feed
 WOLFX_CENC_EQ_LIST_URL = "https://api.wolfx.jp/cenc_eqlist.json"
 CEIC_SPEEDSEARCH_BASE = "http://www.ceic.ac.cn/ajax/speedsearch?num="
 
@@ -176,7 +176,7 @@ def _parse_cenc_wolfx_row(row: dict[str, Any], home_lat: Any, home_lon: Any) -> 
     }
 
 
-# ── USGS global feed ───────────────────────────────────────────────────
+# ── USGS global feed
 USGS_FEED_BASE = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary"
 _PERIOD_PATH = {
     "hour": "all_hour.geojson",
@@ -268,7 +268,7 @@ def _parse_usgs_feature(feature: Any, home_lat: Any, home_lon: Any) -> dict[str,
     }
 
 
-# ── WolfX parse ────────────────────────────────────────────────────────
+# ── WolfX parse
 JMA_EEW_TYPES = {"jma_eew"}
 _DATE_TIME_RE = re.compile(r"^(\d{4})[/-](\d{1,2})[/-](\d{1,2})[:\s]+(\d{1,2}):(\d{2}):(\d{2})$")
 
@@ -418,9 +418,7 @@ def parse_wolfx_message(msg: dict[str, Any]) -> EewRawMessage | None:
         _first_present(msg, "originTime", "origin_time", "OriginTime"),
         type_lower,
     )
-    # 坐标必须显式存在且有限：read_number 会把缺失值降级成 0，让「没有坐标的报文」
-    # 被当成赤道/本初子午线附近的真实震中参与距离/烈度计算（多数情况下只会被距离
-    # 阈值过滤，但这是错误数据而不是「远震」）。
+    # 坐标必须显式存在且有限：read_number 会把缺失值降级成 0，让「没有坐标的报文」被当成赤道/本初子午线附近的真实震中参与距离/烈度计算（多数情况下只会被距离阈值过滤，但这是错误数据而不是「远震」）。
     latitude = number_or_nan(_pick((msg, "latitude"), (msg, "Latitude"), (hypocenter, "latitude")))
     longitude = number_or_nan(_pick((msg, "longitude"), (msg, "Longitude"), (hypocenter, "longitude")))
     magnitude = read_number(_first_present(msg, "magnitude", "Magnitude", "mag", "Magunitude"))

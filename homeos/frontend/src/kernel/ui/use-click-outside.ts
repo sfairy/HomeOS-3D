@@ -1,4 +1,4 @@
-/** - 在 document 上监听指定事件（默认 click），当点击发生在目标元素外部时触发回调。 */
+/** 在 document 上监听指定事件（默认 click），当点击发生在目标元素外部时触发回调。 */
 import { onMounted, onUnmounted, type Ref } from 'vue'
 
 /** 目标引用类型：可为 Ref<HTMLElement> / Ref<HTMLElement[]> / 取值函数 */

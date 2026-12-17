@@ -17,8 +17,7 @@ from typing import Any
 
 _DECIMAL = re.compile(r'^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$')
 
-# 亮度模式集合：HA 的 light 实体用这组名字描述「亮度/颜色」的表达方式。
-# 前端据此决定亮度滑条与色温/颜色控件是否可用，因此新增模式要同步前端。
+# 亮度模式集合：HA 的 light 实体用这组名字描述「亮度/颜色」的表达方式。前端据此决定亮度滑条与色温/颜色控件是否可用，因此新增模式要同步前端。
 BRIGHTNESS_MODES = {'hs', 'xy', 'rgb', 'rgbw', 'rgbww', 'white', 'brightness', 'color_temp'}
 
 

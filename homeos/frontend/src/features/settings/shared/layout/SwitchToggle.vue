@@ -1,8 +1,4 @@
-<!--
-  通用布尔开关（设置页复用）。
-  原为天气特效专用的 WeatherEffectsSwitch，天气特效下线后提升为共享组件，
-  供锁屏屏保等区块沿用同一视觉。
--->
+<!-- 通用布尔开关（设置页复用）。原为天气特效专用的 WeatherEffectsSwitch，天气特效下线后提升为共享组件，供锁屏屏保等区块沿用同一视觉。 -->
 <template>
   <button
     type="button"

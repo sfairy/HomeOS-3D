@@ -34,8 +34,7 @@ export function updateCarCard(containerElement: any, carConfig: any, carOptions:
       '--meter-background-opacity',
       String(Math.min(1, Math.max(0, carConfig.cardOpacity ?? 1))),
     ),
-    // 宽度与字号改走 CSS 变量，卡片内部（电量条、状态文字）能直接用同一个值排版，
-    // 不必再靠 `offsetWidth` 二次测量 —— 那在字号极大时会晚一帧、卡片先抖一下。
+    // 宽度与字号改走 CSS 变量，卡片内部（电量条、状态文字）能直接用同一个值排版，不必再靠 `offsetWidth` 二次测量 —— 那在字号极大时会晚一帧、卡片先抖一下。
     cardElement.style.setProperty('--card-width', cardWidth + 'px'),
     // 字号不再夹到 9–32px：用户填多少就多大（后端也只校验正数）。
     cardElement.style.setProperty('--card-font-size', (cardTextSize ?? CARD_TEXT_SIZE_PX) + 'px'),
@@ -348,19 +347,7 @@ export function standardCarBindings(entities: any[] = []) {
   }
 }
 
-/*
- ------------------------------------------------------------------------- *
- 车辆在家/离家与开合状态（`car-state.js` 的门侧契约）
-
- 这一族与 `carState` 的区别：充电只有「充/不充」两态，而**在家/离家**与
- **开合**都允许用户手填一组原始状态值（每类 ≤16 个），且有「自动识别」兜底。
- 因此读数必须返回**三态** `matched: boolean | null` —— `null` 表示「没匹配上，
- 不要动作」，而不是 `false`（`false` 会被误当成「已离家 / 已关闭」）。
-
- 状态值校验刻意与后端 `_valid_car_state_groups` 同口径：
- 两个键都必须存在、每类 ≤16 个、单个 ≤255 字符、禁换行、去重后个数不变。
- -------------------------------------------------------------------------
- */
+/* 车辆在家/离家与开合状态（`car-state.js` 的门侧契约）这一族与 `carState` 的区别：充电只有「充/不充」两态，而**在家/离家**与开合**都允许用户手填一组原始状态值（每类 ≤16 个），且有「自动识别」兜底。状态值校验刻意与后端 `_valid_car_state_groups` 同口径：两个键都必须存在、每类 ≤16 个、单个 ≤255 字符、禁换行、去重后个数不变。 */
 
 /** 每类状态值上限（上游 `CAR_PRESENCE_MAX_STATES`）。 */
 const CAR_PRESENCE_MAX_STATES = 16
@@ -519,16 +506,7 @@ export function carOpeningDisplay(entityId: string, entityState: any, displayLab
   return carStateLabels(rawState, displayLabel, labels || [])
 }
 
-/**
- * 通用读数：先在用户手填列表里精确匹配，再用显示文字，最后用自动识别词表。
- *
- * 三处必须与上游同语义：
- * 1. `haSource` **两边都有值且不一致** → 直接 `{raw:'',available:false,matched:null}`
- *    （防止混用两个来源）。传空串表示「调用方不掌握来源」，此时不做这项判断 ——
- *    本项目多数实体状态并不逐条带来源，硬性要求会把所有读数打成未匹配。
- * 2. 映射本身有错 → `matched:null`（配置没填对时不要动作）；
- * 3. 自动识别两侧都命中或都不命中 → `matched:null`（歧义即不动）。
- */
+/** 通用读数：先在用户手填列表里精确匹配，再用显示文字，最后用自动识别词表。`haSource` **两边都有值且不一致** → 直接 `{raw:'',available:false,matched:null}`（防止混用两个来源）。 */
 function readCarStateGroup(
   options: {
     entityId: string
@@ -624,10 +602,7 @@ export function carOpeningReading(
   return { ...rest, open: matched }
 }
 
-/**
- * 车辆点击行为：车辆标签与车模共用同一设置，默认不响应点击。
- * `interactionEnabled` 是开关本身，`clickAction` 只在开关打开且值合法时生效。
- */
+/** 车辆点击行为：车辆标签与车模共用同一设置，默认不响应点击。`interactionEnabled` 是开关本身，`clickAction` 只在开关打开且值合法时生效。 */
 export function carClickAction(
   carEntry: { interactionEnabled?: boolean; clickAction?: string } | null | undefined,
 ): string {
@@ -636,21 +611,9 @@ export function carClickAction(
   return clickAction && ['focus', 'focus-panel', 'panel'].includes(clickAction) ? clickAction : 'none'
 }
 
-/**
- * 四轮胎压叠加层（`car-tires.js` 的等价实现）。
- *
- * 与普通标记不同，胎压标签**跟车模走**：位置由车模包围盒推出四个轮位锚点，
- * 每帧把锚点投影到屏幕，再用 12px 引线把标签推到车身外侧。因此这里不能复用
- * `i3d-marker` 的“世界坐标点 → 屏幕”流程，而是自己维护一张标签表。
- *
- * 三条容易翻车的约束：
- * - 包围盒必须跳过 `userData.environmentEffect` 网格：气幕/光环会把盒撑大，轮位会飘；
- * - 标签只随 `tirePressure.enabled === true` 且车型受支持（四轮车 / 电瓶车）生成；
- * - `pending` 用来告诉调用方“模型或包围盒还没算出来”，下一帧需要重算。
- */
+/** 四轮胎压叠加层（`car-tires.js` 的等价实现）。因此这里不能复用`i3d-marker` 的“世界坐标点 → 屏幕”流程，而是自己维护一张标签表。 */
 
-/** 轮位轴：`side` 为车宽方向（左右轮），`front` 为车长方向（前后轮），
- *  `labelSide` 仅双轮车型使用 —— 前后轮都在中线上，靠这一侧把标签推到车身外侧。 */
+/** 轮位轴：`side` 为车宽方向（左右轮），`front` 为车长方向（前后轮），`labelSide` 仅双轮车型使用 —— 前后轮都在中线上，靠这一侧把标签推到车身外侧。 */
 type CarTireWheel = {
   key: string
   label: string
@@ -683,8 +646,7 @@ export function carTireWheels(modelType: string | undefined | null): readonly Ca
   return modelType === 'smallcar' || modelType === 'suv' ? CAR_TIRE_WHEELS : undefined
 }
 
-/** 车型切换（四轮 ↔ 双轮）后清掉不属于新轮位表的键，避免旧绑定跟着车型漂移。
- *  上游返回值整块换掉 `tirePressure`：开关只在还有轮位绑定时保持打开，样式字段沿用。 */
+/** 车型切换（四轮 ↔ 双轮）后清掉不属于新轮位表的键，避免旧绑定跟着车型漂移。上游返回值整块换掉 `tirePressure`：开关只在还有轮位绑定时保持打开，样式字段沿用。 */
 export function retargetCarTires(tires: CarTireConfig, modelType: string | undefined | null): CarTireConfig {
   if (!supportsCarTires(modelType)) return tires
   const nextWheels: Record<string, string> = {},
@@ -730,9 +692,7 @@ export function defaultCarTires(): CarTireConfig {
   return { enabled: false, mode: 'compact', fontSize: 14, opacity: 0.8, wheels: {} }
 }
 
-/** 当前条目实际要订阅的轮位实体；未启用 / 车型不支持 / 非 `sensor.*` 一律忽略。
- *  `modelType` 省略时只查 `enabled` 与 `sensor.*` —— 订阅侧拿不到车型（绑定不带宽），
- *  车型门禁交给编辑器与舞台。 */
+/** 当前条目实际要订阅的轮位实体；未启用 / 车型不支持 / 非 `sensor.*` 一律忽略。`modelType` 省略时只查 `enabled` 与 `sensor.*` —— 订阅侧拿不到车型（绑定不带宽），车型门禁交给编辑器与舞台。 */
 export function carTireEntities(
   item: { tirePressure?: CarTireConfig } | null | undefined,
   modelType?: string | null,
@@ -773,14 +733,12 @@ function carTireReading(entityId: any, states: any, formats: any = {}) {
   }
 }
 
-/** 轮位锚点（模型局部坐标）：车身外侧再偏移一点，给引线留出起点。
- *  双轮车型 `side === 0`，轮子在车身中线上，横向偏移改由 `labelSide` 决定。 */
+/** 轮位锚点（模型局部坐标）：车身外侧再偏移一点，给引线留出起点。双轮车型 `side === 0`，轮子在车身中线上，横向偏移改由 `labelSide` 决定。 */
 function carTireWheelPoints(THREE: any, bounds: any, wheel: CarTireWheel) {
   const size = bounds.getSize(new THREE.Vector3()),
     center = bounds.getCenter(new THREE.Vector3()),
     isTwoWheeler = wheel.side === 0,
-    // 两轮车的轮子在车身中线上：锚点必须用包围盒中心 x，
-    // 左右偏移只体现在引线外侧（labelSide），否则前轮会被推到车身一侧。
+    // 两轮车的轮子在车身中线上：锚点必须用包围盒中心 x，左右偏移只体现在引线外侧（labelSide），否则前轮会被推到车身一侧。
     anchor = new THREE.Vector3(
       isTwoWheeler ? center.x : center.x + wheel.side * 0.46 * size.x,
       bounds.min.y + size.y * (isTwoWheeler ? 0.16 : 0.2),

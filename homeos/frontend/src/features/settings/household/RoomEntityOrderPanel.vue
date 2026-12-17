@@ -1,7 +1,4 @@
-<!--
-  房间内实体顺序：HA 实体注册表没有顺序字段，这里写入本地覆盖（`ha_area_entity_order`）。
-  只影响本项目的列表与语音候选顺序，不回写 HA。
--->
+<!-- 房间内实体顺序：HA 实体注册表没有顺序字段，这里写入本地覆盖（`ha_area_entity_order`）。只影响本项目的列表与语音候选顺序，不回写 HA。 -->
 <template>
   <SettingsCard full static extra-class="rooms-entity-order-card">
     <div class="flex flex-wrap items-center justify-between gap-2">

@@ -35,8 +35,7 @@ _NON_IDEMPOTENT_SERVICES = frozenset(
     }
 )
 
-#: 整域一律不重试：这些域的服务多数是「做一件事」而非「设状态」，
-#: 重复执行 = 重复副作用（重复开锁/布防/推送通知）。
+#: 整域一律不重试：这些域的服务多数是「做一件事」而非「设状态」，重复执行 = 重复副作用（重复开锁/布防/推送通知）。
 _NON_IDEMPOTENT_DOMAINS = frozenset(
     {
         "script",
@@ -99,9 +98,7 @@ def _service_call_retry_safe(domain: str, service: str) -> bool:
 #: 慢服务统一超时（秒）：AI 生成、语音提问、固件安装都可能跑几十秒。
 SLOW_SERVICE_TIMEOUT = 115
 
-#: 单次控制请求的超时上限（秒）。远程学习按条数放大后理论上可达数小时，
-#: 而控制连接池只有 16 条 —— 几个「学习一整套遥控器」的请求就能把全屋控制饿死。
-#: 前端同一算法的转圈预算也远小于这个值，超出后前端早已放弃等待。
+#: 单次控制请求的超时上限（秒）。
 REMOTE_LEARNING_MAX_TIMEOUT = 180
 
 
@@ -160,8 +157,7 @@ async def fetch_all_states_single_flight(
     的既有语义。
     """
     owner = registry if registry is not None else client.__dict__
-    # 按基地址分桶：同一份登记表被多条 HA 连接记录共用时（换地址 / 主备端点切换），
-    # 不同实例的在途请求绝不能合并 —— 否则会把 A 的全量状态喂给 B。
+    # 按基地址分桶：同一份登记表被多条 HA 连接记录共用时（换地址 / 主备端点切换），不同实例的在途请求绝不能合并 —— 否则会把 A 的全量状态喂给 B。
     key = f"{_INFLIGHT_ATTR}:{getattr(client, 'base_url', '') or ''}"
     task = owner.get(key)
     if task is None or task.done():
@@ -180,16 +176,12 @@ async def fetch_all_states_single_flight(
 
         task = asyncio.ensure_future(load())
         owner[key] = task
-        # 所有等待者都被取消时任务仍会完成；兜底取一次异常，避免
-        # "Task exception was never retrieved" 的日志噪音。
+        # 所有等待者都被取消时任务仍会完成；兜底取一次异常，避免"Task exception was never retrieved" 的日志噪音。
         task.add_done_callback(lambda finished: finished.exception() if not finished.cancelled() else None)
     return await asyncio.shield(task)
 
 
-#: 各族写同一路日志。名字必须落在 ``homeos`` 树里：主应用只给 ``homeos.*`` 与 uvicorn
-#: 挂 handler（见 ``platform/core/log.py:configure_app_logging``），root 上没有 handler，
-#: 树外日志会落到 ``logging.lastResort`` —— 无时间戳 / 无 pid 的裸消息写 stderr，且只放行
-#: WARNING 以上。``homeos.ha_connector`` 在 ``log.py`` 的中文映射表里显示为「HA连接器」。
+#: 各族写同一路日志。名字必须落在 ``homeos`` 树里：主应用只给 ``homeos.*`` 与 uvicorn挂 handler（见 ``platform/core/log.py:configure_app_logging``），root 上没有 handler，树外日志会落到 ``logging.lastResort`` —— 无时间戳 / 无 pid 的裸消息写 stderr，且只放行WARNING 以上。
 LOGGER = logging.getLogger("homeos.ha_connector")
 HA_ENDPOINT_RECHECK_SECONDS = 60
 LIVE_EVENT_TYPES = ("state_changed", "entity_registry_updated", "device_registry_updated", "area_registry_updated")
@@ -200,20 +192,10 @@ HISTORY_FETCH_CONCURRENCY = 2
 HISTORY_CACHE_SECONDS = 30
 #: haConnector / other 高级参数（重连退避、心跳、历史缓存上限）的读取缓存窗口（秒）。
 _HA_TUNING_TTL_SECONDS = 5.0
-#: 实时连接 pong 等待总窗口的下限（秒）。
-#:
-#: ``wsPongTimeoutMs × wsHeartbeatMaxMisses`` 是用户可以调小的配置，但直接拿它当总窗口
-#: 会让「一次 pong 丢失」拆掉一条仍然健康的连接：HA 侧只是瞬时卡了一下，客户端却要
-#: 断开并重做一次全量同步（实测 1455 个实体、中位 ~9 秒）。给总窗口一个下限，把一次
-#: 瞬时卡顿的代价从「掉线重同步」降为「最多晚 1 分钟发现」。
+#: 实时连接 pong 等待总窗口的下限（秒）。``wsPongTimeoutMs × wsHeartbeatMaxMisses`` 是用户可以调小的配置，但直接拿它当总窗口会让「一次 pong 丢失」拆掉一条仍然健康的连接：HA 侧只是瞬时卡了一下，客户端却要断开并重做一次全量同步（实测 1455 个实体、中位 ~9 秒）。
 WS_PONG_TIMEOUT_FLOOR_SECONDS = 60.0
 
 #: 注册表事件（entity / device / area）在收包循环里的排队上限与单批上限。
-#:
-#: 这三类事件过去是在 ``recv`` 循环里**同步落库**（每条一次事务 + 三次 COUNT + 一次
-#: 目录广播）。HA 重启 / 集成重载时它们成串到达，收包循环被数据库阻塞，而实时连接的
-#: ``max_queue`` 只有 4，反压很快会传导回 HA 侧。改成「进队列 + 独立 worker 成批落库」：
-#: 收包循环只做一次 ``put_nowait``，积压时丢最旧（下一轮周期对账会补齐目录）。
 REGISTRY_EVENT_QUEUE_MAX = 512
 REGISTRY_EVENT_BATCH_MAX = 64
 # 实体翻译表只随 HA 版本变化，编辑器/墙屏每次加载都重拉一遍纯属浪费（实测 12 个集成 ~3s）。
@@ -238,9 +220,6 @@ FAILURE_OFFLINE = "offline"
 FAILURE_UNEXPECTED = "unexpected"
 
 #: 同类故障在控制台的重复提示间隔（秒）。
-#:
-#: HA 停机时重连退避封顶 10s ≈ 每分钟 6 轮，逐轮打一行会把控制台变成心跳；而原因没变时
-#: 第 6 行不比第 1 行多任何信息。这里压到一分钟一行，其余降到 DEBUG（默认 info 级别看不到）。
 OFFLINE_LOG_INTERVAL_SECONDS = 60.0
 
 
@@ -276,11 +255,7 @@ def classify_connector_failure(error: BaseException) -> str:
     return FAILURE_UNEXPECTED
 
 
-#: 断开**原因**分类：决定重连提示里给用户什么建议（与上面「日志档位」正交）。
-#:
-#: 同为 ``FAILURE_OFFLINE``（一行摘要就够），令牌失效和网线掉了对用户的意义完全不同：
-#: 前者重试一万次也不会成功、必须让用户换令牌，后者等 HA 起来即可。所以再分一层，
-#: 只用来选提示语（见 :data:`DISCONNECT_REASON_HINTS`），不改日志档位。
+#: 断开**原因**分类：决定重连提示里给用户什么建议（与上面「日志档位」正交）。同为 ``FAILURE_OFFLINE``（一行摘要就够），令牌失效和网线掉了对用户的意义完全不同：前者重试一万次也不会成功、必须让用户换令牌，后者等 HA 起来即可。
 FAILURE_AUTH = "auth"
 FAILURE_NETWORK = "network"
 FAILURE_PROTOCOL = "protocol"

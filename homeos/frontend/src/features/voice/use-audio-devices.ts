@@ -1,4 +1,3 @@
-/* ── 原 useAudioDevices.ts 的实现 ── */
 import { readLocalStorage, removeLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
 
 import { onMounted, onUnmounted, ref, computed } from 'vue'
@@ -28,9 +27,7 @@ function writeStoredId(key: string, id: string) {
   else writeLocalStorage(key, trimmedId)
 }
 
-/**
- * 同步读取本机输入设备偏好（HA STT 录音用）。
- */
+/** 同步读取本机输入设备偏好（HA STT 录音用）。 */
 function getPreferredAudioInputDeviceId(): string {
   return readStoredId(INPUT_KEY)
 }
@@ -45,9 +42,7 @@ function isNoDeviceError(deviceError: unknown) {
   return name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError'
 }
 
-/**
- * 打开一条麦克风流：先按本机偏好（ideal），失败再默认设备，再逐个枚举尝试。
- */
+/** 打开一条麦克风流：先按本机偏好（ideal），失败再默认设备，再逐个枚举尝试。 */
 export async function openAudioInputStream(): Promise<MediaStream> {
   if (typeof window !== 'undefined' && !window.isSecureContext) {
     // 措辞要能直接照做：镜像自带 https 入口（8803），内网把 http://<IP>:8801 换掉即可。
@@ -159,19 +154,12 @@ export function isEmbeddedBrowser() {
   }
 }
 
-/**
- * 同步读取本机输出设备偏好（setSinkId 用）。
- */
+/** 同步读取本机输出设备偏好（setSinkId 用）。 */
 function getPreferredAudioOutputDeviceId(): string {
   return readStoredId(OUTPUT_KEY)
 }
 
-/**
- * 将已选扬声器应用到 HTMLMediaElement（Chromium setSinkId）。
- *
- * 单独导出：`useServerTts` 是模块级单例（伙伴语音没有 effect scope），不能为它
- * 再拉一份 `useAudioDevices()`，否则会重复注册 devicechange 监听。
- */
+/** 将已选扬声器应用到 HTMLMediaElement（Chromium setSinkId）。单独导出：`useServerTts` 是模块级单例（伙伴语音没有 effect scope），不能为它再拉一份 `useAudioDevices()`，否则会重复注册 devicechange 监听。 */
 export async function applyOutputSink(el: HTMLMediaElement | null | undefined): Promise<boolean> {
   if (!el) return false
   const sinkId = getPreferredAudioOutputDeviceId()
@@ -189,9 +177,7 @@ export async function applyOutputSink(el: HTMLMediaElement | null | undefined): 
   }
 }
 
-/**
- * 本机音视频设备 composable。
- */
+/** 本机音视频设备 composable。 */
 export function useAudioDevices() {
   const inputs = ref<AudioDeviceInfo[]>([])
   const outputs = ref<AudioDeviceInfo[]>([])
@@ -250,9 +236,7 @@ export function useAudioDevices() {
     return permission.value
   }
 
-  /**
-   * 请求麦克风权限并刷新设备列表（拿到 label）。
-   */
+  /** 请求麦克风权限并刷新设备列表（拿到 label）。 */
   async function ensureMicPermission(): Promise<boolean> {
     errorTip.value = ''
     if (!secureContext) {
@@ -279,9 +263,7 @@ export function useAudioDevices() {
     }
   }
 
-  /**
-   * 枚举本机音频设备。
-   */
+  /** 枚举本机音频设备。 */
   async function refreshDevices() {
     if (!mediaSupported) {
       inputs.value = []

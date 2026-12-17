@@ -1,10 +1,4 @@
-<!--
-  多实体账户列表编辑器。每行绑定一个锚点 sensor 实体与备注，支持设主账户、增删行，
-  并为每行维护 entityMap 字段映射，同步到 source 的 multiAccounts。
-
-  视图在共用的 `AccountListRows.vue`；本文件只决定「用哪份数据 / 用哪个同步函数」，
-  外加 multiAccounts 特有的 entityMap 兜底。
--->
+<!-- 多实体账户列表编辑器。 -->
 <template>
   <AccountListRows
     :account-label="accountLabel"

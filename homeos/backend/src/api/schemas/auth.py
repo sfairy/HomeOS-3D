@@ -29,8 +29,7 @@ def _clean_username(value: str) -> str:
     cleaned = value.strip()
     if len(cleaned) < 3 or CONTROL_CHARACTERS.search(cleaned):
         raise ValueError("账号长度至少为3个字符，且不能包含控制字符。")
-    # 登录框一个输入框兼容「账号或邮箱」：账号里出现 `@` 或空格会让这行输入产生歧义
-    # （到底是账号还是邮箱），所以在注册这一步就挡住。
+    # 登录框一个输入框兼容「账号或邮箱」：账号里出现 `@` 或空格会让这行输入产生歧义（到底是账号还是邮箱），所以在注册这一步就挡住。
     if "@" in cleaned or re.search(r"\s", cleaned):
         raise ValueError("账号不能包含 @ 或空格（@ 保留给邮箱登录）。")
     return cleaned

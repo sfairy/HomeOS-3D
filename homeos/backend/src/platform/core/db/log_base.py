@@ -18,17 +18,7 @@ from sqlalchemy.orm import DeclarativeBase
 #: 日志库文件名（与 ``homeos.db`` 同目录）。
 LOG_DB_NAME = "homeos-logs.db"
 
-#: 属于日志库的表。新增时**必须**同时改这里与 ``schema.prepare_schema`` 的搬运清单
-#: （同一个常量被两边读，不存在第二份）。
-#:
-#: 只收「高频写入 + 大体积 + 可丢」三条件都满足的表：
-#:
-#: - ``event_logs`` / ``event_log_stats_hourly``：HA 刷屏时一秒几百行，占库绝大部分；
-#: - ``agent_context_timeline``：实测单机每天 20 万行以上。
-#:
-#: ``security_events``（每天个位数、写入点分散在整个审计面）与
-#: ``energy_usage_*``（一次记账要和小时代码在同事务里写日/月聚合）**留在业务库**，
-#: 理由写在各自的模型与 ``database`` 模块注释里。
+#: 属于日志库的表。新增时**必须**同时改这里与 ``schema.prepare_schema`` 的搬运清单（同一个常量被两边读，不存在第二份）。
 LOG_TABLE_NAMES: tuple[str, ...] = (
     "event_logs",
     "event_log_stats_hourly",

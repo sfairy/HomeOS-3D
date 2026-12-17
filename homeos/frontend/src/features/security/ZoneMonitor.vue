@@ -1,7 +1,4 @@
-<!--
-  安防「区域运行监控」面板。展示区域总数/已布防/告警/当前模式参与统计，
-  支持选择布防区域（全选/清空/单选）；卡片可展开查看传感器状态。
--->
+<!-- 安防「区域运行监控」面板。展示区域总数/已布防/告警/当前模式参与统计，支持选择布防区域（全选/清空/单选）；卡片可展开查看传感器状态。 -->
 <template>
   <div class="szm">
     <div class="szm-summary">
@@ -26,8 +23,7 @@
     <div v-if="liveZones.length" class="szm-select-bar">
         <p class="szm-select-bar__hint">
           <Shield class="w-3.5 h-3.5 shrink-0 opacity-60" />
-          <!-- 选中数量由上方指挥栏的布防提示负责，这里不再重复报数：
-               两处都说「已选 x/y」，在矮屏上等于白占一行。 -->
+          <!-- 选中数量由上方指挥栏的布防提示负责，这里不再重复报数：两处都说「已选 x/y」，在矮屏上等于白占一行。 -->
           <span>{{ '勾选区域后可只布防其中一部分' }}</span>
         </p>
       <div class="szm-select-bar__actions">
@@ -62,9 +58,7 @@
       >
         <header class="szm-card__head">
           <label class="szm-card__check">
-            <!-- 外层 <label> 里没有任何文本（卡片标题在 <h4>，不在 label 内），
-                 读屏拿到的可访问名是空串 —— axe 的 label 规则直接判 critical。
-                 用 aria-label 给逐个区域补名，不要靠包一层空 label。 -->
+            <!-- 外层 <label> 里没有任何文本（卡片标题在 <h4>，不在 label 内），读屏拿到的可访问名是空串 —— axe 的 label 规则直接判 critical。用 aria-label 给逐个区域补名，不要靠包一层空 label。 -->
             <input
               type="checkbox"
               :aria-label="`选择 ${zone.name} 区域`"

@@ -1,11 +1,4 @@
-/**
- * Apple 移动端「添加到主屏幕」引导条。
- *
- * 由 `DisplayView.vue` 在 `onMounted` 调 `bootAppleInstallGuide()`、`onBeforeUnmount` 调
- * `teardownAppleInstallGuide()`。它把触发按钮与说明
- * `<dialog>` 直接挂到 `document.body`（在 Vue 树之外），视图是 shell 内可重入路由，卸载时
- * 必须摘掉，否则每进出一次就多一套引导条，且弹窗会残留到其它路由。
- */
+/** Apple 移动端「添加到主屏幕」引导条。它把触发按钮与说明`<dialog>` 直接挂到 `document.body`（在 Vue 树之外），视图是 shell 内可重入路由，卸载时必须摘掉，否则每进出一次就多一套引导条，且弹窗会残留到其它路由。 */
 
 import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
 
@@ -29,12 +22,7 @@ function needsAppleInstallGuide(navigatorSource: Navigator = navigator, isStanda
 
 let disposeActiveGuide: (() => void) | null = null
 
-/**
- * 是否处于「被嵌入」的展示上下文：`?embed=1`，或页面跑在 iframe 里（`self !== top`）。
- *
- * HA 仪表盘是以 iframe 嵌入的，用户不会在 HA 面板里把 HomeOS 装到主屏幕；go2rtc 的
- * `?embed=1` 场景也复用这个判定，避免两处各写一份。
- */
+/** 是否处于「被嵌入」的展示上下文：`?embed=1`，或页面跑在 iframe 里（`self !== top`）。HA 仪表盘是以 iframe 嵌入的，用户不会在 HA 面板里把 HomeOS 装到主屏幕；go2rtc 的`?embed=1` 场景也复用这个判定，避免两处各写一份。 */
 function isEmbeddedDisplayContext(
   environment: { self?: unknown; top?: unknown } = window,
   search: string = location.search,

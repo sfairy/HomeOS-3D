@@ -338,8 +338,7 @@ class HomeToolsAutomationMixin(HomeToolsHost):
         action_tool, action_args, precondition, error = _scheduled_action(args)
         if error is not None:
             return error
-        # 与直控链路同一份能力校验：温度越界 / 模式不支持的空调任务建了也执行不了，
-        # 与其到点才发现（还会被记成一次失败执行），不如在创建时就拒掉。
+        # 与直控链路同一份能力校验：温度越界 / 模式不支持的空调任务建了也执行不了，与其到点才发现（还会被记成一次失败执行），不如在创建时就拒掉。
         if action_tool == "control_device":
             climate_error = self._scheduled_climate_error(action_args)
             if climate_error is not None:
@@ -366,8 +365,7 @@ class HomeToolsAutomationMixin(HomeToolsHost):
         return {"tasks": await scheduler.list_tasks()}
 
     async def _cancel_scheduled_task(self, args: dict[str, Any], actor: Any = None) -> dict[str, Any]:
-        # 与创建 / 修改保持一致：删除是一次不可逆的权限操作，未绑定身份的通道不能借
-        # LLM 把别人的计划任务删掉。
+        # 与创建 / 修改保持一致：删除是一次不可逆的权限操作，未绑定身份的通道不能借LLM 把别人的计划任务删掉。
         guard = self._requires_actor(actor)
         if guard is not None:
             return guard
@@ -399,8 +397,7 @@ class HomeToolsAutomationMixin(HomeToolsHost):
         getter = getattr(self._agent_config, "get_web_search_enabled", None)
         if callable(getter):
             try:
-                # 该开关的读取口在不同装配下可能是同步方法，也可能返回可等待对象；
-                # 无条件 ``await`` 会在同步实现上抛 TypeError 并被下面的 except 吞掉。
+                # 该开关的读取口在不同装配下可能是同步方法，也可能返回可等待对象；无条件 ``await`` 会在同步实现上抛 TypeError 并被下面的 except 吞掉。
                 enabled_value = getter()
                 enabled = bool(await enabled_value if inspect.isawaitable(enabled_value) else enabled_value)
             except Exception as exc:
@@ -544,8 +541,7 @@ class HomeToolsAutomationMixin(HomeToolsHost):
                 "message": f"这份草案与 {len(certain)} 条已有规则存在确定性冲突；确认继续请再说一次「就按这个执行」。",
                 "conflicts": certain,
             }
-        # 与 HTTP 路由同一套抢占：校验 → 建任务 → 标已应用是 check-then-act，
-        # 管家重试 / MCP 客户端重发都会各建一条周期任务，同一设备每天被切两次。
+        # 与 HTTP 路由同一套抢占：校验 → 建任务 → 标已应用是 check-then-act，管家重试 / MCP 客户端重发都会各建一条周期任务，同一设备每天被切两次。
         claimed = await asyncio.to_thread(service.claim_for_apply, draft_id)
         if not claimed.get("ok"):
             return {"ok": False, "message": str(claimed.get("message") or "草案正在落地或已落地，请刷新后再试。")}

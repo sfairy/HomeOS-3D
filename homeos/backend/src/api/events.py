@@ -37,8 +37,7 @@ def _parse_bool(value: str | None) -> bool:
 
 @router.get("/meta")
 def get_meta(request: Request, user: dict[str, Any] = Depends(require_user)):
-    # 保留天数要读一次 ``system_configs.data`` 全量 JSON；在事件循环里跑会和
-    # Socket.IO 状态广播抢同一个线程。同步 def 由 FastAPI 放进线程池执行。
+    # 保留天数要读一次 ``system_configs.data`` 全量 JSON；在事件循环里跑会和Socket.IO 状态广播抢同一个线程。同步 def 由 FastAPI 放进线程池执行。
     return _service(request).get_query_meta()
 
 
@@ -189,6 +188,5 @@ def get_energy_circuits(
 @router.delete("")
 async def clear_all(request: Request, user: dict[str, Any] = Depends(require_owner)):
     """清空全部事件日志。仅管理员：整表分批删除，不可撤销。"""
-    # 清空是全表分批删除（上限 500 批 × 默认 800 行），在事件循环里同步跑会把其它请求
-    # 一起卡住（这与 ui_config / license 等路由的做法一致，统一走线程池）。
+    # 清空是全表分批删除（上限 500 批 × 默认 800 行），在事件循环里同步跑会把其它请求一起卡住（这与 ui_config / license 等路由的做法一致，统一走线程池）。
     return await asyncio.to_thread(_service(request).clear_all_records)

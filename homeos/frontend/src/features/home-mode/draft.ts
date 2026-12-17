@@ -1,5 +1,4 @@
-/* ── 原 home-mode-draft.internals.ts 的实现 ── */
-/** composables：自 home-mode.internals.ts 拆出 — 草稿解析/序列化（原 home-mode-draft-util.ts） */
+/** 家居模式草稿解析与序列化。 */
 import { getEntityDomain, normalizeHomeModeTimeAt } from '@homeos/shared'
 import { normalizeSunOffset } from '@/features/home-mode/trigger-summary'
 
@@ -62,7 +61,7 @@ export interface ActionTemplate {
   [key: string]: unknown
 }
 
-// ── home-mode-draft.util ──
+// home-mode-draft.util
 function asJsonArray(raw: unknown): unknown[] {
   return Array.isArray(raw) ? raw : []
 }

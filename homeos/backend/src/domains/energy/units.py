@@ -31,8 +31,7 @@ _CUBIC_ALIASES = frozenset({"m³", "m3", "m^3", "立方米", "立方"})
 #: 命名约定里的水气前缀（``sensor.gas_`` / ``sensor.water_``）。
 _GAS_NAME_HINTS = ("_gas", "gas_", "gas.")
 _WATER_NAME_HINTS = ("_water", "water_", "water.")
-#: 名字里出现这些片段的是**设备**而不是表计（``sensor.water_heater_power`` 是电，不是水）。
-#: 单位属性优先，因此只有「没报单位」时才依赖这层排除。
+#: 名字里出现这些片段的是**设备**而不是表计（``sensor.water_heater_power`` 是电，不是水）。单位属性优先，因此只有「没报单位」时才依赖这层排除。
 _DEVICE_NAME_HINTS = ("water_heater", "waterheater", "gas_boiler", "boiler", "heater")
 
 

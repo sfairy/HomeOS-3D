@@ -1,6 +1,4 @@
-/**
- * Q03：按 preferFull 选择 lite/full URL 并加载纹理（从 studio-external-models 拆出）。
- */
+/** Q03：按 preferFull 选择 lite/full URL 并加载纹理（从 studio-external-models 拆出）。 */
 
 import { resolveModelLoadTarget, type ModelVariant } from './model-variant-upgrade'
 
@@ -37,12 +35,6 @@ type LoadHelpers = {
   const { primaryUrl, primaryVariant, cachePrepared } = resolveModelLoadTarget(itemDefinition, preferFull)
   try {
     // 先拿住已解析的资产，再校验 / 预处理。
-    //
-    // 旧写法把 `assertScene(loadAsync(...))` 串成一行：`assertScene` 一抛（约 30 个存量
-    // 模型的 GLB 场景里没有任何网格，见 `studio-external-models.ts` 的对应告警），
-    // 那份**已经解析成功**的资产就再也没人引用 —— 随后的 catch 会立刻再下、再解析一份
-    // 备用 GLB，而第一份的几何体与解码后的贴图只能等 GC。冷启动那 30 类模型因此
-    // 付两遍解析与两倍网络字节，并留下一次可见的内存尖峰。
     const rawAsset = await helpers.assetLoader.loadAsync(primaryUrl)
     let loadedAsset: LoadedModelAsset
     try {
@@ -59,11 +51,7 @@ type LoadHelpers = {
       preparedCacheKey: cachePrepared ? templateCacheKey : null,
     }
   } catch (primaryLoadError: unknown) {
-    // 备用 URL 与主 URL 相同时**不再重试**。
-    //
-    // 用户装饰（`model:<assetId>`）的两个 URL 是同一个下载地址：没有 lite/full 两份字节，
-    // 重试只会在同一份 404 上再打一次请求，日志里还会多出一条误导性的
-    // 「主资源与备用资源都失败」—— 看起来像两套资源都坏了，实际只有一个地址。
+    // 备用 URL 与主 URL 相同时**不再重试**。用户装饰（`model:<assetId>`）的两个 URL 是同一个下载地址：没有 lite/full 两份字节，重试只会在同一份 404 上再打一次请求，日志里还会多出一条误导性的「主资源与备用资源都失败」—— 看起来像两套资源都坏了，实际只有一个地址。
     if (
       helpers.isDisposed() ||
       !itemDefinition.fallbackUrl ||

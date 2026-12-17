@@ -1,7 +1,3 @@
-/**
- * @file notifications-analytics-charts.internals.ts
- * @module frontend/src/features/notifications/composables
- */
 /** 通知分析页：echarts option 构建（纯函数，无 Vue 依赖以外的状态） */
 
 import type { EChartsCoreOption } from 'echarts'

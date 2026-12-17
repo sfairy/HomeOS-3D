@@ -40,8 +40,7 @@ MAX_PIXELS = 2097152
 MAX_CACHE_BYTES = 268435456
 MAX_ENTRIES = 2048
 MAX_AGE_SECONDS = 2592000
-#: 容量/过期清理需要 glob + stat 整个缓存目录（上千个文件）：写入时最多每这么多秒做一次，
-#: 而不是每次写都扫。两次清理之间超额的量以单条上限 × 期间写入数为界。
+#: 容量/过期清理需要 glob + stat 整个缓存目录（上千个文件）：写入时最多每这么多秒做一次，而不是每次写都扫。两次清理之间超额的量以单条上限 × 期间写入数为界。
 PRUNE_INTERVAL_SECONDS = 60.0
 
 _last_prune_at: dict[str, float] = {}
@@ -69,8 +68,7 @@ def read_cache(path: Path) -> bytes | None:
     root = path.parent.parent
     if not root.exists():
         return None
-    # 写入是「临时文件 + 原子 replace」，读永远看到完整文件：读之间用共享锁并行，
-    # 只和清理（独占锁）互斥。舞台首屏会并发请求多张灯光图层，独占锁会让它们排队。
+    # 写入是「临时文件 + 原子 replace」，读永远看到完整文件：读之间用共享锁并行，只和清理（独占锁）互斥。舞台首屏会并发请求多张灯光图层，独占锁会让它们排队。
     try:
         with cache_lock(root, shared=True):
             stat = path.stat()
@@ -123,8 +121,7 @@ def _prune(root: Path, now: float) -> None:
 def write_cache(path: Path, content: bytes) -> None:
     if not content or len(content) > MAX_ENTRY_BYTES:
         raise HTTPException(413, detail='缓存图层过大。')
-    # Pillow 只在真正写缓存图层时导入：3D 数据面的模块级 import 不应把 PIL 链路
-    # （源码态约 23 ms）算进每次冷启动。
+    # Pillow 只在真正写缓存图层时导入：3D 数据面的模块级 import 不应把 PIL 链路（源码态约 23 ms）算进每次冷启动。
     from PIL import Image, UnidentifiedImageError
 
     try:

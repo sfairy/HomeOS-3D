@@ -209,8 +209,7 @@ class AgentSessionStoreService:
         trimmed_assistant = (assistant_content or "").strip()
         if trimmed_assistant:
             entry.history.append(AgentSessionTurn(role="assistant", content=trimmed_assistant))
-        # 一轮只落库一次：过去 user / assistant 各开一个 session、各做一次 `NOT IN` 删除，
-        # 一回合两次提交（10–40ms 事件循环时间），而且每次删除都要重扫整个会话的行。
+        # 一轮只落库一次：过去 user / assistant 各开一个 session、各做一次 `NOT IN` 删除，一回合两次提交（10–40ms 事件循环时间），而且每次删除都要重扫整个会话的行。
         self.append_turns_persisted(
             session_id,
             [(role, content) for role, content in (("user", user_message), ("assistant", trimmed_assistant)) if content],

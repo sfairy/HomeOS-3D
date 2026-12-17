@@ -70,8 +70,7 @@ const routes: RouteRecordRaw[] = [
     props: true,
   },
   {
-    // 后台整片区域先确认管理员会话：requiresAuth 让游客直接换页；area:"admin" 让守卫放行前跑 admin.bootstrap()，
-    // 把「有 cookie 但不是管理员」也挡在 bundle 之外。
+    // 后台整片区域先确认管理员会话：requiresAuth 让游客直接换页；area:"admin" 让守卫放行前跑 admin.bootstrap()，把「有 cookie 但不是管理员」也挡在 bundle 之外。
     path: "/admin/:page?/:tab?",
     name: "admin",
     component: AdminLayout,
@@ -89,8 +88,7 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  // 锚点滚动：hashScrollOffset 取目标元素 scroll-margin-top 当 top 偏移，否则 sticky 顶栏盖住区块标题。
-  // vue-router 的 el 定位不读 CSS scroll-margin-top，必须手动取。
+  // 锚点滚动：hashScrollOffset 取目标元素 scroll-margin-top 当 top 偏移，否则 sticky 顶栏盖住区块标题。vue-router 的 el 定位不读 CSS scroll-margin-top，必须手动取。
   scrollBehavior(to) {
     if (!to.hash) return { top: 0 };
     const target = document.querySelector(to.hash);
@@ -99,10 +97,7 @@ const router = createRouter({
   },
 });
 
-/**
- * 需要登录的页面在挂载之前拦掉。判定在 resolveAdminGate（纯函数），这里只接 store。
- * requiresAuth 只在服务端判定无会话时拦；useAdminStore() 在此安全，因为 pinia 先于 router 安装。
- */
+/** 需要登录的页面在挂载之前拦掉。requiresAuth 只在服务端判定无会话时拦；useAdminStore() 在此安全，因为 pinia 先于 router 安装。 */
 router.beforeEach(async (to) => {
   // /setup 状态必须第一帧确定，否则骨架跳变。守卫里 probeSetupStatus 一次，视图 setup() 同步取快照。
   if (to.name === "setup") {
@@ -117,13 +112,10 @@ router.beforeEach(async (to) => {
   });
 });
 
-/**
- * 懒加载失败最后一道提示。lazyPage 已重试并在预算内刷新；仍失败时告诉用户「刷新即可」，否则 vue-router 静默 reject。
- */
+/** 懒加载失败最后一道提示。lazyPage 已重试并在预算内刷新；仍失败时告诉用户「刷新即可」，否则 vue-router 静默 reject。 */
 router.onError((error) => {
   if (!isDynamicImportFailure(error)) return;
-  // 刷新已由 `lazyWithStaleChunkRecovery` 尝试过（有预算的话页面已经在重载）。
-  // 走到这里说明没刷新或刷新后仍失败，给一条可操作的提示。
+  // 刷新已由 `lazyWithStaleChunkRecovery` 尝试过（有预算的话页面已经在重载）。走到这里说明没刷新或刷新后仍失败，给一条可操作的提示。
   console.warn("[store] 页面资源加载失败（多半是发版后未刷新）：", error);
   try {
     useStoreToast().show(STALE_CHUNK_HINT, "err");

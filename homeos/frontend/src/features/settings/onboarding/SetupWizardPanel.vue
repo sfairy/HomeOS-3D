@@ -1,7 +1,4 @@
-<!--
-  入门向导面板根容器。按流程编排连接 HA / 安防 / 能源 / 环境 / 户型 / 完成六步，
-  通过 useSetupWizardPanel 管理步骤状态、进度与各步表单，并向环境步骤 provide 上下文。
--->
+<!-- 入门向导面板根容器。按流程编排连接 HA / 安防 / 能源 / 环境 / 户型 / 完成六步，通过 useSetupWizardPanel 管理步骤状态、进度与各步表单，并向环境步骤 provide 上下文。 -->
 <template>
   <PageShell
     :active-tab="activeTab"

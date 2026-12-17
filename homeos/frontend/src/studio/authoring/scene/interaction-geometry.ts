@@ -1,26 +1,4 @@
-/**
- * 交互几何烘焙（上游 `studio-interaction-geometry.js`，）。
- *
- * ## 它解决什么
- *
- * 3D 场景里「不挡视线但要点得到」的东西（楼层地面、可交互热区）不能直接参与渲染，
- * 否则会盖住家具；也不能只留一个盒子，否则点击判定和真实形状对不上。上游的做法是
- * 把这些源几何**烘焙成一份合并几何**，只用于射线检测（`interactionRenderProxy`）：
- *
- * 1. 同层的所有源几何按属性合并到一个 `BufferGeometry`；
- * 2. 顶点在烘焙时**一次性**乘上各自的局部矩阵（含透视除法），之后射线检测不必再逐节点算矩阵；
- * 3. 法线/切线用逆转置矩阵（`getNormalMatrix`）变换并归一化，否则 Non-uniform scale 下光照会错。
- *
- * ## 为什么是生成器
- *
- * 大户型合并上万个顶点会卡住主线程。`bakeIncrementally` 把工作切成「每 128 个顶点一 yielded
- * 帧」，调用方在每个 `yield` 处让出一帧，加载进度条因此能真实前进而不是假动画。
- *
- * `mergedBytes` 用来在烘焙**之前**估算显存占用，超预算就别烘焙，直接退回 AABB 检测。
- *
- * 本项目的 three 是浏览器直载的外部模块，编译期只有宽泛的影子声明，所以这里用最小结构化
- * 接口描述用到的部分。
- */
+/** 交互几何烘焙（上游 `studio-interaction-geometry.js`，）。它解决什么：3D 场景里「不挡视线但要点得到」的东西（楼层地面、可交互热区）不能直接参与渲染，否则会盖住家具；也不能只留一个盒子，否则点击判定和真实形状对不上。 */
 
 /** 三维向量 / 四维向量的最小字段面。 */
 interface Vec3Like {
@@ -91,15 +69,7 @@ type TypedArrayConstructor = new (
   [index: number]: number
 }
 
-/**
- * 增量烘焙合并几何。
- *
- * 每个 `yield` 就是一个「可以喘口气」的点：属性分配、索引分配、每 128 个顶点、每 1024 个
- * 索引各让出一次。调用方用 `for (const _ of build()) await nextFrame()` 推进即可。
- *
- * 中途被丢弃（`generator.return()`，例如切层/取消加载）时，`finally` 会 `dispose` 半成品，
- * 不会留下没有 owner 的几何体占显存。
- */
+/** 增量烘焙合并几何。 */
 export function* bakeIncrementally(
   three: BakeThree,
   sources: ReadonlyArray<BakeSource>,
@@ -107,8 +77,7 @@ export function* bakeIncrementally(
 ): Generator<void, BakedGeometry, undefined> {
   const firstGeometry = sources[0].geometry
   const attributeNames = Object.keys(firstGeometry.attributes)
-  // 合并后的顶点总数决定每个属性的缓冲长度：这里只按 position 计数，其余属性必须与之等长
-  // （glb 里出现不等长属性说明模型本身有问题，按 position 走至少不会越界）。
+  // 合并后的顶点总数决定每个属性的缓冲长度：这里只按 position 计数，其余属性必须与之等长（glb 里出现不等长属性说明模型本身有问题，按 position 走至少不会越界）。
   const totalVertexCount = sources.reduce((total, source) => total + source.geometry.attributes.position.count, 0)
   const mergedGeometry = new three.BufferGeometry()
   const boundingBox = new three.Box3()
@@ -214,8 +183,7 @@ export function* bakeIncrementally(
                 normalMatrixElements[2] * normalX +
                 normalMatrixElements[5] * normalY +
                 normalMatrixElements[8] * normalZ,
-              // 归一化必须防 0：退化三角形（面积为 0）的法线是零向量，除 0 会写出 NaN，
-              // 而 NaN 顶点会让整块 boundingSphere 变成 NaN，射线检测直接失效。
+              // 归一化必须防 0：退化三角形（面积为 0）的法线是零向量，除 0 会写出 NaN，而 NaN 顶点会让整块 boundingSphere 变成 NaN，射线检测直接失效。
               normalInverseLength = 1 / (Math.hypot(rotatedX, rotatedY, rotatedZ) || 1)
             ;(normalArray[componentOffset] = rotatedX * normalInverseLength),
               (normalArray[componentOffset + 1] = rotatedY * normalInverseLength),
@@ -272,12 +240,7 @@ export function* bakeIncrementally(
   }
 }
 
-/**
- * 估算合并后的显存字节数（烘焙前调用）。
- *
- * 口径与上游一致：顶点属性按「总顶点数 × itemSize × 每元素字节」累加，索引按顶点数是否超过
- * 65535 选 2 字节或 4 字节。
- */
+/** 估算合并后的显存字节数（烘焙前调用）。口径与上游一致：顶点属性按「总顶点数 × itemSize × 每元素字节」累加，索引按顶点数是否超过65535 选 2 字节或 4 字节。 */
 export function mergedBytes(sources: ReadonlyArray<BakeSource>): number {
   const firstGeometry = sources[0].geometry,
     totalVertexCount = sources.reduce((total, source) => total + source.geometry.attributes.position.count, 0)

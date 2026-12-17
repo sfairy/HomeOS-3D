@@ -1,4 +1,3 @@
-/** 锚定弹窗外壳（底层承载组件） */
 <template>
   <!-- centered 模式：内联渲染，不经过 Teleport -->
   <div
@@ -65,6 +64,7 @@
   </Teleport>
 </template>
 <script setup>
+/** 锚定弹窗外壳（底层承载组件）。 */
 import { computed, inject, onBeforeUnmount, onMounted, ref, useAttrs } from 'vue'
 import { X } from '@lucide/vue'
 import { useEntityPopupAnchor } from '@/domain/entity/popup/use-entity-popup-anchor'
@@ -112,14 +112,7 @@ const props = defineProps({
   ariaLabel: { type: String, default: '' },
   /** 可访问性：启用焦点陷阱与 Escape 关闭（默认开启） */
   trapFocus: { type: Boolean, default: true },
-  /**
-   * 是否以「模态」方式呈现。
-   *
-   * 不传时跟随 `centered`：居中渲染是列表/详情页里的真弹窗（背景该被隔离），
-   * 锚定在设备磁贴旁的是**弹层（popover）**——它从磁贴长出来，背景仍是用户
-   * 正在操作的内容，声明 `aria-modal` 会让读屏谎称「背景不可用」。
-   * 因此只有模态态才取滚动锁、隔离背景、并且对读屏声明 aria-modal。
-   */
+  /** 是否以「模态」方式呈现。不传时跟随 `centered`：居中渲染是列表/详情页里的真弹窗（背景该被隔离），锚定在设备磁贴旁的是**弹层（popover）**——它从磁贴长出来，背景仍是用户正在操作的内容，声明 `aria-modal` 会让读屏谎称「背景不可用」。 */
   modal: { type: Boolean, default: undefined },
 })
 
@@ -133,8 +126,7 @@ const isModal = computed(() => (props.modal === undefined ? Boolean(centered) : 
 /** 当前是否需要接管焦点（模态 + trapFocus）。 */
 const trapActive = computed(() => isModal.value && props.trapFocus)
 
-// 计算锚点定位：useAnchor 标识是否使用 fixed 锚点；anchorStyle 为 wrapper 定位样式；
-// popupClass 为根据方位/翻转结果附加的类名集合；arrowStyle 为箭头位置样式
+// 计算锚点定位：useAnchor 标识是否使用 fixed 锚点；anchorStyle 为 wrapper 定位样式；popupClass 为根据方位/翻转结果附加的类名集合；arrowStyle 为箭头位置样式
 const { useAnchor, anchorStyle, popupClass, arrowStyle } = useEntityPopupAnchor(
   props,
   () => props.width,
@@ -143,8 +135,7 @@ const { useAnchor, anchorStyle, popupClass, arrowStyle } = useEntityPopupAnchor(
 )
 
 /**
- * wrapper 容器类名集合
- * 合并：基础类 + 透传 class + 指针目标类 + fixed 锚点类 + 方位类
+ * wrapper 容器类名集合合并：基础类 + 透传 class + 指针目标类 + fixed 锚点类 + 方位类
  * @returns {string[]}
  */
 const wrapperClasses = computed(() => {
@@ -158,8 +149,7 @@ const wrapperClasses = computed(() => {
 })
 
 /**
- * inner 容器类名集合
- * 媒体弹窗在百分比模式下将指针目标挂到 inner
+ * inner 容器类名集合媒体弹窗在百分比模式下将指针目标挂到 inner
  * @returns {string[]}
  */
 const innerClasses = computed(() => {
@@ -169,8 +159,7 @@ const innerClasses = computed(() => {
 })
 
 /**
- * 透传给 wrapper 的属性集合
- * 剔除 class 与 style（class 已并入 wrapperClasses，style 由 wrapperStyle 接管）
+ * 透传给 wrapper 的属性集合剔除 class 与 style（class 已并入 wrapperClasses，style 由 wrapperStyle 接管）
  * @returns {Object}
  */
 const passthroughAttrs = computed(() => {
@@ -192,19 +181,11 @@ const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), textarea, input, se
 /** 初始焦点优先落在这类元素上：用户打开弹窗首先想操作的就是它们。 */
 const PREFERRED_FOCUS_SELECTOR = 'input:not([type="hidden"]), textarea, select, [autofocus]'
 
-/**
- * 模态态的生命周期接线。
- *
- * 三件事必须一起做，缺一个就只是「看起来像模态」：
- * - 背景 `inert`：读屏不再念到背后内容、指针也点不到；
- * - 滚动锁：长弹窗打开时背景不会跟着滚；
- * - Esc 走全局层级栈：嵌套浮层时只关最上面那层。
- */
+/** 模态态的生命周期接线。三件事必须一起做，缺一个就只是「看起来像模态」。 */
 const inertState = computed(() => trapActive.value)
 useBackgroundInert(shellRef, inertState)
 useBodyScrollLock(inertState, 'AnchoredPopupShell')
-// Esc 只跟 trapFocus 走，不跟模态走：锚定弹层（非模态）同样应能按 Esc 关闭，
-// 这是它此前的行为，不能因为改成「模态才接管」而退化。
+// Esc 只跟 trapFocus 走，不跟模态走：锚定弹层（非模态）同样应能按 Esc 关闭，这是它此前的行为，不能因为改成「模态才接管」而退化。
 useEscLayer(
   computed(() => props.trapFocus),
   () => emit('close'),
@@ -242,8 +223,6 @@ onMounted(() => {
   root.setAttribute('tabindex', '-1')
   root.addEventListener('keydown', handleShellKeydown)
   // 延迟聚焦，避免打断上层渲染动画/自动聚焦逻辑。
-  // 顺序：优先可输入控件 → 容器内首个可聚焦元素 → 容器自身。
-  // 直接 focus 容器会让键盘用户多按一次 Tab 才进内容，这是本组件此前的实际表现。
   requestAnimationFrame(() => {
     if (!root.isConnected || root.contains(document.activeElement)) return
     const preferred = root.querySelector(PREFERRED_FOCUS_SELECTOR)

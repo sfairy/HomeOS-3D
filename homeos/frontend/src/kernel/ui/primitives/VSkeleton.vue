@@ -1,9 +1,3 @@
-/**
- * @file VSkeleton.vue
- * @module components/common/base
- * @description 通用骨架屏原子组件。支持 title/text/card 等多种形态、自定义宽高、
- *  脉冲动画与无障碍标签，供 VPanelSkeleton 等组合使用或单独作为加载占位。
- */
 <template>
   <div
     class="v-skeleton"
@@ -15,6 +9,7 @@
 </template>
 
 <script setup lang="ts">
+/** 通用骨架屏原子组件：支持 title/text/card 形态、自定义宽高与脉冲动画。 */
 import { computed } from 'vue'
 
 const props = defineProps({

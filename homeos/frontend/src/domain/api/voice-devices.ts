@@ -1,14 +1,4 @@
-/**
- * 语音终端 API（配对授权 + 唤醒词）。
- *
- * 「语音终端」= 能自己发 HTTP 请求的设备（ESP32 / 自研网关 / 树莓派）。
- * 小米、天猫等成品音箱不在此列 —— 它们只会连厂商云，能把它们当播报喇叭用
- * （见「播报输出」），但没法让它们把语音发过来。
- *
- * 服务端把凭据只存哈希，所以这些接口**永远不会**回传配对码之外的东西：
- * `pairingCode` 只在生成那一次出现，`deviceCredential` / `accessToken` 只回给设备本身。
- * 管理端列表只含 `id` / `gatewayId` / `deviceId` / 权限与接收人。
- */
+/** 语音终端 API（配对授权 + 唤醒词）。 */
 import type { AxiosRequestConfig } from 'axios'
 import { apiDelete, apiGet, apiPost, apiPut } from '../../kernel/http/index'
 
@@ -73,12 +63,7 @@ export function createVoicePairing(memberId?: string, config?: AxiosRequestConfi
   return apiPost<VoicePairingCode>('/agent/voice-devices/pairing', memberId ? { memberId } : {}, config)
 }
 
-/**
- * 用配对码换设备凭证（设备侧调用；管理端只在「本机模拟配对」调试时用）。
- *
- * 返回的 `deviceCredential` **只出现这一次**：服务端只存它的 sha256，丢了就只能吊销重配。
- * 这个端点不需要登录 Cookie（设备凭证鉴权），所以在 CSRF 豁免表里。
- */
+/** 用配对码换设备凭证（设备侧调用；管理端只在「本机模拟配对」调试时用）。这个端点不需要登录 Cookie（设备凭证鉴权），所以在 CSRF 豁免表里。 */
 export function pairVoiceDevice(
   pairingCode: string,
   voiceGatewayId: string,
@@ -125,13 +110,7 @@ export function fetchWakeWords(config?: AxiosRequestConfig) {
   return apiGet<WakeWordSnapshot>('/agent/wake-words', config)
 }
 
-/**
- * 整表替换唤醒词（带版本 CAS）。
- *
- * `expectedVersion` 是上一次读到的版本：网关在保存期间被别的终端改过时，服务端返回 409，
- * 前端应提示「唤醒词已更新，请刷新后重试」而不是覆盖别人的修改。
- * `expectedGatewayId` 同理，用于「管理网关切换后不要写错网关」。
- */
+/** 整表替换唤醒词（带版本 CAS）。 */
 export function replaceWakeWords(
   words: string[],
   expectedVersion: number,

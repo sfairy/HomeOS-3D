@@ -1,5 +1,5 @@
-/** * 通知中心视图：数据分析 + 消息流双栏布局。 */
 <script setup lang="ts">
+/** 通知中心视图：数据分析 + 消息流双栏布局。 */
 import NotificationsViewAnalytics from './ViewAnalytics.vue'
 import NotificationsViewHero from './ViewHero.vue'
 import NotificationsViewStream from './ViewStream.vue'
@@ -31,9 +31,7 @@ const {
   filterBySource,
   filterByLevel,
   formatCount,
-  /* 组合式函数导出的是 formatNotificationHourOption；此处原名 formatHourOption 解构不到，
-     会得到 undefined 并以 required Function prop 传给 ViewToolbar，
-     导致整页被 ErrorBoundary 拦下（$props.formatHourOption is not a function）。 */
+  /* 组合式函数导出的是 formatNotificationHourOption；此处原名 formatHourOption 解构不到，会得到 undefined 并以 required Function prop 传给 ViewToolbar，导致整页被 ErrorBoundary 拦下（$props.formatHourOption is not a function）。 */
   formatNotificationHourOption: formatHourOption,
 } = useNotificationsView()
 </script>

@@ -1,9 +1,4 @@
-/**
- * `bathtub`（1700 × 580 × 780 mm 独立浴缸）参数化重建。
- *
- * 槽位：0 陶瓷缸体 / 1 龙头 / 2 缸沿。
- * 原模型是「一个实心盒子」，缸壁厚度、内胆与缸沿都是贴图。
- */
+/** `bathtub`（1700 × 580 × 780 mm 独立浴缸）参数化重建。 */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
 import { b } from '../lib/furniture-parts.mjs'
 

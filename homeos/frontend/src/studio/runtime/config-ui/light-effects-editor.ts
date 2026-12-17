@@ -1,15 +1,4 @@
-/**
- * 灯光卡片的「自定义 3D 光效」编辑器（标准光影模式）。
- *
- * 轻量柔光模式不需要它：那套模式由区域光照统一给出范围。标准光影模式下每盏灯可以单独
- * 决定 3D 亮度上下限、色温上下限（或跟随户型灯具色温），以及设备没有回报时的默认姿态。
- * 控件只写 ``item.standardLightEffects``，渲染参数由
- * :func:`withInteractionLightEffects` 折算，面板与舞台因此共用同一份口径。
- *
- * 预览（``onPreview``）让舞台按某个键的极端值点灯一次，便于在真实户型里比对范围；
- * ``onRestore`` 结束预览、回到真实状态。两者都「尽力而为」：舞台拒绝或超时只更新状态行
- * 文本，不阻断编辑。
- */
+/** 灯光卡片的「自定义 3D 光效」编辑器（标准光影模式）。 */
 
 import { standardLightEffectsDraft } from '@/studio/bridge/presets'
 
@@ -156,12 +145,7 @@ function isPairViolated(field: NumericField, pairedValue: unknown, value: number
   return field.key.endsWith('Min') ? value > pairedValue : value < pairedValue
 }
 
-/**
- * 渲染并维护一块光效编辑区。
- *
- * 句柄只暴露 ``refresh(state)``：面板每次重绘都会重建 DOM，这里按能力签名决定是否需要
- * 重建，避免每帧状态推送都把输入框清空。
- */
+/** 渲染并维护一块光效编辑区。句柄只暴露 ``refresh(state)``：面板每次重绘都会重建 DOM，这里按能力签名决定是否需要重建，避免每帧状态推送都把输入框清空。 */
 class StandardLightEffectsEditor implements StandardLightEffectsEditorHandle {
   private readonly document: Document
   private readonly host: HTMLElement

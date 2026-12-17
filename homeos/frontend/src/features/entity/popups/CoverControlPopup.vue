@@ -1,4 +1,3 @@
-/** - 基于 PopupShell 渲染 cover 域控制面板（窗帘、卷帘、车库门等） */
 <template>
   <!-- CoverControlPopup 窗帘/盖板控制弹窗：控制窗帘、卷帘等 cover 实体 -->
   <PopupShell
@@ -75,15 +74,8 @@
 </template>
 
 <script setup>
-/**
- * CoverControlPopup - 窗帘/盖板控制弹窗组件
- * 功能特性：
- * - 控制 cover 实体（窗帘、卷帘、车库门等）
- * - 支持打开、关闭、停止操作
- * - 支持位置调节（如有）
- * - 显示当前状态
- * - 弹出式面板
- */
+/** 基于 PopupShell 渲染 cover 域控制面板（窗帘、卷帘、车库门等）。 */
+/** CoverControlPopup - 窗帘/盖板控制弹窗组件功能特性 */
 import { ArrowUpFromLine, Square, ArrowDownToLine } from '@lucide/vue'
 import PopupShell from '@/features/entity/popups/PopupShell.vue'
 import PopupHead from '@/features/entity/popups/PopupHead.vue'

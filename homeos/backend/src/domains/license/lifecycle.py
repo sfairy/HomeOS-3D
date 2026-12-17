@@ -47,10 +47,7 @@ def grace_days(settings: Any) -> int:
     return max(0, value)
 
 
-#: 允许进入宽限窗口的授权状态。
-#:
-#: ``ACTIVE`` / ``GRACE``：正常与已进入宽限；``STARTUP_VALIDATION_REQUIRED``：进程刚起、
-#: 还没联网确认（此时不该因为「没网」就停掉全屋控制）。
+#: 允许进入宽限窗口的授权状态。``ACTIVE`` / ``GRACE``：正常与已进入宽限；``STARTUP_VALIDATION_REQUIRED``：进程刚起、还没联网确认（此时不该因为「没网」就停掉全屋控制）。
 GRACE_ALLOWED_STATUSES = frozenset({"ACTIVE", "GRACE", "STARTUP_VALIDATION_REQUIRED", ""})
 
 
@@ -73,9 +70,7 @@ def evaluate(service: Any) -> bool:
     except Exception:
         logger.warning("宽限期判定读取授权状态失败，按不可用处理", exc_info=True)
         return False
-    # 状态门：宽限只对「授权仍然有效、只是过期」成立。``REVOKED``（停用 / 退款回收）、
-    # ``INSTANCE_CHANGED``（已解绑换机）这类终态必须立刻失效 —— 否则后台停用之后，
-    # 客户机在「租约剩余 + 90 天宽限」内仍能开关设备，等于退款没回收授权。
+    # 状态门：宽限只对「授权仍然有效、只是过期」成立。``REVOKED``（停用 / 退款回收）、``INSTANCE_CHANGED``（已解绑换机）这类终态必须立刻失效 —— 否则后台停用之后，客户机在「租约剩余 + 90 天宽限」内仍能开关设备，等于退款没回收授权。
     status = str(getattr(state, "status", "") or "").upper()
     if status not in GRACE_ALLOWED_STATUSES:
         logger.info("宽限期判定：授权状态为 %s，不进入宽限", status or "(空)")
@@ -354,8 +349,7 @@ def hardware_instance_id(
     ).instance_id
 
 
-#: 心跳间隔下限（秒）：商店下发的 heartbeatIn 再小也不能低于这个值，否则会把商店打爆。
-#: 允许用 HOMEOS_LICENSE_HEARTBEAT_SECONDS 覆盖（现场排障时想更频繁地拉状态）。
+#: 心跳间隔下限（秒）：商店下发的 heartbeatIn 再小也不能低于这个值，否则会把商店打爆。允许用 HOMEOS_LICENSE_HEARTBEAT_SECONDS 覆盖（现场排障时想更频繁地拉状态）。
 DEFAULT_MIN_HEARTBEAT_SECONDS = 30
 
 
@@ -392,9 +386,7 @@ def heartbeat_seconds(raw: Any, default: int = 300) -> int:
     return value if value > 0 else default
 
 
-#: 不可被 INVALID 覆盖的终端态：吊销 / 停用 / 到期这类结论要原样展示给用户。
-#: ``ACCESS_EXPIRED`` 必须在列：否则进程重启时 ``_validate_saved_state`` 会因本地
-#: 签名租约尚未过期而把状态写回 ``ACTIVE``，绕过商店侧的访问到期结论。
+#: 不可被 INVALID 覆盖的终端态：吊销 / 停用 / 到期这类结论要原样展示给用户。``ACCESS_EXPIRED`` 必须在列：否则进程重启时 ``_validate_saved_state`` 会因本地签名租约尚未过期而把状态写回 ``ACTIVE``，绕过商店侧的访问到期结论。
 TERMINAL_STATES = frozenset(
     {
         "INVALID",
@@ -428,8 +420,7 @@ def signed_timestamp(payload: dict, key: str) -> datetime | None:
     try:
         return aware(parse_timestamp(raw))
     except (LicenseCryptoError, TypeError, ValueError):  # fmt: skip
-        # 租约时间戳坏了等于「没有可信时间锚点」：上层据此跳过时钟回拨判定，
-        # 不能让它把整个状态接口打挂 —— 但要留痕，否则时钟问题永远查不出来。
+        # 租约时间戳坏了等于「没有可信时间锚点」：上层据此跳过时钟回拨判定，不能让它把整个状态接口打挂 —— 但要留痕，否则时钟问题永远查不出来。
         logger.warning("签名租约的 %s 时间戳无法解析，按缺失处理: %r", key, raw, exc_info=True)
         return None
 

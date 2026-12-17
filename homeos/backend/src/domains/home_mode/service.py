@@ -118,9 +118,7 @@ class HomeModeService:
         self._active_mode_id: str | None = None
         self._timer: asyncio.Task | None = None
         self._transition_lock = asyncio.Lock()
-        #: 激活序号（只在转换锁内置位）：用来判断「这次淘汰是否已被更新的激活作废」。
-        #: 淘汰必须在锁外做（``deactivate`` 要拿同一把锁），两次几乎同时的激活会各自
-        #: 看到对方生效并把对方干掉，最后没有任何模式处于激活态。
+        #: 激活序号（只在转换锁内置位）：用来判断「这次淘汰是否已被更新的激活作废」。淘汰必须在锁外做（``deactivate`` 要拿同一把锁），两次几乎同时的激活会各自看到对方生效并把对方干掉，最后没有任何模式处于激活态。
         self._activation_epoch = 0
         #: 「当前正在执行的激活任务」槽（单元素列表，供 restart 模式取消旧的）。
         self._activation_slot: list[asyncio.Task | None] = [None]
@@ -146,8 +144,7 @@ class HomeModeService:
         self._active_mode_id = active["id"] if active is not None else None
         if active is not None:
             logger.info("已恢复激活家庭模式: %s", active["name"])
-            # 过渡模式（如「回家」）在重启后重新计时：丢失的时间戳无法可靠还原，
-            # 而让一次进门动作永久挂在 header 上才是真问题。
+            # 过渡模式（如「回家」）在重启后重新计时：丢失的时间戳无法可靠还原，而让一次进门动作永久挂在 header 上才是真问题。
             self._schedule_settle(active)
         await self.reload_trigger_bindings()
         await self._runtime_logs.load()
@@ -210,9 +207,7 @@ class HomeModeService:
         except Exception as exc:  # 回落失败不能静默：否则模式会一直挂着
             logger.warning("模式自动回落失败(%s): %s", mode_id, exc)
         finally:
-            # 只在字典里仍是「本次任务」时才移除：直接 pop(mode_id) 会把重新激活时
-            # 登记的新定时器一起删掉，之后第三次激活就再也取消不到那个活着的旧定时器，
-            # 旧定时器到点会把刚重新激活的模式提前回落。
+            # 只在字典里仍是「本次任务」时才移除：直接 pop(mode_id) 会把重新激活时登记的新定时器一起删掉，之后第三次激活就再也取消不到那个活着的旧定时器，旧定时器到点会把刚重新激活的模式提前回落。
             if self._settle_tasks.get(mode_id) is asyncio.current_task():
                 self._settle_tasks.pop(mode_id, None)
 
@@ -399,8 +394,7 @@ class HomeModeService:
             return mode_to_dict(mode)
 
     async def update(self, mode_id: str, data: dict[str, Any]) -> dict[str, Any]:
-        # 同步写库会把 SQLite 写锁等待（最坏 busy_timeout）压到事件循环上；
-        # 与 create/remove 保持同一口径，丢进 executor。
+        # 同步写库会把 SQLite 写锁等待（最坏 busy_timeout）压到事件循环上；与 create/remove 保持同一口径，丢进 executor。
         mode_snapshot = await run_db(self.update_sync, mode_id, data)
         await self.reload_trigger_bindings()
         return mode_snapshot
@@ -427,8 +421,7 @@ class HomeModeService:
             not_found(api_error("HOME_MODE_NOT_FOUND"))
         if mode.get("isActive") or self._active_mode_id == mode_id:
             outcome = await self.deactivate(mode_id)
-            # 停用未完成（restoreIncomplete）时模式仍是激活态、快照仍保留：此时删行会把
-            # 唯一的恢复依据（快照）和重试入口一起删掉，设备停在半恢复状态且无从补救。
+            # 停用未完成（restoreIncomplete）时模式仍是激活态、快照仍保留：此时删行会把唯一的恢复依据（快照）和重试入口一起删掉，设备停在半恢复状态且无从补救。
             if isinstance(outcome, dict) and outcome.get("restoreIncomplete"):
                 bad_request(api_error("HOME_MODE_RESTORE_INCOMPLETE", mode.get("name") or mode_id))
         mode_snapshot = await run_db(self._delete_mode_row, mode_id)
@@ -469,8 +462,7 @@ class HomeModeService:
             if isinstance(entry, dict) and entry.get("id")
         }
         if order_by_id:
-            # 一次性 IN 查询取回全部目标模式：逐条 `session.get` 会让拖拽排序 N 个模式
-            # 产生 N 次往返（N+1）。
+            # 一次性 IN 查询取回全部目标模式：逐条 `session.get` 会让拖拽排序 N 个模式产生 N 次往返（N+1）。
             await run_db(self._apply_reorder, order_by_id)
         await self.reload_trigger_bindings()
         return await run_db(self.find_all)
@@ -575,9 +567,7 @@ class HomeModeService:
             self._bump_activation_epoch(epoch)
             return activate_home_mode(self._activate_state, self._deps, mode_id, meta)
 
-        # 显式声明为 ``Any``：``run_with_execution_mode`` 的返回是 ``Any``，但下面又要按
-        # ``dict`` 读两个字段；不加声明的话检查器会把后续读取产生的收窄带到 ``return`` 上，
-        # 让对外契约退化成「任意 dict」。
+        # 显式声明为 ``Any``：``run_with_execution_mode`` 的返回是 ``Any``，但下面又要按``dict`` 读两个字段；不加声明的话检查器会把后续读取产生的收窄带到 ``return`` 上，让对外契约退化成「任意 dict」。
         result: Any = await run_with_execution_mode(
             mode_id,
             execution_mode=execution_mode,
@@ -587,9 +577,6 @@ class HomeModeService:
         )
         view = _result_view(result)
         # 单选（默认）：家只有一个当前状态，新模式生效后其它模式退场。
-        # 离家/度假即使在关掉单选时也要退场（家里没人时睡眠、影音不该继续存在）。
-        # 锁已在此刻释放，退出操作才能拿到同一把锁；设备冲突由归属仲裁兜底。
-        # ``alreadyActive`` 不再退场：重复激活一个已生效的模式不应顺手杀掉叠加活动。
         if view.get("active") and not view.get("alreadyActive") and self._activation_epoch == epoch[0]:
             await evict_other_modes(
                 mode_id,
@@ -599,8 +586,7 @@ class HomeModeService:
                 self._notify,
                 self._home_mode_cfg,
             )
-        # 过渡模式（如「回家」，settleMinutes > 0）安排一次自动回落：
-        # 到期只清激活标记、不还原设备 —— 进门开的灯不该因为模式结束而关掉。
+        # 过渡模式（如「回家」，settleMinutes > 0）安排一次自动回落：到期只清激活标记、不还原设备 —— 进门开的灯不该因为模式结束而关掉。
         if view.get("active"):
             self._schedule_settle(await self.find_one_async(mode_id))
         return result
@@ -650,9 +636,7 @@ class HomeModeService:
             "triggerLogs": self.get_trigger_logs(8),
             "recentExecutions": self.get_execution_history(5),
             "lastActivation": last or self._runtime_logs.get_latest_execution(),
-            # 存量数据里可能还有写时校验上线之前存的非白名单动作：运行时会被拒下发，
-            # 但用户看不到「为什么这个模式不生效」。这里给出计数供界面提示，
-            # **不自动改用户数据**（改配置必须由人来确认）。
+            # 存量数据里可能还有写时校验上线之前存的非白名单动作：运行时会被拒下发，但用户看不到「为什么这个模式不生效」。这里给出计数供界面提示，不自动改用户数据**（改配置必须由人来确认）。
             "invalidActions": self.count_invalid_actions(),
             # 停用态但还留着设备快照 = 上次顶替 / 强制退出的恢复没做完，给前端重试入口。
             "pendingRestore": summarize_pending_restore(self._load_mode_dicts()),
@@ -723,9 +707,7 @@ class HomeModeService:
         mode_id: str,
         snapshot: dict[str, Any],
     ) -> None:
-        # 先逐条停用旧模式再激活新模式：SQLite 部分唯一索引
-        # ``home_modes_exclusive_active_uidx`` 要求同互斥组至多一条 isActive=1，
-        # 故必须保证更新顺序（Core 语句立即执行，避免 ORM 工作单元重排）。
+        # 先逐条停用旧模式再激活新模式：SQLite 部分唯一索引``home_modes_exclusive_active_uidx`` 要求同互斥组至多一条 isActive=1，故必须保证更新顺序（Core 语句立即执行，避免 ORM 工作单元重排）。
         with self._session_factory() as session:
             for active in conflicting_modes:
                 outcome = conflict_restore.get(active["id"])
@@ -755,9 +737,7 @@ class HomeModeService:
             if mode is not None:
                 mode.is_active = False
                 if snapshot is not None:
-                    # 激活失败且回滚不完整：把**这一次**的快照写进去。只 keep 不清
-                    # 会让用户拿到上一次激活残留的快照（或 NULL），提示说「已保留」
-                    # 但库里根本没有可恢复的内容。
+                    # 激活失败且回滚不完整：把**这一次**的快照写进去。只 keep 不清会让用户拿到上一次激活残留的快照（或 NULL），提示说「已保留」但库里根本没有可恢复的内容。
                     mode.device_snapshot = json.dumps(snapshot, ensure_ascii=False)
                 elif not keep_snapshot:
                     mode.device_snapshot = None
@@ -803,8 +783,7 @@ class HomeModeService:
         try:
             return bool(self._away_sim_entity_matcher(entity_id))
         except Exception:
-            # 这里是旁路判断（抑制离家模拟自造的状态），失败时按「不是模拟」继续，
-            # 但要留痕：抑制逻辑整体失效时不能毫无线索。
+            # 这里是旁路判断（抑制离家模拟自造的状态），失败时按「不是模拟」继续，但要留痕：抑制逻辑整体失效时不能毫无线索。
             logger.debug("离家模拟实体匹配失败: %s", entity_id, exc_info=True)
             return False
 

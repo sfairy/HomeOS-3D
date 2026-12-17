@@ -10,9 +10,7 @@
 
 from __future__ import annotations
 
-# ======================================================================
 # appearance
-# ======================================================================
 import json
 import re
 from typing import Any
@@ -30,13 +28,10 @@ BEHAVIOR_FIELDS = frozenset(
 #: 弹窗/导航放置字段。
 PLACEMENT_FIELDS = frozenset({'x', 'y', 'scale'})
 
-#: 弹窗放置的**额外**字段：`custom` 显式标记「自定义大小与位置」，
-#: `maxHeight` 是面板最大高度占画布的百分比（内容超出时面板内部滚动）。
-#: 前端 `bridge/editor.ts` 一直是把这两个键一起写进来的，这里不收就等于「一勾选就 422」。
+#: 弹窗放置的**额外**字段：`custom` 显式标记「自定义大小与位置」，`maxHeight` 是面板最大高度占画布的百分比（内容超出时面板内部滚动）。前端 `bridge/editor.ts` 一直是把这两个键一起写进来的，这里不收就等于「一勾选就 422」。
 POPUP_PLACEMENT_FIELDS = PLACEMENT_FIELDS | {'custom', 'maxHeight'}
 
-#: 弹窗缩放区间。上游校验器给到 0.5–10（前端滑杆实际只到 200%），按上游口径放行，
-#: 避免「前端将来放宽」时后端成为唯一的失败点。
+#: 弹窗缩放区间。上游校验器给到 0.5–10（前端滑杆实际只到 200%），按上游口径放行，避免「前端将来放宽」时后端成为唯一的失败点。
 POPUP_SCALE_RANGE = (0.5, 10.0)
 
 #: 面板最大高度占画布的百分比区间（与前端滑杆 min/max 一致）。
@@ -256,8 +251,7 @@ def _validate_navigation(ctx: ValidationContext, properties: dict) -> None:
 def _validate_reflection(ctx: ValidationContext, properties: dict) -> None:
     if properties.get('lightingMode', 'standard') not in ('standard', 'region'):
         ctx.fail()
-    # 版本位是标准光影 v2 的显式开关：只接受真正的 int 2（`True`/`2.0`/`3` 都不算），
-    # 且必须与 `lightingMode` 同时出现，否则前端会拿半新半旧的属性组合去渲染。
+    # 版本位是标准光影 v2 的显式开关：只接受真正的 int 2（`True`/`2.0`/`3` 都不算），且必须与 `lightingMode` 同时出现，否则前端会拿半新半旧的属性组合去渲染。
     if 'lightingModeVersion' in properties and (
         type(properties['lightingModeVersion']) is not int
         or properties['lightingModeVersion'] != 2
@@ -356,9 +350,7 @@ def _validate_background(ctx: ValidationContext, properties: dict) -> None:
 
 
 
-# ======================================================================
 # core
-# ======================================================================
 
 
 import re
@@ -368,11 +360,9 @@ WEATHER_ENTITY_PATTERN = 'weather\\.[a-z0-9_]{1,200}'
 
 #: ``navigationDefaults`` 允许的键。
 NAVIGATION_DEFAULT_FIELDS = frozenset({'floor', 'categories', 'floorSwitch', 'resetCategoryFromAll'})
-#: 楼层切换模式：``same`` 保持当前分类（同类型切换）、``remember`` 用该层设置的分类
-#: （跟随自定义）、``default`` 为旧值，运行时按 ``same`` 处理。
+#: 楼层切换模式：``same`` 保持当前分类（同类型切换）、``remember`` 用该层设置的分类（跟随自定义）、``default`` 为旧值，运行时按 ``same`` 处理。
 FLOOR_SWITCH_MODES = ('default', 'same', 'remember')
-#: 可选的楼层分类（与 ``navigation-defaults.js`` 的 ``FLOOR_CATEGORY_CHOICES`` 同步）。
-#: ``overview`` 即导航里的「3D（总览）」：没有设备配置，但舞台始终有该页签，可设为默认分类。
+#: 可选的楼层分类（与 ``navigation-defaults.js`` 的 ``FLOOR_CATEGORY_CHOICES`` 同步）。``overview`` 即导航里的「3D（总览）」：没有设备配置，但舞台始终有该页签，可设为默认分类。
 FLOOR_CATEGORY_CHOICES = ('overview', 'light', 'environment', 'devices', 'vacuum', 'security')
 #: 原型污染键：来自 JSON 的 ``__proto__`` 会让 ``Object.assign`` 污染整条原型链。
 PROTOTYPE_POLLUTION_KEYS = frozenset({'__proto__', 'constructor', 'prototype'})
@@ -452,10 +442,7 @@ def validate_core_sections(ctx: ValidationContext, properties: dict) -> None:
     # 手势开关只接受布尔（`"true"` 字符串会让前端的 `=== true` 判定失效）。
     if 'viewGesturesEnabled' in properties and not isinstance(properties['viewGesturesEnabled'], bool):
         ctx.fail('手势开关需要是布尔值。')
-    # 壁挂炉面板只有两种实际形态：温控卡 / 空调卡。
-    # 顶层键与 item 上的同名键（``environment.heatingBoilers[].heatingPanelStyle``）必须同一口径：
-    # 前端写的是 ``climate``，早期文档里可能有 ``air-conditioner`` —— 三个都放行，只拒绝未知值。
-    # 收紧到两个会让存量文档在下一次保存时 422。
+    # 壁挂炉面板只有两种实际形态：温控卡 / 空调卡。顶层键与 item 上的同名键（``environment.heatingBoilers[].heatingPanelStyle``）必须同一口径：前端写的是 ``climate``，早期文档里可能有 ``air-conditioner`` —— 三个都放行，只拒绝未知值。
     if properties.get('heatingPanelStyle', 'thermostat') not in {'thermostat', 'climate', 'air-conditioner'}:
         ctx.fail('请选择温控卡或空调卡。')
 
@@ -492,9 +479,7 @@ def validate_navigation_defaults(ctx: ValidationContext, properties: dict) -> No
 
 
 
-# ======================================================================
 # devices
-# ======================================================================
 
 
 from collections.abc import Iterator
@@ -522,7 +507,7 @@ IDENTITY_FIELDS = ('id', 'floorId', 'modelId')
 WIDGET_TEXT_FIELDS = ('id', 'floorId', 'modelId', 'label')
 
 
-# ── 电视 ───────────────────────────────────────────────────────────────────
+# ── 电视
 TELEVISION_FIELDS = frozenset(
     {
         *WIDGET_COMMON_FIELDS,
@@ -546,7 +531,7 @@ TELEVISION_RULES = WidgetRules(
 )
 
 
-# ── 音箱 ───────────────────────────────────────────────────────────────────
+# ── 音箱
 SPEAKER_FIELDS = frozenset(
     {
         *WIDGET_COMMON_FIELDS,
@@ -564,7 +549,7 @@ SPEAKER_RULES = WidgetRules(
 )
 
 
-# ── 扫地机 ─────────────────────────────────────────────────────────────────
+# ── 扫地机
 VACUUM_FIELDS = frozenset(
     {
         *WIDGET_COMMON_FIELDS,
@@ -645,7 +630,7 @@ VACUUM_RULES = WidgetRules(
 )
 
 
-# ── NAS ────────────────────────────────────────────────────────────────────
+# ── NAS
 NAS_FIELDS = frozenset(
     {
         *WIDGET_COMMON_FIELDS,
@@ -952,9 +937,7 @@ def _validate_nas_status_source(ctx: ValidationContext, status_source: Any) -> N
 
 
 
-# ======================================================================
 # environment
-# ======================================================================
 
 
 import re
@@ -1000,8 +983,7 @@ ENVIRONMENT_FIELDS = frozenset(
 )
 
 
-# ── 空调 ───────────────────────────────────────────────────────────────────
-#: 空调控件白名单（含浴室暖风档）。
+# ── 空调空调控件白名单（含浴室暖风档）。
 AIR_CONDITIONER_FIELDS = frozenset(
     {
         *WIDGET_COMMON_FIELDS,
@@ -1038,8 +1020,7 @@ AIR_CONDITIONER_RULES = WidgetRules(
 )
 
 
-# ── 家电（衣架 / 风扇 / 净化器 / 热水器） ────────────────────────────────────
-#: 四类家电公共白名单。
+# ── 家电（衣架 / 风扇 / 净化器 / 热水器）四类家电公共白名单。
 APPLIANCE_FIELDS = frozenset(
     {
         *WIDGET_COMMON_FIELDS,
@@ -1113,8 +1094,7 @@ APPLIANCE_RULES: dict[str, ApplianceRules] = {
         CLICK_ACTIONS,
         True,
     ),
-    # 排气扇：只认 deviceId/deviceName，没有风速/方向/反转字段；
-    # 主实体是 switch.* 或 fan.*，扇叶与气流只随启停。
+    # 排气扇：只认 deviceId/deviceName，没有风速/方向/反转字段；主实体是 switch.* 或 fan.*，扇叶与气流只随启停。
     'exhaustFans': ApplianceRules(
         re.compile(r'(?:fan|switch)\.[a-z0-9_]+'),
         APPLIANCE_FIELDS | frozenset({'deviceId', 'deviceName'}),
@@ -1129,8 +1109,7 @@ APPLIANCE_RULES: dict[str, ApplianceRules] = {
         re.compile(r'water_heater\.[a-z0-9_]+'),
         APPLIANCE_FIELDS | frozenset({'deviceId', 'deviceName', 'statusRules', 'workingState', 'floorHeating'}),
     ),
-    # 取暖壁挂炉：主实体可以是 climate 或 water_heater；允许仅绑定 deviceId。
-    # 它的附加功能里会带地暖动画跟随配置（`floorHeating`），旧版 `underfloorHeating` 继续兼容。
+    # 取暖壁挂炉：主实体可以是 climate 或 water_heater；允许仅绑定 deviceId。它的附加功能里会带地暖动画跟随配置（`floorHeating`），旧版 `underfloorHeating` 继续兼容。
     'heatingBoilers': ApplianceRules(
         re.compile(r'(?:climate|water_heater)\.[a-z0-9_]+'),
         APPLIANCE_FIELDS
@@ -1149,7 +1128,7 @@ APPLIANCE_RULES: dict[str, ApplianceRules] = {
 }
 
 
-# ── 窗帘 ───────────────────────────────────────────────────────────────────
+# ── 窗帘
 CURTAIN_FIELDS = frozenset(
     {
         *WIDGET_COMMON_FIELDS,
@@ -1187,7 +1166,7 @@ CURTAIN_RULES = WidgetRules(
 )
 
 
-# ── 温湿度计 ───────────────────────────────────────────────────────────────
+# ── 温湿度计
 CLIMATE_SENSOR_FIELDS = frozenset(
     {
         'x',
@@ -1236,7 +1215,7 @@ CLIMATE_SENSOR_FLAG_FIELDS = ('visible', 'showMetricNames')
 CLIMATE_SENSOR_MAX_COLUMNS = 4
 
 
-# ── 窗帘分组 ───────────────────────────────────────────────────────────────
+# ── 窗帘分组
 CURTAIN_GROUP_FIELDS = frozenset(
     {
         'x',
@@ -1296,7 +1275,7 @@ class EnvironmentSectionValidator:
             'heatingBoilers': self.validate_heating_boiler_bindings,
         }
 
-    # ── 入口 ────────────────────────────────────────────────────────────
+    # ── 入口
 
     def validate(self, environment: Any) -> None:
         if not self.ctx.has_only(environment, ENVIRONMENT_FIELDS):
@@ -1311,7 +1290,7 @@ class EnvironmentSectionValidator:
         self.validate_climate_sensors(environment)
         self.validate_curtain_groups(environment)
 
-    # ── 空调 ────────────────────────────────────────────────────────────
+    # ── 空调
 
     def validate_air_conditioners(self, environment: dict) -> None:
         air_conditioners = environment.get('airConditioners', [])
@@ -1368,7 +1347,7 @@ class EnvironmentSectionValidator:
             ):
                 self.ctx.fail()
 
-    # ── 家电 ────────────────────────────────────────────────────────────
+    # ── 家电
 
     def validate_appliances(self, environment: dict) -> None:
         for collection, rules in APPLIANCE_RULES.items():
@@ -1536,7 +1515,7 @@ class EnvironmentSectionValidator:
         if active_state == inactive_state:
             self.ctx.fail()
 
-    # ── 窗帘 ────────────────────────────────────────────────────────────
+    # ── 窗帘
 
     def validate_curtains(self, environment: dict) -> None:
         curtains = environment.get('curtains', [])
@@ -1572,7 +1551,7 @@ class EnvironmentSectionValidator:
             self.ctx.fail()
         validate_layout_widget(self.ctx, curtain, CURTAIN_RULES)
 
-    # ── 温湿度计 ────────────────────────────────────────────────────────
+    # ── 温湿度计
 
     def validate_climate_sensors(self, environment: dict) -> None:
         climate_sensors = environment.get('temperatureHumidity', [])
@@ -1607,9 +1586,9 @@ class EnvironmentSectionValidator:
         if 'opacity' in climate_sensor and not self.ctx.number(climate_sensor['opacity'], 0, 1):
             self.ctx.fail()
 
-    # ── 窗帘分组 ────────────────────────────────────────────────────────
+    # ── 窗帘分组
 
-    # ── 开窗器（窗扇） ──────────────────────────────────────────────────
+    # ── 开窗器（窗扇）
 
     def validate_window_openers(self, environment: dict) -> None:
         """开窗器绑定：字段白名单 / 模型身份 / 检测实体 / 默认开度。
@@ -1678,7 +1657,7 @@ class EnvironmentSectionValidator:
             self.ctx.fail()
         validate_layout_widget(self.ctx, group, CURTAIN_GROUP_RULES)
 
-    # ── 共享小工具 ──────────────────────────────────────────────────────
+    # ── 共享小工具
 
     def reset_seen(self) -> None:
         """集合之间不共享去重：同一个 ``id`` 出现在两个集合里是合法的。"""
@@ -1711,9 +1690,7 @@ def validate_environment_section(ctx: ValidationContext, properties: dict) -> No
 
 
 
-# ======================================================================
 # lights
-# ======================================================================
 
 
 import re
@@ -1732,8 +1709,7 @@ from ...domains.studio3d.lighting import (
     valid_base_lighting_by_theme,
 )
 
-#: ``baseLighting`` 的字段与边界（键表即白名单）。**唯一真源**在
-#: :mod:`domains.studio3d.lighting` —— 户型草稿保存与这里的控件校验必须用同一份区间。
+#: ``baseLighting`` 的字段与边界（键表即白名单）。**唯一真源**在:mod:`domains.studio3d.lighting` —— 户型草稿保存与这里的控件校验必须用同一份区间。
 BASE_LIGHTING_BOUNDS: dict[str, tuple[float, float]] = dict(LIGHTING_BOUNDS)
 #: 顶层文本属性：出现即必须是长度受限文本。
 TEXT_PROPERTY_KEYS = ('label', 'instanceName', 'floorSelection')
@@ -1772,8 +1748,7 @@ LIGHT_FIELDS = frozenset(
 LIGHT_TEXT_FIELDS = ('id', 'floorId', 'groupId', 'entityId', 'label')
 #: 光效色温兜底：``default`` 默认暖白 3500K，``floorplan`` 跟随户型灯具色温。
 LIGHT_TEMPERATURE_FALLBACKS = frozenset({'default', 'floorplan'})
-#: 灯光卡片数值字段：出现即必须在区间内。
-#: ``longPressSeconds`` 与上游一致收在 0.3–1.5 秒（前端滑杆同区间）。
+#: 灯光卡片数值字段：出现即必须在区间内。``longPressSeconds`` 与上游一致收在 0.3–1.5 秒（前端滑杆同区间）。
 LIGHT_NUMBER_BOUNDS: tuple[tuple[str, float, float], ...] = (
     ('fadeDuration', 0, 10),
     ('longPressSeconds', 0.3, 1.5),
@@ -1786,15 +1761,13 @@ LIGHT_RULES = WidgetRules(
     click_actions=CLICK_ACTIONS,
     default_click_action='focus',
     icon_pattern=MDI_ICON_PATTERN,
-    # 逐灯「长按打开弹窗」开关。灯光是唯一带这个开关的控件，
-    # 所以不从 WIDGET_FLAG_FIELDS 全局扩，避免其它控件跟着放宽。
+    # 逐灯「长按打开弹窗」开关。灯光是唯一带这个开关的控件，所以不从 WIDGET_FLAG_FIELDS 全局扩，避免其它控件跟着放宽。
     flag_fields=(*WIDGET_FLAG_FIELDS, 'longPressOpensPanel'),
     position_bounds=POSITION_BOUNDS,
     size_fields=(),
     position_required=True,
 )
-#: 默认灯光效果（亮度 / 色温 K）。上限 150 与前端 ``LIGHT_EFFECT_DEFAULTS`` 一致；
-#: 收紧到 100 会让含这些灯光的控件在保存时整份 422。
+#: 默认灯光效果（亮度 / 色温 K）。上限 150 与前端 ``LIGHT_EFFECT_DEFAULTS`` 一致；收紧到 100 会让含这些灯光的控件在保存时整份 422。
 LIGHT_EFFECT_BOUNDS: dict[str, tuple[float, float]] = {
     'brightness': (0, 150),
     'kelvin': (1000, 20000),
@@ -2010,9 +1983,7 @@ def validate_lights_section(ctx: ValidationContext, properties: dict) -> None:
 
 
 
-# ======================================================================
 # security
-# ======================================================================
 
 
 import re
@@ -2021,7 +1992,7 @@ from itertools import pairwise
 from .config_ctx import MDI_ICON_PATTERN, EnumSpec
 from .lock import validate_lock_bindings
 
-# ── 白名单与判定表 ─────────────────────────────────────────────────────────
+# ── 白名单与判定表
 
 #: ``security`` 分区允许出现的集合。
 SECURITY_SECTIONS = frozenset({'presenceSensors', 'cameras', 'locks', 'alarms', 'windows'})
@@ -2237,7 +2208,7 @@ class SecuritySectionValidator:
         self._validate_cameras(security.get('cameras', []))
         self._validate_presence_sensors(security.get('presenceSensors', []))
 
-    # ── 告警卡片 ────────────────────────────────────────────────────────────
+    # ── 告警卡片
 
     def _validate_alarms(self, alarms: Any) -> None:
         if not isinstance(alarms, list) or len(alarms) > MAX_ALARMS:
@@ -2284,7 +2255,7 @@ class SecuritySectionValidator:
             ctx.fail()
         ctx.validate_camera(alarm.get('focusCamera'))
 
-    # ── 摄像头 ──────────────────────────────────────────────────────────────
+    # ── 摄像头
 
     def _validate_cameras(self, cameras: Any) -> None:
         if not isinstance(cameras, list):
@@ -2326,16 +2297,13 @@ class SecuritySectionValidator:
             ctx.fail()
         ctx.validate_camera(camera.get('focusCamera'))
 
-    # ── 人体感应 ────────────────────────────────────────────────────────────
+    # ── 人体感应
 
     def _route_point_ok(self, point: Any) -> bool:
         """路线点：恰好 ``{x, y}`` 且两个分量都是有限数。"""
         if not isinstance(point, dict) or set(point) != ROUTE_POINT_FIELDS:
             return False
-        # 遍历 ``ROUTE_POINT_FIELDS`` 而不是写字面量 ``('x', 'y')``：Cython 会把「单字符
-        # 字符串字面量容器」的循环变量推断成 unicode 字符码，``point[axis]`` 因此变成按字符码
-        # 查表（Cython 3.3 会就这条推断告警）。换成模块级名字后不做这层推断，且字段集保持
-        # 单一来源 —— 将来加轴不会出现「形状校验放行、数值校验漏查」的分叉。
+        # 遍历 ``ROUTE_POINT_FIELDS`` 而不是写字面量 ``('x', 'y')``：Cython 会把「单字符字符串字面量容器」的循环变量推断成 unicode 字符码，``point[axis]`` 因此变成按字符码查表（Cython 3.3 会就这条推断告警）。换成模块级名字后不做这层推断，且字段集保持单一来源 —— 将来加轴不会出现「形状校验放行、数值校验漏查」的分叉。
         return all(
             self._ctx.number(point[axis], -PRESENCE_COORDINATE_MAX, PRESENCE_COORDINATE_MAX)
             for axis in ROUTE_POINT_FIELDS

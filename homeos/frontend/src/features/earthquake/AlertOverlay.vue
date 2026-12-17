@@ -1,4 +1,3 @@
-/** - 当 earthquakeStore 触发 isAlerting 时，通过 Teleport 渲染全屏警报覆盖层 */
 <template>
   <Teleport to="body">
     <div
@@ -125,6 +124,7 @@
 </template>
 
 <script setup>
+/** 地震警报全屏覆盖层：earthquakeStore 触发 isAlerting 时通过 Teleport 渲染。 */
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { Activity, ArrowUpDown, MapPin, Radio } from '@lucide/vue'
 import { storeToRefs } from 'pinia'
@@ -283,11 +283,7 @@ onMounted(() => {
   window.addEventListener('resize', updateOrientation)
 })
 
-/**
- * 全屏警报声明了 `aria-modal`，就必须真的把交互收进这一层：
- * 否则读屏仍能念到背后的仪表盘、指针也能点到被遮住的按钮 ——
- * 用户以为自己在按「已避险」，实际点到了背后的设备卡片。
- */
+/** 全屏警报声明了 `aria-modal`，就必须真的把交互收进这一层：否则读屏仍能念到背后的仪表盘、指针也能点到被遮住的按钮 —— 用户以为自己在按「已避险」，实际点到了背后的设备卡片。 */
 const rootRef = ref(null)
 useFocusTrap(
   rootRef,

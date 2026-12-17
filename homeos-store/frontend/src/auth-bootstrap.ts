@@ -1,9 +1,4 @@
-/**
- * 首屏之前的登录态：在样式生效前给 `<html>` 打类，避免导航栏闪一下再纠正。
- *
- * 登录态唯一权威来源是服务端写在 `<html data-auth="guest|user|admin">` 上的结论
- * （见后端 `api/page_shell.py`）。`homeos_store_hint` cookie 只承载授权档位。
- */
+/** 首屏之前的登录态：在样式生效前给 `<html>` 打类，避免导航栏闪一下再纠正。 */
 (() => {
   const hint =
     document.cookie
@@ -26,10 +21,7 @@
   document.documentElement.classList.toggle("hb-license-hint", ["licensed", "permanent"].includes(tier));
   document.documentElement.classList.toggle("hb-unlicensed-hint", ["unlicensed", "temporary"].includes(tier));
 
-  // 商店前台 body class 前移：登录舞台 CSS 依赖 body.hb-store-body，
-  // 若等到 Vue 路由 watch 再挂，会出现 auth-stage 先 display:none 再弹出。
-  // 写成独立 if + 提前 return，避免 minify 把 `!a && !b && sideEffect()` 压成
-  // `!(a && b && sideEffect())` 导致副作用永远不执行。
+  // 商店前台 body class 前移：登录舞台 CSS 依赖 body.hb-store-body，若等到 Vue 路由 watch 再挂，会出现 auth-stage 先 display:none 再弹出。写成独立 if + 提前 return，避免 minify 把 `!a && !b && sideEffect()` 压成`!(a && b && sideEffect())` 导致副作用永远不执行。
   const path = location.pathname || "";
   if (path === "/admin" || path.startsWith("/admin/") || path === "/setup") {
     return;

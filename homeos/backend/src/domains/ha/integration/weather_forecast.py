@@ -196,12 +196,7 @@ async def read_weather_forecast(
 
     payload['forecast'] = normalize_forecast(rows, selected)
     payload['status'] = 'ok' if payload['forecast'] else 'empty'
-    # ``today`` 必须按**预报自身时区**生成：HA 的 datetime 带 +08:00，用 UTC 算"今天"
-    # 会让凌晨的预报错位一天。
-    #
-    # 注意：本仓库内**没有任何消费方**读这个字段（前端 / shared 类型都没有），它是给
-    # 外部 API 客户端预留的。解析失败时不写该字段（响应里干脆没有这个键），因此下面
-    # 留一条 debug：真出现消费方时，"字段缺失" 才有线索可查。
+    # ``today`` 必须按**预报自身时区**生成：HA 的 datetime 带 +08:00，用 UTC 算"今天"会让凌晨的预报错位一天。
     first_datetime = payload['forecast'][0].get('datetime') if payload['forecast'] else None
     if isinstance(first_datetime, str):
         try:

@@ -1,10 +1,4 @@
-/**
- * 导航 / 样式属性元数据表 —— 从编辑器单体切出。
- *
- * 纯数据（label / group / 默认值 / 选项 label 映射），无闭包捕获、无 store：
- * 编辑器据此渲染属性面板的分组与文案，取值逻辑仍在 `shell/controls.ts`。
- * 多声明语句已整条随切片搬出（`--whole-statement`），回引保持同名绑定，调用点零改写。
- */
+/** 导航 / 样式属性元数据表 —— 从编辑器单体切出。 */
 
 import { DEFAULT_PERSPECTIVE_CORNERS } from './editor-perspective-constants'
 

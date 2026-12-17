@@ -1,9 +1,4 @@
-/**
- * 阴影接收试验开关（`studio-shadow-receiver-trial`）。
- *
- * 默认关闭，仅在 URL 带 `?shadow-receiver-trial=non-casters` 时
- * 关闭「非投射体」的 receiveShadow，用于定位阴影接缝与性能问题。
- */
+/** 阴影接收试验开关（`studio-shadow-receiver-trial`）。默认关闭，仅在 URL 带 `?shadow-receiver-trial=non-casters` 时关闭「非投射体」的 receiveShadow，用于定位阴影接缝与性能问题。 */
 
 const SHADOW_TRIAL_MODES = new Set(['non-casters'])
 

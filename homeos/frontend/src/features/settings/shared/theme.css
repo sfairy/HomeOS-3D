@@ -1,21 +1,14 @@
 /* 设置页样式聚合入口 */
-/* 合并说明（2026-11-27）：
-   - settings-hub-patterns / settings-hub-workspace → 并入 settings-hub.css，
-     段内次序按原 @import 次序（patterns → hub → workspace）；
-   - orchestrator-premium → 并入 settings-orch-tabs.css（原次序即在其之后）；
-   - registry-degraded-guide → 并入其唯一消费者 RegistryDegradedGuide.vue 的 scoped style
-     （组件私有样式不能提到全局层）。
-   合并后的文件留在 settings-hub / settings-orch-tabs **原本的槽位**，不挪到被并入文件的位置：
-   CSS 同特异度靠源码顺序决胜，挪槽位等于静默改变渲染。 */
+/* 合并说明（2026-11-27）：registry-degraded-guide → 并入其唯一消费者 RegistryDegradedGuide.vue 的 scoped style（组件私有样式不能提到全局层）。 */
 @import "./bindings-theme.css";
 /* cards 必须与其它 @import 一起放在规则之前：CSS 规定 @import 出现在规则之后会被整条丢弃 */
 @import "./cards.css";
 
 /* ===== inlined: features/settings/shared/settings-tokens.css ===== */
-/** 设置页排版 token + 颜色 token + 全站 premium token */
+/* 设置页排版 token + 颜色 token + 全站 premium token */
 @import "@/kernel/ui/app-premium-tokens.css";
 
-/* ── 统一动画（替代分散的 fade-in / pulse keyframes） ── */
+/* 统一动画（替代分散的 fade-in / pulse keyframes） */
 @keyframes setFadeIn {
   from {
     opacity: 0;
@@ -81,11 +74,9 @@
   --set-fs-btn: 14px;
   --set-fs-input: 15px;
 
-  /* 注：文字色 / 玻璃态 / 边框 / 暗色背景 / 语义强调色 / 过渡 /
-         页面主色派生等共享 token 已移至 app-premium-tokens.css 的 :root，
-         供全站非 settings 视图统一消费，避免重复定义。 */
+  /* 注：文字色 / 玻璃态 / 边框 / 暗色背景 / 语义强调色 / 过渡 / 页面主色派生等共享 token 已移至 app-premium-tokens.css 的 :root，供全站非 settings 视图统一消费，避免重复定义。 */
 
-  /* ── 设置卡片表面（主卡抬升 / 内嵌强调，层次拉开） ── */
+  /* 设置卡片表面（主卡抬升 / 内嵌强调，层次拉开） */
   --set-card-accent-glow: radial-gradient(
     ellipse 88% 72% at 0% 0%,
     rgba(var(--hos-color-accent-rgb), 0.18) 0%,
@@ -150,11 +141,7 @@
   --hos-color-accent-strong-rgb: var(--hos-color-accent-rgb);
 }
 
-/* ══ 大屏 / 4K 适配 ══
- * 桌面端未开启整页等比缩放时，4K(3840×2160) 下 12-15px 字号会显得过小。
- * 通过视口宽度渐进放大设置页字号 token 与面板内边距（在 .settings-shell 内覆盖，
- * 仅作用于设置页，不影响全站其它视图）。3840 无系统缩放时同时命中两档，3200 档在后生效。
- */
+/* ══ 大屏 / 4K 适配 ══ 桌面端未开启整页等比缩放时，4K(3840×2160) 下 12-15px 字号会显得过小。通过视口宽度渐进放大设置页字号 token 与面板内边距（在 .settings-shell 内覆盖，仅作用于设置页，不影响全站其它视图）。 */
 @container hos-canvas (min-width: 1920px) {
   .settings-shell {
     --settings-content-gap: 24px;
@@ -403,9 +390,7 @@
   color: var(--set-text-secondary);
 }
 
-/* 侧栏收起时的等价账号动作：复用「复制链接」那颗按钮的尺寸 / 底色（含各档媒体查询里的
-   28 / 32 / 36px），推到行尾成为独立一组。放在面包屑里是因为侧栏一旦压到 0 宽，
-   页面里就再没有别的位置能常驻这两个入口。 */
+/* 侧栏收起时的等价账号动作：复用「复制链接」那颗按钮的尺寸 / 底色（含各档媒体查询里的28 / 32 / 36px），推到行尾成为独立一组。放在面包屑里是因为侧栏一旦压到 0 宽，页面里就再没有别的位置能常驻这两个入口。 */
 .settings-breadcrumb__account {
   display: inline-flex;
   align-items: center;
@@ -584,12 +569,7 @@
   transform: translateY(-1px);
 }
 
-/*
- * 只有 `--elevated` 会命中：旧选择器组里还有 `.settings-card.settings-card--open`，
- * 但全仓没有任何模板或脚本产出 `settings-card--open`（`SettingsCard.vue` 只发
- * `--elevated/--flat/--nested/--static/--full/--popout`），那条选择器永远匹配不到，
- * 只会让 `--premium-*-open` 三个令牌看起来还有消费者。
- */
+/* 只有 `--elevated` 会命中：旧选择器组里还有 `.settings-card.settings-card--open`，但全仓没有任何模板或脚本产出 `settings-card--open`（`SettingsCard.vue` 只发`--elevated/--flat/--nested/--static/--full/--popout`），那条选择器永远匹配不到，只会让 `--premium-*-open` 三个令牌看起来还有消费者。 */
 .settings-card--elevated {
   border-color: var(--premium-border-open, rgba(10, 132, 255, 0.22));
   box-shadow: var(--premium-shadow-open);
@@ -937,10 +917,7 @@
 }
 
 .sidebar-group-header {
-  /* 高度钉到 lg 档。原为 10px 内边距 + 24px 行高 + 发丝边框凑出的 45px：
-     比 lg(44) 高 1px，正是「成簇差 1px」的典型。
-     注意必须用 height 而非 min-height —— min-height 只能抬高矮控件、压不低高控件，
-     用 min-height 修这类偏高的控件是无效修法。 */
+  /* 高度钉到 lg 档。注意必须用 height 而非 min-height —— min-height 只能抬高矮控件、压不低高控件，用 min-height 修这类偏高的控件是无效修法。 */
   height: var(--control-height-lg);
   width: 100%;
   display: flex;
@@ -1332,19 +1309,14 @@
   transform: scale(0.98);
 }
 
-/* 账号条：侧栏底部的常驻会话入口（修改密码 / 退出登录）。
-   它把 footer 分成两段 —— 上段是「待保存 / 保存全部」，下段是版权签名；
-   分隔线只画在这一条上，版权块因此不带 border。
-   只保留动作、不显示账号名：单账号模型下这个身份是唯一的，头像 + 名字在这里只是
-   多占一行高度，按钮文案本身已经把事说清楚了。 */
+/* 账号条：侧栏底部的常驻会话入口（修改密码 / 退出登录）。 */
 .sidebar-account {
   margin-top: 10px;
   padding-top: 10px;
   border-top: var(--hos-hairline) solid var(--set-border-subtle);
 }
 
-/* 分段控件：一个外框 + 一条内分隔线，视觉上是一个对象而不是两颗按钮。
-   与上面的「保存所有配置」靠「填充 vs 描边」区分主次 —— 那颗是实心主操作，这条是描边工具。 */
+/* 分段控件：一个外框 + 一条内分隔线，视觉上是一个对象而不是两颗按钮。与上面的「保存所有配置」靠「填充 vs 描边」区分主次 —— 那颗是实心主操作，这条是描边工具。 */
 .sidebar-account__actions {
   display: flex;
   align-items: stretch;
@@ -1362,8 +1334,7 @@
   gap: 5px;
   flex: 1 1 0;
   min-width: 0;
-  /* 高度跟着字号走：--set-fs-caption 在 1920 / 3200 档会放大到 15 / 18px，
-     写死 32px 会让这一条在大屏上明显比旁边的保存按钮矮。 */
+  /* 高度跟着字号走：--set-fs-caption 在 1920 / 3200 档会放大到 15 / 18px，写死 32px 会让这一条在大屏上明显比旁边的保存按钮矮。 */
   min-height: max(32px, calc(var(--set-fs-caption, 12px) * 2.4));
   padding: 0 8px;
   border: 0;
@@ -1577,12 +1548,7 @@
   transform: translate3d(var(--hos-switch-travel-md), 0, 0);
 }
 
-/* ── 触屏设备（pointer: coarse / hover: none）：降一级到 sm 档 ──
-   盒模型计算（box-sizing: border-box），轨道取 --hos-switch-w-sm/h-sm = 40×24：
-   减去 2×1 边框 → 内部 38×22；滑块 18×18，内边距 2px 后垂直居中
-   （(22−18)/2 = 2，加边框即 border-box 的 3px = --hos-switch-inset）。
-   关闭态左空 3px、右空 19px；开启态行程 38−18−2×2 = 16px，左右留白互换，零溢出。
-─ */
+/* ── 触屏设备（pointer: coarse / hover: none）：降一级到 sm 档 ── 盒模型计算（box-sizing: border-box），轨道取 --hos-switch-w-sm/h-sm = 40×24：减去 2×1 边框 → 内部 38×22；滑块 18×18，内边距 2px 后垂直居中（(22−18)/2 = 2，加边框即 border-box 的 3px = --hos-switch-inset）。 */
 @media (pointer: coarse), (hover: none) {
   .toggle-btn {
     width: var(--hos-switch-w-sm);
@@ -1697,7 +1663,7 @@ input.settings-field {
   box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.18);
 }
 
-/* ── 设置页统一布局（占满侧栏右侧，与联动中心一致） ── */
+/* 设置页统一布局（占满侧栏右侧，与联动中心一致） */
 .settings-page {
   flex: 1;
   min-height: 0;
@@ -1960,10 +1926,7 @@ input.settings-field {
   }
 }
 
-/* ══ 大屏 / 4K 适配：侧栏、页面内边距、面包屑、开关等固定尺寸随视口放大 ══
- * 字号与面板内边距 token 见 settings-tokens.css 的 @media 放大块。
- * 3840 无系统缩放时同时命中两档，3200 档在后生效。
- */
+/* ══ 大屏 / 4K 适配：侧栏、页面内边距、面包屑、开关等固定尺寸随视口放大 ══ 字号与面板内边距 token 见 settings-tokens.css 的 @media 放大块。3840 无系统缩放时同时命中两档，3200 档在后生效。 */
 @container hos-canvas (min-width: 1920px) {
   .settings-sidebar,
   .settings-sidebar--desktop {
@@ -2104,10 +2067,7 @@ input.settings-field {
   }
 }
 
-/*
- * 触控端：设置页里几个 22~28px 的小按钮命中区不足（搜索清除、面包屑复制）。
- * 轨道/图标视觉尺寸不变，透明伪元素把可点区域补到 ≥44px。
- */
+/* 触控端：设置页里几个 22~28px 的小按钮命中区不足（搜索清除、面包屑复制）。轨道/图标视觉尺寸不变，透明伪元素把可点区域补到 ≥44px。 */
 @media (pointer: coarse), (hover: none) {
   .sidebar-search__clear,
   .settings-breadcrumb__copy {
@@ -2139,8 +2099,7 @@ input.settings-field {
     max-width: none;
     height: 100%;
     z-index: 30;
-    /* 抽屉浮在内容之上，必须自带不透明底色：桌面态靠设置壳的底，
-       直接覆盖时半透明会让下面的设置内容透上来。 */
+    /* 抽屉浮在内容之上，必须自带不透明底色：桌面态靠设置壳的底，直接覆盖时半透明会让下面的设置内容透上来。 */
     background-color: var(--hos-bg-elev-1);
     transform: translateX(-100%);
     opacity: 0;
@@ -2176,14 +2135,10 @@ input.settings-field {
 /* ===== end: features/settings/shared/settings-layout.css ===== */
 
 /* ===== inlined: features/settings/shared/settings-hub.css ===== */
-/* ─────────── 段 1：settings-hub-patterns.css ─────────── */
-/**
- * 设置页 Hub 工作区共享样式模式
- * 供 alert-rules / client-power 等功能域复用。
- * 各域 CSS 通过 @import 引入，避免重复定义 workspace 壳层结构。
- */
+/* 段 1：settings-hub-patterns.css */
+/* 设置页 Hub 工作区共享样式模式供 alert-rules / client-power 等功能域复用。各域 CSS 通过 @import 引入，避免重复定义 workspace 壳层结构。 */
 
-/* ── 静态卡片 workspace 壳（无 hover 动效） ── */
+/* 静态卡片 workspace 壳（无 hover 动效） */
 .svc-workspace.settings-card--static {
   padding: 0;
   overflow: hidden;
@@ -2192,7 +2147,7 @@ input.settings-field {
   min-height: 0;
 }
 
-/* ── Hub 子页撑满视口 flex 栈（父级 overflow:hidden 时配合内层滚动） ── */
+/* Hub 子页撑满视口 flex 栈（父级 overflow:hidden 时配合内层滚动） */
 .settings-hub-section--fill {
   display: flex;
   flex-direction: column;
@@ -2201,8 +2156,8 @@ input.settings-field {
   align-self: stretch;
 }
 
-/* ─────────── 段 2：settings-hub.css（分栏导航本体）─────────── */
-/* ── 高大上 · 分栏导航（语音/告警等 Hub 页） ── */
+/* 段 2：settings-hub.css（分栏导航本体） */
+/* 高大上 · 分栏导航（语音/告警等 Hub 页） */
 .settings-hub-subnav {
   display: flex;
   flex-wrap: wrap;
@@ -2352,7 +2307,7 @@ input.settings-field {
   width: 100%;
 }
 
-/* ─────────── 段 3：settings-hub-workspace.css ─────────── */
+/* 段 3：settings-hub-workspace.css */
 .link-body {
   padding: var(--hos-panel-padding-default, 20px) var(--hub-inset-x, 2rem) var(--hos-space-2xl, 24px);
   flex: 1;
@@ -2414,14 +2369,9 @@ input.settings-field {
 /* ===== end: features/settings/shared/settings-hub.css ===== */
 
 /* ===== inlined: features/settings/shared/settings-card-layers.css ===== */
-/**
- * 设置页卡片层级与配色：
- * - 单层 accent 渐变表面（无 ::before 伪元素叠层）
- * - 内层 grid/hero 场景外层透明，由内层卡片承担视觉
- * - mini-block 使用主题色轻 tint，保留语义 deploy-note 色
- */
+/* 设置页卡片层级与配色 */
 
-/* ── Hub 页：去掉伪元素底，统一 accent 单层表面 ── */
+/* Hub 页：去掉伪元素底，统一 accent 单层表面 */
 .settings-page--flush
   .settings-card:not(.settings-card--elevated):not(.settings-card--popout):not(.params-panel-card)::before,
 .settings-page--flush
@@ -2448,7 +2398,7 @@ input.settings-field {
   box-shadow: var(--set-card-surface-shadow), var(--set-card-surface-inset);
 }
 
-/* ── 外层透明：内层已是卡片网格 / Hero 流程 ── */
+/* 外层透明：内层已是卡片网格 / Hero 流程 */
 .settings-card--static:has(> .advisor-hub__layout),
 .settings-card--static:has(.access-hero__bar),
 .settings-card--static:has(> .exec-history-panel),
@@ -2483,7 +2433,7 @@ input.settings-field {
   -webkit-backdrop-filter: none;
 }
 
-/* ── 内层 mini-block：accent tint（非独立玻璃壳） ── */
+/* 内层 mini-block：accent tint（非独立玻璃壳） */
 .settings-card--static:not(.settings-card--keep-nested) .hub-stat {
   background: var(--set-mini-surface-bg);
   border-color: var(--set-mini-surface-border);
@@ -2571,22 +2521,12 @@ input.settings-field {
 
 /* ===== inlined: features/settings/shared/settings-forms.css ===== */
 /* 按钮、表单、Builder 工具栏 */
-/* 状态提示样式（.settings-inline-hint--* / .settings-deploy-note--*）已抽离至
-   components/common/styles/status-hint.css，此处通过 @import 复用。 */
+/* 状态提示样式（.settings-inline-hint--* / .settings-deploy-note--*）已抽离至components/common/styles/status-hint.css，此处通过 @import 复用。 */
 
 /* ===== inlined: kernel/ui/status-hint.css ===== */
-/* ────────────────────────────────────────────────────────────
- * 通用状态提示样式（原 settings-forms.css 中 inline-hint / deploy-note 段）
- *
- * 用途：跨页面统一的空状态、加载、错误、成功、信息提示样式。
- *  - .settings-inline-hint--{indigo|amber|rose|...}   部署/重要说明卡片
- *
- * 来源：从 frontend/src/features/settings/shared/styles/settings-forms.css 抽离，
- *       settings-forms.css 仍通过 `@import` 引用本文件，settings 行为保持不变。
- *   非 settings 顶层视图可直接 `@import` 此文件使用相同样式。
- * ──────────────────────────────────────────────────────────── */
+/* 通用状态提示样式（原 settings-forms.css 中 inline-hint / deploy-note 段） */
 
-/* ── Deploy Note · 部署/重要说明卡片 ── */
+/* Deploy Note · 部署/重要说明卡片 */
 .settings-deploy-notes {
   display: grid;
   gap: 10px;
@@ -2828,7 +2768,7 @@ input.settings-field {
 }
 
 /* ===== end: kernel/ui/status-hint.css ===== */
-/* ── 按钮 ── */
+/* 按钮 */
 .settings-btn-primary {
   display: inline-flex;
   align-items: center;
@@ -3012,7 +2952,7 @@ input.settings-field {
   border: var(--hos-hairline) solid rgba(245, 158, 11, 0.2);
 }
 
-/* ── 表单网格 / 弹窗 / 空状态 / 列表操作 ── */
+/* 表单网格 / 弹窗 / 空状态 / 列表操作 */
 .settings-form-label {
   display: block;
   font-size: var(--set-fs-caption);
@@ -3357,7 +3297,7 @@ input.settings-field {
   opacity: 1;
 }
 
-/* ── 联动中心工具栏 ── */
+/* 联动中心工具栏 */
 
 .settings-orch-dock--toolbar {
   padding: 10px 16px;
@@ -3480,7 +3420,7 @@ input.settings-field {
 /* ===== end: features/settings/shared/settings-forms.css ===== */
 
 /* ===== inlined: features/settings/shared/settings-orch-tabs.css ===== */
-/* ── 联动器 Tab 轨（高大上版） ── */
+/* 联动器 Tab 轨（高大上版） */
 .settings-orch-dock {
   flex-shrink: 0;
   width: 100%;
@@ -3980,8 +3920,7 @@ input.settings-field {
 }
 
 .settings-orch-track--overflow {
-  /* 溢出时两侧已有滚动箭头指示，不再叠一层渐变遮罩：
-     遮罩会把第一个/最后一个 Tab 的字裁成半截（实测「房间」只露出半个「房」）。 */
+  /* 溢出时两侧已有滚动箭头指示，不再叠一层渐变遮罩：遮罩会把第一个/最后一个 Tab 的字裁成半截（实测「房间」只露出半个「房」）。 */
   mask-image: none;
   -webkit-mask-image: none;
 }
@@ -4073,8 +4012,7 @@ input.settings-field {
   background: var(--set-glass-bg, rgba(22, 26, 34, 0.92));
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
   pointer-events: none;
-  /* 从抓取点（块左上角）放大：抓取偏移量是按 left/top 量的，
-     用左上角做原点才能保证「手指下的那一点」在放大后仍停在原位。 */
+  /* 从抓取点（块左上角）放大：抓取偏移量是按 left/top 量的，用左上角做原点才能保证「手指下的那一点」在放大后仍停在原位。 */
   transform-origin: left top;
   scale: 1.06;
   will-change: transform;
@@ -4266,11 +4204,8 @@ input.settings-field {
   }
 }
 
-/* ─────────── 段末：orchestrator-premium.css（编排器高端外壳 token）─────────── */
-/* ==========================================================================
-   orchestrator-premium.css — 编排器 / 场景 / 脚本 / 自定义实体高端外壳
-   作用域：.orch-header + :is(.settings-orchestrator-workspace, .orch-builder-workspace) 内的四类 Builder
-   ========================================================================== */
+/* 段末：orchestrator-premium.css（编排器高端外壳 token） */
+/* orchestrator-premium.css — 编排器 / 场景 / 脚本 / 自定义实体高端外壳作用域：.orch-header + :is(.settings-orchestrator-workspace, .orch-builder-workspace) 内的四类 Builder */
 
 :is(.settings-orchestrator-workspace, .orch-builder-workspace) {
   --orch-fs-body: var(--hos-fs-5);
@@ -4289,17 +4224,14 @@ input.settings-field {
 /* ===== inlined: features/settings/shared/settings-utilities.css ===== */
 /* 响应式 + Tailwind 排版映射 + 导航编辑器 */
 
-/* 宽屏不再覆盖卡片 padding：基线已是 --hos-panel-padding-default，
-   避免 ≥1200 与 flat/workspace 的 padding:0 互相打架 */
+/* 宽屏不再覆盖卡片 padding：基线已是 --hos-panel-padding-default，避免 ≥1200 与 flat/workspace 的 padding:0 互相打架 */
 @container hos-canvas (max-width: 720px) {
   .settings-choice-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* ==========================================================================
-   Tailwind 原子类 → 统一排版 token（仅设置后台）
-   ========================================================================== */
+/* Tailwind 原子类 → 统一排版 token（仅设置后台） */
 .settings-shell .text-xs {
   font-size: var(--set-fs-caption);
 }
@@ -4380,9 +4312,7 @@ input.settings-field {
   font-size: var(--set-fs-title-sm);
 }
 
-/* ==========================================================================
-   各面板局部样式对齐（三阶选择器压过 Vue scoped）
-   ========================================================================== */
+/* 各面板局部样式对齐（三阶选择器压过 Vue scoped） */
 .settings-shell .settings-page .voice-status-metric__k,
 .settings-shell .settings-page .voice-status-rooms__k,
 .settings-shell .settings-page .sm-field__label,
@@ -4454,7 +4384,7 @@ input.settings-field {
   background: rgba(var(--set-warn-rgb), 0.08);
 }
 
-/* ── 基础设置 · 顶栏导航标签编辑器 ── */
+/* 基础设置 · 顶栏导航标签编辑器 */
 .nav-tab-editor {
   display: flex;
   flex-direction: column;
@@ -5080,7 +5010,7 @@ input.settings-field {
   }
 }
 
-/* ── 共享 Premium 空状态（设置页通用） ── */
+/* 共享 Premium 空状态（设置页通用） */
 .settings-premium-empty {
   display: flex;
   flex-direction: column;

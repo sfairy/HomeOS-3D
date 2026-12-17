@@ -1,4 +1,3 @@
-/** - 展示阶梯电价档位（一档/二档）的用量与单价，高亮当前所处档位 */
 <template>
   <section class="um-tier-section">
     <div class="um-tier-head">
@@ -41,6 +40,7 @@
 </template>
 
 <script setup lang="ts">
+/** 展示阶梯电价档位（一档/二档）用量与单价，高亮当前档位。 */
 defineProps({
   title: { type: String, required: true },
   tierLabel: { type: String, default: '' },

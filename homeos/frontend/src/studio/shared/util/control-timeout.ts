@@ -1,11 +1,4 @@
-/**
- * 交互控制类请求的超时预算，以及"滑条拖动 → 提交"的防抖反馈。
- *
- * 这个模块只关心**时间**，不碰 DOM：
- * - `interaction3dControlTimeout` 给一次 HA 服务调用算一个合理的等待上限；
- * - `createRangeFeedback` 让滑条在拖动过程中先本地预览、停手后再真正下发，
- *   避免每移动一像素就发一次命令（HA 侧会排队，设备反而跟不上）。
- */
+/** 交互控制类请求的超时预算，以及"滑条拖动 → 提交"的防抖反馈。`createRangeFeedback` 让滑条在拖动过程中先本地预览、停手后再真正下发，避免每移动一像素就发一次命令（HA 侧会排队，设备反而跟不上）。 */
 
 /** 一次控制请求所需的毫秒预算（前端用它决定"按钮转圈多久后报超时"）。 */
 type ControlTarget = {
@@ -22,12 +15,7 @@ const SLOW_CONTROL_TIMEOUT = 120_000
 const DEFAULT_LEARN_WAIT_SECONDS = 60
 /** 学习指令一次最多算 64 条，避免异常输入算出天文数字。 */
 const MAX_LEARN_COMMANDS = 64
-/**
- * 学习指令的固定开销（秒）：建连 + 回读状态。
- *
- * 前端取 20 秒（`+0x14`），比后端 `_remote_learning_timeout` 的 15 秒多留 5 秒，
- * 避免「前端先报超时、后端其实还在等」。两边不要往一起对齐。
- */
+/** 学习指令的固定开销（秒）：建连 + 回读状态。前端取 20 秒（`+0x14`），比后端 `_remote_learning_timeout` 的 15 秒多留 5 秒，避免「前端先报超时、后端其实还在等」。 */
 const LEARN_OVERHEAD_SECONDS = 20
 
 function isSlowService(domain?: string, service?: string) {
@@ -38,13 +26,7 @@ function isSlowService(domain?: string, service?: string) {
   )
 }
 
-/**
- * 计算一次交互控制请求的超时（毫秒）。
- *
- * 红外 / 射频学习是唯一"耗时随参数变化"的服务：用户可能一次录多条指令，
- * 射频还要正反两个相位。算法与后端 `_remote_learning_timeout` 保持一致，
- * 否则会出现"前端已经报超时，后端还在等"的错位。
- */
+/** 计算一次交互控制请求的超时（毫秒）。算法与后端 `_remote_learning_timeout` 保持一致，否则会出现"前端已经报超时，后端还在等"的错位。 */
 export function interaction3dControlTimeout(target: ControlTarget = {}): number {
   const { domain, service, data = {} } = target
   if (domain === 'remote' && service === 'learn_command') {
@@ -74,13 +56,7 @@ type RangeEntry = {
   timer?: ReturnType<typeof setTimeout>
 }
 
-/**
- * 滑条的本地预览状态。
- *
- * 关键语义：**已提交但设备还没回显**时，滑条不能立刻跳回旧值 —— 否则用户会看到
- * 数值"弹回去"再跳回来。`read()` 在设备回显接近提交值时清掉挂起状态，
- * 超过 `timeout` 仍没回显则回落到设备值并通知调用方。
- */
+/** 滑条的本地预览状态。关键语义：**已提交但设备还没回显**时，滑条不能立刻跳回旧值 —— 否则用户会看到数值"弹回去"再跳回来。 */
 export function createRangeFeedback({
   onChange = () => {},
   onTimeout = () => {},
@@ -114,12 +90,7 @@ export function createRangeFeedback({
       }, timeout)
       return entry
     },
-    /**
-     * 读取滑条应显示的值：
-     * - 设备值已追上提交值 → 清掉挂起状态，用设备值；
-     * - 仍在等待 → 用本地提交值（避免回弹）；
-     * - 没有挂起状态 → 直接用设备值。
-     */
+    /** 读取滑条应显示的值：仍在等待 → 用本地提交值（避免回弹）； */
     read(key: string, deviceValue: any, tolerance = 0.001): any {
       const entry = entries.get(key)
       if (entry?.committed && Number.isFinite(deviceValue) && Math.abs(deviceValue - entry.value) <= tolerance) {

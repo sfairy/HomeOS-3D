@@ -1,9 +1,4 @@
-/**
- * 3D Studio 运行时模块构建。`src/studio/runtime/**` 产出到
- * `dist/homeos/frontend/modules/runtime/**`，生成 manifest.json 作为后端
- * `/api/v1/modules/interaction3d/*` 按需下发的放行白名单。
- * 外置契约复用 vite-studio.ts（three / /api/** / /static/vendor/**）。
- */
+/** 3D Studio 运行时模块构建。 */
 import fs from 'node:fs'
 import path from 'node:path'
 import { transform as minifyCss } from 'lightningcss'
@@ -19,20 +14,7 @@ const finalOutDir = path.resolve(frontendRoot, '../../dist/homeos/frontend/modul
 const isWatchBuild = process.argv.includes('--watch')
 const outDir = isWatchBuild ? finalOutDir : `${finalOutDir}.building`
 
-/**
- * Runtime 公开入口：只有被 runtime 构建**外部**消费者按 URL 引用的模块才需要独立 URL。
- * 来源：
- *   - 后端 stage.html 显式加载 core/stage.{js,css}（api.py delivery.versioned_runtime_url）
- *   - 主应用 bridge.ts 动态 import core/runtime.js
- *   - 主应用 bridge/editor.ts 动态 import editor/configuration-floor.js、
- *     config-ui/config-editor.js、security/security-editor.js（挂 `@/kernel` 之前按绝对 URL 取）
- *
- * 主应用 panel-renderer / bridge 对 reported-motion、cover-position-controls、
- * dream-blades、light 是 **静态源码 import**（走 `@/studio/runtime/**` 打进主应用 bundle），
- * 不按 URL 请求，因此不能登记为 runtime public entry：那些模块同时被 core/stage 依赖，
- * 登记成入口只会让 Rolldown 把它们抽成共享 chunk、入口退化为一行 `export ... from` 转发壳。
- * runtime 内部 dynamic import（panels → climate/cover 等）不由这里处理 —— Rolldown 自动拆分。
- */
+/** Runtime 公开入口：只有被 runtime 构建**外部**消费者按 URL 引用的模块才需要独立 URL。 */
 const RUNTIME_PUBLIC_ENTRY_KEYS = [
   'core/stage',
   'core/runtime',
@@ -89,8 +71,7 @@ function bundleRuntimeCss(file: string): string {
   const { imports, body } = flattenRuntimeCss(file)
   const uniqueImports = [...new Set(imports)]
   const bundled = uniqueImports.length ? `${uniqueImports.join('\n')}\n${body}` : body
-  // 压缩必须在这里做——manifestPlugin 用 fs.writeFileSync 绕过了 Vite 的 minify，
-  // 漏掉会让 stage.css 以源码形态下发；失败时保留原文 + warn，与 minify-dist-assets 同策略。
+  // 压缩必须在这里做——manifestPlugin 用 fs.writeFileSync 绕过了 Vite 的 minify，漏掉会让 stage.css 以源码形态下发；失败时保留原文 + warn，与 minify-dist-assets 同策略。
   try {
     const { code } = minifyCss({ filename: path.basename(file), code: Buffer.from(bundled), minify: true })
     // TransformResult.code 是 Uint8Array，直接 .toString('utf8') 会得到字节列表字符串
@@ -122,16 +103,7 @@ function uniqueChunkBaseName(chunk: { name?: string; facadeModuleId?: string | n
   return chunkNames.unique(chunkBaseName(chunk))
 }
 
-/**
- * 把旁路 `.building` 目录发布到线上路径。
- *
- * Windows 上 `renameSync(runtime → runtime.prev)` 经常 EPERM —— IDE 文件观察器、
- * Windows Search 索引器、杀毒软件会抓着目录句柄不放。
- *
- * 策略：优先原子 rename（POSIX 无成本、Windows 正常情况也能过）；
- * EPERM 时先 force rmSync（Node 在 Windows 上删空句柄比 rename 宽容），
- * 如果 rm 也删不掉才抛错提示用户关占用进程。
- */
+/** 把旁路 `.building` 目录发布到线上路径。 */
 function publishRuntimeDir(from: string, to: string): void {
   const swap = `${to}.prev`
   const rm = (p: string) => {
@@ -223,9 +195,7 @@ function manifestPlugin(): Plugin {
       if (!isWatchBuild && outDir !== finalOutDir) {
         publishRuntimeDir(outDir, finalOutDir)
       }
-      // 运行时模块同样是稳定 URL（`/api/v1/modules/interaction3d/core/stage.js` 等），
-      // 构建/重建后立刻重算整棵前端产物的逐文件哈希，让 index.html、stage.css 的
-      // `@import` 查询串与后端 `versioned_runtime_url` 对齐到同一份内容哈希。
+      // 运行时模块同样是稳定 URL（`/api/v1/modules/interaction3d/core/stage.js` 等），构建/重建后立刻重算整棵前端产物的逐文件哈希，让 index.html、stage.css 的`@import` 查询串与后端 `versioned_runtime_url` 对齐到同一份内容哈希。
       const liveFrontendDir = path.resolve(finalOutDir, '../..')
       if (fs.existsSync(path.join(liveFrontendDir, 'index.html'))) {
         await writeResourceVersion({ outDir: liveFrontendDir, spaEntry: 'index.html' })

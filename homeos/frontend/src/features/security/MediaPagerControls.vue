@@ -1,4 +1,3 @@
-/** 覆盖在预览画面左右两侧，支持点击与键盘（Enter/Space）翻页。 */
 <template>
   <button
     type="button"
@@ -31,6 +30,7 @@
 </template>
 
 <script setup lang="ts">
+/** 覆盖预览画面左右两侧，支持点击与键盘（Enter/Space）翻页。 */
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 
 const props = defineProps({

@@ -81,18 +81,11 @@ EMBED_PROXY_SKIP_REQUEST_HEADERS = frozenset(
     }
 )
 
-#: HomeOS 自身的鉴权/CSRF cookie，不可泄露给被反代的内嵌站。
-#:
-#: 这两个名字只是**默认值**：部署可用 ``COOKIE_NAME`` / ``CSRF_COOKIE_NAME`` 改名
-#: （见 ``config.py``）。真正剥离时以 ``settings.cookie_name`` / ``csrf_cookie_name`` 为准，
-#: 这里保留一份兜底，避免调用方漏传 settings 时把会话 cookie 转给上游。
+#: HomeOS 自身的鉴权/CSRF cookie，不可泄露给被反代的内嵌站。真正剥离时以 ``settings.cookie_name`` / ``csrf_cookie_name`` 为准，这里保留一份兜底，避免调用方漏传 settings 时把会话 cookie 转给上游。
 HOMEOS_PRIVATE_COOKIES = frozenset({"auth_token", "csrf_token"})
 #: HomeOS 内部 Cookie 名前缀（内嵌上下文标记）
 HOMEOS_PRIVATE_COOKIE_PREFIX = "embed_ctx__"
-#: HomeOS 用户/UI 态 cookie，以及对内嵌站无意义的**令牌** cookie。
-#:
-#: ``homeos_cprt`` 是客户端电量上报令牌（HttpOnly，``api/client_power.py``）：
-#: 内嵌站拿不到它也没有用途，转给上游等于白送一个凭据。
+#: HomeOS 用户/UI 态 cookie，以及对内嵌站无意义的**令牌** cookie。``homeos_cprt`` 是客户端电量上报令牌（HttpOnly，``api/client_power.py``）：内嵌站拿不到它也没有用途，转给上游等于白送一个凭据。
 HOMEOS_NON_AUTH_COOKIES = frozenset(
     {"fusra_session_id", "fusra_user_info", "lastloginusername", "trim-mc-token", "homeos_cprt"}
 )
@@ -150,13 +143,7 @@ def url_host(url: str) -> str:
     return f"{host}:{port}"
 
 
-#: 主机名解析结果缓存：(host, port) → (checkedAtMonotonic, verdict)。
-#:
-#: ``verdict`` 三态：``True`` = 解析到本机（回环 / 未指定地址）、``False`` = 解析到别处、
-#: ``None`` = 解析失败（判不了）。
-#:
-#: 为什么需要缓存：``.local`` 走 mDNS，失败时 ``getaddrinfo`` 可能阻塞数秒。反代一次
-#: 页面加载会发几十个请求（HTML + JS + CSS + 图片），不缓存等于每次请求都付一次解析。
+#: 主机名解析结果缓存：(host, port) → (checkedAtMonotonic, verdict)。为什么需要缓存：``.local`` 走 mDNS，失败时 ``getaddrinfo`` 可能阻塞数秒。
 _DNS_GUARD_TTL_SECONDS = 60.0
 _dns_guard_cache: dict[tuple[str, int], tuple[float, bool | None]] = {}
 _dns_guard_lock = threading.Lock()

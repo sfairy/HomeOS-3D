@@ -1,10 +1,4 @@
-<!--
-  联动绑定大类各子页（Hazards/场景/房间等）的顶部推荐与缺口洞察聚合组件。
-  上半部分为 InsightCard：当存在 hazard-sensors 推荐组时展示「一键添加传感器
-  绑定」推荐卡；下半部分为缺口卡片：列出当前绑定分区仍缺失的关键配置项并提供跳转。
-  注意事项：当 recommendations 没有 hazard-sensors 组或 gapItems 为空时整个组件不渲染
-  （v-if showRecommend || showGaps），不占据垂直空间。
--->
+<!-- 联动绑定大类各子页（Hazards/场景/房间等）的顶部推荐与缺口洞察聚合组件。 -->
 <template>
   <div v-if="showRecommend || showGaps" class="bindings-section-insights">
     <InsightCard

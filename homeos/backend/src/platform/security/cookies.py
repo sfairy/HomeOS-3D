@@ -78,16 +78,11 @@ def _origin_of(url: str) -> str:
 def resolve_allowed_origins() -> list[str]:
     raw = os.getenv("CORS_ORIGINS", "")
     origins = [item.strip() for item in raw.split(",") if item.strip()] if raw else []
-    # ``APP_BASE_URL`` 自动算一条白名单。反代 / 内网穿透部署里对外域名通常只写在那里
-    # （同源校验、WebSocket 来源、绝对链接都按它），若还要在 ``CORS_ORIGINS`` 里再抄一遍，
-    # 就是同一个值两处维护。漏抄的直接症状是 **socket.io 握手被拒**：浏览器 WebSocket
-    # 一定带 ``Origin``，engineio 会拿它比对白名单，而白名单为空时只放行局域网来源
-    # （见 :func:`is_lan_origin`），公网域名会被判「Not an accepted origin」。
+    # ``APP_BASE_URL`` 自动算一条白名单。
     base = _origin_of(os.getenv("APP_BASE_URL", ""))
     if base and base not in origins:
         origins.append(base)
-    # 「额外公开访问来源」：一台机器被多个反代地址访问时的其余入口。与 ``APP_BASE_URL``
-    # 同源处理 —— socket.io / WebSocket 来源校验读的也是这份清单。
+    # 「额外公开访问来源」：一台机器被多个反代地址访问时的其余入口。与 ``APP_BASE_URL``同源处理 —— socket.io / WebSocket 来源校验读的也是这份清单。
     for item in os.getenv("APP_ADDITIONAL_PUBLIC_ORIGINS", "").split(","):
         origin = _origin_of(item.strip())
         if origin and origin not in origins:

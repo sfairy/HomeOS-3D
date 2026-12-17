@@ -19,14 +19,13 @@
  * @file ClockWidget.vue
  * @module widgets/system
  * @description 时钟部件：展示当前时间、日期、星期与 24 节气，
- *              支持模拟时钟与数字时钟两种展示形态。
+ * 支持模拟时钟与数字时钟两种展示形态。
  * @dependencies
- *  - vue: computed/ref/onMounted/onUnmounted 响应式与生命周期
- *  - @/shared/utils/format/locale-format.util: 本地时间与节气格式化
+ * - vue: computed/ref/onMounted/onUnmounted 响应式与生命周期
+ * - @/shared/utils/format/locale-format.util: 本地时间与节气格式化
  */
 /**
- * 24 节气名称索引表
- * 索引 0-23 对应 SOLAR_TERM_INFO 中的节气编码偏移量。
+ * 24 节气名称索引表索引 0-23 对应 SOLAR_TERM_INFO 中的节气编码偏移量。
  * @type {Object<number, string>}
  */
 const WEEKDAY_LABELS = {
@@ -112,8 +111,7 @@ const BASE_DATE = new Date(1900, 0, 31)
 const lunarYear = computed(() => formatLunarYearLine(solarToLunar(now.value)))
 
 /**
- * 农历月日显示（含节气标注）。
- * 格式：农历月日 · 节气（若当日恰为节气）。
+ * 农历月日显示（含节气标注）。格式：农历月日 · 节气（若当日恰为节气）。
  * @returns {string} 农历月日 + 可选节气
  */
 const lunarDate = computed(() => {
@@ -125,8 +123,7 @@ const lunarDate = computed(() => {
 })
 
 /**
- * 检测给定日期是否为 24 节气之一，若是则返回对应节气名称。
- * 算法：基于 1900 基准年与节气编码偏移量推算节气公历日期，逐个比对。
+ * 检测给定日期是否为 24 节气之一，若是则返回对应节气名称。算法：基于 1900 基准年与节气编码偏移量推算节气公历日期，逐个比对。
  * @param {Date} date - 待检测日期
  * @returns {string|null} 节气名称（如「立春」）或 null
  */

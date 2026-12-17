@@ -11,10 +11,7 @@ from typing import Any
 from ....platform.core.db.json_field import object_field
 from ....platform.core.entity.domain import get_entity_domain
 
-#: 支持 turn_on / turn_off 的域（默认分支可用）；其余域无此服务，跳过恢复。
-#:
-#: **刻意不含** ``scene`` / ``script`` / ``automation``：它们的 turn_on 是「重新执行」而不是
-#: 「恢复到某个状态」，恢复快照时会把场景/脚本再跑一遍（重复执行开门、发通知等副作用）。
+#: 支持 turn_on / turn_off 的域（默认分支可用）；其余域无此服务，跳过恢复。刻意不含** ``scene`` / ``script`` / ``automation``：它们的 turn_on 是「重新执行」而不是「恢复到某个状态」，恢复快照时会把场景/脚本再跑一遍（重复执行开门、发通知等副作用）。
 SWITCHABLE_DOMAINS = frozenset(
     {
         "switch",
@@ -30,10 +27,7 @@ SWITCHABLE_DOMAINS = frozenset(
     }
 )
 
-#: 明确不支持状态恢复的域 —— 恢复器会跳过并把它计入 ``skippedDomains``。
-#: ``button`` / ``input_button`` 只有 ``press``，没有可回退的状态。
-#: ``lock`` / ``alarm_control_panel`` / ``valve`` 属于安全敏感域：快照恢复**绝不能**
-#: 自动解锁、撤防或重开燃气/水阀 —— 那等于把一次失败的模式激活变成安全事件。
+#: 明确不支持状态恢复的域 —— 恢复器会跳过并把它计入 ``skippedDomains``。``lock`` / ``alarm_control_panel`` / ``valve`` 属于安全敏感域：快照恢复**绝不能**自动解锁、撤防或重开燃气/水阀 —— 那等于把一次失败的模式激活变成安全事件。
 UNSUPPORTED_RESTORE_DOMAINS = frozenset(
     {
         "button",
@@ -107,8 +101,7 @@ def build_snapshot_restore_calls(entity_id: str, snap: dict[str, Any] | None) ->
         return calls
 
     if domain == "lock":
-        # 安全敏感：快照恢复不自动上锁/解锁。锁的状态由安防模式与人工操作决定，
-        # 之前这里会把 ``unlocked`` 快照回写成 ``lock.unlock``，等于替用户开门。
+        # 安全敏感：快照恢复不自动上锁/解锁。锁的状态由安防模式与人工操作决定，之前这里会把 ``unlocked`` 快照回写成 ``lock.unlock``，等于替用户开门。
         return []
 
     if domain in UNSUPPORTED_RESTORE_DOMAINS:

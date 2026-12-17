@@ -1,8 +1,4 @@
-<!--
-  全屋温湿度图表小部件的配置面板，允许用户选择默认视图（综合/温度/湿度）、
-  多路温度传感器实体与多路湿度传感器实体；底部汇总选择情况并提供保存按钮。
-  注意事项：当 embedded=true 时，保存仅写入布局草稿，仍须点击页头「保存布局」持久化。
--->
+<!-- 全屋温湿度图表小部件的配置面板，允许用户选择默认视图（综合/温度/湿度）、多路温度传感器实体与多路湿度传感器实体；底部汇总选择情况并提供保存按钮。注意事项：当 embedded=true 时，保存仅写入布局草稿，仍须点击页头「保存布局」持久化。 -->
 <template>
   <div class="hcc-config">
     <div class="hcc-config__panel">
@@ -127,12 +123,7 @@ interface RoomNameRow {
   name: string
 }
 
-/**
- * 按「自动名」把已选实体折叠成房间行。
- *
- * 分组键用**不含自定义名的**自动名：否则一个房间只改了温度实体时，温度和湿度会被
- * 拆成两行，用户在面板里看到两个「客厅」。自定义名只作为输入框的值展示。
- */
+/** 按「自动名」把已选实体折叠成房间行。分组键用**不含自定义名的**自动名：否则一个房间只改了温度实体时，温度和湿度会被拆成两行，用户在面板里看到两个「客厅」。 */
 const rooms = computed<RoomNameRow[]>(() => {
   const groups = new Map<string, RoomNameRow>()
   const add = (entityId: string) => {
@@ -153,12 +144,7 @@ const rooms = computed<RoomNameRow[]>(() => {
   return [...groups.values()]
 })
 
-/**
- * 把一个房间的改名结果写到它的全部实体上。
- *
- * 不做 trim 后回写：输入框是受控的，回写裁剪过的值会让光标在打空格时往前跳。
- * 裁剪交给 `normalizeHomeClimateChartConfig` 在保存时统一处理。清空即删除覆盖项。
- */
+/** 把一个房间的改名结果写到它的全部实体上。 */
 function renameRoom(room: RoomNameRow, event: Event) {
   const value = (event.target as HTMLInputElement).value
   const names = { ...(draft.value.entityNames || {}) }

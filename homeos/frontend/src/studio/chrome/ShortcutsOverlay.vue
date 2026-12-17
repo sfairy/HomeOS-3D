@@ -16,8 +16,7 @@ const emit = defineEmits<{ close: [] }>()
 const openRef = toRef(props, 'open')
 const rootRef = ref<HTMLElement | null>(null)
 
-// 快捷键面板声明了 aria-modal，就必须把模态该做的三件事做全：
-// 焦点锁在面板内、背景从无障碍树里摘掉、底层不跟着滚。
+// 快捷键面板声明了 aria-modal，就必须把模态该做的三件事做全：焦点锁在面板内、背景从无障碍树里摘掉、底层不跟着滚。
 useEscLayer(openRef, () => emit('close'))
 useFocusTrap(rootRef, openRef)
 useBackgroundInert(rootRef, openRef)

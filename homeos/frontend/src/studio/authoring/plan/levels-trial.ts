@@ -1,9 +1,4 @@
-/**
- * 地面分区高差几何引擎（对齐 0.9.8 `studio-levels-trial.js`）。
- *
- * 高差以分区记录的 `levelCm`（厘米，-300..300）存盘；几何层统一用米计算。所有函数都是
- * **纯几何**（three 由调用方注入），便于检查器、场景装配、校验与渲染缓存共用。
- */
+/** 地面分区高差几何引擎（对齐 0.9.8 `studio-levels-trial.js`）。 */
 
 import {
   clampWindowT,
@@ -357,10 +352,7 @@ export function layoutFromRegionsInMeters(
   return layoutFromRegions(meterRegions, false) || buildLevelLayout([], false)!
 }
 
-/**
- * 上游签名：`trialLayout(caps, floorRegions)`。`caps` 提供轮廓，`floorRegions` 提供 `levelCm`。
- * 没有任何非零高差时返回 `null`（调用方走无高差的快路径）。
- */
+/** 上游签名：`trialLayout(caps, floorRegions)`。 */
 export function trialLayout(
   caps: ReadonlyArray<{ regionId?: string; loops: FloorPoint[][]; finish?: string; kind?: string }> | null | undefined,
   floorRegions: ReadonlyArray<TrialLayoutSource & { levelCm?: number }> | null | undefined,
@@ -391,11 +383,7 @@ export type SceneFloorFinishLayersResult = {
   courtyards: FloorPoint[][]
 }
 
-/**
- * 场景级铺面裁切层（上游 `FD` 的 `Zc` + `floorFinishLayers` + `toWorld`）：
- * 把墙体楼板轮廓、房间、洞口、庭院与分区记录一起裁成最终 cap 轮廓，并换算到目标坐标空间
- *（场景装配传世界米制 `toWorld`，冲突校验传像素→米 `point / ppm`）。
- */
+/** 场景级铺面裁切层（上游 `FD` 的 `Zc` + `floorFinishLayers` + `toWorld`）：把墙体楼板轮廓、房间、洞口、庭院与分区记录一起裁成最终 cap 轮廓，并换算到目标坐标空间（场景装配传世界米制 `toWorld`，冲突校验传像素→米 `point / ppm`）。 */
 export function sceneFloorFinishLayers(options: {
   floorPolygons: ReadonlyArray<FloorPoint[]>
   walls: ReadonlyArray<any>
@@ -716,10 +704,7 @@ function segmentHitsRotatedDoorBox(
   )
 }
 
-/**
- * 门扇扫掠碰撞（上游 `doorSweepConflict`）：平开/双开/入户/玻璃门在打开到默认开度时，
- * 门扇矩形是否切进任一高于当前门槛 1.1cm 的地面分区。
- */
+/** 门扇扫掠碰撞（上游 `doorSweepConflict`）：平开/双开/入户/玻璃门在打开到默认开度时，门扇矩形是否切进任一高于当前门槛 1.1cm 的地面分区。 */
 export function doorSweepConflict(
   layout: TrialLayout | null | undefined,
   wall: any,
@@ -771,10 +756,7 @@ export function doorSweepConflict(
 
 type Point4 = [FloorPoint, FloorPoint, FloorPoint, FloorPoint]
 
-/**
- * 地面板按各高差 cap 生成 UV 范围（上游 `mapOnLevels`）：
- * 把每个 cap 的 3D 平面轮廓投到 4 个平面控制点构成的矩形上，输出 `{uv,index,offsets}`。
- */
+/** 地面板按各高差 cap 生成 UV 范围（上游 `mapOnLevels`）：把每个 cap 的 3D 平面轮廓投到 4 个平面控制点构成的矩形上，输出 `{uv,index,offsets}`。 */
 export function mapOnLevels(
   THREE: any,
   layout: TrialLayout,
@@ -874,14 +856,7 @@ export function levelsGeometryVersion(
   return (floorRegions || []).map((region) => `${region.id}:${region.levelCm || 0}`).join('|')
 }
 
-/**
- * 场景高差冲突校验（对齐上游 `zf`）：以「候选分区 / 基线分区」的冲突键集合做差，
- * 只拦截本次编辑新引入的门洞净高、门扇扫掠、物件跨越高差与边界裁切错误。
- *
- * 调用形态：
- * - `validateLevelsScene(regions, baselineScene, currentScene, ppm)`：分区/墙体/标定编辑差异校验；
- * - 单参数 `validateLevelsScene(scene)`：按全量候选错误返回第一条（兼容旧调用）。
- */
+/** 场景高差冲突校验（对齐上游 `zf`）：以「候选分区 / 基线分区」的冲突键集合做差，只拦截本次编辑新引入的门洞净高、门扇扫掠、物件跨越高差与边界裁切错误。单参数 `validateLevelsScene(scene)`：按全量候选错误返回第一条（兼容旧调用）。 */
 export function validateLevelsScene(
   regionsOrScene: any,
   baselineScene?: any,

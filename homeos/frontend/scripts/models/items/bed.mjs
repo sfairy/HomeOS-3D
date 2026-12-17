@@ -1,9 +1,4 @@
-/**
- * `bed`（1920 × 1020 × 2180 mm 双人床）参数化重建。
- *
- * 槽位：0 床架 / 1 床品布料 / 2 接触阴影 / 3 木构件（腿、排骨架）/ 4 枕头。
- * 原模型床垫直接贴在地板上，没有床架高度、床品下垂与床头板厚度。
- */
+/** `bed`（1920 × 1020 × 2180 mm 双人床）参数化重建。 */
 import { merge, transform } from '../lib/primitive-kit.mjs'
 import { b, legs4 } from '../lib/furniture-parts.mjs'
 

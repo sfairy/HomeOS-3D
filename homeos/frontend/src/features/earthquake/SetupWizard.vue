@@ -1,13 +1,3 @@
-/** - 三步引导用户完成地震预警配置：连接 Home Assistant（地址/Token/测试）、 */
-/**
- * 组件 Props
- * @property {boolean} modelValue - 向导开关（v-model，默认 false）
- */
-/**
- * 事件
- * @emits update:modelValue - 开关状态变更（v-model 同步）
- * @emits close             - 向导关闭
- */
 <template>
   <Teleport to="body">
     <div v-if="open" class="eew-wizard-backdrop">
@@ -191,6 +181,7 @@
 </template>
 
 <script setup lang="ts">
+/** 地震预警配置向导：三步完成连接 Home Assistant、设置家庭坐标与确认配置。 */
 import {
   CheckCircle2,
   ChevronLeft,

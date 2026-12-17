@@ -1,13 +1,4 @@
-/**
- * 材质槽位 ↔ 几何构件的对应关系。
- *
- * 为什么单独一层：材质槽位的语义（哪个槽是门板、哪个是玻璃）只能从**几何证据**反推——
- * 面积占比说明它是主体还是饰条，薄厚比说明它是板件还是型材，竖向位置带说明它是底座还是台面。
- * 这一层只做「测量」，不做判断；角色与配方仍来自运行时解析器。
- *
- * 只读 GLB 的 JSON + BIN，不依赖 glTF-Transform，方便审计脚本在没有 Draco 解码器的环境下
- * 也能对未压缩文件出结论。Draco 压缩的变体会显式返回 `null` 指纹（而不是猜）。
- */
+/** 材质槽位 ↔ 几何构件的对应关系。只读 GLB 的 JSON + BIN，不依赖 glTF-Transform，方便审计脚本在没有 Draco 解码器的环境下也能对未压缩文件出结论。 */
 import { readGlbFile } from './glb-io.mjs'
 
 const COMPONENT = {
@@ -174,15 +165,7 @@ function ensureSlot(map, materialIndex) {
   return slot
 }
 
-/**
- * 逐材质聚合几何指纹。
- *
- * - `areaShare`：该槽位的世界面积 / 模型总世界面积；
- * - `thinness`：槽位包围盒「最小边 / 最大边」，板件接近 0，块体接近 1；
- * - `yBand`：槽位质心在模型竖向的归一化位置（0 = 底，1 = 顶）；
- * - `shells`：按位置焊接后的连通壳数（区分「一体柜体」与「散件拼装」）；
- * - `offset`：槽位质心相对模型中心的偏移（判断门板/把手在正面还是背面）。
- */
+/** 逐材质聚合几何指纹。 */
 function slotGeometry(json, bin, { weldTolerance = 1e-4 } = {}) {
   const slots = new Map()
   const primitives = []
@@ -351,17 +334,7 @@ function slotGeometry(json, bin, { weldTolerance = 1e-4 } = {}) {
   }
 }
 
-/**
- * 枚举一个 GLB 的槽位（材质下标 → 名称 / 是否被引用 / 几何指纹）。
- *
- * 材质**永远来自被枚举的那个文件**：lite 就是运行时真正加载的件，它的槽位集合才是
- * 契约 / 门禁要比对的真值。
- *
- * 几何指纹是唯一允许借用完整件的东西：lite 用 Draco 压缩，纯 JS 解不出顶点，于是
- * 指纹退回完整件计算。借用时按**材质名**对齐（不按下标），lite 缺的槽位没有指纹，
- * 避免「lite 少几个槽位」被完整件的下标掩盖成「两者一致」—— 那正是 2026-10-24 之前
- * `check:slots` 报 0 处漂移、审计却报 9 处 C4 的原因。
- */
+/** 枚举一个 GLB 的槽位（材质下标 → 名称 / 是否被引用 / 几何指纹）。借用时按**材质名**对齐（不按下标），lite 缺的槽位没有指纹，避免「lite 少几个槽位」被完整件的下标掩盖成「两者一致」—— 那正是 2026-10-24 之前`check:slots` 报 0 处漂移、审计却报 9 处 C4 的原因。 */
 export function enumerateSlots(filePath, { fullPath = null } = {}) {
   const parsed = readGlbFile(filePath)
   const source = filePath
@@ -393,10 +366,7 @@ export function enumerateSlots(filePath, { fullPath = null } = {}) {
       primitiveMaterialCount.set(primitive.material, (primitiveMaterialCount.get(primitive.material) ?? 0) + 1)
     }
   }
-  /**
-   * 借用完整件指纹时按材质名对齐：lite 与完整件的下标顺序在导出漂移后并不可靠
-   * （lite 会整段丢掉槽位），名字才是两件之间唯一稳定的键。
-   */
+  /** 借用完整件指纹时按材质名对齐：lite 与完整件的下标顺序在导出漂移后并不可靠（lite 会整段丢掉槽位），名字才是两件之间唯一稳定的键。 */
   const fingerprintByName =
     geometrySource === 'full'
       ? new Map(

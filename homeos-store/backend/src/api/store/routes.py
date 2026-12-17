@@ -282,9 +282,7 @@ def send_verification(
     session.commit()
 
     if settings.smtp_ready:
-        # SMTP 投递最坏 20s（含重试等待）：排到响应之后执行，注册/重发请求不再等邮件。
-        # 这里的 delivered=True 表示「已受理投递」；真正的投递结果由后台任务写回
-        # EmailVerification，响应里用 deliveryPending 标明还没拿到投递结果。
+        # SMTP 投递最坏 20s（含重试等待）：排到响应之后执行，注册/重发请求不再等邮件。这里的 delivered=True 表示「已受理投递」；真正的投递结果由后台任务写回EmailVerification，响应里用 deliveryPending 标明还没拿到投递结果。
         background.add_task(
             _send_verification_email_background,
             request.app.state.database,

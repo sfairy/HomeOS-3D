@@ -1,8 +1,4 @@
-<!--
-  自动化草案：Agent 生成的预览（不写入 HA），展示触发 / 目标 / 动作 / 冲突 / 盲区 /
-  过期倒计时；可作废，也可在用户二次确认后生成一条本机计划任务。
-  列表在切回本页、窗口重新获得焦点以及每 20 秒静默刷新。
--->
+<!-- 自动化草案：Agent 生成的预览（不写入 HA），展示触发 / 目标 / 动作 / 冲突 / 盲区 / 过期倒计时；可作废，也可在用户二次确认后生成一条本机计划任务。列表在切回本页、窗口重新获得焦点以及每 20 秒静默刷新。 -->
 <template>
   <PageShell
     :active-tab="activeTab"
@@ -273,8 +269,7 @@ import {
   splitAutomationDraft,
 } from '@/domain/api/automation'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
-// 判定类逻辑（能否落地 / 冲突计数 / 确认文案）与联动中心共用同一份，
-// 两处各写一遍会让同一个草案在两个页面显示不同的可用性。
+// 判定类逻辑（能否落地 / 冲突计数 / 确认文案）与联动中心共用同一份，两处各写一遍会让同一个草案在两个页面显示不同的可用性。
 import {
   actionService,
   applyConfirmMessage,
@@ -388,13 +383,7 @@ function hasDetails(draft) {
   return conflictsOf(draft, 'unknown').length > 0 || runtimeImpact(draft).length > 0
 }
 
-/**
- * 这份草案能否一键生成计划任务。
- *
- * 与后端 `landing.build_task_payload` 同一套限制：单一时间型触发、目标与动作同域；
- * 多台同域设备是允许的（到点逐个下发）。后端在预览里直接给出 `landing` 结论，前端只用它
- * 决定「按钮可点 / 显示原因」；老数据没有该字段时才回退到本地判断。
- */
+/** 这份草案能否一键生成计划任务。 */
 function openPicker(draft) {
   const domain = targetDomain(draft)
   picker.value = {
@@ -471,8 +460,7 @@ function landingHint(draft) {
 
 async function load({ silent = false } = {}) {
   if (!silent) loading.value = true
-  // 页面头部那一个「刷新」要刷新整页：草案列表 + 下方「已生效的自动化」。
-  // 两处各有按钮时用户会只点一个、以为已经全刷过了。
+  // 页面头部那一个「刷新」要刷新整页：草案列表 + 下方「已生效的自动化」。两处各有按钮时用户会只点一个、以为已经全刷过了。
   const activeReload = activeAutomations.value?.reload?.()
   try {
     const { data } = await listAutomationDrafts()
@@ -553,12 +541,7 @@ async function applyDraft(draft) {
   }
 }
 
-/**
- * 把草案写进 HA 自动化（由 HA 执行，自动化列表里可见、换机后仍在）。
- *
- * 与 `applyDraft` 并列而不是替换：本机计划任务由 HomeOS 调度器执行，HA 自动化由 HA 执行，
- * 两者语义不同，用户按需选。`automationId` 由草案派生，重复点击是覆盖同一条。
- */
+/** 把草案写进 HA 自动化（由 HA 执行，自动化列表里可见、换机后仍在）。`automationId` 由草案派生，重复点击是覆盖同一条。 */
 async function exportToHa(draft) {
   if (exportingId.value || !canApply(draft)) return
   const confirmed = await chrome.confirm(

@@ -54,10 +54,6 @@ logger = logging.getLogger("homeos.app_config")
 APP_CONFIG_UPDATED = CONFIG_UPDATED
 
 #: 免鉴权公开配置里必须剔除的语音字段。
-#:
-#: ``ttsApiKey`` 是供应商凭据（可被拿去直接计费）；``ttsApiBase`` 指向内网服务地址；
-#: ``ttsWorkspaceId`` 会被拼进百炼请求域名（等价于半个端点地址），同样不对外。
-#: 公开接口只需要知道「TTS 是否已配置」，因此改下发布尔值 ``ttsConfigured``。
 _PUBLIC_VOICE_SECRET_KEYS = frozenset({"ttsApiKey", "ttsApiBase", "ttsWorkspaceId"})
 
 
@@ -122,9 +118,7 @@ class AppConfigService:
         self._section_cache: dict[str, tuple[int, Any]] = {}
         self._generation = 0
         self._loop: Any = None
-        #: 写锁。API 用 ``asyncio.to_thread`` 并发调用同步的 ``update``：没有锁时
-        #: 两个线程会在共享的 ``self._config`` 上交错改写，其中一个改动的分区在内存里
-        #: 被另一个线程的旧快照覆盖（库里可能还在，但下一次整表写回就丢了）。
+        #: 写锁。API 用 ``asyncio.to_thread`` 并发调用同步的 ``update``：没有锁时两个线程会在共享的 ``self._config`` 上交错改写，其中一个改动的分区在内存里被另一个线程的旧快照覆盖（库里可能还在，但下一次整表写回就丢了）。
         self._write_lock = threading.RLock()
         #: 能源实体属性解析器（entity_id → attributes）；None 时跳过角色校验。
         self._energy_attrs: Any = None
@@ -365,9 +359,7 @@ class AppConfigService:
                 out[section] = copy.deepcopy(self._config[section])
         voice = out.get("voice")
         if isinstance(voice, dict):
-            # 公开分区 ≠ 安全分区：``voice`` 里带供应商凭据（ttsApiKey）与内网地址
-            # （ttsApiBase），免鉴权下发等于把密钥交给任何能连到端口的人。
-            # 这里先按名单剔除，再由下面的 ``mask`` 兜底（将来新增敏感键也不会漏）。
+            # 公开分区 ≠ 安全分区：``voice`` 里带供应商凭据（ttsApiKey）与内网地址（ttsApiBase），免鉴权下发等于把密钥交给任何能连到端口的人。这里先按名单剔除，再由下面的 ``mask`` 兜底（将来新增敏感键也不会漏）。
             raw_voice = self._config.get("voice")
             for key in _PUBLIC_VOICE_SECRET_KEYS:
                 voice.pop(key, None)
@@ -401,8 +393,7 @@ class AppConfigService:
                 if isinstance(value, dict) and str(value.get("id") or "").strip()
             ]
         }
-        # 兜底：将来分区里新增 password/token/secret/apiKey/webhook 一类字段时，
-        # 不需要有人记得再来这里加名单（键名规则与管理员 GET 的脱敏同源）。
+        # 兜底：将来分区里新增 password/token/secret/apiKey/webhook 一类字段时，不需要有人记得再来这里加名单（键名规则与管理员 GET 的脱敏同源）。
         mask_sensitive_fields_by_key(out)
         return out
 
@@ -456,8 +447,7 @@ class AppConfigService:
             self._update_locked(partial, expected_updated_at)
 
     def _update_locked(self, partial: dict[str, Any], expected_updated_at: str | None = None) -> None:
-        # 旁路写者（通知设置走 ``merge_raw_config_section``）可能刚改过某个分区：
-        # 先按库刷新，再在最新快照上合并，避免用启动时的旧值把它盖回去。
+        # 旁路写者（通知设置走 ``merge_raw_config_section``）可能刚改过某个分区：先按库刷新，再在最新快照上合并，避免用启动时的旧值把它盖回去。
         self._sync_external_writes(stale_only=True)
         before = copy.deepcopy(self._config)
         stripped = strip_masked_placeholders(partial)
@@ -540,8 +530,7 @@ class AppConfigService:
         else:
             self._config = copy.deepcopy(DEFAULT_APP_CONFIG)
         self._bump_generation()
-        # 单分区 reset 只覆盖该分区：其它分区可能刚被旁路写入（通知设置等），
-        # 整表写回会把它们退回内存快照。
+        # 单分区 reset 只覆盖该分区：其它分区可能刚被旁路写入（通知设置等），整表写回会把它们退回内存快照。
         self._persist(sections=sections if section else None)
         self._emit(sections)
         return self.get_all()
@@ -579,8 +568,7 @@ class AppConfigService:
                 for section in changed:
                     if section in self._config:
                         data[section] = self._config[section]
-                # 未改动但库里没有的分区（首次启动 / 新增分区）也补上，
-                # 否则默认值要等下一次全量写入才落地。
+                # 未改动但库里没有的分区（首次启动 / 新增分区）也补上，否则默认值要等下一次全量写入才落地。
                 for section in DEFAULT_APP_CONFIG:
                     data.setdefault(section, copy.deepcopy(self._config.get(section)))
             row.data = json.dumps(data, ensure_ascii=False)
@@ -620,8 +608,7 @@ class AppConfigService:
                 try:
                     asyncio.get_running_loop()
                 except RuntimeError:
-                    # 同步线程上下文（如 asyncio.to_thread 内的配置更新）：
-                    # 回填启动时的事件循环，用线程安全方式投递广播。
+                    # 同步线程上下文（如 asyncio.to_thread 内的配置更新）：回填启动时的事件循环，用线程安全方式投递广播。
                     if self._loop is not None and not self._loop.is_closed():
                         emit_coro = self._event_bus.emit(APP_CONFIG_UPDATED, sections)
                         asyncio.run_coroutine_threadsafe(emit_coro, self._loop)

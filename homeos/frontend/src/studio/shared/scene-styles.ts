@@ -1,10 +1,4 @@
-/**
- * 场景风格（默认 / 暖阳原木 / 自然木语）的唯一真源。
- *
- * 为什么单独一个模块：这套 id 同时出现在**四条链路**上 —— 户型绘制（`authoring/**`）、
- * 运行时舞台（`runtime/core/**`）、编辑器属性面板（`bridge/editor.ts`）与导出/导图。
- * 只要有一处手写 `'natural-wood'` 字符串，就可能出现「编辑器能选、舞台不认」。
- */
+/** 场景风格（默认 / 暖阳原木 / 自然木语）的唯一真源。 */
 
 export type SceneStyleId = 'default' | 'warm-wood' | 'natural-wood'
 
@@ -20,11 +14,7 @@ export function normalizeSceneStyle(value: unknown): SceneStyleId {
   return SCENE_STYLES.some(([id]) => id === value) ? (value as SceneStyleId) : 'default'
 }
 
-/**
- * 「暖色系」判定：暖阳原木与自然木语共用同一批暖色材质分支，但背景与光照预设不同。
- *
- * 需要区分两者时**不要**再写 `=== 'warm-wood'`：这条已经漏过一次自然木语。
- */
+/** 「暖色系」判定：暖阳原木与自然木语共用同一批暖色材质分支，但背景与光照预设不同。需要区分两者时**不要**再写 `=== 'warm-wood'`：这条已经漏过一次自然木语。 */
 export function isWarmSceneStyle(value: unknown): boolean {
   const style = normalizeSceneStyle(value)
   return style === 'warm-wood' || style === 'natural-wood'
@@ -36,11 +26,7 @@ export function sceneStyleLabel(value: unknown): string {
   return SCENE_STYLES.find(([id]) => id === style)?.[1] ?? '深蓝静境'
 }
 
-/**
- * 背景主题选项：自然木语用「纸上林庭 / 暮林静影」，暖阳原木仍用「暖阳微光 / 暖阳暮色」。
- *
- * 值是写进户型/控件配置的稳定 id（`warm-sunlight` / `warm-dusk`），中文名只是展示。
- */
+/** 背景主题选项：自然木语用「纸上林庭 / 暮林静影」，暖阳原木仍用「暖阳微光 / 暖阳暮色」。值是写进户型/控件配置的稳定 id（`warm-sunlight` / `warm-dusk`），中文名只是展示。 */
 export function warmBackgroundChoices(value: unknown): Array<[string, string]> {
   return normalizeSceneStyle(value) === 'natural-wood'
     ? [
@@ -82,10 +68,7 @@ export function scenePopupDefaultColors(value: unknown) {
   return DEFAULT_SCENE_POPUP_COLORS
 }
 
-/**
- * 动态渲染缩放：自然木语默认满速（它靠静态材质与光照出效果，不需要降采样掩盖噪点），
- * 其余风格沿用配置值；未配置时返回 `null` 表示「不覆盖调用方的默认」。
- */
+/** 动态渲染缩放：自然木语默认满速（它靠静态材质与光照出效果，不需要降采样掩盖噪点），其余风格沿用配置值；未配置时返回 `null` 表示「不覆盖调用方的默认」。 */
 export function sceneMotionRenderScale(settings: unknown): number | null {
   const source = (settings && typeof settings === 'object' ? settings : {}) as Record<string, unknown>
   const configured = source.motionRenderScale

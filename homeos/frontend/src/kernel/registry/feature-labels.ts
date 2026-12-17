@@ -33,10 +33,7 @@ const FEATURE_LABELS: Record<string, FeatureLabelEntry> = {
   'module.media': { label: '影视媒体', group: 'module' },
 }
 
-/**
- * 取功能码的中文名。
- * @param code 功能码；未登记时原样返回，保证界面不会出现空白
- */
+/** 取功能码的中文名。 */
 export function featureLabel(code: string): string {
   return FEATURE_LABELS[code]?.label ?? code
 }

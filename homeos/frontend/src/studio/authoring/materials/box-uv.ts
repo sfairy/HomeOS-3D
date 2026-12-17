@@ -1,30 +1,9 @@
-/**
- * 加载期的**盒式（box）平面 UV**：给没有 `TEXCOORD_0` 的模型补一套 UV。
- *
- * 为什么需要它：外部模型库 645/660 个 GLB 根本没有 UV（建模时只出纯色），
- * 而程序化法线图（`studio-surface-normal-maps.ts`）必须采样 UV。逐模型回导出 UV
- * 不现实，所以在**加载期**给每个没有 UV 的几何体补一套：按三角面法线选主轴，
- * 用另外两个轴的坐标当 UV（就是建模软件里的 box mapping）。
- *
- * 三条边界：
- * 1. **只补缺 UV 的几何体**：已有 UV（图集 / 石材板）一律不动，那些贴图另有布局。
- * 2. **UV 单位是米**：纹理重复次数由表面族的 `texture.repeat` 决定，
- *    同一张木纹在所有柜子上疏密一致；不在这里按几何尺寸缩放。
- * 3. **进模板几何体、不进 GLB**：补的是 `BufferAttribute`，和文件 / 基线无关。
- */
+/** 加载期的**盒式（box）平面 UV**：给没有 `TEXCOORD_0` 的模型补一套 UV。为什么需要它：外部模型库 645/660 个 GLB 根本没有 UV（建模时只出纯色），而程序化法线图（`studio-surface-normal-maps.ts`）必须采样 UV。 */
 
 /** 模型坐标若是厘米导出（家具里很常见），先折算到米，否则木纹会被铺成 100 倍密。 */
 const CENTIMETER_HEURISTIC_THRESHOLD = 40
 
-/**
- * 节点世界缩放 → UV 单位换算。
- *
- * 几何体本地坐标未必是米：出口风的 GLB 是**英寸**建模（本地 78.74 长），靠节点上的
- * `25.4 × 0.001` 折算到 2.0m。只看几何体包围盒的话 78.74 > 40 会被当成「厘米」，
- * 于是 UV 变成 0.787（应为 2.0），法线图铺成 2.5 倍粗 —— 大平板上的拉丝纹理全是
- * 一二厘米宽的粗条。节点上既然有缩放，就以它为准；只有缩放恰好是 1 时才退回
- * 包围盒猜测（那种模型是「坐标本身就是厘米、没有节点缩放」的老导出）。
- */
+/** 节点世界缩放 → UV 单位换算。 */
 function resolveUnitScale(boundingBox: any, worldScale: number | null | undefined) {
   if (typeof worldScale === 'number' && Number.isFinite(worldScale) && worldScale > 0) {
     if (Math.abs(worldScale - 1) > 1e-6) return worldScale

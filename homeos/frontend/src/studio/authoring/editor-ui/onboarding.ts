@@ -28,18 +28,7 @@ export function refreshStepChecklist(appCtx: StudioAppContext) {
   }
 }
 
-/**
- * 绘制工具的帮助文案表（`toolHelpMessages`）。
- *
- * 从 `boot.ts` 切出来：该文件在 studio split 预算（4200 行）上，而这张表是**纯数据**，
- * 与启动流程无关。留在 boot 里既让预算吃紧，也让「新增工具要同时补文案」这条规则
- * 埋在一个 4000 行文件的中间。
- *
- * ## 为什么必须有这一条
- *
- * `selectStudioTool` 按「有没有帮助文案」判定工具是否有效 —— 缺一条的表现是
- * 「点了按钮没反应」，且没有任何报错。新增工具时**必须**同时在这里加一行。
- */
+/** 绘制工具的帮助文案表（`toolHelpMessages`）。新增工具时**必须**同时在这里加一行。 */
 
 export const toolHelpMessages: Record<string, [string, string]> = {
   'courtyard-area': ['庭院地面', '圈出区域或拖画矩形，选择草坪、木平台、铺装；靠近墙面吸附，Enter 完成'],
@@ -47,9 +36,7 @@ export const toolHelpMessages: Record<string, [string, string]> = {
   'courtyard-gate': ['庭院门', '靠近围挡预览门洞，点击放置；门款在右侧属性栏选择，Esc 退出'],
   'courtyard-fence': ['庭院围挡', '逐点画路线，选择矮墙、木栅或绿篱；Enter 完成'],
   flooropening: ['楼板洞口', '拖出矩形洞口；仅切除当前层楼板，楼梯通往上层时请在上层开洞。Esc 取消'],
-  // 地面分区：点选一块室内地面 → 换铺面（跟随主题 / 原色 / 浅色）或画分割线切成两块。
-  // 没有这条文案时 `selectStudioTool` 会**静默拒绝**（它按「有没有帮助文案」判定工具是否有效），
-  // 表现为「点了按钮没反应」，所以新增工具必须同时补这里。
+  // 地面分区：点选一块室内地面 → 换铺面（跟随主题 / 原色 / 浅色）或画分割线切成两块。没有这条文案时 `selectStudioTool` 会**静默拒绝**（它按「有没有帮助文案」判定工具是否有效），表现为「点了按钮没反应」，所以新增工具必须同时补这里。
   'floor-region': ['地面分区', '点选有闭合墙体的室内地面：可换铺面、调深浅，或画一条线把它切成两块。Esc 退出'],
   select: [
     '选择工具',

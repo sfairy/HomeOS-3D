@@ -33,10 +33,7 @@ function describe(issue: PreviewIssue): string {
   return parts.join(' · ')
 }
 
-/**
- * 记一条预览问题。同一条问题只记一次（同一个 itemType + URL + 消息），
- * 否则 336 张卡片逐一点选时状态栏会被同一个 404 刷满。
- */
+/** 记一条预览问题。同一条问题只记一次（同一个 itemType + URL + 消息），否则 336 张卡片逐一点选时状态栏会被同一个 404 刷满。 */
 export function reportPreviewIssue(issue: Omit<PreviewIssue, 'at'>): PreviewIssue | null {
   const list = issueStore()
   const duplicate = list.some(
@@ -52,11 +49,7 @@ export function reportPreviewIssue(issue: Omit<PreviewIssue, 'at'>): PreviewIssu
   if (list.length > MAX_ISSUES) list.splice(0, list.length - MAX_ISSUES)
 
   console.error(`[3D-preview] ${describe(entry)}`)
-  /**
-   * 只留 DOM 取证通道，**不碰** `#preview-quality-status`（上游从不写入它）。
-   * 挂在 `documentElement` 上而不是那个 span 上：控制台被刷掉、或者那一段标记被改动时，
-   * 取证入口都不会跟着一起消失。
-   */
+  /** 只留 DOM 取证通道，**不碰** `#preview-quality-status`（上游从不写入它）。挂在 `documentElement` 上而不是那个 span 上：控制台被刷掉、或者那一段标记被改动时，取证入口都不会跟着一起消失。 */
   if (typeof document !== 'undefined') {
     const root = document.documentElement
     root.dataset.previewIssueCount = String(list.length)

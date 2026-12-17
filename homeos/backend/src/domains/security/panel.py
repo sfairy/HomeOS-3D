@@ -86,8 +86,7 @@ class SecurityPanelService:
         self._mode = "disarmed"
         self._zones: list[dict[str, Any]] = []
         self._armed_at: int | None = None
-        #: 手动布防/撤防后的人为锁定窗口（毫秒时间戳）：presence / 日历等自动联动
-        #: 在窗口内不得覆盖用户刚刚做出的决定。
+        #: 手动布防/撤防后的人为锁定窗口（毫秒时间戳）：presence / 日历等自动联动在窗口内不得覆盖用户刚刚做出的决定。
         self._manual_lock_until = 0
         self._emergency_running = False
         self._last_emergency_at = 0
@@ -143,8 +142,7 @@ class SecurityPanelService:
 
     async def start(self) -> None:
         await self.state_helper.load_persisted_state()
-        # 重启后布防动作可能只执行了一半：等 HA 连上后按当前模式重放一次（幂等）。
-        # 先注册监听，避免 HA 在启动早期就连上而错过事件。
+        # 重启后布防动作可能只执行了一半：等 HA 连上后按当前模式重放一次（幂等）。先注册监听，避免 HA 在启动早期就连上而错过事件。
         self._bus.on("ha.connected", self._handle_ha_connected)
         try:
             status = await self._ha.get_status()
@@ -240,8 +238,7 @@ class SecurityPanelService:
                 "timestamp": iso_now_ms(),
             },
         )
-        # 区域变化会改变「哪些传感器参与告警」，必须同步一次模式快照：
-        # 否则前端只能等下一次轮询，期间显示的区域布防状态与后端不一致。
+        # 区域变化会改变「哪些传感器参与告警」，必须同步一次模式快照：否则前端只能等下一次轮询，期间显示的区域布防状态与后端不一致。
         self._bus.emit_soon(
             "security.modeChanged",
             {
@@ -259,11 +256,9 @@ class SecurityPanelService:
     async def _clear_zones_locked(self, *, confirm_clear: bool) -> None:
         if not confirm_clear:
             bad_request(api_error("SECURITY_ZONES_CLEAR_REQUIRES_CONFIRM"))
-        # 布防中清空防区 = 布防面板从此「有布防状态、无任何传感器」：布防永远不再告警。
-        # _arm_inner 已明确拒绝零防区布防，这里必须守住同一不变量，否则可从配置接口绕过。
+        # 布防中清空防区 = 布防面板从此「有布防状态、无任何传感器」：布防永远不再告警。_arm_inner 已明确拒绝零防区布防，这里必须守住同一不变量，否则可从配置接口绕过。
         if self._mode != "disarmed":
-            # 错误码表（platform/core/errors.py）不在本次改动范围，用本地化文案拒绝；
-            # 语义与 _arm_inner 的 SECURITY_ZONE_REQUIRED 一致：不允许存在零防区布防。
+            # 错误码表（platform/core/errors.py）不在本次改动范围，用本地化文案拒绝；语义与 _arm_inner 的 SECURITY_ZONE_REQUIRED 一致：不允许存在零防区布防。
             bad_request("布防中不能清空全部防区，请先撤防")
         self._zones = []
         if not await self.state_helper.persist_panel_state_async():
@@ -346,8 +341,7 @@ class SecurityPanelService:
         normalized_mode = self._assert_arming_mode(mode)
         if normalized_mode == "disarmed":
             return await self.disarm(opts)
-        # 事件必须留到锁外再发：``security.modeChanged`` 的订阅者会激活家庭模式
-        # （HA 调用 + 重试 + 快照恢复），占着转换锁会让撤防/求助排队数十秒。
+        # 事件必须留到锁外再发：``security.modeChanged`` 的订阅者会激活家庭模式（HA 调用 + 重试 + 快照恢复），占着转换锁会让撤防/求助排队数十秒。
         events: list[tuple[str, dict[str, Any]]] = []
         async with self._transition_lock:
             result = await self._arm_inner(normalized_mode, zone_ids, opts or {}, events)
@@ -357,8 +351,7 @@ class SecurityPanelService:
         return result
 
     async def _emit_deferred(self, events: list[tuple[str, dict[str, Any]]]) -> None:
-        # event-contract: forward 事件名由调用方（布防 / 撤防 / 区域配置）以字面量装入
-        # ``events``；这里只是把一串待发事件在转换锁之外统一发出，避免持锁广播。
+        # event-contract: forward 事件名由调用方（布防 / 撤防 / 区域配置）以字面量装入``events``；这里只是把一串待发事件在转换锁之外统一发出，避免持锁广播。
         for name, payload in events:
             await self._bus.emit(name, payload)
 
@@ -396,8 +389,7 @@ class SecurityPanelService:
         target_ids = {str(z.get("id")) for z in target_zones}
         armed_ids = {str(z.get("id")) for z in self._zones if z.get("armed")}
         same_mode = self._mode == mode
-        # 同模式但防区集合变了必须重算：否则「取消勾选 B 区再布防」会被静默跳过，
-        # 后端仍把 B 区当已布防，前端却按请求把 B 显示成未布防。
+        # 同模式但防区集合变了必须重算：否则「取消勾选 B 区再布防」会被静默跳过，后端仍把 B 区当已布防，前端却按请求把 B 显示成未布防。
         zone_selection_changed = target_ids != armed_ids
         if (
             same_mode
@@ -405,8 +397,7 @@ class SecurityPanelService:
             and not opts.get("force")
             and not zone_selection_changed
         ):
-            # 同模式短路也必须刷新人工锁：用户再次手动布防是在重申"我还在家/别自动改"，
-            # 若沿用第一次的时间戳，manualArmLockSec=60 分钟时第二次操作后可能只剩 1 分钟锁。
+            # 同模式短路也必须刷新人工锁：用户再次手动布防是在重申"我还在家/别自动改"，若沿用第一次的时间戳，manualArmLockSec=60 分钟时第二次操作后可能只剩 1 分钟锁。
             self._apply_manual_lock(opts)
             return {
                 "success": True,
@@ -436,8 +427,7 @@ class SecurityPanelService:
 
         degraded = action_result["failed"] > 0
         if degraded:
-            # 布防失败必须补偿已执行的联动：否则「关水阀成功、锁门失败」会把房子留在
-            # 半布防状态 —— 面板显示撤防，水阀却是关的，谁也不知道该怎么收拾。
+            # 布防失败必须补偿已执行的联动：否则「关水阀成功、锁门失败」会把房子留在半布防状态 —— 面板显示撤防，水阀却是关的，谁也不知道该怎么收拾。
             compensation = await self.linkage_helper.compensate_applied_actions(
                 action_result.get("appliedItems") or [], f"安防布防补偿 {mode}"
             )
@@ -487,8 +477,7 @@ class SecurityPanelService:
 
         self._mode = mode
         self._armed_at = int(time.time() * 1000)
-        # 布防模式变更即作废窗口内的待触发告警：区域集合变了（例如 armed_away → armed_home
-        # 后内区不再布防），继续按旧防区/旧冷却在 30 秒后拉响就是误报。
+        # 布防模式变更即作废窗口内的待触发告警：区域集合变了（例如 armed_away → armed_home后内区不再布防），继续按旧防区/旧冷却在 30 秒后拉响就是误报。
         self.alarm_helper.entry_delay.cancel(f"布防模式变更:{mode}")
         self._apply_manual_lock(opts)
         armed_zone_ids = [str(z.get("id")) for z in self._zones if z.get("armed")]
@@ -590,8 +579,7 @@ class SecurityPanelService:
             source=opts.get("source") or "manual",
             actor=opts.get("actor"),
         )
-        # 面板状态已经撤防（fail-open：求助/告警不能被联动卡住），但联动失败必须如实报
-        # success=false + degraded=true —— 之前无条件返回成功，等于把「水阀没关」瞒掉。
+        # 面板状态已经撤防（fail-open：求助/告警不能被联动卡住），但联动失败必须如实报success=false + degraded=true —— 之前无条件返回成功，等于把「水阀没关」瞒掉。
         return {
             "success": not degraded,
             "degraded": degraded,
@@ -624,13 +612,7 @@ class SecurityPanelService:
                 "queued": False,
                 "reason": "in_progress" if self._emergency_running else "cooldown",
             }
-        #: 冷却时间戳**成功后才写**：呼叫失败（HA 断连 / 超时 / 声光设备离线）不应该
-        #: 消耗掉用户的重试窗口 —— 恐慌按钮按下去没响，60 秒内再按却被拒绝是最坏的体验。
-        #
-        # 重入必须在**第一个 await 之前**置位：``security.emergency`` 有异步订阅者
-        # （通知落库），emit 会真的让出控制权。旧实现在 emit 之后才置位，于是双击恐慌
-        # 按钮 / 两个面板同时触发时两次都通过守卫 —— 警笛、通知、自动布防各跑两遍，
-        # 而且先结束的那次会在 finally 里清标志，让第三个请求再插进来。
+        #: 冷却时间戳**成功后才写**：呼叫失败（HA 断连 / 超时 / 声光设备离线）不应该消耗掉用户的重试窗口 —— 恐慌按钮按下去没响，60 秒内再按却被拒绝是最坏的体验。重入必须在**第一个 await 之前**置位：``security.emergency`` 有异步订阅者（通知落库），emit 会真的让出控制权。
         self._emergency_running = True
         try:
             await self._bus.emit("security.emergency", {"action": action, "timestamp": iso_now_ms()})
@@ -678,8 +660,7 @@ class SecurityPanelService:
         }
 
     async def _run_emergency(self) -> dict[str, Any]:
-        # ``_emergency_running`` 已经由 ``trigger_emergency`` 在调度前同步置位，
-        # 这里只负责执行与收尾清标志；超时按失败返回，避免 API 永久挂起。
+        # ``_emergency_running`` 已经由 ``trigger_emergency`` 在调度前同步置位，这里只负责执行与收尾清标志；超时按失败返回，避免 API 永久挂起。
         try:
             return await asyncio.wait_for(
                 self.emergency_runner.run_emergency_actions(),
@@ -693,8 +674,7 @@ class SecurityPanelService:
 
     # 事件历史
     async def get_events(self, event_type: str | None = None, limit: Any = None) -> list[dict[str, Any]]:
-        # 同步 SQLAlchemy 查询放进 worker 线程：面板每 2-5s 轮询一次，直接在事件循环里
-        # 查库会把实时推送/设备控制的调度一起顶住。
+        # 同步 SQLAlchemy 查询放进 worker 线程：面板每 2-5s 轮询一次，直接在事件循环里查库会把实时推送/设备控制的调度一起顶住。
         return await asyncio.to_thread(self._get_events_blocking, event_type, limit)
 
     def _get_events_blocking(self, event_type: str | None, limit: Any) -> list[dict[str, Any]]:

@@ -122,7 +122,7 @@ class IaqMonitor(MonitorEmitMixin, PeriodicMonitor):
         self._check_mold(entities, cfg, now)
         self._check_iaq(entities, cfg)
 
-    # ---- 霉菌 ----
+    # 霉菌
     def _check_mold(self, entities: list[dict[str, Any]], cfg: dict[str, Any], now: float) -> None:
         room_wettest: dict[str, float] = {}
         room_name: dict[str, str] = {}
@@ -133,8 +133,7 @@ class IaqMonitor(MonitorEmitMixin, PeriodicMonitor):
             room_id, name = room_key(entity)
             room_name[room_id] = name
             current = room_wettest.get(room_id)
-            # 取同房间**最湿**测点：一个角落长期潮就足以长霉；平均值或最小值会被
-            # 同房间的干燥测点稀释掉（卧室里床头 80% / 窗边 40%，平均值只有 60%）。
+            # 取同房间**最湿**测点：一个角落长期潮就足以长霉；平均值或最小值会被同房间的干燥测点稀释掉（卧室里床头 80% / 窗边 40%，平均值只有 60%）。
             room_wettest[room_id] = value if current is None else max(current, value)
 
         threshold = cfg["moldHumidityThreshold"]

@@ -34,8 +34,7 @@ router = NestRouter(
     dependencies=[license_feature(feature_codes.FEATURE_AGENT)],
 )
 
-#: 音箱端的对话限流：按授权 id 20 次 / 60 秒。
-#: 音箱的重试策略比浏览器激进（一次唤醒可能连发 2–3 次），但一分钟 20 次足够正常对话。
+#: 音箱端的对话限流：按授权 id 20 次 / 60 秒。音箱的重试策略比浏览器激进（一次唤醒可能连发 2–3 次），但一分钟 20 次足够正常对话。
 _VOICE_CHAT_LIMIT = 20
 _VOICE_CHAT_WINDOW_SECONDS = 60.0
 _voice_chat_hits: dict[str, list[float]] = {}
@@ -160,7 +159,7 @@ class BoardWakeWordsRequest(BaseModel):
     rebootDelayMs: Any = None
 
 
-# ── 管理端 ────────────────────────────────────────────────────
+# ── 管理端
 @router.post("/voice-devices/pairing")
 async def create_pairing(
     request: Request,
@@ -220,7 +219,7 @@ async def revoke_voice_device(grant_id: str, request: Request, _owner: Any = Dep
         _raise(error)
 
 
-# ── 音箱侧（设备凭证鉴权）────────────────────────────────────
+# ── 音箱侧（设备凭证鉴权）
 @router.post("/voice-devices/pair")
 async def pair_device(payload: PairRequest, request: Request):
     """用配对码换设备凭证。"""
@@ -251,7 +250,7 @@ async def unlink_voice_device(payload: RenewRequest, request: Request):
         _raise(error)
 
 
-# ── 唤醒词 ───────────────────────────────────────────────────
+# ── 唤醒词
 @router.get("/wake-words")
 async def get_wake_words(
     request: Request,
@@ -315,7 +314,7 @@ async def update_board_wake_words(
         _raise(error)
 
 
-# ── 语音对话 ─────────────────────────────────────────────────
+# ── 语音对话
 @router.post("/voice-chat")
 async def voice_chat(payload: dict[str, Any], request: Request):
     """音箱对话入口：设备凭证鉴权 + 语音上下文校验，再交 Agent 主链路。

@@ -43,8 +43,7 @@ APPEARANCE_RANGES: dict[str, tuple[float, float]] = {
 #: 外观字段中按布尔校验的键。
 APPEARANCE_BOOLEAN_FIELDS = frozenset({"visible"})
 
-#: 外观字段中**不是文本**的键。派生文本集合时必须减去它，否则 ``focusCamera``
-#: 这个 dict 会被当成字符串校验而必然失败。
+#: 外观字段中**不是文本**的键。派生文本集合时必须减去它，否则 ``focusCamera``这个 dict 会被当成字符串校验而必然失败。
 APPEARANCE_NON_TEXT_FIELDS = APPEARANCE_BOOLEAN_FIELDS | frozenset(APPEARANCE_RANGES) | {"focusCamera"}
 
 #: ``clickAction`` 的并集档位。前端在规整时按并集写，这里保持同一口径。

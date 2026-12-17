@@ -36,8 +36,7 @@ function resolveAccessExpiresAt(input: LicensePatchInput): ExpiryResolution {
 }
 
 export function buildLicensePatch(input: LicensePatchInput): LicensePatchResult {
-  // 三种到期口径互斥（后端会按「绝对时间 → 顺延 → 有效天数」的顺序互相覆盖，
-  // 同时提交不会报错，只会有一条被静默丢弃）。
+  // 三种到期口径互斥（后端会按「绝对时间 → 顺延 → 有效天数」的顺序互相覆盖，同时提交不会报错，只会有一条被静默丢弃）。
   const modes = [
     Boolean(input.extendDays.trim()),
     Boolean(input.accessExpiresAt) || input.permanent,

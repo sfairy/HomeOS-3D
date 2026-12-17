@@ -1,7 +1,4 @@
-<!--
-  地震预警 · 主开关与链路概览。通过 FlowBand 展示「数据源 → 阈值 → 震中距 → 全屏倒计时」流程，
-  用 FeatureMaster 提供启用开关与刷新入口，并汇总 Wolfx 连接、坐标配置、启用状态三项指标。
--->
+<!-- 地震预警 · 主开关与链路概览。通过 FlowBand 展示「数据源 → 阈值 → 震中距 → 全屏倒计时」流程，用 FeatureMaster 提供启用开关与刷新入口，并汇总 Wolfx 连接、坐标配置、启用状态三项指标。 -->
 <template>
   <SettingsCard
     static

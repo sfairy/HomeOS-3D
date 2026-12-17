@@ -12,26 +12,15 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-# 分区默认值单点在 ``domains.app_config.defaults``（那里逐条对齐
-# ``backend/src/shared/app-config/defaults.ts``）。本模块过去把 ``security`` /
-# ``frontend`` / ``notification`` 三个分区**又抄了一遍字面量**，于是同一张表在仓库里
-# 有两份：改 defaults.py 改不到这里，改这里又对不上导出给前端的快照。
+# 分区默认值单点在 ``domains.app_config.defaults``（那里逐条对齐``backend/src/shared/app-config/defaults.ts``）。本模块过去把 ``security`` / ``frontend`` / ``notification`` 三个分区**又抄了一遍字面量**，于是同一张表在仓库里有两份：改 defaults.py 改不到这里，改这里又对不上导出给前端的快照。
 from ..app_config.defaults import DEFAULT_APP_CONFIG
 from ...platform.core.config_sections import config_section
 from ...platform.core.runtime.app_config import load_raw_config
 
-# 通知拉取条数 clamp 与 ``domains.alerts.channels`` 共用同一实现（原为两份拷贝）。
-# 转出（非本地定义）：列入 ``__all__`` 即视为有意重导出。
+# 通知拉取条数 clamp 与 ``domains.alerts.channels`` 共用同一实现（原为两份拷贝）。转出（非本地定义）：列入 ``__all__`` 即视为有意重导出。
 from ...platform.core.runtime.numbers import resolve_notification_fetch_limit
 
 #: 安防分区默认值。
-#:
-#: 深拷贝而非直接引用：``DEFAULT_APP_CONFIG`` 是模块级单例，直接引用会把「每个模块各有一份
-#: 独立字面量」变成「全仓共享同一个 dict / list」（``presencePersons`` / ``alertChannels``
-#: 都是可变容器）。深拷贝把旧语义原样保住。
-#:
-#: ``manualArmLockSec``（手动布防/撤防后的人为锁定时长）只被安防联动读取，不在
-#: ``DEFAULT_APP_CONFIG`` 里 —— 加进去会多出一个前端也要渲染的分区字段。
 DEFAULT_SECURITY_CONFIG: dict[str, Any] = {
     **copy.deepcopy(DEFAULT_APP_CONFIG["security"]),
     "manualArmLockSec": 300,

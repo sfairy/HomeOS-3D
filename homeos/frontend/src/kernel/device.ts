@@ -17,9 +17,9 @@ export interface DeviceListItem {
 
 /** 设备列表筛选状态 */
 export interface DeviceFilterState {
-  status: 'all' | 'online' | 'offline' | 'low-battery' // 状态筛选：all=全部，online=在线，offline=离线，low-battery=低电量
+  status: 'all' | 'online' | 'offline' | 'low-battery' // 状态筛选（all / online / offline / low-battery）
   room: string // 房间筛选
-  sort: 'name-asc' | 'name-desc' | 'status' | 'last-changed' // 排序方式：name-asc=名称升序，name-desc=名称降序，status=按状态，last-changed=按最近变化
+  sort: 'name-asc' | 'name-desc' | 'status' | 'last-changed' // 排序方式（name-asc / name-desc / status / last-changed）
   controllableOnly: boolean // 是否仅展示可控设备
 }
 
@@ -69,7 +69,7 @@ interface DeviceDomainBreakdown {
 /** 设备异常提示 */
 interface DeviceAnomalyHint {
   entityId: string // 实体 ID
-  type: 'spike' | 'forgotten' | 'unused' // 异常类型：spike=使用激增，forgotten=疑似遗忘关闭，unused=长期未使用
+  type: 'spike' | 'forgotten' | 'unused' // 异常类型（spike / forgotten / unused）
   message: string // 异常描述文案
 }
 

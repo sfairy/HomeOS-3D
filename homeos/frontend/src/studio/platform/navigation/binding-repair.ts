@@ -40,8 +40,7 @@ const INSPECTOR_FIELD_LABELS: Readonly<Record<string, string>> = Object.freeze({
   icon: '图标',
   opacity: '不透明度',
   height: '高度',
-  // 增补：这些字段在「可以应用的修复 / 需要手动处理」里最常出现，
-  // 少一个就会让提示指向一个笼统的「3D 控件设置」，用户找不到入口。
+  // 增补：这些字段在「可以应用的修复 / 需要手动处理」里最常出现，少一个就会让提示指向一个笼统的「3D 控件设置」，用户找不到入口。
   remark: '备注',
   displayName: '设备显示名',
   room: '楼层',
@@ -113,12 +112,7 @@ export function repairResultMessage(removedCount: number): string {
   return removedCount > 0 ? REPAIR_COPY.resultRepaired(removedCount) : '没有发现失效配置。'
 }
 
-/**
- * 保存因「3D 配置无效」失败、而随后的检查又全部通过时的结果行（原文）。
- *
- * 与 `repairResultMessage` 的区别：那句说「已经修好了 N 项」，这句说「草稿现在是干净的，
- * 可以直接重试保存」—— 用户此时要做的动作是重按保存，不是再检查一遍。
- */
+/** 保存因「3D 配置无效」失败、而随后的检查又全部通过时的结果行（原文）。与 `repairResultMessage` 的区别：那句说「已经修好了 N 项」，这句说「草稿现在是干净的，可以直接重试保存」—— 用户此时要做的动作是重按保存，不是再检查一遍。 */
 export const REPAIR_RETRY_SAVE_MESSAGE = '当前草稿中的 3D 配置已通过检查，可以重试保存。'
 
 export function hasInteractionBindings(bindingTree: any): boolean {
@@ -127,24 +121,15 @@ export function hasInteractionBindings(bindingTree: any): boolean {
   return Object.values(bindingTree).some(hasInteractionBindings)
 }
 
-/**
- * 失效项属于哪个检查器折叠组。
- *
- * 返回 `null` 表示路径不在已知分组里：调用方不应据此跳转，只提示文案即可。
- */
+/** 失效项属于哪个检查器折叠组。返回 `null` 表示路径不在已知分组里：调用方不应据此跳转，只提示文案即可。 */
 function bindingInspectorGroup(issue: BindingRepairIssue): string | null {
   const head = Array.isArray(issue?.path) ? String(issue.path[0] ?? '') : ''
   return head in INSPECTOR_GROUP_LABELS ? head : null
 }
 
-/**
- * 「打开『设备配置 → 配置灯光 → 绑定实体』，重新选择或调整对应设置。」
- *
- * 未知层级的处理：**跳过**而不是猜一个名字 —— 指错入口比不给入口更糟。
- */
+/** 「打开『设备配置 → 配置灯光 → 绑定实体』，重新选择或调整对应设置。」未知层级的处理：**跳过**而不是猜一个名字 —— 指错入口比不给入口更糟。 */
 function configurationRepairHint(path: readonly unknown[] = []): string {
-  // 复用 `bindingInspectorGroup`：分组名与「能否跳转」必须同一套判定，
-  // 否则会出现「文案说有这个分组、点击却跳不过去」。
+  // 复用 `bindingInspectorGroup`：分组名与「能否跳转」必须同一套判定，否则会出现「文案说有这个分组、点击却跳不过去」。
   const groupKey = bindingInspectorGroup({ path: [...path] })
   const group = (groupKey && INSPECTOR_GROUP_LABELS[groupKey]) || '3D 控件设置'
   const section = INSPECTOR_SECTION_LABELS[String(path[1] ?? '')]
@@ -155,13 +140,7 @@ function configurationRepairHint(path: readonly unknown[] = []): string {
   return `打开「${trail}」，重新选择或调整对应设置。若窗口无法打开，可先撤销最近一次配置修改。`
 }
 
-/**
- * 保存失败是否是「3D 配置无效」。
- *
- * 两条判据缺一不可：
- * - 结构化错误码（首选，跨语言稳定）；
- * - `422 + 文案前缀`（老后端没有登记错误码时的兜底，同样保留）。
- */
+/** 保存失败是否是「3D 配置无效」。`422 + 文案前缀`（老后端没有登记错误码时的兜底，同样保留）。 */
 export function isInteraction3dSaveFailure(error: any): boolean {
   if (!error) return false
   if (INTERACTION3D_SAVE_FAILURE_CODES.includes(String(error.code ?? error.detail?.code ?? ''))) return true
@@ -173,13 +152,7 @@ function issueLine(issue: BindingRepairIssue): string {
   return [String(issue.componentLabel || ''), String(issue.label || '')].filter(Boolean).join(' · ')
 }
 
-/**
- * 合并两处失效项清单并去重。
- *
- * 后端在 `issues` 之外还提供 `configurationIssues`（同一份清单的两种叫法，
- * 老前端读前者、读后者）。取并集是为了「有失效项却显示为 0」不会发生；
- * 去重按内容比较 —— 同一项在两个字段里出现时不该列两遍。
- */
+/** 合并两处失效项清单并去重。 */
 function collectRepairIssues(response: {
   issues?: BindingRepairIssue[]
   configurationIssues?: BindingRepairIssue[]
@@ -294,14 +267,7 @@ function createRepairDialog({
   return { dialog, confirmButton, cancelButton }
 }
 
-/**
- * 渲染失效项列表对话框，返回用户是否确认修复。
- *
- * 为什么不用 `shellConfirm`：那个入口只吃字符串，无法给每条失效项挂「定位控件」。
- * 这里自建与同名的标记（`.binding-repair-dialog` / `.binding-repair-results`
- * / `.binding-repair-list`），样式在 `app.css`；只用 `shellConfirm` 作为
- * 「拿不到 DOM」环境（例如单测）的降级路径。
- */
+/** 渲染失效项列表对话框，返回用户是否确认修复。 */
 export async function confirmBindingRepair(
   issues: BindingRepairIssue[],
   { mode, signal, locate }: { mode?: string; signal?: AbortSignal; locate?: (issue: BindingRepairIssue) => void } = {},

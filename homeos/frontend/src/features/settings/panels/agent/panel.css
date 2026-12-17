@@ -99,7 +99,7 @@
   padding-top: 8px;
 }
 
-/* ── 图标 / 光晕 ── */
+/* 图标 / 光晕 */
 .agent-icon--model,
 .agent-icon--chat,
 .agent-icon--channel {
@@ -127,7 +127,7 @@
   color: var(--set-danger, #ef4444);
 }
 
-/* ── Workspace 壳（模型 / 通道共用零 padding 卡片） ── */
+/* Workspace 壳（模型 / 通道共用零 padding 卡片） */
 .agent-workspace.settings-card--static {
   padding: 0;
   overflow: hidden;
@@ -145,7 +145,7 @@
   padding: var(--agent-head-pt) var(--agent-inset-x) 0;
 }
 
-/* ── 模型 / 通道 / 对话 · 渐变 band ── */
+/* 模型 / 通道 / 对话 · 渐变 band */
 
 .agent-chat-band {
   margin: 12px var(--agent-inset-x) 0;
@@ -209,7 +209,7 @@
   margin-top: var(--agent-section-gap);
 }
 
-/* ── 凭据面板（模型区 API Key / 系统提示） ── */
+/* 凭据面板（模型区 API Key / 系统提示） */
 .agent-cred-panel {
   display: flex;
   flex-direction: column;
@@ -276,7 +276,7 @@
   line-height: 1.45;
 }
 
-/* ── 消息通道（对齐语音播报页：FlowStat + OrchTabs） ── */
+/* 消息通道（对齐语音播报页：FlowStat + OrchTabs） */
 .agent-channel-workspace.settings-card--static {
   padding: var(--hos-panel-padding-default, 20px);
 }
@@ -437,7 +437,7 @@
   }
 }
 
-/* ── 通用字段 ── */
+/* 通用字段 */
 .agent-field-hint {
   margin: -4px 0 8px;
   font-size: 0.78rem;
@@ -580,7 +580,7 @@
   outline-offset: 2px;
 }
 
-/* ── 管家对话 · workspace ── */
+/* 管家对话 · workspace */
 .agent-chat-workspace.settings-card--static {
   padding: 0;
   overflow: hidden;
@@ -1105,7 +1105,7 @@
   box-shadow: none;
 }
 
-/* ── 响应式 ── */
+/* 响应式 */
 @container hos-canvas (max-width: 720px) {
   .agent-model-head,
   .agent-chat-head {
@@ -1162,7 +1162,7 @@
   color: var(--set-text-label);
 }
 
-/* ── 场景语音控制：允许清单开关 ── */
+/* 场景语音控制：允许清单开关 */
 .agent-scene-toggle {
   display: flex;
   gap: 10px;
@@ -1208,7 +1208,7 @@
   pointer-events: none;
 }
 
-/* ── 家规 / 计划任务 / 诊断日志 · 统一列表行 ── */
+/* 家规 / 计划任务 / 诊断日志 · 统一列表行 */
 .agent-sched-list {
   display: flex;
   flex-direction: column;
@@ -1287,7 +1287,7 @@
   }
 }
 
-/* ── 子导航：10 个分区单行滚动，选中项由脚本滚到中间 ── */
+/* 子导航：10 个分区单行滚动，选中项由脚本滚到中间 */
 .agent-hub-subnav {
   gap: 4px;
   padding: 5px;
@@ -1309,7 +1309,7 @@
   opacity: 1;
 }
 
-/* ── 通用区段卡片：统一 18px 内衬，避免「卡片 padding + body padding」双缩进 ── */
+/* 通用区段卡片：统一 18px 内衬，避免「卡片 padding + body padding」双缩进 */
 .agent-scene-voice-workspace.settings-card--static {
   padding: 16px var(--agent-inset-x) 18px;
 }
@@ -1323,7 +1323,7 @@
   margin-inline: 0;
 }
 
-/* ── 模型配置 · 凭据 / 提示双栏（容器够宽时并排，避免纵向过长） ── */
+/* 模型配置 · 凭据 / 提示双栏（容器够宽时并排，避免纵向过长） */
 .agent-cred-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1346,7 +1346,7 @@
   }
 }
 
-/* ── 悬浮伴侣 · 表单 + 停靠预览 ── */
+/* 悬浮伴侣 · 表单 + 停靠预览 */
 
 .agent-range {
   width: 100%;
@@ -1476,7 +1476,7 @@
   }
 }
 
-/* ── 家规 / 计划任务 · 表单 + 列表双栏（容器够宽时分栏，避免长页来回滚） ── */
+/* 家规 / 计划任务 · 表单 + 列表双栏（容器够宽时分栏，避免长页来回滚） */
 .agent-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1505,12 +1505,9 @@
   }
 }
 
-/* ══════════════════════════════════════════════════════════════════
-   智能管家 · 双栏工作台（表单 + 常驻状态栏）
-   目标：拉开层级、压掉纵向长度、把默认控件换成有质感的开关 / 滑杆
-   ══════════════════════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════════════════ 智能管家 · 双栏工作台（表单 + 常驻状态栏）目标：拉开层级、压掉纵向长度、把默认控件换成有质感的开关 / 滑杆══════════════════════════════════════════════════════════════════ */
 
-/* ── 标题层级：眉标收敛字距，标题降到 600 级，避免整页都在「喊」 ── */
+/* 标题层级：眉标收敛字距，标题降到 600 级，避免整页都在「喊」 */
 .agent-hub .settings-card-intro__eyebrow {
   font-size: 0.62rem;
   letter-spacing: 0.08em;
@@ -1567,7 +1564,7 @@
   gap: 6px;
 }
 
-/* ── 工作台栅格 ── */
+/* 工作台栅格 */
 .agent-workbench {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1602,7 +1599,7 @@
   }
 }
 
-/* ── 状态栏卡片 ── */
+/* 状态栏卡片 */
 .agent-rail-card {
   padding: 11px 12px 12px;
   border-radius: var(--hos-radius-card, 14px);
@@ -1953,7 +1950,7 @@
   text-decoration: underline;
 }
 
-/* ── 开关：默认复选框 → 药丸开关（右侧对齐） ── */
+/* 开关：默认复选框 → 药丸开关（右侧对齐） */
 .agent-hub .agent-scene-toggle {
   position: relative;
   display: flex;
@@ -2061,7 +2058,7 @@
   color: var(--hos-text-secondary);
 }
 
-/* ── 滑杆：细轨 + 发光圆钮 ── */
+/* 滑杆：细轨 + 发光圆钮 */
 .agent-hub .agent-range {
   width: 100%;
   height: 18px;

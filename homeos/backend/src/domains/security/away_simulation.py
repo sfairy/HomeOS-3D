@@ -28,12 +28,10 @@ from ...platform.core.runtime.zoned_time import zoned_date_parts
 logger = logging.getLogger("homeos.security.away_sim")
 
 AWAY_SIM_SYNC_EVENT = "security.awaySimulation"
-#: 离家模拟运行态持久化键：进程重启后恢复（否则「度假防盗」静默停机，
-#: 但用户界面仍以为它在跑）。
+#: 离家模拟运行态持久化键：进程重启后恢复（否则「度假防盗」静默停机，但用户界面仍以为它在跑）。
 AWAY_SIM_RUNTIME_KEY = "security-away-sim"
 
-#: 离家模拟绝不允许碰的域：安防/人身安全相关实体一旦被「模拟」，
-#: 会变成真实的解锁、撤防或关阀动作。
+#: 离家模拟绝不允许碰的域：安防/人身安全相关实体一旦被「模拟」，会变成真实的解锁、撤防或关阀动作。
 _FORBIDDEN_SIM_DOMAINS = frozenset(
     {
         "lock",
@@ -88,8 +86,7 @@ class AwaySimulationService:
 
     # 生命周期
     async def start(self) -> None:
-        # 运行态落 RuntimeKv：重启后恢复「度假防盗」与灯池，避免界面显示运行、
-        # 实际已停机（这正是离家期间最危险的假安全）。
+        # 运行态落 RuntimeKv：重启后恢复「度假防盗」与灯池，避免界面显示运行、实际已停机（这正是离家期间最危险的假安全）。
         try:
             payload = await run_db(self._load_persisted_state)
         except Exception as exc:
@@ -338,8 +335,7 @@ class AwaySimulationService:
                 self._cover_pool = []
 
         if not self._light_pool and not self._cover_pool:
-            # 双池皆空：要么 HA 拉取失败、要么家里没有可模拟目标。
-            # 仍标 enabled 会让 UI 显示「运行中」却永不动作，并持久化空池跨重启。
+            # 双池皆空：要么 HA 拉取失败、要么家里没有可模拟目标。仍标 enabled 会让 UI 显示「运行中」却永不动作，并持久化空池跨重启。
             logger.warning("离家模拟启用失败：灯具池与窗帘池均为空")
             schedule_security_event(
                 self._session_factory,
@@ -444,9 +440,7 @@ class AwaySimulationService:
 
     def _is_active_hour(self) -> bool:
         hour = self._local_parts()["hour"]
-        # 起止相同 = 「全天窗口」（对齐 alerts/dnd.py 的同一约定）。少了这条，
-        # 20:00–20:00 会算成 20 ≤ h < 20 —— 恒为 False，模拟一次都不执行，
-        # 用户却以为「离家模式在工作」。
+        # 起止相同 = 「全天窗口」（对齐 alerts/dnd.py 的同一约定）。少了这条，20:00–20:00 会算成 20 ≤ h < 20 —— 恒为 False，模拟一次都不执行，用户却以为「离家模式在工作」。
         if self._active_start_hour == self._active_end_hour:
             return True
         if self._active_start_hour < self._active_end_hour:

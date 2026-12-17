@@ -1,18 +1,4 @@
-/**
- * 显式资源回收器：登记与释放的**唯一实现**。
- *
- * 为什么需要它：`legacy-scope` 靠改写全局宿主（`addEventListener`、`setTimeout`/`setInterval`、
- * 三个观察器构造器、`document.body.append`）登记副作用。那套机制本身无法验证「卸载后
- * 是否真的回收干净」，而 `studio/**` 里有 1500+ 处直接 `addEventListener` 分散在各模块，
- * 逐个改成显式持有句柄并不现实。所以本模块承担两件事：
- *
- * 1. **新代码**直接用它 —— 不接管任何全局对象，可同时存在多个实例（编辑器 / 户型绘制器 /
- *    展示页各持一个）互不干扰；
- * 2. **`legacy-scope`** 作为它的适配层：引导窗口内的全局改写把「已完成注册的释放函数」
- *    交给 `track()`，由此复用同一套释放路径、同一份失败计数与同一处告警。
- *
- * 这样释放逻辑只有一份，且两份行为都有 `ops/checks/frontend/*.selftest.ts` 覆盖。
- */
+/** 显式资源回收器：登记与释放的**唯一实现**。 */
 
 /** 一次登记的释放函数。 */
 export type ResourceRelease = () => void
@@ -21,13 +7,7 @@ export type ResourceRelease = () => void
 type ResourceCategory = 'listeners' | 'timers' | 'observers' | 'nodes'
 
 export interface EditorResources {
-  /**
-   * 注册事件监听；返回的释放函数可提前解除（幂等）。
-   *
-   * 三个重载让 `document` / `window` 上的监听拿到精确的事件类型：`on(document, 'keydown', e)`
-   * 里 `e` 是 `KeyboardEvent`，不需要调用方再写一次 `as KeyboardEvent`。第四参数同时接受
-   * `useCapture` 布尔（历史写法）与 `AddEventListenerOptions`。
-   */
+  /** 注册事件监听；返回的释放函数可提前解除（幂等）。 */
   on<K extends keyof WindowEventMap>(
     target: Window,
     type: K,
@@ -56,12 +36,7 @@ export interface EditorResources {
   observe(observer: { disconnect(): void }): ResourceRelease
   /** 接管一个已挂到 DOM 的节点；卸载时摘除。 */
   ownNode(node: Node): ResourceRelease
-  /**
-   * 托管一个**已完成注册**的释放函数。
-   *
-   * 给 `legacy-scope` 这类适配层用：它必须在原始方法上完成注册（不能经本模块再注册一遍，
-   * 否则会重复登记），但又需要与本模块共享释放路径。
-   */
+  /** 托管一个**已完成注册**的释放函数。给 `legacy-scope` 这类适配层用：它必须在原始方法上完成注册（不能经本模块再注册一遍，否则会重复登记），但又需要与本模块共享释放路径。 */
   track(release: ResourceRelease, category?: ResourceCategory): ResourceRelease
   /** 按类别统计当前存活数（诊断与自检用，不参与释放逻辑）。 */
   counts(): Record<ResourceCategory, number>
@@ -76,11 +51,7 @@ const emptyCounts = (): Record<ResourceCategory, number> => ({
   nodes: 0,
 })
 
-/**
- * 创建一个资源回收器。
- *
- * 与 `legacy-scope` 的差别：不接管任何全局对象，因此**可以同时存在多个实例**。
- */
+/** 创建一个资源回收器。与 `legacy-scope` 的差别：不接管任何全局对象，因此**可以同时存在多个实例**。 */
 export function createEditorResources(scopeName = 'editor'): EditorResources {
   const entries = new Map<ResourceRelease, ResourceCategory>()
   let disposed = false

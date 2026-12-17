@@ -198,7 +198,7 @@ class HabitCandidateService:
             rows = session.scalars(query.limit(max(1, min(int(limit or 50), 200)))).all()
             return [_row(row) for row in rows]
 
-    # ------------------------------------------------------------------ 内部
+    # 内部
     def _set_status(self, candidate_id: str, status: str) -> dict[str, Any]:
         with self._session_factory() as session:
             row = session.get(AgentHabitCandidate, candidate_id)

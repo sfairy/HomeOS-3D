@@ -5,18 +5,7 @@ import { syncModelRemarks } from '@/studio/shared/model-remarks'
 import { withCsrf } from '@/kernel/http/csrf'
 import { apiErrorDetail, apiErrorMessage, requestStudioApi, StudioApiError } from '@/studio/shared/api/request'
 
-/**
- * C5 支撑——把“两份文档之间的差异”翻译成 DocumentPatch（跨楼层）。
- *
- * 历史记录采用惰性策略：编辑前只埋一份楼层 scene 快照，真正调用 markDocumentDirty 时
- * 才用本模块 diff 出补丁并入栈。好处：
- * - 只是选中/取消选中、没有内容变化时 diff 为空，不产生历史；
- * - 一次用户操作（多选删除、拖拽 + 属性变化）自然聚合成一个 batch 事务；
- * - 撤销/重做只需要 applyDocumentPatch(inverse)，不再整层 structuredClone 回填。
- *
- * 数组字段按 id 做 add/remove/update/move；顺序变化、无 id 元素才退化成整字段 replace。
- * settings 等纯视图字段（相机、吸附、预览偏好）不参与 diff —— 相机/选择不入历史栈。
- */
+/** C5 支撑——把“两份文档之间的差异”翻译成 DocumentPatch（跨楼层）。 */
 
 /** 明确不参与历史 diff 的楼层 scene 字段：编辑器视图偏好，不属于文档内容。 */
 const SKIP_SCENE_FIELDS: ReadonlySet<string> = new Set(['settings', 'id'])
@@ -67,11 +56,7 @@ const onlyTransformChanged = (beforeValue: any, afterValue: any): boolean => {
   return true
 }
 
-/**
- * 单个数组字段的补丁：
- * - 全量 replace（顺序变化 / 存在无 id 元素 / id 重复）—— 一个 patch 覆盖该字段全部差异；
- * - 否则拆 remove / add / update / move，应用时顺序无关（remove 按 id、add 按 index、update/move 按 id）。
- */
+/** 单个数组字段的补丁：否则拆 remove / add / update / move，应用时顺序无关（remove 按 id、add 按 index、update/move 按 id）。 */
 function diffSceneArrayField(
   floorId: string,
   field: FloorSceneField,
@@ -159,10 +144,7 @@ function diffFloorScenePatches(floorId: string, beforeScene: any, afterScene: an
 
 const floorList = (document: any): any[] => (Array.isArray(document?.floors) ? document.floors : [])
 
-/**
- * 文档级 diff：按 floorId 对齐两侧楼层，比较该楼层 scene。
- * 返回 null 表示无内容差异（不产生历史）。多个补丁包成一个 batch（一次撤销 = 一次用户操作）。
- */
+/** 文档级 diff：按 floorId 对齐两侧楼层，比较该楼层 scene。 */
 export function diffDocumentPatches(beforeDocument: any, afterDocument: any): DocumentPatch | null {
   const beforeFloors = new Map<string, any>()
   for (const floor of floorList(beforeDocument)) {
@@ -178,9 +160,7 @@ export function diffDocumentPatches(beforeDocument: any, afterDocument: any): Do
     const beforeFloor = beforeFloors.get(floorId)
     const afterFloor = afterFloors.get(floorId)
     if (!beforeFloor || !afterFloor) continue // 楼层增删不在本轮历史范围内
-    // 引用相同 ⇒ 内容必然相同（同一份不可变快照被两侧共享）。
-    // 增量路径（``replaceScene`` 只换受影响楼层）会让绝大多数楼层命中这条，
-    // 省掉逐键 compareKey —— 那是这次 diff 里最贵的部分（每键一次稳定序列化）。
+    // 引用相同 ⇒ 内容必然相同（同一份不可变快照被两侧共享）。增量路径（``replaceScene`` 只换受影响楼层）会让绝大多数楼层命中这条，省掉逐键 compareKey —— 那是这次 diff 里最贵的部分（每键一次稳定序列化）。
     if (beforeFloor === afterFloor || beforeFloor.scene === afterFloor.scene) continue
     patches.push(...diffFloorScenePatches(floorId, beforeFloor.scene, afterFloor.scene))
   }
@@ -200,18 +180,7 @@ export function describeDocumentPatch(patch: DocumentPatch): string {
   return '编辑 ' + count + ' 项'
 }
 
-/**
- * C3 —— 文档 / 版本状态（document store）。
- *
- * 背景：studio 的保存是**整份文档** PUT（`studio_drafts` 单例，revision CAS），
- * 但“哪里脏了”必须按 `DocumentPatch`（add / remove / update / move，覆盖所有楼层）记录，
- * 这样才能接历史栈（C5）、才能在 409 时判断本地/远端是否真的同一份内容。
- *
- * 两条版本线必须分开：
- * - `loadedRevision`：服务端 `studio_drafts.revision`，只由 GET / PUT 成功推进；
- * - `runtimeSceneRevision`：本地累计改动计数，只由 markDirty 推进，保存成功归零；
- *   interaction3d 运行时快照轮询（C4）**只能**读它，不能改写它。
- */
+/** C3 —— 文档 / 版本状态（document store）。`runtimeSceneRevision`：本地累计改动计数，只由 markDirty 推进，保存成功归零；interaction3d 运行时快照轮询（C4）**只能**读它，不能改写它。 */
 
 interface StudioDraftPayload {
   revision: number
@@ -283,10 +252,7 @@ function fnv1a32Hex(input: string, seed = 0x811c9dc5): string {
   return hash.toString(16).padStart(8, '0')
 }
 
-/**
- * 稳定序列化：对象键排序、按 JSON 语义归一化（NaN/Infinity -> null、函数/undefined 丢弃），
- * 并跳过 `VOLATILE_DOCUMENT_KEYS`。同一份文档无论键顺序如何都得到同一字符串。
- */
+/** 稳定序列化：对象键排序、按 JSON 语义归一化（NaN/Infinity -> null、函数/undefined 丢弃），并跳过 `VOLATILE_DOCUMENT_KEYS`。同一份文档无论键顺序如何都得到同一字符串。 */
 function stableDocumentString(document: any, omittedKeys: ReadonlySet<string> = VOLATILE_DOCUMENT_KEYS): string {
   const normalized = document === undefined ? null : JSON.parse(JSON.stringify(document))
   const walk = (node: any): string => {
@@ -393,8 +359,7 @@ function applyWindowDeletionRestore(
     replaceItemInPlace(item, restoreWindowDeletion(item as WindowRecord, deletionChange))
     return true
   } catch {
-    // 三方合并判定结构已被再次修改（或校验不过）：返回 false 让调用方走「冲突」出口，
-    // 而不是把异常抛到文档层之外 —— 历史 store 只认布尔。
+    // 三方合并判定结构已被再次修改（或校验不过）：返回 false 让调用方走「冲突」出口，而不是把异常抛到文档层之外 —— 历史 store 只认布尔。
     return false
   }
 }
@@ -494,13 +459,7 @@ function invertDocumentPatch(patch: DocumentPatch): DocumentPatch {
           itemId: change.itemId,
           before: change.after,
           after: change.before,
-          /**
-           * 反向补丁 = 「把删掉的窗扇放回来」时打标，供 `applyDocumentPatch` 走窗扇级合并。
-           *
-           * 为什么不能靠数量差推断：正向的「在窗型编辑器里加一扇」与反向的「撤销删扇」
-           * 在 before/after 上完全同形（都是 after 扇更多），只看数量会把加扇也当成撤销。
-           * 这里只在**前向确实是删扇**（before 扇更多）时才给反向补丁打标，语义唯一。
-           */
+          /** 反向补丁 = 「把删掉的窗扇放回来」时打标，供 `applyDocumentPatch` 走窗扇级合并。为什么不能靠数量差推断：正向的「在窗型编辑器里加一扇」与反向的「撤销删扇」在 before/after 上完全同形（都是 after 扇更多），只看数量会把加扇也当成撤销。 */
           ...(isWindowSashReduction(change) ? { sashRestore: true } : {}),
         })),
       }
@@ -597,38 +556,21 @@ export class StudioDocumentStore {
     this.applyLoaded(payload, 0)
   }
 
-  /**
-   * PUT 成功，但**请求期间本地又发生了改动**：只推进服务端版本与已保存基线，
-   * 保留本地文档与脏标记。
-   *
-   * 为什么不能用 `applySaved`：`flushNow()` 发出去的是一份**发起时**的快照，
-   * 保存期间用户继续拖拽 / 改属性会再调 `markDirty()`。若这里按 applySaved 清脏，
-   * 那些改动既没有进 PUT、也不会再自动保存 —— 界面看着是新内容，刷新后全丢。
-   */
+  /** PUT 成功，但**请求期间本地又发生了改动**：只推进服务端版本与已保存基线，保留本地文档与脏标记。为什么不能用 `applySaved`：`flushNow()` 发出去的是一份**发起时**的快照，保存期间用户继续拖拽 / 改属性会再调 `markDirty()`。 */
   acceptSavedWhileDirty(payload: StudioDraftPayload): void {
     const revision = Math.max(0, Math.trunc(Number(payload?.revision) || 0))
-    // 保存基线推进到「服务器刚收到的那份」，但 `runtimeSceneRevision` / dirtyPatches
-    // 保持原值，下一次 flushNow 因此仍会看到 isDirty() === true。
+    // 保存基线推进到「服务器刚收到的那份」，但 `runtimeSceneRevision` / dirtyPatches 保持原值，下一次 flushNow 因此仍会看到 isDirty() === true。
     this.loadedRevisionValue = revision
     this.loadedSignatureValue = this.signature(payload?.scene ?? this.documentValue)
     this.documentValue = payload?.scene ?? this.documentValue
   }
 
-  /**
-   * 只推进服务端版本号，不采纳文档内容。
-   *
-   * 用于**定向写入**（内嵌自动导图只合并当前主题的光照）：服务器 revision 已经前进，
-   * 但本地文档就是写入源，替换整篇反而会丢掉本地视图态。不推进的话，下一次自动保存
-   * 会拿着旧 revision 撞 409。
-   */
+  /** 只推进服务端版本号，不采纳文档内容。 */
   advanceLoadedRevision(revision: number): void {
     this.loadedRevisionValue = Math.max(this.loadedRevisionValue, Math.max(0, Math.trunc(Number(revision) || 0)))
   }
 
-  /**
-   * interaction3d 全量推送 / 远端替换：本地有未保存改动时**拒绝覆盖**（交给 C4 判冲突），
-   * 干净时才采纳远端文档。
-   */
+  /** interaction3d 全量推送 / 远端替换：本地有未保存改动时**拒绝覆盖**（交给 C4 判冲突），干净时才采纳远端文档。 */
   applyRemote(payload: StudioDraftPayload): ApplyRemoteDocumentResult {
     if (this.isDirty()) return { applied: false, reason: 'local-dirty' }
     this.applyLoaded(payload, 0)
@@ -641,10 +583,7 @@ export class StudioDocumentStore {
     this.runtimeSceneRevisionValue += 1
   }
 
-  /**
-   * 整文档脏标记（宿主 `markDocumentDirty()` 用）：不生成补丁，只推进 `runtimeSceneRevision`，
-   * 让 `isDirty()` 为真。保存成功后由 `applySaved` / `applyLoaded` 归零。
-   */
+  /** 整文档脏标记（宿主 `markDocumentDirty()` 用）：不生成补丁，只推进 `runtimeSceneRevision`，让 `isDirty()` 为真。保存成功后由 `applySaved` / `applyLoaded` 归零。 */
   markWholeDocumentDirty(): void {
     this.runtimeSceneRevisionValue += 1
   }
@@ -679,18 +618,7 @@ export class StudioDocumentStore {
   }
 }
 
-/**
- * C5 —— 历史栈（undo / redo）。
- *
- * 只记录文档补丁 `DocumentPatch`（add / remove / update / move），每条 `HistoryEntry` 都是
- * 「一次用户操作 → 一个补丁 + 其精确逆补丁」，因此：
- * - 多选删除 = 一个含多条 entries 的 remove 补丁；拖拽 = 一个含多条 moves 的 move 补丁，
- *   天然是**一个 transaction**，撤销一次全部回退；
- * - 选择、相机视角、切楼层不产生 DocumentPatch，因此永远不会入栈；
- * - 撤销前先 `canApply` 预检（例如合并墙保护导致的不可逆状态），预检失败**不出栈**；
- *   出栈后应用失败则把条目压回原栈并回调 `onApplyFailure` 提示用户；
- * - 双容量上限：条数 + 字节数（默认 40 条 / 32MB），超限从最旧条目开始丢弃。
- */
+/** C5 —— 历史栈（undo / redo）。撤销前先 `canApply` 预检（例如合并墙保护导致的不可逆状态），预检失败**不出栈**；出栈后应用失败则把条目压回原栈并回调 `onApplyFailure` 提示用户； */
 
 interface HistoryEntry {
   patch: DocumentPatch
@@ -792,8 +720,7 @@ export class StudioHistoryStore {
     }
     this.redoStack.push(entry)
     this.redoBytesValue += entryBytes
-    // 撤销也要收口 redo：反复 undo/redo 大补丁（多选粘贴高模）时，redo 栈会一直
-    // 涨到下一次编辑才被清空，而 `maxBytes` 的文档承诺是「双向都限」。
+    // 撤销也要收口 redo：反复 undo/redo 大补丁（多选粘贴高模）时，redo 栈会一直涨到下一次编辑才被清空，而 `maxBytes` 的文档承诺是「双向都限」。
     this.enforceCaps()
     return { ok: true, direction: 'undo', entry }
   }
@@ -868,9 +795,7 @@ export class StudioHistoryStore {
     while (this.undoBytesValue > this.maxBytes && this.undoStack.length > 1) {
       this.dropOldestUndo()
     }
-    // redo 同样受条数和字节双重约束：`redoStack` 只在新编辑（`dropRedoStack`）时清空，
-    // 中间反复 undo/redo 会让它无限增长到几十 MB（低内存墙屏上的 OOM 来源之一）。
-    // 至少保留一条：把最后一条也丢掉会让「重做」按钮直接消失。
+    // redo 同样受条数和字节双重约束：`redoStack` 只在新编辑（`dropRedoStack`）时清空，中间反复 undo/redo 会让它无限增长到几十 MB（低内存墙屏上的 OOM 来源之一）。至少保留一条：把最后一条也丢掉会让「重做」按钮直接消失。
     while (this.redoStack.length > this.maxEntries) this.dropOldestRedo()
     while (this.redoBytesValue > this.maxBytes && this.redoStack.length > 1) {
       this.dropOldestRedo()
@@ -888,23 +813,7 @@ export class StudioHistoryStore {
   }
 }
 
-/**
- * C2 —— 保存状态机（自动保存 / 失败重试 / 409 冲突 / 428 交互确认 / 退出与 pagehide）。
- *
- * 设计要点：
- * 1. 状态机集中在 store：status、连续失败次数、退避时间、冲突/确认待决状态、在途 PUT、
- *    自动保存防抖与最大延迟都在这里，宿主只负责调用 markDirty() 和读 getState()。
- * 2. 版本线来自 document-store（C3）：flushNow() 一律使用 loadedRevision，成功后 applySaved()
- *    推进；runtimeSceneRevision 由 C3 自己维护，本模块不碰。
- * 3. 纯函数可测：错误分类 classifySaveError、退避 backoffDelay、防抖 computeAutosaveDelay
- *    都是纯函数；传输（GET/PUT/sendBeacon）与定时器由宿主注入。
- * 4. local === remote 不静默跳过：内容与服务器相同时仍然发一次 PUT 以推进 revision，
- *    只有服务器 ACK 之后才算保存成功（isNoopDirty 只用于展示“无实质改动”）。
- * 5. 409 三出口：载入服务器版本 / 覆盖服务器（用 currentRevision）/ 导出本地副本；
- *    在用户选择前不自动重试，也不让退出静默丢改动。
- * 6. 428 交互确认：把 token 存下，用户确认后带 token 重试；未确认前 status=blocked。
- * 7. pagehide：sendBeacon 尽力而为，不做乐观推进 revision（下次 GET 为准）。
- */
+/** C2 —— 保存状态机（自动保存 / 失败重试 / 409 冲突 / 428 交互确认 / 退出与 pagehide）。 */
 
 const AUTOSAVE_DEBOUNCE_MS = 3000
 const AUTOSAVE_MAX_DELAY_MS = 15000
@@ -955,10 +864,7 @@ function backoffDelay(attempt: number): number {
   return Math.min(SAVE_RETRY_MAX_MS, SAVE_RETRY_BASE_MS * 2 ** Math.min(normalized - 1, SAVE_RETRY_EXPONENT_CAP))
 }
 
-/**
- * 自动保存延迟：防抖 3s，但首个改动后最多等 15s 必须发一次。
- * firstDirtyAt === null 表示当前没有待保存改动。
- */
+/** 自动保存延迟：防抖 3s，但首个改动后最多等 15s 必须发一次。firstDirtyAt === null 表示当前没有待保存改动。 */
 function computeAutosaveDelay(now: number, firstDirtyAt: number | null): number {
   if (firstDirtyAt === null) return AUTOSAVE_DEBOUNCE_MS
   const deadline = firstDirtyAt + AUTOSAVE_MAX_DELAY_MS
@@ -1025,11 +931,7 @@ export interface SaveStoreState {
 interface SaveStoreDeps {
   documentStore: StudioDocumentStore
   transport: SaveTransport
-  /**
-   * 取当前要保存的场景（宿主传 `getLocalSaveRevision`）。
-   * 文档 store 里的 document 只是“最近一次载入/保存”的副本；本地修改是就地发生的，
-   * 所以 PUT / beacon 都必须重新取一次宿主快照，不能直接发 documentStore.getDocument()。
-   */
+  /** 取当前要保存的场景（宿主传 `getLocalSaveRevision`）。文档 store 里的 document 只是“最近一次载入/保存”的副本；本地修改是就地发生的，所以 PUT / beacon 都必须重新取一次宿主快照，不能直接发 documentStore.getDocument()。 */
   getScene?: () => any
   timers?: SaveStoreTimers
   now?: () => number
@@ -1063,13 +965,7 @@ const defaultTimers: SaveStoreTimers = {
   clearTimeout: (handle) => globalThis.clearTimeout(handle as any),
 }
 
-/**
- * 顶栏脏点 / 「离开户型绘制」守卫是否需要拦住用户。
- *
- * 判据是**文档 store 是否还有未保存改动**，不是保存文案的种类：
- * 失败 / 冲突 / 离线 / 待确认都显示 `error`，但本地改动仍在。
- * 这里只额外把「正在保存」当脏，避免 spinner 期间圆点闪一下消失。
- */
+/** 顶栏脏点 / 「离开户型绘制」守卫是否需要拦住用户。这里只额外把「正在保存」当脏，避免 spinner 期间圆点闪一下消失。 */
 export function facadeDirtyForSaveState(documentDirty: boolean, saveStateKind: string): boolean {
   return documentDirty || saveStateKind === 'saving'
 }
@@ -1166,10 +1062,7 @@ export class StudioSaveStore {
     return { ok: false, reason: category === 'retryable' ? 'retryable' : 'fatal', error: result.error }
   }
 
-  /**
-   * 宿主已经用自己的 GET 应用了草稿（boot 载入 / 409「加载服务器版本」/ 只读重试）：
-   * 同步状态机为 saved，不重复请求。`payload` 仅供宿主未先行 applyLoaded 时补写文档 store。
-   */
+  /** 宿主已经用自己的 GET 应用了草稿（boot 载入 / 409「加载服务器版本」/ 只读重试）：同步状态机为 saved，不重复请求。`payload` 仅供宿主未先行 applyLoaded 时补写文档 store。 */
   acceptLoaded(payload?: StudioDraftPayload): void {
     if (payload) {
       this.documentStore.applyLoaded({
@@ -1216,11 +1109,7 @@ export class StudioSaveStore {
       }
       return
     }
-    // 非重试性失败（422 窗型几何 / 413 体量 / 401 / 403）之后用户**已经改了内容**：
-    // 必须放行下一次保存。否则 computeDirtyStatus() 见到 failed 就原样返回 →
-    // 自动保存不再排期、flushNow() 直接返回 fatal，header 上那句「保存失败，修改后重试」
-    // 是空话 —— 用户改多少次都不会再发一次 PUT，只有刷新页面才恢复。
-    // 没有新改动时（上面未返回的分支之外）仍保持 failed，不拿同一份坏数据反复打后端。
+    // 非重试性失败（422 窗型几何 / 413 体量 / 401 / 403）之后用户**已经改了内容**：必须放行下一次保存。否则 computeDirtyStatus() 见到 failed 就原样返回 → 自动保存不再排期、flushNow() 直接返回 fatal，header 上那句「保存失败，修改后重试」是空话 —— 用户改多少次都不会再发一次 PUT，只有刷新页面才恢复。
     if (this.state.status === 'failed')
       this.patch({ status: 'dirty', attempt: 0, lastError: null, lastErrorCategory: null })
     const firstDirtyAt = this.state.firstDirtyAt ?? this.now()
@@ -1250,8 +1139,7 @@ export class StudioSaveStore {
     if (this.state.status === 'conflict') {
       return { ok: false, reason: 'conflict', currentRevision: this.state.pendingConflict?.currentRevision ?? null }
     }
-    // 428 待确认 / 用户刚取消确认：禁止再发无 token 的 PUT，否则会立刻再撞 428 并反复弹窗。
-    // confirmInteraction() 会先把 status 改回 dirty 并写入 interactionToken，再走本入口。
+    // 428 待确认 / 用户刚取消确认：禁止再发无 token 的 PUT，否则会立刻再撞 428 并反复弹窗。confirmInteraction() 会先把 status 改回 dirty 并写入 interactionToken，再走本入口。
     if (this.state.status === 'blocked') {
       const pending = this.state.pendingConfirmation
       return pending
@@ -1304,9 +1192,7 @@ export class StudioSaveStore {
       if (result.reason === 'retry-scheduled') return this.flushNowAfterResetAttempt()
       return result
     }
-    // 保存期间又发生了编辑：flushNow 会保持脏并排一次自动保存。退出不能等定时器
-    // （teardown 会 dispose 掉它），必须在这里把最后这批改动也同步落盘。
-    // 退避上限 3 次：退出对话框打开时不应再有编辑，超过就是异常场景，交给 pagehide beacon。
+    // 保存期间又发生了编辑：flushNow 会保持脏并排一次自动保存。退出不能等定时器（teardown 会 dispose 掉它），必须在这里把最后这批改动也同步落盘。
     for (let retry = 0; retry < 3 && this.documentStore.isDirty(); retry += 1) {
       result = await this.flushNowAfterResetAttempt()
       if (!result.ok) return result
@@ -1408,9 +1294,7 @@ export class StudioSaveStore {
 
   /** 428 用户取消（保留本地改动；保持 blocked，不自动重试）。 */
   cancelConfirmation(): void {
-    // 清掉 token，但 status 留在 blocked：否则 flushAutosave 的 finally → scheduleAutosave
-    // 会立刻再发一次无 confirmation 的 PUT，控制台里就变成 428 连打。
-    // 用户再改一笔时 markDirty() 会经 computeDirtyStatus 回到 dirty 并重新排期。
+    // 清掉 token，但 status 留在 blocked：否则 flushAutosave 的 finally → scheduleAutosave 会立刻再发一次无 confirmation 的 PUT，控制台里就变成 428 连打。用户再改一笔时 markDirty() 会经 computeDirtyStatus 回到 dirty 并重新排期。
     this.patch({
       pendingConfirmation: null,
       interactionToken: null,
@@ -1432,8 +1316,7 @@ export class StudioSaveStore {
 
   private async performSave(): Promise<FlushResult> {
     const revision = this.state.revisionOverride ?? this.documentStore.getLoadedRevision()
-    // 在取快照**之前**采样，保证「取快照之后发生的任何改动」都会让版本计数变化；
-    // 采样放在取快照之后会漏掉「快照刚取完、PUT 还没返回」这一段最常见的编辑窗口。
+    // 在取快照**之前**采样，保证「取快照之后发生的任何改动」都会让版本计数变化；采样放在取快照之后会漏掉「快照刚取完、PUT 还没返回」这一段最常见的编辑窗口。
     const runtimeRevisionAtRequest = this.documentStore.getRuntimeSceneRevision()
     const scene = this.sceneForSave()
     const request: SaveTransportPutRequest = {
@@ -1445,8 +1328,7 @@ export class StudioSaveStore {
     const result = await this.deps.transport.put(request)
     if (result.ok) {
       const payload = result.payload
-      // 请求期间是否又改过：PUT 发出去的是发起时的快照，那些新改动不在服务器上。
-      // 不能当「已保存」清脏，否则它们再也不会被自动保存（刷新即丢）。
+      // 请求期间是否又改过：PUT 发出去的是发起时的快照，那些新改动不在服务器上。不能当「已保存」清脏，否则它们再也不会被自动保存（刷新即丢）。
       const changedDuringSave = this.documentStore.getRuntimeSceneRevision() !== runtimeRevisionAtRequest
       if (changedDuringSave) {
         this.documentStore.acceptSavedWhileDirty({ revision: payload.revision, scene: payload.scene ?? scene })
@@ -1465,8 +1347,7 @@ export class StudioSaveStore {
           pendingConfirmation: null,
           interactionToken: null,
         })
-        // revision 已经推进，马上带着新场景再存一次；定时器在本次 flushNow 的
-        // finally 之后才执行，不会与在途请求互相覆盖。
+        // revision 已经推进，马上带着新场景再存一次；定时器在本次 flushNow 的finally 之后才执行，不会与在途请求互相覆盖。
         this.scheduleAutosave(0)
         return { ok: true, reason: 'saved', revision: payload.revision }
       }
@@ -1583,20 +1464,7 @@ export class StudioSaveStore {
   }
 }
 
-/**
- * C4 —— 场景同步控制器（轮询 / 实时推送）。
- *
- * 设计约束（对应重构目标）：
- * 1. **决策是纯函数**：`decideSceneSync` 只吃「运行时场景快照 + 远端场景 + 本地脏标记 +
- *    页面状态」，不发起请求、不改文档、不写历史；便于覆盖所有分支。
- * 2. **只读运行时快照，不碰保存版本线**：轮询路径绝不读取/推进 `loadedRevision`，
- *    也不从远端载荷里取 revision —— 避让「轮询推进了保存版本、导致 CAS 失败」的竞态。
- * 3. **非全量只更新运行时**：楼层内容变化 → 只替换该楼层 scene（保留本地视图设置）；
- *    仅灯光/楼层名变化 → 只同步 `baseLighting` 与楼层名；不重建场景、不弹确认。
- * 4. **全量先 flush**：本地脏时先 `flush()` 保存，保存成功才重建；保存冲突则**不覆盖**
- *    本地（outcome=conflict，交给 save-store 的 409 三出口），保存失败则本轮搁置。
- * 5. embedded 预览舞台不参与同步；页面挂起时延后。
- */
+/** C4 —— 场景同步控制器（轮询 / 实时推送）。**只读运行时快照，不碰保存版本线**：轮询路径绝不读取/推进 `loadedRevision`，也不从远端载荷里取 revision —— 避让「轮询推进了保存版本、导致 CAS 失败」的竞态。 */
 
 /** 与 update-plan.ts 保持一致：这些键属于「视图/会话」状态，不参与同步比较。 */
 const VIEW_SETTING_KEYS = [
@@ -1695,11 +1563,7 @@ function floorRemarkFingerprint(scene: unknown): string {
   return JSON.stringify(entries)
 }
 
-/**
- * 备注变化**不会**进 `sceneUpdatePlan`（`withoutModelRemarks` 把它们剔掉了），
- * 否则改个备注就要重建整个楼层。但「只改备注」的远端变更仍然要落到本地，
- * 否则配置弹窗里看到的是旧备注 —— 这里单独认出来，走 metadata-only。
- */
+/** 备注变化**不会**进 `sceneUpdatePlan`（`withoutModelRemarks` 把它们剔掉了），否则改个备注就要重建整个楼层。但「只改备注」的远端变更仍然要落到本地，否则配置弹窗里看到的是旧备注 —— 这里单独认出来，走 metadata-only。 */
 function hasFloorRemarkChanges(runtimeScene: unknown, remoteScene: unknown): boolean {
   const localById = new Map<string, Record<string, unknown>>()
   for (const floor of sceneFloorRecords(runtimeScene)) localById.set(String(floor.id ?? ''), floor)
@@ -1711,10 +1575,7 @@ function hasFloorRemarkChanges(runtimeScene: unknown, remoteScene: unknown): boo
   return false
 }
 
-/**
- * 纯决策：给定输入返回本轮同步动作。
- * 顺序敏感：embedded → 挂起 → 无视觉变化 → 全量 → 楼层合并 → 仅灯光 → 仅楼层名。
- */
+/** 纯决策：给定输入返回本轮同步动作。顺序敏感：embedded → 挂起 → 无视觉变化 → 全量 → 楼层合并 → 仅灯光 → 仅楼层名。 */
 function decideSceneSync(input: SceneSyncInput): SceneSyncDecision {
   if (input.isEmbedded) return { kind: 'ignored', reason: 'embedded' }
   if (input.isPageSuspended) return { kind: 'deferred', reason: 'page-suspended' }
@@ -1756,10 +1617,7 @@ function applyFloorNames(runtimeScene: any, changes: FloorNameChange[]): number 
   return applied
 }
 
-/**
- * 合并指定楼层：只替换这些楼层的 scene 内容（对象引用保持），并保留本地视图设置。
- * 返回实际替换的楼层 id（远端缺失的楼层会被跳过）。
- */
+/** 合并指定楼层：只替换这些楼层的 scene 内容（对象引用保持），并保留本地视图设置。返回实际替换的楼层 id（远端缺失的楼层会被跳过）。 */
 export function mergeFloors(runtimeScene: any, remoteScene: any, floorIds: readonly string[]): string[] {
   if (!runtimeScene || !remoteScene || !Array.isArray(runtimeScene.floors)) return []
   const localById = new Map<string, any>()
@@ -1794,13 +1652,7 @@ interface SceneSyncDeps {
   isDirty: () => boolean
   /** 脏时先推送保存；返回 saved / conflict / failed。 */
   flush: () => Promise<'saved' | 'conflict' | 'failed'>
-  /**
-   * 全量重建场景。
-   *
-   * **可选**：3D 舞台有自己的 adopt 流程（`readSceneUpdate` → `adoptSceneUpdate`），
-   * 编辑器侧通常不需要再重建一次。未注入时控制器会返回
-   * `{ kind: "deferred", reason: "reload-unavailable" }`，而不是假装重建完成。
-   */
+  /** 全量重建场景。 */
   replaceScene?: (remoteScene: any) => void
   isEmbedded?: () => boolean
   isPageSuspended?: () => boolean
@@ -1872,9 +1724,7 @@ export class StudioSceneSyncController {
     }
   }
 
-  /**
-   * 全量重建；并发轮询复用同一个在途重建（首个请求的远端载荷胜出，后续轮询会再决策）。
-   */
+  /** 全量重建；并发轮询复用同一个在途重建（首个请求的远端载荷胜出，后续轮询会再决策）。 */
   private reloadOnce(remoteScene: any, afterFlush: boolean): Promise<SceneSyncOutcome> {
     // 没有重建实现就别先 flush：保存一次却仍然停在旧场景，等于白推一次版本。
     const replaceScene = this.deps.replaceScene
@@ -1939,24 +1789,7 @@ export class StudioSceneSyncController {
   }
 }
 
-/**
- * C3 —— studio 草稿仓储（把 C2 保存状态机接到真实 HTTP 契约上）。
- *
- * 职责边界：本文件只做**传输**——URL、请求体、CSRF、超时、错误归一化；
- * 状态机（dirty / saving / conflict / blocked）在 save-store，文档与版本线在 document-store。
- * 因此它是 \`SaveTransport\` 的一个实现，不持有任何 UI 或 DOM 状态。
- *
- * 后端契约（homeos/backend/src/api/studio3d.py + domains/studio3d/service.py）：
- * - GET  /api/v1/studio3d                      → {revision, scene, updatedAt}；空场景是 {revision:0, scene:null, updatedAt:null}
- * - PUT  /api/v1/studio3d {revision, scene, interactionConfirmation}
- *                                              → 200 {revision, scene, updatedAt}
- * - 409 detail {code:"STUDIO3D_REVISION_CONFLICT", message, currentRevision}
- * - 428 detail {code:"STUDIO3D_INTERACTION_CONFIRMATION", token, message, impacts, projects}
- * - 413 体积超限 / 422 非法请求 / 401、403 鉴权
- *
- * 传输失败（断网、超时、非 JSON 响应）一律归一化成 \`status: undefined\`，
- * 由 save-store 的 classifySaveError 判成可重试；绝不吞掉 409/428 的结构化 detail。
- */
+/** C3 —— studio 草稿仓储（把 C2 保存状态机接到真实 HTTP 契约上）。413 体积超限 / 422 非法请求 / 401、403 鉴权传输失败（断网、超时、非 JSON 响应）一律归一化成 \`status: undefined\`，由 save-store 的 classifySaveError 判成可重试；绝不吞掉 409/428 的结构化 detail。 */
 
 const STUDIO3D_DRAFT_URL = '/api/v1/studio3d'
 const STUDIO3D_REQUEST_TIMEOUT_MS = 15000
@@ -2010,13 +1843,7 @@ function normalizeDraftPayload(body: any, fallbackScene: any = null): StudioDraf
   return payload
 }
 
-/**
- * 建立真实 HTTP 传输。
- *
- * \`load()\` 用 GET（\`cache: "no-store"\`，避免浏览器把空草稿缓存住）；
- * \`put()\` 用 JSON body + CSRF 头；\`beacon()\` 走 fetch keepalive，
- * 让 pagehide 时的最后一笔保存在标签页销毁后仍能发出去。
- */
+/** 建立真实 HTTP 传输。\`load()\` 用 GET（\`cache: "no-store"\`，避免浏览器把空草稿缓存住）；\`put()\` 用 JSON body + CSRF 头；\`beacon()\` 走 fetch keepalive，让 pagehide 时的最后一笔保存在标签页销毁后仍能发出去。 */
 export function createStudioDraftRepository(options: StudioDraftRepositoryOptions = {}): SaveTransport {
   const url = options.url || STUDIO3D_DRAFT_URL
   const timeoutMs = options.timeoutMs ?? STUDIO3D_REQUEST_TIMEOUT_MS
@@ -2069,13 +1896,7 @@ export function createStudioDraftRepository(options: StudioDraftRepositoryOption
   return {
     load: () => request('GET'),
     put: (requestBody) => request('PUT', putBody(requestBody)),
-    /**
-     * pagehide 尽力而为：keepalive fetch 成功排队即返回 true，结果不阻塞卸载。
-     *
-     * **但必须挡住体积**：浏览器对 ``keepalive`` 请求体有 64KiB 硬上限，超出时请求会被
-     * 直接拒绝。此前的实现无条件 ``return true``，调用方因此认为"最后一笔已落盘"，
-     * 实际什么都没发出去 —— 关标签页丢编辑且无法从日志复现。
-     */
+    /** pagehide 尽力而为：keepalive fetch 成功排队即返回 true，结果不阻塞卸载。**但必须挡住体积**：浏览器对 ``keepalive`` 请求体有 64KiB 硬上限，超出时请求会被直接拒绝。 */
     beacon: (requestBody) => {
       try {
         const body = JSON.stringify(putBody(requestBody))

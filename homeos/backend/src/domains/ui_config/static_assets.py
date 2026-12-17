@@ -146,9 +146,7 @@ def save_image_asset(
     ext = Path(safe_name).suffix.lower()
     if ext not in ALLOWED_IMAGE_EXTS:
         bad_request(api_error("UI_CONFIG_FILE_TYPE_DENIED", ext))
-    # SVG 必须与图标一样严格消毒：``/backgrounds`` 是匿名可取的静态挂载，且不在
-    # ``APP_SURFACE_PREFIXES`` 里（没有任何 CSP 兜底），未消毒的 SVG 就是一个可长期引用、
-    # 可分享的同源脚本 —— 存储型 XSS。
+    # SVG 必须与图标一样严格消毒：``/backgrounds`` 是匿名可取的静态挂载，且不在``APP_SURFACE_PREFIXES`` 里（没有任何 CSP 兜底），未消毒的 SVG 就是一个可长期引用、可分享的同源脚本 —— 存储型 XSS。
     payload = sanitize_uploaded_svg(buffer) if ext == ".svg" else buffer
     dest = target_dir / safe_name
     _write_asset(dest, payload)
@@ -192,8 +190,7 @@ class UiConfigStaticAssetService:
     """背景图静态资源服务（随包默认层 + 用户可写层）。"""
 
     def __init__(self, ui_assets_root: Path) -> None:
-        #: 用户可写层根（``<data_dir>/ui-assets``）；随包默认层来自
-        #: ``assets/backgrounds``，永远只读。
+        #: 用户可写层根（``<data_dir>/ui-assets``）；随包默认层来自``assets/backgrounds``，永远只读。
         self.ui_assets_root = Path(ui_assets_root)
         self.backgrounds_root = self.ui_assets_root / "backgrounds"
 

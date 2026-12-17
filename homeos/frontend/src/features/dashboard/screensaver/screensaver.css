@@ -1,13 +1,6 @@
-/**
- * 屏保的全部样式。
- *
- * 原本四张表（base / clock / weather / responsive），但只被 `Screensaver.vue`
- * 一个文件按固定顺序 import —— 合并后层叠顺序与原 `import` 顺序一致。
- */
+/* 屏保的全部样式。原本四张表（base / clock / weather / responsive），但只被 `Screensaver.vue` 一个文件按固定顺序 import —— 合并后层叠顺序与原 `import` 顺序一致。 */
 
-/* ======================================================================
- * base.css
- * ====================================================================== */
+/* base.css */
 
 .ss-overlay {
   --ss-scale: 1.35;
@@ -46,7 +39,7 @@
   box-sizing: border-box;
 }
 
-/** 与 app-shell 同尺寸 + scale()，整页等比缩放时锁屏与主界面视觉一致 */
+/* 与 app-shell 同尺寸 + scale()，整页等比缩放时锁屏与主界面视觉一致 */
 .ss-shell {
   position: relative;
   z-index: 1;
@@ -138,7 +131,7 @@
   }
 }
 
-/* ---- 背景 ---- */
+/* 背景 */
 .ss-bg {
   position: absolute;
   inset: 0;
@@ -197,7 +190,7 @@
   background: radial-gradient(ellipse 90% 80% at 50% 45%, transparent 30%, rgba(0, 0, 0, 0.72) 100%);
 }
 
-/* ---- Brand：顶栏 ---- */
+/* Brand：顶栏 */
 .ss-brand {
   position: relative;
   z-index: 2;
@@ -228,7 +221,7 @@
   background-clip: text;
 }
 
-/* ---- Stage：主内容区垂直居中，与底栏唤醒提示隔离 ---- */
+/* Stage：主内容区垂直居中，与底栏唤醒提示隔离 */
 .ss-stage {
   position: relative;
   z-index: 1;
@@ -281,7 +274,7 @@
   }
 }
 
-/* ---- 元信息文案 ---- */
+/* 元信息文案 */
 .ss-meta {
   margin-top: clamp(12px, calc(var(--ss-canvas-h) * 0.035), 40px);
   display: flex;
@@ -324,7 +317,7 @@
   opacity: 0.5;
 }
 
-/* ---- 错落入场 ---- */
+/* 错落入场 */
 .ss-fade-0 {
   opacity: 0;
   animation: ss-fade-up 0.9s 0.08s ease forwards;
@@ -353,11 +346,9 @@
   }
 }
 
-/* ======================================================================
- * clock.css
- * ====================================================================== */
+/* clock.css */
 
-/* ---- 时钟排版 ---- */
+/* 时钟排版 */
 .ss-time-block {
   position: relative;
   z-index: 1;
@@ -417,11 +408,9 @@
   font-family: "SF Pro Display", -apple-system, sans-serif;
 }
 
-/* ======================================================================
- * weather.css
- * ====================================================================== */
+/* weather.css */
 
-/* ---- 天气 ---- */
+/* 天气 */
 .ss-wx-hero {
   position: relative;
   z-index: 1;
@@ -500,9 +489,7 @@
   margin-top: clamp(24px, 4vh, 40px);
 }
 
-/* ======================================================================
- * responsive.css
- * ====================================================================== */
+/* responsive.css */
 
 /* 手机锁屏 fluid 模式 */
 @container hos-canvas (max-width: 640px) {
@@ -586,8 +573,7 @@
   }
 }
 
-/* 竖屏专用的屏保时钟放大已删除：产品定位是「大屏横屏 + 手机横屏」，竖屏不再排版。
-   （`orientation: landscape` 的两条规则必须保留 —— 大屏与手机横屏都吃它们。） */
+/* 竖屏专用的屏保时钟放大已删除：产品定位是「大屏横屏 + 手机横屏」，竖屏不再排版。（`orientation: landscape` 的两条规则必须保留 —— 大屏与手机横屏都吃它们。） */
 
 @media (prefers-reduced-motion: reduce) {
   .ss-glow,

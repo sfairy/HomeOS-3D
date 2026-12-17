@@ -9,13 +9,7 @@ export function registerShellNavigation(navigate: ShellNavigate): void {
   shellNavigate = navigate
 }
 
-/**
- * 把目标规整成外壳可用的应用内路径。
- *
- * 支持 `"/3d-studio"` 这样的路径、`"/studio/editor?tab=1#x"` 这样的带查询/锚点路径，以及
- * 同源的绝对地址（如 `studioBackLinkElement.href`）。跨源地址或非法
- * 地址返回 `null`，由调用方退回整页跳转。
- */
+/** 把目标规整成外壳可用的应用内路径。 */
 function toShellPath(target: string): string | null {
   if (!target) return null
   if (target.startsWith('/') && !target.startsWith('//')) return target
@@ -28,11 +22,7 @@ function toShellPath(target: string): string | null {
   }
 }
 
-/**
- * 应用内导航：优先交给外壳路由，未注册或不可路由时整页跳转。
- *
- * 返回是否走了外壳路由，便于调用方在需要时做后续处理（例如清理本视图状态）。
- */
+/** 应用内导航：优先交给外壳路由，未注册或不可路由时整页跳转。返回是否走了外壳路由，便于调用方在需要时做后续处理（例如清理本视图状态）。 */
 export function navigateInShell(target: string): boolean {
   if (isNavigationLockedAfterRestore()) return false
   const path = toShellPath(target)

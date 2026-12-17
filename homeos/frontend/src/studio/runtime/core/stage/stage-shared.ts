@@ -2,13 +2,7 @@ import { windowModels } from '@/studio/shared/scene/window/models'
 import { COURTYARD_GATE_MODEL_PREFIX, isCourtyardGate } from '@/studio/shared/courtyard-gates'
 import { warnIfStageLocatorLeaks } from './entry-id'
 
-/**
- * 舞台 → 宿主的**唯一出口**（`postMessage` 只在这里出现）。
- *
- * 顺带做一次越界诊断：舞台定位键（`<deviceKind>:<id>`）只在舞台内部成立，发给宿主 /
- * 后端时必须换成文档裸 id，见 `entry-id.ts`。诊断放在出口而不是各调用点，是因为新增
- * 出口时最容易忘的就是「换算」这一步。
- */
+/** 舞台 → 宿主的**唯一出口**（`postMessage` 只在这里出现）。顺带做一次越界诊断：舞台定位键（`<deviceKind>:<id>`）只在舞台内部成立，发给宿主 / 后端时必须换成文档裸 id，见 `entry-id.ts`。 */
 export const postHostMessage = (hostMessage: any) => {
   warnIfStageLocatorLeaks(hostMessage)
   window.parent.postMessage(
@@ -126,10 +120,7 @@ export function createStageModelIndex(mountOptions: any) {
         )
       })
     },
-    /**
-     * 窗扇模型：和 `.item()` 分开是因为窗扇不是 `scene.items`，而是由
-     * `windowModels()` 从每扇自定义窗的分格树现算出来的。按 `modelId` 建索引。
-     */
+    /** 窗扇模型：和 `.item()` 分开是因为窗扇不是 `scene.items`，而是由`windowModels()` 从每扇自定义窗的分格树现算出来的。按 `modelId` 建索引。 */
     window(floorId: any, modelId: any) {
       const floorEntry = floorEntryFor(floorId)
       if (!floorEntry) return

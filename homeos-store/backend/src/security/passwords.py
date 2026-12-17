@@ -32,9 +32,7 @@ __all__ = [
 PBKDF2_ITERATIONS = 600_000
 PBKDF2_ALGORITHM = "sha256"
 
-#: 校验时允许的最大迭代次数。库里的迭代次数来自 ``password_hash`` 列（服务端写入、不可由
-#: 请求控制），但损坏或被人为塞入的超大值会让**每一次**登录都变成一个 CPU 热点 ——
-#: 在单进程 SQLite 部署上等于一个自伤的 DoS。超过上限一律判为无效哈希（fail-closed）。
+#: 校验时允许的最大迭代次数。库里的迭代次数来自 ``password_hash`` 列（服务端写入、不可由请求控制），但损坏或被人为塞入的超大值会让**每一次**登录都变成一个 CPU 热点 ——在单进程 SQLite 部署上等于一个自伤的 DoS。
 PBKDF2_MAX_ITERATIONS = 4_000_000
 
 
@@ -65,8 +63,7 @@ def needs_rehash(encoded: str | None) -> bool:
     scheme, algorithm, iterations, _salt, _digest = parts
     if scheme != "pbkdf2" or algorithm != PBKDF2_ALGORITHM:
         return True
-    # 迭代次数必须是纯数字：``int()`` 的异常在这里没有信息量，用 ``isdigit`` 提前判掉，
-    # 顺带拒绝 ``+240000`` / `` 240000`` 这类「能转但不该接受」的写法。
+    # 迭代次数必须是纯数字：``int()`` 的异常在这里没有信息量，用 ``isdigit`` 提前判掉，顺带拒绝 ``+240000`` / `` 240000`` 这类「能转但不该接受」的写法。
     if not iterations.isdigit():
         return True
     return int(iterations) < PBKDF2_ITERATIONS

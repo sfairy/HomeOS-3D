@@ -48,9 +48,7 @@ def _deploy_base_url(setting: StoreSetting) -> str:
     return (setting.deploy_base_url or "").strip().rstrip("/")
 
 
-#: 账号中心「一键部署」面板展示的指令：(标签, 托管目录下的文件名, 组装模板)。
-#: 客户机侧的交付物就是仓库根那份 docker-compose.app.yml（自包含，值写死在文件里），
-#: 托管在站点配置的 deployBaseUrl 指向的静态目录；指令下载它并直接起容器。
+#: 账号中心「一键部署」面板展示的指令：(标签, 托管目录下的文件名, 组装模板)。客户机侧的交付物就是仓库根那份 docker-compose.app.yml（自包含，值写死在文件里），托管在站点配置的 deployBaseUrl 指向的静态目录；指令下载它并直接起容器。
 DEPLOY_SCRIPTS: tuple[tuple[str, str, str], ...] = (
     (
         "OFFICIAL-COMPOSE（官方源）",

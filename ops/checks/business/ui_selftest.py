@@ -192,8 +192,7 @@ def _ui_assets() -> None:
             write(user / "x.webp", "user")
             write(builtin / "only.webp", "builtin-only")
 
-            # ``layered_asset_path`` 返回 ``Path | None``（找不到就是 None）：这里先取再判空，
-            # 而不是直接链式调用 ``.read_text``。
+            # ``layered_asset_path`` 返回 ``Path | None``（找不到就是 None）：这里先取再判空，而不是直接链式调用 ``.read_text``。
             user_hit = layered_asset_path(builtin, user, set(), "backgrounds", "x.webp")
             check(
                 "用户层优先命中",

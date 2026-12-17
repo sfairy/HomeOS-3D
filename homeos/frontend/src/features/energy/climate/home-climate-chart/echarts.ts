@@ -13,10 +13,7 @@ interface ClimateSeriesPoint {
   y: number
 }
 
-/**
- * 后端 `/ha/history` 返回的历史点。
- * 用结构类型而非 import API 层类型，保持渲染工具层不反向依赖 services。
- */
+/** 后端 `/ha/history` 返回的历史点。用结构类型而非 import API 层类型，保持渲染工具层不反向依赖 services。 */
 interface ClimateHistoryPoint {
   timestamp: string
   value: number | string
@@ -60,10 +57,7 @@ export function formatLegendValue(value: number | null, kind: 'temp' | 'hum') {
   return kind === 'hum' ? String(Math.round(value)) : Number(value).toFixed(1)
 }
 
-/**
- * 格式化卡片底部摘要数值：温度保留一位小数并去掉多余的 `.0`（`25` / `25.8`），
- * 湿度取整；缺读数时统一为 `—`，与图例口径保持一致。
- */
+/** 格式化卡片底部摘要数值：温度保留一位小数并去掉多余的 `.0`（`25` / `25.8`），湿度取整；缺读数时统一为 `—`，与图例口径保持一致。 */
 export function formatSummaryValue(value: number | null, kind: 'temp' | 'hum') {
   if (value == null || !Number.isFinite(value)) return '—'
   return kind === 'hum' ? String(Math.round(value)) : String(Math.round(value * 10) / 10)
@@ -75,15 +69,7 @@ function parseHistory(points: ClimateHistoryPoint[]) {
     .filter((point) => !Number.isNaN(point.y))
 }
 
-/**
- * 从实体显示名推导「房间名」：去掉温湿度计量词与 温度 / 湿度 字样。
- *
- * 例：`客厅温度` / `客厅湿度` / `客厅温湿度计` 都折叠成 `客厅`，这样图表图例、
- * 卡片底部摘要和其它温湿度卡片对同一房间用同一个名字。
- *
- * `overrides` 是用户在后台配置里手填的房间名（实体 ID → 名称）。命中时**原样返回**，
- * 不再做后缀剥离：用户既然显式命名，`客厅温度` 就该显示成 `客厅温度`，不替他改写。
- */
+/** 从实体显示名推导「房间名」：去掉温湿度计量词与 温度 / 湿度 字样。 */
 export function climateEntityBaseName(
   entityId: string,
   entities: Record<string, { state?: string; attributes?: Record<string, unknown> } | undefined>,
@@ -306,10 +292,7 @@ export function buildClimateChartOption(params: BuildClimateChartOptionParams) {
         if (!params?.length) return ''
         const timestamp = params[0].data?.[0] ? new Date(params[0].data[0]) : null
         const formattedTimestamp = timestamp ? formatAuditTimestamp(timestamp) : ''
-        // 外壳页 CSP 是 ``style-src 'self'``，tooltip 里的行内 style **会被浏览器拦下**
-        // （表现为控制台一串「Applying inline style violates …」且 tooltip 样式静默失效）。
-        // 因此这里只输出类名，样式集中在 styles/home-climate-chart.css；
-        // 唯一带动态值的圆点改用 SVG 的 ``fill`` 呈现属性 —— 它不受 style-src 约束。
+        // 外壳页 CSP 是 ``style-src 'self'``，tooltip 里的行内 style **会被浏览器拦下**（表现为控制台一串「Applying inline style violates …」且 tooltip 样式静默失效）。因此这里只输出类名，样式集中在 styles/home-climate-chart.css；唯一带动态值的圆点改用 SVG 的 ``fill`` 呈现属性 —— 它不受 style-src 约束。
         let html = `<div class="hcc-tip__time">${formattedTimestamp}</div>`
         for (const point of params) {
           const isHum = humiditySeries.some((seriesItem) => seriesItem.entityId === point.seriesId)

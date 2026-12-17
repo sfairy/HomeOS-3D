@@ -1,6 +1,4 @@
-/**
- * 工作区历史与恢复：撤销栈、脏标记、恢复快照、草稿冲突与保存、HA 连接与实体加载状态。
- */
+/** 工作区历史与恢复：撤销栈、脏标记、恢复快照、草稿冲突与保存、HA 连接与实体加载状态。 */
 import { AlignMode } from '../editor'
 import { EditorContext } from '../canvas/editor-context'
 import { PanelRenderer } from '../../panel-renderer/renderer'
@@ -428,8 +426,7 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
       },
       onError: deps.handleOperationError,
       onRuntimeStateChange() {
-        // 情景弹窗编辑器开着时，把新状态推给它的弹窗预览，否则阶段预览里的
-        // 「已开启 / 已关闭 / 不可用」会一直停在打开那一刻。
+        // 情景弹窗编辑器开着时，把新状态推给它的弹窗预览，否则阶段预览里的「已开启 / 已关闭 / 不可用」会一直停在打开那一刻。
         ;(deps as any).scenePopupEditor?.syncStates?.()
         const runtimeSelectedComponent = deps.removedComponent()
         runtimeSelectedComponent?.type === 'light-statistics' &&
@@ -567,13 +564,7 @@ export function readRecoverySnapshot(deps: WorkspaceHistoryDeps, snapshotProject
   }
 }
 
-/**
- * 恢复快照里保留的历史条数。
- *
- * 完整历史是最多 50+50 **整份文档**：44KB 的仪表盘实测序列化 2.19MB / 4.5ms，
- * 150KB 就冲到 7–10MB 并触发配额失败（代码里原本就有降级分支，说明这是预期内的）。
- * 恢复快照的用途是「刷新后能接着改」，只需要最近几步，取最近 5 条即可把体积降一个数量级。
- */
+/** 恢复快照里保留的历史条数。完整历史是最多 50+50 **整份文档**：44KB 的仪表盘实测序列化 2.19MB / 4.5ms，150KB 就冲到 7–10MB 并触发配额失败（代码里原本就有降级分支，说明这是预期内的）。 */
 const RECOVERY_HISTORY_KEEP = 5
 
 export function scheduleRecoverySnapshot(deps: WorkspaceHistoryDeps) {
@@ -621,8 +612,7 @@ export function persistRecoverySnapshot(deps: WorkspaceHistoryDeps, recoveryStat
       // 降级版丢掉了 undo/redo，但文档本身还在，仍算「能恢复」。
       return true
     } catch {
-      // 两次都失败（隐私模式 / 配额 / 序列化）：**必须让调用方知道**，
-      // 它负责提示用户立即手动保存。
+      // 两次都失败（隐私模式 / 配额 / 序列化）：**必须让调用方知道**，它负责提示用户立即手动保存。
       return false
     }
   }
@@ -718,8 +708,7 @@ export async function historyEntry(deps: WorkspaceHistoryDeps, prunedEntry: any,
     deps.editorCtx.recoverySnapshot &&
       reconcileNasDocument(deps.editorCtx.recoverySnapshot.document, mappedItemByIdByKey),
     (() => {
-      // 四态：discard（无价值）/ restore（可直接恢复）/ restored（已保存但快照没清）/
-      // conflict（服务器已被别处改过，只能下载副本或丢弃）。
+      // 四态：discard（无价值）/ restore（可直接恢复）/ restored（已保存但快照没清）/ conflict（服务器已被别处改过，只能下载副本或丢弃）。
       const recoveryResolution = deps.editorCtx.recoverySnapshot
         ? resolveUnsavedRecovery(deps.editorCtx.recoverySnapshot, deps.editorCtx.activeProject)
         : { status: 'discard' as const, recovery: null }
@@ -737,8 +726,7 @@ export async function historyEntry(deps: WorkspaceHistoryDeps, prunedEntry: any,
     deps.loadNavigationIconOptions(deps.projectSelectElement),
     deps.renderEditorWorkspace(pruneCandidate),
     rememberEditorProject(prunedEntry),
-    // 换项目必须换历史：条目里的 document 属于上一个项目，留着就是跨项目撤销。
-    // 同项目重载（如「加载远端」丢弃本地修改）也一并清空 —— 那份历史指向的是被丢弃的版本。
+    // 换项目必须换历史：条目里的 document 属于上一个项目，留着就是跨项目撤销。同项目重载（如「加载远端」丢弃本地修改）也一并清空 —— 那份历史指向的是被丢弃的版本。
     resetHistoryState(deps),
     deps.editorCtx.recoverySnapshot &&
       !deps.editorCtx.isAreEntitiesLoaded &&
@@ -759,8 +747,7 @@ export async function historyEntry(deps: WorkspaceHistoryDeps, prunedEntry: any,
 }
 
 export async function initialPagePath(deps: WorkspaceHistoryDeps, loadProjects: unknown = null) {
-  // 欢迎叠层：载入期间铺在画布上，收尾时若还有「已挂载但未呈现」的 3D 宿主，
-  // `finish` 会等画面就绪再淡出（含可见 3D 户型的仪表盘不再先白屏再跳一下）。
+  // 欢迎叠层：载入期间铺在画布上，收尾时若还有「已挂载但未呈现」的 3D 宿主，`finish` 会等画面就绪再淡出（含可见 3D 户型的仪表盘不再先白屏再跳一下）。
   const finishWelcome = beginEditorCanvasWelcome()
   try {
     await initialPagePathInner(deps, loadProjects)
@@ -913,8 +900,7 @@ export async function recoverDraftConflict(
   })
   if (!deps.editorCtx.activeProject || deps.editorCtx.activeProject.projectId !== draftProjectId) return
   if (useRemote) {
-    // 用户已经明确选择丢弃本地修改：先清掉 sessionStorage 的恢复快照，
-    // 否则 `historyEntry` 读回来的还是同一份旧快照，会再弹一次「检测到刷新前的编辑内容」。
+    // 用户已经明确选择丢弃本地修改：先清掉 sessionStorage 的恢复快照，否则 `historyEntry` 读回来的还是同一份旧快照，会再弹一次「检测到刷新前的编辑内容」。
     deps.discardRecoverySnapshot(draftProjectId)
     await deps.historyEntry(draftProjectId)
     return
@@ -966,9 +952,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
         documentSignature(deps.editorCtx.baselineDocument.customPopups || [])
       validateGo2rtcDocument(draftBeforeSave)
     }
-    // 把这次「保存尝试」记进恢复快照（revision + 文档指纹）。
-    // 刷新后若服务器 revision 正好推进一格，指纹能证明本地这份内容其实已保存成功，
-    // 从而判定为 `restored` 而不是误报冲突。
+    // 把这次「保存尝试」记进恢复快照（revision + 文档指纹）。刷新后若服务器 revision 正好推进一格，指纹能证明本地这份内容其实已保存成功，从而判定为 `restored` 而不是误报冲突。
     deps.setRecoverySaveAttempts(
       recordRecoverySaveAttempt(deps.recoverySaveAttempts, deps.editorCtx.activeProject.revision, draftBeforeSave),
     )
@@ -982,9 +966,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
         globalPopupRevision: deps.editorCtx.activeProject.globalPopupRevision,
         globalPopupsDirty: isPopupsDirty,
         document: draftBeforeSave,
-        // 声明「这份文档里的实体 id 是按哪台 HA 的目录选的」。切换 HA 后旧标签页
-        // 再保存会被服务端 409（HA_SOURCE_CHANGED）拒绝，而不是把旧来源的绑定写进新机器。
-        // 空串表示未声明（旧后端 / 单源部署），服务端一律放行。
+        // 声明「这份文档里的实体 id 是按哪台 HA 的目录选的」。
         ...(deps.editorCtx.haSource ? { expectedHaSource: deps.editorCtx.haSource } : {}),
       }),
     })
@@ -994,13 +976,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
     )
       return
     const savedProjectSummary = documentSignature(deps.editorCtx.activeProject.document),
-      /**
-       * 相对**发出去的那份**（`draftBeforeSave`）有没有再改过。
-       *
-       * PUT 用的是发起时快照；这段时间的编辑（含组合弹窗）不在服务器上。为 true 时必须
-       * 保留本地 mergedDocument、不能按响应回填，并按「仍未保存」提示 —— 否则界面跳回保存前
-       * 或谎报全部已存，用户关页就丢。
-       */
+      /** 相对**发出去的那份**（`draftBeforeSave`）有没有再改过。为 true 时必须保留本地 mergedDocument、不能按响应回填，并按「仍未保存」提示 —— 否则界面跳回保存前或谎报全部已存，用户关页就丢。 */
       changedDuringSave = savedProjectSummary !== draftSignatureBeforeSave,
       isPopupsChanged = changedDuringSave,
       mergedDocument = changedDuringSave ? clone(deps.editorCtx.activeProject.document) : saveResponse.document
@@ -1037,8 +1013,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
       deps.loadNavigationIconOptions(deps.projectSelectElement),
       documentSignature(deps.editorCtx.activeProject.document) !== savedProjectSummary &&
         deps.renderEditorWorkspace(deps.pageSelectElement.value)
-    // 保存期间的新编辑仍留在本地（mergedDocument 与回显不同）：明确告诉用户这批改动**还没存**，
-    // 否则「看到『已保存』提示 + 内容也是新的」会让人以为全部落库，关掉页面就丢。
+    // 保存期间的新编辑仍留在本地（mergedDocument 与回显不同）：明确告诉用户这批改动**还没存**，否则「看到『已保存』提示 + 内容也是新的」会让人以为全部落库，关掉页面就丢。
     changedDuringSave && shellNotify('已保存到点击保存时的内容；保存期间的新修改尚未保存，请再保存一次。', 'warning')
     void renewDraftPreviewLease(deps, saveResponse.document)
   } catch (refreshAuthSession: any) {
@@ -1050,9 +1025,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
       await deps.recoverDraftConflict(draftProjectId, 'popup')
       return
     }
-    // 切换 HA 之后旧标签页再保存。服务端 409 拒绝是**正确**行为（不能把旧来源的
-    // 实体绑定写进新机器）；这里要做的是把原因说清并刷新实体目录，让用户重新映射失效项，
-    // 而不是丢进通用「保存失败」里让人反复点保存。
+    // 切换 HA 之后旧标签页再保存。服务端 409 拒绝是**正确**行为（不能把旧来源的实体绑定写进新机器）；这里要做的是把原因说清并刷新实体目录，让用户重新映射失效项，而不是丢进通用「保存失败」里让人反复点保存。
     if (refreshAuthSession?.code === 'HA_SOURCE_CHANGED') {
       deps.handleOperationError(
         new Error(
@@ -1144,8 +1117,7 @@ export async function entityLoadError(deps: WorkspaceHistoryDeps, syncHaConnecti
     !haDetailWarningHandler() || deps.editorCtx.isSaving || deps.historyState.busy || !deps.editorCtx.activeProject)
   )
     return
-  // 本次操作对应的栈 / 反向栈。每次重新取而不能缓存：切项目 / 切页面会
-  // `resetHistoryState` 换掉数组，缓存的引用会指向已经被丢弃的那一份历史。
+  // 本次操作对应的栈 / 反向栈。每次重新取而不能缓存：切项目 / 切页面会`resetHistoryState` 换掉数组，缓存的引用会指向已经被丢弃的那一份历史。
   const stackNow = () => (syncHaConnectionUi === 'undo' ? deps.historyState.undo : deps.historyState.redo)
   const oppositeNow = () => (syncHaConnectionUi === 'undo' ? deps.historyState.redo : deps.historyState.undo)
   const stack = stackNow(),
@@ -1155,9 +1127,7 @@ export async function entityLoadError(deps: WorkspaceHistoryDeps, syncHaConnecti
     oppositeNow().push(pop)
   }
   if (pop) {
-    // 归属校验：历史条目只在它自己的项目里有效。之前 undo/redo 数组在切项目时
-    // 从不重置（`resetHistoryState` 没有调用点），A 项目的历史会被应用进 B 项目，
-    // 表现为「撤销一下，页面变成另一个项目的」—— 数据损坏，不只是性能问题。
+    // 归属校验：历史条目只在它自己的项目里有效。之前 undo/redo 数组在切项目时从不重置（`resetHistoryState` 没有调用点），A 项目的历史会被应用进 B 项目，表现为「撤销一下，页面变成另一个项目的」—— 数据损坏，不只是性能问题。
     const poppedProjectId = pop.projectId ?? null
     if (poppedProjectId && poppedProjectId !== deps.editorCtx.activeProject?.projectId) {
       // 丢弃不属于当前项目的条目，并清掉整份历史，避免后面的条目继续串项目。
@@ -1179,8 +1149,7 @@ export async function entityLoadError(deps: WorkspaceHistoryDeps, syncHaConnecti
         }
         deps.refreshDirtyState(oppositeNow(), pop)
       } else {
-        // 撤销/重做恢复旧文档前，先为这份历史里新出现的场景、私有预览与历史素材续期；
-        // 否则被清理器判定为无引用的文件会在恢复瞬间变成 404。
+        // 撤销/重做恢复旧文档前，先为这份历史里新出现的场景、私有预览与历史素材续期；否则被清理器判定为无引用的文件会在恢复瞬间变成 404。
         const currentLease = collectHistoryLeaseReferences(deps.editorCtx.activeProject?.document)
         const targetLease = collectHistoryLeaseReferences(pop.document)
         const newScenes = [...targetLease.scenes].filter((sceneId) => !currentLease.scenes.has(sceneId))

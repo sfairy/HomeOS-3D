@@ -1,12 +1,5 @@
 <script setup lang="ts">
-/**
- * 带「显示/隐藏」按钮的密码输入框：主应用（登录 / 注册）与授权商店（登录 / 注册 / 后台）
- * 共用。以源码形式供两个应用编译（`exports` 里的 `./components/*.vue` 子路径）。
- *
- * 语义属性（`disabled` / `invalid` / `describedby`）必须透传到内部 `<input>`：
- * 审计发现登录提交中密码框仍可编辑，且错误提示没有通过 `aria-describedby` 关联到字段，
- * 读屏用户听到的只有「密码，编辑框」，不知道错在哪。
- */
+/** 带「显示/隐藏」按钮的密码输入框：主应用（登录 / 注册）与授权商店（登录 / 注册 / 后台）共用。语义属性（`disabled` / `invalid` / `describedby`）必须透传到内部 `<input>`：审计发现登录提交中密码框仍可编辑，且错误提示没有通过 `aria-describedby` 关联到字段，读屏用户听到的只有「密码，编辑框」，不知道错在哪。 */
 import { ref } from 'vue'
 
 withDefaults(

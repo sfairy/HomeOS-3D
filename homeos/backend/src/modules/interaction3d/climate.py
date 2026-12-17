@@ -14,13 +14,6 @@ from .capabilities import attribute_number, feature_flags, string_options
 from ...platform.core.ha import errors as ha_errors
 
 # 允许透传的服务 → 该服务唯一允许出现的参数名。
-# 表里没有的服务，以及夹带其它参数（如同时给 temperature 与 hvac_mode）的请求一律拒绝。
-#
-# turn_on / turn_off 不在表里：它们是无参数服务，单独在 validate_climate_command 里按
-# supported_features 位（ClimateEntityFeature.TURN_ON / TURN_OFF）放行 —— 空调关机时
-# HA 上报的 state 就是 off，用户最后选的 cool / heat 不再上报，于是 3D 面板在「没有可
-# 恢复模式」时（全新浏览器、清过存储、首次使用这台空调）会发 turn_on 让设备自己回到
-# 默认模式。少了这条分支，用户看到的是「按了开启没反应」。
 CLIMATE_SERVICES = {
     'set_temperature': 'temperature',
     'set_hvac_mode': 'hvac_mode',
@@ -101,8 +94,7 @@ def validate_climate_command(service: str, data: dict, state: dict | None) -> No
         minimum, maximum = (attribute_number(attributes.get(key)) for key in ('min_temp', 'max_temp'))
         raw_step = attributes.get('target_temp_step')
         step = attribute_number(raw_step)
-        # 调温能力的证据有两条：HA 上报了 numeric 位（TARGET_TEMPERATURE = 1，温区形式是
-        # TARGET_TEMPERATURE_RANGE = 2），或集成直接上报了 temperature / target_temp_* 属性。
+        # 调温能力的证据有两条：HA 上报了 numeric 位（TARGET_TEMPERATURE = 1，温区形式是TARGET_TEMPERATURE_RANGE = 2），或集成直接上报了 temperature / target_temp_* 属性。
         if (
             not supports(2 if is_range else 1, legacy)
             or minimum is None
@@ -115,8 +107,7 @@ def validate_climate_command(service: str, data: dict, state: dict | None) -> No
         for value in data.values():
             if not _number(value) or not minimum <= value <= maximum:
                 raise HTTPException(422, detail='目标温度超出空调支持的范围。')
-            # 上报了 step 才校验刻度：目标温度必须落在「从 min_temp 起、以 step 为间隔」的
-            # 刻度上，否则设备会四舍五入到别的值，表现为「点了没反应」。
+            # 上报了 step 才校验刻度：目标温度必须落在「从 min_temp 起、以 step 为间隔」的刻度上，否则设备会四舍五入到别的值，表现为「点了没反应」。
             if step is None:
                 continue
             increments = (value - minimum) / step
@@ -126,9 +117,7 @@ def validate_climate_command(service: str, data: dict, state: dict | None) -> No
         if is_range and data['target_temp_low'] > data['target_temp_high']:
             raise HTTPException(422, detail='温区下限不能高于上限。')
         return
-    # 模式类服务：取值必须命中 HA 当前上报的候选列表，且设备声明了对应的能力位
-    # （没声明能力位时退化为「候选列表非空」）。feature 为 None 表示该模式
-    # 在 HA 里没有独立能力位（hvac_mode），只看候选列表。
+    # 模式类服务：取值必须命中 HA 当前上报的候选列表，且设备声明了对应的能力位（没声明能力位时退化为「候选列表非空」）。feature 为 None 表示该模式在 HA 里没有独立能力位（hvac_mode），只看候选列表。
     options = {
         'hvac_mode': ('hvac_modes', None),
         'fan_mode': ('fan_modes', 8),
@@ -136,8 +125,7 @@ def validate_climate_command(service: str, data: dict, state: dict | None) -> No
         'swing_horizontal_mode': ('swing_horizontal_modes', 512),
         'preset_mode': ('preset_modes', 16),
     }
-    # 上面的参数白名单已保证：只有非开关服务才会走到这里，而它们在 CLIMATE_SERVICES 里
-    # 都有映射。断言只为让静态检查看到这一点，运行期不会触发（ruff S101 本就允许）。
+    # 上面的参数白名单已保证：只有非开关服务才会走到这里，而它们在 CLIMATE_SERVICES 里都有映射。断言只为让静态检查看到这一点，运行期不会触发（ruff S101 本就允许）。
     assert field is not None
     attribute, feature = options[field]
     value, choices = data[field], string_options(attributes.get(attribute))

@@ -48,10 +48,7 @@ import {
   resetFloorRegionToolIfLeaving,
 } from './floor-region-tools'
 
-/**
- * 输入框的空值语义是「沿用门型默认」，必须删字段而不是写 0；
- * 有值时按 0–100 收口，越界输入回落门型默认。
- */
+/** 输入框的空值语义是「沿用门型默认」，必须删字段而不是写 0；有值时按 0–100 收口，越界输入回落门型默认。 */
 function applyDoorOpeningInput(door: { defaultOpening?: number; doorType?: string }, input: HTMLInputElement) {
   if (input.value === '') {
     delete door.defaultOpening
@@ -116,9 +113,7 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
   let pillarDepthSnapped = false
   /** 灯带换了安装方式：建议离地高度和倾斜 / 翻滚输入的显隐都变了，末尾同样要回刷检查器。 */
   let stripMountChanged = false
-  // 模型备注是编辑期元数据：与几何字段同源提交，但空串要**删键**而不是留空串，
-  // 否则 `withoutModelRemarks` 之外的比较（保存载荷 / 场景同步）会把「从没写过备注」
-  // 和「清空过备注」当成两种不同状态。
+  // 模型备注是编辑期元数据：与几何字段同源提交，但空串要**删键**而不是留空串，否则 `withoutModelRemarks` 之外的比较（保存载荷 / 场景同步）会把「从没写过备注」和「清空过备注」当成两种不同状态。
   if (selectedToolName === 'item' || selectedToolName === 'door') {
     const modelRemarkInput = selectElement('#model-remark')
     if (modelRemarkInput && !modelRemarkInput.closest('[hidden]')) {
@@ -366,12 +361,7 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
                   previousPillarShape = normalizePillarShape(toolPlacedElement.pillarShape)
                 ;(toolPlacedElement.pillarShape = nextPillarShape),
                   (toolPlacedElement.pillarAxis = normalizePillarAxis(selectElement('#pillar-axis').value))
-                /**
-                 * 刚切到「半圆」时把进深咬到半宽：真半圆的深度只能是半径，
-                 * 而占位框是 width × depth 的矩形 —— 进深留在 0.45 会把半径 0.225 的
-                 * 圆弧沿 Z 拉成半椭圆（深 = 直径），看上去像被压扁的桶。
-                 * 只在**切入**那一下就咬合；之后手动改进深仍是半椭圆（平面轮廓与 3D 同源）。
-                 */
+                /** 刚切到「半圆」时把进深咬到半宽：真半圆的深度只能是半径，而占位框是 width × depth 的矩形 —— 进深留在 0.45 会把半径 0.225 的圆弧沿 Z 拉成半椭圆（深 = 直径），看上去像被压扁的桶。只在**切入**那一下就咬合；之后手动改进深仍是半椭圆（平面轮廓与 3D 同源）。 */
                 if (nextPillarShape !== 'semicircle' || previousPillarShape === 'semicircle') return
                 const snappedDepth = clamp(toolPlacedElement.width / 2, itemMinimumFootprint(toolPlacedElement.type), 8)
                 if (Math.abs(snappedDepth - toolPlacedElement.depth) < 0.001) return
@@ -398,8 +388,7 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
               tvMountStyleValue = tvMountStyleSet.has(selectElement('#tv-mount-style').value)
                 ? selectElement('#tv-mount-style').value
                 : 'standard'
-            // 移动支架与**四脚落地支架**都有「落地最小尺寸」，切换逻辑收敛到
-            // `setTvMountStyle`（含「离开落地件时回落到标准尺寸」「落地档 elevation 归零」）。
+            // 移动支架与**四脚落地支架**都有「落地最小尺寸」，切换逻辑收敛到`setTvMountStyle`（含「离开落地件时回落到标准尺寸」「落地档 elevation 归零」）。
             currentTvMountStyle !== tvMountStyleValue &&
               setTvMountStyle(toolPlacedElement, tvMountStyleValue, sofaMinDimensions)
           }
@@ -423,8 +412,7 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
                     -90,
                     90,
                   )),
-              // 手调安装倾斜 / 出光方向 → 自动落成「自定义角度」，安装方式下拉要跟着回刷。
-              // 同一笔提交里换过安装方式时以安装方式为准（见 helper 的 `mountChanged`）。
+              // 手调安装倾斜 / 出光方向 → 自动落成「自定义角度」，安装方式下拉要跟着回刷。同一笔提交里换过安装方式时以安装方式为准（见 helper 的 `mountChanged`）。
               toolPlacedElement.type === 'striplight' &&
                 (stripMountChanged = applyStripInspectorPose(
                   toolPlacedElement,
@@ -465,8 +453,7 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
                 -180,
                 180,
               ))
-          // 三轴物件：同一对输入框承载「左右倾斜 / 前后俯仰」。
-          // 灯类走上面的分支（`verticalRotation` 是安装倾斜 / 出光角度，语义不同）。
+          // 三轴物件：同一对输入框承载「左右倾斜 / 前后俯仰」。灯类走上面的分支（`verticalRotation` 是安装倾斜 / 出光角度，语义不同）。
           if (!lampItemTypeSet.has(toolPlacedElement.type) && supportsItemThreeRotation(toolPlacedElement)) {
             toolPlacedElement.verticalRotation = clamp(
               finite(selectElement('#item-vertical-rotation').value, toolPlacedElement.verticalRotation || 0),
@@ -493,8 +480,7 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
   }
   applyPlacementChange(undoSnapshot),
     (pillarDepthSnapped || stripMountChanged) && refreshStudioUi(false),
-    // 照射范围/光束角只存在于灯对象上，重建被推迟（手动预览）时不会有任何画面变化；
-    // 这里补一次就地同步 + 重绘，让这两个参数提交即生效（非灯具时内部直接返回 0）。
+    // 照射范围/光束角只存在于灯对象上，重建被推迟（手动预览）时不会有任何画面变化；这里补一次就地同步 + 重绘，让这两个参数提交即生效（非灯具时内部直接返回 0）。
     syncLightShapeAndRepaint(appCtx, [toolPlacedElement]),
     refreshScopeItems(previewScope),
     markDocumentDirty()
@@ -524,13 +510,7 @@ function syncSmartDisplayMount(item: SmartDisplayItem, rawMount: unknown): void 
   applySmartDisplayMount(item, rawMount === 'wall' ? 'wall' : 'tabletop')
 }
 
-/**
- * 切换智能屏的安装方式。
- *
- * 与一致的只有「等比例缩放」这一步：新尺寸 = 旧尺寸 × (新模板 / 旧模板)，
- * 这样用户把屏幕拉宽过之后，切到壁挂仍然是同样的长宽比，而不是跳回模板默认值。
- * 离地高度跟着模板走：桌面款放在柜面上、壁挂款贴墙抬高，不跟着缩放（否则壁挂会贴地）。
- */
+/** 切换智能屏的安装方式。离地高度跟着模板走：桌面款放在柜面上、壁挂款贴墙抬高，不跟着缩放（否则壁挂会贴地）。 */
 function applySmartDisplayMount(item: SmartDisplayItem, nextMount: SmartDisplayMount): void {
   const currentMount: SmartDisplayMount =
     item.smartDisplayMount === 'wall' || item.type === 'smart-display-wall' ? 'wall' : 'tabletop'
@@ -741,23 +721,14 @@ export function clearSelection(runtime: StudioAppRuntime) {
     runtime.markDocumentDirty()
 }
 
-/**
- * 落台（拖动松手 / 新建物件 / 属性面板的「贴合台面」共用的唯一入口）。
- *
- * `explicit` 对应用户**主动**要求贴台面（属性面板那个按钮）：此时忽略「吸附」总开关与
- * `snapSurfaces` 设置 —— 与 `h0(..., { explicit: true })` 同口径。用户把吸附关掉
- * 是不想要「拖到哪都自动吸」，不是禁止「点一下贴上去」。
- */
+/** 落台（拖动松手 / 新建物件 / 属性面板的「贴合台面」共用的唯一入口）。用户把吸附关掉是不想要「拖到哪都自动吸」，不是禁止「点一下贴上去」。 */
 export function finalizeAddedItem(
   runtime: StudioAppRuntime,
   addedItem: any,
   movingIds = [addedItem.id],
   explicit = false,
 ) {
-  /**
-   * 排气扇只吸墙、不参与台面吸附（在这里明确 `return`）。
-   * 朝向保持拖动后的状态，只有新建路径才会先按墙走向对齐。
-   */
+  /** 排气扇只吸墙、不参与台面吸附（在这里明确 `return`）。朝向保持拖动后的状态，只有新建路径才会先按墙走向对齐。 */
   if (addedItem?.type === 'exhaust-fan') {
     snapExhaustFan(addedItem, runtime.appCtx.studioState.walls, runtime.getPixelsPerMeter())
     return null

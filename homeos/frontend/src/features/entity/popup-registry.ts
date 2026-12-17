@@ -1,4 +1,4 @@
-/** 设备弹窗栈约定： */
+/** 设备弹窗栈：实体类型 → 控制弹窗组件映射。 */
 import type { Component } from 'vue'
 import { lazyComponent } from '@/kernel/core/lazy-component'
 import { resolveEntityPopupKind, type EntityPopupKind } from '@/domain/entity/popup-registry'
@@ -19,14 +19,7 @@ const popupComponentMap: Record<EntityPopupKind, Component> = {
   comm: AsyncCommInfoPopup,
 }
 
-/**
- * 根据 entity_id 解析控制弹窗组件（与部件点击行为一致）。
- *
- * 种类判定见 `@/shared/entity/utils/popup-registry.util`；本函数只负责种类 → 组件。
- *
- * @param entityId 实体 ID。
- * @returns 弹窗组件；无匹配时返回 null。
- */
+/** 根据 entity_id 解析控制弹窗组件；种类判定见 `@/shared/entity/utils/popup-registry.util`，无匹配时返回 null。 */
 export function resolveEntityPopupComponent(entityId: string): Component | null {
   const kind = resolveEntityPopupKind(entityId)
   return kind ? popupComponentMap[kind] : null

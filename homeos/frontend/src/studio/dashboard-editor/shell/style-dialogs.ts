@@ -1,6 +1,4 @@
-/**
- * 样式类对话框与素材尺寸调整：导航/相机/标题按钮/图标按钮/空调/底图框的「应用样式」流程。
- */
+/** 样式类对话框与素材尺寸调整：导航/相机/标题按钮/图标按钮/空调/底图框的「应用样式」流程。 */
 import { EditorContext } from '../canvas/editor-context'
 import { FLOW_LINE_FIELDS } from '../../shared/flow-line-model'
 import { clone } from '../editor'

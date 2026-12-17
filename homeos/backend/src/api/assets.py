@@ -25,8 +25,7 @@ from ..platform.security.xml_safe import safe_fromstring
 logger = logging.getLogger("homeos.api.assets")
 
 
-# Pillow 延迟导入，避免热路径 import 成本（约 23 ms）。
-# 注意：`Image` / `UnidentifiedImageError` 不是模块级名字，使用处必须局部绑定。
+# Pillow 延迟导入，避免热路径 import 成本（约 23 ms）。注意：`Image` / `UnidentifiedImageError` 不是模块级名字，使用处必须局部绑定。
 def _load_pillow():
     """导入 Pillow 并注册 HEIF 解码器；返回 ``(Image, UnidentifiedImageError)``。"""
     from PIL import Image, UnidentifiedImageError
@@ -102,8 +101,7 @@ NORMALIZE_UPLOAD_SUFFIXES = {
     '.heif'}
 MAX_UPLOAD_PIXELS = 10000000
 MAX_UPLOAD_DIMENSION = 8192
-#: 内置素材目录的重扫间隔（秒）：部署方在运行期增删 ``built_in_assets_dir`` 里的文件
-#: 后，无需重启即可在 ``catalogVersion`` 变化后生效。
+#: 内置素材目录的重扫间隔（秒）：部署方在运行期增删 ``built_in_assets_dir`` 里的文件后，无需重启即可在 ``catalogVersion`` 变化后生效。
 BUILTIN_REFRESH_TTL_SECONDS = 60.0
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_UPLOAD_SVG_BYTES = 5000000
@@ -639,8 +637,7 @@ class AssetCatalog:
             now = time.monotonic()
             if self._builtin_loaded and (now - self._builtin_loaded_at) < BUILTIN_REFRESH_TTL_SECONDS:
                 return
-            # 重扫前清空：内置目录可能被部署方增删文件。只加载一次会让新增图永远不出现、
-            # 删掉的文件仍解析得到（FileResponse 命中不存在路径会抛 500 而不是 404）。
+            # 重扫前清空：内置目录可能被部署方增删文件。只加载一次会让新增图永远不出现、删掉的文件仍解析得到（FileResponse 命中不存在路径会抛 500 而不是 404）。
             self._builtin_items.clear()
             self._builtin_paths.clear()
             for stale in [key for key in self._effect_variant_paths if key.startswith('builtin:')]:

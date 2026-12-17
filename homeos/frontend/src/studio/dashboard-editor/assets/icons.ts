@@ -1,6 +1,4 @@
-/**
- * 图标选择器：MDI 图标渲染、名称提示气泡、无限滚动分页、图标按钮与统计图标的菜单定位。
- */
+/** 图标选择器：MDI 图标渲染、名称提示气泡、无限滚动分页、图标按钮与统计图标的菜单定位。 */
 import { EditorContext } from '../canvas/editor-context'
 import { clampNumber } from '../editor'
 import { domElement } from '@/studio/shared/util/dom'

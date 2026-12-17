@@ -1,8 +1,4 @@
-<!--
-  底栏 / 表单用 emoji 图标选择器。触发器显示当前图标 + 文字标签「图标」（紧凑模式隐藏标签）+
-  ChevronDown；点击展开后 Teleport 传送图标网格面板（minWidth 248px，maxHeight 280px），
-  网格内预置图标列表 DASHBOARD_FOOTER_ICONS 可点击选择，末尾自定义 emoji 输入（最多 8 字符）。
--->
+<!-- 底栏 / 表单用 emoji 图标选择器。触发器显示当前图标 + 文字标签「图标」（紧凑模式隐藏标签）+ ChevronDown；点击展开后 Teleport 传送图标网格面板（minWidth 248px，maxHeight 280px），网格内预置图标列表 DASHBOARD_FOOTER_ICONS 可点击选择，末尾自定义 emoji 输入（最多 8 字符）。 -->
 <template>
   <div ref="rootRef" class="ef-icon-picker" :class="compact && 'ef-icon-picker--compact'">
     <button
@@ -51,7 +47,7 @@
 </template>
 
 <script setup>
-/** - 触发器展示当前 emoji 与下拉箭头； */
+/** 触发器展示当前 emoji 与下拉箭头； */
 import { computed, ref } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import { DASHBOARD_FOOTER_ICONS } from '@/domain/energy/dashboard-footer'

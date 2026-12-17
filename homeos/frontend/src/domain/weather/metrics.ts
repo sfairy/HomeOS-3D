@@ -1,10 +1,7 @@
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import { formatDurationMsHm, formatDurationMsHmPadded } from '@homeos/shared/format/duration'
 
-/**
- * 天启（tianqi）气象站「生活指数」实体约定。
- * 实体 ID 形如 sensor.{station}_{suffix}，状态为等级文本，描述常在 *_des_s 属性。
- */
+/** 天启（tianqi）气象站「生活指数」实体约定。实体 ID 形如 sensor.{station}_{suffix}，状态为等级文本，描述常在 *_des_s 属性。 */
 
 type LifeIndexTone = 'ok' | 'caution' | 'warn' | 'neutral'
 
@@ -118,10 +115,7 @@ function weatherWarningEntityId(station: string): string {
   return `binary_sensor.${station}_warning`
 }
 
-/**
- * 根据气象站前缀生成需要 eager ensure 的实体 ID 列表。
- * 仅含 weather / 预警 / 实况后缀 / 默认启用的生活指数；冷门可选指数见 collectOptionalLifeIndexEntityIds。
- */
+/** 根据气象站前缀生成需要 eager ensure 的实体 ID 列表。仅含 weather / 预警 / 实况后缀 / 默认启用的生活指数；冷门可选指数见 collectOptionalLifeIndexEntityIds。 */
 export function collectWeatherStationEntityIds(weatherEid: string): string[] {
   const station = weatherStationCode(weatherEid)
   if (!station) return weatherEid ? [weatherEid] : []
@@ -157,9 +151,7 @@ function readLifeIndexDescription(suffix: string, attrs: Record<string, unknown>
   return ''
 }
 
-/**
- * 等级文本 → 语气：适宜/少发偏绿，不宜/易发/极强偏警示。
- */
+/** 等级文本 → 语气：适宜/少发偏绿，不宜/易发/极强偏警示。 */
 function lifeIndexTone(state: string): LifeIndexTone {
   const s = String(state || '').trim()
   if (!s) return 'neutral'
@@ -319,10 +311,7 @@ function parseSunIso(value: unknown): Date | null {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
-/**
- * 将 HA sun.sun 的 next_rising / next_setting 解析为「当日」日出、日落。
- * 白昼时 next_rising 为次日日出、next_setting 为当日日落，不可直接配对。
- */
+/** 将 HA sun.sun 的 next_rising / next_setting 解析为「当日」日出、日落。白昼时 next_rising 为次日日出、next_setting 为当日日落，不可直接配对。 */
 export function resolveSunriseSunset(attrs: Record<string, unknown> | undefined): SunTimes {
   const nextRising = parseSunIso(attrs?.next_rising)
   const nextSetting = parseSunIso(attrs?.next_setting)
@@ -441,10 +430,7 @@ function isAqiIndexSensor(eid: string, entity?: { attributes?: Record<string, un
   return false
 }
 
-/**
- * 室外 AQI：只认 `sensor.{城市名}_aqi`（及同类指数实体）。
- * 明确排除 PM2.5 浓度与 weather.attributes.aqi（tianqi 等集成里该属性常与 aqi_pm25 同值）。
- */
+/** 室外 AQI：只认 `sensor.{城市名}_aqi`（及同类指数实体）。明确排除 PM2.5 浓度与 weather.attributes.aqi（tianqi 等集成里该属性常与 aqi_pm25 同值）。 */
 export function resolveAqiSensorId(
   getEntity: WeatherEntityGetter,
   weatherEid: string,

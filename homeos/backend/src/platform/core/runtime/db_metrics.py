@@ -33,11 +33,7 @@ _db_registry_lock = threading.Lock()
 _db_thread_counters: list[dict[str, int]] = []
 #: 登记表上限。HTTP 线程池（8+4）+ 日志写线程 + 启动线程远小于这个数。
 _DB_COUNTER_MAX_THREADS = 64
-#: 慢查询阈值默认值（毫秒）。实际值由 ``configure_slow_query_threshold`` 在启动时注入
-#: （来源是 ``Settings.slow_db_query_ms``，即 ``HOMEOS_SLOW_DB_QUERY_MS``）。
-#:
-#: 为什么不在每次 ``record_db_query`` 里读环境变量：那条路径落在**每一条** SQL 上，
-#: 而 ``os.getenv`` 是一次 str 哈希 + 字典查找，纯属白付。
+#: 慢查询阈值默认值（毫秒）。
 DEFAULT_SLOW_DB_QUERY_MS = 100.0
 _slow_query_threshold_cache: float = DEFAULT_SLOW_DB_QUERY_MS
 #: 慢查询保留的最近样本数（只用于日志/排查，不做指标标签 —— SQL 文本基数会爆炸）。
@@ -85,11 +81,7 @@ def _thread_counters() -> dict[str, int]:
     return counters
 
 
-#: 慢查询日志里保留的语句长度。
-#:
-#: 400 字符不是随手取的：一条 ``select(Model)`` 展开成十几列后光列清单就约 370 字符，
-#: 只截前半段的话，日志里永远只有列名、看不到 ``WHERE`` / ``ORDER BY`` ——
-#: 而定位慢查询要的恰恰是后半段（「哪张表、哪个条件、有没有 LIMIT」）。
+#: 慢查询日志里保留的语句长度。400 字符不是随手取的：一条 ``select(Model)`` 展开成十几列后光列清单就约 370 字符，只截前半段的话，日志里永远只有列名、看不到 ``WHERE`` / ``ORDER BY`` ——而定位慢查询要的恰恰是后半段（「哪张表、哪个条件、有没有 LIMIT」）。
 SLOW_SQL_SNAPSHOT_CHARS = 400
 
 
@@ -146,11 +138,7 @@ def get_slow_query_stats() -> dict[str, Any]:
         }
 
 
-# 数据库容量指标（Phase 1 观测）：文件大小 / WAL 大小。
-#
-# 为什么要它：库文件与 WAL 的增长是**静默**的 —— 保留策略删干净了行，文件仍然占着
-# 空闲页；WAL 在长时间只读后会一直保持高水位。没有这两个数，「磁盘怎么又满了」
-# 只能靠人肉 `du`。启动时登记一次路径，之后每次 /metrics 抓取各做一次 stat（微秒级）。
+# 数据库容量指标（Phase 1 观测）：文件大小 / WAL 大小。为什么要它：库文件与 WAL 的增长是**静默**的 —— 保留策略删干净了行，文件仍然占着空闲页；WAL 在长时间只读后会一直保持高水位。
 _db_capacity_paths: dict[str, str] = {}
 
 

@@ -1,12 +1,4 @@
-/**
- * 配置面板「列表型」下拉 → 弹窗触发器（上游 `v516` / `v285`）。
- *
- * 为什么改：设备 / 模型 / 类别这类列表动辄几十项，`<select>` 在 3D 舞台的窄面板里既看不清
- * 户型备注，也没法标「已配置 / 缺失 / 当前关联」。把它们统一换成
- * `openConfigurationPicker` 弹窗，原生 `<select>` 只留给 2-5 项的短枚举
- * （设备类型、开合方向、帘布类型、弹窗布局…），本模块的触发器与上游 `v516` 等价：
- * `<label><span>标签</span><button class="i3d-picker-button" aria-haspopup="dialog">当前值</button></label>`。
- */
+/** 配置面板「列表型」下拉 → 弹窗触发器（上游 `v516` / `v285`）。 */
 
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../../../device/device'
 import { mediaDeviceProfile } from '@/studio/bridge/presets'
@@ -117,11 +109,7 @@ export function bindPickerRow(
   }
 }
 
-/**
- * 型号 → 场景集合键（`panel-assembly` 里 `editorHost.collectionKey` 的同款映射）。
- * 用来给「设备类别 / 环境类别」每一项算配置进度：进度要按**目标类别**的模型库算，
- * 不能拿当前会话的 `collectionKey` 顶替。
- */
+/** 型号 → 场景集合键（`panel-assembly` 里 `editorHost.collectionKey` 的同款映射）。用来给「设备类别 / 环境类别」每一项算配置进度：进度要按**目标类别**的模型库算，不能拿当前会话的 `collectionKey` 顶替。 */
 const DEVICE_KIND_COLLECTIONS: Readonly<Record<string, string>> = Object.freeze({
   airer: 'airers',
   speaker: 'speakers',
@@ -172,11 +160,7 @@ function deviceKindUsesEnvironment(deviceKind: string): boolean {
   ].includes(deviceKind)
 }
 
-/**
- * `climate` / `bath-heater` 在数据上共用 `airConditioners`：本仓没有独立的浴霸 3D 卡片，
- * 浴霸是挂在空调模型上的 `climateType`（上游是独立模型类型 + 模型库过滤）。
- * 两个类别必须各看一半，否则同一台设备会在两个分类里各算一次。
- */
+/** `climate` / `bath-heater` 在数据上共用 `airConditioners`：本仓没有独立的浴霸 3D 卡片，浴霸是挂在空调模型上的 `climateType`（上游是独立模型类型 + 模型库过滤）。两个类别必须各看一半，否则同一台设备会在两个分类里各算一次。 */
 function isBathHeaterBinding(binding: unknown): boolean {
   return (binding as { climateType?: unknown } | null)?.climateType === 'bath-heater'
 }
@@ -235,10 +219,7 @@ function progressBindings(
   )
 }
 
-/**
- * 目标类别的配置进度（上游 `v446`）：模型库取当前楼层的对应集合，
- * 已配置取**该类别在草稿里的集合**。灯组 / 环境标签按「已配置数」统计。
- */
+/** 目标类别的配置进度（上游 `v446`）：模型库取当前楼层的对应集合，已配置取**该类别在草稿里的集合**。灯组 / 环境标签按「已配置数」统计。 */
 export function kindConfigurationProgress(editorHost: PickerEditorHost, deviceKind: string): ConfigurationProgress {
   const targetFloor = selectedFloorRecord(editorHost),
     // 壁挂炉没有「模型 → 卡片」的集合（本仓走采暖段单条绑定），不显示模型计数。
@@ -259,10 +240,7 @@ function categoryHint(deviceKind: string, progress: ConfigurationProgress): stri
   return deviceKind === 'bath-heater' && progress.disabled ? '请先在本层添加浴霸模型' : ''
 }
 
-/**
- * 设备类别 / 环境类别选择器（上游 `v386`）。每一项带该类别在当前楼层的配置进度，
- * 没有模型也没有条目的类别直接禁用，避免点进空配置。
- */
+/** 设备类别 / 环境类别选择器（上游 `v386`）。每一项带该类别在当前楼层的配置进度，没有模型也没有条目的类别直接禁用，避免点进空配置。 */
 export function openDeviceCategoryPicker(
   editorHost: PickerEditorHost,
   {

@@ -195,9 +195,7 @@
   color: var(--page-accent, #7eb8ff);
 }
 
-/* 可折叠：默认收起为细条，编辑区优先。
- * 页级 wrapper 外边距约定：margin: 12px 16px 0（底边为 0），
- * 避免与下方状态/内容区顶 padding 叠加大空隙。 */
+/* 可折叠：默认收起为细条，编辑区优先。页级 wrapper 外边距约定：margin: 12px 16px 0（底边为 0），避免与下方状态/内容区顶 padding 叠加大空隙。 */
 .settings-flow-band--collapsible {
   padding: 0;
   overflow: hidden;

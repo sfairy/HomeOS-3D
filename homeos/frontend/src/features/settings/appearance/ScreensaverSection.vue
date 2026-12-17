@@ -1,7 +1,4 @@
-<!--
-  通用设置「锁屏屏保」区段。提供启用开关、空闲分钟数，保存到 AppConfig.screensaver；
-  细粒度视觉参数跳转高级参数 screensaver 分区。
--->
+<!-- 通用设置「锁屏屏保」区段。提供启用开关、空闲分钟数，保存到 AppConfig.screensaver；细粒度视觉参数跳转高级参数 screensaver 分区。 -->
 <template>
   <div class="settings-hub-section">
     <SettingsCard full static>

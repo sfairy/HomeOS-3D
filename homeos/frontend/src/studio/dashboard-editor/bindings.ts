@@ -6,16 +6,9 @@ import { manualRelatedEntityConfig, relatedPopupContext } from '../shared/relate
 import { domElement } from '@/studio/shared/util/dom'
 import { listMaterialThemes } from '../authoring/materials/material-theme-source'
 
-// 从编辑器单体迁出（P4 studio 拆分，语句级切片）。
-// 日期/时间检视面板提交按钮的批量注册（.component-action-controls）
+// 从编辑器单体迁出（P4 studio 拆分，语句级切片）。日期/时间检视面板提交按钮的批量注册（.component-action-controls）
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** ——
- * 与留在宿主里的闭包同语义。搬走的语句只读不写，所以无需 state 袋 / setter。
- *
- * ⚠ 这里是**事件注册语句**：它在 boot 时只跑一次，回调要等用户操作。若按值注入，
- * 像 `editorRenderer`（boot 后才赋值）/ `activeProject` 这类可变状态会被冻结在注册那一刻，
- * 而声明在注册语句下方的名字甚至会在 boot 当场触发 TDZ。故宿主一律传 getter。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** —— 与留在宿主里的闭包同语义。搬走的语句只读不写，所以无需 state 袋 / setter。 */
 interface DateInspectorSubmitDeps {
   selectedComponentId: any
   mutateDocument: any
@@ -309,16 +302,9 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
       })
 }
 
-// 从编辑器单体迁出（P4 studio 拆分，语句级切片）。
-// document 级点击兜底：点空白处关闭实体选择弹层与检视面板
+// 从编辑器单体迁出（P4 studio 拆分，语句级切片）。document 级点击兜底：点空白处关闭实体选择弹层与检视面板
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** ——
- * 与留在宿主里的闭包同语义。搬走的语句只读不写，所以无需 state 袋 / setter。
- *
- * ⚠ 这里是**事件注册语句**：它在 boot 时只跑一次，回调要等用户操作。若按值注入，
- * 像 `editorRenderer`（boot 后才赋值）/ `activeProject` 这类可变状态会被冻结在注册那一刻，
- * 而声明在注册语句下方的名字甚至会在 boot 当场触发 TDZ。故宿主一律传 getter。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** —— 与留在宿主里的闭包同语义。搬走的语句只读不写，所以无需 state 袋 / setter。 */
 interface DocumentEntityPickerDismissDeps {
   closePopupEntityMenus: any
   renderPopupEntityOptions: any
@@ -609,16 +595,9 @@ export function attachDocumentEntityPickerDismiss(deps: DocumentEntityPickerDism
     })
 }
 
-// 从编辑器单体迁出（P4 studio 拆分，语句级切片）。
-// 平面图检视面板的 input 监听（相机/图层字段写回）
+// 从编辑器单体迁出（P4 studio 拆分，语句级切片）。平面图检视面板的 input 监听（相机/图层字段写回）
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** ——
- * 与留在宿主里的闭包同语义。搬走的语句只读不写，所以无需 state 袋 / setter。
- *
- * ⚠ 这里是**事件注册语句**：它在 boot 时只跑一次，回调要等用户操作。若按值注入，
- * 像 `editorRenderer`（boot 后才赋值）/ `activeProject` 这类可变状态会被冻结在注册那一刻，
- * 而声明在注册语句下方的名字甚至会在 boot 当场触发 TDZ。故宿主一律传 getter。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** —— 与留在宿主里的闭包同语义。搬走的语句只读不写，所以无需 state 袋 / setter。 */
 interface FloorplanDiagramInspectorInputDeps {
   floorplanAutoDiagramInspectorFormElement: any
   removedComponent: any
@@ -768,16 +747,9 @@ export function attachFloorplanDiagramInspectorInput(deps: FloorplanDiagramInspe
     })
 }
 
-// 从编辑器单体迁出（P4 studio 拆分，语句级切片）。
-// 折线图检视面板的 input 监听（写回折线图的系列/坐标轴字段）
+// 从编辑器单体迁出（P4 studio 拆分，语句级切片）。折线图检视面板的 input 监听（写回折线图的系列/坐标轴字段）
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** ——
- * 与留在宿主里的闭包同语义。搬走的语句只读不写，所以无需 state 袋 / setter。
- *
- * ⚠ 这里是**事件注册语句**：它在 boot 时只跑一次，回调要等用户操作。若按值注入，
- * 像 `editorRenderer`（boot 后才赋值）/ `activeProject` 这类可变状态会被冻结在注册那一刻，
- * 而声明在注册语句下方的名字甚至会在 boot 当场触发 TDZ。故宿主一律传 getter。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** —— 与留在宿主里的闭包同语义。搬走的语句只读不写，所以无需 state 袋 / setter。 */
 interface LineChartInspectorInputDeps {
   lineChartInspectorElement: any
   removedComponent: any
@@ -1041,16 +1013,9 @@ export function attachLineChartInspectorInput(deps: LineChartInspectorInputDeps)
     })
 }
 
-// 从编辑器单体迁出（P4 studio 拆分，语句级切片）。
-// 导航检视面板的表单 input 监听（写回当前编辑中的导航形状/样式字段）
+// 从编辑器单体迁出（P4 studio 拆分，语句级切片）。导航检视面板的表单 input 监听（写回当前编辑中的导航形状/样式字段）
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** ——
- * 与留在宿主里的闭包同语义。搬走的语句只读不写，所以无需 state 袋 / setter。
- *
- * ⚠ 这里是**事件注册语句**：它在 boot 时只跑一次，回调要等用户操作。若按值注入，
- * 像 `editorRenderer`（boot 后才赋值）/ `activeProject` 这类可变状态会被冻结在注册那一刻，
- * 而声明在注册语句下方的名字甚至会在 boot 当场触发 TDZ。故宿主一律传 getter。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** —— 与留在宿主里的闭包同语义。搬走的语句只读不写，所以无需 state 袋 / setter。 */
 interface NavigationInspectorInputDeps {
   navigationInspectorFormElement: any
   removedComponent: any
@@ -1294,16 +1259,9 @@ export function attachNavigationInspectorInput(deps: NavigationInspectorInputDep
     })
 }
 
-// 从编辑器单体迁出（P4 studio 拆分，语句级切片）。
-// pageshow 回退恢复：从 bfcache 回来时重挂平面图预览帧
+// 从编辑器单体迁出（P4 studio 拆分，语句级切片）。pageshow 回退恢复：从 bfcache 回来时重挂平面图预览帧
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** ——
- * 与留在宿主里的闭包同语义。搬走的语句只读不写，所以无需 state 袋 / setter。
- *
- * ⚠ 这里是**事件注册语句**：它在 boot 时只跑一次，回调要等用户操作。若按值注入，
- * 像 `editorRenderer`（boot 后才赋值）/ `activeProject` 这类可变状态会被冻结在注册那一刻，
- * 而声明在注册语句下方的名字甚至会在 boot 当场触发 TDZ。故宿主一律传 getter。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** —— 与留在宿主里的闭包同语义。搬走的语句只读不写，所以无需 state 袋 / setter。 */
 interface PageshowDiagramPreviewRestoreDeps {
   cancelRemovesComponent: any
   floorplanAutoDiagramCameraViewElement: any
@@ -1414,16 +1372,9 @@ export function attachPageshowDiagramPreviewRestore(deps: PageshowDiagramPreview
     bindAutoDiagramMaterialTheme(deps)
 }
 
-/**
- * 导图「材质主题」下拉。
- *
- * 独立绑定：只在编辑器壳里存在这个 select，缺元素时静默跳过（舞台/展示端没有它）。
- * 切换只改观感 —— 往组件属性写 `materialThemeId`，再给预览 iframe 推一条消息；
- * 不动相机那个 revision 序列。
- */
+/** 导图「材质主题」下拉。 */
 function bindAutoDiagramMaterialTheme(deps: PageshowDiagramPreviewRestoreDeps): void {
-  // `#floorplan-auto-diagram-material-theme` 是 `<hb-choice>`：它对外与原生 select 同构
-  // （`value` 读写 + `change` 事件），脚本异步 append 的 option 由元素的观察器搬进内层 select。
+  // `#floorplan-auto-diagram-material-theme` 是 `<hb-choice>`：它对外与原生 select 同构（`value` 读写 + `change` 事件），脚本异步 append 的 option 由元素的观察器搬进内层 select。
   const select = document.getElementById('floorplan-auto-diagram-material-theme') as HTMLSelectElement | null
   if (!select || select.dataset.bound === '1') return
   select.dataset.bound = '1'
@@ -1482,13 +1433,7 @@ function bindAutoDiagramMaterialTheme(deps: PageshowDiagramPreviewRestoreDeps): 
   })
 }
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** ——
- * 与留在宿主里的闭包同语义。搬走的语句只读不写，所以无需 state 袋 / setter。
- *
- * ⚠ 这里是**事件注册语句**：它在 boot 时只跑一次，回调要等用户操作。若按值注入，
- * 像 `editorRenderer`（boot 后才赋值）/ `activeProject` 这类可变状态会被冻结在注册那一刻，
- * 而声明在注册语句下方的名字甚至会在 boot 当场触发 TDZ。故宿主一律传 getter。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** —— 与留在宿主里的闭包同语义。搬走的语句只读不写，所以无需 state 袋 / setter。 */
 interface SyncProjectTemplateOptionsDeps {
   projectTemplateOptionsElement: any
   cameraCommandState: any

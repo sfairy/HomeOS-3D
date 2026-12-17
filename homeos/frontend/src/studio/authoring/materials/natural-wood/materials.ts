@@ -1,18 +1,4 @@
-/**
- * 「自然木语」材质包（`natural-wood-materials.js` 的对应实现）。
- *
- * 与关系：上游用一份带 6 张 CC0 贴图的 `MeshPhysicalMaterial` 工厂 +
- * 一段按「材质种类」分支的 GLSL（木纹 / 织物 / 皮革 / 石材 / 叶簇）在 `onBeforeCompile`
- * 里注入。这里保留**同一套语义**（种类分支、按米计的世界坐标采样、屏幕导数抗锯齿、
- * 扫描贴图 + 程序化回退），代码结构与命名按本项目重写。
- *
- * 为什么必须按**世界坐标**采样而不是 UV：模型的 UV 来自各家 GLB，密度与朝向都不统一，
- * 同一块木纹贴在衣柜和地板上会是两种尺度。按米采样后，1.6m 的地板条与 0.18m 的板宽
- * 在任意模型上都是同一尺寸。
- *
- * 贴图来源：`public/static/3d-studio/materials/natural-wood/` 下的 6 张 jpg，
- * 均为 PolyHaven CC0（归属与派生记录见同目录 `sources.json`）。
- */
+/** 「自然木语」材质包（`natural-wood-materials.js` 的对应实现）。为什么必须按**世界坐标**采样而不是 UV：模型的 UV 来自各家 GLB，密度与朝向都不统一，同一块木纹贴在衣柜和地板上会是两种尺度。 */
 
 import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
 
@@ -35,11 +21,7 @@ export const NATURAL_WOOD_PALETTE = Object.freeze({
   metal: 0x8a765c,
 })
 
-/**
- * 材质种类。**数值顺序是 shader 契约**（`nwKind` uniform 直接比较大小）：
- * `0` 木、`1` 织物、`2` 地毯、`3` 皮革、`4` 石材、`5` 木地板（带板缝）、`6+` 叶簇。
- * 改顺序必须同步改 `NATURAL_WOOD_SHADER` 里的分支。
- */
+/** 材质种类。改顺序必须同步改 `NATURAL_WOOD_SHADER` 里的分支。 */
 const NATURAL_WOOD_KIND_INDEX = Object.freeze({
   wood: 0,
   linen: 1,
@@ -132,10 +114,7 @@ export interface NaturalWoodMaterialLibrary {
   modelCoverage: (itemType: string) => boolean
   /** 装载后处理几何（法线 / 切线，供按米采样使用）。 */
   prepareGeometry: (mesh: any) => void
-  /**
-   * 为按局部坐标采样的材质取得一份带 `nwLocalPosition` / `nwLocalNormal` 的几何拷贝。
-   * 同一源几何只拷贝一次；源几何释放或材质库 dispose 时副本一起释放。
-   */
+  /** 为按局部坐标采样的材质取得一份带 `nwLocalPosition` / `nwLocalNormal` 的几何拷贝。同一源几何只拷贝一次；源几何释放或材质库 dispose 时副本一起释放。 */
   geometry: (geometry: any) => any
   /** 源几何对应的派生拷贝（用于共享几何缓存的存活判定与显存统计）。 */
   geometryCopy: (geometry: any) => any
@@ -188,8 +167,7 @@ const NATURAL_WOOD_MODEL_TYPES = new Set([
   'vanity',
   'plant',
   'planlabel',
-  // 自然木语配方扩到下列家居模型。缺了它们，同一套木纹在这些模型上会保留原厂色，
-  // 混在木色家具里非常显眼（尤其是折叠屏风、落地镜这类大面积平面）。
+  // 自然木语配方扩到下列家居模型。缺了它们，同一套木纹在这些模型上会保留原厂色，混在木色家具里非常显眼（尤其是折叠屏风、落地镜这类大面积平面）。
   'aroma-diffuser',
   'ceiling-fan',
   'coat-rack',
@@ -211,16 +189,7 @@ export function naturalWoodModelCoverage(itemType: string): boolean {
   return NATURAL_WOOD_MODEL_TYPES.has(itemType) || itemType.startsWith('plant-') || itemType.startsWith('flower-')
 }
 
-/**
- * 按「种类」分支的 GLSL 片段。
- *
- * 三件事：
- * 1. `nwSurface` 把世界坐标投影到当前朝向的主平面上（墙面取 zy、地板取 xz），
- *    并用屏幕导数把采样尺度归一到「米」，这样任意缩放的模型纹理密度一致；
- * 2. 扫描贴图（橡木 / 皮革）提供真实纹理，同时用亮度归一化把它拉回目标色相，
- *    使同一张贴图能服务 cream / oak / walnut 三种色板；
- * 3. 无贴图时用 fbm 噪声生成木纹 / 织纹 / 石纹 / 叶脉，保证首帧（贴图未就绪）也有细节。
- */
+/** 按「种类」分支的 GLSL 片段。 */
 const NATURAL_WOOD_SHADER = {
   uniforms: `
 uniform float nwKind;
@@ -534,14 +503,7 @@ varying vec3 nwSurfaceNormal;`,
   }
 }
 
-/**
- * 往 `MeshPhysicalMaterial` 注入按种类分支的表面细节。
- *
- * 三处替换：
- * - 顶点：带出世界坐标与法线；
- * - 片元顶部：放函数库（噪声 / 投影 / 凹凸）；
- * - `normal_fragment_maps` 之后：改 albedo / 粗糙度 / 法线。
- */
+/** 往 `MeshPhysicalMaterial` 注入按种类分支的表面细节。 */
 function injectNaturalWoodShader(
   state: NaturalWoodState,
   material: any,
@@ -657,11 +619,7 @@ export function createNaturalWoodMaterials(three: ThreeLike): NaturalWoodMateria
     },
     modelCoverage: naturalWoodModelCoverage,
     prepareGeometry: (mesh) => {
-      // 两条采样路径：
-      // - 默认按**世界坐标**取米（墙面 / 家具立面），只需要法线；
-      // - `localCoordinates: true`（帘布、灯带这类随物体旋转的软性面）按**局部坐标**取米，
-      //   着色器读 `nwLocalPosition` / `nwLocalNormal` —— 这两个属性必须在这里补，
-      //   否则走该分支的材质拿到的是未定义属性，采样退化成 0（整片纯色）。
+      // 两条采样路径：`localCoordinates: true`（帘布、灯带这类随物体旋转的软性面）按**局部坐标**取米，着色器读 `nwLocalPosition` / `nwLocalNormal` —— 这两个属性必须在这里补，否则走该分支的材质拿到的是未定义属性，采样退化成 0（整片纯色）。
       const geometry = mesh?.geometry
       if (!geometry) return
       if (!geometry.attributes?.normal && geometry.computeVertexNormals) geometry.computeVertexNormals()

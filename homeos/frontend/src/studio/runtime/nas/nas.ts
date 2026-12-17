@@ -107,12 +107,7 @@ function nasMetricLayout(metric: Record<string, unknown>) {
   }
 }
 
-/**
- * 把预览里拖出来的顺序与尺寸写回 NAS 配置。
- *
- * 只接受「与本组指标一一对应」的布局：数量一致、entityId 不重复、列 1-4 / 行 1-2，
- * 任何一项不符就整份丢弃（避免预览里的异常状态污染配置）。
- */
+/** 把预览里拖出来的顺序与尺寸写回 NAS 配置。只接受「与本组指标一一对应」的布局：数量一致、entityId 不重复、列 1-4 / 行 1-2，任何一项不符就整份丢弃（避免预览里的异常状态污染配置）。 */
 export function applyNasLayout(
   statusSource: { visibleMetrics?: string[]; metrics?: Record<string, unknown>[] } | null,
   groupKey: string,
@@ -558,8 +553,7 @@ export function createNasStatus({
                 modelBounds.min.y + modelSize.y * (modelType === 'gaswaterheater' ? 0.67 : 0.53),
                 modelBounds.max.z + 0.003,
               )
-          // 所有机型都吃模型锚点（投影仪 / 长条音响等不在几何中心）。
-          // 没有锚点时保留上面按包围盒估出来的位置。
+          // 所有机型都吃模型锚点（投影仪 / 长条音响等不在几何中心）。没有锚点时保留上面按包围盒估出来的位置。
           const anchorPosition = findNasStatusAnchor(matchedModel)
           anchorPosition && ledMesh.position.copy(anchorPosition)
           const suppressedVisibilityByNode = new Map()

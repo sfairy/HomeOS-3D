@@ -1,24 +1,5 @@
 #!/usr/bin/env node
-/**
- * 相机契约往返检查（正交取景 / 投影 / 焦段）。
- *
- * 为什么需要它：这些数值曾经在四处各写一套区间（落盘 1..100、导出预设 0.1..1000、
- * 后端 `validate_camera` 0.001..20000、面板输入 18..120），于是
- * - 大户型总览（>100m）与近景（<1m）重载后被静默改取景；
- * - 正交构图「保存 → 重开 / 撤销」丢掉缩放（`frameSize` 被 normalize 扔掉）；
- * - 前端与后端的合法区间不一致，边界数据一边能存、一边 422。
- *
- * 现在前端只引 `camera-constraints.ts` 一份常量，本脚本做三件事：
- * 1. 断言「写 → normalize → 读回」不丢值（含历史脏数据的兜底）；
- * 2. 断言正交视锥几何自洽（短边 = frameSize，横竖屏都成立）；
- * 3. 断言后端 `validate_camera` 的区间与前端常量一致（跨语言漂移）。
- *
- * 用法：
- *   bun ops/checks/frontend/camera-frame-roundtrip.mjs
- *   bun ops/checks/frontend/camera-frame-roundtrip.mjs --json
- *
- * 退出码：0 通过，1 有不一致（门禁按失败处理）。
- */
+/** 相机契约往返检查（正交取景 / 投影 / 焦段）。 */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -75,9 +56,7 @@ function fixedViewSnapshot({ aspect = 1.6, frameSize = 7, zoom = 2 } = {}) {
   }
 }
 
-/* ---------------------------------------------------------------- *
- * 1. 楼层视角（fixedCameraView）往返
- * ---------------------------------------------------------------- */
+/* 楼层视角（fixedCameraView）往返 */
 
 for (const aspect of [1.6, 1, 0.55]) {
   const raw = fixedViewSnapshot({ aspect })
@@ -98,9 +77,7 @@ for (const aspect of [1.6, 1, 0.55]) {
   )
 }
 
-/* ---------------------------------------------------------------- *
- * 2. 区间：合法值不许被改，越界值收敛到统一边界
- * ---------------------------------------------------------------- */
+/* 区间：合法值不许被改，越界值收敛到统一边界 */
 
 for (const frameSize of [0.5, 1, 7, 100, 1500]) {
   const normalized = normalizeFixedCameraView(fixedViewSnapshot({ frameSize }))
@@ -117,9 +94,7 @@ check('焦段过小收敛到下限', clampCameraFocalLength(4), CAMERA_FOCAL_LEN
 check('焦段过大收敛到上限', clampCameraFocalLength(400), CAMERA_FOCAL_LENGTH_MAX)
 check('正交视锥最小短边 1mm', Math.min(...Object.values(orthoFrustumBounds(0.7, 1)).map(Math.abs)) * 2, 0.7, 1e-9)
 
-/* ---------------------------------------------------------------- *
- * 3. 老文档兜底（没有 frameSize / zoom 的 fixedCameraView）
- * ---------------------------------------------------------------- */
+/* 老文档兜底（没有 frameSize / zoom 的 fixedCameraView） */
 
 const legacyFixedView = normalizeFixedCameraView({
   mode: 'orthographic',
@@ -132,18 +107,14 @@ check('老视角没有 frameSize 时留空（交给 visibleHeight 兜底）', le
 check('老视角 zoom 落回 1', legacyFixedView.zoom, 1)
 check('老视角 visibleHeight 不被 1..100 截断', legacyFixedView.visibleHeight, 4)
 
-/* ---------------------------------------------------------------- *
- * 4. 相机设置默认值（与 getCameraMode 的兜底同向）
- * ---------------------------------------------------------------- */
+/* 相机设置默认值（与 getCameraMode 的兜底同向） */
 
 const defaultSettings = normalizeCameraSettings({})
 check('文档默认投影 = 透视', defaultSettings.cameraMode, 'perspective')
 check('文档默认焦段', defaultSettings.cameraFocalLength, 50)
 check('缺字段的投影设置也回透视', normalizeCameraSettings({ cameraMode: 'weird' }).cameraMode, 'perspective')
 
-/* ---------------------------------------------------------------- *
- * 5. 导出预设相机：zone 与 frameSize 一起往返
- * ---------------------------------------------------------------- */
+/* 导出预设相机：zone 与 frameSize 一起往返 */
 
 const presetCamera = normalizeExportPreset({
   camera: {
@@ -162,9 +133,7 @@ check('预设 frameSize 不被 1000 截断', presetCamera.frameSize, 1500)
 check('预设 zoom 保留', presetCamera.zoom, 3)
 check('预设 topRotation 归一', presetCamera.topRotation, 180)
 
-/* ---------------------------------------------------------------- *
- * 6. 自动导图构图快照：captureOverviewCamera 的形状要能原样恢复
- * ---------------------------------------------------------------- */
+/* 自动导图构图快照：captureOverviewCamera 的形状要能原样恢复 */
 
 const overviewCamera = {
   mode: 'orthographic',
@@ -206,9 +175,7 @@ check(
   6,
 )
 
-/* ---------------------------------------------------------------- *
- * 7. 跨语言：后端 validate_camera 的区间必须与前端常量一致
- * ---------------------------------------------------------------- */
+/* 跨语言：后端 validate_camera 的区间必须与前端常量一致 */
 
 const backendSource = readFileSync(
   path.join(REPO_ROOT, 'homeos/backend/src/modules/interaction3d/config_ctx.py'),
@@ -224,9 +191,7 @@ const focalMatch = backendSource.match(/\('focalLength',\s*([\d.]+),\s*([\d.]+)\
 check('后端 focalLength 下限 = 前端', Number(focalMatch?.[1]), CAMERA_FOCAL_LENGTH_MIN)
 check('后端 focalLength 上限 = 前端', Number(focalMatch?.[2]), CAMERA_FOCAL_LENGTH_MAX)
 
-/* ---------------------------------------------------------------- *
- * 输出
- * ---------------------------------------------------------------- */
+/* 输出 */
 
 const isJson = process.argv.includes('--json')
 if (isJson) {

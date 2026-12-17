@@ -1,7 +1,4 @@
-<!--
-  待配对终端区段。展示已发现但未配置策略的终端列表，每台含设备类型/在线状态/电量条/规格 chip，
-  提供「添加设备」与「清除」（仅离线可清除），并支持批量清除所有离线终端。
--->
+<!-- 待配对终端区段。展示已发现但未配置策略的终端列表，每台含设备类型/在线状态/电量条/规格 chip，提供「添加设备」与「清除」（仅离线可清除），并支持批量清除所有离线终端。 -->
 <script setup>
 import { Monitor, Plus, Smartphone, Tablet, Trash2 } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'

@@ -1,11 +1,4 @@
-<!--
-  语音输入配置区段。通过 OrchTabs 切换交互模式（长按/唤醒词）、唤醒词配置、识别引擎与对话调试。
-  支持麦克风权限申请、输入设备选择、STT 状态查询与对话处理测试。
-  defineModel：
-  - voice：语音配置对象
-  - voiceInputTab：当前输入子页签
-  - wakeWordsText：唤醒词文本
--->
+<!-- 语音输入配置区段。 -->
 <template>
   <div class="settings-hub-section">
     <SettingsCard static>

@@ -1,25 +1,4 @@
-/**
- * 欢迎语笔迹的「按笔顺」揭示（那 12 段 `Path2D` 手感的等价实现）。
- *
- * 上游机制（`源代码//frontend/static/editor-canvas-welcome.js`）：
- * 品牌字被拆成 12 段手写贝塞尔，每段带一个预先量好的路径长度，逐段
- * `setLineDash([已写长度, 段长])` —— 笔尖**沿笔画方向**推进，段与段之间停 13px。
- *
- * 我们的文案是 `Welcome to HomeOS`，没有等价的现成路径数据（canvas 拿不到字体轮廓），
- * 于是复刻同一套语义，把「路径长度」换成从真实笔迹里量出来的距离，并且**以字符为推进单位**：
- *
- * 1. 每个字符有自己的横向区间（由调用方按同一字体量出来），区间内的墨迹像素就是这一笔的料；
- * 2. 段内从最左两列起步做四邻域广度优先，测地距离即笔尖沿笔画走过的距离 —— 所以一个字母
- * 是「一笔一笔长出来」的（`W` 先出第一道斜，再第二道），而不是被竖着切一半；
- * 3. 字符之间按水平间隔补「抬笔移动」的时间，再接一个停顿（上游 13px 的等价物），
- * 于是同一时刻画面上永远是「左边写完了 + 当前字写一半 + 右边还没动」。
- *
- * 为什么不能只按整句测地距离排序：笔迹是一条细带，整句的测地距离几乎单调于 x，
- * 那样露出的边界仍然是一条竖线（实测 730 列里只有个位数是「半露」），观感还是擦除。
- * 以字符为推进单位后，推进的节奏才和真人写字一致。
- *
- * 露出时刻分 256 桶，每帧只把新露出的像素拷进可见层 —— 增量补齐，不重画整幅。
- */
+/** 欢迎语笔迹的「按笔顺」揭示（那 12 段 `Path2D` 手感的等价实现）。为什么不能只按整句测地距离排序：笔迹是一条细带，整句的测地距离几乎单调于 x，那样露出的边界仍然是一条竖线（实测 730 列里只有个位数是「半露」），观感还是擦除。 */
 
 /** 墨迹判定阈值：更低的是抗锯齿边缘，参与排序会让笔迹边缘「提前」露出。 */
 const INK_ALPHA = 12
@@ -41,12 +20,7 @@ export interface PenWriter {
   paint: (progress: number) => void
 }
 
-/**
- * 把整句墨迹排成「笔尖走过的顺序」，并切成时间桶。
- *
- * `boundaries` 是字符的横向分界（画布设备像素、升序，长度 = 字符数 + 1）；
- * 传空或非法时退化成整句一段，至少不会画不出来。
- */
+/** 把整句墨迹排成「笔尖走过的顺序」，并切成时间桶。`boundaries` 是字符的横向分界（画布设备像素、升序，长度 = 字符数 + 1）；传空或非法时退化成整句一段，至少不会画不出来。 */
 function buildSchedule(base: ImageData, boundaries: number[]): InkOrder | null {
   const { width, height, data } = base
   const mask = new Uint8Array(width * height)
@@ -88,11 +62,7 @@ function splitByEdges(mask: Uint8Array, width: number, edges: number[]): Int32Ar
   return buckets.map((list) => Int32Array.from(list))
 }
 
-/**
- * 逐段排时间：段内按测地距离，段间补抬笔移动与停顿。
- *
- * 空段（空格 / 标点没落在这一格）只贡献停顿 —— 词与词之间本来就该有抬笔的空档。
- */
+/** 逐段排时间：段内按测地距离，段间补抬笔移动与停顿。空段（空格 / 标点没落在这一格）只贡献停顿 —— 词与词之间本来就该有抬笔的空档。 */
 function scheduleSegments(
   segments: Int32Array[],
   width: number,
@@ -232,12 +202,7 @@ function revealCount(schedule: InkOrder, progress: number): number {
   return schedule.bucketEnd[Math.min(BUCKETS, Math.floor(progress * BUCKETS))]
 }
 
-/**
- * 建一个笔迹写入器：`base` 是已经画好的整句墨迹，`context` 是可见画布，
- * `boundaries` 是字符的横向分界（设备像素）。
- *
- * 未写到的部分是**真的空白**（不是被裁剪），所以中途任何一帧都是手写态。
- */
+/** 建一个笔迹写入器：`base` 是已经画好的整句墨迹，`context` 是可见画布，`boundaries` 是字符的横向分界（设备像素）。未写到的部分是**真的空白**（不是被裁剪），所以中途任何一帧都是手写态。 */
 export function createPenWriter(
   context: CanvasRenderingContext2D,
   base: ImageData,

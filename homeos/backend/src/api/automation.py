@@ -187,8 +187,7 @@ async def export_draft_to_ha(
     except BusinessException:
         reloaded = False
         LOGGER.warning("HA 自动化已写入但 reload 失败：%s", automation_id, exc_info=True)
-    # 导出是**幂等覆盖**：草案不消费，必须退回 READY，否则第二次导出会被抢占挡住。
-    # 顺序不能反：release_claim 会清掉 executionId，再由 mark_exported 记回去。
+    # 导出是**幂等覆盖**：草案不消费，必须退回 READY，否则第二次导出会被抢占挡住。顺序不能反：release_claim 会清掉 executionId，再由 mark_exported 记回去。
     await asyncio.to_thread(service.release_claim, draft_id)
     await asyncio.to_thread(service.mark_exported, draft_id, automation_id)
     return {

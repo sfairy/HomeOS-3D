@@ -1,9 +1,4 @@
-/**
- * `kitchen-island`（2143 × 1195 × 780 mm 带吧台与绿植的中岛）参数化重建。
- *
- * 槽位：0 门板 / 1 柜体 / 2 石材立板 / 3 台面 / 4 石纹嵌条 / 5 五金（拉手、踢脚）/ 6 绿植。
- * 原模型是一块「石头盒子」，台面厚度、门缝、踢脚和绿植都没有。
- */
+/** `kitchen-island`（2143 × 1195 × 780 mm 带吧台与绿植的中岛）参数化重建。 */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
 import { b, legs4, pullBar } from '../lib/furniture-parts.mjs'
 

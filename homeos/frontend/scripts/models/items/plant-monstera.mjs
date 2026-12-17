@@ -1,10 +1,4 @@
-/**
- * `plant-monstera`（562 × 1120 × 711 mm 龟背竹）参数化重建。
- *
- * 槽位：0 花盆 / 1 托盘 / 2 茎 / 3 叶片 / 4 浅色新叶。
- * 原模型是「盆 + 几片平面贴图叶子」，叶柄、叶裂与新叶层次都没有。
- * 叶片是薄片，已在 specs 登记 `open-sheet` 例外。
- */
+/** `plant-monstera`（562 × 1120 × 711 mm 龟背竹）参数化重建。 */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
 import { axisScale, b } from '../lib/furniture-parts.mjs'
 

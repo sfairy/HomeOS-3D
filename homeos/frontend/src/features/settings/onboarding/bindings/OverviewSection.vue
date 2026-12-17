@@ -1,7 +1,4 @@
-<!--
-  绑定概览分区。以流程概览展示全局绑定状态（天气、监控、安防、完整性缺口），
-  并提示用户进入对应子页完成配置。
--->
+<!-- 绑定概览分区。以流程概览展示全局绑定状态（天气、监控、安防、完整性缺口），并提示用户进入对应子页完成配置。 -->
 <template>
   <div class="settings-hub-section bindings-overview-hub">
     <SettingsCard static>

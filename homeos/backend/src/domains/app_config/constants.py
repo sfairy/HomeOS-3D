@@ -15,11 +15,6 @@ PUBLIC_CONFIG_SECTIONS: tuple[str, ...] = (
 )
 
 #: 配置 schema 版本号，结构发生破坏性变更时递增。
-#: v18：下线天气背景特效（移除顶层 ``weatherEffects`` 分区）。
-#: v19：清理无运行时消费者的死参数——移除 ``auth`` 分区、
-#:      ``voice.ttsFormat``、``wsPush.roomBatchEmit``、
-#:      ``ops.sceneExecHistoryMax`` / ``ops.scriptExecHistoryMax``；
-#:      事件日志保留天数收敛到 ``retention.eventLog`` 一个键。
 APP_CONFIG_SCHEMA_VERSION = 19
 
 #: 配置审计持久化 RuntimeKv id。

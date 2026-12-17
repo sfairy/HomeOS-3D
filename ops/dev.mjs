@@ -1,8 +1,5 @@
 #!/usr/bin/env bun
-/**
- * 本地开发启动器：bun run dev / dev:backend 入口。
- * 默认拉起主应用+商店后端 uvicorn --reload、Vite HMR（8805/8806）、dist 自动重建。
- */
+/** 本地开发启动器：bun run dev / dev:backend 入口。默认拉起主应用+商店后端 uvicorn --reload、Vite HMR（8805/8806）、dist 自动重建。 */
 import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
@@ -376,8 +373,7 @@ function startFrontendWatchBuild() {
       sources: [studioRuntimeSrc],
       buildArgs: ['run', '--cwd', path.join(HOMEOS_APP, 'frontend'), 'build:runtime'],
       refreshPort: APP_PORT,
-      // 运行时重建会重写整棵前端产物的资源版本（index.html / stage.css / sw.js），
-      // 收尾必须覆盖主应用根目录，而不是只压 modules/runtime。
+      // 运行时重建会重写整棵前端产物的资源版本（index.html / stage.css / sw.js），收尾必须覆盖主应用根目录，而不是只压 modules/runtime。
       precompressDir: APP_FRONTEND,
     },
     {

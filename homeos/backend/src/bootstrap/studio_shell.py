@@ -69,8 +69,7 @@ APP_SURFACE_PREFIXES = (
     "/projects/",
 )
 
-#: 稳定 URL 的静态资源（模型 / 贴图 / 源码模块 / 字体）统一按「私有 no-cache」下发：
-#: 不再使用 ``?v=`` 版本戳，改由响应上的 ETag / Last-Modified 回源校验（命中即 304）。
+#: 稳定 URL 的静态资源（模型 / 贴图 / 源码模块 / 字体）统一按「私有 no-cache」下发：不再使用 ``?v=`` 版本戳，改由响应上的 ETag / Last-Modified 回源校验（命中即 304）。
 
 #: 交互模块（运行时按需下发）的路径前缀。
 INTERACTION_MODULE_PREFIX = "/api/v1/modules/interaction3d/"
@@ -170,8 +169,7 @@ def is_interaction_module(path: str) -> bool:
     )
 
 
-#: 由路由自己下发 ``private, no-cache`` + ETag 的 JSON 端点。
-#: 必须精确匹配：其它 /api/v1/ 响应仍统一 no-store，避免误放宽缓存语义。
+#: 由路由自己下发 ``private, no-cache`` + ETag 的 JSON 端点。必须精确匹配：其它 /api/v1/ 响应仍统一 no-store，避免误放宽缓存语义。
 _REVALIDATABLE_PRIVATE_API = re.compile(
     r"^/api/v1/(?:projects/[^/]+/draft|assets/(?:version|builtin|user))$"
 )
@@ -196,26 +194,22 @@ def _is_revalidatable_private_asset(path: str) -> bool:
     )
 
 
-#: 内容寻址产物的长缓存头。``private`` 是因为这些资源受登录门禁保护，
-#: 不允许共享代理缓存；``immutable`` 告诉浏览器连校验都不必发。
+#: 内容寻址产物的长缓存头。``private`` 是因为这些资源受登录门禁保护，不允许共享代理缓存；``immutable`` 告诉浏览器连校验都不必发。
 IMMUTABLE_PRIVATE_CACHE = "private, max-age=31536000, immutable"
 
-#: Vite 产物文件名尾部的内容哈希（默认 8 位 base64url），如 ``index-B0RLp9B5.js``。
-#: 必须精确 8 位：``homeos-mark-white-orange.svg`` 这类手工命名也会带长尾巴。
+#: Vite 产物文件名尾部的内容哈希（默认 8 位 base64url），如 ``index-B0RLp9B5.js``。必须精确 8 位：``homeos-mark-white-orange.svg`` 这类手工命名也会带长尾巴。
 _HASHED_BUILD_ASSET = re.compile(
     r"-[A-Za-z0-9_-]{8}\.(?:js|mjs|css|woff2?|ttf|otf|png|jpe?g|webp|avif|svg|gif)$"
 )
 
-#: 交互运行时共享 chunk 目录：``vite.runtime.config.ts`` 的 ``chunkFileNames`` 恒为
-#: ``chunks/<源路径>-<hash>.js``，因此整个目录都是内容寻址的。
+#: 交互运行时共享 chunk 目录：``vite.runtime.config.ts`` 的 ``chunkFileNames`` 恒为``chunks/<源路径>-<hash>.js``，因此整个目录都是内容寻址的。
 _RUNTIME_CHUNK_PREFIX = INTERACTION_MODULE_PREFIX + "chunks/"
 
 #: ``/static/vendor/<库>/<数字版本>/...``：内容由版本号固定，可安全长缓存。
 _VERSIONED_VENDOR_PATH = re.compile(r"^/static/vendor/[^/]+/\d+(?:\.\d+)*(?:/|$)")
 
 
-#: 模型 GLB 目录：URL 上的 ``?v=`` 是**批次缓存键**（``MODEL_ASSET_CACHE_KEYS``），
-#: 约定是「字节变了就换键」。带键的 URL 因此等价于内容寻址。
+#: 模型 GLB 目录：URL 上的 ``?v=`` 是**批次缓存键**（``MODEL_ASSET_CACHE_KEYS``），约定是「字节变了就换键」。带键的 URL 因此等价于内容寻址。
 _VERSIONED_MODEL_PATH = re.compile(r"^/static/(?:3d-studio|homeos)/models/")
 
 
@@ -230,8 +224,7 @@ def _is_model_batch_pinned(request: Request) -> bool:
     )
 
 
-#: 旧版清单只覆盖这些扩展名的内容哈希；当前清单已逐文件按内容哈希（见
-#: ``ops/vite/resource-version.ts``），这里仅保留作为无 ``files`` 映射时的兼容兜底。
+#: 旧版清单只覆盖这些扩展名的内容哈希；当前清单已逐文件按内容哈希（见``ops/vite/resource-version.ts``），这里仅保留作为无 ``files`` 映射时的兼容兜底。
 _REVISION_HASHED_STATIC = re.compile(r"^/static/.+\.(?:js|css|json|html)$")
 
 
@@ -283,16 +276,7 @@ def _etag_matches(request: Request, response: Response) -> bool:
     """
     return etag_matches(request, response)
 
-#: 内嵌网页反代的 HTML 响应 CSP。
-#:
-#: 两条必须同时成立的约束：
-#: 1. 页面**允许被本应用同源嵌入**（``frame-ancestors 'self'``）—— 否则内嵌功能直接不可用；
-#: 2. 页面落在**独立 opaque origin**（``sandbox`` 且不含 ``allow-same-origin``）——
-#:    即使前端 iframe 标签被旧缓存带着 ``allow-same-origin``，这里也会强制隔离，
-#:    被嵌入的第三方页面无法访问 ``window.parent`` / ``document.cookie``。
-#:
-#: 内容侧不设限制（``default-src *`` 等）：这是**任意第三方站点**，套用 HomeOS 自己的
-#: 收紧策略会把它整个打白。隔离靠 ``sandbox`` 这一条，而不是靠限制加载来源。
+#: 内嵌网页反代的 HTML 响应 CSP。两条必须同时成立的约束。
 EMBED_PROXY_HTML_CSP_TEMPLATE = (
     "default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; "
     "frame-ancestors {ancestors}; base-uri 'none'; "
@@ -360,9 +344,7 @@ def _csp_header(path: str, request: Request | None, response: Response) -> str:
     frame_ancestors = "*" if ha_frame else ("'self'" if same_origin_frame else "'none'")
     return (
         "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; "
-        # connect-src 必须放行 blob:：GLTFLoader 在 Chromium / Safari 下走
-        # ImageBitmapLoader，GLB 内嵌贴图会先转成 blob URL 再 fetch()，
-        # 拦住的话模型能出来但贴图全丢（表现为纯白外壳）。
+        # connect-src 必须放行 blob:：GLTFLoader 在 Chromium / Safari 下走ImageBitmapLoader，GLB 内嵌贴图会先转成 blob URL 再 fetch()，拦住的话模型能出来但贴图全丢（表现为纯白外壳）。
         "img-src 'self' data: blob:; media-src 'self' blob:; "
         "connect-src 'self' blob: ws: wss:; "
         "worker-src 'self' blob:; frame-src 'self'; "
@@ -405,14 +387,7 @@ def _apply_cache_headers(
 ) -> None:
     path = request.url.path
     interaction_module = is_interaction_module(path)
-    # 静态资源按「URL 是否内容寻址」分成两档：
-    #
-    # - 内容寻址（``/static/assets/*-<hash8>.*``、运行时 ``chunks/**``、版本化
-    #   vendor）：URL 变了内容才变，发一年期 ``immutable``。3D 交互图一次启动要拉
-    #   100+ 个运行时 chunk，逐条 304 回源在局域网 / Wi-Fi 上会累积成秒级等待；
-    #   外壳页面本身是 ``no-store``，所以不存在「旧外壳引用新 chunk」的窗口。
-    # - 稳定 URL（``core/stage.js``、无 ``?v=`` 的模型 / 贴图、图标）：保持
-    #   ``private, no-cache`` + ETag 校验，重建后不会从缓存里拿到过期内容。
+    # 静态资源按「URL 是否内容寻址」分成两档：稳定 URL（``core/stage.js``、无 ``?v=`` 的模型 / 贴图、图标）：保持``private, no-cache`` + ETag 校验，重建后不会从缓存里拿到过期内容。
     if response.status_code in {200, 304} and (
         path.startswith(("/static/", "/modules/")) or interaction_module
     ):

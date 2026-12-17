@@ -1,7 +1,4 @@
-<!--
-  安防「监控」面板。提供单路 / 多路切换、轮巡间隔选择、绑定摄像头入口，
-  单路模式展示主路实时流与门铃画中画；多路模式以网格 + 快照缩略图方式呈现。
--->
+<!-- 安防「监控」面板。提供单路 / 多路切换、轮巡间隔选择、绑定摄像头入口，单路模式展示主路实时流与门铃画中画；多路模式以网格 + 快照缩略图方式呈现。 -->
 <template>
   <div v-if="active" class="flex-1 flex flex-col overflow-hidden animate-fade-in">
     <div class="sec-monitor-toolbar shrink-0">
@@ -209,8 +206,7 @@ const layoutStore = useLayoutStore()
 const chrome = useChromeStore()
 const cameraDisplayEpoch = useEntityDisplayEpoch('camera')
 
-// 已绑定的摄像头列表（haConfig.securityCameras 为 `[{entityId, go2rtcUrl?}]`）。
-// 每项带稳定 key：绑定实体时直接用实体 ID，只填 go2rtc 地址时用索引占位键。
+// 已绑定的摄像头列表（haConfig.securityCameras 为 `[{entityId, go2rtcUrl?}]`）。每项带稳定 key：绑定实体时直接用实体 ID，只填 go2rtc 地址时用索引占位键。
 const cameraItems = computed(() =>
   normalizeSecurityCameras(layoutStore.layoutConfig.haConfig.securityCameras)
     .map((binding, index) => {
@@ -262,8 +258,7 @@ function go2rtcSrcLabel(go2rtcUrl) {
   }
 }
 
-// 判断摄像头是否处于离线态（不存在 / unavailable / unknown）。
-// go2rtc 来源走同源 MSE 中继，不依赖 HA 实体状态，地址配好即视为可用。
+// 判断摄像头是否处于离线态（不存在 / unavailable / unknown）。go2rtc 来源走同源 MSE 中继，不依赖 HA 实体状态，地址配好即视为可用。
 function isCameraOffline(cameraKey) {
   void cameraDisplayEpoch.value
   const item = cameraOf(cameraKey)
@@ -299,9 +294,7 @@ const monitorGridCols = computed(() => {
   return 'grid-cols-4'
 })
 
-// 槽位分配与卡片侧的挂流预算必须用同一个常量（见 ../constants）。
-// 只有前 GRID_MAX_ACTIVE_STREAMS 个可见摄像头拿到实时流，其余展示快照；
-// 用户点击占位卡片时把该路「提升」进槽位（见 promoteStream）。
+// 槽位分配与卡片侧的挂流预算必须用同一个常量（见 ../constants）。只有前 GRID_MAX_ACTIVE_STREAMS 个可见摄像头拿到实时流，其余展示快照；用户点击占位卡片时把该路「提升」进槽位（见 promoteStream）。
 const gridActiveSlots = computed(() => {
   const slots = {}
   const ordered = [...promotedKeys.value, ...gridVisibleOrder.value.filter((key) => !promotedKeys.value.includes(key))]
@@ -324,8 +317,7 @@ const mainCameraKey = computed(() => {
 // 当前主摄像头绑定项：纯 go2rtc 来源没有 HA 实体，只按 key 取地址
 const mainCameraItem = computed(() => cameraOf(mainCameraKey.value))
 
-// 当前主摄像头实体（依赖 camera 域 epoch 以响应实体更新）。
-// 拉流走同源 /api/camera_hls，不依赖 haUrl；haUrl 空时仍应挂载播放器。
+// 当前主摄像头实体（依赖 camera 域 epoch 以响应实体更新）。拉流走同源 /api/camera_hls，不依赖 haUrl；haUrl 空时仍应挂载播放器。
 const mainCameraEntity = computed(() => {
   void cameraDisplayEpoch.value
   const entityId = mainCameraItem.value?.entityId
@@ -384,8 +376,7 @@ onMounted(() => {
 onMounted(startCarousel)
 onUnmounted(stopCarousel)
 
-// 取摄像头可读名称（依赖 camera 域 epoch 以响应显示名更新）。
-// 纯 go2rtc 来源没有 HA 实体，退化成地址里的 src 名。
+// 取摄像头可读名称（依赖 camera 域 epoch 以响应显示名更新）。纯 go2rtc 来源没有 HA 实体，退化成地址里的 src 名。
 function getCameraName(cameraKey) {
   void cameraDisplayEpoch.value
   const item = cameraOf(cameraKey)

@@ -1,15 +1,4 @@
-/**
- * 摄像头 HTTP 请求预算（上游 `camera-connection-budget.js` 的请求侧）。
- *
- * 为什么需要：一个楼层放 6 个以上摄像头时，快照轮询 + HLS 换票会在同一时刻发出十几条
- * 同源请求，浏览器对单一 host 的连接池只有 6 条 —— 排在后面的请求全部卡在 pending，
- * 前端看到的是「摄像头一直转圈、切层回来也不恢复」。上游的做法不是调小刷新频率，
- * 而是给所有摄像头 HTTP 请求排一个全局 2 路并发预算：卡住的那一路会尽快结束，
- * 队列里的其他摄像头每 2 路推进一次，失败的那一路也能按 `EntityRequestPolicy` 退避。
- *
- * 预算挂在 `window` 的 `Symbol.for` 上：舞台是 iframe，可视页面里同时还有编辑器/仪表盘
- * 在拉快照，两边必须共用同一个池子，否则预算等于没做。
- */
+/** 摄像头 HTTP 请求预算（上游 `camera-connection-budget.js` 的请求侧）。预算挂在 `window` 的 `Symbol.for` 上：舞台是 iframe，可视页面里同时还有编辑器/仪表盘在拉快照，两边必须共用同一个池子，否则预算等于没做。 */
 
 const REQUEST_BUDGET_SYMBOL = Symbol.for('ha-bridge.camera-http-request-budget')
 
@@ -103,13 +92,7 @@ interface QueuedStream {
   cancel?: () => void
 }
 
-/**
- * 摄像头**长连接**预算：MJPEG 与 HLS 这类一直占着连接的路数，最多同时 2 路。
- *
- * 和请求预算分开的原因：请求是「拿到就还」，流是「看完才还」。如果共用，
- * 两路 MJPEG 就会永久占满池子，所有快照轮询都饿死。
- * 优先级高的（当前可见摄像头）先拿 slot；被拒绝的流留在队列里，等前面释放后重排。
- */
+/** 摄像头**长连接**预算：MJPEG 与 HLS 这类一直占着连接的路数，最多同时 2 路。 */
 export function createCameraStreamBudget(maxConcurrent = DEFAULT_REQUEST_SLOTS) {
   let activeCount = 0,
     sequence = 0

@@ -1,8 +1,4 @@
-/**
- * 顶栏局部精修样式表（非 scoped 全局样式）。
- * scoped 样式无法穿透到子组件 HomeModeSwitcher 内部，故单独以全局样式表维护；
- * 选择器全部以 .tab-bar__mode-switcher.home-mode-switcher 前缀约束，避免污染其他页面。
- */
+/* 顶栏局部精修样式表（非 scoped 全局样式）。scoped 样式无法穿透到子组件 HomeModeSwitcher 内部，故单独以全局样式表维护；选择器全部以 .tab-bar__mode-switcher.home-mode-switcher 前缀约束，避免污染其他页面。 */
 .tab-bar__mode-switcher.home-mode-switcher {
   display: inline-flex;
   align-items: center;
@@ -20,9 +16,7 @@
 .tab-bar .home-mode-switcher__btn {
   border: none;
   border-radius: var(--hos-radius-control);
-  /* 顶栏控件统一到 lg 档。此处原为 min-height: 40px，特异性高于
-     main-layout.css 的 .tab-bar__tab{min-height:44px}，把整条顶栏压在 40px，
-     而同一排的 .tab-bar__actions .icon-btn 是 44px —— 同排两档正是「40/41 与 44/45 成簇差」的来源。 */
+  /* 顶栏控件统一到 lg 档。此处原为 min-height: 40px，特异性高于main-layout.css 的 .tab-bar__tab{min-height:44px}，把整条顶栏压在 40px，而同一排的 .tab-bar__actions .icon-btn 是 44px —— 同排两档正是「40/41 与 44/45 成簇差」的来源。 */
   height: var(--control-height-lg);
   box-shadow: none;
 }
@@ -148,9 +142,7 @@
     padding-right: 3px;
   }
 
-  /* 平板/手机档把这个切换器收成图标：完整形态约 226px，是顶栏预算最大占用方。
-     768px 下带上它和完整品牌后，导航只剩 52px（与本轮 P0 同形的裁切）。
-     保留控件本身，只压掉文字标签。 */
+  /* 平板/手机档把这个切换器收成图标：完整形态约 226px，是顶栏预算最大占用方。 */
   .tab-bar .home-mode-switcher__label {
     display: none;
   }
@@ -162,8 +154,7 @@
 }
 
 @container hos-canvas (max-width: 900px) {
-  /* 存在感指示点（84px）只是「家人是否在家」的状态点缀，窄屏下让位给导航。
-     它的信息在模式按钮的 tooltip 与总览页仍可读。 */
+  /* 存在感指示点（84px）只是「家人是否在家」的状态点缀，窄屏下让位给导航。它的信息在模式按钮的 tooltip 与总览页仍可读。 */
   .tab-bar .home-mode-switcher__presence-wrap {
     display: none;
   }

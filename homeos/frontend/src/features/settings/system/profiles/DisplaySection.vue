@@ -1,7 +1,4 @@
-<!--
-  显示方案区段。展示 UI 布局方案列表，支持新建/切换/删除方案、终端绑定与默认值配置，
-  展示方案克隆流程概览。数据由 useProfilesSection 注入。
--->
+<!-- 显示方案区段。 -->
 <template>
   <div class="settings-hub-section">
     <SettingsCard full static extra-class="profiles-shell">

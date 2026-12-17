@@ -50,8 +50,7 @@ _BAD_GATEWAY = 502
 _UNAVAILABLE = 503
 
 
-#: 应急开关：设为 ``0`` 时跳过「许可 + 连接 + 实体」三层校验（DTO 收紧仍然生效）。
-#: 只用于非生产排障；**生产环境忽略该开关**（忘记改回来 = 全站控制无授权校验）。
+#: 应急开关：设为 ``0`` 时跳过「许可 + 连接 + 实体」三层校验（DTO 收紧仍然生效）。只用于非生产排障；**生产环境忽略该开关**（忘记改回来 = 全站控制无授权校验）。
 STRICT_ENTRY_ENV = "HOMEOS_SERVICES_CALL_STRICT"
 
 #: 视为生产的环境名（与 `config.environment_is_production` 同口径的常用取值）。
@@ -103,8 +102,7 @@ async def _assert_control_allowed(request: Request, dto: dict[str, Any]) -> None
     if connection is None:
         raise HTTPException(status_code=_CONFLICT, detail="请先配置 Home Assistant 连接。")
     if not entity_exists:
-        # 不存在的实体照样发给 HA 时，HA 会返回 200 并静默跳过该实体 —— 前端看到的
-        # 就是「操作成功但设备没动」。在这里直接挡住。
+        # 不存在的实体照样发给 HA 时，HA 会返回 200 并静默跳过该实体 —— 前端看到的就是「操作成功但设备没动」。在这里直接挡住。
         raise HTTPException(status_code=_NOT_FOUND, detail="实体不存在、已禁用或已失联。")
 
 
@@ -119,8 +117,7 @@ async def call_service(
     try:
         envelope = await dispatch_service_call(_proxy(request), dto)
     except BusinessException as error:
-        # 域内错误保持既有映射（SERVICE_UNAVAILABLE / VALIDATION_FAILED 等），
-        # 只有上游 HA 的「未分类失败」统一成 502 —— 与 /ha/services/call 一致。
+        # 域内错误保持既有映射（SERVICE_UNAVAILABLE / VALIDATION_FAILED 等），只有上游 HA 的「未分类失败」统一成 502 —— 与 /ha/services/call 一致。
         raise _control_http_error(error) from error
     _mark_agent_local_control(request, dto["entity_id"])
     return build_control_result(envelope)

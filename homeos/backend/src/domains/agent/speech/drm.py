@@ -17,8 +17,7 @@ TRUSTED_CLIENT_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4"
 
 #: Chromium 版本号：同时用作 ``Sec-MS-GEC-Version`` 的版本段与 UA
 CHROMIUM_FULL_VERSION = "143.0.3650.75"
-#: UA 里只带主版本（``Chrome/143.0.0.0 ... Edg/143.0.0.0``）。带上完整版本号会被判成
-#: 非浏览器客户端并直接 403 —— 与 ``Sec-MS-GEC-Version`` 的主版本必须一致。
+#: UA 里只带主版本（``Chrome/143.0.0.0 ... Edg/143.0.0.0``）。带上完整版本号会被判成非浏览器客户端并直接 403 —— 与 ``Sec-MS-GEC-Version`` 的主版本必须一致。
 CHROMIUM_MAJOR_VERSION = CHROMIUM_FULL_VERSION.split(".", 1)[0]
 
 #: 纯 SHA256 形态的版本号（社区长期可用）

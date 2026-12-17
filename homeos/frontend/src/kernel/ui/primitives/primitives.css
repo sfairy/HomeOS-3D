@@ -8,9 +8,7 @@
   display: flex;
   align-items: center;
   gap: 0;
-  /* 行高由 height 钉死（只写 min-height 时内部输入框的内边距会把整行撑到 40px）。
-     描边用 inset 阴影而非 border：真 border 会让内容盒只有 35px，
-     把行内的输入框/清除键压到比行矮 1px（35 vs 36）。 */
+  /* 行高由 height 钉死（只写 min-height 时内部输入框的内边距会把整行撑到 40px）。描边用 inset 阴影而非 border：真 border 会让内容盒只有 35px，把行内的输入框/清除键压到比行矮 1px（35 vs 36）。 */
   height: var(--hos-control-h-md);
   min-height: var(--hos-control-h-md);
   background: rgba(255, 255, 255, 0.05);
@@ -70,8 +68,7 @@
   background: rgba(255, 255, 255, 0.06);
 }
 
-/* 触控下把两个尾部按钮抬到 44×44：它们是输入框右侧的独立可点控件，
-   32px 宽在手指下容易把「清除」敲成「展开」。鼠标端仍是 32px，不改密度。 */
+/* 触控下把两个尾部按钮抬到 44×44：它们是输入框右侧的独立可点控件，32px 宽在手指下容易把「清除」敲成「展开」。鼠标端仍是 32px，不改密度。 */
 @media (pointer: coarse) {
   .ss-clear,
   .ss-toggle {
@@ -379,7 +376,7 @@
   max-width: 260px;
 }
 
-/** 通知容器：置于缩放画布顶部居中（坐标系随 app-shell transform 缩放） */
+/* 通知容器：置于缩放画布顶部居中（坐标系随 app-shell transform 缩放） */
 .notification-container {
   z-index: var(--z-notification);
   pointer-events: none;
@@ -395,8 +392,7 @@
   max-width: calc(100% - 32px);
 }
 
-/* 主壳：顶栏高度（52px min-height + 上下 padding）+ 安全区 + 12px 呼吸位。
-   顶栏 z-index 200，通知容器保持更高层级但不再压住导航与右侧操作按钮。 */
+/* 主壳：顶栏高度（52px min-height + 上下 padding）+ 安全区 + 12px 呼吸位。顶栏 z-index 200，通知容器保持更高层级但不再压住导航与右侧操作按钮。 */
 .notification-container--below-topbar {
   top: calc(76px + env(safe-area-inset-top, 0px));
 }
@@ -409,10 +405,7 @@
   }
 }
 
-/** 两个常驻 live region（assertive / polite）。
-    常驻是硬要求：内容变化只在**已存在**的 live region 内才会被播报，
-    因此某档为空时也保留元素（空档零高度，不产生布局跳动）。
-    分组只改变播报礼貌级别，视觉上仍是同一条居中纵列：外层列 + 内层列，间距一致。 */
+/* 两个常驻 live region（assertive / polite）。 */
 .notification-live {
   display: flex;
   flex-direction: column;
@@ -421,7 +414,7 @@
   max-width: 100%;
 }
 
-/** 单条通知：毛玻璃卡片 + 可点击关闭 */
+/* 单条通知：毛玻璃卡片 + 可点击关闭 */
 .notification-item {
   pointer-events: auto;
   -webkit-backdrop-filter: blur(36px) saturate(180%);
@@ -451,13 +444,13 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-/** 悬停抬升 3px + 阴影加深 */
+/* 悬停抬升 3px + 阴影加深 */
 .notification-item:hover {
   transform: translateY(-3px);
   box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
 }
 
-/** 图标区：固定 20x20 */
+/* 图标区：固定 20x20 */
 .icon {
   flex-shrink: 0;
   width: 20px;
@@ -469,13 +462,12 @@
   height: 100%;
 }
 
-/** 消息文字：自动撑满剩余空间 */
+/* 消息文字：自动撑满剩余空间 */
 .message {
   flex-grow: 1;
 }
 
-/** 合并次数徽标：说明这条提示代表 N 次相同事件（批量操作 / 批量失败）。
-    纯视觉信息 —— 文案已完整表达语义，读屏不必重复计数（模板里 aria-hidden）。 */
+/* 合并次数徽标：说明这条提示代表 N 次相同事件（批量操作 / 批量失败）。纯视觉信息 —— 文案已完整表达语义，读屏不必重复计数（模板里 aria-hidden）。 */
 .notification-item__count {
   flex-shrink: 0;
   padding: 1px 7px;
@@ -515,7 +507,7 @@
   background: rgba(255, 255, 255, 0.12);
 }
 
-/** 成功通知：绿色主题 */
+/* 成功通知：绿色主题 */
 .notification-item.success {
   background: rgba(52, 199, 89, 0.1);
   border-color: rgba(52, 199, 89, 0.2);
@@ -524,7 +516,7 @@
     0 0 20px rgba(52, 199, 89, 0.1);
 }
 
-/** 错误通知：红色主题 */
+/* 错误通知：红色主题 */
 .notification-item.error {
   background: rgba(255, 59, 48, 0.1);
   border-color: rgba(255, 59, 48, 0.2);
@@ -533,7 +525,7 @@
     0 0 20px rgba(255, 59, 48, 0.1);
 }
 
-/** 警告通知：黄色主题 */
+/* 警告通知：黄色主题 */
 .notification-item.warning {
   background: rgba(255, 214, 10, 0.08);
   border-color: rgba(255, 214, 10, 0.2);
@@ -542,7 +534,7 @@
     0 0 20px rgba(255, 214, 10, 0.08);
 }
 
-/** 信息通知：蓝色主题 */
+/* 信息通知：蓝色主题 */
 .notification-item.info {
   background: rgba(10, 132, 255, 0.08);
   border-color: rgba(10, 132, 255, 0.2);
@@ -551,7 +543,7 @@
     0 0 20px rgba(10, 132, 255, 0.08);
 }
 
-/** 通知入场/离场过渡动画 */
+/* 通知入场/离场过渡动画 */
 .toast-enter-active,
 .toast-leave-active {
   transition:
@@ -628,8 +620,7 @@
 }
 
 .v-progress__fill--glow {
-  /* 本体宽度恒为 100%，进度由 transform: scaleX 表达（见 .v-progress__fill）。
-     这里再声明 `width` 过渡只会让每次进度变化多一次布局计算，实际位移为 0。 */
+  /* 本体宽度恒为 100%，进度由 transform: scaleX 表达（见 .v-progress__fill）。这里再声明 `width` 过渡只会让每次进度变化多一次布局计算，实际位移为 0。 */
   transition: box-shadow 0.3s ease;
 }
 

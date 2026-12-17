@@ -1,4 +1,4 @@
-/** 安防 · 人员在线判定面板样式 */
+/* 安防 · 人员在线判定面板样式 */
 .presence-panel {
   display: flex;
   flex-direction: column;

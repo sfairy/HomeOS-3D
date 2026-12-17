@@ -1,12 +1,7 @@
 import type { HaEntity } from '@homeos/shared'
 import type { Ref } from 'vue'
 
-/**
- * 实体反向引用（前端类型，与后端 EntityReferencesResponse 对齐）。
- *
- * 本文件仅做再导出，实际类型定义与常量位于 @homeos/shared，避免前后端类型不一致。
- * 包含：引用种类 / 角色 / 条目 / 响应 / 解绑请求与结果，以及各模块使用的引用种类集合。
- */
+/** 实体反向引用（前端类型，与后端 EntityReferencesResponse 对齐）。本文件仅做再导出，实际类型定义与常量位于 @homeos/shared，避免前后端类型不一致。 */
 export {
   type EntityReferenceKind,
   type EntityReferenceItem,
@@ -111,18 +106,9 @@ export interface EntitySocketSyncState {
   pendingChunkApplies: number
   /** 本批 INITIAL_STATES_END 是否已进入收尾（防止重叠 END 二次回退） */
   incrementalEndScheduled: boolean
-  /**
-   * 本批分块同步中「已经到达 chunk」的实体 id 集合。
-   *
-   * 分块是全量快照的切片，落地是异步 / 分片的；这段时间里到达的 delta 若直接合并，
-   * 会因为本地缺少基线而生成只有 ``state`` 的半实体（剩下的属性永远补不齐，
-   * 直到下一次整表推送）。用这个集合判断 delta 是否已有可合并的基线。
-   */
+  /** 本批分块同步中「已经到达 chunk」的实体 id 集合。 */
   chunkedEntityIds?: Set<string>
-  /**
-   * 分块批次进行中、实体基线尚未到达的 delta：暂存到对应 chunk 落地后再合并。
-   * 超出上限的部分直接丢弃（等下一次全量兜底），避免异常流量把内存顶爆。
-   */
+  /** 分块批次进行中、实体基线尚未到达的 delta：暂存到对应 chunk 落地后再合并。超出上限的部分直接丢弃（等下一次全量兜底），避免异常流量把内存顶爆。 */
   pendingPreChunkDeltas?: Record<string, unknown>[]
 }
 
@@ -140,13 +126,7 @@ interface EntitySocketRefs {
   loading: Ref<boolean> // 是否加载中
   totalCount: Ref<number> // 实体总数
   reconnecting: Ref<boolean> // 是否重连中
-  /**
-   * HA 连接状态的「最后一条权威播报」（来自后端 ``ha_status`` 事件）。
-   *
-   * 与 ``reconnecting`` 的区别：``reconnecting`` 同时被 socket 层（HomeOS 后端断开）
-   * 复用，直接拿它写「正在重连 Home Assistant」会把「后端在重启」误报成「HA 掉线」。
-   * 这里只记录后端明确说过的 HA 状态，横幅文案与是否降级都以它为准。
-   */
+  /** HA 连接状态的「最后一条权威播报」（来自后端 ``ha_status`` 事件）。 */
   haStatus: Ref<HaLinkStatus>
   entitiesStale: Ref<boolean> // 实体是否过期（需重新拉取）
   haQueueDroppedTotal?: Ref<number> // HA 队列丢弃总数（背压统计）
@@ -154,12 +134,7 @@ interface EntitySocketRefs {
   entitiesCacheHydrated: Ref<boolean> // 是否已完成缓存水合
   entitiesCacheSavedAt?: Ref<number | null> // 缓存最近保存时间戳
 }
-/**
- * 安防进入延时 payload（`security_entry_pending` / `security_entry_resolved` 共用）。
- *
- * `pending=true` 时前端显示倒计时；`resolved` 事件用 `reason` 区分撤防取消与到点派发，
- * `alarmed` 表示这次窗口是否以真实告警收尾。
- */
+/** 安防进入延时 payload（`security_entry_pending` / `security_entry_resolved` 共用）。`pending=true` 时前端显示倒计时；`resolved` 事件用 `reason` 区分撤防取消与到点派发，`alarmed` 表示这次窗口是否以真实告警收尾。 */
 export interface SecurityEntryPendingSocketPayload {
   pending?: boolean
   entityId?: string
@@ -186,12 +161,7 @@ interface EntitySocketActions {
   fetchEntitiesFallback: (reason: string, opts?: { force?: boolean; quiet?: boolean }) => Promise<boolean> // REST 兜底拉取实体
   /** 背压建议时优先增量；成功返回 true 则跳过全量 REST */
   requestSoftResync?: (reason?: string) => Promise<boolean>
-  /**
-   * 实体目录变更（HA 侧新增 / 删除实体、注册表刷新）后的轻量校准。
-   *
-   * 目录与状态是两条数据：目录决定「有哪些实体、叫什么、属于哪个设备」，
-   * 状态只决定「当前值」。只补状态的话，新设备永远不会出现在实体选择器里。
-   */
+  /** 实体目录变更（HA 侧新增 / 删除实体、注册表刷新）后的轻量校准。 */
   refreshEntityCatalog?: (reason?: string) => Promise<boolean>
   initStates: (entities: HaEntityState[], opts?: { force?: boolean; reason?: string }) => void // 初始化实体状态
   beginIncrementalInitialStates?: (expected: number) => unknown // 开始增量分块接收
@@ -293,15 +263,7 @@ export interface DerivedOfflineEntry {
   last_changed: string // 最近变化时间
 }
 
-/**
- * 派生索引增量 patch（Worker 端计算、主线程增量应用）。
- *
- * 仅携带「受影响域」的索引片段与二级索引（电池/离线）的增删，
- * 避免「全量克隆 + 全量快照往返」的 O(n) 开销：
- * - domainCounts / domainEntityIndex / sensorIndex：key 为变化的域，值为该域最新完整数据；
- * - batteryAdded / batteryRemoved / offlineAdded / offlineRemoved：二级索引的增量增删；
- * - epoch：Worker 基线版本号，用于主线程失步校验。
- */
+/** 派生索引增量 patch（Worker 端计算、主线程增量应用）。仅携带「受影响域」的索引片段与二级索引（电池/离线）的增删，避免「全量克隆 + 全量快照往返」的 O(n) 开销。 */
 export interface DerivedSnapshotPatch {
   epoch: number // Worker 基线版本号
   counts: {
@@ -540,10 +502,7 @@ export interface EntityTransportDeps {
   onTransportReady?: () => void // 传输就绪回调
 }
 
-/**
- * HA 实体快照（户型图/列表等轻量引用）。
- * 仅包含展示所需的最小字段，避免在全量实体快照场景下传输冗余数据。
- */
+/** HA 实体快照（户型图/列表等轻量引用）。仅包含展示所需的最小字段，避免在全量实体快照场景下传输冗余数据。 */
 export interface EntitySnapshot {
   state?: string // 实体状态值
   attributes?: {

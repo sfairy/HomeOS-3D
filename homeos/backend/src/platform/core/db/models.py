@@ -45,8 +45,7 @@ def _energy_unit_column():
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (
-        # email 的唯一性用**具名唯一索引**表达，而不是列级 ``unique=True``：
-        # 后者会让 ``create_all`` 生成一个匿名 UNIQUE 约束，两者结构不等价。
+        # email 的唯一性用**具名唯一索引**表达，而不是列级 ``unique=True``：后者会让 ``create_all`` 生成一个匿名 UNIQUE 约束，两者结构不等价。
         Index("users_email_idx", "email", unique=True),
     )
 
@@ -59,11 +58,7 @@ class User(Base):
         "emailVerifiedAt", DateTime(timezone=True), nullable=True
     )
     password: Mapped[str] = mapped_column(String(512), nullable=False)
-    #: 账号角色：``ADMIN``（唯一管理员，可改系统级配置）/ ``MEMBER``（普通成员）。
-    #:
-    #: 当前仍是单账号部署（注册即管理员，没有建号入口），这一列只为把「谁能改系统级
-    #: 配置」这条边界先立起来：``dependencies.OwnerOnlyUser`` 按它判定，后续加成员时
-    #: 鉴权层零改动。老库由 12 号迁移补成 ``ADMIN``。
+    #: 账号角色：``ADMIN``（唯一管理员，可改系统级配置）/ ``MEMBER``（普通成员）。当前仍是单账号部署（注册即管理员，没有建号入口），这一列只为把「谁能改系统级配置」这条边界先立起来：``dependencies.OwnerOnlyUser`` 按它判定，后续加成员时鉴权层零改动。
     role: Mapped[str] = mapped_column(String(16), nullable=False, default="ADMIN", server_default="ADMIN")
     #: 显示名（成员列表 / 推送收件人展示用）；空时回退 ``username``。
     display_name: Mapped[str | None] = mapped_column("displayName", String(64), nullable=True)
@@ -129,19 +124,13 @@ class Notification(Base):
     __table_args__ = (
         Index("notifications_createdAt_idx", "createdAt"),
         Index("notifications_read_createdAt_idx", "read", "createdAt"),
-        # 索引名必须与 15 号迁移建出的一致：老库的 ``notifications`` 表早已存在，
-        # ``create_all`` 不会给已存在的表补索引，名字对不上就会在启动自检里被判成
-        # 「缺索引」而拒绝启动（``index=True`` 的默认名 ``ix_notifications_targetUserId``
-        # 在迁移库里并不存在）。
+        # 索引名必须与 15 号迁移建出的一致：老库的 ``notifications`` 表早已存在，``create_all`` 不会给已存在的表补索引，名字对不上就会在启动自检里被判成「缺索引」而拒绝启动（``index=True`` 的默认名 ``ix_notifications_targetUserId``在迁移库里并不存在）。
         Index("notifications_target_user_idx", "targetUserId"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     level: Mapped[str] = mapped_column(String(16), nullable=False, default="info")
-    #: 收件人：``NULL`` = 全屋可见（系统级），否则只有该用户可见。
-    #:
-    #: 没有这一列时「发到手机」只能靠 WebPush 的收件人参数，站内列表是全员共享的 ——
-    #: 任何账号都能读到别人的个人提醒、并一键清空全部历史。
+    #: 收件人：``NULL`` = 全屋可见（系统级），否则只有该用户可见。没有这一列时「发到手机」只能靠 WebPush 的收件人参数，站内列表是全员共享的 ——任何账号都能读到别人的个人提醒、并一键清空全部历史。
     target_user_id: Mapped[str | None] = mapped_column(
         "targetUserId", String(36), nullable=True
     )
@@ -258,11 +247,6 @@ class HomeMode(HomeModeExtraMixin, Base):
     exclusive_group: Mapped[str | None] = mapped_column("exclusiveGroup", String(64), nullable=True, default="default")
     priority: Mapped[int] = mapped_column(Integer, nullable=False, default=50)
     #: 自动回落分钟数（0 = 不回落）：「回家」这类过渡模式到期退回「日常」。
-    #:
-    #: 这条列由 10 号迁移补进老库，**但模型必须同步声明** —— 少声明一列时
-    #: ``HomeMode(**build_mode_row(...))`` 会因未知关键字参数直接 ``TypeError``，
-    #: 表现为「新建家庭模式」整条链路 500；``create_all`` 建出的新库也会缺这一列，
-    #: 而 ``getattr(mode, "settle_minutes", 0)`` 永远读到 0（自动回落静默失效）。
     settle_minutes: Mapped[int] = mapped_column(
         "settleMinutes", Integer, nullable=False, default=0, server_default=text("0")
     )
@@ -494,8 +478,7 @@ class EnergyUsageColumnsMixin:
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     entity_id: Mapped[str] = mapped_column("entityId", String(255), nullable=False)
     kwh: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
-    #: 用能单位：电 ``kWh``，燃气/水 ``m³``。由 :mod:`domains.logs.energy_units` 按实体推导，
-    #: 不是写入参数 —— 让每条写入路径各自记得传单位，漏一处就会静默产生混单位的行。
+    #: 用能单位：电 ``kWh``，燃气/水 ``m³``。由 :mod:`domains.logs.energy_units` 按实体推导，不是写入参数 —— 让每条写入路径各自记得传单位，漏一处就会静默产生混单位的行。
     unit: Mapped[str] = _energy_unit_column()
     sample_count: Mapped[int] = mapped_column("sampleCount", Integer, nullable=False, default=0)
     updated_at: Mapped[datetime] = mapped_column(
@@ -624,8 +607,7 @@ class HAEntity(Base):
     original_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     icon: Mapped[str | None] = mapped_column(String(255), nullable=True)
     disabled_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    #: HA 侧为该传感器显式设定的显示精度（``options.sensor.display_precision``）。
-    #: 只有 ``sensor.`` 域才会写入；未设置或非法值一律为 ``None``，前端据此回落。
+    #: HA 侧为该传感器显式设定的显示精度（``options.sensor.display_precision``）。只有 ``sensor.`` 域才会写入；未设置或非法值一律为 ``None``，前端据此回落。
     display_precision: Mapped[int | None] = mapped_column(Integer, nullable=True)
     #: HA 侧建议的显示精度（``options.sensor.suggested_display_precision``），仅作呈现参考。
     suggested_display_precision: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -881,8 +863,7 @@ class AgentContextTimeline(LogBase):
         Index("agent_context_timeline_entity_idx", "entityId", "changedAt"),
         Index("agent_context_timeline_area_idx", "areaId", "changedAt"),
         Index("agent_context_timeline_changedAt_idx", "changedAt"),
-        # 写入路径每次都要找「同实体最后一条未结束记录」，没有这条索引时会沿实体索引
-        # 反向扫全部历史（实测单实体 6.6 万行）。升级路径见 migrations.py 的 2 号迁移。
+        # 写入路径每次都要找「同实体最后一条未结束记录」，没有这条索引时会沿实体索引反向扫全部历史（实测单实体 6.6 万行）。升级路径见 migrations.py 的 2 号迁移。
         Index("agent_context_timeline_open_idx", "entityId", "endedAt"),
     )
 

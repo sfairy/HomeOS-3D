@@ -1,16 +1,4 @@
-<!--
-  安防模式「联动动作」单行：序号 + 域 + 服务 + 实体 + 删除。
-
-  两个消费方（`SettingsSecurityModesModeCard.vue` 的模式动作、`SettingsSecurityModesEmergencySection.vue`
-  的紧急动作）此前各抄了一份逐字相同的行模板，唯一差异是删除时 splice 的是哪个数组。
-  行内格局一旦调整（例如给实体选择器换文案），两份就会漂移，故收敛到这里。
-
-  契约：
-  - `act` 是父级数组里的**同一个对象**：域/服务/实体直接写回它（与切片前一致，
-    父级的 `v-for` 依赖同一引用，不需要额外事件）；
-  - 删除只 `emit('remove')`，由父级决定 splice 哪个数组；
-  - `domains` / `servicesForDomain` 由父级注入（两处取的是同一份 store 数据）。
--->
+<!-- 安防模式「联动动作」单行：序号 + 域 + 服务 + 实体 + 删除。`act` 是父级数组里的**同一个对象**：域/服务/实体直接写回它（与切片前一致，父级的 `v-for` 依赖同一引用，不需要额外事件）； -->
 <template>
   <div class="sm-action-row">
     <span class="sm-action-row__idx">{{ index + 1 }}</span>

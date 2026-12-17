@@ -553,8 +553,7 @@ class ExternalApiService:
         schedule = self._dynamic_price_schedule["schedule"]
         if not schedule:
             return None
-        # 电价时段按家庭当地时间匹配：动态电价表（多为国内运营商）用的是当地钟点，
-        # 用服务器（常见 UTC）分钟数比对会整体错 8 小时，峰谷判断全反。
+        # 电价时段按家庭当地时间匹配：动态电价表（多为国内运营商）用的是当地钟点，用服务器（常见 UTC）分钟数比对会整体错 8 小时，峰谷判断全反。
         parts = zoned_date_parts(datetime.now(UTC), self._home_timezone())
         now_min = parts["hour"] * 60 + parts["minute"]
         current: dict[str, Any] | None = None

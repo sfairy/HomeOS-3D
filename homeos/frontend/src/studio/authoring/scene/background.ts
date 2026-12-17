@@ -1,13 +1,4 @@
-/**
- * 背景底图相关：载入、导入、按场景风格取视图设置、以及刷新工具栏与标题。
- *
- * 从 `scene-assembly.ts` 切出（原文件 94 个导出、12 个职责族的其中一族）。切分依据是
- * **零本文件私有依赖**：四个函数只通过 `runtime` 访问外部状态，其余全部是本文件已 import
- * 的公共符号，因此搬走不需要改动任何调用点或重新组织内部顺序。
- *
- * `app-boot.ts` 等消费方仍从 `scene-assembly` 取这些名字 —— 该文件保留了再导出，
- * 公共面（94 个导出）保持不变。
- */
+/** 背景底图相关：载入、导入、按场景风格取视图设置、以及刷新工具栏与标题。切分依据是**零本文件私有依赖**：四个函数只通过 `runtime` 访问外部状态，其余全部是本文件已 import 的公共符号，因此搬走不需要改动任何调用点或重新组织内部顺序。 */
 
 import type { BackgroundViewSettings, StudioAppRuntime } from '../app-runtime/contract'
 import { isCourtyardDrawing } from '../loaders/normalization'

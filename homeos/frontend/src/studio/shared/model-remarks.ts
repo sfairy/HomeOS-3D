@@ -1,12 +1,4 @@
-/**
- * 模型备注：给同型号的多个模型起一个可辨认的短备注。
- *
- * - 备注只服务「配置时认出是哪一个」：同类吸顶灯、同款沙发都可能同时存在，
- * 仅凭型号名分不清，所以在选择入口上显示成 `名称（备注）`。
- * - 备注是编辑期元数据，**不属于场景内容**：导出、场景内容指纹、保存前的结构
- * 对比都要把它剔掉，否则改个备注就会被当成户型结构变化。
- * - 上限 60 字，连续空白折叠成单个空格，两端去空白；非字符串一律视为空。
- */
+/** 模型备注：给同型号的多个模型起一个可辨认的短备注。备注是编辑期元数据，**不属于场景内容**：导出、场景内容指纹、保存前的结构对比都要把它剔掉，否则改个备注就会被当成户型结构变化。 */
 
 /** 备注最长 60 字（与选择入口的单行显示宽度一致）。 */
 const MODEL_REMARK_MAX_LENGTH = 60
@@ -33,12 +25,7 @@ export function modelChoiceLabel(model: unknown, fallbackLabel = ''): string {
   return remark ? baseLabel + '（' + remark + '）' : baseLabel
 }
 
-/**
- * 去掉户型里的全部备注（`items` / `doors` / `windows`，以及窗户的窗格备注）。
- *
- * 用来算「场景内容是否变了」和导出：备注变了不该触发场景重建，
- * 也不该写进给 3D 舞台的结构数据。
- */
+/** 去掉户型里的全部备注（`items` / `doors` / `windows`，以及窗户的窗格备注）。用来算「场景内容是否变了」和导出：备注变了不该触发场景重建，也不该写进给 3D 舞台的结构数据。 */
 export function withoutModelRemarks<T>(floorConfig: T): T {
   const source = asRecord(floorConfig),
     stripped: JsonRecord = { ...source }
@@ -58,12 +45,7 @@ export function withoutModelRemarks<T>(floorConfig: T): T {
   return stripped as T
 }
 
-/**
- * 用服务端/新项目的备注覆盖本地场景里的备注（按 id 对齐）。
- *
- * 备注只存在项目文档里，重新载入或撤销后本地场景对象是新建的，
- * 必须从权威副本回填，否则用户刚写好的备注会凭空消失。
- */
+/** 用服务端/新项目的备注覆盖本地场景里的备注（按 id 对齐）。备注只存在项目文档里，重新载入或撤销后本地场景对象是新建的，必须从权威副本回填，否则用户刚写好的备注会凭空消失。 */
 export function syncModelRemarks(targetConfig: unknown, sourceConfig: unknown): void {
   const target = asRecord(targetConfig),
     source = asRecord(sourceConfig)

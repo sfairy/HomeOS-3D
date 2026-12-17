@@ -1,15 +1,4 @@
-/**
- * 3D 兼容模式的**共享状态层**（零依赖叶子模块）。
- *
- * 为什么单独成一个文件：兼容模式的判定活在舞台 iframe / 创作页的 authoring 层
- * （`studio-gpu-compat.ts`），而「还原完整画质」按钮在宿主属性面板
- * （`studio/bridge/editor.ts`）。若后者直接 import 前者，会把 authoring 的整条依赖链
- * （渲染器、帧循环、资源策略…）拉进属性面板的模块图 —— 实测会形成环，App 外壳里
- * 的组件在求值阶段变成 `undefined`，**整个舞台白屏且控制台零报错**。
- *
- * 所以这里只放「量」和「纯读写」：键名、时间窗口、以及几个不依赖任何运行时的函数。
- * `studio-gpu-compat.ts` 与 `editor.ts` 都只依赖本文件，谁也不再 import 谁。
- */
+/** 3D 兼容模式的**共享状态层**（零依赖叶子模块）。`studio-gpu-compat.ts` 与 `editor.ts` 都只依赖本文件，谁也不再 import 谁。 */
 
 /** 键：GPU 故障事件列表（新 → 旧，最多 20 条）。 */
 export const GPU_INCIDENTS_KEY = 'homeos.studio.gpu-incidents.v1'
@@ -30,13 +19,7 @@ export const GPU_CRASH_LOOP_THRESHOLD = 2
 /** 兼容模式下的像素比上限（与 `studio-gpu-compat.ts` 的 `STUDIO_COMPAT_MAX_PIXEL_RATIO` 同值）。 */
 export const GPU_COMPAT_MAX_PIXEL_RATIO = 1
 
-/**
- * 属性面板要展示的原因。
- *
- * - `url`：地址栏 `?studio-compat=1` 强制开启；
- * - `restore-failed`：上次点「还原完整画质」把 GPU 又搞崩了，已自动退回；
- * - `crash-loop`：近期真实崩溃累积触发熔断。
- */
+/** 属性面板要展示的原因。`crash-loop`：近期真实崩溃累积触发熔断。 */
 type HostCompatReason = 'url' | 'restore-failed' | 'crash-loop'
 
 function store(): Storage | null {
@@ -65,12 +48,7 @@ export function isCompatRestoreCoolingDown(now = Date.now()): boolean {
   return failedAt > 0 && now - failedAt <= GPU_RESTORE_FAILED_COOLDOWN_MS
 }
 
-/** 3D 兼容模式确实**由熔断触发**吗（宿主侧复算，不依赖舞台内部状态）。
- *
- * 判定必须与 `studio-gpu-compat.ts` 的 `isStudioGpuCrashLoop` 完全同口径，否则面板会
- * 在「其实已经被压」时说没事、或在「其实没事」时劝用户退出兼容模式。
- * 只读 localStorage 与地址栏，不需要 authoring 的任何运行时。
- */
+/** 3D 兼容模式确实**由熔断触发**吗（宿主侧复算，不依赖舞台内部状态）。判定必须与 `studio-gpu-compat.ts` 的 `isStudioGpuCrashLoop` 完全同口径，否则面板会在「其实已经被压」时说没事、或在「其实没事」时劝用户退出兼容模式。 */
 function isCompatCrashLoopActive(now = Date.now()): boolean {
   const storage = store()
   if (!storage) return false
@@ -111,12 +89,7 @@ export function describeCompatState(now = Date.now()): HostCompatReason | null {
   return isCompatCrashLoopActive(now) ? 'crash-loop' : null
 }
 
-/**
- * 宿主侧「还原完整画质」：清事件 + 打退避时间点 + 开观察期。
- *
- * 只写 localStorage —— 舞台 iframe 是另一个文档 / 另一个 bundle 实例，靠 `storage`
- * 事件（或 5s 内的判定重算）收到，不需要重建 iframe。
- */
+/** 宿主侧「还原完整画质」：清事件 + 打退避时间点 + 开观察期。只写 localStorage —— 舞台 iframe 是另一个文档 / 另一个 bundle 实例，靠 `storage` 事件（或 5s 内的判定重算）收到，不需要重建 iframe。 */
 export function requestCompatRestore(now = Date.now()): void {
   const storage = store()
   if (!storage) return

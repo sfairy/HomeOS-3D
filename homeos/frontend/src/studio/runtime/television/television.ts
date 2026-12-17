@@ -102,10 +102,7 @@ export function createTelevisionPanel({
     isDisposed = false,
     isBusy = false,
     isPowerConfirmed = false
-  /**
-   * 当前设备的身份键。只用于「这次回调还属不属于同一台设备」的判定：
-   * 同层换型号、换实体都会得到新键，旧请求的回调随即作废。
-   */
+  /** 当前设备的身份键。只用于「这次回调还属不属于同一台设备」的判定：同层换型号、换实体都会得到新键，旧请求的回调随即作废。 */
   function currentDeviceKey() {
     const item = viewModel?.item || {},
       mediaProfile = mediaDeviceProfile(item.deviceKind) || mediaDeviceProfile('television')!
@@ -180,12 +177,7 @@ export function createTelevisionPanel({
   }
   powerOnButton.addEventListener('click', () => sendPower(true)),
     powerOffButton.addEventListener('click', () => sendPower(false))
-  /**
-   * 时间轴 / 进度条的独立刷新。
-   *
-   * 播放中 `position` 由 `media_position_updated_at` 推算，必须每秒重算；
-   * 秒级定时器只需重绘这一小段，而不是整个面板（标题、封面、按钮、设备视觉）。
-   */
+  /** 时间轴 / 进度条的独立刷新。播放中 `position` 由 `media_position_updated_at` 推算，必须每秒重算；秒级定时器只需重绘这一小段，而不是整个面板（标题、封面、按钮、设备视觉）。 */
   function renderTimeline(state: any) {
     ;(progressElement.hidden = timeElement.hidden = false),
       (progressElement.max = state.duration || 1),
@@ -404,8 +396,7 @@ export function createTelevisionScreens({
         : drawGlass(canvas, screenPainter, isWarmSceneStyle(entry.screen.userData?.sceneStyle)),
       state.on && image)
     ) {
-      // 铺满（cover）而不是等比内嵌（contain）：电视上留黑边就是「画面没有全屏」。
-      // 内容超出画布的部分交给画布裁剪，宁可裁掉一点也不能露边。
+      // 铺满（cover）而不是等比内嵌（contain）：电视上留黑边就是「画面没有全屏」。内容超出画布的部分交给画布裁剪，宁可裁掉一点也不能露边。
       drawCoveredScreenImage(screenPainter, image, canvas.width, canvas.height)
     } else state.on && drawPoster(canvas, screenPainter, state)
     ;(entry.texture.needsUpdate = true), requestFrame([entry.floorId])
@@ -572,8 +563,7 @@ export function createTelevisionScreens({
                     return
                   if (retryCount < 2 && (typeof navigator == 'undefined' || navigator.onLine !== false)) {
                     retryCount += 1
-                    // 指数退避（1s → 2s），对齐 `1000 * 2 ** n`：
-                    // 小米电视封面每次都要现截屏，连着重试只会把上游 5xx 放大。
+                    // 指数退避（1s → 2s），对齐 `1000 * 2 ** n`：小米电视封面每次都要现截屏，连着重试只会把上游 5xx 放大。
                     setTimeout(loadScreenImage, Math.min(30_000, 1000 * 2 ** (retryCount - 1)))
                     return
                   }
@@ -715,13 +705,7 @@ export function televisionState(televisionConfig: any, entityStateStore: Record<
     updated: entityState.updatedAt || entityState.last_updated || '',
   }
 }
-/**
- * 媒体设备的状态灯规则（电视 / 投影仪共用）。
- *
- * 与灯组 / 扫地机的状态灯同一份契约：`visible` 决定挂不挂灯，`status` 决定颜色档位，
- * `color` 是「正常」档的固定色。投影仪只有这一枚指示灯，屏幕不参与状态表达 ——
- * 它的画面只在弹窗里出现。
- */
+/** 媒体设备的状态灯规则（电视 / 投影仪共用）。 */
 export function mediaDeviceIndicator(
   mediaConfig: Parameters<typeof televisionState>[0],
   entityStateStore: Parameters<typeof televisionState>[1] = {},

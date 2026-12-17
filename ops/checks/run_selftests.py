@@ -89,8 +89,7 @@ def summarise(output: str, module_name: str) -> str:
 def run_one(module_name: str) -> tuple[bool, str, float]:
     """跑一个自检模块，返回 ``(是否通过, 展示文案, 耗时秒)``。"""
     started = time.monotonic()
-    # 共享骨架里的 CHECKS 是模块级列表：不在这里清空，后一个自检的 report()
-    # 会把前面的项数累加进来（同一个进程跑 19 条时尤其明显）。
+    # 共享骨架里的 CHECKS 是模块级列表：不在这里清空，后一个自检的 report()会把前面的项数累加进来（同一个进程跑 19 条时尤其明显）。
     CHECKS.clear()
     buffer = io.StringIO()
     try:
@@ -107,8 +106,7 @@ def run_one(module_name: str) -> tuple[bool, str, float]:
         traceback.print_exc()
         return False, module_name, elapsed
     elapsed = time.monotonic() - started
-    # 名称与项数都取模块自己 ``report()`` 写的那一行：部分自检自带 CHECKS 列表，
-    # 在这里再数一遍只会数出 0。
+    # 名称与项数都取模块自己 ``report()`` 写的那一行：部分自检自带 CHECKS 列表，在这里再数一遍只会数出 0。
     return True, summarise(buffer.getvalue(), module_name), elapsed
 
 
@@ -124,8 +122,7 @@ def main() -> int:
         print(f"未知自检模块：{'、'.join(unknown)}", file=sys.stderr)
         return 2
 
-    # 注册一致性：新写的 `*_selftest.py` 漏登记 MODULES 就等于「写了但门禁不跑」。
-    # 这正是「新增自检没生效」的静默缺口，必须在跑之前挡住（--module 单跑时也提示）。
+    # 注册一致性：新写的 `*_selftest.py` 漏登记 MODULES 就等于「写了但门禁不跑」。这正是「新增自检没生效」的静默缺口，必须在跑之前挡住（--module 单跑时也提示）。
     on_disk = {path.stem for path in BUSINESS_DIR.glob("*_selftest.py")}
     unregistered = sorted(on_disk - set(MODULES))
     if unregistered:

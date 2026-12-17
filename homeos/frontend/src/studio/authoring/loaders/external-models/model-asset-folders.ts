@@ -1,34 +1,10 @@
-/**
- * 模型 GLB 的**磁盘分区**：模型库类目 → `public/static/3d-studio/models/` 下的子目录。
- *
- * 目录层级与模型库界面一致：`<大类>/<分区>/`，大类和 `data-library-category`
- * （home / appliance / courtyard）同名；分区名取界面分区 id（`living`、`kitchen-devices`…），
- * 庭院的 `courtyard-0..5` 换成按内容命名的语义名（plants / planters / furniture /
- * structures / water / facilities）——界面里 `courtyard-1` 的标题是「庭院家具」，
- * 内容却是花箱与花坛，照编号命名只会把错位固化到磁盘上。
- *
- * **磁盘上的目录名与文件名是中文**（`家居/客厅家具/沙发-lite.glb`），代码里始终用英文 id
- * （`home/living` + `sofa`）：场景存档、撤销历史、导出包、规格 JSON 全按 id 引用，
- * 改文件名不能动摇它们。翻译只发生在 `modelAssetUrl()` 这一层，
- * 中文名表见 `model-file-names.generated.ts`，目录名表见 `MODEL_FOLDER_PATHS`。
- *
- * 这张表是**唯一真值**：运行时 URL 由 `modelAssetUrl()` 拼出来，不再散落硬编码路径；
- * `scripts/models/organize-models.mjs` 用同一张表校验/迁移文件。新增模型先登记在这里，
- * 否则文件名与登记表对不上（无自动门禁，靠 `organize-models.mjs` 校验）。
- */
+/** 模型 GLB 的**磁盘分区**：模型库类目 → `public/static/3d-studio/models/` 下的子目录。新增模型先登记在这里，否则文件名与登记表对不上（无自动门禁，靠 `organize-models.mjs` 校验）。 */
 import { MODEL_FILE_STEMS } from './model-file-names.generated'
 
 /** 模型静态资源根路径（后端 `StaticFiles` 挂在 `/static`）。 */
 const MODELS_ROOT = '/static/3d-studio/models'
 
-/**
- * 分区目录 → 该目录下的模型 id 列表。
- *
- * id 是注册表与存档里的英文键，与 GLB 文件名主干不必相同（文件名主干是中文，
- * 由 `model-file-names.generated.ts` 决定）；registry key 与 id 的历史错位
- * （`smallcar` 用 `car`、`airoutlet` 用 `air-outlet`）继续保留，
- * 目录归属按**id** 算，不按注册表 key 猜。
- */
+/** 分区目录 → 该目录下的模型 id 列表。id 是注册表与存档里的英文键，与 GLB 文件名主干不必相同（文件名主干是中文，由 `model-file-names.generated.ts` 决定）；registry key 与 id 的历史错位（`smallcar` 用 `car`、`airoutlet` 用 `air-outlet`）继续保留，目录归属按**id** 算，不按注册表 key 猜。 */
 export const MODEL_ASSETS_BY_FOLDER = Object.freeze({
   'home/living': [
     'bicycle-rack',
@@ -274,11 +250,7 @@ export const MODEL_ASSETS_BY_FOLDER = Object.freeze({
     'smart-display',
     'smart-socket-86',
   ],
-  /**
-   * 环境设备：空调、新风、热水、加湿除湿。
-   * `air-outlet` / `pipeline-water-purifier` / `rectangular-pipeline-dispenser` /
-   * `tea-bar-machine` 没有卡片（仪表/变体由样式字段选中），按语义并入。
-   */
+  /** 环境设备：空调、新风、热水、加湿除湿。`air-outlet` / `pipeline-water-purifier` / `rectangular-pipeline-dispenser` / `tea-bar-machine` 没有卡片（仪表/变体由样式字段选中），按语义并入。 */
   'appliance/environment': [
     'air-outlet',
     'airpurifier',
@@ -424,13 +396,7 @@ export const MODEL_ASSETS_BY_FOLDER = Object.freeze({
 /** 分区目录 id（含斜杠，如 `home/living`）。 */
 type ModelAssetFolder = keyof typeof MODEL_ASSETS_BY_FOLDER
 
-/**
- * 分区 id → 磁盘目录（中文）。
- *
- * 顶层大类与 `data-library-category` 对应：`home` → 家居、`appliance` → 电器、
- * `courtyard` → 庭院；第二级沿用模型库界面分区名。目录名只影响磁盘与 URL，
- * 代码里仍然用左边的英文 id。
- */
+/** 分区 id → 磁盘目录（中文）。 */
 export const MODEL_FOLDER_PATHS: Readonly<Record<ModelAssetFolder, string>> = Object.freeze({
   'home/living': '家居/客厅家具',
   'home/storage': '家居/柜架收纳',
@@ -474,15 +440,7 @@ for (const [folder, assetIds] of Object.entries(MODEL_ASSETS_BY_FOLDER) as [Mode
   for (const assetId of assetIds) folderByAssetId.set(assetId, folder)
 }
 
-/**
- * 运行时 itemType → 资产目录 id 的别名。
- *
- * 楼梯这类模型在**运行时**用无连字符的 id（`steelstairs` / `glassstairs` / `floatingstairs`，
- * 与 `item-catalog` / `EXTERNAL_ITEM_MODELS` 的键一致），而资产目录与中文名索引按
- * 连字符登记（`steel-stairs`…）。早期只靠 `EXTERNAL_ITEM_MODELS` 里写死 `steel-stairs`
- * 兜住，任何按运行时 id 反查路径的调用（后续新增模型、导出脚本）都会拼出
- * `/models/steelstairs-lite.glb` 这种不存在的 URL。
- */
+/** 运行时 itemType → 资产目录 id 的别名。 */
 const MODEL_ASSET_ID_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   steelstairs: 'steel-stairs',
   glassstairs: 'glass-stairs',
@@ -509,11 +467,7 @@ for (const [folder, folderPath] of Object.entries(MODEL_FOLDER_PATHS) as [ModelA
   folderByFolderPath.set(folderPath, folder)
 }
 
-/**
- * 磁盘目录（中文路径，或迁移前的英文 id）→ 分区 id。
- *
- * 迁移脚本与审计脚本读磁盘时用它反查；英文 id 也认，方便处理还没搬完的目录。
- */
+/** 磁盘目录（中文路径，或迁移前的英文 id）→ 分区 id。迁移脚本与审计脚本读磁盘时用它反查；英文 id 也认，方便处理还没搬完的目录。 */
 export function modelAssetFolderFromPath(folderPath: string): ModelAssetFolder | undefined {
   return folderByFolderPath.get(folderPath)
 }
@@ -537,16 +491,7 @@ for (const [folder, assetIds] of Object.entries(MODEL_ASSETS_BY_FOLDER) as [Mode
   }
 }
 
-/**
- * **已退役**的模型资产 id：文件保留在磁盘（便于回溯 / 复用贴图），但不再作为
- * 可摆放模型参与契约、规格与审计。
- *
- * 为什么需要这张显式清单，而不是靠「注册表里没有」来推断：推断会把**漏登记**和
- * **故意退役**混为一谈 —— 新模型忘了登记时，脚本应该报错而不是静默跳过。
- *
- * - `floor-lamp`（落地灯（旧版））：`floorlamp` 已用重出件顶替（2026-10-23 恢复批），
- *   旧件只留作参考，运行时不再加载。
- */
+/** **已退役**的模型资产 id：文件保留在磁盘（便于回溯 / 复用贴图），但不再作为可摆放模型参与契约、规格与审计。 */
 const RETIRED_MODEL_ASSET_IDS: ReadonlySet<string> = new Set(['floor-lamp'])
 
 /** 该模型 id 是否是「故意退役」（不是漏登记）。 */
@@ -554,12 +499,7 @@ export function isRetiredModelAssetId(assetId: string): boolean {
   return RETIRED_MODEL_ASSET_IDS.has(assetId)
 }
 
-/**
- * GLB 文件名主干 → 模型 id。
- *
- * 认中文主干，也认迁移前的英文 id。同名歧义、或者根本没登记时返回 `undefined`。
- * 有 `folder` 时优先在该分区里找，跨分区同名也不会串。
- */
+/** GLB 文件名主干 → 模型 id。 */
 export function modelAssetIdForStem(stem: string, folder?: ModelAssetFolder): string | undefined {
   if (folder) {
     const scoped = assetIdByFolderStem.get(folder + '/' + stem)
@@ -569,12 +509,7 @@ export function modelAssetIdForStem(stem: string, folder?: ModelAssetFolder): st
   return assetIdByStem.get(stem) || undefined
 }
 
-/**
- * 拼出模型 GLB 的 URL。
- *
- * 未登记的 id 退化成根路径 —— 与迁移前的扁平目录一致，页面不会因为漏登记而白屏，
- * 但门禁会把这条当成错误。`-lite` 后缀与完整件的命名规则保持不变。
- */
+/** 拼出模型 GLB 的 URL。未登记的 id 退化成根路径 —— 与迁移前的扁平目录一致，页面不会因为漏登记而白屏，但门禁会把这条当成错误。 */
 export function modelAssetUrl(assetId: string, variant: ModelAssetVariant): string {
   const folder = modelAssetFolder(assetId)
   const fileName = '/' + modelAssetFileStem(assetId) + (variant === 'lite' ? '-lite.glb' : '.glb')

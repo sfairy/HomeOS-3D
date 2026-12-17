@@ -87,9 +87,7 @@ def browser_origin_allowed(
     origin = connection.headers.get("origin")
     source = origin if origin is not None else connection.headers.get("referer")
     if not source:
-        # 脚本 / 测试客户端没有来源头：HTTP 写操作放行（CSRF 另有双提交 Cookie 兜底）。
-        # 匿名上报要求「带来源或至少带同源标记」——只靠网络层证据时，sendBeacon 在部分
-        # 浏览器会省掉 Origin，此时 `Sec-Fetch-Site: same-origin` 是浏览器自己算的，够用。
+        # 脚本 / 测试客户端没有来源头：HTTP 写操作放行（CSRF 另有双提交 Cookie 兜底）。匿名上报要求「带来源或至少带同源标记」——只靠网络层证据时，sendBeacon 在部分浏览器会省掉 Origin，此时 `Sec-Fetch-Site: same-origin` 是浏览器自己算的，够用。
         return not websocket and (not public_report or site == "same-origin")
     parsed = parse_origin(source, allow_path=origin is None)
     if parsed is None:
@@ -115,8 +113,7 @@ def _same_host(host: str, port: int, request_host: str, scheme: str, request_sch
         return False
     expected_port = target_port if target_port is not None else (443 if scheme == "https" else 80)
     if port != expected_port:
-        # 反代会把 Host 的端口摘掉，此时浏览器 Origin 带的是真实外部端口；
-        # 只要 scheme 与请求协议一致（或 Sec-Fetch-Site 已判同源）就认。
+        # 反代会把 Host 的端口摘掉，此时浏览器 Origin 带的是真实外部端口；只要 scheme 与请求协议一致（或 Sec-Fetch-Site 已判同源）就认。
         return scheme == request_scheme
     return True
 

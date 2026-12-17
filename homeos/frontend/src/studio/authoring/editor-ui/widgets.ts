@@ -8,18 +8,7 @@ const FLOATING_MENU_GAP = 4
 const FLOATING_MENU_MIN_WIDTH = 124
 const FLOATING_MENU_MIN_HEIGHT = 80
 
-/**
- * 浮动菜单定位（`data-floating-menu` 的语义）。
- *
- * 为什么需要：预览标题行里那个风格选择器所在容器是 `overflow: hidden` 的 132px 高网格，
- * 菜单留在容器内会被裁掉；挂到 `document.body` 再按触发器位置绝对定位才完整可见。
- *
- * 三个边界都要处理：宽度夹在「触发器宽 / 最小宽 / 视口宽」之间、右侧不越界、
- * 下方放不下就上翻且 `max-height` 同步收到那一侧的剩余空间。
- *
- * 量宽之前先把 `width` 还原成 `auto` 并钉住 `left`：菜单是 `position: fixed` 且
- * `left/right: auto`，这样量到的是**内容自然宽**（选项是 `nowrap`），而不是上一次开合留下的宽度。
- */
+/** 浮动菜单定位（`data-floating-menu` 的语义）。 */
 function layoutFloatingMenu(trigger: HTMLElement, menu: HTMLElement): void {
   const triggerRect = trigger.getBoundingClientRect()
   const viewportWidth = window.innerWidth
@@ -128,8 +117,7 @@ export function enhanceStudioSelect(nativeSelectElement: any) {
     (menuElement.hidden = true),
     triggerButton.setAttribute('aria-controls', menuElement.id),
     wrapperElement.append(triggerButton),
-    // `data-floating-menu` 的元素（预览标题行的风格选择器）菜单挂到 body：
-    // 它所在容器是 overflow:hidden 的，菜单留在里面会被裁掉。
+    // `data-floating-menu` 的元素（预览标题行的风格选择器）菜单挂到 body：它所在容器是 overflow:hidden 的，菜单留在里面会被裁掉。
     nativeSelectElement.hasAttribute('data-floating-menu')
       ? (menuElement.classList.add('studio-select-floating-menu'), document.body.append(menuElement))
       : wrapperElement.append(menuElement)
@@ -192,11 +180,7 @@ export function initializeStudioSelects(containerElement: any = document): () =>
     const visibleSelectRecord = openSelectRecord
     if (!visibleSelectRecord) return
     const pointerTarget = pointerDownEvent.target
-    /**
-     * 浮动菜单被挂到 `document.body`，**不在 wrapper 里**：只判断 wrapper 会把「点菜单项」
-     * 当成外部点击 —— 菜单在 pointerdown 阶段就被 `hidden`，随后的 pointerup / click 落到
-     * body 上，选项的 click 处理器永远不执行，表现是「下拉能展开，点哪一项都没反应」。
-     */
+    /** 浮动菜单被挂到 `document.body`，**不在 wrapper 里**：只判断 wrapper 会把「点菜单项」当成外部点击 —— 菜单在 pointerdown 阶段就被 `hidden`，随后的 pointerup / click 落到body 上，选项的 click 处理器永远不执行，表现是「下拉能展开，点哪一项都没反应」。 */
     if (!(pointerTarget instanceof Node)) return
     if (visibleSelectRecord.wrapper.contains(pointerTarget) || visibleSelectRecord.menu.contains(pointerTarget)) return
     closeStudioSelect()
@@ -249,9 +233,7 @@ function enhanceNumberInput(numberInput: any) {
       ariaLabel: stepLabel,
     })
     stepButton.title = stepLabel
-    // 自己做算术而不是 stepUp()/stepDown()：原生实现在「输入框被清空」「值越界」
-    // 「step 非法」时会抛异常，之前直接 return false，用户点 ± 完全没反应。
-    // 空值以 min（无 min 时 0）起算，结果夹在 [min, max] 内再格式化回输入框。
+    // 自己做算术而不是 stepUp()/stepDown()：原生实现在「输入框被清空」「值越界」「step 非法」时会抛异常，之前直接 return false，用户点 ± 完全没反应。空值以 min（无 min 时 0）起算，结果夹在 [min, max] 内再格式化回输入框。
     const performStep = () => {
       if (numberInput.disabled || numberInput.readOnly) return false
       const previousInputValue = numberInput.value

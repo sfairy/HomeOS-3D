@@ -1,9 +1,4 @@
-/**
- * 面板渲染器共用的轻量绘制原语。
- *
- * 从 `sync-family` 拆出后，`camera-media` 这类被 runtime 面板单独加载的子模块
- * 不必再把整个 `sync-family`（以及它注册的组件族）拖进依赖图。
- */
+/** 面板渲染器共用的轻量绘制原语。从 `sync-family` 拆出后，`camera-media` 这类被 runtime 面板单独加载的子模块不必再把整个 `sync-family`（以及它注册的组件族）拖进依赖图。 */
 import { clampNumberWithFallback } from '@/kernel/format/numeric'
 
 export { clampNumberWithFallback }
@@ -20,13 +15,7 @@ export function appendSvgElement(svgParentElement: any, svgTagName: any, svgAttr
   return (svgParentElement.append(createdSvgElement), createdSvgElement)
 }
 
-/**
- * 摄像机舞台的视觉状态机。
- *
- * 单一来源：状态写进 `dataset.cameraVisualState`，同时切换 `is-connecting` / `is-ready` /
- * `is-unavailable` / `is-suspended` 与 `aria-busy`，样式全在 `renderer.css` 里（增量补齐）。
- * 扫描线元素（`.hb-camera-preview-scan-line`）缺失时在这里补齐，负责创建的那一份负责移除。
- */
+/** 摄像机舞台的视觉状态机。 */
 export function createCameraVisualState(
   cameraPreviewStageElement: HTMLElement,
   onVisualStateChange: (visualState: string) => void = () => {},

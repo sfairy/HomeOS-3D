@@ -39,15 +39,7 @@ import { windowModelId } from '@/studio/shared/scene/window/models'
 import { collectExhaustFanOpenings } from '../items/models'
 import { layoutFromRegions, threshold, wallBottom, wallContactLayers } from '../plan/levels-trial'
 
-/**
- * 墙体分层 solo（仅开发期）。
- *
- * 墙体是「挤出面 + 独立顶盖 + （本轮新增的）底盖」拼起来的，出问题时单看整墙很难判断
- * 是哪一层漏了面 —— 比如「墙顶像空心」既可能是顶盖太淡，也可能是挤出体本身开口。
- * `?wall-debug=side` 只留侧面、`top` 只留顶盖、`soffit` 只留洞口底盖，一眼就能定位。
- *
- * 生产构建里 `import.meta.env.DEV` 是 false，整个开关会被摇掉，URL 参数不会影响线上。
- */
+/** 墙体分层 solo（仅开发期）。 */
 
 /** 墙体分层：侧面 / 顶盖 / 洞口底盖。 */
 type WallDebugPart = 'side' | 'top' | 'soffit'
@@ -64,27 +56,13 @@ function readDebugParts(): Set<WallDebugPart> | null {
   return parts.length ? new Set(parts) : null
 }
 
-/**
- * 该分层当前是否可见。
- *
- * 没带 `?wall-debug` 时一律可见；带参数时是**并集**语义（`side,top` 只留这两层），
- * 方便逐层截对比图。
- */
+/** 该分层当前是否可见。没带 `?wall-debug` 时一律可见；带参数时是**并集**语义（`side,top` 只留这两层），方便逐层截对比图。 */
 function isWallPartVisible(part: WallDebugPart): boolean {
   const debugParts = readDebugParts()
   return !debugParts || debugParts.has(part)
 }
 
-/**
- * 一层墙的分层绘制：墙带 → 顶盖 → 洞口过梁底面（soffit）→ 选中高亮层。
- *
- * 从 `studio-walls` 的 `buildInteriorScene` 里切出来，原因是那段循环体是整条链路里
- * 唯一「按高度层」变化的部分：它自己带着 4 个出口（不透明墙带、顶盖、soffit、高亮层），
- * 混在场景装配的主函数里会让那个函数继续膨胀，而且每加一种面片就再涨一次。
- *
- * `buildBand` 由宿主注入而不是 `import { buildWallBandMesh }`：两个模块互相引用会形成
- * 运行时循环依赖，而这里只需要一个函数值。
- */
+/** 一层墙的分层绘制：墙带 → 顶盖 → 洞口过梁底面（soffit）→ 选中高亮层。`buildBand` 由宿主注入而不是 `import { buildWallBandMesh }`：两个模块互相引用会形成运行时循环依赖，而这里只需要一个函数值。 */
 
 /** 高度比较用的 epsilon（米）。低于它视为同一层。 */
 const LEVEL_EPSILON = 0.000001
@@ -155,12 +133,7 @@ function groupWallVolumesByOpacity(levelVolumes: WallVolumeSlice[]) {
   return groups
 }
 
-/**
- * 取「上边界 / 下边界正好落在 `height`」的体块足迹。
- *
- * 下边界额外排除贴着地面的体块（`bottom > 0`）：地面那侧由接触阴影和楼板负责，
- * 再补一层朝下的面片只会在视线高度糊一条暗带。
- */
+/** 取「上边界 / 下边界正好落在 `height`」的体块足迹。下边界额外排除贴着地面的体块（`bottom > 0`）：地面那侧由接触阴影和楼板负责，再补一层朝下的面片只会在视线高度糊一条暗带。 */
 function levelFootprintsAt(volumes: WallVolumeSlice[], height: number, edge: 'top' | 'bottom') {
   return volumes
     .filter((wallVolume) =>
@@ -270,10 +243,7 @@ function buildWallLevelLayers(context: WallLevelContext, lowerWallLevel: number,
 /** 墙体平面环（世界米制）。 */
 type WallCapLoop = { x: number; y: number }
 
-/**
- * three 的 `Shape`。浏览器直载模块在编译期只有影子声明（`ShapeGeometry` 无类型），
- * 这里只标记「几何输入对象」，不引入 three 的类型。
- */
+/** three 的 `Shape`。浏览器直载模块在编译期只有影子声明（`ShapeGeometry` 无类型），这里只标记「几何输入对象」，不引入 three 的类型。 */
 type WallCapShape = THREE.Shape
 
 type WallCapMaterial = THREE.Material
@@ -308,18 +278,13 @@ function shadeTint(colorValue: number, factor: number) {
   return new THREE.Color(colorValue).multiplyScalar(factor).getHex()
 }
 
-/**
- * 并集失败时给半透明盖面一个「只写深度」的兜底：宁可盖住后面的墙，也不要让两层膜叠亮。
- */
+/** 并集失败时给半透明盖面一个「只写深度」的兜底：宁可盖住后面的墙，也不要让两层膜叠亮。 */
 function resolveCapRenderOptions(options: WallTopSurfaceOptions, unionValid: boolean, opacity: number) {
   if (unionValid || opacity >= 0.999 || options.depthWrite !== undefined) return options
   return { ...options, depthWrite: true, depthFunc: THREE.LessDepth }
 }
 
-/**
- * 把同一层的盖面合并成一张几何：一层墙顶/一圈过梁底面就一个 draw call。
- * 分开画时相邻盖面的半透明边缘还会互相叠一层，俯视能看到细亮线。
- */
+/** 把同一层的盖面合并成一张几何：一层墙顶/一圈过梁底面就一个 draw call。分开画时相邻盖面的半透明边缘还会互相叠一层，俯视能看到细亮线。 */
 function mergeCapGeometries(shapes: WallCapShape[]) {
   const shapeGeometries = shapes.map((capShape) => new THREE.ShapeGeometry(capShape, 1)),
     mergedGeometry = shapeGeometries.length === 1 ? shapeGeometries[0] : mergeGeometries(shapeGeometries)
@@ -344,26 +309,17 @@ function attachCapMesh(
     (capMesh.position.y = height + (facing === 'up' ? 0.0005 : -0.0005)),
     (capMesh.userData.reflectionRole = 'wall'),
     (capMesh.userData.wallCapFacing = facing),
-    // 盖面属于墙：不显式声明的话，`classifyReceiverKind` 会沿祖先读到 `modelLayer =
-    // 'architecture'`，落到 `furniture` 受光体 —— 吃 `furnitureGain`（1.0）而不是墙的
-    // `wallGain`，于是同一段墙的顶面永远比立面亮一档，看起来像另贴了一条白边。
+    // 盖面属于墙：不显式声明的话，`classifyReceiverKind` 会沿祖先读到 `modelLayer = 'architecture'`，落到 `furniture` 受光体 —— 吃 `furnitureGain`而不是墙的`wallGain`，于是同一段墙的顶面永远比立面亮一档，看起来像另贴了一条白边。
     (capMesh.userData.regionReceiverKind = 'wall'),
     (capMesh.castShadow = false),
-    // 过梁底面（`facing === 'down'`）是朝下的，柜体/窗框的影子落上去才有「洞口进深」；
-    // 顶盖朝上，收不收阴影无所谓，但两边共用一份材质与程序，一起打开更省一次分支。
+    // 过梁底面（`facing === 'down'`）是朝下的，柜体/窗框的影子落上去才有「洞口进深」；顶盖朝上，收不收阴影无所谓，但两边共用一份材质与程序，一起打开更省一次分支。
     (capMesh.receiveShadow = true),
     (capMesh.renderOrder = renderOrder),
     context.deps.isEmbeddedStage && material.transparent && (material.forceSinglePass = true),
     context.deps.sceneRootNode.add(capMesh)
 }
 
-/**
- * 在 `height` 处铺一层盖面。
- *
- * 面片本身是 `ShapeGeometry`（法线 +Z），绕 X 轴 +90° 之后法线朝 **-Y**；
- * 材质是 `DoubleSide`，所以 `up` / `down` 的差别只在高度 epsilon 与压暗，不在朝向 ——
- * 保持与原顶盖完全一致的朝向，避免改变既有观感。
- */
+/** 在 `height` 处铺一层盖面。面片本身是 `ShapeGeometry`（法线 +Z），绕 X 轴 +90° 之后法线朝 **-Y**；材质是 `DoubleSide`，所以 `up` / `down` 的差别只在高度 epsilon 与压暗，不在朝向 —— 保持与原顶盖完全一致的朝向，避免改变既有观感。 */
 function buildWallCapSurface(
   context: WallCapContext,
   {
@@ -392,23 +348,9 @@ function buildWallCapSurface(
   attachCapMesh(context, capGeometry, capMaterial, height, facing, resolvedOptions.renderOrder ?? 4)
 }
 
-/**
- * 墙顶盖面（wall top）材质。
- *
- * 从 `studio-walls.ts` 拆出来的：那边已经很大，
- * 而墙顶材质只依赖 `deps` 与 three，跟墙带/墙洞的几何布尔运算没有关系。
- *
- * 选项解算按「一层一个」的函数拆开，而不是全部塞进一个构造函数里 ——
- * 每个 `??` / 三元都是一条分支，堆在一起就读不出哪层决定了什么。
- */
+/** 墙顶盖面（wall top）材质。 */
 
-/**
- * 墙面运行时方案是否走专用墙面着色器（`?wall-trial=shader`）。
- *
- * 缺省是 `baseline`（物理材质 + 区域烘焙叠加）。专用着色器只吃它自己的环境项和
- * `plan2SurfaceLight`，半球光 / 太阳光 / 射灯一概不读 —— 区域光没烘上的时候，
- * 整面墙就是一块死黑。所以它只作为「对比旧观感」的手动开关保留。
- */
+/** 墙面运行时方案是否走专用墙面着色器（`?wall-trial=shader`）。 */
 function isWallTrialShaderEnabled(deps: StudioWallsDeps) {
   return (
     deps.isEmbedStageMode &&
@@ -459,32 +401,16 @@ export function createWallTopMaterial(
     opacity: wallTopOptions.topOpacity ?? (isWallTopOpaque ? 1 : resolveFilmOpacity(wallTopOpacity)),
     side: THREE.DoubleSide,
     emissive: wallTopOptions.emissive ?? wallTopOptions.topColor ?? wallTopBaseColor,
-    // `createWallTopMaterial`：暖木 0.38 / 冷色 0.08，但那一档只对专用墙面
-    // 着色器成立。物理材质这条路墙顶要跟侧面 `wallEmissiveIntensity` 齐平：写 0.08 会
-    // 比墙面暗一档，俯视时整圈墙像被啃掉边；写回 0.30 又会被均匀底色把灯光洗平。
+    // `createWallTopMaterial`：暖木 0.38 / 冷色 0.08，但那一档只对专用墙面着色器成立。物理材质这条路墙顶要跟侧面 `wallEmissiveIntensity` 齐平：写 0.08 会比墙面暗一档，俯视时整圈墙像被啃掉边；写回 0.30 又会被均匀底色把灯光洗平。
     emissiveIntensity: resolveEmissiveIntensity(wallTopOptions, warmWood),
   })
   if (!isPolygonOffset) wallTopMaterial.userData.environmentWallTop = true
   return wallTopMaterial
 }
 
-/**
- * 墙体构件族：轮廓路径 → 带洞形状 → 侧 / 顶材质 → 分段墙带 → 顶面 → 接触阴影，
- * 最后 `buildInteriorScene` 把它们串成完整室内场景。
- *
- * 从 studio-app.ts 单体切出（P4）。外部状态经 `StudioWallsDeps` 显式传入（无闭包捕获）：
- * 场景状态 / 根节点 / 几何缓存句柄 / 主题视图设置 / 楼层与选中态等一律解引用为 `deps.*`，
- * 正文其余部分逐字保留。`addArchitectureMesh` / `addWindowFrames` 已是宿主上的薄转发器，
- * 这里按函数值注入，避免重复装配盒子网格缓存。
- */
+/** 墙体构件族：轮廓路径 → 带洞形状 → 侧 / 顶材质 → 分段墙带 → 顶面 → 接触阴影，最后 `buildInteriorScene` 把它们串成完整室内场景。`addArchitectureMesh` / `addWindowFrames` 已是宿主上的薄转发器，这里按函数值注入，避免重复装配盒子网格缓存。 */
 
-/**
- * 窗玻璃 / 窗框的通用网格选项。
- *
- * 这两组字面量此前在 `buildInteriorScene` 里为「自定义窗型回退」与「普通窗」各写了一遍，
- * 逐字相同 —— 玻璃改了透明度却只改一处，就会出现同一栋楼里两种窗看着不一样。
- * 选项只被读取（`addArchitectureMesh` 内部自行 setup），共享同一对象不会串状态。
- */
+/** 窗玻璃 / 窗框的通用网格选项。 */
 const WINDOW_GLASS_MESH_OPTIONS = {
   rounded: false,
   transparent: true,
@@ -604,9 +530,7 @@ export function createSceneWallSideMaterial(
         metalness: WALL_SURFACE_FINISH.metalness,
         clearcoat: WALL_SURFACE_FINISH.clearcoat,
         clearcoatRoughness: WALL_SURFACE_FINISH.clearcoatRoughness,
-        // 半透明只由 opacity 表达。`transmission` 哪怕只有 0.012 也会让 three 编译
-        // `USE_TRANSMISSION`、每帧多跑一遍透射采样（还要一张背景缓冲），而视觉上
-        // 与「alpha 混合」几乎没有区别 —— 编辑器里那 1.2% 的透射纯属付费看噪点。
+        // 半透明只由 opacity 表达。`transmission` 哪怕只有 0.012 也会让 three 编译`USE_TRANSMISSION`、每帧多跑一遍透射采样（还要一张背景缓冲），而视觉上与「alpha 混合」几乎没有区别 —— 编辑器里那 1.2% 的透射纯属付费看噪点。
         transmission: 0,
         thickness: 0.1,
         ior: 1.22,
@@ -635,12 +559,7 @@ function createHiddenBasicMaterial(_deps: StudioWallsDeps) {
   const hiddenBasicMaterial = new THREE.MeshBasicMaterial()
   return ((hiddenBasicMaterial.visible = false), hiddenBasicMaterial)
 }
-/**
- * 墙带的两个「按上下文补默认值」：竖向渐变的归一化基准 + 并集失败时的深度兜底。
- *
- * 抽出来是为了 `buildWallBandMesh` 别继续变长 —— 它已经 80 行上下，每加一个默认值
- * 都会把圈复杂度和函数长度一起顶过门禁。
- */
+/** 墙带的两个「按上下文补默认值」：竖向渐变的归一化基准 + 并集失败时的深度兜底。抽出来是为了 `buildWallBandMesh` 别继续变长 —— 它已经 80 行上下，每加一个默认值都会把圈复杂度和函数长度一起顶过门禁。 */
 function resolveWallBandRenderOptions(
   deps: StudioWallsDeps,
   wallBandOptions: WallBandOptions,
@@ -676,8 +595,7 @@ function buildWallBandMesh(
       hasValidWallBandLoops,
     )
   for (const wallBandShape of bandShapes) {
-    // 转角压暗不能只给专用墙面着色器算：物理材质这条路只有墙根渐变，长墙从上到下一条
-    // 亮度带、转角没有暗边，整圈墙像折纸板。`polygonOffset`（装饰墙带）排除，避免叠加两次。
+    // 转角压暗不能只给专用墙面着色器算：物理材质这条路只有墙根渐变，长墙从上到下一条亮度带、转角没有暗边，整圈墙像折纸板。`polygonOffset`（装饰墙带）排除，避免叠加两次。
     const usesCornerDistance = wallBandOptions.polygonOffset !== true,
       extractPoints = wallBandShape.extractPoints(1),
       buildWallBandGeometry = () => {
@@ -705,15 +623,12 @@ function buildWallBandMesh(
     const hiddenWallBandMaterial = createHiddenBasicMaterial(deps),
       wallBandMaterial = createSceneWallSideMaterial(deps, wallBandColor, wallBandOpacity, resolvedWallBandOptions),
       wallBandMesh = new THREE.Mesh(wallBandGeometry, [hiddenWallBandMaterial, wallBandMaterial])
-    // 材质主题槽位：墙体是「室内墙面／横梁／立柱」这一槽。标在材质上，
-    // 共享材质的多个网格只会被套用一次（见 material-theme-batches）。
+    // 材质主题槽位：墙体是「室内墙面／横梁／立柱」这一槽。标在材质上，共享材质的多个网格只会被套用一次（见 material-theme-batches）。
     tagMaterialThemeSlot(wallBandMaterial, 'wall')
     ;(wallBandMesh.userData.hbMergeWallBand =
       wallBandOptions.polygonOffset !== true && (wallBandOptions.renderOrder ?? 4) === 4),
       (wallBandMesh.userData.reflectionRole = 'wall'),
-      // 区域光照的受光体类型必须显式声明：墙带是「薄 + 高」的盒子（厚 0.15 < 0.18、高 2.8 > 1.5），
-      // 正好命中包围盒启发式里「地面」那条判据，整圈墙被当成地面受光体 —— 吃 floorGain 而不是
-      // wallGain，也拿不到墙面朝向补偿，轻量柔光下整面墙一个亮度。合并墙带路径本来就写了 'wall'。
+      // 区域光照的受光体类型必须显式声明：墙带是「薄 + 高」的盒子（厚 0.15 < 0.18、高 2.8 > 1.5），正好命中包围盒启发式里「地面」那条判据，整圈墙被当成地面受光体 —— 吃 floorGain 而不是wallGain，也拿不到墙面朝向补偿，轻量柔光下整面墙一个亮度。合并墙带路径本来就写了 'wall'。
       (wallBandMesh.userData.regionReceiverKind = 'wall'),
       (wallBandMesh.rotation.x = Math.PI / 2),
       (wallBandMesh.position.y = wallBandTopHeight)
@@ -721,15 +636,10 @@ function buildWallBandMesh(
       wallBandOptions.lightOccluder && wallBandMesh.layers.set(deps.lampsLayerIndex),
       // 区域灯（轻量柔光）没有阴影图，靠这个标记从墙带里取墙体线段做遮挡。
       (wallBandMesh.userData.lightOccluder = wallBandOptions.lightOccluder === true),
-      // 墙面必须吃阴影：现实里白天的窗光、家具影、人的影子都会落在墙上，夜晚吊灯的
-      // 光被柜体挡住的那一块也靠这张阴影图。别按「墙不透明」开关（默认 0.36 永远到不了
-      // 不透明）：那会让墙成为唯一不接收阴影的受体，整面墙平得像贴图。
+      // 墙面必须吃阴影：现实里白天的窗光、家具影、人的影子都会落在墙上，夜晚吊灯的光被柜体挡住的那一块也靠这张阴影图。别按「墙不透明」开关（默认 0.36 永远到不了不透明）：那会让墙成为唯一不接收阴影的受体，整面墙平得像贴图。
       (wallBandMesh.receiveShadow = wallBandOptions.receiveShadow ?? true),
       (wallBandMesh.renderOrder = wallBandOptions.renderOrder ?? 4),
-      // 半透明合并墙带：每帧按相机侧重排三角形顺序。不能只在创作态启用
-      // （`deps.isEmbedStageMode ||`）：运行态舞台沿用固定顺序时，站在墙背面看，
-      // 近侧墙被远侧墙抢先画，整面墙糊成一层雾。函数内部已有「相机侧写没变就返回」
-      // 的短路，舞台只是多一次矩阵比较，不会每帧上传索引。
+      // 半透明合并墙带：每帧按相机侧重排三角形顺序。不能只在创作态启用（`deps.isEmbedStageMode ||`）：运行态舞台沿用固定顺序时，站在墙背面看，近侧墙被远侧墙抢先画，整面墙糊成一层雾。
       prepareWallSideOrder(THREE, wallBandMesh),
       deps.sceneRootNode.add(wallBandMesh)
   }
@@ -886,11 +796,7 @@ export function buildInteriorScene(
     activeFloorId = typeof deps.activeFloorId == 'string' ? deps.activeFloorId : '',
     buildInteriorSceneIsEmbeddedStage =
       typeof window < 'u' && window.location.pathname === '/api/v1/modules/interaction3d/stage.html',
-    /**
-     * 门扇朝哪边开要用「屋里在哪侧」来判断（`doorInteriorSide`）：
-     * 拿 `createFloorWorldMapper` 已经算好的楼层多边形，没有就按墙自己闭合一遍。
-     * 只在嵌入式舞台（运行态）需要，编辑器里门不动。
-     */
+    /** 门扇朝哪边开要用「屋里在哪侧」来判断（`doorInteriorSide`）：拿 `createFloorWorldMapper` 已经算好的楼层多边形，没有就按墙自己闭合一遍。只在嵌入式舞台（运行态）需要，编辑器里门不动。 */
     doorFloorPolygons = buildInteriorSceneIsEmbeddedStage
       ? (interiorFloorPolygons ?? closedWallFloorPolygons(deps.studioState.walls, 1))
       : [],
@@ -1016,10 +922,7 @@ export function buildInteriorScene(
     interiorFloorSurfaceY + 0.0025,
     hasFloorLevels ? floorLayout : null,
   )
-  /**
-   * 按高度层画墙：每层一次性交给 `buildWallLevelLayers`（墙带 / 顶盖 / 过梁底面 /
-   * 选中高亮层都在那边）。这里只负责「层从哪来、层间顺序」。
-   */
+  /** 按高度层画墙：每层一次性交给 `buildWallLevelLayers`（墙带 / 顶盖 / 过梁底面 / 选中高亮层都在那边）。这里只负责「层从哪来、层间顺序」。 */
   const wallLevelContext: WallLevelContext = {
     deps,
     capBuilder: createWallCapBuilder(deps),
@@ -1285,8 +1188,7 @@ export function buildInteriorScene(
           : {},
         doorLeafThickness = 0.065,
         doorFrameDepth = openingFrameDepth(openingWall.thickness),
-        // 门套 / 五金 / 门扇三组网格选项：同一扇门里多处部件共用，逐字内联会让
-        // 「改一次金属粗糙度要记得改六处」。
+        // 门套 / 五金 / 门扇三组网格选项：同一扇门里多处部件共用，逐字内联会让「改一次金属粗糙度要记得改六处」。
         doorTrimMeshOptions = { rounded: false, roughness: 0.5, castShadow: false, receiveShadow: false },
         doorLeafPartMeshOptions = {
           rounded: false,

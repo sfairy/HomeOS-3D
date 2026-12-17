@@ -1,37 +1,4 @@
-/**
- * 「附加功能」分区（上游 `mountExtraSourcesEditor`）。
- *
- * ## 结构（与上游逐字同构）
- *
- * ```
- * 附加功能
- * [实时预览弹窗] [添加关联设备] ← 同一行（.i3d-config-row）
- * 添加设备后勾选弹窗内容，设备和实体数量不限。关联设备不改变模型的主控、动画或指示灯。
- * <details class="i3d-extra-chooser">
- * <summary>选择附加功能（已选 N 项）</summary>
- * <input placeholder="搜索已添加设备的实体名称或 ID" aria-label="搜索附加实体">
- * <div class="i3d-extra-source-groups">
- * <details class="i3d-extra-source"> ← 每台设备一份（主设备 + 关联设备 + 原设备暂不可用）
- * <summary>设备名（当前设备） · 已选 N 项</summary>
- * [<div class="i3d-extra-source-actions">移除设备 …</div>] ← 主设备没有
- * <div class="i3d-extra-entity-list">实体行…</div>
- * [<div class="i3d-extra-pages">上一页 x / y · N 项下一页</div>]
- * </details>
- * </div>
- * </details>
- * ```
- *
- * ## 为什么按设备分组而不是一个平铺清单
- *
- * 一台舞台设备可以挂多台 HA 设备的实体（关联设备）。平铺清单里「这条实体属于哪台设备」
- * 只靠一行小字，勾错就要回关联设备里翻；上游按设备折成 `<details>`，并把「移除设备」
- * 放在同一个分组里，语义一目了然。
- *
- * ## 分页
- *
- * 上游每台设备独立分页（40 条 / 页）。一个 NAS 或电视能带出上百个实体，不分页会把整个
- * 配置面板撑到几千像素高。
- */
+/** 「附加功能」分区（上游 `mountExtraSourcesEditor`）。 */
 
 import { extraLabels, extraTypes, purifierRelatedEntities } from '../../../climate/climate'
 import { extraSourceId, removeExtraDevice, selectableExtraEntity } from '@/studio/shared/extra-sources'
@@ -556,12 +523,7 @@ async function pickExtraEntities(options: ExtraSourcesSectionOptions, trigger: H
     : (editorHost.pickerHandle = pickerHandle ?? null)
 }
 
-/**
- * 渲染「附加功能」分区并返回分区元素。
- *
- * 勾选后整块重建（与上游一致）：实体数量有限，重建能保证「已选 N 项」与各设备摘要不漂移；
- * 状态刷新走 `refreshStates()`，只改文字，保住勾选与焦点。
- */
+/** 渲染「附加功能」分区并返回分区元素。勾选后整块重建（与上游一致）：实体数量有限，重建能保证「已选 N 项」与各设备摘要不漂移；状态刷新走 `refreshStates()`，只改文字，保住勾选与焦点。 */
 export function createExtraSourcesSection(options: ExtraSourcesSectionOptions): HTMLElement {
   const { editorHost, item } = options,
     sectionElement = options.createConfigSection('附加功能'),

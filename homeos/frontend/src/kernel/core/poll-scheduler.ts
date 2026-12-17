@@ -1,4 +1,4 @@
-/** 设计要点： */
+/** 轮询调度器：按间隔定时执行任务，支持页面可见性感知。 */
 /** 单个轮询任务定义 */
 interface PollJob {
   fn: () => void | Promise<unknown>

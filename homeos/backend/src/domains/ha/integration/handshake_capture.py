@@ -11,13 +11,7 @@ from typing import Any
 
 from .live_events import live_state_change
 
-#: 握手窗口最多缓冲多少个槽位。
-#:
-#: 这个窗口里不能「不读 socket」：HA 的待发队列会堆积，轻则事件延迟，重则被判为消费
-#: 不过来而踢连接（→ 又触发一轮全量重建）。也不能无限缓冲：大户型在同步那几秒里可能
-#: 收到成百上千条传感器帧。槽位按实体合并（见 ``HandshakeCapture``），因此上界是
-#: 「窗口内发生变化的实体个数」而不是帧速率 —— 实测本机重连时 4 秒 2141 帧只对应
-#: 700 余个实体。只有真正的槽位耗尽才会丢最旧的一格并补一次全量对账。
+#: 握手窗口最多缓冲多少个槽位。也不能无限缓冲：大户型在同步那几秒里可能收到成百上千条传感器帧。
 LIVE_BOOTSTRAP_MAX_FRAMES = 2_000
 
 
@@ -50,8 +44,7 @@ class HandshakeCapture:
 
     def __init__(self, limit: int = LIVE_BOOTSTRAP_MAX_FRAMES) -> None:
         self._limit = max(int(limit), 1)
-        #: 键 = ``s:<entity_id>``（可合并）或 ``u:<收帧序号>``（不可合并，逐格保留）。
-        #: dict 保留插入顺序：被合并的键删后重插，回放时自然按「最新在最后」排序。
+        #: 键 = ``s:<entity_id>``（可合并）或 ``u:<收帧序号>``（不可合并，逐格保留）。dict 保留插入顺序：被合并的键删后重插，回放时自然按「最新在最后」排序。
         self._frames: dict[str, dict[str, Any]] = {}
         self.received = 0
         #: 被同一实体的更新顶掉的帧数（不影响正确性，只用于确认窗口里发生了风暴）。

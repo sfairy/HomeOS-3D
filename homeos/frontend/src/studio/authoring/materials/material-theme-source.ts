@@ -1,16 +1,4 @@
-/**
- * 材质主题的读写与变更广播（上游 `material-theme-source.js`）。
- *
- * 主题是**独立持久化**的（`/api/v1/material-themes`），不随仪表盘草稿保存：
- * - 同一份主题可以被多个仪表盘复用；
- * - 主题的修订号单独参与项目 revision（后端 `materialThemeRevision`），
- *   所以「改了主题、墙板自动刷新」不需要重新保存每个仪表盘。
- *
- * 本地只存两样东西：
- * - `ha-bridge:studio:material-theme`：编辑器**当前选中**的主题 id（设备偏好，
- *   与 `preview-style` 同口径）；
- * - `ha-bridge:material-themes:change`：时间戳戳记，用来跨标签页通知「主题库变了」。
- */
+/** 材质主题的读写与变更广播（上游 `material-theme-source.js`）。 */
 
 import { MATERIAL_THEME_SLOTS } from './material-theme-slots'
 import { readLocalStorage, removeLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'

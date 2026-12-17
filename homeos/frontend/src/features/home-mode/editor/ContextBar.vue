@@ -14,8 +14,7 @@ const isDefaultCollapsed = computed(() => props.embedded)
 const dockSummary = computed(() => props.contextPills.map((pill) => `${pill.label} ${pill.value}`).join(' · '))
 const emit = defineEmits(['pill-click'])
 
-// 点击带 section 的 pill 时向上透传 section 标识，用于跳转到对应分区。
-// 「有没有 section」由 ContextPill 判定，这里不再重复一次。
+// 点击带 section 的 pill 时向上透传 section 标识，用于跳转到对应分区。「有没有 section」由 ContextPill 判定，这里不再重复一次。
 function onPillClick(section) {
   emit('pill-click', section)
 }

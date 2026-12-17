@@ -1,7 +1,3 @@
-/**
- * 浮动组件 单部件外壳
- * 承载 entity/clock/metric/panel 等类型部件，编辑模式下支持拖拽
- */
 <template>
   <div
     :data-afh-id="widget.id"
@@ -39,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+/** 浮动组件单部件外壳：承载 entity/clock/metric/panel 等类型部件，编辑模式支持拖拽。 */
 /**
  * 浮动控制中心 - 单部件外壳
  * - 作为每个浮动部件的统一外壳，承载主题/样式/拖拽/动画

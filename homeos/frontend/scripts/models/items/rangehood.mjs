@@ -1,9 +1,4 @@
-/**
- * `rangehood`（900 × 550 × 450 mm 壁挂油烟机）参数化重建。
- *
- * 槽位：0 外壳（烟道 + 集烟腔）/ 1 饰条（下沿包边）/ 2 滤网 / 3 照明灯带。
- * 壁挂件保留挂载语义：建模时以底面 y=0 为安装基准，`mount: 'wall'` 交给加载器抬升。
- */
+/** `rangehood`（900 × 550 × 450 mm 壁挂油烟机）参数化重建。 */
 import { merge } from '../lib/primitive-kit.mjs'
 import { b } from '../lib/furniture-parts.mjs'
 

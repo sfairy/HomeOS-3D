@@ -7,9 +7,7 @@ function chartDomReady(el: HTMLElement | null): el is HTMLElement {
   return clientWidth > 0 && clientHeight > 0
 }
 
-/**
- * 容器就绪时在动态 import 后幂等 getOrInitChart；await 期间可通过 isActive 放弃初始化。
- */
+/** 容器就绪时在动态 import 后幂等 getOrInitChart；await 期间可通过 isActive 放弃初始化。 */
 export async function ensureDeviceChartOnElement(
   el: HTMLElement | null,
   instance: ECharts | null,

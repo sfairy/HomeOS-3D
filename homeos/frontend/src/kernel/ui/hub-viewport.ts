@@ -3,11 +3,8 @@ import type { MaybeRefOrGetter, Ref } from 'vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, unref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
-// ── useSettingsSidebarReentryReset ──
-/**
- * keep-alive 设置面板：从其它侧栏 Tab 再次进入本页时重置 Hub / Orch 子 Tab。
- * 若 URL 含 ?section= 深链则跳过，避免覆盖跳转目标。
- */
+// useSettingsSidebarReentryReset
+/** keep-alive 设置面板：从其它侧栏 Tab 再次进入本页时重置 Hub / Orch 子 Tab。若 URL 含 ?section= 深链则跳过，避免覆盖跳转目标。 */
 export function useSettingsSidebarReentryReset(
   activeTabSource: MaybeRefOrGetter<string>,
   selfTab: string,
@@ -25,7 +22,7 @@ export function useSettingsSidebarReentryReset(
   )
 }
 
-// ── useAdaptiveViewportPagination ──
+// useAdaptiveViewportPagination
 interface AdaptiveViewportPaginationOptions {
   viewportRef: Ref<HTMLElement | null>
   rowMeasureRef: Ref<HTMLElement | null>

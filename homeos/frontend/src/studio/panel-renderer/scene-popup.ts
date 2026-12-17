@@ -1,8 +1,4 @@
-/**
- * 情景弹窗：一个 `scene-mode` 控件可以携带一组「情景条目」，
- * 点击后弹出 6 条/页的网格。每条复用 `bindSceneMode`，因此指令、去重与状态文案
- * 与页面上的情景控件完全一致。
- */
+/** 情景弹窗：一个 `scene-mode` 控件可以携带一组「情景条目」，点击后弹出 6 条/页的网格。每条复用 `bindSceneMode`，因此指令、去重与状态文案与页面上的情景控件完全一致。 */
 import { bindSceneMode, createSceneActionRequests } from './scene-mode'
 import { SCENE_POPUP_LAYOUT, scenePopupActionKey, scenePopupPage, scenePopupTitle } from './scene-popup-model'
 import { clampNumberWithFallback } from '@/kernel/format/numeric'

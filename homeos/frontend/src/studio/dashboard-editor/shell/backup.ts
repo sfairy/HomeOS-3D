@@ -1,6 +1,4 @@
-/**
- * 复制与备份选择器：实体/统计数据/弹窗实体的复制备份、标题按钮菜单与图标提示。
- */
+/** 复制与备份选择器：实体/统计数据/弹窗实体的复制备份、标题按钮菜单与图标提示。 */
 import { EDITOR_PICKER_PAGE_SIZES } from '@/studio/shared/picker/editor-picker-pagination'
 import { EditorContext } from '../canvas/editor-context'
 import { applyTransformToInspectorCore } from '../inspectors/inspector-sync'

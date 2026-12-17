@@ -18,9 +18,7 @@ import {
 } from '@/domain/entity/climate-power'
 import type { HaEntityAttributes, HaEntityState, HaEntityEntry } from '@/studio/shared/util/ha-entity'
 
-// 开关态 / 运行态判据与 Vue 侧、舞台侧共用同一份实现（`shared/device/climate-power`）：
-// 这三条是最容易分叉、又最难测的逻辑（浴霸 off 态仍可能换气、热水器 0.4 度容差、
-// unknown 不算开机）。此处 re-export 保持既有 `@/studio/shared/device/climate` 导入不变。
+// 开关态 / 运行态判据与 Vue 侧、舞台侧共用同一份实现（`shared/device/climate-power`）：这三条是最容易分叉、又最难测的逻辑（浴霸 off 态仍可能换气、热水器 0.4 度容差、unknown 不算开机）。此处 re-export 保持既有 `@/studio/shared/device/climate` 导入不变。
 
 export { bathHeaterModeUsesAirflow, climateIsPoweredOn, climateIsRunning, climatePresentationMode }
 
@@ -149,13 +147,9 @@ export function resolveClimateDeviceType(deviceComponent: any, deviceState: any,
   const configuredDeviceType = configuredClimateDeviceType(deviceComponent)
   if (configuredDeviceType !== 'auto') return configuredDeviceType
   // 权威来源：后端 device_profile 的分类结论（人工确认优先，其次规则分类）。
-  // 这里**不再**按设备中文名（浴霸 / 风暖）或 hvac_modes 启发式猜型号 ——
-  // 猜出来的结论与后端 `classify()` 是两套规则，同一台设备在 3D 面板、
-  // 语音选目标与自动化执行里会被判成不同类型。投影由 `device-kind-cache` 提供。
   const profileRenderType = climateRenderTypeFromKind(deviceProfileKind(entityId))
   if (profileRenderType) return profileRenderType
-  // 兜底只承认结构事实（实体域），不猜型号：water_heater 域必然是热水器面板，
-  // 其余（climate / 未知）沿用历史默认的空调面板，等用户在设置里确认后自动升级。
+  // 兜底只承认结构事实（实体域），不猜型号：water_heater 域必然是热水器面板，其余（climate / 未知）沿用历史默认的空调面板，等用户在设置里确认后自动升级。
   const entityDomain = String(entityId || deviceState?.entity_id || '').split('.', 1)[0]
   return entityDomain === 'water_heater' ? 'water-heater' : 'air-conditioner'
 }
@@ -289,8 +283,7 @@ export function climateSwingModeLabel(
   )
 }
 export function climateEffectMode(effectState: any, effectDeviceType = 'air-conditioner') {
-  // 档位判定统一交给 domain：cool / heat 之外还有 dry（除湿）与 fan（送风），
-  // 否则这两档的气流在 3D 羽流和弹窗图标里完全一样。
+  // 档位判定统一交给 domain：cool / heat 之外还有 dry（除湿）与 fan（送风），否则这两档的气流在 3D 羽流和弹窗图标里完全一样。
   return climateAirflowMode(effectState, effectDeviceType)
 }
 /** 返回 MDI 图标名，由 `createUiIcon` 渲染。 */
@@ -377,13 +370,7 @@ export function climateDeviceLabel(deviceLabelType: any) {
   return deviceLabelType === 'bath-heater' ? '浴霸' : deviceLabelType === 'water-heater' ? '热水器' : '空调'
 }
 
-/**
- * 气候弹窗标题（`climateDialogTitle`）。
- *
- * 历史遗留：浴霸卡片的默认标签被存成了「空调」，早期只靠「标签非空就用标签」，
- * 于是浴霸弹窗一直显示「空调」。判到「浴霸 + 标签恰好是空调」时才改用兜底
- * （设备名 → 类型中文名），其它情况仍尊重用户自己起的标签。
- */
+/** 气候弹窗标题（`climateDialogTitle`）。 */
 export function climateDialogTitle(
   deviceLabel: unknown,
   deviceName: unknown = '',
@@ -812,14 +799,7 @@ export function lightPresetPendingDecision(pendingPreset: any, nowMs = Date.now(
   return hasReachedMinimumHold && isStableConfirmationElapsed ? 'confirmed' : 'hold'
 }
 
-/**
- * 扫地机地图能不能用（`vacuumMapAvailable`）。
- *
- * 这里的三道校验都是**否决**：标定点数不足 3、坐标不是有限数、三点共线（行列式≈0）
- * 都意味着地图无法与机器人坐标对齐，继续加载只会得到一张错位的图。
- * 早期实现把这三处写成了 `return true`（等于永不判坏），于是「标定坏了」的户型
- * 会一直显示一张歪的地图，而不是退回「地图暂不可用」。
- */
+/** 扫地机地图能不能用（`vacuumMapAvailable`）。 */
 export function vacuumMapAvailable(stateEntry: any) {
   const entityState = stateEntry && Object.hasOwn(stateEntry, 'newState') ? stateEntry.newState : stateEntry
   if (!entityState || ['unavailable', 'unknown'].includes(String(entityState.state || '').toLowerCase())) return false
@@ -854,13 +834,7 @@ export function vacuumMapAvailable(stateEntry: any) {
   return true
 }
 
-/**
- * 现在是否**值得发起**一次地图请求（`vacuumMapRequestable`）。
- *
- * 与 `vacuumMapAvailable` 的唯一差别：`calibration_points: null` 表示「首次校准还没生成」，
- * 这时地图本身是能看的，只是不能用来做坐标换算 —— 把该字段摘掉再判可用即可。
- * 少了这条，新装机器在第一次校准前会一直空白。
- */
+/** 现在是否**值得发起**一次地图请求（`vacuumMapRequestable`）。与 `vacuumMapAvailable` 的唯一差别：`calibration_points: null` 表示「首次校准还没生成」，这时地图本身是能看的，只是不能用来做坐标换算 —— 把该字段摘掉再判可用即可。 */
 export function vacuumMapRequestable(stateEntry: Parameters<typeof vacuumMapAvailable>[0]) {
   const entityState = stateEntry && Object.hasOwn(stateEntry, 'newState') ? stateEntry.newState : stateEntry
   if (entityState?.attributes?.calibration_points === null) {

@@ -558,8 +558,7 @@ export function buildCoverMotorInspectorContext(deps: InspectorContextsDeps): Co
     assetDisplayName: deps.assetDisplayName,
     findAssetById: deps.findAssetById,
     entities: deps.editorCtx.entities,
-    // 天气绑定按钮显示名用：HA 实体自身 `name` 为空时（`has_entity_name`），
-    // 退到所属设备的显示名（`name_by_user || name`）。
+    // 天气绑定按钮显示名用：HA 实体自身 `name` 为空时（`has_entity_name`），退到所属设备的显示名（`name_by_user || name`）。
     get deviceNamesByDeviceId() {
       return deps.editorCtx.deviceNamesByDeviceId
     },
@@ -759,8 +758,7 @@ export async function ensureEntitiesLoaded(
       ? (await deps.editorCtx.entitiesLoadPromise, ensureEntitiesLoaded(deps))
       : deps.editorCtx.entitiesLoadPromise
     : ((deps.editorCtx.entitiesLoadPromise = (async () => {
-        // 0.9.6 严格分页：校验 total/limit/offset、实体去重与目录来源/修订快照；
-        // 翻页途中目录变化时按 code 重试一次，避免旧/新两页混成一份目录。
+        // 0.9.6 严格分页：校验 total/limit/offset、实体去重与目录来源/修订快照；翻页途中目录变化时按 code 重试一次，避免旧/新两页混成一份目录。
         const fetchEntityCatalog = () =>
           readHAEntityCatalog(async (limitRead, offsetRead) => {
             const entitiesResponse = await deps.requestJson('/ha/entities?limit=' + limitRead + '&offset=' + offsetRead)
@@ -776,8 +774,7 @@ export async function ensureEntitiesLoaded(
         deps.editorCtx.entities = collectedEntities.filter(
           (filteredItemsConfig) => filteredItemsConfig.status !== 'missing',
         )
-        // 记下这份目录来自哪台 HA：保存时回传，切换来源后旧标签页的保存会被服务端 409 拒绝。
-        // 来源为空（旧后端 / 未接入多源）时保持空串，服务端把空值视为「未声明」而放行。
+        // 记下这份目录来自哪台 HA：保存时回传，切换来源后旧标签页的保存会被服务端 409 拒绝。来源为空（旧后端 / 未接入多源）时保持空串，服务端把空值视为「未声明」而放行。
         deps.editorCtx.haSource = String(
           (deps.editorCtx.entities as any[]).find((entityRecord) => entityRecord?.haSource)?.haSource || '',
         )

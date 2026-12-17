@@ -1,14 +1,5 @@
 /* color-debt: 本表 219 处色值几乎全部是「白色 / 黑色 + 透明度」的玻璃层刻度（rgba(255,255,255,0.02–0.5) 一类），与设计系统里 --hos-line-* / --hos-surface-* 的刻度并不重合（实测精确匹配率约 17%）。机械替换会整体改变玻璃层次，属需要视觉稿确认的令牌化任务；计数保留在审计 meta 里作为趋势指标。 */
-/*
- * 【加载契约 · 多组件共用】
- * 本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。
- *
- * 为什么：`scoped` 会给选择器最后一段加 `[data-v-xxxx]`，同一份表在不同组件里
- * 就变成两套规则 —— 一半命中、一半落空，且同一份 CSS 会重复打进每个 chunk。
- * 混着写时的症状是「某个面板的间距只在打开顺序不同的时候才对」。
- *
- * 约定：同一份表只以全局方式加载一次（不再由自动门禁检查，靠评审遵守）。
- */
+/* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。 */
 .diagnostics-hub {
   --diag-fs-micro: var(--premium-fs-micro);
   --diag-fs-caption: var(--premium-fs-caption);
@@ -16,17 +7,13 @@
   --diag-fs-title: var(--premium-fs-title);
   --diag-fs-kpi: 17px;
   --diag-fs-section: var(--premium-fs-caption);
-  /* 触控档对齐 lg：原 40px 落在 md(36) 与 lg(44) 之间，与
-     --events-control-h / --notifications-control-h 原值同源。 */
+  /* 触控档对齐 lg：原 40px 落在 md(36) 与 lg(44) 之间，与--events-control-h / --notifications-control-h 原值同源。 */
   --diag-touch: 44px;
-  /* 健康总览主色：翠绿为主，天蓝为辅，琥珀/玫红仅语义告警。
-     amber / rose 早已指向令牌，emerald / sky 却还是 hex —— 同一份调色板里两种写法，
-     于是 `--diag-amber` 是 −300 档、`--diag-emerald` 是 −400 档，亮度不齐。统一到令牌。 */
+  /* 健康总览主色：翠绿为主，天蓝为辅，琥珀/玫红仅语义告警。 */
   --diag-emerald: var(--set-success);
   --diag-sky: var(--set-info);
   --diag-cyan: #22d3ee;
-  /* 原名 `--diag-violet`，值却是 teal-300(`#5eead4`) —— 名实不符，容易在改配色时被改成
-     真紫而破坏「健康=青绿」的语义。改成与值相符的名字（值不变，视觉零改动）。 */
+  /* 原名 `--diag-violet`，值却是 teal-300(`#5eead4`) —— 名实不符，容易在改配色时被改成真紫而破坏「健康=青绿」的语义。改成与值相符的名字（值不变，视觉零改动）。 */
   --diag-teal: #5eead4;
   --diag-amber: var(--set-warn);
   --diag-rose: var(--set-danger);
@@ -220,7 +207,7 @@
   background: none;
 }
 
-/* ── Hero 健康卡 ── */
+/* Hero 健康卡 */
 .diag-hero-card {
   padding: 8px 10px !important;
   background:
@@ -231,7 +218,7 @@
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
 }
 
-/* ── 配置健康分卡片 ── */
+/* 配置健康分卡片 */
 .diag-config-health-card {
   padding: var(--hos-panel-padding-default, 20px) var(--settings-inset-x, 2rem) !important;
   background:
@@ -657,7 +644,7 @@
   text-decoration: none;
 }
 
-/* ── 告警条 ── */
+/* 告警条 */
 .diag-alert-stack {
   display: flex;
   flex-direction: column;
@@ -694,7 +681,7 @@
   opacity: 0.85;
 }
 
-/* ── 指标磁贴 ── */
+/* 指标磁贴 */
 .diag-metric-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -780,7 +767,7 @@
   color: var(--set-text-tertiary);
 }
 
-/* ── 连接服务卡 ── */
+/* 连接服务卡 */
 .diag-service-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -922,7 +909,7 @@
   white-space: normal;
 }
 
-/* ── 区块标题 ── */
+/* 区块标题 */
 .diag-section-card {
   padding-top: 4px !important;
 }
@@ -955,7 +942,7 @@
   box-shadow: 0 0 10px color-mix(in srgb, var(--section-accent, var(--diag-emerald)) 45%, rgba(0, 0, 0, 0));
 }
 
-/* ── 资源仪表盘 ── */
+/* 资源仪表盘 */
 .diag-gauge-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1034,7 +1021,7 @@
   line-height: 1.5;
 }
 
-/* ── 前端性能 Hero ── */
+/* 前端性能 Hero */
 .diag-perf-hero {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1353,7 +1340,7 @@
   color: var(--set-success);
 }
 
-/* ── 监控指标 Tab（Bento 仪表盘）── */
+/* 监控指标 Tab（Bento 仪表盘） */
 
 .diag-metrics-loading-card {
   min-height: 200px;
@@ -1370,7 +1357,7 @@
   color: var(--set-text-secondary);
 }
 
-/* ── 诊断导出 Tab ── */
+/* 诊断导出 Tab */
 .diag-export-shell {
   display: flex;
   flex-direction: column;
@@ -1611,13 +1598,7 @@
   min-width: 0;
 }
 
-/*
- * 补救入口（「前往家庭模式排查 →」）。
- *
- * 这里原本是 `--set-success`(绿)，但它出现在一张**错误卡片**里：卡片边框、角标都用
- * `--set-danger`，而唯一的可点入口却是成功绿 —— 读起来像「导出成功了」。改成中性
- * 主文字色：既区分于红色告警，也不冒充成功态。
- */
+/* 补救入口（「前往家庭模式排查 →」）。 */
 .diag-export-errors__link {
   display: inline-flex;
   align-items: center;
@@ -1768,7 +1749,7 @@
   text-decoration: underline;
 }
 
-/* —— DiagnosticsLogSection —— */
+/* DiagnosticsLogSection */
 .dl-icon-info-soft {
   color: var(--set-info);
   opacity: 0.7;
@@ -1781,7 +1762,7 @@
   border: var(--hos-hairline) solid var(--set-info-border, rgba(var(--set-info-rgb), 0.22));
 }
 
-/* —— DiagnosticsOverviewSection —— */
+/* DiagnosticsOverviewSection */
 .do-text-success {
   color: var(--set-success);
 }
@@ -1789,13 +1770,13 @@
   color: var(--set-danger);
 }
 
-/* —— DiagnosticsPanel —— */
+/* DiagnosticsPanel */
 .diagnostics-load-error {
   margin-bottom: 16px;
   padding: calc(var(--settings-content-gap) * 1.2) var(--settings-content-gap);
 }
 
-/* —— DiagnosticsRuntimeLogsSection —— */
+/* DiagnosticsRuntimeLogsSection */
 .diagnostics-hub:has(.diag-runtime-shell) .settings-page-inset--scroll {
   display: flex;
   flex-direction: column;

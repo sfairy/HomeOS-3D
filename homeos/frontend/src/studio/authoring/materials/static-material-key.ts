@@ -1,14 +1,7 @@
-/** 静态合批 / 渲染缓存用的**网格材质键**：把 `MeshStandardMaterial` 的可见状态拍平成稳定字符串。
- *
- * 从 `../studio/studio-app.ts` 的巨型闭包中抽出（P4 拆单体）：纯函数，无闭包依赖；
- * 不适用的网格（蒙皮 / 批量 / 半透明 / 自定义 shader 钩子…）返回空串，调用方据此跳过合批。
- */
+/** 静态合批 / 渲染缓存用的**网格材质键**：把 `MeshStandardMaterial` 的可见状态拍平成稳定字符串。从 `../studio/studio-app.ts` 的巨型闭包中抽出（P4 拆单体）：纯函数，无闭包依赖；不适用的网格（蒙皮 / 批量 / 半透明 / 自定义 shader 钩子…）返回空串，调用方据此跳过合批。 */
 import * as threeModuleMin from '/static/vendor/three/0.187.0/three.module.min.js'
 
-/**
- * 允许出现在合批键里的**程序化共享贴图**通道：加载期统一挂、全场景共享、
- * 且它们的强度参数（`bumpScale` / `normalScale` / `envMapIntensity`）都在材质键里。
- */
+/** 允许出现在合批键里的**程序化共享贴图**通道：加载期统一挂、全场景共享、且它们的强度参数（`bumpScale` / `normalScale` / `envMapIntensity`）都在材质键里。 */
 const BATCHABLE_PROGRAMMATIC_TEXTURE_KEYS: ReadonlySet<string> = new Set(['bumpMap', 'normalMap', 'envMap'])
 
 export function buildStaticMaterialKey(sourceMesh: any, isTextureAware = false, isColorOnly = false) {

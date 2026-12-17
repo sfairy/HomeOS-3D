@@ -1,7 +1,4 @@
-<!--
-  高级参数工作区。按分区渲染开关字段与输入字段，内嵌 SystemConfigFieldCell 与 SystemConfigSectionDock，
-  支持开发 key 显示。
--->
+<!-- 高级参数工作区。按分区渲染开关字段与输入字段，内嵌 SystemConfigFieldCell 与 SystemConfigSectionDock，支持开发 key 显示。 -->
 <template>
   <SettingsCard
     :key="section.key"

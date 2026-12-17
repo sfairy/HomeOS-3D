@@ -128,8 +128,7 @@ SIGNATURE_EXCLUDED_KEYS = frozenset(
 #: 合并计数时保留的近期请求编号条数。
 RECENT_REQUEST_IDS = 6
 
-# 上下文键的中文标签：仅用于把诊断日志渲染成人能读的段落（api/global_logs 导出）。
-# 与前端 global-log 查看器共用 log_dictionary 中的词表；这里仅追加旧版扩展字段。
+# 上下文键的中文标签：仅用于把诊断日志渲染成人能读的段落（api/global_logs 导出）。与前端 global-log 查看器共用 log_dictionary 中的词表；这里仅追加旧版扩展字段。
 CONTEXT_LABELS = {
     **_CONTEXT_LABELS,
     "state_source": "状态来源",
@@ -174,9 +173,7 @@ def _utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-#: 一次性业务票据：备份检查单路径与备份工作目录都带可重放的凭据。
-#: 两个分支共用一个正则，`_mask_backup_ticket` 只在**读路径**（`_mask_event`）复用，
-#: 保证「写时遮盖」与「读时兜底遮盖」用的是同一套规则，不会一边漏一边补。
+#: 一次性业务票据：备份检查单路径与备份工作目录都带可重放的凭据。两个分支共用一个正则，`_mask_backup_ticket` 只在**读路径**（`_mask_event`）复用，保证「写时遮盖」与「读时兜底遮盖」用的是同一套规则，不会一边漏一边补。
 _BACKUP_TICKET = re.compile(r"(/api/v1/backups/jobs/)[A-Za-z0-9_-]+|([/\\]backup-work[/\\])[0-9a-f]{32}")
 
 
@@ -255,9 +252,7 @@ def _safe_text(value: Any, *, limit: int) -> str:
 
 def safe_context(value: dict[str, Any] | None) -> dict[str, Any]:
     result = {}
-    # 先落到局部变量再迭代：Cython 3.3.0 会在 `(value or {}).items()` 这种
-    # 「带 `dict[...] | None` 注解的参数 + or 兜底 + 直接 .items()」的组合上崩在
-    # AnalyseExpressionsTransform（SimpleCallNode.args 为 None），构建期直接失败。
+    # 先落到局部变量再迭代：Cython 3.3.0 会在 `(value or {}).items()` 这种「带 `dict[...] | None` 注解的参数 + or 兜底 + 直接 .items()」的组合上崩在AnalyseExpressionsTransform（SimpleCallNode.args 为 None），构建期直接失败。
     source = value or {}
     for key, item in source.items():
         if key not in CONTEXT_KEYS or item is None:
@@ -517,8 +512,7 @@ def _request_view(events: Iterable[tuple[bool, dict[str, Any]]], request_id: str
 class GlobalLogStore:
     """存储在持久化数据目录中的 JSONL 事件日志。"""
 
-    #: 延迟写入队列容量。满即丢弃并计数：热路径（中间件、长连接）宁可少一条诊断，
-    #: 也不能把事件循环卡在写盘上。
+    #: 延迟写入队列容量。满即丢弃并计数：热路径（中间件、长连接）宁可少一条诊断，也不能把事件循环卡在写盘上。
     DEFERRED_CAPACITY = 200
 
     def __init__(self, data_dir: Path, *, retention_days: int = 7, max_bytes: int = 5242880) -> None:
@@ -527,9 +521,7 @@ class GlobalLogStore:
         self.retention_days = max(1, int(retention_days))
         self.max_bytes = max(65536, int(max_bytes))
         self._lock = threading.RLock()
-        #: 后台落盘线程唤醒事件：append() 只入内存队列并置位，绝不在调用线程（通常是
-        #: 事件循环）里做 open/write/fsync。旧实现每条日志同步写盘，一个请求路径上的
-        #: 多条日志会直接叠加成事件循环的阻塞时间。
+        #: 后台落盘线程唤醒事件：append() 只入内存队列并置位，绝不在调用线程（通常是事件循环）里做 open/write/fsync。旧实现每条日志同步写盘，一个请求路径上的多条日志会直接叠加成事件循环的阻塞时间。
         self._wake = threading.Event()
         #: 落盘尝试计数 + 条件变量：flush() 用它等待「至少尝试过一次落盘」。
         self._flush_attempts = 0
@@ -538,13 +530,11 @@ class GlobalLogStore:
         self._last_pruned_at = None
         self._recent_events = {}
         self._pending = deque(maxlen=2000)
-        #: 延迟写入队列（只在 ``deferred_writes()`` 作用域内非空）。热路径把「写一条
-        #: 诊断」变成 ``put_nowait``，真正的落盘由单个 asyncio 任务顺序完成。
+        #: 延迟写入队列（只在 ``deferred_writes()`` 作用域内非空）。热路径把「写一条诊断」变成 ``put_nowait``，真正的落盘由单个 asyncio 任务顺序完成。
         self._deferred: asyncio.Queue[Any] | None = None
         #: 延迟队列满时的丢弃计数（与 ``_dropped_events`` 一起报进 ``storage_status``）。
         self._deferred_dropped = 0
-        #: ``clear()`` 的代数：延迟队列里取号时的代际与当前不一致，说明这条事件是在
-        #: 「日志已被清空」之前入队的，必须丢弃 —— 否则清空后旧事件又冒出来。
+        #: ``clear()`` 的代数：延迟队列里取号时的代际与当前不一致，说明这条事件是在「日志已被清空」之前入队的，必须丢弃 —— 否则清空后旧事件又冒出来。
         self._clear_generation = 0
         #: ``(mtime_ns, size) → 解析后的文件事件``：轮询读时避免每次重解析整个 JSONL。
         self._parsed_cache: tuple[tuple[int, int], list[dict[str, Any]]] | None = None
@@ -734,8 +724,7 @@ class GlobalLogStore:
             with os.fdopen(descriptor, "ab") as output:
                 if separate_partial_line:
                     output.write(b"\n")
-                # 编码规则与 prune 共用 `_encode_event`：两处各写一份 JSON 参数，
-                # 迟早出现「全量重写后的行比追加的短/长」这类不可解释的字节差。
+                # 编码规则与 prune 共用 `_encode_event`：两处各写一份 JSON 参数，迟早出现「全量重写后的行比追加的短/长」这类不可解释的字节差。
                 output.writelines(_encode_event(pending) for pending in self._pending)
                 output.flush()
             self._pending.clear()
@@ -771,11 +760,9 @@ class GlobalLogStore:
             now = _utc_now()
             self._merge_recent_event(signature, event, now)
             if correlate:
-                # 同一条故障的多条记录用这条事件的 id 串起来；签名在它之前算好，
-                # 否则每条都带唯一 correlationId，合并计数与关联查询同时失效。
+                # 同一条故障的多条记录用这条事件的 id 串起来；签名在它之前算好，否则每条都带唯一 correlationId，合并计数与关联查询同时失效。
                 metadata["correlationId"] = event["id"]
-                # 空上下文时 `_build_log_event` 不会挂 `context`，这里要补上，
-                # 否则 correlationId 只写进一个没人引用的局部字典。
+                # 空上下文时 `_build_log_event` 不会挂 `context`，这里要补上，否则 correlationId 只写进一个没人引用的局部字典。
                 event["context"] = metadata
             if len(self._pending) == self._pending.maxlen:
                 self._dropped_events += 1
@@ -1018,8 +1005,7 @@ class GlobalLogStore:
         try:
             stat = self.path.stat()
         except OSError as error:
-            # 文件还没创建（首启动）→ 正常，静默跳过缓存；其它 IO 故障留一行诊断，
-            # 否则「日志页永远空白」会没有任何线索。两种情况都不缓存，下次仍会重试。
+            # 文件还没创建（首启动）→ 正常，静默跳过缓存；其它 IO 故障留一行诊断，否则「日志页永远空白」会没有任何线索。两种情况都不缓存，下次仍会重试。
             if strict:
                 raise
             if not isinstance(error, FileNotFoundError):

@@ -10,12 +10,7 @@ import { stableModelTextureKey } from '../cache'
 
 import { findAncestorField as findUserFieldInAncestors, isVisibleWithin as isVisibleWithAncestors } from './scene-graph'
 
-/**
- * 接触阴影的处理器：地面支撑层探测 + 生命周期。
- *
- * 祖先链查询（找 `userData` 字段、判可见性）已收进 `./scene-graph` ——
- * 与 `region-lights.ts` 共用同一份实现，避免两处对 `visible` 的判定口径分叉。
- */
+/** 接触阴影的处理器：地面支撑层探测 + 生命周期。祖先链查询（找 `userData` 字段、判可见性）已收进 `./scene-graph` —— 与 `region-lights.ts` 共用同一份实现，避免两处对 `visible` 的判定口径分叉。 */
 function isContactCasterMaterial(candidateMaterial: any) {
   return !!(
     candidateMaterial &&
@@ -90,8 +85,7 @@ function computeSurfaceLevels(threeApi: any, meshList: any, floorY: any, levelLi
     .map((levelEntry) => ({
       height: levelEntry.height / levelEntry.area,
       top: levelEntry.top,
-      // 面积要留给上层做「保底 + 权重」选层：丢掉它就只能按高度一刀切，
-      // 桌面摆件（面积极小、位置最高）会被地面家具的阴影挤掉。
+      // 面积要留给上层做「保底 + 权重」选层：丢掉它就只能按高度一刀切，桌面摆件（面积极小、位置最高）会被地面家具的阴影挤掉。
       area: levelEntry.area,
       raisedFloor: levelEntry.raisedFloor === true,
     }))
@@ -498,16 +492,7 @@ export function createContactShadowController({
       (targetState.uniforms.plan2SurfaceLookup.value = placeholderTexture),
       (targetState.uniforms.plan2SurfaceOpacity.value = 0)
   }
-  /**
-   * 现存的 `target` 能不能直接拿去烘焙。
-   *
-   * 不能只看尺寸：持久缓存还原出来的那块**不是** `WebGLRenderTarget`，而是
-   * `{ width, height, texture, restored, dispose }` 这样一个壳（见
-   * `contact-shadow-persistent-cache`）。尺寸刚好相等时旧的判断会跳过重建，
-   * 把壳交给 `renderer.setRenderTarget` —— three 在里头调
-   * `renderTarget.addEventListener('dispose', …)` 直接抛
-   * `d.addEventListener is not a function`，整个渲染循环就此中断。
-   */
+  /** 现存的 `target` 能不能直接拿去烘焙。不能只看尺寸：持久缓存还原出来的那块**不是** `WebGLRenderTarget`，而是`{ width, height, texture, restored, dispose }` 这样一个壳（见`contact-shadow-persistent-cache`）。 */
   const isReusableRenderTarget = (
     existingTarget: { isRenderTarget?: boolean; width?: number; height?: number } | null | undefined,
     sizePx: number,
@@ -534,11 +519,7 @@ export function createContactShadowController({
       }
     )
   }
-  /**
-   * 平面高度扫描的 memo：同一批 caster 的顶点扫描每层只做一次。
-   * 扫描是顶点级的（模型越复杂越贵），但落地高度只跟 caster 集合、地面高度、
-   * 层数上限有关；这三项没变就直接复用上一次结果。
-   */
+  /** 平面高度扫描的 memo：同一批 caster 的顶点扫描每层只做一次。扫描是顶点级的（模型越复杂越贵），但落地高度只跟 caster 集合、地面高度、层数上限有关；这三项没变就直接复用上一次结果。 */
   function resolveSurfaceLevels(
     casterMeshes: SurfaceCaster[],
     floorBaseY: number,
@@ -556,8 +537,7 @@ export function createContactShadowController({
       stats.surfaceReuses++
       return { levels: cachedLevels.levels, candidates: cachedLevels.candidates }
     }
-    // 先把候选放宽到 3 倍，再交给「保底 + 权重」选层：`computeSurfaceLevels` 自己按
-    // 面积切会让桌面摆件（面积极小、位置最高）直接出局；保底名额必须在这里留出来。
+    // 先把候选放宽到 3 倍，再交给「保底 + 权重」选层：`computeSurfaceLevels` 自己按面积切会让桌面摆件（面积极小、位置最高）直接出局；保底名额必须在这里留出来。
     const candidateLimit = Math.max(settings.maxSurfaceLevels, settings.maxSurfaceLevels * 3),
       candidates = computeSurfaceLevels(THREE, casterMeshes, floorBaseY, candidateLimit),
       levels = selectSurfacePlanes(candidates, settings.maxSurfaceLevels)
@@ -607,8 +587,7 @@ export function createContactShadowController({
     const ceil = Math.ceil(Math.sqrt(levelHeights.length)),
       tileSizePx = Math.min(settings.surfaceResolution, Math.floor(renderer.capabilities.maxTextureSize / ceil)),
       atlasSizePx = ceil * tileSizePx
-    // 同 `ensureRenderTargets`：持久缓存还原出来的 `surface` 也是壳对象（尺寸刚好
-    // 相等时会跳过重建，随后 `surface.viewport.set` 一样会炸），必须按 `isRenderTarget` 判断。
+    // 同 `ensureRenderTargets`：持久缓存还原出来的 `surface` 也是壳对象（尺寸刚好相等时会跳过重建，随后 `surface.viewport.set` 一样会炸），必须按 `isRenderTarget` 判断。
     if (!(surfaceEntry.surface?.isRenderTarget === true && surfaceEntry.surface.width === atlasSizePx)) {
       surfaceEntry.surface?.dispose?.()
       surfaceEntry.surface = new THREE.WebGLRenderTarget(atlasSizePx, atlasSizePx, {
@@ -1635,10 +1614,7 @@ export function createContactShadowController({
     sync: syncFloors,
     invalidate: invalidate,
     invalidateContext: invalidateAllFloors,
-    /**
-     * 车辆停稳后重新烘焙一次影子（上游 `refreshPose`）。
-     * 保留布局缓存：只有车影所在楼层的接收面需要重算，整份布局重建没有收益。
-     */
+    /** 车辆停稳后重新烘焙一次影子（上游 `refreshPose`）。保留布局缓存：只有车影所在楼层的接收面需要重算，整份布局重建没有收益。 */
     refreshPose(floorIds: any = null) {
       isDisposed || invalidate(floorIds, true)
     },

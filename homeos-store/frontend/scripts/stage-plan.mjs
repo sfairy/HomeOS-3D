@@ -1,19 +1,5 @@
 #!/usr/bin/env node
-/**
- * 生成商店首屏「3D 舞台」里的等距户型示意图。
- *
- * 为什么用脚本画而不是手写 SVG：墙体、门洞、家具、设备点必须在同一套平面坐标里推导，
- * 手写路径时门开在哪一侧、设备落在哪个房间很容易和户型对不上。这里只维护一份平面数据
- * （单位米），投影、遮挡顺序、设备百分比坐标都由脚本算出来。
- *
- * 相机是标准等距：sx = (x - y) * cos30，sy = (x + y) * sin30 - z。
- * 墙统一切到 0.62m 高——墙越高，身后被挡住的地面越多（0.62m 会挡住约 1.24m 进深），
- * 小房间就只剩一条缝了。
- *
- * 用法：node homeos-store/frontend/scripts/stage-plan.mjs
- * 产物：homeos-store/frontend/public/static/media/stage-plan.svg
- *      终端同时打印设备锚点的百分比坐标，贴回 content/home.ts 的 STAGE.anchors。
- */
+/** 生成商店首屏「3D 舞台」里的等距户型示意图。为什么用脚本画而不是手写 SVG：墙体、门洞、家具、设备点必须在同一套平面坐标里推导，手写路径时门开在哪一侧、设备落在哪个房间很容易和户型对不上。 */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,14 +7,14 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT_SVG = path.resolve(HERE, "../public/static/media/stage-plan.svg");
 
-// ---------------------------------------------------------------- 平面尺寸（米）
+// 平面尺寸（米）
 
 const FW = 14; // 东西向
 const FD = 9; // 南北向（y 越大越靠近观察者）
 const WALL_H = 0.62;
 const WALL_T = 0.17;
 
-// ---------------------------------------------------------------- 投影
+// 投影
 
 const K = Math.sqrt(3) / 2;
 const S = 0.5;
@@ -72,11 +58,10 @@ const px = (x, y, z = 0) =>
     .join(",");
 const mid = (a, b) => (a + b) / 2;
 
-// ---------------------------------------------------------------- 材质
+// 材质
 
 const MAT = {
-  // 顶面最亮、+y 面次之、+x 面最暗：一束从左上来打的光。
-  // 墙面用竖直渐变而不是纯色，墙脚自然压暗，看起来才有体积。
+  // 顶面最亮、+y 面次之、+x 面最暗：一束从左上来打的光。墙面用竖直渐变而不是纯色，墙脚自然压暗，看起来才有体积。
   wall: { top: "#f8f4ec", y: "url(#wallY)", x: "url(#wallX)", edge: "rgba(28,36,48,.26)" },
   wood: { top: "#c79e74", y: "#ad8760", x: "#92704b", edge: "rgba(32,24,15,.32)" },
   woodDeep: { top: "#b28760", y: "#98704c", x: "#7e5b3b", edge: "rgba(32,24,15,.32)" },
@@ -93,7 +78,7 @@ const GLASS_FILL = "rgba(176,214,228,.34)";
 const GLASS_EDGE = "rgba(226,244,250,.7)";
 const GLASS = { top: GLASS_FILL, y: GLASS_FILL, x: GLASS_FILL, edge: GLASS_EDGE };
 
-// ---------------------------------------------------------------- SVG 片段
+// SVG 片段
 
 /** 顶面/地板这类平贴在地面上的阴影与贴图，先攒起来，最后统一模糊。 */
 const floorMarks = [];
@@ -139,7 +124,7 @@ function plane(x0, x1, y0, y1, z, fill, extra = "") {
   });
 }
 
-// ---------------------------------------------------------------- 深度排序
+// 深度排序
 
 const volumes = [];
 
@@ -148,7 +133,7 @@ function vol(key, svg) {
   volumes.push({ key, svg });
 }
 
-// ---------------------------------------------------------------- 地板
+// 地板
 
 const ROOMS = [
   { label: "餐厅", at: [1.62, 3.02], x: [0, 3.6], y: [0, 3.6], floor: "wood" },
@@ -192,12 +177,7 @@ function floorOf(room) {
   return out.join("");
 }
 
-// ---------------------------------------------------------------- 墙
-
-/**
- * dir='x'：墙沿 x 走向，at 是 y；dir='y'：墙沿 y 走向，at 是 x。
- * open 里的 a/b 是沿墙方向的位置；kind：door / window / slider / railing / entry / open。
- */
+/** dir='x'：墙沿 x 走向，at 是 y；dir='y'：墙沿 y 走向，at 是 x。open 里的 a/b 是沿墙方向的位置；kind：door / window / slider / railing / entry / open。 */
 const WALLS = [
   {
     dir: "x",
@@ -388,7 +368,7 @@ function addEntryDoor(wall, seg) {
 
 for (const wall of WALLS) emitWall(wall);
 
-// ---------------------------------------------------------------- 家具
+// 家具
 
 function shadowOf(x0, x1, y0, y1, z) {
   floorMarks.push(plane(x0 + 0.1, x1 + 0.1, y0 + 0.1, y1 + 0.1, z + 0.002, "rgba(12,18,26,.2)"));
@@ -503,7 +483,7 @@ function addFloorLamp(cx, cy) {
   );
 }
 
-/* ---- 餐厅 ---- */
+/* 餐厅 */
 addTable(1.2, 2.6, 1.3, 2.2, 0.74, MAT.wood);
 addChair(1.34, 1.72, 0.86, 1.24, "y-");
 addChair(2.08, 2.46, 0.86, 1.24, "y-");
@@ -512,7 +492,7 @@ addChair(2.08, 2.46, 2.26, 2.64, "y+");
 addPlant(3.24, 0.5, 0.2, 0.5);
 addPlant(0.42, 3.18, 0.22, 0.55);
 
-/* ---- 厨房 ---- */
+/* 厨房 */
 addBox(3.76, 6.84, 0.07, 0.66, 0, 0.86, MAT.stone, { shadow: false });
 addBox(3.76, 6.84, 0.07, 0.66, 0.86, 0.9, MAT.linen, { shadow: false });
 addBox(3.76, 4.36, 0.66, 2.2, 0, 0.86, MAT.stone, { shadow: false });
@@ -524,7 +504,7 @@ addBox(6.22, 6.86, 1.02, 1.76, 1.3, 1.34, MAT.metal, { shadow: false });
 shadowOf(3.76, 6.86, 0.07, 2.2, 0);
 lightPool(5.2, 1.6, 1.3, "coolPool", 0.55);
 
-/* ---- 卫生间 ---- */
+/* 卫生间 */
 addBox(7.1, 8.05, 0.1, 1.05, 0, 0.07, MAT.stone);
 addGlassPanel({ dir: "y", at: 8.05 }, 0.1, 1.05, 0.07, 0.92);
 addGlassPanel({ dir: "x", at: 1.05 }, 7.1, 8.05, 0.07, 0.92);
@@ -534,7 +514,7 @@ addBox(8.53, 8.87, 0.34, 0.68, 0.4, 0.44, MAT.stone, { shadow: false });
 addTable(7.06, 7.5, 1.16, 1.72, 0.82, MAT.linen, MAT.metal);
 addBox(7.16, 7.42, 1.26, 1.62, 0.82, 0.86, MAT.stone, { shadow: false });
 
-/* ---- 次卧 ---- */
+/* 次卧 */
 addBed(10.0, 11.5, 0.12, 2.18, "y-");
 addBox(9.58, 9.96, 0.12, 0.52, 0, 0.48, MAT.wood);
 addBox(11.54, 11.92, 0.12, 0.52, 0, 0.48, MAT.wood);
@@ -543,7 +523,7 @@ addBox(9.3, 9.94, 2.6, 4.04, 1.02, 1.06, MAT.woodDeep, { shadow: false });
 addPlant(13.28, 4.06, 0.2, 0.5);
 lightPool(10.75, 1.5, 1.25, "warmPool", 0.7);
 
-/* ---- 主卧 ---- */
+/* 主卧 */
 addBed(9.36, 11.46, 5.62, 7.22, "x-");
 addBox(9.36, 9.76, 4.98, 5.38, 0, 0.48, MAT.wood);
 addBox(9.36, 9.76, 7.46, 7.86, 0, 0.48, MAT.wood);
@@ -555,7 +535,7 @@ addBox(9.32, 9.78, 8.28, 8.74, 1.24, 1.28, MAT.metal, { shadow: false });
 addPlant(13.3, 8.26, 0.2, 0.5);
 lightPool(10.6, 6.5, 1.5, "warmPool", 0.75);
 
-/* ---- 客厅 ---- */
+/* 客厅 */
 addBox(0.86, 3.9, 4.5, 7.94, 0.004, 0.022, MAT.rug, { shadow: false });
 floorMarks.push(plane(0.98, 3.78, 4.62, 7.82, 0.026, "none", ' stroke="rgba(255,255,255,.22)" stroke-width="0.9"'));
 addBox(0.08, 0.56, 5.9, 7.44, 0, 0.42, MAT.wood);
@@ -577,7 +557,7 @@ addPlant(0.42, 4.06, 0.2, 0.5);
 lightPool(4.5, 5.42, 1.85, "warmPool", 0.9);
 lightPool(0.95, 6.72, 1.25, "coolPool", 0.8);
 
-/* ---- 玄关 ---- */
+/* 玄关 */
 addBox(8.62, 9.06, 6.3, 7.5, 0, 0.92, MAT.wood);
 addBox(8.6, 9.08, 6.28, 7.52, 0.92, 0.96, MAT.woodDeep, { shadow: false });
 // 门口地垫：顺带把入户门的位置标出来
@@ -585,14 +565,14 @@ addBox(7.62, 8.46, 8.16, 8.82, 0.004, 0.018, MAT.dark, { shadow: false });
 floorMarks.push(plane(7.66, 8.42, 8.2, 8.78, 0.022, "none", ' stroke="rgba(255,255,255,.16)" stroke-width="0.8"'));
 lightPool(8.05, 7.9, 0.9, "warmPool", 0.55);
 
-/* ---- 阳台 ---- */
+/* 阳台 */
 addPlant(0.52, 8.42, 0.22, 0.6);
 addPlant(6.44, 8.44, 0.22, 0.6);
 addTable(3.0, 4.0, 8.28, 8.74, 0.4, MAT.wood);
 addChair(2.34, 2.98, 8.26, 8.76, "x-");
 addChair(4.02, 4.66, 8.26, 8.76, "x+");
 
-// ---------------------------------------------------------------- 组装
+// 组装
 
 volumes.sort((a, b) => a.key - b.key);
 
@@ -703,7 +683,7 @@ const svg = `<?xml version="1.0" encoding="UTF-8"?>
 fs.mkdirSync(path.dirname(OUT_SVG), { recursive: true });
 fs.writeFileSync(OUT_SVG, svg, "utf8");
 
-// ---------------------------------------------------------------- 设备锚点
+// 设备锚点
 
 const ANCHORS = [
   { id: "screen", plan: [0.36, 6.7], label: "电视" },

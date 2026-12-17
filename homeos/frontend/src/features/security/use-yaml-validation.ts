@@ -3,9 +3,7 @@ import { ref } from 'vue'
 import { apiGet, apiPost } from '@/kernel/http/index'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 
-/**
- * 统一远程校验状态。
- */
+/** 统一远程校验状态。 */
 export function useYamlValidation({
   method = 'post',
   endpoint,
@@ -40,9 +38,7 @@ export function useYamlValidation({
   /** 校验结果消息（成功/失败描述） */
   const message = ref<string>('')
 
-  /**
-   * 调用后端校验端点
-   */
+  /** 调用后端校验端点 */
   async function validate(yamlText: string) {
     if (!endpoint && !request) return { valid: false, message: '未配置校验端点' }
     validating.value = true

@@ -1,7 +1,4 @@
-/**
- * 导航默认值：楼层 → 默认分类的规则从 `stage.ts` 迁出，
- * 让「首次进入某楼层」与「切楼层保持分类」共用同一套判断。
- */
+/** 导航默认值：楼层 → 默认分类的规则从 `stage.ts` 迁出，让「首次进入某楼层」与「切楼层保持分类」共用同一套判断。 */
 
 export const FLOOR_CATEGORY_CHOICES: ReadonlyArray<readonly [string, string]> = Object.freeze([
   ['overview', '3D（总览）'],
@@ -12,10 +9,7 @@ export const FLOOR_CATEGORY_CHOICES: ReadonlyArray<readonly [string, string]> = 
   ['security', '安防'],
 ] as const)
 
-/**
- * 归入「环境」分类的通用家电：设备模型类型 → `devices` 分区集合名。
- * 与后端设备档案、前端 `page: 'environment'` 保持同一份口径。
- */
+/** 归入「环境」分类的通用家电：设备模型类型 → `devices` 分区集合名。与后端设备档案、前端 `page: 'environment'` 保持同一份口径。 */
 export const ENVIRONMENT_APPLIANCES: Readonly<Record<string, string>> = Object.freeze({
   humidifier: 'humidifiers',
   dehumidifier: 'dehumidifiers',
@@ -35,14 +29,7 @@ export function configuredModuleKinds(moduleConfigSource: Record<string, any> = 
     deviceConfig = moduleConfigSource.devices || {},
     securityConfig = moduleConfigSource.security || {}
   return [
-    /**
-     * `overview` 必须排在最前：舞台导航的第一个页签是「3D」（总览），
-     * `stage/refresh.ts` 用 `configuredModuleKinds.indexOf(kind) < 0` 决定页签是否隐藏，
-     * 少了这一项，「3D」页签会被无条件隐藏、点击也被 `switchModule` 的
-     * `includes` 判断拒掉 —— 表现为「导航里的 3D 按钮不见了」。
-     * 它本身没有设备配置，但确实是可配置的一级导航分类（`FLOOR_CATEGORY_CHOICES`
-     * 里的「3D（总览）」），所以这里无条件返回。
-     */
+    /** `overview` 必须排在最前：舞台导航的第一个页签是「3D」（总览），`stage/refresh.ts` 用 `configuredModuleKinds.indexOf(kind) < 0` 决定页签是否隐藏，少了这一项，「3D」页签会被无条件隐藏、点击也被 `switchModule` 的`includes` 判断拒掉 —— 表现为「导航里的 3D 按钮不见了」。 */
     'overview',
     'light',
     ...([
@@ -94,27 +81,13 @@ function configuredFloorCategory(componentProperties: Record<string, any>, floor
   return configuredModuleKinds(componentProperties, floorId).includes(configuredCategory) ? configuredCategory : ''
 }
 
-/**
- * 某楼层的默认分类：配置合法才用，否则停在「3D（总览）」。
- *
- * 回落值必须是总览而不是灯光：舞台一进来本来就停在「3D」，未配置的仪表回落到灯光
- * 等于每次打开都自己换一次页签；而配置项「打开时显示的分类」在没有配置时显示的也是
- * 这一项，回落值和下拉显示不一致就会再次变成「设置了没效果」。
- */
+/** 某楼层的默认分类：配置合法才用，否则停在「3D（总览）」。回落值必须是总览而不是灯光：舞台一进来本来就停在「3D」，未配置的仪表回落到灯光等于每次打开都自己换一次页签；而配置项「打开时显示的分类」在没有配置时显示的也是这一项，回落值和下拉显示不一致就会再次变成「设置了没效果」。 */
 export function defaultFloorCategory(componentProperties: Record<string, any> = {}, floorId: string) {
   if (floorId === 'all') return 'overview'
   return configuredFloorCategory(componentProperties, floorId) || 'overview'
 }
 
-/**
- * 切楼层时分类的策略：
- *
- * - `same`（同类型切换）：保持当前分类，新楼层没有该分类时回落到该层默认分类；
- * - `remember`（跟随自定义）：切到哪一层就用该层设置的分类。
- *
- * 之前 `remember` 被判成 `same`，两项行为完全相同 —— 「跟随自定义」永远不生效，
- * 用户看到的就是这个设置没有反应。
- */
+/** 切楼层时分类的策略 */
 export function floorSwitchMode(componentProperties: Record<string, any> = {}) {
   return componentProperties.navigationDefaults?.floorSwitch === 'remember' ? 'remember' : 'same'
 }

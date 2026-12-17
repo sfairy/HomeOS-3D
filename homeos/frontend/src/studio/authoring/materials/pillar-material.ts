@@ -42,10 +42,7 @@ export function resolvePillarMaterialSpec(
       wallFollow: false,
     }
   }
-  /**
-   * 配墙：三种槽位统一成墙色 + 墙的膜厚。仿的是同一面墙的延续 —— 柱础 / 柱帽不该有两种漆，
-   * 也不该是一根实心柱。墙色缺省时退到家具色（千分之一的兜底路径，保证不出现纯白柱子）。
-   */
+  /** 配墙：三种槽位统一成墙色 + 墙的膜厚。墙色缺省时退到家具色（千分之一的兜底路径，保证不出现纯白柱子）。 */
   const wallColor = Number(palette?.wall ?? palette?.furniture ?? 0xffffff) >>> 0
   const paletteWallOpacity = palette?.wallOpacity
   const wallOpacity =

@@ -41,7 +41,6 @@ function readEventLogRecordFilterState(cfg: SystemConfig | null | undefined): Ev
   }
 }
 
-/* ── 原 event-log-record-filter-util.ts 的实现 ── */
 /** 事件日志记录筛选 composable + 域预设（自 connection.internals 抽出） */
 
 /** 排除模式：常见噪声/高频变更域 */

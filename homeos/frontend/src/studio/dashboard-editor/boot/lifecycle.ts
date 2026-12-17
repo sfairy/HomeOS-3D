@@ -516,11 +516,7 @@ import { createBindingRepair } from '@/studio/platform/navigation/binding-repair
 import { weatherSceneStyle as weatherSceneStyleImpl } from '../../panel-renderer/weather-forecast'
 import { confirmAction } from '../../shared/ui'
 let disposeActiveEditor: (() => void) | null = null
-/**
- * 未保存副本恢复用的「保存尝试」记录（revision + 文档指纹）。
- *
- * 每次保存成功前先记一笔；刷新加载项目时清空，只有点「恢复修改」时才从快照里接回来。
- */
+/** 未保存副本恢复用的「保存尝试」记录（revision + 文档指纹）。每次保存成功前先记一笔；刷新加载项目时清空，只有点「恢复修改」时才从快照里接回来。 */
 let recoverySaveAttempts: any[] = []
 function setRecoverySaveAttempts(saveAttempts: any[]): void {
   recoverySaveAttempts = Array.isArray(saveAttempts) ? saveAttempts : []
@@ -572,13 +568,7 @@ function remapDeletedPageReferences(
   }
 }
 
-/**
- * 引导仪表盘编辑器（重复调用会先回收上一次）。
- *
- * 由 `EditorView.vue` 在 `onMounted` 调用、`onBeforeUnmount` 调 `teardownEditor()`。
- * 原实现是「模块求值即执行的一次性引导脚本」（顶层直接读 DOM 契约、起定时器、注册全局监听）——
- * ESM 只求值一次，卸载后回到同一文档必然白屏。现在整包搬入本函数：每次挂载重建全部状态，卸载统一回收。
- */
+/** 引导仪表盘编辑器（重复调用会先回收上一次）。 */
 export function bootEditor(): void {
   teardownEditor()
   const scope = createLegacyScope('editor-home')
@@ -627,7 +617,7 @@ export function bootEditor(): void {
       }
     }
 
-    // ── 依赖域绑定（原 355 条手写转发包装）：deps 容器构造一次，对外函数同形 ──
+    // 依赖域绑定（原 355 条手写转发包装）：deps 容器构造一次，对外函数同形
     const shellControls = bindDeps(shellControlsDeps)({
       refreshEditorViewportFit: refreshEditorViewportFitImpl,
       refreshComponentDialogScale: refreshComponentDialogScaleImpl,
@@ -1238,9 +1228,7 @@ export function bootEditor(): void {
       openPopupEntityCopyBackupPicker,
       onPopupModuleCancelButtonClick,
     } = copyBackupPickers
-    // `copyBackupPickersDeps()` 是声明在 5xxx 的函数声明（会被提升），但它读的这两个值是 const，
-    // 不会提升：引导期第一次调用转发器（下面的 `previewModeForIcon(...)` / `sharedReferenceId(...)`）
-    // 就发生在 5xxx 之前，所以要在这里先初始化，否则依赖袋求值时撞进 TDZ。
+    // `copyBackupPickersDeps()` 是声明在 5xxx 的函数声明（会被提升），但它读的这两个值是 const，不会提升：引导期第一次调用转发器（下面的 `previewModeForIcon(...)` / `sharedReferenceId(...)`）就发生在 5xxx 之前，所以要在这里先初始化，否则依赖袋求值时撞进 TDZ。
     const entityPickerHintText = '推荐去 HA 复制实体 ID，粘贴搜索。可精准选择。'
     const { deferUntilEntitiesLoaded: popupBeingRenamed }: any = createEditorPickerLifecycle({
       getEntitiesLoaded: () => editorCtx.isAreEntitiesLoaded,
@@ -1270,8 +1258,7 @@ export function bootEditor(): void {
       requestDeleteAssetFolder,
       scaleDraftDocument,
     } = assetManagement
-    // 全部绑定函数的合集：deps 工厂用 spread 一次性获得，
-    // 不再为每个函数写一个「延迟读取」的 getter。
+    // 全部绑定函数的合集：deps 工厂用 spread 一次性获得，不再为每个函数写一个「延迟读取」的 getter。
     const fn = {
       ...shellControls,
       ...workspaceDocument,
@@ -1295,15 +1282,10 @@ export function bootEditor(): void {
     const findElement = (selectorState: any) => editorRootElement.querySelector(selectorState)
     // 拆分后 deps 工厂会用 ...homeElements 展开；先放稳定空对象，查询完成后原地填充。
     const homeElements: any = {}
-    // 引导期注册的全局副作用句柄：卸载时必须显式释放（此前两个定时器与 body 级
-    // MutationObserver 都是「一次性注册、永不解绑」，切走编辑器后仍在后台唤醒主线程）。
-    // 引导体自己创建的资源统一登记到托管实例：释放逻辑只有一份（editor-resources.ts），
-    // 回收清单也从「散落的 let / 数组」变成这一个句柄。
+    // 引导期注册的全局副作用句柄：卸载时必须显式释放（此前两个定时器与 body 级MutationObserver 都是「一次性注册、永不解绑」，切走编辑器后仍在后台唤醒主线程）。引导体自己创建的资源统一登记到托管实例：释放逻辑只有一份（editor-resources.ts），回收清单也从「散落的 let / 数组」变成这一个句柄。
     const editorResources = createEditorResources('editor-home')
     installSettingsDialogBackdropGuard()
-    // 组件族是全量的按需 chunk：编辑器里用户随时能插入任意类型，所以这里**在引导阶段就预取全量**，
-    // 不跟着某份草稿裁剪。预取与随后的取数/建 DOM 并行，正常情况下第一次 setDocument 时已就绪；
-    // 万一没赶上，`PanelRenderer.setDocument` 末尾还有一次「补到新族就重渲染」的兜底。
+    // 组件族是全量的按需 chunk：编辑器里用户随时能插入任意类型，所以这里**在引导阶段就预取全量**，不跟着某份草稿裁剪。预取与随后的取数/建 DOM 并行，正常情况下第一次 setDocument 时已就绪；万一没赶上，`PanelRenderer.setDocument` 末尾还有一次「补到新族就重渲染」的兜底。
     ensureRegistryComponents().catch((registryError: unknown) => {
       console.error('[editor] 组件族 chunk 预取失败', registryError)
     })
@@ -1965,17 +1947,11 @@ export function bootEditor(): void {
     let scenePopupPreviewDialog: any = null
     /** 失效配置检查器：延迟创建，依赖 `requestJson` 的活绑定。 */
     let bindingRepairInstance: any = null
-    /**
-     * 请求封装（P4 搬进 `net/request-json`）：超时 / 中止 / CSRF / 401-403 跳转。
-     * 本身是 `async`，薄绑定只返回 Promise（不写 `async`，免得撞 `require-await`）。
-     */
+    /** 请求封装（P4 搬进 `net/request-json`）：超时 / 中止 / CSRF / 401-403 跳转。本身是 `async`，薄绑定只返回 Promise（不写 `async`，免得撞 `require-await`）。 */
 
     /** 数字步进器去重集合（P4 搬进 `controls/number-stepper`，按引用注入）。 */
     const numberStepperDeps = () => ({ enhancedNumberInputsSet })
-    /**
-     * 检查器数字输入增强（P4 搬进 `controls/number-stepper`）：**保留原签名** —— 本函数在 6xxx 行
-     * 被当作裸函数值交给外部 ctx（`formatLastSeen,`），多一个 `deps` 首参会把调用方的实参顶掉。
-     */
+    /** 检查器数字输入增强（P4 搬进 `controls/number-stepper`）：**保留原签名** —— 本函数在 6xxx 行被当作裸函数值交给外部 ctx（`formatLastSeen,`），多一个 `deps` 首参会把调用方的实参顶掉。 */
     function workspaceDocumentDeps(): WorkspaceDocumentDeps {
       return {
         ...homeElements,
@@ -2413,12 +2389,7 @@ export function bootEditor(): void {
     document.addEventListener('visibilitychange', () => {
       document.hidden && recoveryWriter.flush()
     })
-    /**
-     * 3D 配置入口 / 弹窗是否正开着。
-     *
-     * 自动重载（HA 目录变化、撤销重做）时不要重置 2D 画布：否则会把正在编辑的
-     * 3D 入口、楼层弹窗或借用中的预览一起关掉。
-     */
+    /** 3D 配置入口 / 弹窗是否正开着。自动重载（HA 目录变化、撤销重做）时不要重置 2D 画布：否则会把正在编辑的3D 入口、楼层弹窗或借用中的预览一起关掉。 */
     function lightingPanelDeps(): LightingPanelDeps {
       return {
         ...homeElements,
@@ -3328,8 +3299,7 @@ export function bootEditor(): void {
           startY: onFloorplanAutoLightingHandlePointermove.clientY,
           startLeft: targetBoundsEntry.left,
           startTop: targetBoundsEntry.top,
-          // 尺寸与「不越出视口」的上限只在按下时量一次：pointermove 里再读
-          // getBoundingClientRect 会因刚写过样式而强制同步布局。
+          // 尺寸与「不越出视口」的上限只在按下时量一次：pointermove 里再读getBoundingClientRect 会因刚写过样式而强制同步布局。
           maxLeft: Math.max(8, window.innerWidth - targetBoundsEntry.width - 8),
           maxTop: Math.max(8, window.innerHeight - targetBoundsEntry.height - 8),
         }
@@ -3347,8 +3317,7 @@ export function bootEditor(): void {
       )
         return
       lightingDragMoveEvent.preventDefault()
-      // 只登记目标坐标；实际写样式在下一帧统一执行 —— pointermove 一帧可触发多次，
-      // 每次都写样式+读布局会让拖拽跟随变卡（每次两趟布局）。
+      // 只登记目标坐标；实际写样式在下一帧统一执行 —— pointermove 一帧可触发多次，每次都写样式+读布局会让拖拽跟随变卡（每次两趟布局）。
       editorCtx.lightingPanelDragPending = {
         x: clampNumber(
           editorCtx.lightingPanelDragStateState.startLeft +
@@ -4911,7 +4880,7 @@ export function bootEditor(): void {
       handleOperationError,
       copyBackupPickers: copyBackupPickersDeps,
     })
-    // ── P4 切片转发器（声明级切片：宿主侧薄转发器 + 依赖袋，都是函数声明 → 提升，位置无关）──
+    // P4 切片转发器（声明级切片：宿主侧薄转发器 + 依赖袋，都是函数声明 → 提升，位置无关）
 
     function copyBackupPickersDeps(): CopyBackupPickersDeps {
       return {
@@ -5782,8 +5751,7 @@ export function bootEditor(): void {
       document.visibilityState === 'visible' &&
         (actionDraftDocument().catch(() => {}), pollAssetCatalogVersion().catch(() => {}), triggerKey().catch(() => {}))
     })
-    // 页面恢复可见时的补跑已由 poll-scheduler 统一处理（可见即刻执行一次），
-    // 这里不再重复注册，避免同一次切回标签页发两遍请求。
+    // 页面恢复可见时的补跑已由 poll-scheduler 统一处理（可见即刻执行一次），这里不再重复注册，避免同一次切回标签页发两遍请求。
     Promise.all([
       reuseTokenForNewUrl(),
       triggerKey(),
@@ -5854,7 +5822,7 @@ export function bootEditor(): void {
     })
     syncHistoryButtons()
 
-    // ── 显式回收：引导体自己持有的句柄（全局注册由 legacy-scope 负责）──────────
+    // ── 显式回收：引导体自己持有的句柄（全局注册由 legacy-scope 负责）
     return () => {
       runEditorTeardown({
         registerEditorCommandHandler: (handler) => registerEditorCommandHandler(handler),

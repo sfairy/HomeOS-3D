@@ -216,12 +216,7 @@ export function getSidebarWidgetClass(type: string): string {
   return WIDGET_REGISTRY_META[canonicalizeWidgetType(type)]?.sidebarClass || 'widget-compact'
 }
 
-/**
- * 各侧栏微件类型的预设卡片高度（px）——侧栏高度预设的唯一数据源。
- * 经 resolveSidebarWidgetHeightPx 由 RightSidebar.vue 以内联 style 下发；
- * RightSidebar.css 不再按类型重复声明 height/min-height（仅保留全局下限）。
- * 恢复预设与自定义保存该值时主页显示相同；未列出的类型回退到紧凑型默认值。
- */
+/** 各侧栏微件类型的预设卡片高度（px）——侧栏高度预设的唯一数据源。经 resolveSidebarWidgetHeightPx 由 RightSidebar.vue 以内联 style 下发；RightSidebar.css 不再按类型重复声明 height/min-height（仅保留全局下限）。 */
 const SIDEBAR_WIDGET_DEFAULT_HEIGHT: Record<string, number> = {
   clock: 80,
   weather: 280,

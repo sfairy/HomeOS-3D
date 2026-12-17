@@ -1,13 +1,4 @@
-/**
- * 低矮草（× 0.42 ×）
- *
- * 参照：沿阶草 / 苔草 / 低矮麦冬（地被）
- * - 66 片短叶（0.18–0.4m）沿地面放射，倾角 35°–65°，向外铺开成盘状；
- * - 叶片宽 1.8–2.4cm、叶尖收细，中间一撮略高（0.35–0.4m）；
- * - 中心 4cm 高的土丘（深色），落地不是悬空的草皮。
- *
- * 槽位：1 light=嫩叶 / 2 dark=土丘(soil) / 3 leaf=主叶。
- */
+/** 低矮草（× 0.42 ×）参照：沿阶草 / 苔草 / 低矮麦冬（地被） */
 import { merge } from '../lib/primitive-kit.mjs'
 import { between, blade, fitGroups, random, sphere } from '../lib/garden-parts.mjs'
 

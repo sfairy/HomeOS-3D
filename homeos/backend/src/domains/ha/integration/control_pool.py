@@ -26,10 +26,6 @@ CONTROL_KEEPALIVE_CONNECTIONS = 8
 CONTROL_KEEPALIVE_EXPIRY_SECONDS = 30
 
 #: 慢服务（远程学习 / AI 生成 / 固件安装）专用的并发配额。
-#:
-#: 与普通控制**分开计数**是这一层存在的理由：一个「学习整套遥控器」的请求可以合法地
-#: 占用连接几分钟，如果和点灯共用 16 个槽位，几次学习就能让全屋控制排队到超时。
-#: 慢服务之间再互相无限制也不好，所以给一个较小的固定配额。
 SLOW_SERVICE_MAX_CONCURRENCY = 3
 
 

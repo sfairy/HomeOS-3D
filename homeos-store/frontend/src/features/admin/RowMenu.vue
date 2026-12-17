@@ -46,12 +46,7 @@ function open() {
   });
 }
 
-/**
- * 关闭浮层。
- *
- * restoreFocus：只有 Esc 这种「用户主动取消、期望留在原地」的关闭才把焦点还给触发按钮；
- * 点击外部 / 滚动 / 数据刷新导致的关闭不抢焦点，否则会打断用户下一个动作。
- */
+/** 关闭浮层。restoreFocus：只有 Esc 这种「用户主动取消、期望留在原地」的关闭才把焦点还给触发按钮；点击外部 / 滚动 / 数据刷新导致的关闭不抢焦点，否则会打断用户下一个动作。 */
 function close(options: { restoreFocus?: boolean } = {}) {
   if (!visible.value) return;
   visible.value = false;

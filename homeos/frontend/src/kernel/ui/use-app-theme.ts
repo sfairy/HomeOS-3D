@@ -1,4 +1,4 @@
-/** - 读取后台 ui 配置中的 accentColor，将其应用到 document.documentElement 的 CSS 变量。 */
+/** 读取后台 ui 配置中的 accentColor，将其应用到 document.documentElement 的 CSS 变量。 */
 import { onMounted, onUnmounted } from 'vue'
 import { getConfigSection, onConfigChange } from '@/kernel/config/frontend-config.store'
 import type { ConfigChangeListener } from '@/kernel/config/frontend-config.types'

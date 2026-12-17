@@ -85,14 +85,11 @@ def _numeric_condition(condition: dict[str, Any], states: dict[str, dict[str, An
     entity = states.get(str(condition.get("entityId") or ""))
     if not entity:
         return False
-    # 与 HA 读数同一套解析口径（``reading_float``）：数字、数字字符串都接受，
-    # ``bool`` / ``None`` / 带单位的文本返回 ``None`` —— 不再用 float() 裸转，
-    # 那样类型检查看不到 None，只有运行期才炸成 TypeError。
+    # 与 HA 读数同一套解析口径（``reading_float``）：数字、数字字符串都接受，``bool`` / ``None`` / 带单位的文本返回 ``None`` —— 不再用 float() 裸转，那样类型检查看不到 None，只有运行期才炸成 TypeError。
     actual = reading_float(entity.get("state"))
     target = reading_float(condition.get("value"))
     if actual is None or target is None:
-        # 状态或阈值不是数字（``unknown`` / 用户填了单位）：条件不成立并留痕 ——
-        # 静默返回 False 会让「模式再也不执行」变成无解谜题。
+        # 状态或阈值不是数字（``unknown`` / 用户填了单位）：条件不成立并留痕 ——静默返回 False 会让「模式再也不执行」变成无解谜题。
         logger.debug("数值条件无法解析，按不满足处理: %r vs %r", entity.get("state"), condition.get("value"))
         return False
     op = _NUMERIC_OPS.get(str(condition.get("op") or "gt"))

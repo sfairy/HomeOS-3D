@@ -11,7 +11,7 @@ from functools import cache
 from ..providers.llm_provider_interface import LlmToolSchema
 
 
-# ===== 自动化族 ====
+# 自动化族
 def _automation_draft_schemas() -> list[LlmToolSchema]:
     """自动化草案（Phase 1）：发现 / 创建 / 修订 / 读取。"""
     return [
@@ -353,7 +353,7 @@ def _automation_schemas() -> list[LlmToolSchema]:
     ]
 
 
-# ===== 其余工具族 ====
+# 其余工具族
 def _search_and_control_schemas() -> list[LlmToolSchema]:
     """搜索 / 查状态 / 控制设备 / 列房间这几类基础工具的 schema。"""
     return [

@@ -1,7 +1,4 @@
-<!--
-  安防区域中心。顶部 Tab 在「运行监控」与「区域配置」间切换，并负责从监控态
-  跳转到配置态聚焦某个区域、配置保存后回到监控态。
--->
+<!-- 安防区域中心。顶部 Tab 在「运行监控」与「区域配置」间切换，并负责从监控态跳转到配置态聚焦某个区域、配置保存后回到监控态。 -->
 <template>
   <section class="sov-zones glass-shine">
     <div class="sov-zones__glow" aria-hidden="true" />

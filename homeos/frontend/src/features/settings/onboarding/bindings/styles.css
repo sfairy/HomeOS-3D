@@ -1,13 +1,6 @@
-/**
- * onboarding/bindings 分组里**非 scoped** 的样式。
- *
- * 带 `scoped` 的表（hazard-binding-status / hazard-bindings-section 之外的那几个）
- * 保持独立：作用域样式合并进全局表会泄漏到其他组件。
- */
+/* onboarding/bindings 分组里**非 scoped** 的样式。带 `scoped` 的表（hazard-binding-status / hazard-bindings-section 之外的那几个）保持独立：作用域样式合并进全局表会泄漏到其他组件。 */
 
-/* ======================================================================
- * account-list-editor.css
- * ====================================================================== */
+/* account-list-editor.css */
 
 .account-list-editor {
   display: flex;
@@ -179,9 +172,7 @@
   padding-left: 0 !important;
 }
 
-/* ======================================================================
- * hazard-bindings-section.css
- * ====================================================================== */
+/* hazard-bindings-section.css */
 
 .hazard-bind {
   display: flex;
@@ -744,9 +735,7 @@
   opacity: 0.85;
 }
 
-/* ======================================================================
- * settings-bindings-account-section.css
- * ====================================================================== */
+/* settings-bindings-account-section.css */
 
 .bind-energy-dock {
   margin-top: 10px;

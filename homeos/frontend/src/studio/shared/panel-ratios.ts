@@ -1,18 +1,4 @@
-/**
- * 绘制台面板比例的首帧缓存。
- *
- * 真值在场景 settings（`detailsPanelWidthRatio` / `previewPanelRatio`，随场景 payload
- * 从后端到达），`applyDetailsRatio` / `applyPanelRatios` 把最终（已夹紧的）比例写进
- * CSS 变量。问题在于 payload 到达之前，`.studio-shell` 只能按 CSS 兜底排一帧
- * （右栏 `29vw`、预览 `52%`），随后才换成用户上次的宽度 —— 从仪表盘编辑器切进
- * 户型图绘制时，那一两帧的列宽跳变就是「样式不对的瞬间」。
- *
- * 这里只做**首帧提示**：进入绘制台时先按上次落地的比例排布，payload 到达后仍以
- * 服务端 settings 为准（比例被夹紧、或换了项目导致不同，都只是把这一跳推回正常语义）。
- *
- * 纯 localStorage，不依赖任何运行期对象：`authoring/editor-ui/workspace.ts`（写）与
- * `entries/StudioView.vue`（首帧读）都要用，放 `app/shared` 这个叶子层避免成环。
- */
+/** 绘制台面板比例的首帧缓存。纯 localStorage，不依赖任何运行期对象：`authoring/editor-ui/workspace.ts`（写）与`entries/StudioView.vue`（首帧读）都要用，放 `app/shared` 这个叶子层避免成环。 */
 
 import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
 
@@ -52,12 +38,7 @@ function readStudioPanelRatios(): StudioPanelRatios | null {
   }
 }
 
-/**
- * 记录一次落地（场景 settings 生效 / 用户拖拽分隔条）的比例。
- *
- * 拖拽期间每次都调，因此只有值真的变了才写 localStorage —— 否则每一帧都有一次同步
- * 读改写。`patch` 允许只更新一个字段（两个 apply 函数各自只负责自己那个）。
- */
+/** 记录一次落地（场景 settings 生效 / 用户拖拽分隔条）的比例。拖拽期间每次都调，因此只有值真的变了才写 localStorage —— 否则每一帧都有一次同步读改写。 */
 export function writeStudioPanelRatios(patch: Partial<StudioPanelRatios>): void {
   const stored = readStudioPanelRatios()
   const current = stored ?? FALLBACK
@@ -80,15 +61,7 @@ export function writeStudioPanelRatios(patch: Partial<StudioPanelRatios>): void 
   }
 }
 
-/**
- * 首帧排布：把缓存的比例写到壳层与右栏上（与引擎写的变量、单位完全一致）。
- *
- * 必须在浏览器绘制第一帧之前调用（`onMounted` 里、第一个 `await` 之前）；
- * 之后这两个变量由引擎接管，Vue 不再参与，避免重新渲染时把用户刚拖的宽度盖回旧值。
- *
- * 宽度要按引擎同一条下限（右栏不小于 360px）夹一次：缓存里存的是服务端原值，
- * 而引擎最终写进 CSS 的是夹紧后的值，不先夹就会出现「首帧 349px → 引擎 355px」的小跳。
- */
+/** 首帧排布：把缓存的比例写到壳层与右栏上（与引擎写的变量、单位完全一致）。必须在浏览器绘制第一帧之前调用（`onMounted` 里、第一个 `await` 之前）；之后这两个变量由引擎接管，Vue 不再参与，避免重新渲染时把用户刚拖的宽度盖回旧值。 */
 export function applyStudioPanelRatios(
   studioShell: HTMLElement | null | undefined,
   detailsPanel: HTMLElement | null | undefined,

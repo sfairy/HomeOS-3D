@@ -21,13 +21,9 @@ import type {
 } from '@homeos/shared'
 import type { ClientPowerSettings } from '@/kernel/client-power'
 
-/**
- * 高级运行参数编辑器：分区 / 字段结构。
- * 用于系统配置编辑器的动态表单渲染与序列化。
- */
+/** 高级运行参数编辑器：分区 / 字段结构。用于系统配置编辑器的动态表单渲染与序列化。 */
 
-/** 配置字段类型：string=字符串，number=数值，boolean=布尔，password=密码，array=数组，object=对象，entity=实体，entity-list=实体列表，select=下拉选择，
- * multi-select=固定选项多选（来源静音 / 免打扰星期） */
+/** 配置字段类型：string=字符串，number=数值，boolean=布尔，password=密码，array=数组，object=对象，entity=实体，entity-list=实体列表，select=下拉选择，multi-select=固定选项多选（来源静音 / 免打扰星期） */
 type SystemConfigFieldType =
   | 'string'
   | 'number'
@@ -61,10 +57,7 @@ export type EditableConfigSnapshot = Record<string, Record<string, unknown>>
 /** 待保存字段 key（格式：sectionKey:fieldKey） */
 export type SystemConfigPendingFieldKey = `${string}:${string}`
 
-/**
- * 系统配置类型：后端 GET/PUT /system/config 响应体与局部 patch。
- * 分区类型优先引用 @homeos/shared，避免 FE 平行重声明漂移。
- */
+/** 系统配置类型：后端 GET/PUT /system/config 响应体与局部 patch。分区类型优先引用 @homeos/shared，避免 FE 平行重声明漂移。 */
 
 /** 后端 GET/PUT /system/config 响应体（分区结构与 AppConfigData 对齐） */
 export interface SystemConfig {

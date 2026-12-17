@@ -1,21 +1,6 @@
 <script setup lang="ts">
 import ComponentActionTrigger from './ComponentActionTrigger.vue'
-/**
- * 数据与图表类检查器（灯光统计 / 折线图 / 事件流 / 时间 / 日期 / 天气）。
- *
- * 从 `entries/EditorView.vue` 模板整段切出。切分脚本
- * `studio_template_seam` 一次性脚本（已随 2026-11-28 瘦身删除） 已随「拆除自定义门禁 / 冒烟体系」删除且无替代品，
- * 现在这些模板是手写维护的源文件 —— 不要再去找那个脚本。
- * 这些段落是**引擎命令式填充的静态 DOM 契约**（`getElementById` / `querySelector`），
- * 本组件自身仍是零 Vue 指令、无 props / emits，用多根模板渲染，DOM 结构与切片前一致
- * （不新增包裹元素）。唯一例外是「动作」区的 3 个触发块改用
- * `ComponentActionTrigger.vue`：那 11 行标记在 5 个检查器里一共写了 27 遍。
- * 该子组件的 props **必须保持静态** —— 引擎会命令式改写它渲染出的
- * `<select data-action-target>` 子节点与 `.component-action-target` 的 hidden，
- * Vue 一旦重渲染就会把这些改动清掉。
- *
- * 改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。
- */
+/** 数据与图表类检查器（灯光统计 / 折线图 / 事件流 / 时间 / 日期 / 天气）。改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。 */
 </script>
 
 <template>

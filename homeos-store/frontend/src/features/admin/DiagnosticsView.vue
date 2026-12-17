@@ -165,13 +165,7 @@ const { active, pick } = useAdminTabs(
   computed(() => tabs),
 );
 
-/**
- * 访问过的分区：隐藏 tab 首次激活时才挂载。
- *
- * 面板里有 7 张 DataTable，每张挂载即拉一次接口；用 v-show 一次性挂载全部会让
- * 打开诊断页就连发 7 个请求。这里按需挂载（首次访问后保留，切回来不再重拉），
- * 视觉与交互不变。
- */
+/** 访问过的分区：隐藏 tab 首次激活时才挂载。 */
 const visitedTabs = ref<Set<string>>(new Set());
 watch(
   active,

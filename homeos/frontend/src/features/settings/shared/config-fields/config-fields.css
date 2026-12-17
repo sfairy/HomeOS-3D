@@ -1,13 +1,4 @@
-/*
- * 【加载契约 · 多组件共用】
- * 本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。
- *
- * 为什么：`scoped` 会给选择器最后一段加 `[data-v-xxxx]`，同一份表在不同组件里
- * 就变成两套规则 —— 一半命中、一半落空，且同一份 CSS 会重复打进每个 chunk。
- * 混着写时的症状是「某个面板的间距只在打开顺序不同的时候才对」。
- *
- * 约定：同一份表只以全局方式加载一次（不再由自动门禁检查，靠评审遵守）。
- */
+/* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。 */
 .media-pl-modal {
   position: fixed;
   inset: 0;
@@ -206,8 +197,7 @@
   min-height: 36px;
 }
 
-/* 时长不再另立一套（原 0.25s）：合并到全局唯一的 .fade-*（modal-theme.css），
-   本组件 <Transition name="fade"> 照常生效，只是与全站淡化节奏一致。 */
+/* 时长不再另立一套（原 0.25s）：合并到全局唯一的 .fade-*（modal-theme.css），本组件 <Transition name="fade"> 照常生效，只是与全站淡化节奏一致。 */
 
 @container hos-canvas (max-width: 640px) {
   .config-actions {
@@ -586,10 +576,7 @@
   }
 }
 
-/* ── 固定选项多选（来源静音 / 免打扰星期）──
- * 用 chip 而不是下拉：这些字段的选项少且互斥性弱，一次看到全部比「展开-勾选-再展开」
- * 快得多，也避免用户手填内部枚举名（``earthquake-eew`` 这种填错不会报错）。
- */
+/* ── 固定选项多选（来源静音 / 免打扰星期）── 用 chip 而不是下拉：这些字段的选项少且互斥性弱，一次看到全部比「展开-勾选-再展开」快得多，也避免用户手填内部枚举名（``earthquake-eew`` 这种填错不会报错）。 */
 .params-cell-chips {
   display: flex;
   flex-wrap: wrap;
@@ -632,8 +619,7 @@
   width: 100%;
 }
 
-/* 横滑能力由 `.hos-hscroll` 提供（见 assets/styles/hos-hscroll.css）；
-   这里只保留本编辑器特有的外观调整，避免同一属性有两份实现。 */
+/* 横滑能力由 `.hos-hscroll` 提供（见 assets/styles/hos-hscroll.css）；这里只保留本编辑器特有的外观调整，避免同一属性有两份实现。 */
 .nested-obj-editor__table-wrap {
   border-radius: 0;
   border: none;

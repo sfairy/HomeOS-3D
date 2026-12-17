@@ -1,6 +1,4 @@
-<!--
-  底部信息栏项配色选择器。弹出面板展示预设色板，选中后向上抛出 update:modelValue。
--->
+<!-- 底部信息栏项配色选择器。弹出面板展示预设色板，选中后向上抛出 update:modelValue。 -->
 <template>
   <div ref="rootRef" class="ef-color-picker">
     <button

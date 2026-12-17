@@ -52,20 +52,13 @@ MAX_PEERS = 20
 #: 本地命令标记有效期（秒）：同实体在窗口内的翻转归因为本地下发
 LOCAL_MARK_TTL_SECONDS = 10.0
 #: 数值型传感器的最小记录间隔（秒）。
-#:
-#: 传感器每变一次读数就落一行时序，实测单机每天 20 万行以上（`agent_context_timeline`
-#: 11 天 208 万行 / 900MB 库）。这里只节流「数值 → 数值」的抖动；开关、不可用这类
-#: 语义翻转照常记录，因果复盘的可用性不受影响。
 NUMERIC_THROTTLE_SECONDS = 300.0
 NUMERIC_RECORD_RATIO = 0.10
 #: 参与数值节流的域。
 NUMERIC_THROTTLE_DOMAINS = frozenset({"sensor", "number", "input_number"})
 #: 节流表上限：超过就整体丢弃重建，避免无界增长。
 NUMERIC_THROTTLE_MAX_KEYS = 4096
-#: 纯时间刻度实体：值每秒都在变，但「几点几分」没有任何因果复盘价值。
-#:
-#: 实测这类实体占剩余写入的大头（`sensor.time` / `time_utc` / `date_time` 等
-#: 每个每天 1,440 行 × 5 个），却是查「谁在什么时候开过灯」时完全无用的噪音。
+#: 纯时间刻度实体：值每秒都在变，但「几点几分」没有任何因果复盘价值。实测这类实体占剩余写入的大头（`sensor.time` / `time_utc` / `date_time` 等每个每天 1,440 行 × 5 个），却是查「谁在什么时候开过灯」时完全无用的噪音。
 CLOCK_ENTITY_PATTERNS = (
     "sensor.time",
     "sensor.date",
@@ -85,10 +78,7 @@ PRUNE_BATCH_SIZE = 2000
 PRUNE_MAX_BATCHES = 20
 #: 单次查询上限
 MAX_QUERY_ROWS = 100
-#: ``last_on_since`` 回退扫描的行数上限。
-#:
-#: 正常路径走「未结束行」（每台设备一行），只有没有未结束记录的实体才回退到这里；
-#: 上限的作用是给历史脏数据兜底，不让一次调用把某台设备的历史全捞出来。
+#: ``last_on_since`` 回退扫描的行数上限。正常路径走「未结束行」（每台设备一行），只有没有未结束记录的实体才回退到这里；上限的作用是给历史脏数据兜底，不让一次调用把某台设备的历史全捞出来。
 LAST_ON_FALLBACK_ROWS = 2000
 
 
@@ -123,10 +113,6 @@ def _is_numeric_text(value: Any) -> bool:
 
 
 #: 时序行里**真正会被读取**的 context 字段：归因只认这两个（见 ``_resolve_source``）。
-#:
-#: HA 的 ``context`` 还带一个每事件唯一的 ``id``（ULID）。实测 227 万行里 context
-#: 平均 72 字节、**去重后仍是 227 万条**——也就是说这 72 字节几乎全是被存下来却从没被
-#: 读过的 ``id``（约 163 MB）。这里只保留归因字段：两个都为空的常见情况下就是 ``{}``。
 CONTEXT_KEEP_KEYS = ("user_id", "parent_id")
 
 
@@ -217,8 +203,7 @@ class AgentTimelineService:
     ) -> None:
         #: 业务库会话（保留策略读取 ``system_configs`` 等）。
         self._session_factory = session_factory
-        #: 日志库会话（``agent_context_timeline`` 住在这里：实测每天 20 万行，是写入最热的
-        #: 时序表）。未提供时回退业务库 —— 自检与单文件部署只有一份库。
+        #: 日志库会话（``agent_context_timeline`` 住在这里：实测每天 20 万行，是写入最热的时序表）。未提供时回退业务库 —— 自检与单文件部署只有一份库。
         self._log_session_factory = log_session_factory or session_factory
         self._state_store = state_store
         self._enrichment = enrichment
@@ -229,21 +214,18 @@ class AgentTimelineService:
         self._numeric_last: dict[str, float] = {}
         self._written = 0
         self._dropped = 0
-        #: 批量落库失败的批次数（写失败不重试，但必须留下可观测的计数：
-        #: 静默 debug 会让「时序数据一直缺」变成查不出来的悬案）。
+        #: 批量落库失败的批次数（写失败不重试，但必须留下可观测的计数：静默 debug 会让「时序数据一直缺」变成查不出来的悬案）。
         self._write_failures = 0
         self._prune_lock = asyncio.Lock()
         self._retention_days = _resolve_retention_days()
-        #: 写入队列与单消费者：把「每条状态变更一个后台任务」收敛成一次批量落库，
-        #: 避免传感器抖动时几十个线程同时抢 SQLite 写锁。
+        #: 写入队列与单消费者：把「每条状态变更一个后台任务」收敛成一次批量落库，避免传感器抖动时几十个线程同时抢 SQLite 写锁。
         self._queue: asyncio.Queue[dict[str, Any]] | None = None
         self._consumer: asyncio.Task[None] | None = None
         self._last_prune = 0.0
         #: 区域归因失败计数与限流告警时间（见 ``_warn_area_failure``）。
         self._area_warn_count = 0
         self._area_warn_at = 0.0
-        #: ``ops`` 配置读取器：用于 ``eventLogSkipSensorTimeline``（跳过 sensor 域时序）。
-        #: 由装配层注入，未注入时按默认「不跳过」处理。
+        #: ``ops`` 配置读取器：用于 ``eventLogSkipSensorTimeline``（跳过 sensor 域时序）。由装配层注入，未注入时按默认「不跳过」处理。
         self._ops_provider: Any = None
 
     def set_ops_provider(self, provider: Any) -> None:
@@ -471,10 +453,7 @@ class AgentTimelineService:
         if not area_id:
             ready = bool(getattr(enrichment, "is_ready", False))
             if ready:
-                # 索引已建好却仍取不到区域：这是「该实体本就未分配房间」
-                # （实测 ha_devices 212 台里有 92 台没有 area_id），属正常数据，
-                # 归因列留空就是正确结果，不该报成故障。只有索引没建好时
-                # （ready=False）整列 areaId 才会空掉 —— 那才是要抓的失效。
+                # 索引已建好却仍取不到区域：这是「该实体本就未分配房间」（实测 ha_devices 212 台里有 92 台没有 area_id），属正常数据，归因列留空就是正确结果，不该报成故障。只有索引没建好时（ready=False）整列 areaId 才会空掉 —— 那才是要抓的失效。
                 logger.debug("实体未分配区域: %s", entity_id)
             else:
                 self._warn_area_failure(f"区域索引尚未加载（enrichment ready={ready}），{entity_id} 的 areaId 将写空")
@@ -595,10 +574,7 @@ class AgentTimelineService:
         with self._log_session_factory() as session:
             pending: dict[str, Any] = {}
             entity_ids = {str(row["entity_id"]) for row in rows}
-            # 只取结算需要的五列。整行实体会把 ``context`` / ``peerSnapshot`` /
-            # ``oldState`` / ``newState`` 四个 TEXT 一起读出来（``peerSnapshot`` 平均 176B），
-            # 而这个查询在**每一次**状态批次写入时都要跑一遍；实体本身在下面一个都不复用。
-            # 慢查询日志里这条实测 226ms，其中很大一块是这些列的多余回表。
+            # 只取结算需要的五列。
             existing = (
                 session.execute(
                     select(AgentContextTimeline)
@@ -619,18 +595,9 @@ class AgentTimelineService:
                 .scalars()
                 .all()
             )
-            # 排序必须在 Python 里做，不能写成 SQL 的 ``ORDER BY changedAt``：批量里只有
-            # **一个**实体时，``IN (?)`` 退化成等值条件，``entity_idx(entityId, changedAt)``
-            # 恰好能直接给出顺序，于是 SQLite 选它、沿该实体扫**全部历史**再过滤
-            # ``endedAt IS NULL``（实测单实体 6.9 万行 → 64ms，生产慢查询日志里同一条
-            # 语句 360ms）。去掉 ORDER BY 后计划回到 ``open_idx(entityId, endedAt)``，
-            # 每台设备一次索引 seek（实测 0.13ms）；排序结果只有未结束的少数几行。
+            # 排序必须在 Python 里做，不能写成 SQL 的 ``ORDER BY changedAt``：批量里只有一个**实体时，``IN (?)`` 退化成等值条件，``entity_idx(entityId, changedAt)``恰好能直接给出顺序，于是 SQLite 选它、沿该实体扫**全部历史**再过滤``endedAt IS NULL``（实测单实体 6.9 万行 → 64ms，生产慢查询日志里同一条语句 360ms）。
             existing.sort(key=lambda item: item.changed_at)
-            # 同一实体可能已经有多条「未结束」记录（并发写升级 / 旧版本遗留：实测 787 台
-            # 设备共 1051 条，单台最多 70 条）。只结算最新那条会让更旧的一直停在
-            # ``endedAt = NULL``，而**每一次**写这批实体都要把它们重新捞出来 —— 这是这条
-            # 写路径唯一会只增不减的成本。这里按 ``changedAt`` 升序把整条链逐条接通，
-            # 顺带把历史脏数据修好。
+            # 同一实体可能已经有多条「未结束」记录（并发写升级 / 旧版本遗留：实测 787 台设备共 1051 条，单台最多 70 条）。
             open_chains: dict[str, list[AgentContextTimeline]] = {}
             for previous in existing:  # 上面已按 changedAt 升序排好
                 open_chains.setdefault(previous.entity_id, []).append(previous)
@@ -769,9 +736,7 @@ class AgentTimelineService:
                     AgentContextTimeline.ended_at.is_(None),
                 )
             ).all()
-            # 不写 ``ORDER BY changedAt DESC``：与写路径同因 —— 只有一台设备时
-            # ``IN (?)`` 退化为等值条件，SQLite 会为了「顺序已经满足」改扫
-            # ``entity_idx`` 的全历史。这里改成逐行取最大值，计划稳定走 ``open_idx``。
+            # 不写 ``ORDER BY changedAt DESC``：与写路径同因 —— 只有一台设备时``IN (?)`` 退化为等值条件，SQLite 会为了「顺序已经满足」改扫``entity_idx`` 的全历史。这里改成逐行取最大值，计划稳定走 ``open_idx``。
             for entity_id, changed_at in open_rows:
                 known = result.get(entity_id)
                 if known is None or changed_at > known:

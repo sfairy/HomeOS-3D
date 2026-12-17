@@ -1,4 +1,3 @@
-/** 与 VNotification 配合使用。支持键盘快捷键：Enter 确认、Escape 取消。打开时锁定 body 滚动。 */
 <template>
   <Teleport :to="teleportTarget" :disabled="teleportDisabled">
     <Transition name="hos-modal">
@@ -59,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+/** 与 VNotification 配合使用：Enter 确认、Escape 取消，打开时锁定 body 滚动。 */
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useChromeStore } from '../chrome-store'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'

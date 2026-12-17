@@ -1,13 +1,4 @@
-<!--
-  初始化向导的第四步「环境绑定」页。顶部显示已绑定房间进度条（要求至少 3 间
-  达标才能继续下一步）与提示；紧接着「智能推断传感器」大按钮（按 HA 实体的 area_id
-  与 device_class 自动匹配各房间温湿度/PM2.5/CO2）；加载中显示全局 loading；
-  随后按房间 Tab 分组展示 OrchTabs，每个 Tab 内列出该房间可绑定的传感器
-  字段（温度/湿度/PM2.5/CO2/VOC 等）。底部显示 RegistryDegradedGuide 当实体注册表
-  未就绪时的重试提示。
-  注意事项：进度达标要求至少 3 间房，否则下一步按钮会被父级禁用；智能推断依赖
-  HA 实体注册表，注册表异常时会被 RegistryDegradedGuide 拦截并提示刷新。
--->
+<!-- 初始化向导的第四步「环境绑定」页。注意事项：进度达标要求至少 3 间房，否则下一步按钮会被父级禁用；智能推断依赖HA 实体注册表，注册表异常时会被 RegistryDegradedGuide 拦截并提示刷新。 -->
 <script setup>
 import { inject } from 'vue'
 import { Sparkles, Loader2 } from '@lucide/vue'

@@ -25,7 +25,6 @@ from ...platform.core.http.errors import bad_request
 CURRENT_VERSION = DASHBOARD_SCHEMA_VERSION
 
 #: 兼容读取的最低版本。低于它的文档必须迁移或拒绝。
-#: 当前没有存量旧版本，因此与当前版本相同；新增版本时把它留在旧值并补迁移函数。
 MIN_SUPPORTED_VERSION = CURRENT_VERSION
 
 #: 版本 → 迁移函数（把 v 升到 v+1）。当前无存量旧版本，表为空。

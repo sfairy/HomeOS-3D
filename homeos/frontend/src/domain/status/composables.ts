@@ -184,7 +184,7 @@ export async function turnOffWholeHome(overrides: WholeHomeOffOptions = {}) {
   return { total: summary.total, ok: summary.ok, failed: summary.failed }
 }
 
-/** - 拉取后端 SetupChecklist 状态（条目 / 完成数 / 总数 / 是否可见）； */
+/** 拉取后端 SetupChecklist 状态（条目 / 完成数 / 总数 / 是否可见）。 */
 
 /** 单个清单条目：id / 标签 / 是否完成 / 提示 / 跳转路由 */
 interface SetupChecklistItem {
@@ -294,7 +294,7 @@ export function useSetupChecklist() {
   }
 }
 
-/** - 提供 health / diagnostics 两个接口的并发安全加载（inflight 去重）； */
+/** 提供 health / diagnostics 两个接口的并发安全加载（inflight 去重）。 */
 
 // 缓存有效期：10 秒
 const TTL_MS = 10000

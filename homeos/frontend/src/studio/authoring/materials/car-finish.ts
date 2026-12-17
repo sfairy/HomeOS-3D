@@ -1,13 +1,4 @@
-/**
- * 车辆「图集补丁」：`#ifdef USE_MAP` 内的整段片元着色器（灯具镜片多边形、玻璃岛、
- * 车顶曝光台阶修正、挡风玻璃折痕修补…）是按**一张拍摄四视图参考图**的像素坐标写的
- * （`/700` 是那张图的标定边长）。
- *
- * 当前资产没有内嵌该贴图：车身与车轮走纯色角色配方（`smallcar-bodywork` /
- * `smallcar-wheel`），所以下面这段**编译不进着色器**（`USE_MAP` 未定义）。
- * 保留的理由：一旦换上一张合格的 UV 图集，这些按 UV 定位的局部修正仍是唯一能复用的
- * 实现；删掉等于把那段调参经验一起扔掉。新增贴图前请先确认这些像素坐标与新图集一致。
- */
+/** 车辆「图集补丁」：`#ifdef USE_MAP` 内的整段片元着色器（灯具镜片多边形、玻璃岛、车顶曝光台阶修正、挡风玻璃折痕修补…）是按**一张拍摄四视图参考图**的像素坐标写的（`/700` 是那张图的标定边长）。 */
 const CAR_LAMP_LENSES = {
     front: [
       [
@@ -135,19 +126,7 @@ export function smoothCarSurfaceNormals(three: any, inputGeometry: any) {
 const sceneLightUniform = {
   value: 0.85,
 }
-/**
- * 「高度参考是否可信」：1 = 顶点 `position` 与建模时一致（直接加载的 GLB），
- * 0 = 几何被烘焙/合批过（`position` 已经带了平移），高度值不可信。
- *
- * 为什么需要这个开关：车身的 `carUpper` 高光带按 `vHbCarHeight` 分档，而合批会把
- * 平移烘进 `position`。首次加载（未合批）与重复导图（已合批）于是得到不同的高度，
- * 观感上就是「车的位置/高光带忽上忽下」。用独立属性彻底解耦，本仓库的车
- * 模型没有 UV 图集、也不带该属性，因此退化为「不可信时用固定值」——
- * 首次与重复渲染逐像素一致，不会漂移。
- *
- * 注意：uniform 必须**每份材质一份**（下面在 `applyCarFinish` 里新建），
- * 模块级单例会让最后一份材质的取值覆盖所有车。
- */
+/** 「高度参考是否可信」：1 = 顶点 `position` 与建模时一致（直接加载的 GLB），0 = 几何被烘焙/合批过（`position` 已经带了平移），高度值不可信。注意：uniform 必须**每份材质一份**（下面在 `applyCarFinish` 里新建），模块级单例会让最后一份材质的取值覆盖所有车。 */
 const CAR_HEIGHT_UNTRUSTED_SAMPLE = 0.86
 
 export function applyCarFinish(material: any, { pearlWhite: isPearlWhite = false, heightTrusted = true } = {}) {

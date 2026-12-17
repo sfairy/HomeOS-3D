@@ -1,17 +1,6 @@
-/**
- * @file PresenceBadge.vue
- * @module common/home-mode
- * @description 家居模式切换器的「人员在场徽章」组件。
- *   负责展示家庭成员的在家/离家状态摘要，并在点击后展开人员详情气泡。
- *   依赖 useHomeModeSwitcher 组合式函数提供的人员首字母与色调工具函数。
- * @dependencies @lucide/vue（图标），@/features/home-mode/composables/useHomeModeSwitcher（人员工具函数）
- */
 <script setup>
-/**
- * 导入依赖：
- * - Home/MapPin/Users：@lucide/vue 提供的图标组件，分别用于「在家」「离家」「人员」语义展示
- * - memberInitial/memberTone：从 useHomeModeSwitcher 复用的人员头像首字母与色调计算函数
- */
+/** 家居模式人员在场徽章：展示在家/离家摘要，点击展开人员详情气泡。 */
+/** 导入依赖 */
 import { Home, MapPin, Users } from '@lucide/vue'
 import { memberInitial, memberTone } from '@/features/home-mode/use-mode-switcher'
 

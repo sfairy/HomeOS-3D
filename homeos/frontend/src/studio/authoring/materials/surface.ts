@@ -1,57 +1,16 @@
 import { applyTextureQuality } from '../render-kit/texture-quality'
 import { createCachedCanvasTexture } from './texture-cache'
 
-/**
- * 按**表面族**共享的程序化**细节（bump / 高度）图**（审计 M3 的 S1 策略）。
- *
- * 背景：672 个 GLB 里 660 个既没有 `normalTexture` 也没有 `TANGENT`，645 个连
- * `TEXCOORD_0` 都没有——模型全是「纯色平板」，近看没有任何材质细节。逐模型出贴图
- * 不现实（体积 + 导出流程 + 几十种建模来源），所以按**表面族**各做一张可平铺的
- * 程序化图，共 11 张，运行时按角色配方声明的 `surface` 挂上去：
- *
- * | 表面族 | 细节强度 | 一个纹理单元覆盖 |
- * | --- | --- | --- |
- * | fabric / leather | 0.35 / 0.45 | 0.16m / 0.12m（织纹、皮孔要密） |
- * | wood / marble / stone | 0.5 / 0.25 / 0.55 | 0.8m / 0.9m / 0.6m |
- * | metal / lacquer / glass | 0.4 / 0.2 / 0.15 | 0.4m / 0.7m / 1.2m |
- * | ceramic / foliage / paint | 0.25 / 0.7 / 0.3 | 0.3m / 0.4m / 0.6m |
- *
- * **2026-10-24 的关键切换：`normalMap` → `bumpMap`。**
- * 之前输出的是切线空间法线图，直接喂 `material.normalMap`。three 的 `normalMap`
- * 是「逐纹素查表」——缩小时按像素选 mip 级别，相邻像素落在不同 mip 上而幅度不衰减，
- * 于是 2m 长的电梯门 / 衣柜门 / 出风口上出现**一层层跟随透视的波浪细纹**（实测
- * 衣柜 flicker 0.376 → 关掉法线 0.020）。`bumpMap` 走 `perturbNormalArb` /
- * `dHdxy_fwd`，用 `dFdx`/`dFdy` 在**屏幕空间**取差分：mip 变粗时相邻像素的高度差
- * 同步变小，扰动幅度自动收敛，就不会再有等高条带。所以这里改输出**灰度高度图**。
- *
- * 三条刻意的边界：
- * 1. **不逐材质出图**：11 张纹理全局共享（`CanvasTexture` + 进程内缓存），内存与
- *    显存都是常数，和模型数量无关。
- * 2. **不写进 GLB**：贴图只在加载期生成，GLB 体积 / 导出流程 / 审计基线都不受影响。
- * 3. **可平铺**：高度场只用整数频率的正弦叠加，纹理左右上下都能无缝重复，
- *    配合 `box-uv.ts` 的盒式 UV 才能铺满无 UV 的模型。
- */
+/** 按**表面族**共享的程序化**细节（bump / 高度）图**（审计 M3 的 S1 策略）。 */
 
 /** 表面族 → 法线缩放清单（与材质审计的 `NORMAL_SCALE_BY_SURFACE` 同一口径）。 */
 type MaterialSurface =
   'fabric' | 'leather' | 'wood' | 'marble' | 'stone' | 'metal' | 'lacquer' | 'glass' | 'ceramic' | 'foliage' | 'paint'
 
-/**
- * 表面细节的各向异性过滤上限。
- *
- * 这些细节图是**按米平铺**的程序化条纹（金属 10 条纹 / 0.4m、布艺 10×10 / 0.16m），
- * 比一般贴图密得多。`anisotropy = 1` 时，大平板在掠射角度上采样不足，采样会欠采 ——
- * 2m 长的出风口、油烟机外壳最容易看出来。取 8 与 `createStoneSlabTexture` /
- * 图集贴图的口径一致；纹理内部还会按设备上限再夹一次。
- */
+/** 表面细节的各向异性过滤上限。 */
 export const SURFACE_DETAIL_ANISOTROPY = 8
 
-/**
- * 细节强度（逐表面族）；与审计报告的表格逐项一致。
- *
- * 数值沿用切换到 `bumpMap` 之前的 `normalScale`，由加载器乘上
- * `SURFACE_DETAIL_BUMP_UNIT` 换算成 `material.bumpScale`。
- */
+/** 细节强度（逐表面族）；与审计报告的表格逐项一致。数值沿用切换到 `bumpMap` 之前的 `normalScale`，由加载器乘上`SURFACE_DETAIL_BUMP_UNIT` 换算成 `material.bumpScale`。 */
 export const SURFACE_DETAIL_SCALE: Readonly<Record<MaterialSurface, number>> = Object.freeze({
   fabric: 0.35,
   leather: 0.45,
@@ -66,22 +25,10 @@ export const SURFACE_DETAIL_SCALE: Readonly<Record<MaterialSurface, number>> = O
   paint: 0.3,
 })
 
-/**
- * `SURFACE_DETAIL_SCALE`（0..0.7）→ `material.bumpScale` 的换算单位。
- *
- * `bumpMap` 的深度是「高度图的梯度」而不是法线倾角，量纲与 `normalScale` 不同，
- * 所以必须有一个乘积系数。初值 0.12 由一次离线渲染探针的 before/after 标定：
- * 再大布艺会读成「搓衣板」，再小则细节在 1080p 下不可见。
- */
+/** `SURFACE_DETAIL_SCALE`（0..0.7）→ `material.bumpScale` 的换算单位。`bumpMap` 的深度是「高度图的梯度」而不是法线倾角，量纲与 `normalScale` 不同，所以必须有一个乘积系数。 */
 export const SURFACE_DETAIL_BUMP_UNIT = 0.12
 
-/**
- * 一个纹理单元覆盖的世界尺寸（米）。
- *
- * UV 由盒式投影按**米**生成（见 `box-uv.ts`），所以这里直接用
- * `1 / 米数` 作为 `texture.repeat`：同一表面族的所有材质共享同一张纹理，
- * repeat 是纹理级常量，不会出现「同一个木纹在不同柜子上疏密不同」。
- */
+/** 一个纹理单元覆盖的世界尺寸（米）。UV 由盒式投影按**米**生成（见 `box-uv.ts`），所以这里直接用`1 / 米数` 作为 `texture.repeat`：同一表面族的所有材质共享同一张纹理，repeat 是纹理级常量，不会出现「同一个木纹在不同柜子上疏密不同」。 */
 const SURFACE_TILE_METERS: Readonly<Record<MaterialSurface, number>> = Object.freeze({
   fabric: 0.16,
   leather: 0.12,
@@ -98,18 +45,7 @@ const SURFACE_TILE_METERS: Readonly<Record<MaterialSurface, number>> = Object.fr
 
 const TEXTURE_SIZE = 256
 
-/**
- * 一个纹理单元内允许的**最高细节周期数**。
- *
- * 这些细节图是按米平铺的假细节，挂在只有几十个三角形的大平板上。频率一旦接近
- * 纹理的 Nyquist（128px 时 41 周期 → 3 像素一个条纹，256px 时也要 6 像素），
- * 远处缩小时会塌成一层层来回摆的波浪 —— 电梯门、衣柜门、餐边柜侧板、2m 长的
- * 出风口最明显（2026-10-24 的「出风口/电梯/衣柜细纹」）。
- *
- * `bumpMap` 的屏幕导数滤波已经能压住条带，但**限频仍然保留**：一是细节本来就该
- * 是「近看才有」的微表面，二是给 `bumpScale` 留出放大深度的余量。
- * 每个单元最多 10 个周期，配合 256px 纹理 = 25 个纹素一个周期。
- */
+/** 一个纹理单元内允许的**最高细节周期数**。 */
 const MAX_DETAIL_CYCLES = 10
 
 /** 限频并保证整数（整数频率是「纹理可平铺」的前提）。 */
@@ -178,10 +114,7 @@ function isMaterialSurface(value: unknown): value is MaterialSurface {
   return typeof value === 'string' && value in SURFACE_HEIGHT_PAINTERS
 }
 
-/**
- * 每个 three 实例一张缓存表：纹理带着 three 的类型，不能跨实例复用。
- * 渲染器上传纹理时会在它身上挂 dispose 监听并借此留住自己，所以必须能在回收时遍历释放。
- */
+/** 每个 three 实例一张缓存表：纹理带着 three 的类型，不能跨实例复用。渲染器上传纹理时会在它身上挂 dispose 监听并借此留住自己，所以必须能在回收时遍历释放。 */
 const textureCacheByThree = new Map<object, Map<object, any>>()
 
 /** 回收共享高度图：触发 dispose 让各渲染器摘掉挂在纹理上的监听，下次使用时重建。 */
@@ -190,23 +123,13 @@ export function releaseSurfaceDetailTextures(): void {
   textureCacheByThree.clear()
 }
 
-/**
- * 高度场的编码幅度：painter 的返回值大致落在 ±1.1 内（wood 0.96 / stone 1.08 / metal 0.98）。
- *
- * 固定幅度（而不是「按每张图的最大值归一化」）是刻意的：归一化会把 `glass`（±0.19）
- * 这种本来就该几乎全平的面也拉满对比，玻璃反而变粗糙。固定幅度保留了表面族之间的
- * 相对强弱。
- */
+/** 高度场的编码幅度：painter 的返回值大致落在 ±1.1 内（wood 0.96 / stone 1.08 / metal 0.98）。 */
 const HEIGHT_ENCODING_AMPLITUDE = 1.1
 /** 灰度高度图只用 8..248：留 8 级余量，避免 `Uint8ClampedArray` 在极值处截断出硬边。 */
 const HEIGHT_GRAY_CENTER = 128
 const HEIGHT_GRAY_RANGE = 120
 
-/**
- * 取某表面族的共享**高度图**（懒生成 + 缓存），供 `material.bumpMap` 使用。
- *
- * 失败（没有 DOM / 拿不到 2d 上下文）返回 `null`，调用方直接不挂细节，不影响渲染。
- */
+/** 取某表面族的共享**高度图**（懒生成 + 缓存），供 `material.bumpMap` 使用。失败（没有 DOM / 拿不到 2d 上下文）返回 `null`，调用方直接不挂细节，不影响渲染。 */
 export function createSurfaceDetailTexture(
   threeApi: any,
   surface: MaterialSurface | null | undefined,
@@ -571,16 +494,7 @@ const muralPainters = Object.freeze({
 
 const muralArtTextures = new Map()
 
-/**
- * 回收模块级画布纹理缓存（壁画 / 特色墙 / 石板）。
- *
- * 这三张表按「样式枚举」做 key，样本有限但代价高：一张 1024×768 的 RGBA 画布约 3MB，
- * 合起来是几十 MB 的常驻后备存储。更要紧的是渲染器上传纹理时会在纹理身上挂 dispose
- * 监听并借此留住渲染器与画布 —— 不在这里统一释放，跨次进出 studio 会一直累积
- * 旧渲染器的记账（与 `releaseMetalEnvironmentTextures` 是同一类问题）。
- *
- * 下次用到某样式时会重新绘制（像素绘制是确定性的），视觉完全一致。
- */
+/** 回收模块级画布纹理缓存（壁画 / 特色墙 / 石板）。 */
 export function releaseSurfaceStyleTextures(): void {
   for (const texturesByStyle of [muralArtTextures, featureWallTextures, stoneSlabTextures])
     for (const texture of texturesByStyle.values()) texture?.dispose?.()
@@ -1004,13 +918,7 @@ const STONE_SLAB_TONES = Object.freeze({
   'marble-dark': MARBLE_TONES.dark,
 })
 
-/**
- * 石材板色号的**代表色**，给「材质风格」色卡预览用。
- *
- * 为什么需要：石材板的角色配方里 `color` 常常是 `0xffffff`（白底），真正的深浅全在
- * 贴图上 —— 色卡若只看 `color`，「白石黑座」的黑座与白石会画成同一块白，
- * 看上去就像档位没生效。这里取纹理基色的中间那一档，色卡才和实际出图一致。
- */
+/** 石材板色号的**代表色**，给「材质风格」色卡预览用。 */
 export function stoneSlabSwatchHex(flavor: unknown): string | null {
   const tone = (STONE_SLAB_TONES as any)[flavor as string]
   const stops = tone?.baseStops as ReadonlyArray<readonly [number, string]> | undefined

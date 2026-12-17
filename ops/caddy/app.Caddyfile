@@ -1,13 +1,9 @@
-# HomeOS 主应用 —— 镜像内置的内网 HTTPS 反代（Caddy 内置 CA，按需自签证书）
-# 与 uvicorn 同容器，反代到 127.0.0.1:${APP_PORT:-8801}，对端永远是回环。
-# 另一条链路（宿主反代/隧道回灌 8801）由 compose 网桥网关 172.x 覆盖。
+# HomeOS 主应用内置内网 HTTPS 反代（Caddy 内置 CA）：与 uvicorn 同容器，反代到 127.0.0.1:${APP_PORT:-8801}；宿主反代/隧道回灌 8801 由 compose 网桥网关 172.x 覆盖。
 {
 	skip_install_trust
 	admin off
 	auto_https disable_redirects
-	# 浏览器访问 IP 字面量时不发 SNI（RFC 6066），on_demand 拿不到名字；
-	# default_sni 兜底用这个名字签证书，让浏览器只报「不受信任的 CA」而不是匹配失败。
-	# 来自 APP_HTTPS_DEFAULT_SNI（compose 注入）。**不能留空** —— Caddy 不接受空值，整份配置会解析失败。
+	# 浏览器访问 IP 字面量时不发 SNI（RFC 6066），用 APP_HTTPS_DEFAULT_SNI 兜底；**不能留空**，否则 Caddy 解析失败。
 	default_sni {$APP_HTTPS_DEFAULT_SNI:homeos.local}
 	log {
 		level ERROR
@@ -23,8 +19,7 @@
 		on_demand
 	}
 
-	# 长驻轮询：客户端每几秒打一批「状态没变」的请求，7/8 是心跳，只证明客户端还活着。
-	# log_skip 一次只收一个匹配器，所以分三条写。
+	# 长驻轮询中 7/8 是心跳；log_skip 一次只收一个匹配器，分三条写。
 	@heartbeat path /health/ready /health/live /api/v1/modules/interaction3d/access /api/v1/system/client-power/report /api/v1/security-panel/status /api/v1/ha/sync/status
 	@heartbeat_scene path_regexp ^/api/v1/modules/interaction3d/scenes/[^/]+/current$
 	@heartbeat_revision path_regexp ^/api/v1/projects/[^/]+/revision$
@@ -32,17 +27,13 @@
 	log_skip @heartbeat_scene
 	log_skip @heartbeat_revision
 
-	# 访问日志默认关闭；排查反代层问题（502/TLS 失败/WebSocket 没升级）时开 HOMEOS_CADDY_ACCESS_LOG=stdout。
-	# 取值只允许 stdout/stderr/discard；空值会让配置解析失败（启动器会在启动前摘掉非法值）。
+	# 访问日志默认关闭；排障设 HOMEOS_CADDY_ACCESS_LOG=stdout（仅 stdout/stderr/discard，空值会解析失败）。
 	log {
 		output {$HOMEOS_CADDY_ACCESS_LOG:discard}
 		format json
 	}
 
-	# 静态资源压缩（只匹配 /static/*，不给 /api/* 开）。
-	# encode 默认跳过 model/gltf-binary，必须显式给 Content-Type 匹配；
-	# /api/* 有 SSE / go2rtc 流，不能缓冲。
-	# 只挂 zstd + gzip（官方构建不带 brotli），已压格式（webp/woff2）压完略大可忽略。
+	# 只压缩 /static/*（仅 zstd+gzip）；encode 默认跳过 model/gltf-binary，须显式匹配 Content-Type；/api/* 含 SSE/go2rtc 不缓冲。
 	@static_assets path /static/*
 	encode @static_assets {
 		zstd
@@ -52,7 +43,7 @@
 		}
 	}
 
-	# /api/* 走 flush_interval -1（SSE/WebSocket/go2rtc 长连接逐条冲刷），其余走默认缓冲。
+	# /api/* 走 flush_interval -1（SSE/WebSocket/go2rtc 逐条冲刷），其余默认缓冲。
 	handle /api/* {
 		reverse_proxy 127.0.0.1:{$APP_PORT:8801} {
 			health_uri /health/ready
@@ -77,9 +68,7 @@
 				dial_timeout 5s
 				response_header_timeout 60s
 			}
-			# 上游端口来自 APP_PORT（与 start_app.py --port 同源），不能写死 8801。
-			# hostport 必须：{host} 会摘掉端口，导致 Origin/Host 口径不一致，
-			# WebSocket/HA 反代 / 写操作会 403。
+			# 上游端口来自 APP_PORT（与 start_app.py --port 同源）；Host 必须用 hostport，否则 Origin/Host 不一致导致 WebSocket/HA 反代/写操作 403。
 			header_up Host {http.request.hostport}
 			header_up X-Real-IP {remote_host}
 		}

@@ -1,20 +1,4 @@
-/**
- * 庭院植物参数化构件库：树干 / 分枝 / 叶簇 / 竹节 / 草叶 / 花簇。
- *
- * 为什么单独一层：`primitive-kit.mjs` 只有盒 / 柱 / 回转体 / 单面四边形，够做家具，
- * 不够做植物 —— 植物没有直角，靠「大量小体量的有机团块 + 逐级变细的枝」堆出轮廓。
- * 这里把这几类构件收敛成可复用的函数，15 个配方只写「尺寸 + 数量 + 分布」，不再各自推导坐标。
- *
- * 三条硬约定（会被门禁检查，写错就要返工）：
- * 1. **闭合**：植物走 `open-sheet` 拓扑类别，但运行时材质是单面（GLB `doubleSided=false`），
- *    所以叶片不做单面四边形，而是很薄的闭合棱柱 —— 单面片从背面看会整片消失。
- * 2. **朝外绕序**：所有体量按「外法线」绕序生成（与 `primitive-kit.cylinder` 同一口径），
- *    三视图 / 运行时都不会因背面剔除而缺面。
- * 3. **确定性**：随机全部走 `random(seed)`，同一 seed 每次重出得到同一株，审计基线不漂。
- *
- * 坐标：+Y 向上、米制、**绝对坐标**；配方末尾用 `fitSize` 收到规格包围盒
- * （`rebuild-items.mjs` 再居中 + 落地面，这里只保证比例，不做最终定位）。
- */
+/** 庭院植物参数化构件库：树干 / 分枝 / 叶簇 / 竹节 / 草叶 / 花簇。 */
 import { box, merge, transform } from './primitive-kit.mjs'
 
 const TAU = Math.PI * 2
@@ -28,10 +12,7 @@ const normalize = (a) => {
   return [a[0] / length, a[1] / length, a[2] / length]
 }
 
-/**
- * 确定性伪随机（mulberry32）。
- * 植物要让「每次重出都长出同一株」，否则审计基线（面积占比 / 壳数）每次都会漂。
- */
+/** 确定性伪随机（mulberry32）。植物要让「每次重出都长出同一株」，否则审计基线（面积占比 / 壳数）每次都会漂。 */
 export function random(seed = 1) {
   let state = seed >>> 0
   return () => {
@@ -46,9 +27,7 @@ export function random(seed = 1) {
 /** 区间取值。 */
 const between = (rng, min, max) => min + rng() * (max - min)
 
-/* ------------------------------------------------------------------ *
- * 体量：球 / 椭球
- * ------------------------------------------------------------------ */
+/* 体量：球 / 椭球 */
 
 /**
  * UV 球（闭合，平滑法线）。叶簇 / 花簇 / 云片都从这里长出来。
@@ -112,9 +91,7 @@ export function sphere({ radius = 1, segments = 10, rings = 7, center = [0, 0, 0
   return { positions, normals, uvs, indices }
 }
 
-/* ------------------------------------------------------------------ *
- * 体量：定向圆台（枝 / 干 / 秆）
- * ------------------------------------------------------------------ */
+/* 体量：定向圆台（枝 / 干 / 秆） */
 
 /**
  * 两点之间的圆台（可分别关掉两端封盖）。树干、分枝、竹秆、花茎都用它。
@@ -182,17 +159,10 @@ export function tube({ from, to, radiusStart, radiusEnd = radiusStart, segments 
   return { positions, normals, uvs, indices }
 }
 
-/* ------------------------------------------------------------------ *
- * 体量：多变径连续管（干 / 枝 / 竹秆）
- * ------------------------------------------------------------------ */
+/* 体量：多变径连续管（干 / 枝 / 竹秆） */
 
 /**
  * 多点变径连续管：树干、主枝、竹秆都用它，**内部关节不封盖**。
- *
- * 为什么不用「多段 cylinder 拼」：相邻两段的端环位置完全重合，按位置焊接后
- * 关节处的每条边会被 4 个三角面共用，拓扑上就是非流形边（`garden-tree` 第一版
- * 因此有 10 条非流形边）。连续管共享同一圈顶点，关节天然是流形。
- *
  * @param {{points:number[][],radii:number[],segments?:number,capStart?:boolean,capEnd?:boolean}} options
  */
 export function tubeChain({ points, radii, segments = 8, capStart = true, capEnd = true }) {
@@ -280,13 +250,10 @@ export function tubeChain({ points, radii, segments = 8, capStart = true, capEnd
   return { positions, normals, uvs, indices }
 }
 
-/* ------------------------------------------------------------------ *
- * 竹秆：分节的圆台堆叠（节处略粗，形成可见竹节）
- * ------------------------------------------------------------------ */
+/* 竹秆：分节的圆台堆叠（节处略粗，形成可见竹节） */
 
 /**
- * 一根竹秆。internodes 段之间直径有「节 → 段中 → 节」的起伏，
- * 视觉上是竹节而不是一根等径管子；顶端略弯，底部略粗。
+ * 一根竹秆。internodes 段之间直径有「节 → 段中 → 节」的起伏，视觉上是竹节而不是一根等径管子；顶端略弯，底部略粗。
  * @param {{base:number[],top:number[],radius:number,internodes?:number,segments?:number,seed?:number}} options
  */
 export function culm({ base, top, radius, internodes = 4, segments = 6, seed = 1 }) {
@@ -320,14 +287,12 @@ export function culm({ base, top, radius, internodes = 4, segments = 6, seed = 1
   return merge(pieces)
 }
 
-/* ------------------------------------------------------------------ *
- * 叶片：弯曲的薄棱柱（闭合，单面材质也不会消失）
- * ------------------------------------------------------------------ */
+/* 叶片：弯曲的薄棱柱（闭合，单面材质也不会消失） */
 
 /**
  * 一片弯叶 / 草叶：沿 +Y 生长、向 +Z 弯，截面是 4 边的细长棱柱。
  * @param {{length:number,width:number,curve?:number,segments?:number,thickness?:number,
- *          translate?:number[],rotateX?:number,rotateY?:number,rotateZ?:number,bend?:number}} options
+ * translate?:number[],rotateX?:number,rotateY?:number,rotateZ?:number,bend?:number}} options
  */
 export function blade({
   length,
@@ -431,19 +396,12 @@ export function blade({
   return transform(shaped, { translate, rotateX, rotateY, rotateZ })
 }
 
-/* ------------------------------------------------------------------ *
- * 叶簇 / 花簇：椭球散布
- * ------------------------------------------------------------------ */
+/* 叶簇 / 花簇：椭球散布 */
 
 /**
- * 在椭球壳上散布叶团。`shape` 决定分布轮廓：
- * - `sphere`：完整树冠；
- * - `dome`：半球（低矮灌木 / 圆顶绿篱）；
- * - `box`：贴长方体表面（绿篱的顶面与侧面起伏）。
- *
- * 叶团本身是扁椭球（纵向压扁 60%–85%），比等径球更像叶片堆叠。
+ * 在椭球壳上散布叶团。
  * @param {{center?:number[],radii:number[],count?:number,blob?:number,shape?:string,seed?:number,
- *          segments?:number,rings?:number,inner?:number,flatten?:number,jitter?:number}} options
+ * segments?:number,rings?:number,inner?:number,flatten?:number,jitter?:number}} options
  */
 export function scatterBlobs({
   center = [0, 0, 0],
@@ -508,8 +466,7 @@ export function scatterBlobs({
 }
 
 /**
- * 云片（松 / 景松）：几块扁平叶团拼成一片水平延伸的「云」。
- * 松树的识别度全在这个形态上 —— 不是圆锥，是层层水平伸出的云片。
+ * 云片（松 / 景松）：几块扁平叶团拼成一片水平延伸的「云」。松树的识别度全在这个形态上 —— 不是圆锥，是层层水平伸出的云片。
  * @param {{center:number[],radius:number,thickness:number,blobs?:number,seed?:number,stretch?:number}} options
  */
 export function cloudPad({ center, radius, thickness, blobs = 3, seed = 1, stretch = 1.15, segments = 9, rings = 4 }) {
@@ -596,9 +553,7 @@ export function seedHead({ base, top, radius = 0.012, seeds = 5, seed = 1, heigh
   return merge(pieces)
 }
 
-/* ------------------------------------------------------------------ *
- * 绿篱主体
- * ------------------------------------------------------------------ */
+/* 绿篱主体 */
 
 /**
  * 绿篱主体：长方体核 + 顶/侧面的叶团起伏。核保证体积连续，叶团打掉「一个盒子」的观感。
@@ -652,9 +607,7 @@ export function hedgeBody({ width, height, depth, bottom = 0, count = 10, seed =
   return merge([core, ...ridges])
 }
 
-/* ------------------------------------------------------------------ *
- * 收尾：把任意比例的植株收进规格包围盒
- * ------------------------------------------------------------------ */
+/* 收尾：把任意比例的植株收进规格包围盒 */
 
 /** 几何包围盒。 */
 export function boundsOf(geometry) {
@@ -670,13 +623,7 @@ export function boundsOf(geometry) {
   return { min, max, size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]] }
 }
 
-/**
- * 把整株按比例收进 `size`：各轴独立缩放 → 底面落到 y=0、x/z 居中。
- *
- * 15 个配方都按「好看的比例」建模，最后由这一步对齐规格。逐轴缩放的偏差在本批
- * 都在 10% 以内（最宽的差异是柱形乔木的高宽比，脚本里已按规格比例建模），
- * 不会把叶团压成饼。
- */
+/** 把整株按比例收进 `size`：各轴独立缩放 → 底面落到 y=0、x/z 居中。 */
 export function fitSize(geometry, size) {
   const bounds = boundsOf(geometry)
   const scale = size.map((value, axis) => value / Math.max(1e-6, bounds.size[axis]))
@@ -704,8 +651,7 @@ export function fitSize(geometry, size) {
 }
 
 /**
- * 把**多组**几何当成一整株收进 `size`：共用同一组缩放/平移，构件之间的相对位置不变。
- * 单组 `fitSize` 只能用于独立零件，逐组调用会把树干、枝叶各自拉满包围盒。
+ * 把**多组**几何当成一整株收进 `size`：共用同一组缩放/平移，构件之间的相对位置不变。单组 `fitSize` 只能用于独立零件，逐组调用会把树干、枝叶各自拉满包围盒。
  * @param {{geometry:object}[]} groups
  * @param {number[]} size
  */

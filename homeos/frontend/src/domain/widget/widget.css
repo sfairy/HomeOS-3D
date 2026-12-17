@@ -443,13 +443,7 @@
 
 /* Widget Hub 嵌入/布局共用样式 */
 
-/* —— OpsHubPanel —— */
-
-/* —— CareHubPanel —— */
-
-/* —— LockHubPanel —— */
-
-/* —— WeatherHubPanel（侧栏默认总高 280px，内容区占满 Tab 栏以下剩余空间） —— */
+/* WeatherHubPanel：侧栏默认总高 280px，内容区占满 Tab 栏以下剩余空间。 */
 .weather-hub-root {
   display: flex;
   flex-direction: column;

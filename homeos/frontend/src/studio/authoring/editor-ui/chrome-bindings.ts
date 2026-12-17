@@ -12,29 +12,12 @@ import { windowSceneError } from '../window-designer/window-scene-guard'
 
 /** 编辑器壳层绑定：3D 视口叠层、预览风格、工作区视图、相机面板、工具选项与窗口设计器。 */
 
-/**
- * 编辑器壳层里「挂 DOM」的几件事，集中在一个入口完成：
- * 3D 视口编辑叠层、预览风格选择器、工作区主视图切换、相机设置折叠面板。
- *
- * 为什么抽出来：`boot.ts` 触到行数预算（4200）。这三者都属于「绑定页面元素」，
- * 与引导流程本身无关；合成一个 `bindStudioChrome` 后 boot 只留一行，
- * 回收也只有一行，不会再因为加一个绑定就顶破预算。
- */
+/** 编辑器壳层里「挂 DOM」的几件事，集中在一个入口完成：3D 视口编辑叠层、预览风格选择器、工作区主视图切换、相机设置折叠面板。 */
 
-/**
- * 相机设置面板的焦段可用性同步（摄影模式切换时调用）。
- *
- * 从本模块转出而不是让 `boot.ts` 直接 import 新文件：boot 的 import 已经很多，
- * 「新增一个 UI 绑定」不该继续扩大它的扇出。
- */
+/** 相机设置面板的焦段可用性同步（摄影模式切换时调用）。从本模块转出而不是让 `boot.ts` 直接 import 新文件：boot 的 import 已经很多，「新增一个 UI 绑定」不该继续扩大它的扇出。 */
 export { syncCameraFocalAvailability } from './preview-panels'
 
-/**
- * 用户装饰模型的动态注册。
- *
- * 从本模块转出而不是让 `boot.ts` 直接 import 新文件：boot 的 import 已经很多，
- * 「多一个加载期常量」不该继续扩大它的扇出。
- */
+/** 用户装饰模型的动态注册。从本模块转出而不是让 `boot.ts` 直接 import 新文件：boot 的 import 已经很多，「多一个加载期常量」不该继续扩大它的扇出。 */
 export {
   decorationPlacementFields,
   registerUserDecorationModel,
@@ -62,11 +45,7 @@ export function bindStudioChrome(runtime: StudioAppRuntime): StudioChromeBinding
   }
 }
 
-/**
- * 「DIY 材质主题」入口：工具栏按钮 + 打开工作台。
- *
- * 选择器每次 boot 重新渲染，所以每次重新绑定；`dataset` 上打标记避免重复挂监听。
- */
+/** 「DIY 材质主题」入口：工具栏按钮 + 打开工作台。选择器每次 boot 重新渲染，所以每次重新绑定；`dataset` 上打标记避免重复挂监听。 */
 function bindMaterialThemeStudio(runtime: StudioAppRuntime): void {
   const button = globalThis.document.getElementById('open-material-theme-studio')
   if (!button || button.dataset.bound === '1') return
@@ -79,10 +58,7 @@ function bindMaterialThemeStudio(runtime: StudioAppRuntime): void {
   void restoreEditorMaterialTheme(runtime)
 }
 
-/* 工具面板选项（门/窗/栏杆/家具/电器/庭院/灯光/楼梯…）与「轻量变更」入口。 *
- * 从 `studio-app/boot.ts` 整块搬出：读 `appCtx` 与 DOM 句柄，写 `appCtx.*` / 文档，
- * 不回写闭包里的可变绑定。
- */
+/* 工具面板选项（门/窗/栏杆/家具/电器/庭院/灯光/楼梯…）与「轻量变更」入口。* 从 `studio-app/boot.ts` 整块搬出：读 `appCtx` 与 DOM 句柄，写 `appCtx.*` / 文档，不回写闭包里的可变绑定。 */
 
 export function bindToolOptionWiring(deps: Record<string, any>): void {
   const {
@@ -311,13 +287,7 @@ export function bindWindowDesignerWiring(deps: Record<string, any>): void {
   const currentFloorId = () => getActiveFloor?.()?.id ?? appCtx.activeFloorId
   const pixelsPerMeter = () => getPixelsPerMeter() || 100
 
-  /**
-   * 把绘制结果写回当前场景。抛错时绘制器留在原地并把 message 显示在自己的提示条里。
-   * 快照不一致说明期间改过楼层或这扇窗，继续写回会把别的改动覆盖掉。
-   *
-   * 这里**不能**用 `showToast` 报错：绘制器是模态 `<dialog>`（top layer），外壳通知层
-   * 在 backdrop 后面，用户只会看到「点了应用窗型没反应」。
-   */
+  /** 把绘制结果写回当前场景。这里**不能**用 `showToast` 报错：绘制器是模态 `<dialog>`（top layer），外壳通知层在 backdrop 后面，用户只会看到「点了应用窗型没反应」。 */
   const applyWindowDesign = (draft: any, openedWindow: any) => {
     if (currentFloorId() !== openedWindow.floorId) throw Error('窗户或楼层已变化，请关闭后重新打开窗型绘制。')
     const sceneState = appCtx.studioState,
@@ -356,16 +326,13 @@ export function bindWindowDesignerWiring(deps: Record<string, any>): void {
     if (openingDesigner || designerHandle?.isOpen) return
     const selectedWindow = getSelectedObject()
     if (appCtx.selectedItem?.kind !== 'window' || !selectedWindow) return
-    // 只有「这扇窗自己越界」时**不能**拦：绘制器正是修它的地方（缩窄窗宽 / 降窗高）。
-    // 拦在这里会让用户无路可走 —— 检查器改尺寸同样要过 `validateSelectionChange`，
-    // 而后者会因为同一处越界把改动回滚。
+    // 只有「这扇窗自己越界」时**不能**拦：绘制器正是修它的地方（缩窄窗宽 / 降窗高）。拦在这里会让用户无路可走 —— 检查器改尺寸同样要过 `validateSelectionChange`，而后者会因为同一处越界把改动回滚。
     const selectedError = windowSceneError(
       { walls: appCtx.studioState.walls, windows: [selectedWindow] },
       pixelsPerMeter(),
     )
     if (!selectedError) {
-      // 这扇窗没问题，但户型里别的窗越界：提前说明（文案已指名是哪一扇），
-      // 免得用户画完才在「应用窗型」被拒。
+      // 这扇窗没问题，但户型里别的窗越界：提前说明（文案已指名是哪一扇），免得用户画完才在「应用窗型」被拒。
       const sceneError = windowSceneError(appCtx.studioState, pixelsPerMeter())
       if (sceneError) {
         showToast(sceneError, 'error')

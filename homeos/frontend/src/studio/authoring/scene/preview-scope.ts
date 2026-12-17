@@ -1,15 +1,4 @@
-/**
- * 预览作用域判定（上游 `studio-preview-scope.js`，）。
- *
- * 编辑端每次变更都要决定「舞台需要重绘多少」——全量、只重绘灯光、只重绘物品，还是
- * 只重绘建筑外壳。判错的两种后果都很明显：
- *
- * - 判宽了：改一个标签名字就重建整屏，大户型上会掉帧；
- * - 判窄了：改了灯光却只刷物品，画面停在旧光照上，看起来像「没生效」。
- *
- * 所以这里统一采用**保守口径**：拿不准就返回 `'all'`，只有在能证明「只动了某一类」时
- * 才给更窄的作用域。
- */
+/** 预览作用域判定（上游 `studio-preview-scope.js`，）。 */
 import { sceneContentKey } from '@/studio/bridge/scene/content-key'
 
 export type PreviewScope = 'all' | 'architecture' | 'lights' | 'items' | 'none'
@@ -19,13 +8,7 @@ export interface PreviewScopeOptions {
   lightTypes: ReadonlySet<string>
   /** 庭院图元（栅栏/水池/铺装）对应的作用域。由调用方按当前渲染管线决定。 */
   courtyardScope: () => PreviewScope
-  /**
-   * 是否为庭院图元。
-   *
-   * 刻意做成注入：判定要读图元几何（`ShapeUtils`），一 import 就会把 three 拖进来，
-   * 而这个模块的价值恰恰是「纯函数、可单测」。调用方传
-   * `(item) => isCourtyardDrawing(item) || isCourtyardGate(item)` 即可。
-   */
+  /** 是否为庭院图元。 */
   isCourtyardItem: (item: SceneItemLike) => boolean
 }
 
@@ -79,8 +62,7 @@ export function selectionPreviewScope(
     return matchedItems.some((item) => lightTypes.has(String(item.type)))
       ? 'all'
       : (options.courtyardScope?.() ?? 'items')
-  // 灯带（`striplight`）的高亮会牵动相邻墙面，所以即使它不在 `lightTypes` 里也要计入
-  // 高亮重绘（否则选中灯带时墙面高亮不刷新）。
+  // 灯带（`striplight`）的高亮会牵动相邻墙面，所以即使它不在 `lightTypes` 里也要计入高亮重绘（否则选中灯带时墙面高亮不刷新）。
   const highlightItems = matchedItems.filter((item) => !lightTypes.has(String(item.type)) || item.type === 'striplight')
   if (!highlightItems.length) return null
   const lightHighlightCount = highlightItems.filter((item) => lightTypes.has(String(item.type))).length
@@ -92,12 +74,7 @@ interface HistoryScopeOptions {
   selectionScope: () => PreviewScope | null
 }
 
-/**
- * 历史快照之间需要重绘多少。
- *
- * 注意「先比去掉物品后的整体」：如果连楼层/设置/灯光组都变了，直接 `'all'`，不必再逐物品
- * 比对。逐物品比对用 `sceneContentKey` 而不是 `JSON.stringify`，键顺序不会误报。
- */
+/** 历史快照之间需要重绘多少。 */
 export function historyChangePreviewScope(
   previousScene: Record<string, unknown>,
   nextScene: Record<string, unknown>,

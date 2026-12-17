@@ -1,4 +1,3 @@
-/** 家居气候图表主体：仅绘制曲线区 */
 <template>
   <div class="hcc-card__body">
     <div class="hcc-card__plot">
@@ -12,10 +11,8 @@
 </template>
 
 <script setup lang="ts">
-/**
- * ChartBody - 家居气候图表主体组件
- * 仅渲染曲线绘制区与双轴标签，图表实例由父级通过 setChartRef 注入。
- */
+/** 家居气候图表主体：仅绘制曲线区。 */
+/** ChartBody - 家居气候图表主体组件仅渲染曲线绘制区与双轴标签，图表实例由父级通过 setChartRef 注入。 */
 import type { ComponentPublicInstance, PropType } from 'vue'
 import './home-climate-chart.css'
 

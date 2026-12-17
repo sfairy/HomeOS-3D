@@ -1,7 +1,4 @@
-/**
- * 配置编辑器面板总装（`renderPanel`）：按当前设备种类拼装条件区 / 快捷区 / 绑定管理 / 批量应用等分区，
- * 并就地重建「一键应用」按钮刷新器。可变依赖 `refreshBatchButtons` 经 cell 注入以回写宿主 `let`。
- */
+/** 配置编辑器面板总装（`renderPanel`）：按当前设备种类拼装条件区 / 快捷区 / 绑定管理 / 批量应用等分区，并就地重建「一键应用」按钮刷新器。可变依赖 `refreshBatchButtons` 经 cell 注入以回写宿主 `let`。 */
 
 import { DEFAULT_BUTTON_SIZE } from '@/studio/bridge/presets'
 import { mediaDeviceProfile } from '@/studio/bridge/presets'
@@ -70,10 +67,7 @@ import { genericDeviceProfile } from '../../../device/device'
 import { bindSolarSource, solarOptions, suggestedSolarSource } from '../../../solar/solar-binding'
 import { solarOutput } from '../../../solar/solar-output'
 
-/**
- * 面板总装外部依赖（宿主 `attachEditorPanelRendering` 体内提升的兄弟函数 + 入参 `e`）。
- * 可变依赖 `refreshBatchButtons` 经 `refreshBatchButtonsCell` 注入以回写宿主 `let`。
- */
+/** 面板总装外部依赖（宿主 `attachEditorPanelRendering` 体内提升的兄弟函数 + 入参 `e`）。可变依赖 `refreshBatchButtons` 经 `refreshBatchButtonsCell` 注入以回写宿主 `let`。 */
 /** NAS 配置里的单个指标条目（`statusSource.metrics[]`）。 */
 interface NasMetricEntry {
   entityId: string
@@ -279,9 +273,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
   } = deps
   // 列表型下拉统一走弹窗选择器（上游 `v516`）；短枚举继续用 `createSelectRow`。
   const createPickerRow = bindPickerRow(editorHost, createSettingRow)
-  /**
-   * 设备类别 / 环境类别选择器（上游 `v386`）；进度与分组在 `picker-row` 里统一算。
-   */
+  /** 设备类别 / 环境类别选择器（上游 `v386`）；进度与分组在 `picker-row` 里统一算。 */
   function openCategoryPicker(environmentCategory: boolean) {
     openDeviceCategoryPicker(editorHost, {
       environmentCategory,
@@ -429,8 +421,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       lightListActionsElement &&
         (currentContainer.classList.add('i3d-light-list'), currentContainer.append(lightListActionsElement)),
       (lightListActionsElement || lightHeadingElement).append(addEntryButton)
-    // 灯光列表顶部常驻「灯组 N · 已配置 X · 未配置 Y」进度，并在本层还没有灯组时
-    // 给出建组指引；同一段口径也覆盖模型列表 / 环境标签 / 快捷指令（见 config-list-summary）。
+    // 灯光列表顶部常驻「灯组 N · 已配置 X · 未配置 Y」进度，并在本层还没有灯组时给出建组指引；同一段口径也覆盖模型列表 / 环境标签 / 快捷指令（见 config-list-summary）。
     appendConfigListSummary(editorHost, currentContainer)
     const isLightEditor = editorHost.deviceKind === 'light',
       lightCombinationList: any[] = editorHost.draftProperties.lightCombinations || [],
@@ -1609,8 +1600,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             ),
           )
       }
-      // 标准光影：每盏灯可自定义 3D 亮度/色温范围与默认光效，参数折算交给
-      // `withInteractionLightEffects`，舞台与面板共用一份口径。轻量柔光不走这里。
+      // 标准光影：每盏灯可自定义 3D 亮度/色温范围与默认光效，参数折算交给`withInteractionLightEffects`，舞台与面板共用一份口径。轻量柔光不走这里。
       const isStandardLightingMode =
         normalizeInteraction3dLightingMode(
           editorHost.draftProperties.lightingMode,
@@ -1942,9 +1932,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             refreshEditorPreview,
             renderPanel,
           })
-        // 「车辆状态」分区：电量实体是普通行；「车辆充电」是一条
-        // `details.i3d-vehicle-state[data-vehicle-state=charging]`，自带折叠标题
-        // 与「· 已绑定」（`.i3d-vehicle-state-bound`）。
+        // 「车辆状态」分区：电量实体是普通行；「车辆充电」是一条`details.i3d-vehicle-state[data-vehicle-state=charging]`，自带折叠标题与「· 已绑定」（`.i3d-vehicle-state-bound`）。
         const chargingDetailsElement = editorHost.createElement('details', 'i3d-vehicle-state')
         chargingDetailsElement.dataset.vehicleState = 'charging'
         ;(chargingDetailsElement.open = !!vector.chargingEntityId),
@@ -2052,8 +2040,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               tireEntityOptionEntry.name || '未命名实体',
             ]),
             tireShowInput = editorHost.createElement('input')
-          // 车型切换（四轮 ↔ 双轮）时先按新轮位表收口 —— 上游是整块替换
-          // `tirePressure`（开关随之关闭），所以这里的后续读写都要用收口后的对象。
+          // 车型切换（四轮 ↔ 双轮）时先按新轮位表收口 —— 上游是整块替换`tirePressure`（开关随之关闭），所以这里的后续读写都要用收口后的对象。
           const retargetedTires = retargetCarTires(vector.tirePressure || defaultCarTires(), carModelType)
           vector.tirePressure = retargetedTires
           const tireConfig = retargetedTires

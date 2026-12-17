@@ -1,35 +1,4 @@
-# HomeOS —— 客户机部署（发给客户，自包含，不需要 .env）
-#   docker compose -f docker-compose.app.yml up -d
-#
-# 只有主应用，商店在厂商侧，本机通过公网访问（两条地址均勿改，商店无 HTTPS 端口）：
-#   APP_LICENSE_SERVER_URL  容器出站（取公钥 / 激活 / 心跳）
-#   APP_STORE_URL           浏览器打开的商店入口
-#
-# 端口：8801（HTTP）/ 8803（内置自签 HTTPS），冲突时改左侧映射。
-# 外网访问由隧道 / 反代把 443 回灌到 127.0.0.1:8801，并把公网地址填进 APP_BASE_URL。
-#
-# 首次启动（Linux 客户机）：
-#   sudo mkdir -p /host/etc /host/sys/class/dmi
-#   sudo ln -sfn /etc/machine-id   /host/etc/machine-id
-#   sudo ln -sfn /sys/class/dmi/id /host/sys/class/dmi/id
-#   curl -fsS https://homelifepay.iepose.cn/v2/keys | head -c 120   # 验证可达
-#   docker compose -f docker-compose.app.yml up -d
-#
-# macOS（Docker Desktop）本地验证：在仓库根 .env 设置
-#   HOMEOS_MACHINE_ID_PATH=.          # 避开不可共享的 /host 路径
-#   HOMEOS_DMI_PATH=.
-#   HOMEOS_FINGERPRINT_MACHINE_ID=... # ioreg 的 IOPlatformUUID
-#   HOMEOS_FINGERPRINT_BOARD_ID=...   # ioreg 的 IOPlatformSerialNumber
-# 指纹一旦钉住别再改（改 = 换设备，需先在商店解绑）。
-#
-# 打开 http://<本机地址>:8801/ ：
-#   已有账号 → 登录页登录；首次部署 → 「创建本机唯一账号」，注册后自动打开商店；
-#   无激活码 → 激活页有购买 / 商店中心入口。
-#   商店账号与本机账号独立：激活码按「授权邮箱」归属。
-#
-# 自检：bash ops/deploy/preflight.sh
-# 升级：pull + up -d；切勿 down -v。
-# 1 激活码 : 1 设备，换机器 / 改 hostname / 改 /host 挂载需厂商解绑。
+# HomeOS —— 客户机部署（发给客户，自包含，不需要 .env）docker compose -f docker-compose.app.yml up -d
 
 name: homeos
 

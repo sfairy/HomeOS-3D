@@ -1,7 +1,4 @@
-<!--
-  媒体播放列表设置弹窗。在高级参数中配置媒体播放列表部件的播放项，内嵌 PlaylistWidget 编辑器，
-  支持焦点陷阱与 teleport 到 shell。
--->
+<!-- 媒体播放列表设置弹窗。在高级参数中配置媒体播放列表部件的播放项，内嵌 PlaylistWidget 编辑器，支持焦点陷阱与 teleport 到 shell。 -->
 <template>
   <Teleport :to="teleportTarget" :disabled="teleportDisabled">
     <div

@@ -14,12 +14,7 @@ interface PurgeRequest {
   impact: string;
 }
 
-/**
- * 退款弹窗的目标订单。
- *
- * `refundableCents` 是后端 `order_payload` 算好的可退余额（已扣掉历史退款），
- * 弹窗用它做默认值与上限 —— 前端不再自己按 `amountCents` 猜「还剩多少能退」。
- */
+/** 退款弹窗的目标订单。`refundableCents` 是后端 `order_payload` 算好的可退余额（已扣掉历史退款），弹窗用它做默认值与上限 —— 前端不再自己按 `amountCents` 猜「还剩多少能退」。 */
 interface RefundTarget {
   orderNo: string;
   totalCents: number;

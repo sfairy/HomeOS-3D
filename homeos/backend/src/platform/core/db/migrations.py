@@ -20,11 +20,7 @@ def _noop(connection: sqlite3.Connection, _context: MigrationContext) -> None:
     """基线不做事：结构由 ``create_all`` 按 ORM 元数据建立。"""
 
 
-#: 2 号：时序表的「未结束行」查询索引。
-#:
-#: 时序写入每次都要找同实体最后一条 ``endedAt IS NULL`` 的记录来结算（批量后仍是一条 IN 查询），
-#: 没有这个复合索引时只能沿 ``entityId`` 索引反向扫该实体的全部历史（实测单实体 6.6 万行）。
-#: ``create_all`` 不会为已存在的表补索引，因此升级路径必须显式建（幂等）。
+#: 2 号：时序表的「未结束行」查询索引。``create_all`` 不会为已存在的表补索引，因此升级路径必须显式建（幂等）。
 _TIMELINE_OPEN_INDEX_SQL = (
     "CREATE INDEX IF NOT EXISTS agent_context_timeline_open_idx ON agent_context_timeline (entityId, endedAt)"
 )
@@ -50,11 +46,7 @@ def _timeline_open_index(connection: sqlite3.Connection, _context: MigrationCont
     connection.execute(_TIMELINE_OPEN_INDEX_SQL)
 
 
-#: 3 号：事件日志的库级幂等索引。
-#:
-#: 先按 ``(entityId, createdAt, stateDiff)`` 去重（保留最小 id），再建唯一索引；
-#: 两步都幂等，重复执行不会失败。``stateDiff`` 为 NULL 的行 SQLite 视为彼此不同，
-#: 这类行仍需应用层批内去重兜底（见 ``event_log._write_display_rows``）。
+#: 3 号：事件日志的库级幂等索引。先按 ``(entityId, createdAt, stateDiff)`` 去重（保留最小 id），再建唯一索引；两步都幂等，重复执行不会失败。
 _EVENT_LOG_DEDUPE_SQL = (
     "DELETE FROM event_logs WHERE id NOT IN (SELECT MIN(id) FROM event_logs GROUP BY entityId, createdAt, stateDiff)"
 )
@@ -71,11 +63,7 @@ def _event_log_dedupe(connection: sqlite3.Connection, _context: MigrationContext
     connection.execute(_EVENT_LOG_UNIQUE_INDEX_SQL)
 
 
-#: 4 号：事件统计表的 UTC 分桶索引。
-#:
-#: ``event_log_stats_hourly`` 先有了 ``bucketKey`` / ``entityId`` 两条索引，``bucketUtc``
-#: 的索引是后补的；而 ``create_all`` 对**已存在**的表整体跳过，不会补索引，于是老库启动时
-#: 会卡在 ``prepare_schema`` 的结构自检（``缺索引 event_log_stats_hourly_utc_idx``）而拒绝启动。
+#: 4 号：事件统计表的 UTC 分桶索引。``event_log_stats_hourly`` 先有了 ``bucketKey`` / ``entityId`` 两条索引，``bucketUtc``的索引是后补的；而 ``create_all`` 对**已存在**的表整体跳过，不会补索引，于是老库启动时会卡在 ``prepare_schema`` 的结构自检（``缺索引 event_log_stats_hourly_utc_idx``）而拒绝启动。
 _EVENT_STATS_UTC_INDEX_SQL = (
     "CREATE INDEX IF NOT EXISTS event_log_stats_hourly_utc_idx ON event_log_stats_hourly (bucketUtc)"
 )
@@ -87,10 +75,7 @@ def _event_stats_utc_index(connection: sqlite3.Connection, _context: MigrationCo
     connection.execute(_EVENT_STATS_UTC_INDEX_SQL)
 
 
-#: 5 号：能耗日/月行的用能单位列（电 kWh / 燃气、水 m³）。
-#:
-#: 加列而不是新建表：历史行全部是电，默认值 ``kWh`` 正好是它们的真实单位，
-#: 不需要回填脚本。用 ``PRAGMA table_info`` 判存在性，保证与 ``create_all`` 建出的新库同形。
+#: 5 号：能耗日/月行的用能单位列（电 kWh / 燃气、水 m³）。加列而不是新建表：历史行全部是电，默认值 ``kWh`` 正好是它们的真实单位，不需要回填脚本。
 _ENERGY_UNIT_COLUMNS: tuple[tuple[str, str], ...] = (
     ("energy_usage_daily", "unit"),
     ("energy_usage_monthly", "unit"),
@@ -104,10 +89,7 @@ def _energy_unit_columns(connection: sqlite3.Connection, _context: MigrationCont
             connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} VARCHAR(8) NOT NULL DEFAULT 'kWh'")
 
 
-#: 6 号：能耗小时聚合表（峰谷计价的精确来源）。
-#:
-#: ``create_all`` 只建**缺失的表**，所以升级路径必须显式建；``IF NOT EXISTS`` 保证与
-#: 新库同形、重复执行不失败。索引与唯一约束在表定义里，这里一并写全。
+#: 6 号：能耗小时聚合表（峰谷计价的精确来源）。``create_all`` 只建**缺失的表**，所以升级路径必须显式建；``IF NOT EXISTS`` 保证与新库同形、重复执行不失败。
 _ENERGY_HOURLY_SQL: tuple[str, ...] = (
     """
     CREATE TABLE IF NOT EXISTS energy_usage_hourly (
@@ -153,15 +135,6 @@ def _water_usage_table(connection: sqlite3.Connection, _context: MigrationContex
 
 
 #: 8 号：删掉 ``event_logs`` 上与唯一索引重复的实体索引。
-#:
-#: 3 号建的 ``event_logs_entity_created_diff_uq`` 前缀正好是 ``(entityId, createdAt)``，
-#: 与 ``event_logs_entityId_createdAt_idx`` 对同一查询形状完全等价。两条并存时：
-#:
-#: - 每次插入多维护一棵 B-tree（日志是高频写入表）；
-#: - 实测时间序列表占库 96%（表 513 MB + 索引 333 MB），其中一条是纯重复；
-#: - ``query_history`` 的 ``WHERE entityId = ?`` 仍能走唯一索引的前缀。
-#:
-#: ``DROP INDEX IF EXISTS`` 对「表还不存在」（全新库先跑迁移再 ``create_all``）是空操作。
 _EVENT_LOG_REDUNDANT_INDEX_SQL = "DROP INDEX IF EXISTS event_logs_entityId_createdAt_idx"
 
 
@@ -170,16 +143,6 @@ def _drop_event_log_redundant_index(connection: sqlite3.Connection, _context: Mi
 
 
 #: 9 号：草稿实体引用派生表 + 两个高频过滤索引。
-#:
-#: 三件事放在同一个迁移里，都属于「升级上来的库缺少、而 ``create_all`` 不会补」的结构：
-#:
-#: 1. ``project_draft_entity_refs``：把「草稿文档里出现哪些实体」物化。原先
-#:    ``_load_persistent_entity_ids`` 每次都要读全部 ``document_json`` 并逐个解析，
-#:    而保存草稿 / 删仪表盘 / HA 同步都会触发。表建好后立刻按现存草稿回填一次。
-#: 2. ``notifications(source, createdAt)``：通知列表按来源过滤 + 倒序分页，
-#:    现有索引只有 ``(createdAt)`` 与 ``(read, createdAt)``，带来源时仍需回表过滤。
-#: 3. ``energy_usage_daily(day)``：保留期清理与跨实体按天范围查询只能扫
-#:    唯一索引 ``(entityId, day)`` 的第二列，等于全表。
 _PROJECT_DRAFT_REFS_SQL: tuple[str, ...] = (
     """
     CREATE TABLE IF NOT EXISTS project_draft_entity_refs (
@@ -202,8 +165,7 @@ def _draft_entity_refs_table(connection: sqlite3.Connection, _context: Migration
     for statement in _PROJECT_DRAFT_REFS_SQL:
         connection.execute(statement)
     for statement in _ADDITIONAL_INDEX_SQL:
-        # 表可能还不存在（全新库先迁移后 create_all）：``IF NOT EXISTS`` 不覆盖「无此表」，
-        # 这里先判存在性，避免在空库上 ``no such table``。
+        # 表可能还不存在（全新库先迁移后 create_all）：``IF NOT EXISTS`` 不覆盖「无此表」，这里先判存在性，避免在空库上 ``no such table``。
         table = statement.split(" ON ", 1)[1].split(" ", 1)[0]
         if _table_exists(connection, table):
             connection.execute(statement)
@@ -231,17 +193,7 @@ def _draft_entity_refs_table(connection: sqlite3.Connection, _context: Migration
         )
 
 
-#: 10 号：家庭模式的分组归一 + 自动回落列。
-#:
-#: 两件事都必须由迁移做，``create_all`` 只能给新库建列、补不了**已有数据**：
-#:
-#: 1. ``settleMinutes`` 列：「回家」这类一次性过渡模式到期后应退回「日常」，
-#:    否则一个进门动作会永久挂在 header 上。
-#: 2. 旧 ``comfort`` 分组归一：它把「睡眠」（家庭状态）和「影音/用餐」（叠加活动）
-#:    混在一组，导致吃饭会把回家的玄关灯回滚掉。按名称语义拆到 ``overlay`` / ``default``。
-#:
-#: 归一后同组可能出现多条 ``isActive``，与部分唯一索引冲突 —— 先按优先级保留一条，
-#: 其余置为停用但**保留设备快照**（界面会以「待恢复设备」展示，用户可自行决定）。
+#: 10 号：家庭模式的分组归一 + 自动回落列。两件事都必须由迁移做，``create_all`` 只能给新库建列、补不了**已有数据**。
 _MODE_ACTIVITY_NAME_HINTS: tuple[str, ...] = (
     "影音",
     "影院",
@@ -338,14 +290,6 @@ def _normalize_home_mode_groups(connection: sqlite3.Connection) -> None:
 
 
 #: 11 号：把手动型的活动模式从 ``default`` 挪到 ``overlay``。
-#:
-#: 10 号只拆了 ``comfort``，但更早的种子数据把「用餐」直接放在 ``default`` 组 —— 于是
-#: 吃饭会顶掉「回家」，饭后又把玄关灯回滚掉。判据刻意收紧，只动「明显是活动」的模式：
-#:
-#: - 分组是 ``default``；
-#: - 名称命中活动关键词；
-#: - 没有安防动作（布防决定家庭状态，不该被当成活动）；
-#: - 触发器为空或只有 ``manual``（有时间/离家/开锁触发的模式是家庭状态）。
 _ACTIVITY_TRIGGER_TYPES = ("time", "sun", "all_leave", "arrive_home", "lock_unlock", "calendar_away")
 
 
@@ -384,9 +328,6 @@ def _home_mode_activity_groups(connection: sqlite3.Connection, _context: Migrati
 
 
 #: 12 号：账号角色与显示名。
-#:
-#: 单账号部署下老库每一行都是管理员，所以回填 ``ADMIN`` 而不是猜。用
-#: ``PRAGMA table_info`` 判存在性，与 ``create_all`` 建出的新库同形。
 _USER_ROLE_COLUMNS: tuple[tuple[str, str], ...] = (
     ("role", "VARCHAR(16) NOT NULL DEFAULT 'ADMIN'"),
     ("displayName", "VARCHAR(64)"),
@@ -405,9 +346,7 @@ def _user_role_columns(connection: sqlite3.Connection, _context: MigrationContex
     connection.execute("UPDATE users SET role = 'ADMIN' WHERE role IS NULL OR role = ''")
 
 
-#: 13 号：WebPush 订阅归属。
-#:
-#: 新增列 + 索引；历史行为 NULL（= 全局设备），推送时回退全量，不需要回填。
+#: 13 号：WebPush 订阅归属。新增列 + 索引；历史行为 NULL（= 全局设备），推送时回退全量，不需要回填。
 def _webpush_subscription_user(connection: sqlite3.Connection, _context: MigrationContext) -> None:
     if not _table_exists(connection, "web_push_subscriptions"):
         return
@@ -419,11 +358,7 @@ def _webpush_subscription_user(connection: sqlite3.Connection, _context: Migrati
     )
 
 
-#: 14 号：智能音箱配对授权表。
-#:
-#: ``create_all`` 只建缺失的表，升级路径必须显式建；``pairingHash`` 用**部分唯一索引**
-#: （``WHERE pairingHash IS NOT NULL``）表达「同一时刻只有一支未消费的配对码」——
-#: 配对成功后该列置 NULL，普通 UNIQUE 会让多行 NULL 互相冲突。
+#: 14 号：智能音箱配对授权表。``create_all`` 只建缺失的表，升级路径必须显式建；``pairingHash`` 用**部分唯一索引**（``WHERE pairingHash IS NOT NULL``）表达「同一时刻只有一支未消费的配对码」——配对成功后该列置 NULL，普通 UNIQUE 会让多行 NULL 互相冲突。
 _VOICE_DEVICE_SQL: tuple[str, ...] = (
     """
     CREATE TABLE IF NOT EXISTS voice_device_grants (
@@ -478,10 +413,7 @@ def _notification_target_user(connection: sqlite3.Connection, _context: Migratio
     )
 
 
-#: 16 号：账号自定义头像列。
-#:
-#: 头像存成 JPEG data URI（256×256，≤128KB，见 ``domains/auth/avatar_image.py``）；
-#: 老库没有这一列时 ``create_all`` 不会补，升级必须显式 ALTER，否则启动自检直接失败。
+#: 16 号：账号自定义头像列。头像存成 JPEG data URI（256×256，≤128KB，见 ``domains/auth/avatar_image.py``）；老库没有这一列时 ``create_all`` 不会补，升级必须显式 ALTER，否则启动自检直接失败。
 def _user_avatar_image(connection: sqlite3.Connection, _context: MigrationContext) -> None:
     if not _table_exists(connection, "users"):
         return

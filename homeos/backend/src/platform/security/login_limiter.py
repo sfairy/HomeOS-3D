@@ -71,9 +71,7 @@ class LoginAttemptLimiter:
             failures = self._failures[key]
             failures.append(now)
             if len(failures) >= self.max_failures:
-                # 只在「从未封禁 → 封禁」这次跃迁上累加次数；已封禁期间继续失败只是
-                # 续期同一档时长，否则连续几次失败就会把退避顶到上限（对大量打错字
-                # 之后终于输对的用户过于苛刻）。
+                # 只在「从未封禁 → 封禁」这次跃迁上累加次数；已封禁期间继续失败只是续期同一档时长，否则连续几次失败就会把退避顶到上限（对大量打错字之后终于输对的用户过于苛刻）。
                 already_blocked = self._blocked_until.get(key, 0) > now
                 if already_blocked:
                     count = self._block_counts.get(key, 1)
@@ -106,8 +104,7 @@ class LoginAttemptLimiter:
             if oldest_key is None:  # pragma: no cover - 并发下已被清空
                 return
             del self._failures[oldest_key]
-            # 只淘汰「没有封禁在身」的键；仍在封禁中的键插回队尾，
-            # 避免把真正的攻击者挤出表后被立刻放行。
+            # 只淘汰「没有封禁在身」的键；仍在封禁中的键插回队尾，避免把真正的攻击者挤出表后被立刻放行。
             if self._blocked_until.get(oldest_key, 0) > monotonic():
                 self._failures[oldest_key] = deque()
                 continue

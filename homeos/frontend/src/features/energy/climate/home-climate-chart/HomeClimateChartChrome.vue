@@ -1,4 +1,3 @@
-/** 家居气候图表外壳：标题栏 + 加载/空态 */
 <template>
   <header class="hcc-card__head">
     <div class="hcc-card__brand">
@@ -45,10 +44,8 @@
 </template>
 
 <script setup lang="ts">
-/**
- * HomeClimateChartChrome - 家居气候图表外壳组件
- * 渲染图表标题栏、视图切换标签与加载/无实体/无数据三种空态。
- */
+/** 家居气候图表外壳：标题栏 + 加载/空态。 */
+/** HomeClimateChartChrome - 家居气候图表外壳组件渲染图表标题栏、视图切换标签与加载/无实体/无数据三种空态。 */
 import { Thermometer, Droplets } from '@lucide/vue'
 import type { PropType } from 'vue'
 import type { HomeClimateChartStateVariant, HomeClimateChartView } from '@/kernel/registry/home-climate-chart-options'

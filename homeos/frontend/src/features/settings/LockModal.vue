@@ -129,10 +129,7 @@
 </template>
 
 <script setup>
-/**
- * LockModal - 设置锁 PIN 码验证弹窗组件
- * 访客模式下访问受限设置前，要求用户输入 PIN 验证。
- */
+/** LockModal - 设置锁 PIN 码验证弹窗组件访客模式下访问受限设置前，要求用户输入 PIN 验证。 */
 import { ref, watch, computed, onUnmounted } from 'vue'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
@@ -190,10 +187,7 @@ watch(
   },
 )
 
-/**
- * 提交一次校验。校验在后端（PIN 只存哈希）；前端不知道真实位数，
- * 所以 4–5 位由用户点「确认」提交，6 位自动提交 —— 每多猜一位就多一次限流计数。
- */
+/** 提交一次校验。校验在后端（PIN 只存哈希）；前端不知道真实位数，所以 4–5 位由用户点「确认」提交，6 位自动提交 —— 每多猜一位就多一次限流计数。 */
 async function submitPin() {
   if (isSuccess.value || pin.value.length < 4) return
   const ok = await layoutStore.unlockSettings(pin.value)

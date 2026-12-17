@@ -1,9 +1,4 @@
-/**
- * `dryer`（600 × 850 × 650 mm 热泵干衣机）参数化重建。
- *
- * 槽位：0 外壳 / 1 门体 / 2 控制面板 / 3 饰条（旋钮、洗涤剂盒）/ 4 玻璃窗。
- * 原模型的「圆形舱门」是贴在平面上的贴图，舱门厚度与内凹玻璃都没有。
- */
+/** `dryer`（600 × 850 × 650 mm 热泵干衣机）参数化重建。 */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
 import { b } from '../lib/furniture-parts.mjs'
 

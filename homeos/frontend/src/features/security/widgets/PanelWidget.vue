@@ -1,8 +1,4 @@
-<!--
-  SecurityPanelWidget.vue / components/widgets/security
-  全屋安防 Hub 总面板：顶部页签式 HubHeader，主 tab 分布防操作
-  （在家/离家/睡眠/撤防）+ 区域勾选 + 告警事件列表与安防策略统计。
--->
+<!-- SecurityPanelWidget.vue / components/widgets/security 全屋安防 Hub 总面板：顶部页签式 HubHeader，主 tab 分布防操作（在家/离家/睡眠/撤防）+ 区域勾选 + 告警事件列表与安防策略统计。 -->
 <template>
   <article class="sp-card widget-hub-root">
     <HubHeader
@@ -141,16 +137,7 @@
 </template>
 
 <script setup>
-/**
- * 全屋安防布撤防面板（浮动图层版）
- * 接入后端 SecurityPanelService，提供：
- * 1. 一键布防/撤防（离家/在家/夜间）
- * 2. 安防区域状态展示
- * 3. 最近安防事件记录
- * API 端点：/api/v1/security-panel
- * zones 配置通过 FloatingHub 父组件传入；后端无区域时会自动 bootstrap 同步。
- * config.showZones 仅控制布防 Tab 区域明细是否展示，不影响布防/同步逻辑。
- */
+/** 全屋安防布撤防面板（浮动图层版）接入后端 SecurityPanelService，提供 */
 import { ref, computed, watch } from 'vue'
 import { ShieldCheck, Shield, ShieldOff, Home, Moon, Loader2, ChevronDown } from '@lucide/vue'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
@@ -216,10 +203,7 @@ const securityTabsColored = computed(() =>
   })),
 )
 
-/**
- * 传给头部的页签：仅当存在多个页签时才渲染顶部子导航。
- * 子面板裁剪后只剩「布防」单页签，全宽页签栏会呈现为空栏，故单页签时隐藏。
- */
+/** 传给头部的页签：仅当存在多个页签时才渲染顶部子导航。子面板裁剪后只剩「布防」单页签，全宽页签栏会呈现为空栏，故单页签时隐藏。 */
 const headerTabs = computed(() => (securityTabsColored.value.length > 1 ? securityTabsColored.value : []))
 
 const arming = ref(null)
@@ -320,11 +304,7 @@ function isZoneSelected(id) {
   return armZoneSelection.value.includes(id)
 }
 
-/**
- * 进入延时窗口内的「立即撤防」。
- *
- * 刻意**不走** `handleArm` 的二次确认：窗口只有几十秒，再弹确认框等于把撤防机会吞掉。
- */
+/** 进入延时窗口内的「立即撤防」。刻意**不走** `handleArm` 的二次确认：窗口只有几十秒，再弹确认框等于把撤防机会吞掉。 */
 async function disarmNow() {
   if (arming.value) return
   arming.value = 'disarmed'
@@ -359,8 +339,7 @@ function clearZoneSelection() {
   armZoneSelection.value = []
 }
 
-// 区域列表变化后收敛选择集：已删除的区域不能继续留在“已选”里，
-// 否则下一次布防会被后端以 SECURITY_ZONE_NOT_FOUND 拒绝。
+// 区域列表变化后收敛选择集：已删除的区域不能继续留在“已选”里，否则下一次布防会被后端以 SECURITY_ZONE_NOT_FOUND 拒绝。
 watch(
   () => panelZones.value.map((z) => z.id),
   (ids) => {

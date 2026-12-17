@@ -39,8 +39,7 @@ logger = logging.getLogger("homeos.api.ws-proxy")
 
 router = NestRouter(prefix="", tags=["realtime"])
 
-#: Nest 侧对非法升级请求的 HTTP 状态码；ASGI 在 accept 前 close 会回 HTTP 403，
-#: 此处用 4xxx 应用码保留语义（前端仅需感知「连接失败」）。
+#: Nest 侧对非法升级请求的 HTTP 状态码；ASGI 在 accept 前 close 会回 HTTP 403，此处用 4xxx 应用码保留语义（前端仅需感知「连接失败」）。
 CLOSE_BAD_REQUEST = 4400
 CLOSE_UNAUTHORIZED = 4401
 CLOSE_FORBIDDEN = 4403
@@ -49,8 +48,7 @@ CLOSE_UNAVAILABLE = 1013
 
 
 async def _reject(websocket: WebSocket, code: int) -> None:
-    # 拒绝握手时客户端也可能已经走了：先交给 helper 收敛「对端先走」的三种形态，
-    # 其余异常仍按「收尾动作失败无处可退」处理（保留原来的兜底语义）。
+    # 拒绝握手时客户端也可能已经走了：先交给 helper 收敛「对端先走」的三种形态，其余异常仍按「收尾动作失败无处可退」处理（保留原来的兜底语义）。
     try:
         await send_websocket_handshake(websocket.close(code=code), "websocket.close")
     except Exception:  # 拒绝握手时关闭 socket 是收尾动作，失败无处可退
@@ -61,9 +59,7 @@ async def _reject(websocket: WebSocket, code: int) -> None:
 async def ha_webrtc_ws(websocket: WebSocket) -> None:
     """HA go2rtc WebRTC 信令同源反代。"""
     app = websocket.app
-    # 与 go2rtc / runtime 两条通道一致：握手先验来源。缺这道校验时，
-    # 只要会话 Cookie 被带到跨站 WS 上（Cookie 策略放宽、同站不同端口、
-    # 或非浏览器客户端拿着被窃 Cookie），信令就能被第三方页面驱动。
+    # 与 go2rtc / runtime 两条通道一致：握手先验来源。缺这道校验时，只要会话 Cookie 被带到跨站 WS 上（Cookie 策略放宽、同站不同端口、或非浏览器客户端拿着被窃 Cookie），信令就能被第三方页面驱动。
     if not browser_origin_allowed(websocket, websocket=True):
         await _reject(websocket, CLOSE_FORBIDDEN)
         return
@@ -78,9 +74,7 @@ async def ha_webrtc_ws(websocket: WebSocket) -> None:
         await _reject(websocket, CLOSE_UNAUTHORIZED)
         return
 
-    # 摄像头信令同样是安防增量：只买基础 `api` 码的租约不能从这里拿到摄像头流。
-    # HTTP 媒体代理（`_guard_media_request`）与 `/go2rtc/ws` 都有这道判定，
-    # 原生 WS 通道也必须查 —— 同一条边界不能因为通道不同而不同。
+    # 摄像头信令同样是安防增量：只买基础 `api` 码的租约不能从这里拿到摄像头流。HTTP 媒体代理（`_guard_media_request`）与 `/go2rtc/ws` 都有这道判定，原生 WS 通道也必须查 —— 同一条边界不能因为通道不同而不同。
     if not await camera_license_allows(websocket):
         await _reject(websocket, CLOSE_FORBIDDEN)
         return
@@ -123,10 +117,7 @@ async def _embed_proxy_ws(websocket: WebSocket, embed_id: str, sub_path: str) ->
         with app.state.database.session_factory() as session:
             return verify_embed_ws_auth(token, session)
 
-    # 来源与会话两个条件合成一个分支（圈复杂度不因新增校验而上升）。
-    # Origin 校验是跨站 WebSocket 劫持的第一道闸门：现在浏览器还有 SameSite=Lax 兜底，
-    # 但那是 Cookie 策略而不是这里的校验 —— 一旦放宽 Cookie 或出现同主机（同站、
-    # 不同端口）来源，缺这道校验就直接可利用。
+    # 来源与会话两个条件合成一个分支（圈复杂度不因新增校验而上升）。Origin 校验是跨站 WebSocket 劫持的第一道闸门：现在浏览器还有 SameSite=Lax 兜底，但那是 Cookie 策略而不是这里的校验 —— 一旦放宽 Cookie 或出现同主机（同站、不同端口）来源，缺这道校验就直接可利用。
     authorized = await asyncio.to_thread(_authorize)
     origin_ok = browser_origin_allowed(websocket, websocket=True)
     if not authorized or not origin_ok:

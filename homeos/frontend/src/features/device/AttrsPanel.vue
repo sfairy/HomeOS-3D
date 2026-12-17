@@ -1,8 +1,4 @@
-<!--
-  @file AttrsPanel.vue
-  @module 设备详情/实体属性面板
-  @description 设备详情「属性」页：全量搜索过滤 + 分页展示（默认 40 条）。
--->
+<!-- @file AttrsPanel.vue @module 设备详情/实体属性面板@description 设备详情「属性」页：全量搜索过滤 + 分页展示（默认 40 条）。 -->
 <template>
   <div class="device-detail-tab device-attrs-tab">
     <div

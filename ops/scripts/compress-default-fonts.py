@@ -31,12 +31,11 @@ def _sha256(path: Path) -> str:
 
 def _font_fingerprint(path: Path) -> dict[str, int]:
     """字形数 + cmap 条目数：转换前后必须逐一相等，否则就是掉字了。"""
-    from fontTools.ttLib import TTFont
+    from fontTools.ttLib import TTFont  # pyright: ignore[reportMissingImports]
 
     font = TTFont(str(path), lazy=True)
     try:
-        # fontTools 的表对象在静态类型里是泛化对象，成员名不可见 —— 显式标成 ``Any``，
-        # 把它当作「已知键的动态载荷」读取。
+        # fontTools 的表对象在静态类型里是泛化对象，成员名不可见 —— 显式标成 ``Any``，把它当作「已知键的动态载荷」读取。
         head_table: Any = font["head"]
         return {
             "glyphs": len(font.getGlyphOrder()),
@@ -49,7 +48,7 @@ def _font_fingerprint(path: Path) -> dict[str, int]:
 
 def _convert(source: Path, target: Path) -> dict[str, int]:
     """无损转 WOFF2：保留全部字形表与变体轴，只换容器格式。"""
-    from fontTools.ttLib import TTFont
+    from fontTools.ttLib import TTFont  # pyright: ignore[reportMissingImports]
 
     before = _font_fingerprint(source)
     font = TTFont(str(source))

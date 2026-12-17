@@ -152,8 +152,7 @@ function closePatch() {
 
 async function submitIssue() {
   if (issuing.value) return;
-  // 空 = 取商品默认；填了就必须是正整数，否则 `Number("abc")` 会变成 NaN，
-  // 序列化成 null 又悄悄退回默认值，操作者以为设了天数其实没设。
+  // 空 = 取商品默认；填了就必须是正整数，否则 `Number("abc")` 会变成 NaN，序列化成 null 又悄悄退回默认值，操作者以为设了天数其实没设。
   let validityDays: number | null = null;
   if (issue.validityDays.trim()) {
     const days = parseDaysInput(issue.validityDays);

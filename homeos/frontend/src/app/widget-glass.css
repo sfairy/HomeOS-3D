@@ -1,4 +1,4 @@
-/** Widget 玻璃态卡片 — 侧栏内嵌卡片不再各自 blur，由 .info-panel 单层磨砂承担 */
+/* Widget 玻璃态卡片 — 侧栏内嵌卡片不再各自 blur，由 .info-panel 单层磨砂承担 */
 .widget-glass-card {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;

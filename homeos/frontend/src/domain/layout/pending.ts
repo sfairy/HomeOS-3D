@@ -8,7 +8,7 @@ import { computed, onMounted, onScopeDispose, reactive, ref, unref, watch } from
 
 type UiConfirmNotify = Pick<ReturnType<typeof useChromeStore>, 'confirm' | 'notify'>
 
-// ── settings-pending ──
+// settings-pending
 type LayoutSnapshotFn = (source: unknown) => void
 type PauseFn = () => void
 type ResumeFn = () => void
@@ -87,7 +87,7 @@ export function resumeGlobalPendingChanges() {
   globalResume?.()
 }
 
-// ── settings-independent-pending ──
+// settings-independent-pending
 /** 独立保存 Tab 脏标记（reactive，供侧栏「未完成」筛选订阅） */
 const pendingByTab = reactive<Record<string, boolean>>({})
 
@@ -215,7 +215,7 @@ export function useRegisterSettingsTabPending(
   })
 }
 
-// ── settings-cancel-sync.util ──
+// settings-cancel-sync.util
 /** 取消修改后同步全局 layout pending 基线 */
 export function afterLayoutCancelSync(layout: UILayoutConfig) {
   syncGlobalLayoutPendingSnapshot(layout)
@@ -292,7 +292,7 @@ export function useSettingsHubPending<TCurrent = unknown>(options: SettingsHubPe
   }
 }
 
-// ── useSettingsPendingChanges ──
+// useSettingsPendingChanges
 /**
  * 设置页未保存变更计数：对比 snapshot 与 current。
  * @param {{ snapshot: import('vue').Ref, current: () => unknown, label?: string, fieldKeys?: string[] }} options

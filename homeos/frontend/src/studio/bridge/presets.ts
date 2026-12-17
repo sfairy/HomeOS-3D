@@ -101,14 +101,7 @@ function applyHiddenState(memberElement: any, memberRecordElement: any, isHidden
       ? memberElement.removeAttribute('aria-hidden')
       : memberElement.setAttribute('aria-hidden', ariaHiddenValue))
 }
-/**
- * 聚焦位移的距离换算：把位移折算回宿主 `zoom` **之前**的坐标系。
- *
- * 宿主可能带 CSS `zoom`（标题 / 统计 / 天气的放大清晰度方案）。`zoom` 会一起缩放
- * `style.translate` 的长度基准，不折算就会按 zoom 倍多走，聚焦落点偏出组件。
- * 抽成纯函数是为了让这条换算能被单测钉住 —— 它错了只表现为「聚焦时位置有点偏」，
- * 光靠人眼和截图很难在回归时发现。
- */
+/** 聚焦位移的距离换算：把位移折算回宿主 `zoom` **之前**的坐标系。 */
 function focusTranslationDistance(distance: number, amount: number, zoomText: string | null | undefined): number {
   const hostZoom = Math.max(0.01, Number.parseFloat(zoomText || '') || 1)
   return (distance * amount) / hostZoom
@@ -333,17 +326,7 @@ export function createInteraction3dFocusLayout(rootElement: any, focusOptions: {
   }
 }
 
-/**
- * 灯光 3D 光效策略（标准光影模式支持逐灯自定义）。
- *
- * 两种模式共用同一份渲染管线，差别只在「光效参数从哪来」：
- *
- * - 轻量柔光（``region``）：所有灯一律用固定范围 / 默认值，由区域光照接管；
- * - 标准光影（``standard``）：未开启自定义的灯仍用固定值，开启后改用
- * ``standardLightEffects`` 里的范围、默认值与色温兜底。
- *
- * 未开启自定义时必须与旧行为逐字节一致，否则老组件的画面会整体跳亮度。
- */
+/** 灯光 3D 光效策略（标准光影模式支持逐灯自定义）。未开启自定义时必须与旧行为逐字节一致，否则老组件的画面会整体跳亮度。 */
 
 /** 固定范围（轻量柔光与未自定义的标准光影共用）。 */
 const LIGHT_EFFECT_RANGE = Object.freeze({
@@ -398,12 +381,7 @@ interface LightEffectSource {
   }
 }
 
-/**
- * 逐灯自定义光效的编辑草稿：缺省键一律回落固定值。
- *
- * ``temperatureFallback`` 兼容旧字段：没有 ``standardLightEffects`` 时
- * 沿用灯上的顶层 ``temperatureFallback``，避免升级后已选「跟随户型」的灯被重置。
- */
+/** 逐灯自定义光效的编辑草稿：缺省键一律回落固定值。``temperatureFallback`` 兼容旧字段：没有 ``standardLightEffects`` 时沿用灯上的顶层 ``temperatureFallback``，避免升级后已选「跟随户型」的灯被重置。 */
 export function standardLightEffectsDraft(item: LightEffectSource | null | undefined) {
   const effects = item?.standardLightEffects,
     temperatureFallback =
@@ -433,16 +411,7 @@ export function withInteractionLightEffects(
   }
 }
 
-/**
- * 媒体设备（电视 / 投影仪）共用的身份表。
- *
- * 两者在配置、控制、弹窗、状态灯上的流程几乎一致，差异只有三点：归属分类名、
- * 模型类型名，以及**有没有屏幕图层**。投影仪没有屏幕，所以带 `screenImage` 的
- * 配置必须被拒绝（后端同样按 `screen` 判定），前端也不渲染屏幕与自定义图片入口。
- *
- * `height` 是模型默认高度（米），`markerHeight` 是顶部状态标签的锚点高度比例：
- * 投影仪只有 0.129 m 高，仍然沿用电视那套标签高度会让标签浮在半空。
- */
+/** 媒体设备（电视 / 投影仪）共用的身份表。投影仪没有屏幕，所以带 `screenImage` 的配置必须被拒绝（后端同样按 `screen` 判定），前端也不渲染屏幕与自定义图片入口。 */
 
 interface MediaDeviceProfile {
   /** `devices` 下的分类名。 */
@@ -483,10 +452,7 @@ export const MEDIA_DEVICE_PROFILES: Readonly<Record<string, MediaDeviceProfile>>
 /** 媒体设备的全部种类名。 */
 export const MEDIA_DEVICE_KINDS: ReadonlyArray<string> = Object.freeze(Object.keys(MEDIA_DEVICE_PROFILES))
 
-/**
- * 取 media profile。`hasOwn` 而不是直接下标：`constructor` / `toString` 这类原型键
- * 会返回真值，把「不是媒体设备」误判成媒体设备。
- */
+/** 取 media profile。`hasOwn` 而不是直接下标：`constructor` / `toString` 这类原型键会返回真值，把「不是媒体设备」误判成媒体设备。 */
 export function mediaDeviceProfile(deviceKind: unknown): MediaDeviceProfile | null {
   return typeof deviceKind === 'string' && Object.hasOwn(MEDIA_DEVICE_PROFILES, deviceKind)
     ? MEDIA_DEVICE_PROFILES[deviceKind]
@@ -607,12 +573,7 @@ export function resolvePageBehavior(behavior: PageBehaviorConfig = {}, pageKind 
   }
 }
 
-/**
- * 3D 弹窗摆放：
- * - 新增 `maxHeight`（画面高度的百分比，30–95）与 `fitContent`；
- * - 缩放不再只受宽度约束，还要压到「最大高度」以内，长内容在面板内部滚动；
- * - `custom` 显式标记优先，其次是 scale / maxHeight / x / y 任一被设置过。
- */
+/** 3D 弹窗摆放 */
 const clampOrDefault = <TFallback extends number | null>(
   value: unknown,
   fallback: TFallback,
@@ -739,11 +700,7 @@ export function interaction3dPreviewSize(element: any, board: any, boardWidth: a
     aspectRatio: width / height,
   }
 }
-/**
- * 统一 3D 配置预览的尺寸观察入口：ResizeObserver + rAF 节流，
- * 避免多个编辑器各自裸用 ResizeObserver 在窗口尺寸变化时触发布局抖动 / 警告。
- * 返回句柄的 `disconnect()` 会同时取消挂起的动画帧。
- */
+/** 统一 3D 配置预览的尺寸观察入口：ResizeObserver + rAF 节流，避免多个编辑器各自裸用 ResizeObserver 在窗口尺寸变化时触发布局抖动 / 警告。返回句柄的 `disconnect()` 会同时取消挂起的动画帧。 */
 export function observeInteraction3dPreview(targetElement: any, onResize: () => void, view: any = globalThis) {
   let animationFrameId: number | null = null
   let isDisconnected = false
@@ -791,8 +748,7 @@ const REGION_LIGHTING_PRESETS = Object.freeze({
     exposure: 0.6,
     floorBrightness: 50,
   }),
-  // 自然木语的墙面自发光更高（暖砂墙 + 木饰面），区域光再按暖木那档压到 0.6 会糊成一片；
-  // 曝光取中值、地面亮度略提，让踢脚与家具阴影还能分辨。
+  // 自然木语的墙面自发光更高（暖砂墙 + 木饰面），区域光再按暖木那档压到 0.6 会糊成一片；曝光取中值、地面亮度略提，让踢脚与家具阴影还能分辨。
   'natural-wood': Object.freeze({
     ...baseLightingPreset,
     exposure: 0.72,

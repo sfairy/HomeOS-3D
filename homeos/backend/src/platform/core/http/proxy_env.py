@@ -48,8 +48,7 @@ def normalize_no_proxy(value: str) -> tuple[str, list[str]]:
             normalized.append(host)
             continue
         if suffix.startswith(":") and suffix[1:].isdigit():
-            # httpx 的 no_proxy 解析器不支持 [addr]:port；保留地址、忽略端口，
-            # 保证本机/内网地址仍然绕过代理（宁可放宽，不要把内网流量送进代理）。
+            # httpx 的 no_proxy 解析器不支持 [addr]:port；保留地址、忽略端口，保证本机/内网地址仍然绕过代理（宁可放宽，不要把内网流量送进代理）。
             normalized.append(host)
             notes.append(f"{token} -> {host}（httpx 不支持 IPv6 端口，已按整地址绕过）")
             continue

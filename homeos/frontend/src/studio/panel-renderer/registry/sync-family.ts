@@ -24,10 +24,7 @@ import { renderPercentageBarControl } from './percentage-bar'
 import { formatLineChartValue } from '../controls/line-chart-runtime'
 import { doorWindowPerspectiveMatrix } from '../controls/door-window-runtime'
 
-/**
- * 除湿 / 送风没有独立的颜色配置项（两者共用 `airflowOtherColor`）。
- * 各定一套语义色，再按档位微调丝缕速度，避免两档画出同一团白雾。
- */
+/** 除湿 / 送风没有独立的颜色配置项（两者共用 `airflowOtherColor`）。各定一套语义色，再按档位微调丝缕速度，避免两档画出同一团白雾。 */
 const airflowModePresets = {
   dry: { color: '#63d2c3', speed: 0.6 },
   fan: { color: '#dfeaf2', speed: 1.35 },
@@ -307,10 +304,7 @@ export function renderIconButtonEffectLayer(effectLayerComponent: any, effectLay
 /** 一族的注册入口：拿到 `registerComponent` 后把该族所有类型注册进去。 */
 type ComponentFamilyRegister = (registerComponent: (type: any, def: any) => void) => void
 
-/**
- * 组件族 → 动态加载器。键是「族」，值是 `import()`，模块默认导出一个注册函数。
- * 每个族一个 chunk：不用的族不会下载、不会执行。
- */
+/** 组件族 → 动态加载器。 */
 const componentFamilyLoaders: Record<string, () => Promise<{ default: ComponentFamilyRegister }>> = {
   'presence-sensor': () => import('./presence-sensor'),
   climate: () => import('./climate'),
@@ -344,16 +338,7 @@ const loadedFamilies = new Set<string>()
 /** 在途加载 Promise：await 完成前占位，避免并发 boot/setDocument 双载同一族 */
 const loadingFamilies = new Map<string, Promise<void>>()
 
-/**
- * 并发加载组件族并注册。
- *
- * - 不传 `families` 时加载全部（编辑器可以插入任意类型，必须全量）；
- * - 传了就只加载这些族（展示端可以按草稿里实际出现的类型裁剪）；
- * - 同一个族只会加载/注册一次。
- *
- * 返回**本次真正新加载**的族：调用方据此判断「要不要补一次渲染」，
- * 已经就绪的重复调用不会带来额外重排。
- */
+/** 并发加载组件族并注册。不传 `families` 时加载全部（编辑器可以插入任意类型，必须全量）； */
 export async function loadComponentFamilies(
   registerComponent: (type: any, def: any) => void,
   families?: Iterable<string>,
@@ -381,8 +366,7 @@ export async function loadComponentFamilies(
       await inflight
     }),
   )
-  // 诊断用：族是按需 chunk，光看 network 看不出「下载的是哪一族」（文件名是 shared-*），
-  // 所以把实际加载的族打点到 performance 时间线，供性能诊断读取。
+  // 诊断用：族是按需 chunk，光看 network 看不出「下载的是哪一族」（文件名是 shared-*），所以把实际加载的族打点到 performance 时间线，供性能诊断读取。
   for (const family of loadedNow) markComponentFamily(family)
   return loadedNow
 }
@@ -399,14 +383,7 @@ export {
 
 /** registry 内部共享的低级工具函数：供主文件与各子模块复用。此处不依赖任何模块级可变状态。 */
 
-/**
- * 面板渲染器的**共用绘制原语**：数值收敛、CSS 颜色归一、文字描边、SVG/MDI 图标、
- * 内联折线图与相机视觉状态。
- *
- * 原名 `registry-shared.ts` —— `-shared` 是读不出职责的后缀（「和谁共享？共享什么？」）。
- * 它服务的是 `registry/` 下所有面板渲染器，内容是「画任何一个面板都要用到的东西」，
- * 所以按 `render-primitives` 命名。
- */
+/** 面板渲染器的**共用绘制原语**：数值收敛、CSS 颜色归一、文字描边、SVG/MDI 图标、内联折线图与相机视觉状态。 */
 
 export function applyTextOutline(textElement: any, fontWeightInput: any, fontSizeInput: any) {
   const numericWeight = Number(fontWeightInput),
@@ -515,10 +492,7 @@ function pointsAreAscending(points: any[]) {
   ascendingPointsCache.set(points, ascending)
   return ascending
 }
-/**
- * 找最接近 timestamp 的点。升序点集走二分（距离相等时同样取更早的那个），
- * 非升序时退回线性扫描保证结果不变。
- */
+/** 找最接近 timestamp 的点。升序点集走二分（距离相等时同样取更早的那个），非升序时退回线性扫描保证结果不变。 */
 function findNearestSeriesPoint(points: any[], timestamp: number) {
   if (!points?.length) return points?.[0]
   if (points.length > 8 && pointsAreAscending(points)) {
@@ -566,8 +540,7 @@ export function createHoverLineChart(
     (hoverDotElement.hidden = true),
     tooltipHostElement.append(hoverGuideElement, hoverDotElement),
     tooltipMountElement.append(tooltipElement)
-  // 悬停重算合并到每帧一次：pointermove 在高刷屏/触控板上可一帧触发多次，
-  // 而每次都要读多份 rect（读布局会强制同步布局）并重算 tooltip 位置。
+  // 悬停重算合并到每帧一次：pointermove 在高刷屏/触控板上可一帧触发多次，而每次都要读多份 rect（读布局会强制同步布局）并重算 tooltip 位置。
   let hoverFrame: number | null = null,
     pendingHoverEvent: any = null
   const applyChartPointerMove = (pointerEvent: any) => {
@@ -684,7 +657,7 @@ export function createHoverLineChart(
   )
 }
 
-/* ── 原 types.ts：2D 面板渲染器的共享类型（原从 register-all.ts 抽出）── */
+/* 原 types.ts：2D 面板渲染器的共享类型（原从 register-all.ts 抽出） */
 
 export type RenderPropertyBag = any
 export type ComponentControllerHooks = {
@@ -695,7 +668,7 @@ export type ComponentControllerHooks = {
   pushEvent?: (...eventArgs: any[]) => any
 }
 
-/* ── 原 content-units.ts：画布单位 → px 的换算 ── */
+/* 原 content-units.ts：画布单位 → px 的换算 */
 export function componentContentUnitsPx(unitsComponent: any, unitsRenderEnvironment: any) {
   const unitsComponentScale = Math.max(0.01, Number(unitsRenderEnvironment?.document?.canvas?.componentScale || 1))
   return {
@@ -707,11 +680,7 @@ export function navigationContentUnitPx(navigationUnitsComponent: any, navigatio
   return (componentContentUnitsPx(navigationUnitsComponent, navigationUnitsRenderEnvironment).height * 100) / 64.36
 }
 
-/* ── 原 entity-state-active.ts：实体是否处于「活跃」态 ──
-   注意与上面的 isActiveStateText() **不是同一个判定**：
-   isActiveStateText 收「状态载荷」，活跃集合是 on/open/true/home；
-   本函数收「实体 id + 环境」，活跃集合是 on/true/1/open/opening/active/playing。
-   两者口径来自不同调用方，合并成一个会让其中一侧行为改变。 */
+/* ── 原 entity-state-active.ts：实体是否处于「活跃」态 ── 注意与上面的 isActiveStateText() **不是同一个判定**：isActiveStateText 收「状态载荷」，活跃集合是 on/open/true/home；本函数收「实体 id + 环境」，活跃集合是 on/true/1/open/opening/active/playing。两者口径来自不同调用方，合并成一个会让其中一侧行为改变。 */
 export function isEntityStateActive(stateEntityId: any, stateLookupEnvironment: any) {
   if (!stateEntityId) return false
   const entityStateRecord = stateLookupEnvironment?.states?.get?.(String(stateEntityId)),

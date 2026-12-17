@@ -30,13 +30,7 @@ export function readInvite(): string {
   return "";
 }
 
-/**
- * 邀请码归一：去空白、转大写、按**后端真实制式**校验。
- *
- * 后端 `core/text.py` 的 `REFERRAL_CODE_RE` 是 `^[2-9A-HJ-NP-Z]{8}$`（8 位，排除
- * 0/1/I/O 这些易混字符），与 `core/ids.py#new_referral_code` 生成时用的字母表一致。
- * 这里曾经只认 `^[0-9]{6}$`（6 位纯数字），于是**所有分享出去的邀请链接都被静默丢弃**。
- */
+/** 邀请码归一：去空白、转大写、按**后端真实制式**校验。 */
 function normalizeInvite(raw: string | null | undefined): string {
   const code = (raw || "").trim().toUpperCase();
   return /^[2-9A-HJ-NP-Z]{8}$/.test(code) ? code : "";

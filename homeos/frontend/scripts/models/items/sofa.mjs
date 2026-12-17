@@ -1,9 +1,4 @@
-/**
- * `sofa`（三人位布艺沙发）参数化重建。
- *
- * 规格 2200 × 820 × 900 mm。原模型是「一个大盒子 + 贴图」，没有坐垫分缝、扶手、
- * 靠背倾角与抱枕。槽位：0 布艺 / 1 接触阴影 / 2 木腿 / 3 抱枕。
- */
+/** `sofa`（三人位布艺沙发）参数化重建。 */
 import { merge, transform } from '../lib/primitive-kit.mjs'
 import { b, legs4 } from '../lib/furniture-parts.mjs'
 

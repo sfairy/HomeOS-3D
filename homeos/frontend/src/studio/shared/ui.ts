@@ -1,12 +1,7 @@
 import { shellConfirm } from '@/studio/platform/shell-chrome'
 import { domElement } from '@/studio/shared/util/dom'
 
-/**
- * 站内统一确认框（薄封装）。
- *
- * 改走外壳 ``chrome.confirm`` / ``VConfirmModal``，保持 ``confirmAction({...})`` 调用签名不变，
- * 编辑器里那一处冲突确认不用改调用点。
- */
+/** 站内统一确认框（薄封装）。改走外壳 ``chrome.confirm`` / ``VConfirmModal``，保持 ``confirmAction({...})`` 调用签名不变，编辑器里那一处冲突确认不用改调用点。 */
 
 type ConfirmOptions = {
   kicker?: string

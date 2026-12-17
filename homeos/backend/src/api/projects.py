@@ -513,8 +513,7 @@ def check_project_bindings(
     document = validate_panel_document(payload.document)
     if document.get("projectId") != project_id:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="文档 projectId 与项目不匹配。")
-    # 与素材目录的增删共用一把锁：修复预览会按「素材是否还在」决定丢掉失效封面图，
-    # 读到的必须是同一时刻的素材目录。
+    # 与素材目录的增删共用一把锁：修复预览会按「素材是否还在」决定丢掉失效封面图，读到的必须是同一时刻的素材目录。
     with request.app.state.asset_catalog.mutation_lock:
         try:
             repaired, issues = repair_binding_document(
@@ -542,9 +541,7 @@ def _collect_removed_popup_ids(document_value: dict, stored_global_popups: list,
         for popup in stored_global_popups
         if isinstance(popup, dict) and isinstance((popup_id := popup.get("id")), str)
     }
-    # 注意方向：dirty 时 ``document.customPopups`` 是**全量新列表**，所以
-    # 「被移除」= 库里有的 − 本次提交的。写反的话，**新增**的弹窗会被当成被删，
-    # 于是它自己的引用被改写成 ``type: 'none'``，其它仪表盘的引用也被一起清掉。
+    # 注意方向：dirty 时 ``document.customPopups`` 是**全量新列表**，所以「被移除」= 库里有的 − 本次提交的。写反的话，**新增**的弹窗会被当成被删，于是它自己的引用被改写成 ``type: 'none'``，其它仪表盘的引用也被一起清掉。
     return stored_popup_ids - submitted_popup_ids
 
 
@@ -906,8 +903,7 @@ def update_project_draft(
         require_finite_json_value(document_value, location="document")
         require_finite_json_value(body.popup_undo, location="popupUndo")
         document = validate_panel_document(document_value)
-        # 摄像头地址在这里把关：保存期只做字面量/格式校验（不连摄像头），
-        # 已停用的地址保留下来，切回 go2rtc 时不必重填。
+        # 摄像头地址在这里把关：保存期只做字面量/格式校验（不连摄像头），已停用的地址保留下来，切回 go2rtc 时不必重填。
         validate_camera_source_addresses(document)
     except ValueError as error:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
@@ -1031,8 +1027,7 @@ def update_project_draft(
         code="PROJECT_DRAFT_SAVED",
         phase="project-save",
     )
-    # 广播「草稿变了」：墙板据 WS 事件立即重拉，不必等 10 秒轮询（见 display.ts）。
-    # 放 background_tasks：保存响应不该等一次 WS 扇出完成。
+    # 广播「草稿变了」：墙板据 WS 事件立即重拉，不必等 10 秒轮询（见 display.ts）。放 background_tasks：保存响应不该等一次 WS 扇出完成。
     background_tasks.add_task(
         _publish_project_revision,
         getattr(request.app.state, "studio_ha", None),

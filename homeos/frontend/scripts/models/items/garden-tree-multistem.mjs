@@ -1,13 +1,4 @@
-/**
- * 多干小乔木（2.1 × 2.6 × 1.8）
- *
- * 参照：丛生茶条槭 / 紫薇 / 丛生柿（3–5 根自基部分叉的干）
- * - 4 根干从基部 0.10–0.16m 处分叉，向外张开到 0.45–0.55m，顶端 1.5–1.9m；
- * - 冠层拆成 4 个独立小冠（每根干一个），冠与冠之间留缝，不做单一球；
- * - 冠幅 2.0m、总高 2.6m，冠层从 1.35m 起。
- *
- * 槽位：0 base=树干(trunk) / 1 light=受光叶 / 2 dark=分枝(branch) / 3 leaf=主叶。
- */
+/** 多干小乔木（2.1 × 2.6 × 1.8）参照：丛生茶条槭 / 紫薇 / 丛生柿（3–5 根自基部分叉的干） */
 import { merge } from '../lib/primitive-kit.mjs'
 import { fitGroups, scatterBlobs, tubeChain } from '../lib/garden-parts.mjs'
 

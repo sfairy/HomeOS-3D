@@ -9,9 +9,7 @@ import {
 import { isPrimaryExtra } from '@/studio/shared/extra-sources'
 import { buildBindingIndex } from '../shared/binding-index'
 
-/** 晾衣架方向：规范字段 positionReversed / liftReversed / animationReversed。
- * animationReversed 仅反转 3D 动画，不参与位置/指令语义。
- */
+/** 晾衣架方向：规范字段 positionReversed / liftReversed / animationReversed。animationReversed 仅反转 3D 动画，不参与位置/指令语义。 */
 export function normalizeAirerDirection(binding: any = {}) {
   return {
     positionReversed: binding.positionReversed === true,
@@ -85,8 +83,7 @@ interface AirerMotionOptions {
 
 export function createAirerMotion({
   requestFrame: requestFrame = () => {},
-  // 持续动画帧：不做节流的那一路。跟随动画按屏幕刷新率推进，
-  // 30fps 的定时器会把上报间隔的抖动放大成肉眼可见的顿挫。
+  // 持续动画帧：不做节流的那一路。跟随动画按屏幕刷新率推进，30fps 的定时器会把上报间隔的抖动放大成肉眼可见的顿挫。
   requestAnimation: requestAnimation = requestFrame,
   setRenderObjects: setRenderObjects = () => {},
   now: now = () => performance.now(),

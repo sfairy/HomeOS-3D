@@ -49,24 +49,13 @@ interface EventLogConfig {
   displayDuration: number // 展示时长（毫秒）
 }
 
-/**
- * 安防摄像头绑定项。
- *
- * `entityId` 用来取 HA 实体状态（在线色、快照兜底）；`go2rtcUrl` 是局域网
- * `http://IP:1984/stream.html?src=…` 地址，填了就优先走同源 MSE 中继（可以没有 HA 实体）。
- */
+/** 安防摄像头绑定项。`entityId` 用来取 HA 实体状态（在线色、快照兜底）；`go2rtcUrl` 是局域网`http://IP:1984/stream.html?src=…` 地址，填了就优先走同源 MSE 中继（可以没有 HA 实体）。 */
 export interface SecurityCameraBinding {
   entityId: string
   go2rtcUrl?: string
 }
 
-/**
- * HA 实体绑定与设备配置。
- *
- * 这里**不包含连接凭据**（`url` / `fallbackUrl` / `token`）：
- * 连接地址与令牌是 `ha_connections` 表的单源数据，经 `GET/PUT /ha/connection` 读写
- * （前端见 `stores/ha-connection.store.ts`）。本结构只承载与项目布局绑定的实体引用。
- */
+/** HA 实体绑定与设备配置。 */
 export interface HaConfig {
   eventsPath: string // 事件路径
   securityCamera: string // 安防摄像头实体 ID
@@ -140,13 +129,7 @@ export interface UILayoutConfig {
   lightOnBackgroundUrl: string
   /** 仪表盘关灯氛围背景图 URL（全部灯光关闭时） */
   lightOffBackgroundUrl: string
-  /**
-   * 侧边栏页面背景。
-   *
-   * 与主页面的页面背景共用同一份模型（`kernel/widget/page-background.ts`），
-   * 但作用域是**全局**：侧边栏本身不随页切换，把它做成按页配置会让用户在切页时
-   * 看到「背景变了、内容没变」。缺省 undefined 表示「不铺背景」，保持旧观感。
-   */
+  /** 侧边栏页面背景。 */
   sidebarBackground?: import('@/kernel/page-background').PageBackgroundConfig
   /** 悬浮组件（顶层） */
   floatingWidgets: FloatingWidget[]
@@ -186,10 +169,7 @@ export interface UILayoutConfig {
   mediaConfig?: MediaConfig
   /** 房间温湿度传感器映射（供管家快查询） */
   mobileRoomStats?: Record<string, { temp?: string; humidity?: string }>
-  /**
-   * 远程访问地址（公网 / DDNS 入口，如 https://home.example.com）。
-   * 用于跨端同步：下发给原生端与已配对终端，便于外网漫游时直接取回入口。
-   */
+  /** 远程访问地址（公网 / DDNS 入口，如 https://home.example.com）。用于跨端同步：下发给原生端与已配对终端，便于外网漫游时直接取回入口。 */
   externalUrl?: string
 }
 
@@ -207,29 +187,17 @@ export interface AgentConfig {
   mcpGatewaySecret?: string
   /** MCP 网关绑定的 HomeOS 用户 ID（控制类工具走该用户 ACL） */
   mcpActorUserId?: string
-  /**
-   * HA 场景 / 脚本的语音控制允许清单（默认全禁）。
-   * `scene.*` / `script.*` 内部动作无法静态审计，只有显式启用并逐个勾选后才允许语音触发。
-   */
+  /** HA 场景 / 脚本的语音控制允许清单（默认全禁）。`scene.*` / `script.*` 内部动作无法静态审计，只有显式启用并逐个勾选后才允许语音触发。 */
   sceneVoiceControl?: SceneVoiceControl
   /** 主动管家：定时巡检设备离线 / 能耗 / 天气 / 离家异常（默认关闭） */
   proactive?: AgentProactiveConfig
   /** 允许智能管家联网搜索（默认开启；关闭后 web_search 工具直接返回未启用） */
   webSearchEnabled?: boolean
-  /**
-   * Agent 专属设备白名单（空 = 不额外限制）。
-   * 支持 `light` / `light.` / `light.living_room`，与登录用户 ACL 取交集。
-   */
+  /** Agent 专属设备白名单（空 = 不额外限制）。支持 `light` / `light.` / `light.living_room`，与登录用户 ACL 取交集。 */
   deviceAllowlist?: string[]
-  /**
-   * 意图门：判断一句话是不是「规则型」（每天/如果/回家时…）。
-   * `off` 不启用；`shadow` 只记录判定（默认）；`enforce` 拦截规则型表达的一次性执行。
-   */
+  /** 意图门：判断一句话是不是「规则型」（每天/如果/回家时…）。`off` 不启用；`shadow` 只记录判定（默认）；`enforce` 拦截规则型表达的一次性执行。 */
   intentGate?: { mode?: 'off' | 'shadow' | 'enforce' }
-  /**
-   * AI 悬浮伴侣：贴边停靠的小管家入口，点开对话、长按说话。
-   * 只影响前端入口的展现，不改变后端任何能力开关。
-   */
+  /** AI 悬浮伴侣：贴边停靠的小管家入口，点开对话、长按说话。只影响前端入口的展现，不改变后端任何能力开关。 */
   companion?: AgentCompanionConfig
 }
 
@@ -340,9 +308,6 @@ interface MediaConfig {
   mpToken?: string
   /** 入库轮询间隔（秒），后端夹紧到允许区间 */
   arrivalIntervalSeconds?: number
-  /**
-   * 显式清除令牌的名单（保存时消费，不落库）。
-   * 空串 / 脱敏占位符都表示「沿用已保存值」，所以清除必须另给信号。
-   */
+  /** 显式清除令牌的名单（保存时消费，不落库）。空串 / 脱敏占位符都表示「沿用已保存值」，所以清除必须另给信号。 */
   clearTokens?: string[]
 }

@@ -40,19 +40,15 @@ RECOVERY_TOKEN_ROTATE_AFTER_SECONDS = 30 * 24 * 3600
 
 RECOVERY_TOKEN_GRACE_SECONDS = 24 * 3600
 
-#: 随机数哈希前的域分隔前缀：与令牌哈希共用同一套 sha256，加前缀是为了让「随机数」
-#: 与「会话令牌」即使字面相同也不会撞进同一行。
+#: 随机数哈希前的域分隔前缀：与令牌哈希共用同一套 sha256，加前缀是为了让「随机数」与「会话令牌」即使字面相同也不会撞进同一行。
 NONCE_HASH_PREFIX = "homeos-license-nonce-v1"
 
-#: 请求随机数的保留时长。它的价值不超过「重放一份请求还能换来什么」，而一份请求最多
-#: 撑到对应会话过期（``session_ttl_seconds``，至少 1 小时）；留一整天是给时钟漂移和
-#: 客户端重试留余量，到期后由 :meth:`LicenseAuthority.consume_nonce` 顺手清掉。
+#: 请求随机数的保留时长。它的价值不超过「重放一份请求还能换来什么」，而一份请求最多撑到对应会话过期（``session_ttl_seconds``，至少 1 小时）；留一整天是给时钟漂移和客户端重试留余量，到期后由 :meth:`LicenseAuthority.consume_nonce` 顺手清掉。
 NONCE_TTL_SECONDS = 24 * 3600
 
 NONCE_REPLAY_DETAIL = "请求随机数已使用，请重新发起请求。"
 
-#: 惰性清理的最小间隔（秒）。随机数按 ``expires_at`` 过期，清理动作没必要每个请求都跑：
-#: 心跳是高频接口，逐次 DELETE 会给每次授权请求都压一次写事务（SQLite 下尤为明显）。
+#: 惰性清理的最小间隔（秒）。随机数按 ``expires_at`` 过期，清理动作没必要每个请求都跑：心跳是高频接口，逐次 DELETE 会给每次授权请求都压一次写事务（SQLite 下尤为明显）。
 NONCE_CLEANUP_INTERVAL_SECONDS = 3600
 
 
@@ -143,8 +139,7 @@ class LicenseAuthority:
                 recovery_token=recovery_token,
                 generation=generation,
             )
-            # 激活码是长期凭据：日志只留不可逆指纹（sha256 前 12 位），
-            # 便于按同一码串联排障，又不会把明文写进日志聚合系统。
+            # 激活码是长期凭据：日志只留不可逆指纹（sha256 前 12 位），便于按同一码串联排障，又不会把明文写进日志聚合系统。
             logger.info(
                 "激活成功 code_fp=%s instance=%s version=%s",
                 log_fingerprint(code),
@@ -200,8 +195,7 @@ class LicenseAuthority:
                     binding.instance_id,
                     instance_id,
                 )
-                # 给独立的 code，而不是让它兜底成 REVOKED：客户端对 REVOKED 的处理是
-                # 「授权没了，重试无用」——用户被卡在死局里；实际动作是「重新激活即可」。
+                # 给独立的 code，而不是让它兜底成 REVOKED：客户端对 REVOKED 的处理是「授权没了，重试无用」——用户被卡在死局里；实际动作是「重新激活即可」。
                 raise LicenseServerError(
                     "授权会话不属于当前实例，请重新激活。",
                     status_code=403,
@@ -373,9 +367,7 @@ class LicenseAuthority:
                     code="ACCOUNT_DISABLED",
                 )
         if license.access_expires_at is not None and license.access_expires_at <= now:
-            # 到期 ≠ 吊销：给独立码且不带 revoked 语义。客户端对 REVOKED 的处理是
-            # 「授权没了、重试无用」并停止自动恢复，续费同一份授权也不会自愈；到期应当
-            # 表现为可重试的远端拒绝，续费后心跳即恢复。
+            # 到期 ≠ 吊销：给独立码且不带 revoked 语义。客户端对 REVOKED 的处理是「授权没了、重试无用」并停止自动恢复，续费同一份授权也不会自愈；到期应当表现为可重试的远端拒绝，续费后心跳即恢复。
             raise LicenseServerError(
                 "商品授权有效期已结束，请续费后重试。",
                 status_code=403,
@@ -605,8 +597,7 @@ class LicenseAuthority:
             table.update()  # pyright: ignore[reportAttributeAccessIssue]  # SQLAlchemy Table.update()（__table__ 运行期为 Table）
             .where(table.c.id == license.id)
             .values(
-                # 用 CASE 而不是 ``max(a, b)``：SQLite 把双参 ``max`` 当标量函数，
-                # 别的方言（Postgres）没有这个写法，写成 CASE 就与方言无关了。
+                # 用 CASE 而不是 ``max(a, b)``：SQLite 把双参 ``max`` 当标量函数，别的方言（Postgres）没有这个写法，写成 CASE 就与方言无关了。
                 lease_sequence=case(
                     (table.c.lease_sequence > floor, table.c.lease_sequence),
                     else_=floor,
@@ -751,8 +742,7 @@ class LicenseAuthority:
         session.flush()
 
         live_entitlements = self._live_entitlements(session, license, now)
-        # 租约到期不能超过授权本身的到期时间：默认 TTL 是 30 天，试用/月付到期后
-        # 客户端仍会拿到一份「还有 30 天有效」的签名信封，等于把试用期放大 30 倍。
+        # 租约到期不能超过授权本身的到期时间：默认 TTL 是 30 天，试用/月付到期后客户端仍会拿到一份「还有 30 天有效」的签名信封，等于把试用期放大 30 倍。
         lease_expires_at = now + timedelta(seconds=max(300, int(self.settings.lease_ttl_seconds)))
         if license.access_expires_at is not None and license.access_expires_at < lease_expires_at:
             lease_expires_at = license.access_expires_at

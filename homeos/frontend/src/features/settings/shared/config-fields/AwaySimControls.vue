@@ -1,7 +1,4 @@
-<!--
-  系统配置「安防」分区内的离家模拟运行控制：展示状态并 Enable/Disable。
-  与 awaySim* 数值参数同屏，不改动参数表本身。
--->
+<!-- 系统配置「安防」分区内的离家模拟运行控制：展示状态并 Enable/Disable。与 awaySim* 数值参数同屏，不改动参数表本身。 -->
 <template>
   <div class="away-sim-controls">
     <div class="away-sim-controls__head">
@@ -98,8 +95,7 @@ async function enable() {
     if (next.enabled) {
       chrome.notify('已启用离家模拟', 'success')
     } else {
-      // 双池皆空（家里没有可模拟目标 / HA 拉取失败）时后端仍返回 200 但 enabled=false，
-      // 这里必须如实说「没启用」，否则用户以为在模拟而实际什么都没发生。
+      // 双池皆空（家里没有可模拟目标 / HA 拉取失败）时后端仍返回 200 但 enabled=false，这里必须如实说「没启用」，否则用户以为在模拟而实际什么都没发生。
       error.value = '未启用：没有可模拟的灯具或窗帘（或从 Home Assistant 拉取失败）'
       chrome.notify(error.value, 'error')
     }

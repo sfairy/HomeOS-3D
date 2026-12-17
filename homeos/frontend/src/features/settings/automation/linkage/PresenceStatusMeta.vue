@@ -1,13 +1,7 @@
 <script setup>
 import { Home, MapPin } from '@lucide/vue'
 
-/**
- * 「在家人数 + 判定模式」摘要行。
- *
- * 抽出来的原因：`PresenceSection` 的两套头部（完整 `SectionHead` 与嵌入态的
- * `linkage-pane-toolbar`）各写了一遍这段标记，连图标尺寸与 `--home` 修饰类都必须同步。
- * 判定逻辑仍留在 `usePresenceEntitiesDisplay`，这里只负责呈现。
- */
+/** 「在家人数 + 判定模式」摘要行。抽出来的原因：`PresenceSection` 的两套头部（完整 `SectionHead` 与嵌入态的`linkage-pane-toolbar`）各写了一遍这段标记，连图标尺寸与 `--home` 修饰类都必须同步。 */
 defineProps({
   /** 加载中不展示摘要（避免闪出一行过期数字） */
   loading: { type: Boolean, default: false },

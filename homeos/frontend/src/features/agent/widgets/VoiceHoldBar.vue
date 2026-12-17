@@ -1,11 +1,4 @@
-<!--
-  VoiceHoldBar — 面板内的「按住说话」圆环 + 上浮 HUD（对照源码 circle-voice-hud / circle-mic-btn）
-
-  形态：60px 圆形麦克风 + 按下时的发光环；HUD 浮在圆环上方（不是挤在输入行里），
-        内容自上而下是「状态点 + 状态文案 / 识别文本 / 7 根波形 / 上滑提示」。
-  取消：手指上滑 >=60px 时整体换成玫瑰色，松手丢弃本次识别；越过阈值有触觉反馈。
-  无障碍：圆环是 button，键盘用户走左侧的键盘/麦克风切换按钮回文本输入。
--->
+<!-- VoiceHoldBar — 面板内的「按住说话」圆环 + 上浮 HUD（对照源码 circle-voice-hud / circle-mic-btn） -->
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Mic } from '@lucide/vue'

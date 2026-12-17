@@ -1,24 +1,4 @@
-/**
- * **语义角色 → 写实外观** 配色层。
- *
- * 背景：外部模型材质名统一为 `<模型>-candidate-<token>`（token 只剩
- * `body/dark/light/soft/accent/glass` 这层「候选明度」），真实构件语义在命名里就丢了。
- * `model-slot-roles.ts` 负责把「模型 × 槽位」还原成**语义角色**（叶 / 花盆 / 土壤 / 座圈 / 缸体…），
- * 本模块负责回答「这个语义角色**现实中长什么样**」：
- *
- * ```
- * 语义角色（foliage / pot / soil / ceramic / seat / shell …）
- *   → { 中文名, 表面族, 写实默认色, 主题覆盖键 }
- *   → 出图色 = palette[覆盖键] ?? 写实默认色     // 缺主题键时**绝不再塌成家具灰**
- * ```
- *
- * 与 `model-material-roles.ts` 的关系：那一份是「通用角色配方表」（含大量
- * 模型专用配方），本模块是**兜底的写实语义层** —— 语义角色只要落在这里，就一定拿得到
- * 「像那么回事」的颜色与表面参数，不再出现「选鲜绿却全是棕」「所有槽位同一个灰」。
- *
- * 覆盖键的取值优先级（见 `model-material-roles.ts` 的 `materialRoleRecipeForRole`）：
- * 模型专用配方 > 家族配方 > 通用角色配方 > **本语义层写实默认**。
- */
+/** **语义角色 → 写实外观** 配色层。 */
 import type { MaterialSurface } from './model-material-roles'
 
 /** 语义大类（面板分组 / 审计归类用）。 */
@@ -48,10 +28,7 @@ interface SemanticRoleAppearance {
   category: SemanticCategory
   /** 表面族：决定默认粗糙度 / 金属度。 */
   surface: MaterialSurface
-  /**
-   * **写实默认色**（任何主题都存在的兜底，绝不塌成家具灰）。
-   * 例：叶片常绿、白瓷、深棕土壤、原木。
-   */
+  /** **写实默认色**（任何主题都存在的兜底，绝不塌成家具灰）。例：叶片常绿、白瓷、深棕土壤、原木。 */
   defaultColor: number
   /** 主题覆盖键：主题 / 档位有该键时优先跟随主题调色（如 `leafColor`、`decorAccent`）。 */
   paletteKey?: string
@@ -68,14 +45,9 @@ interface SemanticRoleAppearance {
   emissiveIntensity?: number
 }
 
-/**
- * 语义角色 → 写实外观。
- *
- * 取色规则（`resolveSemanticRoleColor`）：主题覆盖键 → 次选键 → `defaultColor`。
- * 表面参数（`resolveSemanticRoleFinish`）：显式 roughness/metalness → `surface` 默认。
- */
+/** 语义角色 → 写实外观。 */
 const SEMANTIC_ROLE_APPEARANCE: Readonly<Record<string, SemanticRoleAppearance>> = Object.freeze({
-  /* ── 绿植 / 花艺 ─────────────────────────────────────────────── */
+  /* ── 绿植 / 花艺 */
   foliage: {
     label: '叶片',
     category: 'plant',
@@ -134,7 +106,7 @@ const SEMANTIC_ROLE_APPEARANCE: Readonly<Record<string, SemanticRoleAppearance>>
   },
   grassTuft: { label: '草簇', category: 'plant', surface: 'foliage', defaultColor: 0x6f8a45 },
 
-  /* ── 卫浴 / 洁具 ─────────────────────────────────────────────── */
+  /* ── 卫浴 / 洁具 */
   ceramic: { label: '陶瓷体', category: 'sanitary', surface: 'ceramic', defaultColor: 0xf6f5f1 },
   bowl: { label: '盆体', category: 'sanitary', surface: 'ceramic', defaultColor: 0xf6f5f1 },
   seat: { label: '座圈', category: 'sanitary', surface: 'lacquer', defaultColor: 0xf2f1ed },
@@ -162,7 +134,7 @@ const SEMANTIC_ROLE_APPEARANCE: Readonly<Record<string, SemanticRoleAppearance>>
   soapTray: { label: '置物盘', category: 'sanitary', surface: 'ceramic', defaultColor: 0xe6e3dc },
   tank: { label: '水箱', category: 'sanitary', surface: 'ceramic', defaultColor: 0xf4f3ef },
 
-  /* ── 家电整机 ────────────────────────────────────────────────── */
+  /* ── 家电整机 */
   shell: {
     label: '机身',
     category: 'appliance',
@@ -246,14 +218,14 @@ const SEMANTIC_ROLE_APPEARANCE: Readonly<Record<string, SemanticRoleAppearance>>
   wheel: { label: '滚轮', category: 'appliance', surface: 'paint', defaultColor: 0x2e3237 },
   steamVent: { label: '排气口', category: 'appliance', surface: 'metal', defaultColor: 0x8b9096 },
 
-  /* ── 厨电灶具 ────────────────────────────────────────────────── */
+  /* ── 厨电灶具 */
   cooktop: { label: '灶面', category: 'kitchen', surface: 'glass', defaultColor: 0x24282d },
   burner: { label: '炉头', category: 'kitchen', surface: 'metal', defaultColor: 0x8e939a },
   hobFrame: { label: '灶框', category: 'kitchen', surface: 'metal', defaultColor: 0x3c4147 },
   potBody: { label: '锅身', category: 'kitchen', surface: 'metal', defaultColor: 0x9aa0a6 },
   basketWire: { label: '网篮', category: 'kitchen', surface: 'metal', defaultColor: 0xb0b5ba },
 
-  /* ── 木作 / 家具 ─────────────────────────────────────────────── */
+  /* ── 木作 / 家具 */
   carcass: {
     label: '柜体',
     category: 'woodwork',
@@ -321,7 +293,7 @@ const SEMANTIC_ROLE_APPEARANCE: Readonly<Record<string, SemanticRoleAppearance>>
     paletteKey: 'furnitureLight',
   },
 
-  /* ── 软装 ────────────────────────────────────────────────────── */
+  /* ── 软装 */
   upholstery: {
     label: '软包',
     category: 'fabric',
@@ -399,7 +371,7 @@ const SEMANTIC_ROLE_APPEARANCE: Readonly<Record<string, SemanticRoleAppearance>>
     paletteKey: 'furnitureDark',
   },
 
-  /* ── 摆件 ────────────────────────────────────────────────────── */
+  /* ── 摆件 */
   sculpture: { label: '雕件', category: 'decor', surface: 'stone', defaultColor: 0xbdb6a8 },
   figurine: { label: '摆件', category: 'decor', surface: 'ceramic', defaultColor: 0xd8cfc0 },
   vase: {
@@ -424,7 +396,7 @@ const SEMANTIC_ROLE_APPEARANCE: Readonly<Record<string, SemanticRoleAppearance>>
   trophyMetal: { label: '奖杯金属', category: 'decor', surface: 'metal', defaultColor: 0xcdaa63 },
   driedBouquet: { label: '干花束', category: 'decor', surface: 'foliage', defaultColor: 0xb08a5e },
 
-  /* ── 数码 / 影音 ─────────────────────────────────────────────── */
+  /* ── 数码 / 影音 */
   screen: {
     label: '屏幕',
     category: 'device',
@@ -442,7 +414,7 @@ const SEMANTIC_ROLE_APPEARANCE: Readonly<Record<string, SemanticRoleAppearance>>
   keycap: { label: '键帽', category: 'device', surface: 'lacquer', defaultColor: 0x35393f },
   paperSheet: { label: '纸张', category: 'device', surface: 'paint', defaultColor: 0xf3f1ea },
 
-  /* ── 灯具 ────────────────────────────────────────────────────── */
+  /* ── 灯具 */
   lampShade: {
     label: '灯罩',
     category: 'lighting',
@@ -475,20 +447,20 @@ const SEMANTIC_ROLE_APPEARANCE: Readonly<Record<string, SemanticRoleAppearance>>
     paletteKey: 'decorAccent',
   },
 
-  /* ── 健身 ────────────────────────────────────────────────────── */
+  /* ── 健身 */
   pad: { label: '软垫', category: 'sport', surface: 'fabric', defaultColor: 0x8f9a86 },
   weight: { label: '配重', category: 'sport', surface: 'metal', defaultColor: 0x53585e },
   grip: { label: '握把', category: 'sport', surface: 'paint', defaultColor: 0x2f3338 },
   sportFrame: { label: '器械框架', category: 'sport', surface: 'metal', defaultColor: 0x6d7278 },
   courtFelt: { label: '台呢', category: 'sport', surface: 'fabric', defaultColor: 0x3f7d57 },
 
-  /* ── 儿童 ────────────────────────────────────────────────────── */
+  /* ── 儿童 */
   playBody: { label: '玩具主体', category: 'kids', surface: 'paint', defaultColor: 0xb7a68f },
   playAccent: { label: '玩具点缀', category: 'kids', surface: 'paint', defaultColor: 0xa87f52 },
   playBall: { label: '玩具球', category: 'kids', surface: 'paint', defaultColor: 0xb05a4a },
   tentFabric: { label: '帐篷布', category: 'kids', surface: 'fabric', defaultColor: 0xbfbcae },
 
-  /* ── 宠物 ────────────────────────────────────────────────────── */
+  /* ── 宠物 */
   petBody: { label: '用品主体', category: 'pet', surface: 'paint', defaultColor: 0xc9c3b6 },
   petBowl: { label: '食盆', category: 'pet', surface: 'ceramic', defaultColor: 0xe6e3dc },
   litter: { label: '猫砂', category: 'pet', surface: 'stone', defaultColor: 0xdcd6c8 },
@@ -497,7 +469,7 @@ const SEMANTIC_ROLE_APPEARANCE: Readonly<Record<string, SemanticRoleAppearance>>
   rope: { label: '剑麻绳', category: 'pet', surface: 'fabric', defaultColor: 0xc3ad86 },
   petFood: { label: '宠物干粮', category: 'pet', surface: 'paint', defaultColor: 0xb08148 },
 
-  /* ── 器皿 / 收纳 ─────────────────────────────────────────────── */
+  /* ── 器皿 / 收纳 */
   basket: { label: '篮筐', category: 'tableware', surface: 'wood', defaultColor: 0xc0975e },
   rack: { label: '架体', category: 'tableware', surface: 'metal', defaultColor: 0xb6bbbf },
   rackWood: { label: '木架', category: 'tableware', surface: 'wood', defaultColor: 0xa9855c },
@@ -514,7 +486,7 @@ const SEMANTIC_ROLE_APPEARANCE: Readonly<Record<string, SemanticRoleAppearance>>
   containerLid: { label: '容器盖', category: 'tableware', surface: 'lacquer', defaultColor: 0xe7e4dd },
   mug: { label: '杯', category: 'tableware', surface: 'ceramic', defaultColor: 0xeae6dc },
 
-  /* ── 结构 / 车 ───────────────────────────────────────────────── */
+  /* ── 结构 / 车 */
   tread: {
     label: '踏步',
     category: 'structure',
@@ -543,7 +515,7 @@ const SEMANTIC_ROLE_APPEARANCE: Readonly<Record<string, SemanticRoleAppearance>>
     paletteKey: 'furnitureLight',
   },
 
-  /* ── 兜底（写实中性件，绝不用「家具蓝灰」占位） ─────────────── */
+  /* ── 兜底（写实中性件，绝不用「家具蓝灰」占位） */
   metal: { label: '金属件', category: 'generic', surface: 'metal', defaultColor: 0xb0b5ba },
   glass: {
     label: '玻璃',
@@ -606,10 +578,7 @@ export function semanticRoleAppearance(role: string | null | undefined): Semanti
   return role ? SEMANTIC_ROLE_APPEARANCE[role] : undefined
 }
 
-/**
- * 取某个语义角色在某调色板下的**出图色**：
- * 主题覆盖键 → 次选键 → 写实默认色。**永不返回 `undefined`**（角色在表里就一定有写实兜底）。
- */
+/** 取某个语义角色在某调色板下的**出图色**：主题覆盖键 → 次选键 → 写实默认色。**永不返回 `undefined`**（角色在表里就一定有写实兜底）。 */
 export function resolveSemanticRoleColor(role: string, palette?: Record<string, unknown> | null): number | undefined {
   const appearance = SEMANTIC_ROLE_APPEARANCE[role]
   if (!appearance) return undefined

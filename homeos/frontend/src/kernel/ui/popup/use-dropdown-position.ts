@@ -1,4 +1,4 @@
-/** - useDropdownPosition：实体/搜索下拉的 Teleport 定位，兼容整页等比缩放画布，自动上下翻转。 */
+/** useDropdownPosition：实体/搜索下拉的 Teleport 定位，兼容整页等比缩放画布，自动上下翻转。 */
 import { ref, computed, onMounted, onUnmounted, watch, nextTick, type Ref } from 'vue'
 import {
   rectToDropdownPosition,

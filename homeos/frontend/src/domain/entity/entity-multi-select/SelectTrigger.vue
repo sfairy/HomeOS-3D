@@ -58,14 +58,7 @@
 </template>
 
 <script setup>
-/**
- * SelectTrigger - 实体多选触发器组件
- * 功能特性：
- * - 显示已选实体摘要或占位文本
- * - 点击展开/收起下拉面板
- * - 支持禁用状态
- * - 支持清空按钮
- */
+/** SelectTrigger - 实体多选触发器组件功能特性 */
 import { computed } from 'vue'
 import { ChevronDown, X } from '@lucide/vue'
 

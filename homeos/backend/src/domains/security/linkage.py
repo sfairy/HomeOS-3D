@@ -22,17 +22,7 @@ from ...platform.core.runtime.background import spawn_background
 
 logger = logging.getLogger("homeos.security.linkage")
 
-#: 这些来源的 ``security.modeChanged`` 不再反向驱动家庭模式（避免回路）。
-#:
-#: ``home-mode-rollback`` 必须在内：家庭模式激活失败后会用这个来源回滚安防面板，而
-#: ``HomeModeService.activate()`` 全程持有 ``_transition_lock``。若回滚事件再被联动
-#: 处理成 ``home_mode.deactivate()``，同一个任务会二次进入不可重入的 ``asyncio.Lock``
-#: —— 请求永久挂起、锁永不释放，之后所有激活/退出（手动、存在感应、日历、定时）全部
-#: 卡死到进程重启。回滚只是「撤销刚做的那一步」，本就不该触发新的联动。
-#:
-#: ``zones`` 必须在内：保存区域配置也会派发 ``security.modeChanged``（``source="zones"``，
-#: 只为把新的区域布防集合同步给前端），布防模式本身没有任何变化。若参与联动，用户在布防
-#: 状态下改一次区域并保存，就会按「当前模式」重新激活一遍家庭模式（联动一组设备）。
+#: 这些来源的 ``security.modeChanged`` 不再反向驱动家庭模式（避免回路）。``home-mode-rollback`` 必须在内：家庭模式激活失败后会用这个来源回滚安防面板，而``HomeModeService.activate()`` 全程持有 ``_transition_lock``。
 NON_LINKAGE_SOURCES = frozenset({"emergency", "home-mode", "home-mode-rollback", "zones"})
 
 
@@ -117,8 +107,7 @@ class SecurityLinkageService:
                 links = default_layout.get("securityModeLinks")
             return {str(k): str(v) for k, v in links.items()} if isinstance(links, dict) else {}
         except Exception as exc:
-            # 读失败不能当成「用户没配联动」：否则全员离开时自动布防会静默跳过。
-            # 抛给调用方，由 _on_everyone_left 走失败通知路径。
+            # 读失败不能当成「用户没配联动」：否则全员离开时自动布防会静默跳过。抛给调用方，由 _on_everyone_left 走失败通知路径。
             logger.error("读取安防模式联动配置失败: %s", exc)
             raise
 
@@ -165,10 +154,7 @@ class SecurityLinkageService:
         self._home_since.setdefault(member_id, now)
         if not self._config().get("autoDisarmOnFirstHome"):
             return
-        # 单条 GPS/追踪器「在家」可能是定位漂移或短暂经过，无驻留确认就撤销
-        # armed_away / armed_night 会让家人在真正离家的情形下被误降级为居家布防。
-        # 取 max（最近一次到家）而不是 min：已有成员在家时又有人「到家」（常见于 GPS
-        # 漂移），min 会直接越过驻留期立刻撤防；max 要求这次新信号也自己待满。
+        # 单条 GPS/追踪器「在家」可能是定位漂移或短暂经过，无驻留确认就撤销armed_away / armed_night 会让家人在真正离家的情形下被误降级为居家布防。取 max（最近一次到家）而不是 min：已有成员在家时又有人「到家」（常见于 GPS漂移），min 会直接越过驻留期立刻撤防；max 要求这次新信号也自己待满。
         dwell_ms = self._home_confirm_ms()
         elapsed = now - max(self._home_since.values())
         if elapsed < dwell_ms:
@@ -194,8 +180,7 @@ class SecurityLinkageService:
             self._schedule_home_dwell_check(60_000.0)
             return
         try:
-            # ``get_manual_lock_until`` 的实现是鸭子类型的（桩/裁剪实现可能返回 None/字符串），
-            # 先归一成数字再判边界，避免把非数字原样丢给 int()。
+            # ``get_manual_lock_until`` 的实现是鸭子类型的（桩/裁剪实现可能返回 None/字符串），先归一成数字再判边界，避免把非数字原样丢给 int()。
             raw_until = getter()
             until = int(raw_until) if isinstance(raw_until, (int, float)) else 0
         except Exception as exc:
@@ -210,8 +195,7 @@ class SecurityLinkageService:
         await asyncio.sleep(max(0.0, delay_ms) / 1000)
         if not self._config().get("autoDisarmOnFirstHome") or not self._home_since:
             return
-        # 睡眠期间可能有人离家（``_home_since`` 已被 pop）：按当前在场成员重新取
-        # 「最近一次到家」，不能沿用调度时的快照。
+        # 睡眠期间可能有人离家（``_home_since`` 已被 pop）：按当前在场成员重新取「最近一次到家」，不能沿用调度时的快照。
         remaining = self._home_confirm_ms() - (time.time() * 1000 - max(self._home_since.values()))
         if remaining > 0:
             self._schedule_home_dwell_check(remaining)
@@ -224,10 +208,7 @@ class SecurityLinkageService:
             self._home_since.clear()
             return
         if self._auto_action_blocked():
-            # 人工锁期间保留 _home_since，并按剩余锁时长重新调度一次判定：
-            # 只在注释里写「下一轮可续判」是不够的 —— 这里直接 return 之后不会再有人
-            # 触发 dwell 检查，手动布防后回家的人会一直停在 armed_away，直到下一次
-            # 在场事件（可能几天后）才被降级。
+            # 人工锁期间保留 _home_since，并按剩余锁时长重新调度一次判定：只在注释里写「下一轮可续判」是不够的 —— 这里直接 return 之后不会再有人触发 dwell 检查，手动布防后回家的人会一直停在 armed_away，直到下一次在场事件（可能几天后）才被降级。
             self._schedule_after_manual_lock()
             return
         try:
@@ -288,8 +269,7 @@ class SecurityLinkageService:
         except Exception as exc:
             logger.debug("读取激活家庭模式失败: %s", exc)
             return []
-        # ``get_active_modes`` 同样可能是桩实现：非序列时按「没有激活模式」处理，
-        # 直接迭代 object 会抛 TypeError 并把整条撤防链路打断。
+        # ``get_active_modes`` 同样可能是桩实现：非序列时按「没有激活模式」处理，直接迭代 object 会抛 TypeError 并把整条撤防链路打断。
         if not isinstance(rows, (list, tuple)):
             return []
         return [row for row in rows if isinstance(row, dict) and row.get("id")]
@@ -342,17 +322,14 @@ class SecurityLinkageService:
 
             meta: dict[str, Any] = {"source": "security", "reason": f"安防模式 {mode}"}
             if source == "manual":
-                # 用户在安防面板上的手动操作按用户驱动参与家庭模式仲裁：否则会输给
-                # 家庭模式的手动锁（userLocked，默认 30 分钟），出现「面板已经布防，
-                # 家庭模式却一动不动」且界面没有任何提示。
+                # 用户在安防面板上的手动操作按用户驱动参与家庭模式仲裁：否则会输给家庭模式的手动锁（userLocked，默认 30 分钟），出现「面板已经布防，家庭模式却一动不动」且界面没有任何提示。
                 meta["arbiterSource"] = "manual"
             result = await self._home_mode.activate(decision["modeId"], meta)
             mode_name = next(
                 (str(item.get("name") or "") for item in modes if str(item.get("id")) == str(decision["modeId"])),
                 "",
             )
-            # activate 的业务失败返回 success=False（HA 未连接/联动被拦截/动作失败回滚），
-            # 不会抛异常；不检查就会把失败记成成功日志。
+            # activate 的业务失败返回 success=False（HA 未连接/联动被拦截/动作失败回滚），不会抛异常；不检查就会把失败记成成功日志。
             if isinstance(result, dict) and result.get("success") is False:
                 self._log_linkage_failure(
                     "linkage_home_mode_failed",
@@ -378,9 +355,7 @@ class SecurityLinkageService:
 
         cfg = self._config()
         source = data.get("source")
-        # emergency / home-mode / zones 触发的安防切换不再反向驱动家庭模式（见
-        # NON_LINKAGE_SOURCES 的说明），但离家模拟的启停仍要跟随最终模式 —— 之前整段
-        # return 会让「家庭模式联动布防离家」永远不启用模拟，或撤防后模拟一直亮着灯。
+        # emergency / home-mode / zones 触发的安防切换不再反向驱动家庭模式（见NON_LINKAGE_SOURCES 的说明），但离家模拟的启停仍要跟随最终模式 —— 之前整段return 会让「家庭模式联动布防离家」永远不启用模拟，或撤防后模拟一直亮着灯。
         if source not in NON_LINKAGE_SOURCES:
             await self._link_home_mode_for_security_change(mode, source)
 

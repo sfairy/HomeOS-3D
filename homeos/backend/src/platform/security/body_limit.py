@@ -36,16 +36,13 @@ PUBLIC_BODY_LIMIT_PATHS: tuple[str, ...] = (
     "/api/v1/ha/status",
     "/api/v1/entities",
     "/api/v1/mcp",
-    # 企微回调（@Public，无 JWT）在验签前就读取整段 body：未鉴权端点必须套 1MB 公共上限，
-    # 否则验签前可被要求解析到已鉴权上限（50MB）。字节上限只挡体量，重放保护另见回调逻辑。
+    # 企微回调（@Public，无 JWT）在验签前就读取整段 body：未鉴权端点必须套 1MB 公共上限，否则验签前可被要求解析到已鉴权上限（50MB）。字节上限只挡体量，重放保护另见回调逻辑。
     "/api/v1/channels/wecom/callback",
 )
 
 PAYLOAD_TOO_LARGE_STATUS = 413
 
-#: 分块请求体超限后，响应 413 之前最多再「吞掉」多少字节。
-#: 服务器在请求体未读完时关闭 socket 会向客户端发 RST，已写出的 413 可能因此丢失；
-#: 先有界排空剩余体，正常客户端（含本机 curl/浏览器）就能干净地收到 413。
+#: 分块请求体超限后，响应 413 之前最多再「吞掉」多少字节。服务器在请求体未读完时关闭 socket 会向客户端发 RST，已写出的 413 可能因此丢失；先有界排空剩余体，正常客户端（含本机 curl/浏览器）就能干净地收到 413。
 OVERLIMIT_DRAIN_MAX_BYTES = 1024 * 1024
 
 #: 排空剩余体的总时间预算：恶意客户端不能靠持续发送把中间件拖住。
@@ -93,8 +90,7 @@ class BodyLimitMiddleware:
         self.public_max_bytes = max(1, int(public_max_bytes))
         self.authenticated_max_bytes = max(1, int(authenticated_max_bytes))
         self.build_payload = build_payload
-        #: 端点级覆盖：前缀 → 上限。按前缀**从长到短**排序后再匹配，否则 ``/api/v1/studio3d``
-        #: 会把更具体的 ``/api/v1/studio3d/exports`` 一起吃掉，导出包就只能按草稿的上限算。
+        #: 端点级覆盖：前缀 → 上限。按前缀**从长到短**排序后再匹配，否则 ``/api/v1/studio3d``会把更具体的 ``/api/v1/studio3d/exports`` 一起吃掉，导出包就只能按草稿的上限算。
         self.path_overrides = tuple(
             sorted(
                 ((str(prefix), max(1, int(limit))) for prefix, limit in path_overrides),
@@ -104,8 +100,7 @@ class BodyLimitMiddleware:
         )
 
     def _limit_for(self, path: str) -> int:
-        # 未鉴权即可解析的公共端点始终用最小限额：即便有人给它们配了覆盖，也不该放大——
-        # 这里的意义正是「拒绝得越早越省」，不是让调用方自定义。
+        # 未鉴权即可解析的公共端点始终用最小限额：即便有人给它们配了覆盖，也不该放大——这里的意义正是「拒绝得越早越省」，不是让调用方自定义。
         if is_public_body_limit_path(path):
             return self.public_max_bytes
         for prefix, limit in self.path_overrides:
@@ -170,9 +165,7 @@ class BodyLimitMiddleware:
         async def guarded_send(message: dict[str, Any]) -> None:
             nonlocal response_started
             if rejected:
-                # 413 已完整写出。下游（例如 FastAPI 把请求体读取异常转成的 400）
-                # 可能还会尝试写响应：直接吞掉，避免服务器报「响应已完成后又发
-                # http.response.start」并在日志里留下未处理异常。
+                # 413 已完整写出。下游（例如 FastAPI 把请求体读取异常转成的 400）可能还会尝试写响应：直接吞掉，避免服务器报「响应已完成后又发http.response.start」并在日志里留下未处理异常。
                 return
             if message.get("type") == "http.response.start":
                 response_started = True
@@ -184,11 +177,7 @@ class BodyLimitMiddleware:
             if message.get("type") == "http.request":
                 received += len(message.get("body", b"") or b"")
                 if received > limit:
-                    # 本中间件在 FastAPI 异常处理器之外：若在这里抛业务异常，它会冒到
-                    # 服务器层变成未处理异常，连接被 RST，客户端拿到的是断连而不是 413。
-                    # 因此：先有界排空剩余体（否则服务器带未读数据关连接会发 RST，把
-                    # 413 一起丢掉），再直接写信封，然后置 rejected 吞掉下游后续响应帧；
-                    # 哨兵异常由本中间件吞掉，不落到服务器层。
+                    # 本中间件在 FastAPI 异常处理器之外：若在这里抛业务异常，它会冒到服务器层变成未处理异常，连接被 RST，客户端拿到的是断连而不是 413。因此：先有界排空剩余体（否则服务器带未读数据关连接会发 RST，把413 一起丢掉），再直接写信封，然后置 rejected 吞掉下游后续响应帧；哨兵异常由本中间件吞掉，不落到服务器层。
                     await self._drain_overlimit_body(receive)
                     if not response_started:
                         await self._reject(scope, receive, guarded_send)
@@ -196,8 +185,7 @@ class BodyLimitMiddleware:
                     raise _BodyLimitExceeded
             return message
 
-        # 413 已由 guarded_receive 发出；这里只负责让请求干净结束，
-        # 不让哨兵异常继续冒泡成「未处理异常」。
+        # 413 已由 guarded_receive 发出；这里只负责让请求干净结束，不让哨兵异常继续冒泡成「未处理异常」。
         with suppress(_BodyLimitExceeded):
             await self.app(scope, guarded_receive, guarded_send)
 

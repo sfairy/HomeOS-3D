@@ -1,12 +1,4 @@
-/**
- * 物品模型总装（`buildItemModel`）：按物品类型分派到各构件（墙体 / 家具 / 灯具 / 卫浴 /
- * 影音 / 安防 / 幕布 / 部件族），再统一做姿态、强调发光与性能诊断统计。
- *
- * 从 studio-app.ts 单体整体切出（P4）。它是宿主里最大的单块（约 7.5k 行），
- * 依赖面全部是**只读**句柄：要么是宿主里的兄弟构件函数，要么是宿主持有的可变状态
- * （`studioState` / `activeFloorId` / 诊断统计表 / 主题视图设置）。这些一律经
- * `StudioItemModelDeps` 显式传入，在本文件顶部解构成本地名，正文与迁出前逐字一致。
- */
+/** 物品模型总装（`buildItemModel`）：按物品类型分派到各构件（墙体 / 家具 / 灯具 / 卫浴 / 影音 / 安防 / 幕布 / 部件族），再统一做姿态、强调发光与性能诊断统计。它是宿主里最大的单块（约 7.5k 行），依赖面全部是**只读**句柄：要么是宿主里的兄弟构件函数，要么是宿主持有的可变状态（`studioState` / `activeFloorId` / 诊断统计表 / 主题视图设置）。 */
 
 import { addTelevisionModel } from './models'
 import { addTrackCurtain } from '@/studio/shared/scene/curtain-track'
@@ -32,11 +24,7 @@ import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import type { ItemModelScope, StudioItemModelDeps } from './builders'
 import { ITEM_MODEL_FAMILIES } from './builders'
 
-/**
- * 物品模型总装需要的外部句柄（**全部只读**：体量最大的那 25 个残留依赖，实测在切片区间内
- * 无一处重新赋值）。函数成员是宿主里的兄弟构件（网格 / 灯具 / 铭牌 / 材质 / 释放 / 合批），
- * 值成员是宿主持有的可变状态（项目文档、当前楼层、诊断统计表、主题视图设置）。
- */
+/** 物品模型总装需要的外部句柄（**全部只读**：体量最大的那 25 个残留依赖，实测在切片区间内无一处重新赋值）。函数成员是宿主里的兄弟构件（网格 / 灯具 / 铭牌 / 材质 / 释放 / 合批），值成员是宿主持有的可变状态（项目文档、当前楼层、诊断统计表、主题视图设置）。 */
 
 export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelShadowIds: any = null) {
   // 解构成本地名后，正文与迁出前逐字一致；25 个句柄在切片区间内均只读。

@@ -1,8 +1,4 @@
-/**
- * 舞台控制面板：滑杆控件装配、模块页签与会话绑定收集、编辑器选中态同步。
- *
- * 从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageControlsDeps`。
- */
+/** 舞台控制面板：滑杆控件装配、模块页签与会话绑定收集、编辑器选中态同步。从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageControlsDeps`。 */
 
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from '../../device/device'
 import { isMediaDeviceKind } from '@/studio/bridge/presets'
@@ -10,10 +6,7 @@ import { createStageElement, expandGroupMembers } from './stage-shared'
 import { entryMatchesId, withStagePrefix } from './entry-id'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
- * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
- * 薄转发器，调用点零改写（函数声明保持提升语义）。族内互调留在模块内，不进依赖袋。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名薄转发器，调用点零改写（函数声明保持提升语义）。 */
 interface StageControlsDeps {
   getFocusedEntry: any
   isEditing: any
@@ -48,9 +41,7 @@ interface StageControlsDeps {
   collectDoorOpenerBindings: any
   isModuleTabsHidden: any
   moduleTabsElement: any
-  /** ⚠ 必须收到**钉死接收者**的包装（`(el) => window.getComputedStyle(el)`），不能收到裸全局：
-   * 袋成员调用 `deps.getComputedStyle(el)` 的 `this` 是袋对象，Window 方法只认 Window，
-   * 裸全局转发会当场 `TypeError: Illegal invocation`（`check-deps-bag-lazy.mjs` 会拦）。 */
+  /** ⚠ 必须收到**钉死接收者**的包装（`(el) => window.getComputedStyle(el)`），不能收到裸全局：袋成员调用 `deps.getComputedStyle(el)` 的 `this` 是袋对象，Window 方法只认 Window，裸全局转发会当场 `TypeError: Illegal invocation`（`check-deps-bag-lazy.mjs` 会拦）。 */
   getComputedStyle: any
   moduleTabsAnimation: any
   restoreFocusWithin: any
@@ -226,8 +217,7 @@ export function collectClimateBindingsCore(deps: StageControlsDeps) {
       waterHeater: isWaterHeaterBinding,
       airPurifier: (deps.options.environment?.airPurifiers || []).includes(climateSourceEntry),
       heatingBoiler: isHeatingBoilerBinding,
-      // 运行态能力标记（不会落库，后端 heatingBoilers 白名单不接受 climateType）：
-      // 面板与舞台的 isHeatingBoiler 判据都认 climateType / climateKind / type。
+      // 运行态能力标记（不会落库，后端 heatingBoilers 白名单不接受 climateType）：面板与舞台的 isHeatingBoiler 判据都认 climateType / climateKind / type。
       ...(isHeatingBoilerBinding
         ? {
             climateType: 'heating-boiler',
@@ -288,8 +278,7 @@ export function collectModuleBindingsCore(deps: StageControlsDeps) {
                   .collectVacuumBindings()
                   .filter((visibleVacuumBinding: any) => deps.isEditing || visibleVacuumBinding.entityId)
                   .map((vacuumModuleBinding: any) =>
-                    // 非编辑态才加 `vacuum:` 前缀（编辑态的点选靠裸 id 与编辑器对齐）；
-                    // 两种形态都把原始裸 id 落在 `documentId` 上。
+                    // 非编辑态才加 `vacuum:` 前缀（编辑态的点选靠裸 id 与编辑器对齐）；两种形态都把原始裸 id 落在 `documentId` 上。
                     deps.isEditing ? vacuumModuleBinding : withStagePrefix(vacuumModuleBinding, 'vacuum:'),
                   )
               : deps.activeModule === 'speaker'
@@ -314,8 +303,7 @@ export function collectModuleBindingsCore(deps: StageControlsDeps) {
                           deps.collectGenericDeviceBindings(genericModuleDeviceKind),
                         ),
                       ].map((genericModuleBinding) =>
-                        // 「设备」大类把多种分类聚在一个面板里，用 `<deviceKind>:` 前缀做舞台
-                        // 定位键；`documentId` 记下文档裸 id，跨边界（后端 / 编辑器）只读它。
+                        // 「设备」大类把多种分类聚在一个面板里，用 `<deviceKind>:` 前缀做舞台定位键；`documentId` 记下文档裸 id，跨边界（后端 / 编辑器）只读它。
                         withStagePrefix(genericModuleBinding, genericModuleBinding.deviceKind + ':'),
                       )
                     : deps.activeModule === 'airer'

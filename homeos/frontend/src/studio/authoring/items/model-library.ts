@@ -1,8 +1,4 @@
-/**
- * 模型库：类目表、卡片可见性判定与长名称滚动。
- *
- * 类目按细粒度分区；庭院按 `courtyard-0..5` 再分六段。
- */
+/** 模型库：类目表、卡片可见性判定与长名称滚动。类目按细粒度分区；庭院按 `courtyard-0..5` 再分六段。 */
 
 /** 细粒度类目 id → 中文标题。 */
 const LIBRARY_GROUPS = Object.freeze({
@@ -37,12 +33,7 @@ const LIBRARY_GROUPS = Object.freeze({
 
 export type LibraryGroupId = keyof typeof LIBRARY_GROUPS
 
-/**
- * 类目分组：家居 / 电器 / 庭院 / 灯光 / 自定义，与 `data-library-category` 一致。
- *
- * `decoration` 是 **动态**大类（页签上叫「自定义」）：卡片来自服务端模型库，
- * 不在静态栅格里，所以它必须能被收窄成合法值 —— 否则点「自定义」会静默回落到「家居」。
- */
+/** 类目分组：家居 / 电器 / 庭院 / 灯光 / 自定义，与 `data-library-category` 一致。`decoration` 是 **动态**大类（页签上叫「自定义」）：卡片来自服务端模型库，不在静态栅格里，所以它必须能被收窄成合法值 —— 否则点「自定义」会静默回落到「家居」。 */
 type LibraryCategoryId = 'home' | 'appliance' | 'courtyard' | 'light' | 'decoration'
 
 /** 判定用的大类：把外部传进来的字符串收窄成 `LibraryCategoryId`，非法值回落到 `home`。 */
@@ -58,12 +49,7 @@ function normalizeLibrarySearchText(searchText: unknown) {
     .replace(/\s+/g, '')
 }
 
-/**
- * 卡片是否命中当前类目 / 分区 / 搜索词。
- *
- * 分区与搜索词都是**可选**收窄条件：不传分区时只按大类过滤，
- * 不传搜索词时不按名称过滤。
- */
+/** 卡片是否命中当前类目 / 分区 / 搜索词。分区与搜索词都是**可选**收窄条件：不传分区时只按大类过滤，不传搜索词时不按名称过滤。 */
 export function libraryCardVisible(
   card: HTMLElement,
   category: LibraryCategoryId,
@@ -88,16 +74,7 @@ function defaultReducedMotion() {
   return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
 
-/**
- * 给模型卡片的名称加「溢出则循环滚动」。
- *
- * 名称被换成 `<span class="asset-name-window"><b class="asset-name-text">` 结构，
- * 只有悬停 / 聚焦时才测量并启动动画；`hidden` 或用户声明减少动效时不动。
- * 返回 `cancelAll` / `dispose`，`pagehide` 时按 `persisted` 决定是停动画还是彻底卸载。
- *
- * 灯具模板卡的名称本来就短，调用方也把 `#light-asset-row` 摘在一边，这里再按类名跳过，
- * 免得调用点为了传「过滤后的按钮」多写一个闭包。
- */
+/** 给模型卡片的名称加「溢出则循环滚动」。 */
 export function installLibraryNameScroll(
   cards: Iterable<HTMLElement>,
   {
@@ -186,10 +163,5 @@ export function installLibraryNameScroll(
   return { cancelAll, dispose }
 }
 
-/**
- * 用户装饰的类型标记（`USER_DECORATION`）。
- *
- * 上游是一个带字段的常量对象；本项目用字符串 + 前缀表达（`USER_DECORATION_MODEL_PREFIX`），
- * 这里补一个只读常量让「类型名」有单一来源，避免各处手写 `'user-decoration'`。
- */
+/** 用户装饰的类型标记（`USER_DECORATION`）。上游是一个带字段的常量对象；本项目用字符串 + 前缀表达（`USER_DECORATION_MODEL_PREFIX`），这里补一个只读常量让「类型名」有单一来源，避免各处手写 `'user-decoration'`。 */
 export const USER_DECORATION = Object.freeze({ type: 'user-decoration', prefix: 'model:' })

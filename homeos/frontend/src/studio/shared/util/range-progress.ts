@@ -1,7 +1,4 @@
-/**
- * 同步 input[type=range] 的进度 CSS 变量，使轨道填充与拇指位置一致。
- * WebKit 下 studio / 全局 range 样式都靠这些变量画「左侧填充、右侧灰槽」。
- */
+/** 同步 input[type=range] 的进度 CSS 变量，使轨道填充与拇指位置一致。WebKit 下 studio / 全局 range 样式都靠这些变量画「左侧填充、右侧灰槽」。 */
 export function syncHtmlRangeProgress(input: HTMLInputElement | null | undefined) {
   if (!input) return '0%'
   const min = Number(input.min)

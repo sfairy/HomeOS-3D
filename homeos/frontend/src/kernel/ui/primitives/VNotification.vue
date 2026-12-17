@@ -1,4 +1,3 @@
-/** 从 chrome 读取通知列表并以 toast 形式渲染；点击卡片或关闭按钮移除。 */
 <template>
   <!-- 两个**常驻** live region（assertive / polite）。
        为什么不能只用一个 aria-live="polite" 包住全部卡片：live region 的礼貌级别由最近的
@@ -57,6 +56,7 @@
 </template>
 
 <script setup lang="ts">
+/** 从 chrome 读取通知列表并以 toast 渲染；点击卡片或关闭按钮移除。 */
 import { computed } from 'vue'
 
 import { useChromeStore } from '../chrome-store'

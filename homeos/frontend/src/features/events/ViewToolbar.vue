@@ -1,7 +1,4 @@
-<!--
-  事件历史页顶部「查询工具栏」——回溯窗口、实体类型、实体筛选、查询按钮，
-  以及活跃域/高频实体两个快速筛选下拉。
--->
+<!-- 事件历史页顶部「查询工具栏」——回溯窗口、实体类型、实体筛选、查询按钮，以及活跃域/高频实体两个快速筛选下拉。 -->
 <script setup>
 import { computed } from 'vue'
 import { Activity, Clock, Flame, Search, Layers } from '@lucide/vue'

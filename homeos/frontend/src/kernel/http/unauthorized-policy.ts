@@ -1,11 +1,4 @@
-/**
- * 401 处理决策的纯函数层。
- *
- * 从 ``client.ts`` 的响应拦截器里抽出：那段逻辑此前只有「模块级单例 + axios 实例」
- * 才跑得起来，于是「并发 401 抢在静默刷新之前把人踢下线」这个 P1 只能靠人眼复查，
- * 改坏了没有任何自动化拦得住。这里只保留判定，副作用（清理会话、跳登录、弹提示）
- * 仍由调用方执行。
- */
+/** 401 处理决策的纯函数层。 */
 
 /** 连续 401 熔断参数。 */
 export interface UnauthorizedCircuitOptions {
@@ -26,14 +19,7 @@ export function createUnauthorizedCircuitState(): UnauthorizedCircuitState {
   return { count: 0, windowStartedAt: 0 }
 }
 
-/**
- * 记一次 401 失败，返回「是否应熔断」。
- *
- * 关键约束：**必须在静默刷新失败之后才计入**。首屏会并发发出多条请求
- * （projects / entities / layout / license…），会话过期时它们同时进入 401 分支；
- * 若把「进入分支」当成一次失败，第 4 条还没尝试刷新就被熔断踢下线 ——
- * 一次静默刷新就能恢复的瞬时问题变成了强制重新登录。
- */
+/** 记一次 401 失败，返回「是否应熔断」。关键约束：**必须在静默刷新失败之后才计入**。 */
 export function recordUnauthorizedFailure(
   state: UnauthorizedCircuitState,
   now: number,
@@ -66,11 +52,7 @@ interface UnauthorizedDecisionInput {
   circuitOpen: boolean
 }
 
-/**
- * 决定这次 401 该做什么。
- *
- * 顺序是契约：**先尝试静默刷新，失败后才计入熔断**，否则并发 401 会在刷新前提前登出。
- */
+/** 决定这次 401 该做什么。顺序是契约：**先尝试静默刷新，失败后才计入熔断**，否则并发 401 会在刷新前提前登出。 */
 export function decideUnauthorizedAction(input: UnauthorizedDecisionInput): UnauthorizedAction {
   if (!input.authRetried) return 'refresh-and-retry'
   if (input.refreshSucceeded === true) return 'reject'

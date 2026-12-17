@@ -1,7 +1,4 @@
-<!--
-  显示与缩放区段。配置整页等比缩放开关、侧边栏停靠位置（左/右）、页面最大宽度、
-  右侧信息栏宽度，并提供宽度预设与匹配当前屏幕。
--->
+<!-- 显示与缩放区段。配置整页等比缩放开关、侧边栏停靠位置（左/右）、页面最大宽度、右侧信息栏宽度，并提供宽度预设与匹配当前屏幕。 -->
 <template>
   <div class="settings-hub-section">
     <SettingsCard static :extra-class="scalingEnabled ? 'ldp-scaling-on' : ''">
@@ -216,32 +213,16 @@ const props = defineProps({
   screenHeightHint: { type: Number, required: true },
 })
 
-/**
- * 当前窗口完整显示设计稿所需的原始缩放比（未封顶、未触底）。
- * 判定「是否触底」必须用这个比值，而不是固定宽度：1920×500 这类宽而矮的窗口
- * 宽度远超 768，纵向却严重触底；竖屏平板同理。反之很窄但很高的窗口也未必触底。
- */
+/** 当前窗口完整显示设计稿所需的原始缩放比（未封顶、未触底）。判定「是否触底」必须用这个比值，而不是固定宽度：1920×500 这类宽而矮的窗口宽度远超 768，纵向却严重触底；竖屏平板同理。 */
 const requiredScale = computed(() =>
   Math.min(props.viewportW / props.activeDesignWidth, props.viewportH / props.designHeight),
 )
 
-/**
- * 画布实际尺寸（未乘缩放比）。
- *
- * 缩放关闭 / 手机视口退回流式时父组件不会给出画布值，此时画布就等于设计基准；
- * 缩放开启时画布会被拉长（竖屏）或拉宽（高度受限的宽屏），这里如实展示，
- * 用户才能看懂「为什么设计基准 1366×1024、屏幕是 1920×1080，但字变大了」。
- */
+/** 画布实际尺寸（未乘缩放比）。缩放关闭 / 手机视口退回流式时父组件不会给出画布值，此时画布就等于设计基准；缩放开启时画布会被拉长（竖屏）或拉宽（高度受限的宽屏），这里如实展示，用户才能看懂「为什么设计基准 1366×1024、屏幕是 1920×1080，但字变大了」。 */
 const canvasW = computed(() => Math.round(props.canvasWidth || props.activeDesignWidth))
 const canvasH = computed(() => Math.round(props.canvasHeight || props.designHeight))
 
-/**
- * 开启后缩放比会低于可读性警戒线（文字明显变小）。
- *
- * 只用于**提示**，不再禁用按钮：这条线只影响可读性，不影响「能否完整显示」，
- * 更不是不可用。早期版本在这里 `:disabled`，结果在 1241×765 这类常见笔记本窗口上
- * 按钮变灰 —— 用户一旦关掉缩放就再也开不回来。
- */
+/** 开启后缩放比会低于可读性警戒线（文字明显变小）。 */
 const scalingTooNarrow = computed(() => {
   if (props.scalingEnabled) return false
   // 手机视口有独立的更准确提示（自动退回流式），不再叠加「字会很小」的警告
@@ -251,12 +232,7 @@ const scalingTooNarrow = computed(() => {
   return required < MIN_SCALE
 })
 
-/**
- * 可读性提示：区分「尚未开启但开启后字会很小」与「已开启且字很小」。
- *
- * 「始终完整显示」策略下不存在触底/滚动，这里的提示只解释字号代价，
- * 不再暗示内容会被裁切或被推到视口外。
- */
+/** 可读性提示：区分「尚未开启但开启后字会很小」与「已开启且字很小」。「始终完整显示」策略下不存在触底/滚动，这里的提示只解释字号代价，不再暗示内容会被裁切或被推到视口外。 */
 const clampHint = computed(() => {
   const required = requiredScale.value
   if (!Number.isFinite(required) || required <= 0) return ''

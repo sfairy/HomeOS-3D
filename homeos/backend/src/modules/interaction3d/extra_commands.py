@@ -10,9 +10,7 @@ humidifier/lawn_mower/alarm）/ light / inputs（text/date/time/select）/ sourc
 
 from __future__ import annotations
 
-# ======================================================================
 # extra_services
-# ======================================================================
 import re
 from typing import Any, NoReturn
 
@@ -262,9 +260,7 @@ def validate_service_extra(domain: str, service: str, data: Any, state: Any) -> 
 
 
 
-# ======================================================================
 # extra_lists
-# ======================================================================
 
 
 from datetime import date, datetime, timedelta
@@ -337,9 +333,7 @@ def _when(value: Any) -> date | datetime:
 def _interval(start: Any, end: Any, limit_days: int = 0) -> None:
     """结束必须晚于开始；给了 ``limit_days`` 就限制单次跨度。"""
     first, last = _when(start), _when(end)
-    # 日期与日期时间形状不同，不能互相比较。``_when`` 保证两者只在「都有时间」或
-    # 「都只有日期」时才是同一种类型，但 ``type(a) is not type(b)`` 收窄不了联合类型，
-    # 故按分支显式判断，静态检查才能在相减时看到同一个类型。
+    # 日期与日期时间形状不同，不能互相比较。``_when`` 保证两者只在「都有时间」或「都只有日期」时才是同一种类型，但 ``type(a) is not type(b)`` 收窄不了联合类型，故按分支显式判断，静态检查才能在相减时看到同一个类型。
     if isinstance(first, datetime) and isinstance(last, datetime):
         span = last - first
     elif isinstance(first, datetime) or isinstance(last, datetime):
@@ -510,9 +504,7 @@ def validate_list_extra(domain: str, service: str, data: Any, state: Any) -> Non
 
 
 
-# ======================================================================
 # extra_devices
-# ======================================================================
 
 
 
@@ -726,8 +718,7 @@ def _validate_alarm(service: str, data: dict, attrs: dict, flags: int) -> None:
     code = data.get('code')
     if code is not None and (not isinstance(code, str) or not 1 <= len(code) <= ALARM_CODE_LIMIT):
         _bad_devices('安防密码格式无效。')
-    # 设备配置了 code_format 时，撤防 / 触发警报必须带密码；
-    # 布防是否必须带密码由 code_arm_required 决定（缺省为 True）。
+    # 设备配置了 code_format 时，撤防 / 触发警报必须带密码；布防是否必须带密码由 code_arm_required 决定（缺省为 True）。
     required = bool(attrs.get('code_format')) and (
         service in frozenset({'alarm_disarm', 'alarm_trigger'})
         or attrs.get('code_arm_required', True)
@@ -777,9 +768,7 @@ def validate_device_extra(domain: str, service: str, data: Any, state: Any) -> N
 
 
 
-# ======================================================================
 # extra_light
-# ======================================================================
 
 
 
@@ -931,8 +920,7 @@ def validate_light_extra(domain: str, service: str, data: Any, state: Any) -> No
             or not 0 < low <= value <= high
         ):
             _bad_light()
-    # 能力位里没有 turn_on / turn_off 的实体，HA 通常也不会给可写属性；
-    # 缺 ``supported_features`` 时按旧口径放行（老集成不上报位域）。
+    # 能力位里没有 turn_on / turn_off 的实体，HA 通常也不会给可写属性；缺 ``supported_features`` 时按旧口径放行（老集成不上报位域）。
     if flags and service == 'turn_on' and not flags & LIGHT_TURN_ON_FLAG:
         _bad_light()
     if flags and service == 'turn_off' and not flags & LIGHT_TURN_OFF_FLAG:
@@ -940,9 +928,7 @@ def validate_light_extra(domain: str, service: str, data: Any, state: Any) -> No
 
 
 
-# ======================================================================
 # extra_inputs
-# ======================================================================
 
 
 import re
@@ -1053,9 +1039,7 @@ def validate_input_command(domain: str, service: str, data: Any, state: Any) -> 
 
 
 
-# ======================================================================
 # extra_sources
-# ======================================================================
 
 
 from collections.abc import Callable

@@ -1,43 +1,5 @@
 #!/usr/bin/env node
-/**
- * 构建期预压缩：为前端产物生成 `.br` / `.gz` sidecar（同目录、同 basename）。
- *
- * 为什么需要它
- * ------------
- * 运行时（FastAPI）已经把 `/static` 与 `/modules` 两个挂载点换成了
- * `PrecompressedStaticFiles`（见 homeos/backend/src/platform/core/http/precompressed_static.py）：
- * 它按 `Accept-Encoding` 优先直出 `.br`、其次 `.gz`，并补上 `Content-Encoding` 与
- * `Vary: Accept-Encoding`。服务端只做「查 sidecar、发 sidecar」，压缩本身留在构建期做一次，
- * 于是每个请求都省掉动态 gzip 的 CPU（实测 869KB 的 index chunk 动态 gzip +33ms/请求）。
- *
- * 硬契约（改服务端时两边一起改）
- * ------------------------------
- * - sidecar 必须与原文件**同目录、同 basename**：`foo.js` → `foo.js.br` / `foo.js.gz`；
- * - 两种编码**同时生成**：只留一种会让另一类客户端的回退路径重新变成动态压缩；
- * - 原子写入（同目录 tmp + rename）：构建机并发读产物时不会读到半截 sidecar；
- * - sidecar 的 mtime 保持**等于源文件 mtime**：幂等判断只看「sidecar 是否与源同 mtime」，
- *   源文件没变就一个字节都不重写（`--check` 用同一口径校验缺失 / 过期）。
- *   主应用的发布流程（`ops/vite/build.ts`）也按这个不变量复用线上 sidecar：
- *   内容逐字节相同才留、发布后把 mtime 对齐新源文件，于是下一次 precompress 直接跳过。
- *
- * 为什么不压 GLB / 图片 / woff2 / .map
- * ------------------------------------
- * 这些格式本身已压缩，再压一次只会更大；`.map` 只用于本地调试、不参与线上直出。
- * 只处理 `.js/.mjs/.cjs/.css/.html/.svg/.json/.webmanifest/.txt/.xml/.wasm` 与字体
- * （`.woff/.ttf/.otf`，`.woff2` 已压缩除外）——与 Caddy `encode` 的可压缩类型口径一致。
- *
- * 与 Vite manifest 的关系：manifest.json 在 `vite build` 期间生成，sidecar 在**构建完成后**
- * 才写，所以 manifest 天然不会包含 sidecar；本脚本也不改写任何构建产物本身。
- *
- * 用法
- * ----
- *   node ops/scripts/precompress-static.mjs                     # 默认目录，增量生成
- *   node ops/scripts/precompress-static.mjs --dir dist/foo       # 指定目录（可重复）
- *   node ops/scripts/precompress-static.mjs --check              # 只校验，缺失/过期即 exit 1（CI）
- *   node ops/scripts/precompress-static.mjs --br-quality 9 --gz-level 6 --verbose
- *
- * 退出码：0 = 正常 / 校验通过；1 = 校验失败或写入出错；2 = 参数错误。
- */
+/** 构建期预压缩：为前端产物生成 `.br` / `.gz` sidecar（同目录、同 basename）。sidecar 的 mtime 保持**等于源文件 mtime**：幂等判断只看「sidecar 是否与源同 mtime」，源文件没变就一个字节都不重写（`--check` 用同一口径校验缺失 / 过期）。 */
 
 import { existsSync, readFileSync, statSync, unlinkSync } from 'node:fs'
 import { basename, extname, relative, resolve } from 'node:path'
@@ -65,10 +27,7 @@ const COMPRESSIBLE_EXTENSIONS = new Set([
   '.woff',
   '.ttf',
   '.otf',
-  // GLB 里是**未压缩的 f32 几何**，不是已压缩容器：实测全库 660 个模型
-  // 27.24MB → zstd 11.37MB（省 58.3%）/ gzip 11.93MB（省 56.2%）。
-  // 放在这里让构建期生成 sidecar，运行时由 `PrecompressedStaticFiles` 直出，
-  // 既省带宽也省掉 Caddy/后端每个请求现压的 CPU。
+  // GLB 里是**未压缩的 f32 几何**，不是已压缩容器：实测全库 660 个模型27.24MB → zstd 11.37MB（省 58.3%）/ gzip 11.93MB（省 56.2%）。放在这里让构建期生成 sidecar，运行时由 `PrecompressedStaticFiles` 直出，既省带宽也省掉 Caddy/后端每个请求现压的 CPU。
   '.glb',
 ])
 
@@ -92,15 +51,7 @@ const SKIP_EXTENSIONS = new Set([
   '.map',
 ])
 
-/**
- * 按**文件名**跳过的产物。
- *
- * `frontend-integrity.json` / `frontend.sha256` 是构建收尾才生成的指纹清单，
- * 它们本身不在清单的 ``files`` 里，也不能带 sidecar：
- * 生成顺序是「先预压缩、后算清单」，清单永远拿不到 sidecar，
- * `--check` 就会把它们当成「缺 sidecar」报红（而给它们加 sidecar 又会让
- * 「校验清单」读到一份被压缩过的清单）。两份文件都只有几十 KB，不压更省事。
- */
+/** 按**文件名**跳过的产物。`frontend-integrity.json` / `frontend.sha256` 是构建收尾才生成的指纹清单，它们本身不在清单的 ``files`` 里，也不能带 sidecar：生成顺序是「先预压缩、后算清单」，清单永远拿不到 sidecar，`--check` 就会把它们当成「缺 sidecar」报红（而给它们加 sidecar 又会让「校验清单」读到一份被压缩过的清单）。 */
 const SKIP_FILE_NAMES = new Set(['frontend-integrity.json', 'frontend.sha256'])
 
 /** 默认产物目录（vite 的真实输出，见 homeos/frontend/vite.config.ts 与 homeos-store/frontend/vite.config.ts）。 */
@@ -109,9 +60,7 @@ const DEFAULT_DIRS = ['dist/homeos/frontend', 'dist/homeos-store/frontend']
 const DEFAULT_BR_QUALITY = 11 // brotli 11（构建期一次性成本换线上每个请求的带宽）
 const DEFAULT_GZ_LEVEL = 9
 const DEFAULT_CONCURRENCY = 4
-/** 只处理 ≥1KiB 的文件：更小的响应动态 gzip 成本很低，而 7k+ 个 MDI 图标的
- * sidecar 会把构建时间与产物体积放大一个数量级；这也与运行时 GZipMiddleware
- * 的 minimum_size=1024 对齐（更小的 body 本来就不会被压缩）。 */
+/** 只处理 ≥1KiB 的文件：更小的响应动态 gzip 成本很低，而 7k+ 个 MDI 图标的 sidecar 会把构建时间与产物体积放大一个数量级；这也与运行时 GZipMiddleware 的 minimum_size=1024 对齐（更小的 body 本来就不会被压缩）。 */
 const MIN_COMPRESS_BYTES = 1024
 /** mtime 允许的舍入误差（毫秒）：utimes 只保留毫秒。 */
 const MTIME_TOLERANCE_MS = 1
@@ -189,15 +138,10 @@ for (let i = 0; i < args.length; i += 1) {
 const explicitDirs = options.dirs.length > 0
 const dirs = (explicitDirs ? options.dirs : DEFAULT_DIRS).map((dir) => resolve(REPO_ROOT, dir))
 
-/* ------------------------------------------------------------------ *
- * 扫描与 sidecar 判定
- * ------------------------------------------------------------------ */
+/* 扫描与 sidecar 判定 */
 
 /**
- * 一趟遍历同时收集可压缩文件与全部 sidecar；不跟随符号链接（避免把 dist 外的文件压进产物目录）。
- *
- * 为什么合并：原先「可压缩文件」走 walkFiles、「孤儿 sidecar」另写一份 readdirSync 递归，
- * 同一棵树被 stat 两遍；遍历语义（符号链接、隐藏目录、顺序）也靠两处代码保持同步。
+ * 一趟遍历同时收集可压缩文件与全部 sidecar；不跟随符号链接（避免把 dist 外的文件压进产物目录）。为什么合并：原先「可压缩文件」走 walkFiles、「孤儿 sidecar」另写一份 readdirSync 递归，同一棵树被 stat 两遍；遍历语义（符号链接、隐藏目录、顺序）也靠两处代码保持同步。
  * @param {string} dir 产物目录
  * @param {string[]} files 可压缩文件追加目标
  * @param {string[]} sidecars sidecar（.br/.gz）追加目标
@@ -225,13 +169,7 @@ function isCompressibleFile(filePath) {
   return statSync(filePath).size >= MIN_COMPRESS_BYTES
 }
 
-/**
- * 收集孤儿 sidecar：源文件已删除，或已缩小到压缩阈值以下。
- *
- * 阈值同时用于「生成」和「检查」时，文件一旦变小就再也不会进 ``files``：旧 ``.br`` /
- * ``.gz`` 既不会被重写也不会被删除，而静态服务对非空 sidecar 不看 mtime，直接发给
- * ``Accept-Encoding: br/gzip`` 的客户端 —— CSS/JS 改完「不生效」，检查却打印「均有最新」。
- */
+/** 收集孤儿 sidecar：源文件已删除，或已缩小到压缩阈值以下。阈值同时用于「生成」和「检查」时，文件一旦变小就再也不会进 ``files``：旧 ``.br`` / ``.gz`` 既不会被重写也不会被删除，而静态服务对非空 sidecar 不看 mtime，直接发给 ``Accept-Encoding: br/gzip`` 的客户端 —— CSS/JS 改完「不生效」，检查却打印「均有最新」。 */
 function resolveOrphanSidecar(sidecarPath) {
   const match = SIDECAR_PATTERN.exec(basename(sidecarPath))
   if (!match) return null
@@ -243,12 +181,7 @@ function resolveOrphanSidecar(sidecarPath) {
   return null
 }
 
-/**
- * sidecar 状态：两个后缀都存在、非空，且 mtime 与源文件一致。
- *
- * 返回 `{ problem, brSize, gzSize }`（problem = null 表示最新）；顺带带回体积，
- * 调用方统计「已最新」的体积与 verbose 日志都不必再 stat 一遍。
- */
+/** sidecar 状态：两个后缀都存在、非空，且 mtime 与源文件一致。返回 `{ problem, brSize, gzSize }`（problem = null 表示最新）；顺带带回体积，调用方统计「已最新」的体积与 verbose 日志都不必再 stat 一遍。 */
 function sidecarState(sourcePath, sourceStat) {
   let brSize = 0
   let gzSize = 0
@@ -283,9 +216,7 @@ function displayPath(path) {
   return rel && !rel.startsWith('..') ? rel : path
 }
 
-/* ------------------------------------------------------------------ *
- * 主流程
- * ------------------------------------------------------------------ */
+/* 主流程 */
 
 const existingDirs = []
 for (const dir of dirs) {
@@ -370,10 +301,7 @@ async function processFile(file) {
   try {
     sourceStat = statSync(file)
   } catch (error) {
-    // 竞态：`bun run dev` 的 watch-build 与我们并行跑，`files` 是**列举时**的快照，
-    // 真正处理到某个 chunk 时它可能已经被新一轮构建替换/删除。
-    // 这不是失败 —— 那个文件已不存在，下一次构建会重新生成它并再次触发预压缩。
-    // 把这种情况记成「跳过」而不是错误，否则每次保存代码都会在控制台喷一条红字。
+    // 竞态：`bun run dev` 的 watch-build 与我们并行跑，`files` 是**列举时**的快照，真正处理到某个 chunk 时它可能已经被新一轮构建替换/删除。把这种情况记成「跳过」而不是错误，否则每次保存代码都会在控制台喷一条红字。
     if (error?.code === 'ENOENT') {
       stats.skipped += 1
       return
@@ -398,8 +326,7 @@ async function processFile(file) {
   }
 
   const source = readFileSync(file)
-  // GLB 用**较低的压缩强度**：brotli q11 对 27MB 的 f32 几何要跑几十秒（构建期一次性，
-  // 但会明显拖慢发版且几乎全在 q9 以上收益递减）。模型的文件量占大头，单独降档。
+  // GLB 用**较低的压缩强度**：brotli q11 对 27MB 的 f32 几何要跑几十秒（构建期一次性，但会明显拖慢发版且几乎全在 q9 以上收益递减）。模型的文件量占大头，单独降档。
   const isModelAsset = extname(file).toLowerCase() === '.glb'
   const [brotli, gzipped] = await Promise.all([
     brotliCompressAsync(source, {

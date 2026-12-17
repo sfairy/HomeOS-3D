@@ -1,4 +1,4 @@
-/* ── 原 useEventLogStats.ts 的实现 ── */
+/* 原 useEventLogStats.ts 的实现 */
 import { ref } from 'vue'
 import { fetchEventStats } from '@/domain/api/entities'
 import { logger } from '@/kernel/core/logger'

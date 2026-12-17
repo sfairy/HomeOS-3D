@@ -10,10 +10,7 @@ import type {
 } from '@/kernel/entity'
 import { logger } from '@/kernel/core/logger'
 
-/**
- * 将 Worker 重建快照全量写回主线程 derived 索引：
- * 覆盖在线 / 灯光 / 气候计数、电池与离线列表、传感器索引、域计数与域实体索引。
- */
+/** 将 Worker 重建快照全量写回主线程 derived 索引：覆盖在线 / 灯光 / 气候计数、电池与离线列表、传感器索引、域计数与域实体索引。 */
 export function applyDerivedSnapshot(snapshot: DerivedSnapshot, targets: DerivedSnapshotTargets): void {
   if (!snapshot || !targets) return
 
@@ -152,10 +149,7 @@ export function invalidateDerivedWorkerBaseline(): void {
   appliedEpoch = -1
 }
 
-/**
- * 懒加载并复用 entity-derived.worker：环境不支持或初始化失败时标记失败并返回 null，
- * 调用方据此回退主线程计算路径。
- */
+/** 懒加载并复用 entity-derived.worker：环境不支持或初始化失败时标记失败并返回 null，调用方据此回退主线程计算路径。 */
 async function ensureDerivedWorker(): Promise<Remote<DerivedWorkerApi> | null> {
   if (workerApi) return workerApi
   if (workerFailed) {
@@ -176,8 +170,7 @@ async function ensureDerivedWorker(): Promise<Remote<DerivedWorkerApi> | null> {
     const created = new Worker(new URL('./entity-derived.worker', import.meta.url), {
       type: 'module',
     })
-    // 先登记实例再挂监听：脚本 404 时 error 事件可能在下一 tick 就到达，
-    // markDerivedWorkerUnusable 需要能 terminate 到这个实例
+    // 先登记实例再挂监听：脚本 404 时 error 事件可能在下一 tick 就到达，markDerivedWorkerUnusable 需要能 terminate 到这个实例
     worker = created
     created.addEventListener('error', (event) => {
       markDerivedWorkerUnusable(
@@ -197,10 +190,7 @@ async function ensureDerivedWorker(): Promise<Remote<DerivedWorkerApi> | null> {
   }
 }
 
-/**
- * 走 Worker 全量重建 derived 索引：带超时竞速，成功后同步主线程基线版本号。
- * Worker 不可用 / 超时 / 异常时返回 null，调用方应回退主线程重建。
- */
+/** 走 Worker 全量重建 derived 索引：带超时竞速，成功后同步主线程基线版本号。Worker 不可用 / 超时 / 异常时返回 null，调用方应回退主线程重建。 */
 export async function rebuildDerivedSnapshotViaWorker(
   entities: EntitiesMap,
   opts: { deferSecondary?: boolean } = {},
@@ -219,10 +209,7 @@ export async function rebuildDerivedSnapshotViaWorker(
   }
 }
 
-/**
- * 走 Worker 增量 patch derived 索引：传入当前主线程基线版本号失步校验，
- * 带超时竞速；返回 null（失步 / 超时 / 异常）时调用方应回退全量重建。
- */
+/** 走 Worker 增量 patch derived 索引：传入当前主线程基线版本号失步校验，带超时竞速；返回 null（失步 / 超时 / 异常）时调用方应回退全量重建。 */
 export async function patchDerivedSnapshotViaWorker(
   patches: EntityPatch[],
   opts: { deferSecondary?: boolean } = {},
@@ -241,8 +228,7 @@ export async function patchDerivedSnapshotViaWorker(
     return patch
   } catch (err) {
     logger.warn('[实体派生桥] worker 补丁失败', err)
-    // 迟到结果返回时把基线补回来：否则 Worker 递增了 epoch 而主线程置 -1，后续永远失配。
-    // 只在 appliedEpoch === -1 时采纳，避免覆盖更晚的全量重建。
+    // 迟到结果返回时把基线补回来：否则 Worker 递增了 epoch 而主线程置 -1，后续永远失配。只在 appliedEpoch === -1 时采纳，避免覆盖更晚的全量重建。
     void task.then(
       (latePatch) => {
         if (latePatch && appliedEpoch === -1) appliedEpoch = latePatch.epoch

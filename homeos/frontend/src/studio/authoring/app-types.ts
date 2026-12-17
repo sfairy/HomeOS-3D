@@ -1,10 +1,4 @@
-/**
- * studio-app.ts 的纯类型定义集合。
- *
- * 自包含类型声明（不引用闭包变量），
- * 仅依赖全局 DOM 类型（HTMLElement / DOMRect / RequestInit / ImageData / Blob）与 three 的类型。
- * 类型在运行时被擦除。
- */
+/** studio-app.ts 的纯类型定义集合。自包含类型声明（不引用闭包变量），仅依赖全局 DOM 类型（HTMLElement / DOMRect / RequestInit / ImageData / Blob）与 three 的类型。 */
 
 import type { DepthModes, Side } from 'three'
 
@@ -201,13 +195,7 @@ export type DoorPartMaterial = {
 export type SceneItemSizeOverrides = {
   width?: number
   depth?: number
-  /**
-   * 额外写进物品记录的字段。
-   *
-   * 用于「同一类型不同资产」的物品：用户装饰的 `user-decoration` 只有靠 `assetId`
-   * 才能区分是哪一件 GLB。做成通用通道而不是给 `createSceneItem` 再加参数，
-   * 是为了不再改动那个已经很长、调用点很多的函数签名。
-   */
+  /** 额外写进物品记录的字段。 */
   extraFields?: Record<string, unknown>
 }
 

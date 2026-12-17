@@ -1,7 +1,4 @@
-<!--
-  设备管理面板：僵尸实体绑定清理向导
-  扫描并批量解绑 HA 中已不存在的僵尸绑定。设备 OTA 请到 Home Assistant 中操作。
--->
+<!-- 设备管理面板：僵尸实体绑定清理向导扫描并批量解绑 HA 中已不存在的僵尸绑定。设备 OTA 请到 Home Assistant 中操作。 -->
 <template>
   <PageShell
     :active-tab="activeTab"

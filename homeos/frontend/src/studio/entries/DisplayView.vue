@@ -1,13 +1,5 @@
 <script setup lang="ts">
-/**
- * 展示页视图（`/`、`/display/:projectId`、`/homeos/:name`）。
- *
- * 模板保留全部 id / class，供既有命令式引导逻辑按 DOM 契约操作。
- *
- * 生命周期：查看 `bootDisplay*` / `teardownDisplay*` 成对调用。视图是 shell 内的可重入路由，
- * 每次挂载/切换目标都重建 DOM 契约（`:key="bootKey"`）再重新引导，卸载时回收渲染循环、
- * WebSocket、全局监听与文档级残留。
- */
+/** 展示页视图（`/`、`/display/:projectId`、`/homeos/:name`）。 */
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -20,13 +12,7 @@ function isDisplayRouteName(name: unknown): boolean {
   return DISPLAY_ROUTE_NAMES.has(String(name ?? ''))
 }
 
-/**
- * 引导键：仅在本视图仍匹配展示路由时跟随路径；失活期间冻结。
- *
- * MainLayout 对子页 keep-alive。从 `/` 切到 `/devices` 时 DisplayView 仍存活，
- * 若 `bootKey` 跟着变成 `/devices`，`:key` 重挂 + watch 重引导会与失活 patch
- * 叠成 `insertBefore(null)`（ErrorBoundary「页面加载失败」）。
- */
+/** 引导键：仅在本视图仍匹配展示路由时跟随路径；失活期间冻结。 */
 const frozenBootKey = ref(route.fullPath)
 watch(
   () => ({ name: route.name, fullPath: route.fullPath }),
@@ -37,14 +23,7 @@ watch(
 )
 const bootKey = computed(() => frozenBootKey.value)
 
-/**
- * splash 仍由本模板渲染时为 true。
- *
- * `display-boot` 进场结束后要卸掉 `#display-splash`。若只做原生 `.remove()`、不告诉 Vue，
- * 父树（MainLayout / keep-alive / App 过渡）任意一次重渲染都会对已脱离节点做
- * `insertBefore`。本仓库 Vue 构建不导出 `flushSync`，因此只靠 v-if 卸 vnode，
- * 命令式侧禁止再 `.remove()`。
- */
+/** splash 仍由本模板渲染时为 true。本仓库 Vue 构建不导出 `flushSync`，因此只靠 v-if 卸 vnode，命令式侧禁止再 `.remove()`。 */
 const splashPresent = ref(true)
 
 /** display-boot 派发 `hb-display-splash-detach` 时调用：只改状态，由 v-if 卸 DOM。 */
@@ -67,16 +46,12 @@ let modules: DisplayModules | null = null
 let isUnmounted = false
 /** keep-alive 失活：禁止异步引导在后台写回已冻结的 DOM 契约。 */
 let isInactive = false
-/**
- * keep-alive 首次进入会先 `onMounted` 再 `onActivated`；用此标记避免双重引导。
- * 独立整屏路由不在 keep-alive 内，只有 `onMounted`。
- */
+/** keep-alive 首次进入会先 `onMounted` 再 `onActivated`；用此标记避免双重引导。独立整屏路由不在 keep-alive 内，只有 `onMounted`。 */
 let bootedInActiveCycle = false
 
 async function ensureModules(): Promise<DisplayModules> {
   if (modules) return modules
-  // 四个子模块各自独立懒加载：写 `@/studio/display/index` 四次会解析成同一个模块（功能等价），
-  // 但丢掉了「这里在拉哪四件东西」的信息；直接指到子模块后，chunk 边界也按职责分开。
+  // 四个子模块各自独立懒加载：写 `@/studio/display/index` 四次会解析成同一个模块（功能等价），但丢掉了「这里在拉哪四件东西」的信息；直接指到子模块后，chunk 边界也按职责分开。
   const [bootModule, startupModule, displayModule, guideModule] = await Promise.all([
     import('@/studio/display/boot'),
     import('@/studio/display/startup'),
@@ -96,14 +71,7 @@ async function ensureModules(): Promise<DisplayModules> {
   return modules
 }
 
-/**
- * 让出一次「到绘制完成」的机会：先等一帧（浏览器完成 layout / paint），再用 setTimeout(0)
- * 把控制权交回事件循环。
- *
- * 展示引导整条链是同步命令式的，`bootDisplay()` 一次性做「建 renderer → 建模 → 首帧」，
- * 在 `/` 上这条链会吃掉数秒主线程（perf 报告里单条 longtask 最高 5,032 ms），把 splash
- * 与外壳的首次绘制一起压住。中间让出一帧后 splash 先上屏，LCP / 首屏可交互都不再等 3D。
- */
+/** 让出一次「到绘制完成」的机会：先等一帧（浏览器完成 layout / paint），再用 setTimeout(0) 把控制权交回事件循环。 */
 function yieldToPaint(): Promise<void> {
   return new Promise<void>((resolve) => {
     if (typeof requestAnimationFrame !== 'function') {
@@ -114,18 +82,7 @@ function yieldToPaint(): Promise<void> {
   })
 }
 
-/**
- * 引导代次（epoch）。
- *
- * `onActivated` 与 `watch(bootKey)` 都会调 `startDisplay()`，而这条链里有两个 await
- * （`ensureModules()` / `yieldToPaint()`）。守卫只看 `isUnmounted / isInactive / 路由名`，
- * 拦不住「前一次卡在 await 时第二次已经进来」：前一次恢复后三个条件全成立，
- * 会再执行一遍 `bootDisplay()` —— 于是双渲染循环 + 双全局监听，帧率直接减半，
- * 而 `teardownDisplay()` 只对得上其中一次。
- *
- * 每次 `startDisplay()` 领一个号，`stopDisplay()` 让所有在途代次作废；
- * 每个 await 之后都要重新对号。
- */
+/** 引导代次（epoch）。 */
 let bootEpoch = 0
 
 /** 引导顺序即依赖顺序：splash 契约 → 预取 → 展示页 → 安装引导（读 `display-booting` 类）。 */
@@ -217,8 +174,7 @@ watch(bootKey, async () => {
             <svg class="display-splash-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 168" role="img"
                 aria-label="HomeOS">
                 <title>HomeOS</title>
-                <!-- 渐变与裁剪路径全在 defs 里定义，正文靠 fill="url(#id)" 引用；
-                     这些 id 属于页面全局命名空间（都以 stmk 前缀避让），改名会同时打断所有引用点。 -->
+                <!-- 渐变与裁剪路径全在 defs 里定义，正文靠 fill="url(#id)" 引用；这些 id 属于页面全局命名空间（都以 stmk 前缀避让），改名会同时打断所有引用点。 -->
                 <defs>
                     <linearGradient id="stmkHouse" x1="12" y1="92" x2="90" y2="10" gradientUnits="userSpaceOnUse">
                         <stop offset="0%" stop-color="#16263C" />
@@ -281,7 +237,7 @@ watch(bootKey, async () => {
                     </g>
                     <circle cx="50" cy="41.6" r="1.7" fill="#FFD9A0" />
 
-                    <!-- ===== 屏内示意：四向连线代表四类被控设备，配色与上方渐变一一对应 ===== -->
+                    <!-- 屏内示意：四向连线代表四类被控设备，配色与上方渐变一一对应 -->
                     <rect x="28.5" y="49.5" width="43" height="39.2" rx="7.2" fill="url(#stmkScreen)" />
                     <rect x="28.5" y="49.5" width="43" height="39.2" rx="7.2" fill="url(#stmkScreenGlow)" />
 
@@ -296,8 +252,7 @@ watch(bootKey, async () => {
                     <circle cx="50" cy="81.2" r="3" fill="#FF9D4D" />
                     <circle cx="37" cy="69" r="3" fill="#5FD0A8" />
 
-                    <!-- 中枢光晕：stmk-hub 由 display-boot.css 做 3.4 秒呼吸动画，
-                         外面那圈柔光是叠加的径向渐变，不是滤镜，性能开销更低。 -->
+                    <!-- 中枢光晕：stmk-hub 由 display-boot.css 做 3.4 秒呼吸动画，外面那圈柔光是叠加的径向渐变，不是滤镜，性能开销更低。 -->
                     <circle class="stmk-hub" cx="50" cy="69" r="8.4" fill="url(#stmkHubGlow)" />
                     <circle cx="50" cy="69" r="3.3" fill="#FFF6E4" />
                 </g>

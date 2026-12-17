@@ -309,8 +309,7 @@ def csp_header(nonce: str) -> str:
     )
 
 
-#: 局域网 / 本机专用后缀：这些名字下同一台机器对外只提供明文 8802（商店没有 HTTPS 端口），
-#: 给它们发 HSTS 会把 http://name:8802 也一并升级到 https，而那个端口没有 TLS。
+#: 局域网 / 本机专用后缀：这些名字下同一台机器对外只提供明文 8802（商店没有 HTTPS 端口），给它们发 HSTS 会把 http://name:8802 也一并升级到 https，而那个端口没有 TLS。
 LAN_HOST_SUFFIXES = (".local", ".localhost", ".localdomain", ".lan", ".home", ".internal")
 
 

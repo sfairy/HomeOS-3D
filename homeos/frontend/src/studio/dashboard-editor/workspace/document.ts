@@ -1,6 +1,4 @@
-/**
- * 工作区文档：页面与组件增删改、分组、共享引用、坐标与尺寸、编辑模式与预览重绘。
- */
+/** 工作区文档：页面与组件增删改、分组、共享引用、坐标与尺寸、编辑模式与预览重绘。 */
 import { EditorContext } from '../canvas/editor-context'
 import { PanelRenderer } from '../../panel-renderer/renderer'
 import { applyCollectionLayerOrder } from '../editor'
@@ -127,8 +125,7 @@ export function unbindDisplayDeviceError(deps: WorkspaceDocumentDeps) {
     deps.dashboardDisplayLinkElement.removeAttribute('href'), (deps.dashboardDisplayLinkElement.textContent = '')
     return
   }
-  // 用仪表盘名称寻址（/homeos/{name}）：地址简洁、可手抄/做书签；后端 named_display_page 与
-  // /display/{project_id} 同一套鉴权。projectId 形态留给展示页内部按主键定位。
+  // 用仪表盘名称寻址（/homeos/{name}）：地址简洁、可手抄/做书签；后端 named_display_page 与/display/{project_id} 同一套鉴权。projectId 形态留给展示页内部按主键定位。
   const uRL = new URL('/homeos/' + encodeURIComponent(trim), window.location.origin)
   ;(deps.dashboardDisplayLinkElement.href = uRL.href),
     (deps.dashboardDisplayLinkElement.textContent = decodeURI(uRL.href)),
@@ -159,9 +156,7 @@ export function setEditorMode(deps: WorkspaceDocumentDeps, editorModeValue: any)
     isPopupMode = deps.editorCtx.editorMode === 'popup'
   ;(deps.showPopupEditorButtonElement.hidden = isPopupMode),
     (deps.pageNewButtonElement.hidden = !isPopupMode),
-    // 离开仪表盘预览必须销毁预览渲染器：它自带 30s 历史轮询、一条 `/ws/runtime`
-    // 连接和一份独立 DOM（还持有实体表）。不销毁的话，切回页面画布后这份实例会一直
-    // 活着，同时再开第二个渲染器时就会出现两条重复订阅。
+    // 离开仪表盘预览必须销毁预览渲染器：它自带 30s 历史轮询、一条 `/ws/runtime` 连接和一份独立 DOM（还持有实体表）。不销毁的话，切回页面画布后这份实例会一直活着，同时再开第二个渲染器时就会出现两条重复订阅。
     isDashboardMode || destroyDashboardPreviewRenderer(deps),
     deps.navigatorContentElement.classList.toggle('popup-mode', isPopupMode),
     deps.showPageEditorElement.classList.toggle('active', !isPopupMode),

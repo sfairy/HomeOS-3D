@@ -1,4 +1,4 @@
-/** - 定义各域（climate / light / fan 等）"控制 / 设定类"属性白名单。 */
+/** 定义各域（climate / light / fan 等）"控制 / 设定类"属性白名单。 */
 import { getEntityDomain } from '@homeos/shared'
 import type { EntitySnapshot } from '@/kernel/entity'
 import { formatEntityAttrValueText } from '@/domain/entity/attr-format'

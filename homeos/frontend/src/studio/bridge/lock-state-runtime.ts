@@ -88,8 +88,7 @@ function doorOpenRatioFromText(normalizedText: any) {
 function doorOpenRatioFromEntry(entry: any, numericDoorContact = false) {
   if (!isEntityUsable(entry)) return null
   for (const normalizedText of pendingDoorStateTexts(entry)) {
-    // 门模型（墙体门 / 庭院门）绑定的二元传感器常直接上报 1/0；
-    // 非门模型仍按既有文本表解析，避免把普通传感器的数值误当门磁。
+    // 门模型（墙体门 / 庭院门）绑定的二元传感器常直接上报 1/0；非门模型仍按既有文本表解析，避免把普通传感器的数值误当门磁。
     if (numericDoorContact && (normalizedText === '1' || normalizedText === '0')) return normalizedText === '1' ? 1 : 0
     const readRatio = doorOpenRatioFromText(normalizedText)
     if (readRatio !== null) return readRatio
@@ -203,9 +202,7 @@ export function identifyLockEntities(entities: any) {
   const entityIdOf = (candidateEntity: any) => candidateEntity?.entityId || candidateEntity?.entity_id || '',
     matchedEntities = (entityField: string) =>
       entities.filter((candidateEntity: any) => lockEntityRole(candidateEntity, entityField)),
-    // 不少门锁同时上报两路电量：batteryEntityId 固定是锂电池、battery2EntityId 固定是干电池。
-    // 优先按实体名里的「锂 / 干电池」线索配对，认不出来再退回设备上报顺序；
-    // 只有一路时第二槽位留空，避免两槽指向同一实体。
+    // 不少门锁同时上报两路电量：batteryEntityId 固定是锂电池、battery2EntityId 固定是干电池。优先按实体名里的「锂 / 干电池」线索配对，认不出来再退回设备上报顺序；只有一路时第二槽位留空，避免两槽指向同一实体。
     batteryMatches = matchedEntities('batteryEntityId')
   let primaryBattery = batteryMatches[0],
     secondaryBattery = batteryMatches[1]

@@ -42,11 +42,7 @@ interface ConfigurationPickerOptions {
   closeLabel?: string
   controls?: Node
   emptyMessage?: string
-  /**
-   * 点选即提交，提交成功后弹窗**关闭**。
-   *
-   * 不再提供「选中 → 确定添加」的二次确认：卡片上写着「点击选择」，点下去就该生效。
-   */
+  /** 点选即提交，提交成功后弹窗**关闭**。不再提供「选中 → 确定添加」的二次确认：卡片上写着「点击选择」，点下去就该生效。 */
   onSelect: (choiceId: string) => Promise<unknown> | unknown
   onClose?: () => void
 }
@@ -100,12 +96,7 @@ function appendChoiceMeta(optionButton: HTMLElement, choice: ConfigurationChoice
   choice.detail && optionButton.append(createConfigurationDetail(ownerDocument, choice.detail, choice.state))
 }
 
-/**
- * 分段选择（弹窗顶部的「设备类型」）：与 `app.css` 的
- * `.navigation-segmented-options` 同一套视觉，但自带字段标题，且不依赖原生 `<select>`
- * 的下拉层。弹窗挂在 `document.body` 上，`.i3d-editor` 作用域规则够不到，
- * 所以样式落在 `runtime.css` 的 `.i3d-picker-*` 上。
- */
+/** 分段选择（弹窗顶部的「设备类型」）：与 `app.css` 的`.navigation-segmented-options` 同一套视觉，但自带字段标题，且不依赖原生 `<select>` 的下拉层。弹窗挂在 `document.body` 上，`.i3d-editor` 作用域规则够不到，所以样式落在 `runtime.css` 的 `.i3d-picker-*` 上。 */
 
 export function openConfigurationPicker({
   document: ownerDocument,
@@ -157,13 +148,7 @@ export function openConfigurationPicker({
   }
   const errorElement = create('p', 'i3d-error')
   errorElement.setAttribute('role', 'status')
-  /**
-   * 列表锚点：选项区在**重建时**要落回「错误行之前、控件区之后」。
-   *
-   * 不能直接 `insertBefore(section, errorElement)` —— 首次渲染时 `errorElement` 还没挂进
-   * body，`insertBefore` 会抛 `NotFoundError`（整个选择器打不开）。这里先挂一个空锚点，
-   * 之后所有重建都插在锚点前面，位置稳定且与插入顺序无关。
-   */
+  /** 列表锚点：选项区在**重建时**要落回「错误行之前、控件区之后」。不能直接 `insertBefore(section, errorElement)` —— 首次渲染时 `errorElement` 还没挂进body，`insertBefore` 会抛 `NotFoundError`（整个选择器打不开）。 */
   const listAnchorElement = create('div', 'i3d-picker-list-anchor')
   bodyElement.append(listAnchorElement, errorElement)
   /** 当前选中的选项（未给 `selectedId` 时恒为空）。 */

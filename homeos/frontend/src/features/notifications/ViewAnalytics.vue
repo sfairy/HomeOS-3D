@@ -1,7 +1,4 @@
-<!--
-  通知中心「分析」面板。渲染 KPI 指标卡及多张统计图表（通知时序 / 已读未读 /
-  来源分布 / 级别分布 / 来源排行），并对外暴露按来源、级别筛选的事件。
--->
+<!-- 通知中心「分析」面板。渲染 KPI 指标卡及多张统计图表（通知时序 / 已读未读 / 来源分布 / 级别分布 / 来源排行），并对外暴露按来源、级别筛选的事件。 -->
 <template>
   <div class="nc-analytics">
     <div class="nc-analytics__glow nc-analytics__glow--tl" aria-hidden="true" />

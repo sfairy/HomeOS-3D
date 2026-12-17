@@ -1,24 +1,4 @@
-/**
- * 物件的三轴朝向（上游 `studio-item-pose.js` 的本仓库实现）。
- *
- * ## 为什么需要单独一个模块
- *
- * 本仓库原来的 `applyItemOrientation` 只处理 yaw（`rotation`），外加 camera/presence
- * 的俯仰与灯带的安装角。把「三轴旋转」开给普通家具 / 上传模型 / 独立庭院模型，
- * 于是「谁支持三轴」「三轴怎么合成」「倾斜后绕哪里转」必须收口到一处，否则
- * 渲染（`applyItemOrientation`）与 gizmo（`lightRingAxes`）会各算一套，
- * 出现「拖了圆环但模型绕着地面转」这种问题。
- *
- * ## 顺序
- *
- * `yaw → 安装角(绕 Z) → 滚转(绕 X)`，与 three 的 `rotation.order = 'YXZ'` 对应：
- * 先转朝向，再在自身坐标系里抬头/低头，最后沿自身长轴滚。顺序反过来会让「同一组角度、
- * 不同 yaw」摆出完全不同的姿态，用户无法预期。
- *
- * ## 枢轴
- *
- * 物件组的原点是**地面锚点**，直接绕它转会让高柜绕着地面画圆。所以倾斜时要按 * 包围盒中心重新定位（`applyItemThreeTilt`），等价于「先把盒子搬到世界原点转、再搬回」。
- */
+/** 物件的三轴朝向（上游 `studio-item-pose.js` 的本仓库实现）。把「三轴旋转」开给普通家具 / 上传模型 / 独立庭院模型，于是「谁支持三轴」「三轴怎么合成」「倾斜后绕哪里转」必须收口到一处，否则渲染（`applyItemOrientation`）与 gizmo（`lightRingAxes`）会各算一套，出现「拖了圆环但模型绕着地面转」这种问题。 */
 
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 
@@ -94,11 +74,7 @@ function itemThreeRotationFrame(item: ItemPoseLike): ItemThreeRotationFrame {
   return { yaw, installation, orientation: installation.clone().multiply(roll) }
 }
 
-/**
- * 按包围盒中心取「倾斜枢轴」：返回物件组局部坐标下的中心点。
- *
- * 忽略环境特效/屏幕等附加网格（它们不参与轮廓，算进去会把枢轴拉偏）。
- */
+/** 按包围盒中心取「倾斜枢轴」：返回物件组局部坐标下的中心点。忽略环境特效/屏幕等附加网格（它们不参与轮廓，算进去会把枢轴拉偏）。 */
 function captureItemThreePivot(group: any): InstanceType<typeof THREE.Vector3> {
   const bounds = new THREE.Box3()
   const scratch = new THREE.Box3()
@@ -123,11 +99,7 @@ function captureItemThreePivot(group: any): InstanceType<typeof THREE.Vector3> {
   return bounds.getCenter(new THREE.Vector3())
 }
 
-/**
- * 把「yaw + 两个倾斜角」写到物件组上，并按枢轴补偿位置。
- *
- * `pivot` 若是空向量（没有网格 / 还没挂模型），退化为绕原点旋转。
- */
+/** 把「yaw + 两个倾斜角」写到物件组上，并按枢轴补偿位置。`pivot` 若是空向量（没有网格 / 还没挂模型），退化为绕原点旋转。 */
 function applyItemThreeTilt(group: any, item: ItemPoseLike, pivot: InstanceType<typeof THREE.Vector3>): void {
   const { yaw, orientation } = itemThreeRotationFrame(item)
   const scaledPivot = pivot.clone().multiply(group.scale ?? { x: 1, y: 1, z: 1 })
@@ -135,15 +107,7 @@ function applyItemThreeTilt(group: any, item: ItemPoseLike, pivot: InstanceType<
   group.quaternion.copy(orientation)
 }
 
-/**
- * 有倾斜时按包围盒中心补偿位置（`applyItemOrientation` 之后调用）。
- *
- * 为什么必须单独一步：物件组的原点是**地面锚点**，只写欧拉角会让高柜绕地面画圆、
- * 矮凳翻进地板。这里量一次包围盒中心，把「抬起来转」等价成「绕自身中心转」。
- *
- * 只在真的非零倾斜时才量包围盒：`traverse` + `Box3` 在几百个物件上不是免费操作，
- * 而绝大多数物件只有 yaw。
- */
+/** 有倾斜时按包围盒中心补偿位置（`applyItemOrientation` 之后调用）。为什么必须单独一步：物件组的原点是**地面锚点**，只写欧拉角会让高柜绕地面画圆、矮凳翻进地板。 */
 export function applyItemTiltPivot(group: any, item: ItemPoseLike): boolean {
   if (!hasItemThreeTilt(item)) return false
   const pivot = captureItemThreePivot(group)

@@ -158,45 +158,21 @@ const SURFACE_BY_ROLE = {
   lacquer: 'lacquer',
 }
 
-/**
- * 人工定名的遗留槽位（SimLab 导出名：`*5`、`[Color_008]1`、`Material #1`、`om.cn_1336`）。
- *
- * 这些槽位的角色**已经被解析器判对**（`role` 有值、来源是名字或顺序表），只是名字里带
- * 大写 / 方括号 / 星号 / 空格，过不了「规范字符」门禁。改名不会改变角色——解析器靠
- * `GENERATED_MATERIAL_ROLE_OVERRIDES` 按完整名锁回同一角色，别名表保证取色分支不变。
- *
- * 同角色重复的槽位按 `-2`、`-3` 后缀区分（解析器对尾段序号有去重规则）。
- */
-/**
- * 整件同角色（C2）的拆分：按几何证据把「一个颜色刷满全件」拆成真实构件。
- *
- * 判定依据（都来自 `geometryEvidence`）：
- * - `ball-pit`：0.405/448 壳是池体外壳，0.405/1850 壳是球堆，两块 1.1×0.14 是另一色球；
- * - `bed-tray`：0.922 是托盘主体，0.078 且 y=0.89 的小件是金属把手；
- * - `decorative-plate`：0.813 盘面、0.084 装饰环、0.014 中心图案、0.089 且靠后 6cm 是底座；
- * - `sofa-throw`：0.971 是毯面，0.029 且厚度 3mm 是包边。
- */
+/** 人工定名的遗留槽位（SimLab 导出名：`*5`、`[Color_008]1`、`Material #1`、`om.cn_1336`）。 */
+/** 整件同角色（C2）的拆分：按几何证据把「一个颜色刷满全件」拆成真实构件。 */
 const EXPLICIT_ROLE_OVERRIDES = Object.freeze({
   'ball-pit': { 0: 'body', 1: 'playBall', 2: 'playBall', 3: 'accent' },
   'bed-tray': { 0: 'board', 1: 'handle' },
   'decorative-plate': { 0: 'plate', 1: 'trim', 2: 'accent', 3: 'base' },
   'sofa-throw': { 0: 'throwBlanket', 1: 'trim' },
-  // 滑板车的 `Yellow_Light` / `Green_Light` / `White_Light` / `Red_Light` 是指示灯与灯带，
-  // 旧名里的 `_light` 被车辆家族读成「明度」才落到 trim；按名字（lamp）与几何（薄壳、贴边）
-  // 都应是 emissive，内嵌 PBR 需要自发光。
+  // 滑板车的 `Yellow_Light` / `Green_Light` / `White_Light` / `Red_Light` 是指示灯与灯带，旧名里的 `_light` 被车辆家族读成「明度」才落到 trim；按名字（lamp）与几何（薄壳、贴边）都应是 emissive，内嵌 PBR 需要自发光。
   scooter: { 1: 'emissive', 2: 'emissive', 6: 'emissive', 7: 'emissive' },
 })
 
 /** 槽位名规范：小写 kebab，允许下划线分段。 */
 const CANONICAL_SLOT = /^[a-z0-9][a-z0-9_]*(?:[-][a-z0-9][a-z0-9_]*)*$/
 
-/**
- * 已审「共享槽位命名」的模型：材质名沿用上游导出的车身原名（`car_tms` / `glass_01` /
- * `car-interior-*`），与材质审计的 `DECLARED_SHARED_SLOT_MODELS` 同一份
- * 判断（`car` 的 `car_tms` 是原始资产的烤图集名，同样不动）。这里让
- * `planSlotRenames` 一律 keep，避免契约给出「待改名 22 处」这种
- * 永远不打算执行的计划，也避免有人照着契约跑一次改名把运行期取色分支打穿。
- */
+/** 已审「共享槽位命名」的模型：材质名沿用上游导出的车身原名（`car_tms` / `glass_01` / `car-interior-*`），与材质审计的 `DECLARED_SHARED_SLOT_MODELS` 同一份判断（`car` 的 `car_tms` 是原始资产的烤图集名，同样不动）。 */
 const NO_RENAME_ITEM_TYPES = new Set(['smallcar', 'smallcar-openings', 'suv-openings'])
 
 /** 角色 → 槽位名尾段：`playBall` → `play-ball`、`rugPile` → `rug-pile`。 */
@@ -208,16 +184,7 @@ function roleSlug(role) {
     .replace(/^-+|-+$/g, '')
 }
 
-/**
- * 这个槽位该不该改名（与审计规则一一对应）。
- *
- * - 非规范字符（空格 / 大写 / 方括号 / `*` / `#` / `.`）→ N4；
- * - 名字只有材质序号（`bar-material-0`）→ N1；
- * - 前缀不是 itemType（`valve-metal`、`gray`、`sacfdsa004`）→ N3；
- * - 尾段不是语义词（纯数字 / 单字母，去掉 `-2` 这类序号后仍如此）→ N1。
- *
- * 角色解析不出来（`role` 为空）的槽位一律不动 —— 没有语义词就不该硬编一个。
- */
+/** 这个槽位该不该改名（与审计规则一一对应）。 */
 function needsSlotRename(name, itemType, role) {
   if (!role) return false
   const raw = String(name || '')
@@ -363,18 +330,14 @@ function main() {
   const stats = { models: 0, slots: 0, noGeometry: 0, dead: [], rename: 0, sameRole: [] }
 
   for (const model of audit.models) {
-    // 磁盘 id 与运行时 itemType 可能不同（`steel-stairs` vs `steelstairs`）：
-    // 几何指纹按**磁盘 id** 找文件，契约按 **itemType** 建键。
+    // 磁盘 id 与运行时 itemType 可能不同（`steel-stairs` vs `steelstairs`）：几何指纹按**磁盘 id** 找文件，契约按 **itemType** 建键。
     const paths = variants.get(model.diskId ?? model.id)
     const fullPath = paths?.full ? path.join(modelsDir, paths.full) : null
     const litePath = paths?.lite ? path.join(modelsDir, paths.lite) : null
     let enumeration = null
     if (fullPath || litePath) {
       try {
-        // 枚举 **lite**（运行时真正加载的件），`fullPath` 只用于借几何指纹：
-        // lite 是 Draco，纯 JS 解不出顶点。指纹在 `enumerateSlots` 里按材质名对齐，
-        // 不能按完整件的下标取 —— 两件的槽位集合会漂移（`sofa` 的 lite 少一个槽），
-        // 按下标会把 A 构件的面积记到 B 构件上，门禁随即报一片假 S8。
+        // 枚举 **lite**（运行时真正加载的件），`fullPath` 只用于借几何指纹：lite 是 Draco，纯 JS 解不出顶点。指纹在 `enumerateSlots` 里按材质名对齐，不能按完整件的下标取 —— 两件的槽位集合会漂移（`sofa` 的 lite 少一个槽），按下标会把 A 构件的面积记到 B 构件上，门禁随即报一片假 S8。
         enumeration = enumerateSlots(litePath ?? fullPath, { fullPath })
       } catch {
         enumeration = null
@@ -400,12 +363,7 @@ function main() {
         component: describeComponent(role, fingerprint, material.surface ?? '未分类构件'),
         role,
         roleSource: material.roleSource ?? null,
-        /**
-         * 契约里的人工裁定（`EXPLICIT_ROLE_OVERRIDES`）：这类槽位的角色**必须**进运行期
-         * 完整名覆盖表，否则「契约说 body、运行时按名字解析成 playBall」，配色按运行期走。
-         * 生成器会据此写
-         * `GENERATED_MATERIAL_ROLE_OVERRIDES`。
-         */
+        /** 契约里的人工裁定（`EXPLICIT_ROLE_OVERRIDES`）：这类槽位的角色**必须**进运行期完整名覆盖表，否则「契约说 body、运行时按名字解析成 playBall」，配色按运行期走。生成器会据此写`GENERATED_MATERIAL_ROLE_OVERRIDES`。 */
         roleExplicit: Boolean(explicitRole),
         surface: material.surface ?? SURFACE_BY_ROLE[role] ?? null,
         required: !dead,
@@ -420,8 +378,7 @@ function main() {
               alphaMode: material.target.alphaMode ?? 'OPAQUE',
               opacity: round(material.target.opacity, 3),
               emissiveHex: material.target.emissiveHex ?? null,
-              // 开放壳模型（门板 / 内饰片是单面壳）必须双面：契约写 true，
-              // 修复脚本才不会把它们改回单面（见 `open-shell-models.mjs`）。
+              // 开放壳模型（门板 / 内饰片是单面壳）必须双面：契约写 true，修复脚本才不会把它们改回单面（见 `open-shell-models.mjs`）。
               doubleSided: OPEN_SHELL_ITEM_TYPES[model.itemType] ? true : material.target.doubleSided === true,
             }
           : null,
@@ -471,8 +428,7 @@ function main() {
       exceptions: [],
       source: {
         audit: repoRelative(auditSource),
-        // 时间戳取**审计快照**的时间：每次生成都用 `now()` 会让契约在内容未变时
-        // 也变成 dirty，仓库里的这份契约就再也没法做「是否最新」的比对。
+        // 时间戳取**审计快照**的时间：每次生成都用 `now()` 会让契约在内容未变时也变成 dirty，仓库里的这份契约就再也没法做「是否最新」的比对。
         generatedAt: audit.generatedAt ?? null,
         geometry: fullPath ? path.relative(repoRoot, fullPath) : litePath ? path.relative(repoRoot, litePath) : null,
       },

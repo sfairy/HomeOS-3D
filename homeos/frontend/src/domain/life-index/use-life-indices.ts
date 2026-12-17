@@ -1,4 +1,4 @@
-/** - 解析当前 weather 实体对应的气象站生活指数（穿衣、舒适度、带伞等）； */
+/** 解析当前 weather 实体对应的气象站生活指数（穿衣、舒适度、带伞等）。 */
 import { computed, watch, type MaybeRef, unref } from 'vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useWeatherEntity } from '@/domain/entity/use-weather-entity'

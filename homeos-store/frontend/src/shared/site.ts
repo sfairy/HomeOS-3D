@@ -47,8 +47,7 @@ export const useSiteStore = defineStore("site", () => {
   );
 
   async function loadVersion() {
-    // /healthz 不在 /store/v1 之下，单独取一次；版本号只用于展示。
-    // 失败可降级（不显示版本号），记一条日志即可。
+    // /healthz 不在 /store/v1 之下，单独取一次；版本号只用于展示。失败可降级（不显示版本号），记一条日志即可。
     await fetch("/healthz", { credentials: "same-origin" })
       .then((response) => response.json())
       .then((data: HealthPayload) => {
@@ -63,10 +62,7 @@ export const useSiteStore = defineStore("site", () => {
   async function loadOnce(): Promise<void> {
     const [config] = await Promise.allSettled([api<StoreConfiguration>("/configuration"), loadVersion()]);
     if (config.status !== "fulfilled") {
-      // 拉取失败时不能置 loaded：否则本次会话内 load() 会直接短路返回，
-      // 站点名 / 公告 / 维护模式 / 支付渠道将一直停留在默认值，也不再重试。
-      // 默认值能让页面继续跑（这就是可降级），但「配置没拿到」这件事必须留痕 ——
-      // 支付渠道为空会静默退化成服务端默认渠道，排查时没有日志根本看不出来。
+      // 拉取失败时不能置 loaded：否则本次会话内 load() 会直接短路返回，站点名 / 公告 / 维护模式 / 支付渠道将一直停留在默认值，也不再重试。默认值能让页面继续跑（这就是可降级），但「配置没拿到」这件事必须留痕 —— 支付渠道为空会静默退化成服务端默认渠道，排查时没有日志根本看不出来。
       reportBestEffort("站点配置 /configuration（本次沿用默认值）", config.reason);
       return;
     }

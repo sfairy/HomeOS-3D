@@ -1,10 +1,4 @@
-/**
- * 3D Studio 构建契约（并入 homeos 前端后复用）：
- *   three /static/vendor/** /api/** /api/v1/modules/interaction3d/** 外置；
- *   零依赖 IIFE 入口（HTML 里非 module <script> 或字面量 URL Worker）必须固定路径；
- *   chunkSizeWarningLimit 1600KB 只放行 studio 懒加载子图（~1500KB gzip 468KB，不在首屏）。
- *   拆它试过 studio3d 命名组（体积 +2.18MB 且静态依赖首屏预载）和阈值调低两条路，都是负优化。
- */
+/** 3D Studio 构建契约（并入 homeos 前端后复用）：three /static/vendor/** /api/** /api/v1/modules/interaction3d/** 外置；零依赖 IIFE 入口（HTML 里非 module <script> 或字面量 URL Worker）必须固定路径；chunkSizeWarningLimit 1600KB 只放行 studio 懒加载子图（~1500KB gzip 468KB，不在首屏）。 */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
@@ -17,8 +11,7 @@ export const frontendRoot = __dirname
 /** studio 源码根目录（homeos/frontend/src/studio）。 */
 export const studioRoot = path.join(__dirname, 'src/studio')
 
-// three 的 npm 版本与随包分发副本由 scripts/build-three-vendor.mjs 同步改写；
-// THREE_VENDOR 常量、tsconfig paths、CI 断言三处同时被它一起改
+// three 的 npm 版本与随包分发副本由 scripts/build-three-vendor.mjs 同步改写；THREE_VENDOR 常量、tsconfig paths、CI 断言三处同时被它一起改
 export const THREE_VENDOR = '/static/vendor/three/0.187.0/three.module.min.js'
 
 /** 运行期外置判定：构建与 Worker 子构建都必须使用同一份，行为才一致。 */
@@ -32,17 +25,13 @@ export function isRuntimeExternal(id: string): boolean {
   )
 }
 
-/**
- * 零依赖经典 IIFE 入口。HTML 里不带 type="module" 的 <script> 或 Worker 字面量 URL 加载，
- * 因此必须固定路径、文件名可预测。
- */
+/** 零依赖经典 IIFE 入口。HTML 里不带 type="module" 的 <script> 或 Worker 字面量 URL 加载，因此必须固定路径、文件名可预测。 */
 const classicEntries: Record<string, string> = {
   'logging/client-log': path.join(studioRoot, 'logging/client-log.ts'),
   'auth/scene/scene-depth': path.join(studioRoot, 'auth/scene/scene-depth.ts'),
   // 源文件从 authoring/export/ 迁来，路径写错时 Vite 静默不产出，Draco Worker 直接 404
   '3d-studio/export/draco-decoder-worker': path.join(studioRoot, 'authoring/export/draco-decoder-worker.ts'),
-  // display/display-boot 与 startup 是普通 ESM 导入（DisplayView.vue 调 bootDisplayBoot），
-  // 没有 <script src> 或 new Worker 按 URL 取它们，早先误登记后每次构建多产出两份
+  // display/display-boot 与 startup 是普通 ESM 导入（DisplayView.vue 调 bootDisplayBoot），没有 <script src> 或 new Worker 按 URL 取它们，早先误登记后每次构建多产出两份
 }
 
 /** CLASSIC_IIFE_OUTPUTS 是 vite.config.ts 的硬校验：bundleClassicIife 对缺失入口静默跳过，draco 曾整份消失过一轮 */

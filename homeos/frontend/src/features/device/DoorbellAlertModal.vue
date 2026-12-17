@@ -1,7 +1,4 @@
-<!--
-  DoorbellAlertModal.vue / components/modals
-  可视门铃提醒：紧凑三行结构——标题栏 / 纯净视频 / 操作说明。
--->
+<!-- DoorbellAlertModal.vue / components/modals 可视门铃提醒：紧凑三行结构——标题栏 / 纯净视频 / 操作说明。 -->
 <template>
   <Transition name="doorbell-pop">
     <div v-if="isOpen" class="hos-modal-root">
@@ -71,9 +68,7 @@
 </template>
 
 <script setup>
-/**
- * 门铃提醒弹窗：实时视频 + 可选远程开门。
- */
+/** 门铃提醒弹窗：实时视频 + 可选远程开门。 */
 import { getEntityDomain } from '@homeos/shared'
 import { ref, computed, watch, onMounted, onUnmounted, toRef } from 'vue'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
@@ -150,13 +145,7 @@ function disarmDoorbellWarm() {
 }
 
 onMounted(() => {
-  // 本组件挂在 MainLayout 上。之前在 onMounted 里 `new Audio(url)` 会让浏览器立刻
-  // 开始下载 37,661B 的门铃音频（实测占首页首屏编码传输的 2.9%），而门铃绝大多数
-  // 时候不会响。这里先建一个**没有 src** 的 Audio、把 preload 显式设为 none，
-  // 再把 `src` 的赋值推迟到「用户第一次触碰界面」或「真的响铃」时。
-  //
-  // 为什么是「第一次触碰」而不是纯按需：`play()` 之后才发请求会让铃声晚一拍。
-  // 首次 pointerdown / keydown 时页面早已过了首屏，这个时机预热不影响任何首屏指标。
+  // 本组件挂在 MainLayout 上。
   doorbellAudio = new Audio()
   doorbellAudio.preload = 'none'
   ensureDoorbellSource = () => {

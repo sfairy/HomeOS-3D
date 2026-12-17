@@ -179,11 +179,10 @@ class CoverMemory:
         self._sequence = 0
         #: 已报过、尚未恢复的失败码（同一故障只记一次，避免磁盘坏掉时刷屏）。
         self._reported_failures: set[str] = set()
-        #: 每实体最近一次**完成**的下发序号。并发下发时完成顺序可能与发起顺序相反，
-        #: 用它丢弃「晚到但更早发起」的那一次（见 ``complete``）。
+        #: 每实体最近一次**完成**的下发序号。并发下发时完成顺序可能与发起顺序相反，用它丢弃「晚到但更早发起」的那一次（见 ``complete``）。
         self._last_completed_sequence: dict[str, int] = {}
 
-    # ---- 生命周期 ---------------------------------------------------------
+    # 生命周期
 
     def reload(self) -> None:
         """重新从磁盘读取（切换连接 / 恢复备份后调用）。"""
@@ -198,7 +197,7 @@ class CoverMemory:
         self.generation = object()
         self._tokens.clear()
 
-    # ---- 诊断 -------------------------------------------------------------
+    # 诊断
 
     def _reason_for(self, code: str, error: BaseException | None) -> str:
         errno_value = getattr(error, "errno", None)
@@ -334,7 +333,7 @@ class CoverMemory:
         }
         self._prune()
 
-    # ---- 写入节流 ---------------------------------------------------------
+    # 写入节流
 
     def _prune(self) -> None:
         """按 ``reportAt`` 从旧到新驱逐，直到回到上限内。"""
@@ -432,7 +431,7 @@ class CoverMemory:
             "entries": self.entries,
         }
 
-    # ---- 观察与指令 -------------------------------------------------------
+    # 观察与指令
 
     def observe(self, entity_id: str, state: dict | None, *, axis: str = "rail") -> None:
         """记录一次实体状态（HA 推送 / 轮询都会走这里）。"""
@@ -445,9 +444,7 @@ class CoverMemory:
         tilt = number(attributes.get("current_tilt_position"))
         reported = report_time(state)
         entry = self.entries.get(entity_id) or {}
-        # `previous_state` 是**上一帧**的状态，`previous` 是上一帧的位置。
-        # 注意 `lastState` 过去被赋成「上一次的 lastState」，永远不会前进 —— 用它判跃迁
-        # 会让 `opening` / `closing` 每帧都被当成「刚进入」，行程起点因此每帧重记。
+        # `previous_state` 是**上一帧**的状态，`previous` 是上一帧的位置。注意 `lastState` 过去被赋成「上一次的 lastState」，永远不会前进 —— 用它判跃迁会让 `opening` / `closing` 每帧都被当成「刚进入」，行程起点因此每帧重记。
         previous_state = entry.get("state")
         previous = entry.get("open")
         entry.update(
@@ -466,8 +463,7 @@ class CoverMemory:
                 },
             }
         )
-        # 带上「这个位置是推测的」标记。红外/射频电机与重启后恢复的状态
-        # 都会被 HA 标 `assumed_state`；前端据此决定能不能拿它做精确判断。
+        # 带上「这个位置是推测的」标记。红外/射频电机与重启后恢复的状态都会被 HA 标 `assumed_state`；前端据此决定能不能拿它做精确判断。
         entry["assumedState"] = attributes.get("assumed_state") is True
         if current is not None:
             entry["open"] = current
@@ -476,8 +472,7 @@ class CoverMemory:
                 entry["closedNative"] = True
             else:
                 entry["closedNative"] = False
-        # 行程起点（`known_start`）：只在「刚进入 opening/closing」这一跃迁上记一次。
-        # 起点必须是已知位置 —— 一个错的起点会让补间从错误像素出发，比不补间更难看。
+        # 行程起点（`known_start`）：只在「刚进入 opening/closing」这一跃迁上记一次。起点必须是已知位置 —— 一个错的起点会让补间从错误像素出发，比不补间更难看。
         state_text = entry["state"]
         travel_direction = "opening" if state_text == "opening" else "closing" if state_text == "closing" else None
         if travel_direction is not None and previous_state != state_text:
@@ -563,8 +558,7 @@ class CoverMemory:
             return
         entity_id = record["entityId"]
         completed_sequence = int(record.get("sequence") or 0)
-        # 同一实体两次下发并发时，完成顺序可能与发起顺序相反（后发的先返回）。
-        # 若按完成顺序追加，动画会朝「先发的那次目标」跑，而设备实际停在「后发的那次」上。
+        # 同一实体两次下发并发时，完成顺序可能与发起顺序相反（后发的先返回）。若按完成顺序追加，动画会朝「先发的那次目标」跑，而设备实际停在「后发的那次」上。
         if completed_sequence < int(self._last_completed_sequence.get(entity_id) or 0):
             return
         self._last_completed_sequence[entity_id] = max(

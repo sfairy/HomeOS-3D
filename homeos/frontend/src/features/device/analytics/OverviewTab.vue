@@ -1,13 +1,4 @@
-<!--
-  @file OverviewTab.vue
-  @module 设备分析面板/总览页签
-  @description 设备分析 Dashboard 的"总览"子页签：展示总切换次数、总运行时长、日均切换、活跃设备数
-               四项指标，并渲染全局趋势图、域分布饼图与域使用明细表。
-               纯展示组件，图表实例通过 bindTrendChart/bindDomainChart ref 回调交由父级 ECharts 管理。
-               点击明细行触发 filter-domain 事件，用于按域筛选设备列表。
-  @dependencies vue（ComponentPublicInstance 类型）、@lucide/vue、ChartHeader、
-                DEVICE_CHART_COPY（图表文案常量）。
--->
+<!-- @file OverviewTab.vue @module 设备分析面板/总览页签@description 设备分析 Dashboard 的"总览"子页签：展示总切换次数、总运行时长、日均切换、活跃设备数四项指标，并渲染全局趋势图、域分布饼图与域使用明细表。 -->
 <template>
   <div
     :id="'device-analytics-panel-overview'"
@@ -111,9 +102,7 @@ import { Zap, Clock, TrendingUp, Cpu, Grid3x3, Layers } from '@lucide/vue'
 import ChartHeader from '../ChartHeader.vue'
 import { DEVICE_CHART_COPY } from '@/kernel/chart-primitives'
 
-// 父组件透传数据：summary.totalDevices/domainBreakdown 为设备总数与按域聚合明细，
-// usageTotals 为切换次数/运行时长/日均汇总；bindTrendChart/bindDomainChart 为 ECharts ref 回调，
-// formatRuntime/getDomainLabel 为格式化与域标签解析辅助函数。
+// 父组件透传数据：summary.totalDevices/domainBreakdown 为设备总数与按域聚合明细，usageTotals 为切换次数/运行时长/日均汇总；bindTrendChart/bindDomainChart 为 ECharts ref 回调，formatRuntime/getDomainLabel 为格式化与域标签解析辅助函数。
 defineProps<{
   summary: {
     totalDevices: number

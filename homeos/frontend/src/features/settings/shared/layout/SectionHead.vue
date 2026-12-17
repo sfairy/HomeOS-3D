@@ -1,6 +1,4 @@
-<!--
-  设置区块标题栏。展示图标圆环、眉题、标题、描述与 #actions 插槽，支持边框与 iconKey 图标解析。
--->
+<!-- 设置区块标题栏。展示图标圆环、眉题、标题、描述与 #actions 插槽，支持边框与 iconKey 图标解析。 -->
 <template>
   <div :class="['settings-section-head', bordered && 'settings-section-head--bordered']">
     <div v-if="resolvedIcon" :class="['settings-icon-orb shrink-0', orbClass]">

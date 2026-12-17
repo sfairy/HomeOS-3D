@@ -105,8 +105,7 @@ def admin_release_binding(
     if binding is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="设备绑定不存在。")
     if not binding.is_live:
-        # 已经是未绑定状态：不再写第二条释放事件。device_release_events 决定解绑
-        # 冷却窗口，重复写等于把冷却一直往后推。
+        # 已经是未绑定状态：不再写第二条释放事件。device_release_events 决定解绑冷却窗口，重复写等于把冷却一直往后推。
         note = (payload.note or "").strip()
         _audit(
             session,
@@ -149,9 +148,7 @@ def admin_delete_binding(
     instance_id = binding.instance_id
     released = bool(binding.is_live)
     if released:
-        # 删行之前先把「这台设备被解绑了」这件事落库：删掉 live 行却只删行不写事件，
-        # 解绑冷却不会开始，运营侧也查不到这次强制解绑（只有一条 audit 文字）。
-        # 与 release 路径一致：先吊销该绑定签发的凭证，再写释放事件、删行。
+        # 删行之前先把「这台设备被解绑了」这件事落库：删掉 live 行却只删行不写事件，解绑冷却不会开始，运营侧也查不到这次强制解绑（只有一条 audit 文字）。与 release 路径一致：先吊销该绑定签发的凭证，再写释放事件、删行。
         binding.active = False
         binding.released_at = utcnow()
         authority = getattr(request.app.state, "license_authority", None)

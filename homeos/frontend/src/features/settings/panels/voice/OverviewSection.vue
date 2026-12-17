@@ -1,7 +1,4 @@
-<!--
-  语音概览区段。通过 FlowBand 展示语音子系统配置摘要与运行状态，含交互方式、每日问候、
-  识别/播报引擎、音箱数量、语音命令数等指标。
--->
+<!-- 语音概览区段。通过 FlowBand 展示语音子系统配置摘要与运行状态，含交互方式、每日问候、识别/播报引擎、音箱数量、语音命令数等指标。 -->
 <template>
   <div class="settings-hub-section">
     <SettingsCard extra-class="voice-workspace" static>

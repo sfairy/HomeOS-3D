@@ -10,10 +10,7 @@
     :style="mergedFrameStyle"
   >
     <slot name="backdrop" />
-    <!--
-      viewport-stage：DOM 占位，始终 display:contents（不产生布局影响）。
-      保留它是为了给「画布」一个语义上的包裹层，方便将来切换缩放策略。
-    -->
+    <!-- viewport-stage：DOM 占位，始终 display:contents（不产生布局影响）。保留它是为了给「画布」一个语义上的包裹层，方便将来切换缩放策略。 -->
     <div class="viewport-stage" :style="stageStyle">
       <!-- app-shell：实际被缩放/居中的主体，附加性能 class 与 resizing 过渡 class -->
       <div
@@ -72,19 +69,16 @@ const props = defineProps({
 const layoutStore = useLayoutStore()
 const entitiesStore = useEntitiesStore()
 
-// 是否暂停 viewport 边框微光：实体数量超 worker 派生阈值 或 性能档位非 high 时关闭
-// 读取 configEpoch 用于建立对前端配置变更的响应式依赖
+// 是否暂停 viewport 边框微光：实体数量超 worker 派生阈值 或 性能档位非 high 时关闭读取 configEpoch 用于建立对前端配置变更的响应式依赖
 const pauseViewportGlow = computed(() => {
   configEpoch.value
   return entitiesStore.totalCount >= getWorkerDerivedThreshold() || adaptiveTier.value !== 'high'
 })
 
-// 解析生效的设计基准宽度：props.pageMaxWidth > layoutConfig.pageMaxWidth > 配置 scaleBaseWidth > 1366
-// 统一走 resolveDesignMetrics，保证设置页预览、屏保与真实壳层用同一套 fallback 顺序。
+// 解析生效的设计基准宽度：props.pageMaxWidth > layoutConfig.pageMaxWidth > 配置 scaleBaseWidth > 1366 统一走 resolveDesignMetrics，保证设置页预览、屏保与真实壳层用同一套 fallback 顺序。
 const resolvedMaxWidth = computed(() => {
   configEpoch.value
-  // 不传 viewport：这里的产物是「流式模式的宽度上限」，与画布基准无关；
-  // 缩放态的画布基准由 useScaling 内部解析（它才有 vw/vh）。
+  // 不传 viewport：这里的产物是「流式模式的宽度上限」，与画布基准无关；缩放态的画布基准由 useScaling 内部解析（它才有 vw/vh）。
   return resolveDesignMetrics({
     pageMaxWidth: props.pageMaxWidth ?? layoutStore.layoutConfig.pageMaxWidth,
     ui: getConfigSection('ui'),
@@ -92,12 +86,6 @@ const resolvedMaxWidth = computed(() => {
 })
 
 // 流式模式的宽度上限。
-// 旧行为：直接用 layoutConfig.pageMaxWidth（默认 1366）当 max-width，于是 1920/2560 的
-// 大屏两侧永远空出一大条，视觉重心被压回中间 —— 这正是「大屏上看起来像 16:9 电视机里
-// 嵌了一个 4:3 页面」的根因。新策略：
-//   · 单页显式传入 pageMaxWidth（如全屏构建器）→ 尊重它
-//   · 配置里用户改过 pageMaxWidth（> 出厂默认值）→ 尊重用户
-//   · 其余情况 → 用 canonical 内容最大宽 1680px，其余空间交给布局（右栏/页脚/3D 画布）
 const DEFAULT_PAGE_MAX_WIDTH = getDefaultLayout().pageMaxWidth
 const FLUID_CONTENT_MAX = 1680
 const fluidMaxWidth = computed(() => {
@@ -124,9 +112,7 @@ const {
 // 外层 frame 样式：直接合并传入的 frameStyle（保留外部对齐能力）
 const mergedFrameStyle = computed(() => ({ ...props.frameStyle }))
 
-// app-shell 的实际样式：缩放模式下注入 transform/缩放原点 + 画布单位变量；
-// 非缩放模式下注入 100% 宽高 + 最大宽度。
-// --hos-vw/--hos-vh 只在缩放开启时注入（画布单位），未注入时子组件回退到 100vw/100vh。
+// app-shell 的实际样式：缩放模式下注入 transform/缩放原点 + 画布单位变量；非缩放模式下注入 100% 宽高 + 最大宽度。--hos-vw/--hos-vh 只在缩放开启时注入（画布单位），未注入时子组件回退到 100vw/100vh。
 const computedShellStyle = computed(() => {
   if (scalingOn.value) {
     return {
@@ -145,16 +131,7 @@ const computedShellStyle = computed(() => {
 // 内容容器样式：缩放模式下注入内容尺寸/缩放原点；非缩放模式下不施加额外样式
 const wrapperContentStyle = computed(() => (scalingOn.value ? contentStyle.value : undefined))
 
-/**
- * 缩放画布标记（`html.hos-canvas-scaled`）。
- *
- * 断点已统一迁到 `@container hos-canvas`（见 `.app-shell` 的 container-type），
- * 这个 class **不再承载任何样式**：保留它只为 DevTools / 审计脚本能一眼看出
- * 「当前处于整页缩放态」，以及未来真有「按是否缩放」分支时的落点。
- * 用引用计数是因为同一时刻可能有多个壳（主布局 / 独立全屏页）同时存在。
- *
- * 注意：新增样式**不要**用 `html:not(.hos-canvas-scaled)` 门控宽度，直接写容器查询。
- */
+/** 缩放画布标记（`html.hos-canvas-scaled`）。注意：新增样式**不要**用 `html:not(.hos-canvas-scaled)` 门控宽度，直接写容器查询。 */
 let releaseCanvasFlag = null
 watch(
   scalingOn,

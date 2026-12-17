@@ -1184,8 +1184,7 @@ export function createClimateDetailsControls(
           },
           positionSelectMenu = () => {
             if (!isSelectMenuOpen() && selectMenuElement.hidden) return
-            // 缩放弹窗里菜单要按锚点的视觉缩放反向补偿，并夹在可视区内
-            // （`createScaledPopupMenu` 同款几何）。
+            // 缩放弹窗里菜单要按锚点的视觉缩放反向补偿，并夹在可视区内（`createScaledPopupMenu` 同款几何）。
             positionScaledPopupMenu(selectTriggerButton, selectMenuElement, {
               minWidth: 190,
               maxHeight: 360,
@@ -2048,8 +2047,7 @@ export function createCoverDetailsControls(
         (coverCorrectionTimeout = null)
     },
     coverStateTimestamp = (state: any) => Date.parse(state?.updatedAt ?? state?.last_updated ?? ''),
-    // 按钮 is-active 只取决于动作相位（opening / closing），与位置无关。
-    // 开合动画期间 updateCoverPosition 每帧调一次，改前每帧都要对三个按钮各做一遍 classList.toggle。
+    // 按钮 is-active 只取决于动作相位（opening / closing），与位置无关。开合动画期间 updateCoverPosition 每帧调一次，改前每帧都要对三个按钮各做一遍 classList.toggle。
     syncCoverActionActivePhase = (coverMotionPhase: string) => {
       if (coverMotionPhase === appliedCoverActionPhase) return
       appliedCoverActionPhase = coverMotionPhase
@@ -2066,8 +2064,7 @@ export function createCoverDetailsControls(
         nextCoverPosition === null ? null : Math.max(0, Math.min(100, Number(nextCoverPosition) || 0))
       const coverSliderText = String(displayCoverPosition ?? 0),
         coverPercentText = displayCoverPosition === null ? '位置未知' : Math.round(displayCoverPosition) + '%'
-      // 滑块与轨道进度必须跟手（逐帧写），但写同一个值是纯浪费：起手那帧位置就等于起点，
-      // 且设备状态推送触发的 syncCoverDetails 里位置多数时候根本没变。
+      // 滑块与轨道进度必须跟手（逐帧写），但写同一个值是纯浪费：起手那帧位置就等于起点，且设备状态推送触发的 syncCoverDetails 里位置多数时候根本没变。
       if (coverSliderText !== appliedCoverSliderText) {
         appliedCoverSliderText = coverSliderText
         coverPositionSlider.value = coverSliderText
@@ -2080,8 +2077,7 @@ export function createCoverDetailsControls(
         coverPositionOutputElement.textContent = coverPercentText
       }
       syncCoverActionActivePhase(coverMotionPhase)
-      // 仍然逐帧回调：details.ts:1498 的 onVisualChange 用 position 驱动 3D 开合动画与实时
-      // 位置文案，把它降到「相位变化」会直接变成动画卡顿；这里只去掉无变化的重复 DOM 写入。
+      // 仍然逐帧回调：details.ts:1498 的 onVisualChange 用 position 驱动 3D 开合动画与实时位置文案，把它降到「相位变化」会直接变成动画卡顿；这里只去掉无变化的重复 DOM 写入。
       onCoverVisualChange?.({
         position: displayCoverPosition,
         state: coverMotionPhase,
@@ -2185,10 +2181,7 @@ export function createCoverDetailsControls(
       }),
         updateCoverPosition(holdTargetPosition, holdMotionPhase)
     })
-  /**
-   * 窗帘轨道极值回弹校正：乐观动画已结束但设备仍报初始/反向极值开度时，
-   * 延后执行 railCorrection 曲线并覆盖旧的位置反馈。
-   */
+  /** 窗帘轨道极值回弹校正：乐观动画已结束但设备仍报初始/反向极值开度时，延后执行 railCorrection 曲线并覆盖旧的位置反馈。 */
   const handleCoverCorrection = (motionState: any, serverPosition: number | null, serverPhase: string) => {
     if (
       !motionState.completed ||
@@ -2585,8 +2578,7 @@ export function createLightDetailsControls(
           0,
           Math.min(100, ((sliderValue - sliderMinimum) / Math.max(1, sliderMaximum - sliderMinimum)) * 100),
         ),
-        // 同时写 studio 专用变量与全局 main.css 读取的 --progress-pct：
-        // 未排除的 range 会吃到 main.css 默认 50%，造成「读数 25%、蓝条却停在一半」。
+        // 同时写 studio 专用变量与全局 main.css 读取的 --progress-pct：未排除的 range 会吃到 main.css 默认 50%，造成「读数 25%、蓝条却停在一半」。
         progressCss = sliderProgressPercent + '%'
       ;(lightSliderOutputElement.textContent = isSliderSupported
         ? '' + Math.round(sliderValue) + sliderSuffix
@@ -3435,8 +3427,7 @@ export function showCameraPreview(
   ;(cameraScanLineIcon.className = 'hb-camera-preview-scan-line'),
     cameraScanLineIcon.setAttribute('aria-hidden', 'true'),
     cameraPreviewStage.append(cameraRevealVeilIcon, cameraScanLineIcon)
-  // 画面比例：与原版一致，只有 3D 摄像头显式选了「压缩 16:9」才按 16:9 拉伸；
-  // 其余（默认「原始比例」）保持视频本身比例，普通 camera 组件仍按 16:9。
+  // 画面比例：与原版一致，只有 3D 摄像头显式选了「压缩 16:9」才按 16:9 拉伸；其余（默认「原始比例」）保持视频本身比例，普通 camera 组件仍按 16:9。
   const hasLiveVideo = !!cameraInteractionConfig,
     isContainRatio = hasLiveVideo && cameraComponent.properties?.fit !== 'fill',
     isMediaVisible = cameraComponent.properties?.mediaVisible !== false

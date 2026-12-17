@@ -1,9 +1,4 @@
-<!--
-  授权状态面板（参考原 homeos-3d 授权页）。集中展示本机商业授权的状态、租约、权益与账号信息，
-  并提供「重新连接授权后台」「重新激活」「复制诊断信息」三类操作。
-  「退出本机登录」不在这里：它是会话动作，常驻在设置侧栏底部的账号条（SettingsSidebar），
-  在每一个设置 Tab 上都能看到，也才有统一的确认与未保存提示。
--->
+<!-- 授权状态面板（参考原 homeos-3d 授权页）。 -->
 <template>
   <PageShell
     :active-tab="activeTab"
@@ -254,8 +249,7 @@
         <p class="license-note">
           {{ '「重新激活」不要求重新填激活码：本机保存了可用于自动重激活的凭证；凭证缺失时会引导到激活页重新填码。' }}
         </p>
-        <!-- 退出登录只留一个入口：侧栏账号条。这张卡里再来一颗会绕过它的确认框与未保存提示，
-             同一个动作两套行为，最容易在「有未保存设置」时静默丢掉改动。 -->
+        <!-- 退出登录只留一个入口：侧栏账号条。这张卡里再来一颗会绕过它的确认框与未保存提示，同一个动作两套行为，最容易在「有未保存设置」时静默丢掉改动。 -->
         <p class="license-note">
           {{ '退出本机登录在左侧栏底部（任何设置页都能看到）；退出只吊销本机会话，不动商店授权。' }}
         </p>
@@ -340,7 +334,7 @@ function errorText() {
   return code || '—'
 }
 
-/* ── 敏感字段「点击显示」：默认打码，展开 N 秒后自动收起 ── */
+/* 敏感字段「点击显示」：默认打码，展开 N 秒后自动收起 */
 
 /** 展开后保持可见的秒数。 */
 const REVEAL_HOLD_SECONDS = 8
@@ -424,10 +418,7 @@ function resetReveals() {
   revealRemaining.value = {}
 }
 
-/**
- * 状态总览键值：能一眼读懂、且用颜色区分「可用 / 提醒 / 需人工处理」。
- * 激活状态用中文标签 + 语义色，原始英文码退到旁边做浅色附注，便于排障时对照。
- */
+/** 状态总览键值：能一眼读懂、且用颜色区分「可用 / 提醒 / 需人工处理」。激活状态用中文标签 + 语义色，原始英文码退到旁边做浅色附注，便于排障时对照。 */
 const overviewFacts = computed(() => {
   const current = status.value
   return [
@@ -504,8 +495,7 @@ const GATE_ALIASES = { interaction3d: 'module.3d_interaction' }
 /** 模块门禁：以后端下发的 featureAccess 为准，前端只做展示。 */
 const gateRows = computed(() => {
   const access = status.value?.featureAccess || {}
-  // 后端同时下发短键与真源码（同一个能力两把键），先归一化再按码合并，
-  // 否则同一能力会出现两行，短键那行还会因为查不到中文名而显示原始英文码。
+  // 后端同时下发短键与真源码（同一个能力两把键），先归一化再按码合并，否则同一能力会出现两行，短键那行还会因为查不到中文名而显示原始英文码。
   const byCode = new Map()
   for (const [key, ok] of Object.entries(access)) {
     const code = GATE_ALIASES[key] ?? key

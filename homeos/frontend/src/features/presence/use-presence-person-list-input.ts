@@ -1,4 +1,4 @@
-/* ── 原 usePresencePersonListInput.ts 的实现 ── */
+/* 原 usePresencePersonListInput.ts 的实现 */
 import { computed, ref, watch } from 'vue'
 import { createEmptyPresencePerson, reorderPresencePersons } from '@/domain/presence/person'
 

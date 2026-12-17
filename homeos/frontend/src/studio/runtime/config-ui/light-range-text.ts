@@ -1,10 +1,4 @@
-/**
- * 柔光范围（照射范围）编辑器的**全部用户文案**（`light-range-editor.js` +
- * `config-editor.js` 的柔光段）。
- *
- * 为什么集中：同一句「柔光范围已保存到户型」在保存成功、共用回写、仍待保存三种
- * 情形下措辞不同，分散写必然出现「三种说法指同一件事」。集中后由状态决定用哪条。
- */
+/** 柔光范围（照射范围）编辑器的**全部用户文案**（`light-range-editor.js` + `config-editor.js` 的柔光段）。 */
 
 export const LIGHT_RANGE_COPY = Object.freeze({
   /** 对话框标题与 aria。 */

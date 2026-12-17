@@ -129,9 +129,6 @@ MEANINGFUL_BINARY_HINTS = (
 )
 ENERGY_METER_HINTS = ("energy", "power_meter", "kwh", "electricity")
 #: 账单快照类 sensor：数值是「上月/上期总量」，一个月只跳一次，不是单调累计表。
-#:
-#: 按累计表差分会把整月用电记到跳变那一天（实测 ``last_month_ele_num=297`` 被写成
-#: 11-02 单日 297 kWh）。这类实体只该被报表直接读取，不参与能耗累加。
 SNAPSHOT_METER_HINTS = ("last_month", "lastmonth", "prev_month", "previous_month", "上个月", "上月")
 
 DEFAULT_EVENT_LOG_RECORD_BLOCK_DOMAINS = (
@@ -161,8 +158,7 @@ ATTR_CHANGE_TRIGGERS: dict[str, tuple[str, ...]] = {
     "cover": ("current_position", "current_tilt_position"),
     "media_player": ("volume_level", "source"),
     "water_heater": ("temperature", "operation_mode"),
-    # 注意尾逗号：`("fan_speed")` 是**字符串**，迭代它等于逐字符匹配，
-    # 会让扫地机的任意属性名（含 f/a/n/_/s/p/e 之一）都被当成变化量上报。
+    # 注意尾逗号：`("fan_speed")` 是**字符串**，迭代它等于逐字符匹配，会让扫地机的任意属性名（含 f/a/n/_/s/p/e 之一）都被当成变化量上报。
     "vacuum": ("fan_speed",),
 }
 
@@ -297,8 +293,7 @@ def serialize_event_log_states(event: dict[str, Any], tier: str) -> tuple[Any, A
         entity_id = str(event.get("entity_id") or "")
         old_attrs = (old_state or {}).get("attributes") or {}
         new_attrs = (new_state or {}).get("attributes") or {}
-        # 只存「变化了的受控属性」：语义翻转（on/off）本身已由 stateDiff 表达，
-        # 属性维度只需要知道哪一个变了、变成什么。
+        # 只存「变化了的受控属性」：语义翻转（on/off）本身已由 stateDiff 表达，属性维度只需要知道哪一个变了、变成什么。
         changed_keys = _changed_attr_keys(entity_id, old_attrs, new_attrs)
         return (
             {"state": old_state["state"], "attributes": {k: old_attrs.get(k) for k in changed_keys}}

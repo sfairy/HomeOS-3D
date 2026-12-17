@@ -1,8 +1,4 @@
-<!--
-  环境传感器绑定分区。按 HA 区域绑定温湿度/空气质量实体，支持房间 Tab 切换、
-  显示名编辑、隐藏恢复、CSV 导入导出，并提供快捷规则设备绑定与 RoomQuickRules 草案入口。
-  showSensorFields=false 时退化为「房间目录」精简视图，仅编辑显示名与展示引用徽章。
--->
+<!-- 环境传感器绑定分区。 -->
 <template>
   <div class="settings-hub-section">
     <SettingsCard
@@ -353,8 +349,7 @@ const roomSectionDescription = computed(() => `已配置 ${props.envRoomList.len
 // 快捷规则字段列表（人体传感器 / 灯光 / 空调等）
 const quickRuleFieldList = computed(() => Object.values(getQuickRuleFields()))
 
-// 房间目录描述：依据房间数与隐藏数生成不同提示文案。
-// 开了拖拽排序，提示要写清「怎么排」：鼠标直接拖、触屏长按后拖。
+// 房间目录描述：依据房间数与隐藏数生成不同提示文案。开了拖拽排序，提示要写清「怎么排」：鼠标直接拖、触屏长按后拖。
 const catalogDescription = computed(() => {
   const count = props.envRoomList.length
   if (!count) return '尚未同步 HA 区域'

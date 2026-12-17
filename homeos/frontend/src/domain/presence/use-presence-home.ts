@@ -1,4 +1,4 @@
-/* ── 原 usePresenceHome.ts 的实现 ── */
+/* 原 usePresenceHome.ts 的实现 */
 import { ref, onMounted } from 'vue'
 import { loadPresenceHome } from '@/domain/presence/load-presence-home'
 import { useActivationScopedPoll } from '@/kernel/core/use-activation-scoped-poll'

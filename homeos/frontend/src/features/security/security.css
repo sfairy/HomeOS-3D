@@ -2,7 +2,7 @@
 /* 合并自：安防域样式 */
 @import "@/kernel/ui/app-premium-tokens.css";
 
-/* ── security-layout.css ── */
+/* security-layout.css */
 /* 安防中心 — 内容区布局（头标签对齐 list-page / 生活中心） */
 
 .sec-config-btn {
@@ -53,23 +53,23 @@
   cursor: not-allowed;
 }
 
-/* ── security-banners.css ── */
-/* ── 告警横幅 ── */
+/* security-banners.css */
+/* 告警横幅 */
 
-/* ── security-sov-panel.css ── */
+/* security-sov-panel.css */
 
-/* ── security-hub.css ── */
-/* ── 指挥中枢 ── */
+/* security-hub.css */
+/* 指挥中枢 */
 
-/* ── security-audit-list.css ── */
+/* security-audit-list.css */
 
-/* ── security-sensors.css ── */
+/* security-sensors.css */
 
-/* ── security-zones.css ── */
-/* ── 安防区域 ── */
+/* security-zones.css */
+/* 安防区域 */
 
-/* ── security-zones-editor.css ── */
-/** 安防区域编辑器 — 总览 / 浮动组件共用 */
+/* security-zones-editor.css */
+/* 安防区域编辑器 — 总览 / 浮动组件共用 */
 .sz-editor__hint {
   margin: 0;
   padding: 0 14px 8px;
@@ -493,8 +493,8 @@
   border-color: rgba(var(--page-accent-rgb), 0.42);
 }
 
-/* ── security-overview-layout.css ── */
-/** 安防总览 — 主区 + 侧栏 Tab 布局 */
+/* security-overview-layout.css */
+/* 安防总览 — 主区 + 侧栏 Tab 布局 */
 .sov-workspace {
   flex: 1;
   min-height: 0;
@@ -512,7 +512,7 @@
   overflow: hidden;
 }
 
-/* ── 安防区域主面板 ── */
+/* 安防区域主面板 */
 .sov-zones {
   position: relative;
   flex: 1;
@@ -638,7 +638,7 @@
   box-shadow: 0 4px 20px rgba(var(--page-accent-rgb), 0.25);
 }
 
-/* ── 侧栏 Tab ── */
+/* 侧栏 Tab */
 .sov-sidebar {
   min-height: 0;
   min-width: 0;
@@ -738,11 +738,10 @@
   height: 100%;
 }
 
-/* ── 传感器面板 ── */
+/* 传感器面板 */
 .sov-sensor-toolbar {
   flex-shrink: 0;
-  /* 左右 10px 与下方 .sov-sensor-scroll 的卡片内边距对齐，搜索框不再比列表宽出 2px；
-   * 上下节奏与 Tab 组 8px 外边距相接，不留 20px 空档。 */
+  /* 左右 10px 与下方 .sov-sensor-scroll 的卡片内边距对齐，搜索框不再比列表宽出 2px；上下节奏与 Tab 组 8px 外边距相接，不留 20px 空档。 */
   padding: 8px 10px 8px;
   display: flex;
   flex-direction: column;
@@ -873,8 +872,7 @@
     transform 0.12s;
 }
 
-/* 悬停只用底色/描边提示，别加 translateX：会让列表在指针移动时左右抖动，
- * 并在 overflow-y:auto 的滚动容器里额外制造横向溢出。 */
+/* 悬停只用底色/描边提示，别加 translateX：会让列表在指针移动时左右抖动，并在 overflow-y:auto 的滚动容器里额外制造横向溢出。 */
 .sov-sensor-card:hover {
   background: var(--hos-bg-tint-1);
   border-color: rgba(255, 255, 255, 0.1);
@@ -976,7 +974,7 @@
   height: 100%;
 }
 
-/* ── 嵌入区域编辑器 ── */
+/* 嵌入区域编辑器 */
 .sz-editor--embedded {
   position: relative;
   z-index: 1;
@@ -1013,7 +1011,7 @@
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 96px 34px;
 }
 
-/* ── 指挥栏（总览） ── */
+/* 指挥栏（总览） */
 .sec-dash--overview .sec-dash-command {
   flex-shrink: 0;
 }
@@ -1023,10 +1021,10 @@
   min-height: 0;
 }
 
-/* ── security-audit-cards.css ── */
+/* security-audit-cards.css */
 
-/* ── security-monitor.css ── */
-/* ── 监控工具栏 ── */
+/* security-monitor.css */
+/* 监控工具栏 */
 .sec-monitor-toolbar {
   display: flex;
   align-items: center;
@@ -1131,12 +1129,9 @@
   border: var(--hos-hairline) solid rgba(var(--set-danger-rgb), 0.22);
 }
 
-/* ── security-dash.css ── */
-/* ── 总览仪表盘 sec-dash ── */
-/* 外层 .security-hub__panel-body 已经有 12px 内边距，这里只补 4px 就够
- * （合计 16px），与面板工具栏 14px、卡片 12px 内边距落在同一节奏上。
- * 别把这里改回 20px（+ 12px = 32px）：总览内容会比上方 Tab 往右缩进近 20px，
- * 同一面板里两套边线对不齐，还白白吃掉左右各 16px 的卡片宽度。 */
+/* security-dash.css */
+/* 总览仪表盘 sec-dash */
+/* 外层 .security-hub__panel-body 已经有 12px 内边距，这里只补 4px 就够（合计 16px），与面板工具栏 14px、卡片 12px 内边距落在同一节奏上。别把这里改回 20px（+ 12px = 32px）：总览内容会比上方 Tab 往右缩进近 20px，同一面板里两套边线对不齐，还白白吃掉左右各 16px 的卡片宽度。 */
 .sec-dash {
   flex: 1;
   min-height: 0;
@@ -1226,9 +1221,7 @@
   font-size: var(--premium-fs-caption);
 }
 
-/* ── 安防进入延时横幅 ──
- * 布防后开门进屋只有 N 秒撤防窗口：这条必须比普通告警条更抢眼（闪烁的边框 +
- * 大号倒计时），否则用户根本来不及反应。 */
+/* ── 安防进入延时横幅 ── 布防后开门进屋只有 N 秒撤防窗口：这条必须比普通告警条更抢眼（闪烁的边框 + 大号倒计时），否则用户根本来不及反应。 */
 .sec-dash-entry {
   display: flex;
   align-items: center;
@@ -1292,7 +1285,7 @@
   border-color: rgba(var(--set-warn-rgb), 0.35);
 }
 
-/* ── 危险传感器联动卡片 ── */
+/* 危险传感器联动卡片 */
 .sec-dash-hazard {
   position: relative;
   display: flex;
@@ -2041,8 +2034,7 @@
   overflow-y: auto;
 }
 
-/* 分页网格的实际定义在 styles/audit-log-panel.css（scoped，随 AuditLogPanel 一起加载）。
- * 这里不要再写第二份：两处各自改一半就会互相覆盖。本文件只保留非分页时的兜底尺寸。 */
+/* 分页网格的实际定义在 styles/audit-log-panel.css（scoped，随 AuditLogPanel 一起加载）。这里不要再写第二份：两处各自改一半就会互相覆盖。 */
 .sec-dash-audit-list.sec-dash-audit-list--paged {
   max-height: none !important;
   height: 100% !important;
@@ -2142,8 +2134,8 @@
   pointer-events: none;
 }
 
-/* ── security-zone-compact.css ── */
-/** 区域编辑器紧凑模式 — 与家庭模式全屋动作主从布局一致 */
+/* security-zone-compact.css */
+/* 区域编辑器紧凑模式 — 与家庭模式全屋动作主从布局一致 */
 .sz-zone-shell {
   flex: 1;
   min-height: 0;
@@ -2389,8 +2381,8 @@
   font-style: italic;
 }
 
-/* ── security-zone-monitor.css ── */
-/** 安防区域运行监控 */
+/* security-zone-monitor.css */
+/* 安防区域运行监控 */
 .szm {
   flex: 1;
   min-height: 0;
@@ -2899,16 +2891,14 @@
   .sov-workspace {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
-    /* 外层滚动是「矮屏兜底」：主列 `minmax(0,1fr)` 已能自己收缩，这里只处理
-       极端高度下确实放不下的情况。滚动链在下面 aside 处被 contain 止住。 */
+    /* 外层滚动是「矮屏兜底」：主列 `minmax(0,1fr)` 已能自己收缩，这里只处理极端高度下确实放不下的情况。滚动链在下面 aside 处被 contain 止住。 */
     overflow: auto;
   }
 
   .sov-workspace > aside {
     max-height: min(calc(var(--hos-screen-h, 100vh) * 0.4), 320px);
     overflow: auto;
-    /* 传感器栏是内层滚动区：滚到头不要再带动外层工作区（否则平板上会出现两条
-       滚动条一起动、以及「滚小面板却翻了整页」）。 */
+    /* 传感器栏是内层滚动区：滚到头不要再带动外层工作区（否则平板上会出现两条滚动条一起动、以及「滚小面板却翻了整页」）。 */
     overscroll-behavior: contain;
   }
 
@@ -2918,10 +2908,8 @@
   }
 }
 
-/* ===== security-view.css ===== */
-/**
- * 安防中心 — premium 壳层（对齐生活中心：Hero + 面板内胶囊 Tab）
- */
+/* security-view.css */
+/* 安防中心 — premium 壳层（对齐生活中心：Hero + 面板内胶囊 Tab） */
 
 .security-hub.list-page {
   --security-hub-accent: var(--hos-color-accent);
@@ -2959,10 +2947,9 @@
   outline-offset: 2px;
 }
 
-/* .security-hub--overview / --monitor / --events 不再重复声明 主色派生色：
-   修饰类与 .security-hub.list-page 同元素，声明已被祖先规则覆盖（accent 二次覆盖清理）。 */
+/* .security-hub--overview / --monitor / --events 不再重复声明 主色派生色：修饰类与 .security-hub.list-page 同元素，声明已被祖先规则覆盖（accent 二次覆盖清理）。 */
 
-/* ── Hero + 面板内胶囊 Tab ── */
+/* Hero + 面板内胶囊 Tab */
 .security-hub > .list-page__hero.premium-head--card,
 .security-hub > .list-page__hero {
   flex-shrink: 0;
@@ -3059,8 +3046,7 @@
 
 .security-hub__panel-toolbar.list-page__panel-toolbar {
   flex-shrink: 0;
-  /* 左右 16px = 面板体 12px + .sec-dash 4px，Tab 左缘与下方内容左缘对齐；
-     之前工具栏 14px、内容 32px，同一面板里两条边线差了 18px。 */
+  /* 左右 16px = 面板体 12px + .sec-dash 4px，Tab 左缘与下方内容左缘对齐；之前工具栏 14px、内容 32px，同一面板里两条边线差了 18px。 */
   padding: 10px 16px;
   overflow: visible;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent), rgba(0, 0, 0, 0.18);
@@ -3167,9 +3153,7 @@
   border-radius: var(--hos-radius-panel);
 }
 
-/* 降级状态胶囊：与 Tab 同一行右侧收尾。
- * 宽度由内容决定（degrade-banner.css 里 flex:0 0 auto），这里只负责在窄容器里
- * 把上限放开到整行 —— ≤1100px 时工具条本就换行，胶囊独占一行时没有理由再截断。 */
+/* 降级状态胶囊：与 Tab 同一行右侧收尾。宽度由内容决定（degrade-banner.css 里 flex:0 0 auto），这里只负责在窄容器里把上限放开到整行 —— ≤1100px 时工具条本就换行，胶囊独占一行时没有理由再截断。 */
 .security-hub__degrade {
   min-width: 0;
 }
@@ -3247,9 +3231,7 @@
   border-color: var(--hos-color-accent);
   box-shadow: 0 0 0 1px rgba(var(--hos-color-accent-rgb), 0.35);
 }
-/* 扫描线叠加层不再在本文件重复定义：唯一消费者是 features/security/MonitorPanel.vue，
-   规范定义保留在它自己的 features/security/styles/monitor-panel.css 里。
-   此前三份逐字相同的副本（本文件 / security-view.css / MonitorPanel.css）只会让人以为改了哪份都生效。 */
+/* 扫描线叠加层不再在本文件重复定义：唯一消费者是 features/security/MonitorPanel.vue，规范定义保留在它自己的 features/security/styles/monitor-panel.css 里。此前三份逐字相同的副本（本文件 / security-view.css / MonitorPanel.css）只会让人以为改了哪份都生效。 */
 .animate-scale-in {
   animation: scaleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -3321,8 +3303,7 @@
 }
 
 .security-events-aside {
-  /* 画布单位而不是窗口单位：缩放态下 `38vw` 读的是物理窗口，而容器查询读的是画布宽，
-     两者会分叉（1366 画布落在 800px 窗口上时只剩 304px 而不是 ~519px）。 */
+  /* 画布单位而不是窗口单位：缩放态下 `38vw` 读的是物理窗口，而容器查询读的是画布宽，两者会分叉（1366 画布落在 800px 窗口上时只剩 304px 而不是 ~519px）。 */
   width: min(340px, calc(var(--hos-screen-w, 100vw) * 0.38));
   max-width: 100%;
 }
@@ -3369,12 +3350,7 @@
   }
 }
 
-/* 用水安全卡片：挂在总览下方。
- * 左/右内边距与 ``.sec-dash`` 保持一致（面板体 12px + 这里 4px = 16px），
- * 否则卡片比上方内容宽出一截，在同一个面板里看起来像「贴到边上的另一块」。
- * ``flex: 0 0 auto`` 必须有：它是 overview tab 的 flex 子项，默认 flex-shrink:1 会在矮屏
- * 把卡片压扁，操作按钮被裁掉。
- */
+/* 用水安全卡片：挂在总览下方。``flex: 0 0 auto`` 必须有：它是 overview tab 的 flex 子项，默认 flex-shrink:1 会在矮屏把卡片压扁，操作按钮被裁掉。 */
 .security-hub__water {
   flex: 0 0 auto;
   min-height: 0;

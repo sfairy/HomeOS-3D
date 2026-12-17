@@ -2,11 +2,7 @@ import { bathHeaterState } from '../bath-heater/bath-heater'
 import { purifierState } from '../purifier/purifier-state'
 import { climateAirflowMode } from '../../../domain/entity/climate-power'
 
-/**
- * 各档气流的「性格」。颜色之外还要动起来，否则除湿和送风只是换了个色：
- * - 除湿是慢、短、薄的抽湿风；
- * - 送风是快、长、饱满的循环风。
- */
+/** 各档气流的「性格」。颜色之外还要动起来，否则除湿和送风只是换了个色。 */
 const airflowProfiles = {
   cool: { speed: 1, reach: 1, density: 1 },
   heat: { speed: 1, reach: 1, density: 1 },

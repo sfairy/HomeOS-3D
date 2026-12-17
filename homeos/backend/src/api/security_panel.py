@@ -76,9 +76,7 @@ class AckSecurityEventsDto(BaseModel):
 class AwaySimEnableDto(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    #: 指定灯光 / 窗帘池；省略则从 HA 按域自动拉取。
-    #: ``cover_pool`` 在服务层已有实现，DTO 之前漏了该字段，``extra=forbid`` 会让
-    #: 传 covers 的调用直接 422 —— 这条能力等于不可达。
+    #: 指定灯光 / 窗帘池；省略则从 HA 按域自动拉取。``cover_pool`` 在服务层已有实现，DTO 之前漏了该字段，``extra=forbid`` 会让传 covers 的调用直接 422 —— 这条能力等于不可达。
     lights: list[str] | None = None
     covers: list[str] | None = None
     activeStartHour: float | None = Field(default=None)

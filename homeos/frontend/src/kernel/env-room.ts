@@ -1,7 +1,4 @@
-/**
- * 环境/房间列表项（HA area 区域映射展示结构）。
- * 用于设备页/户型图的房间筛选 Tab 渲染。
- */
+/** 环境/房间列表项（HA area 区域映射展示结构）。用于设备页/户型图的房间筛选 Tab 渲染。 */
 export interface RoomListItem {
   /** 房间/区域唯一 ID（对应 HA area_id，或虚拟房间的自增 id） */
   id: string

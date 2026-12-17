@@ -1,7 +1,4 @@
-<!--
-  浮动组件编辑器主体。按组件类型动态展示分区（位置与样式 / 数据绑定 / HTML 代码 /
-  标签页视图 / 安防区域），并提供保存与取消底部操作。
--->
+<!-- 浮动组件编辑器主体。按组件类型动态展示分区（位置与样式 / 数据绑定 / HTML 代码 / 标签页视图 / 安防区域），并提供保存与取消底部操作。 -->
 <script setup>
 import { computed } from 'vue'
 import { Crosshair, Zap, Code, Settings2, Shield, Info } from '@lucide/vue'

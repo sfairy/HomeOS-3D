@@ -117,12 +117,7 @@ function breakdown(pointsValue: unknown, percent: unknown) {
   return { cents, fee, net: Math.max(0, cents - fee) };
 }
 
-/**
- * 把后端的 UTC 时间戳格式化成本地时间。
- *
- * 后端统一存 naive UTC、序列化成带 Z 的 ISO 串；万一拿到没有时区后缀的历史数据，
- * 也要按 UTC 补一个 Z —— 否则浏览器会当成本地时间，在北京时间机器上整体少 8 小时。
- */
+/** 把后端的 UTC 时间戳格式化成本地时间。后端统一存 naive UTC、序列化成带 Z 的 ISO 串；万一拿到没有时区后缀的历史数据，也要按 UTC 补一个 Z —— 否则浏览器会当成本地时间，在北京时间机器上整体少 8 小时。 */
 const DATE_TIME_FORMAT = new Intl.DateTimeFormat("zh-CN", { hour12: false });
 
 function formatDate(value: unknown) {
@@ -143,8 +138,7 @@ async function loadHistory() {
   const result = await api<{ items?: HistoryItem[]; total?: number }>(
     `/referrals/history?kind=${kind.value}&page=${page.value}`,
   );
-  // 连点「下一页」或快速在积分明细↔提现记录之间切换时，先发的请求可能后到：
-  // 不守序号会让表格里的行属于上一页，而分页器已经显示新页码。
+  // 连点「下一页」或快速在积分明细↔提现记录之间切换时，先发的请求可能后到：不守序号会让表格里的行属于上一页，而分页器已经显示新页码。
   if (!historyGuard.isCurrent(token)) return;
   items.value = result.items || [];
   total.value = Number(result.total || 0);

@@ -66,8 +66,7 @@ def parse_open_weather_alerts(payload: dict[str, Any]) -> list[dict[str, Any]]:
     for raw in alerts:
         item = raw if isinstance(raw, dict) else {}
         mapped = map_weather_alert_type(str(item.get("event") or ""))
-        # 每个字段只取一次再判类型：重复调用 `item.get(K)` 时收窄不会传递到第二次调用，
-        # 推导出的类型里始终挂着 None（下面 float() 因此报错，`tags` 还被判成可能不可迭代）。
+        # 每个字段只取一次再判类型：重复调用 `item.get(K)` 时收窄不会传递到第二次调用，推导出的类型里始终挂着 None（下面 float() 因此报错，`tags` 还被判成可能不可迭代）。
         tags_raw = item.get("tags")
         tags = [str(tag) for tag in tags_raw] if isinstance(tags_raw, list) else []
         start_raw = item.get("start")

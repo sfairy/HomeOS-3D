@@ -1,34 +1,10 @@
-/**
- * 主题覆盖层（theme-overrides）
- * ---------------------------------------------------------------
- * 这一层回答一个问题：**当同一个语义被多处命名时，最终生效的是哪个值**。
- *
- * 为什么需要它：仓库里并存两套命名 —— 早期按界面区域切分的族（`--premium-*` /
- * `--set-*` / `--card-*`）与 canonical 令牌（`--hos-*` / `--hos-color-*`）。两者同名不同源，
- * 且 CSS 自定义属性在**声明元素处**求值：上游把 canonical 值改掉后，早先文件里
- * `--x: var(--hos-y)` 已经被冻结成旧值，光改 canonical 会得到「一半新色一半旧色」。
- * 所以本文件在**最后**加载，把需要统一的族重新指一遍，并给出本项目的调色板。
- *
- * 顺序约束：必须在所有既有样式表之后加载（入口里倒数第二，仅早于 touch-a11y.css）。
- * 它与 design-tokens.css 同为 `:root` 特异度，谁在后面谁生效 —— 这正是它存在的机制。
- *
- * 分三类内容，改动时按类别判断：
- *   1. **作用域主题 API**（`--accent`、`--page-accent-*`、`--module-accent-*`）：
- *      组件用 `<style scoped>` 在局部重定义它们（灯=琥珀、空调=青…），特异性高于本层。
- *      这些名字是**对外契约**，不能就地改名，否则同一作用域里 canonical 的消费者会一起变色。
- *   2. **调色板取值**（各 `--module-accent-*` 的具体色号）：本项目的模块辨识色。
- *   3. **统一指向**（`--premium-*` / `--set-*` / `--card-*` → canonical）：保留是因为
- *      上千处引用尚未逐屏迁移；新代码只写 `--hos-*`，迁移完成一族即可删一族。
- */
+/* 主题覆盖层（theme-overrides）。顺序约束：必须在所有既有样式表之后加载（入口里倒数第二，仅早于 touch-a11y.css）。 */
 
 :root {
   /* ══ 1. 画布 / 视口 ═══════════════════════════════════════ */
   --bg-viewport: var(--hos-bg-canvas);
 
-  /* ══ 2. 强调色五族合一 ═════════════════════════════════════
-     说明：popup-base.css / popup-entities.css 在 .popup-shell 等**局部作用域**里
-     按实体类型覆盖 --accent（灯=琥珀、空调=青…）。那些局部声明特异性更高、且仍在
-     本文件之前就没问题：它们会继续生效 —— 这里只统一**默认值**，不接管实体配色。 */
+  /* ══ 2. */
   --accent: var(--hos-color-accent);
   --accent-rgb: var(--hos-color-accent-rgb);
   --accent-glow: rgba(var(--hos-color-accent-rgb), 0.4);
@@ -45,8 +21,7 @@
 
   /* 页面主色 + 派生族（派生必须在同一作用域重算，否则会继承旧声明冻结值） */
 
-  /* modal-theme.css 的 --hos-accent / --hos-accent-end 是 **RGB 分量三元组**
-     （用法 rgba(var(--hos-accent), x)），不是颜色 —— 保持三元组语义 */
+  /* modal-theme.css 的 --hos-accent / --hos-accent-end 是 **RGB 分量三元组**（用法 rgba(var(--hos-accent), x)），不是颜色 —— 保持三元组语义 */
   --hos-accent: var(--hos-color-accent-rgb);
   --hos-accent-end: var(--hos-color-accent-deep-rgb);
 
@@ -177,14 +152,7 @@
   --flow-glow-b: rgba(var(--hos-color-accent-rgb), var(--flow-glow-alpha-b));
 }
 
-/* ══ 13. 彩色模块色板（vivid palette） ═══════════════════════════════
-   兼容层默认把 21 组模块色收敛为暖铜；这里按既有模块辨识度恢复彩色，
-   但幅值仍走同一套语义：
-     设备/场景/绑定/连接 → 天蓝，语音/模板/布局 → 紫，
-     事件/通知 → 青，能源/脚本/智能体 → 绿，
-     自动化/家庭模式 → 琥珀，安防 → 玫红，管理 → 石板灰。
-   只覆盖值，不改任何组件选择器；页面级派生色仍由 app-premium-tokens.css
-   的 :where() 块按 --page-accent-rgb 重算。 */
+/* ══ 13. */
 :root {
   /* 设备 / 场景 / 绑定 / 连接：天蓝 */
   --module-accent-devices: #38bdf8;
@@ -273,7 +241,7 @@
   --module-accent-admin-sub: #34d399;
   --module-accent-admin-sub-rgb: 52, 211, 153;
 
-  /* ── 页面主色默认 emerald + 派生族（各 Hub 在自己的作用域覆盖 --page-accent-rgb） ── */
+  /* 页面主色默认 emerald + 派生族（各 Hub 在自己的作用域覆盖 --page-accent-rgb） */
   --page-accent: #34d399;
   --page-accent-rgb: 52, 211, 153;
   --page-accent-secondary: #22d3ee;
@@ -284,7 +252,7 @@
   --page-accent-glow: rgba(52, 211, 153, 0.16);
   --page-accent-text: #34d399;
 
-  /* ── 旧 premium / set 别名补齐（部分组件仍在引用，且没有 var() 回落值） ── */
+  /* 旧 premium / set 别名补齐（部分组件仍在引用，且没有 var() 回落值） */
   --set-info-bg-strong: rgba(var(--hos-color-info-rgb), 0.18);
   --set-info-glow: rgba(var(--hos-color-info-rgb), 0.16);
   --set-success-bg-strong: rgba(var(--hos-color-success-rgb), 0.18);
@@ -299,7 +267,7 @@
   --premium-fs-sm: 14px;
   --premium-fs-title-sm: 17px;
 
-  /* ── 蓝色语义描边：恢复旧观感里的冷调分层（列表分隔 / 卡片描边） ── */
+  /* 蓝色语义描边：恢复旧观感里的冷调分层（列表分隔 / 卡片描边） */
   --premium-border: var(--hos-border-subtle);
   --premium-border-strong: var(--hos-border-strong);
 }

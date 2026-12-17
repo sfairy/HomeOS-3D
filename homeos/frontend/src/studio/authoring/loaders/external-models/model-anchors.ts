@@ -1,13 +1,4 @@
-/**
- * 模型锚点（`studio-external-models.js` 的 `statusAnchor` / `mistOutlet`）。
- *
- * 锚点是模型局部坐标，加载完成后写到模型根的 `userData` 上：
- * - `deviceStatusAnchor`：NAS 状态灯等指示点的位置（`nas-status` 优先读它）；
- * - `deviceMistOutlet`：加湿器 / 香氛机 / 油烟机的喷雾出口。
- *
- * 数值来自模型注册表（`approved-models` 自带锚点 + 外部模型表的补充），
- * 缺失时不写 userData，消费方各自回退到几何中心。
- */
+/** 模型锚点（`studio-external-models.js` 的 `statusAnchor` / `mistOutlet`）。 */
 
 type Vec3 = readonly [number, number, number]
 
@@ -71,10 +62,7 @@ function isVec3(candidate: any): candidate is Vec3 {
   )
 }
 
-/**
- * 把锚点写到模型根的 `userData`；没有锚点时不写，避免覆盖模型自带的同名数据。
- * 返回值仅用于测试断言（是否写入了任一锚点）。
- */
+/** 把锚点写到模型根的 `userData`；没有锚点时不写，避免覆盖模型自带的同名数据。返回值仅用于测试断言（是否写入了任一锚点）。 */
 export function applyModelAnchors(modelType: string, modelObject: any): boolean {
   let applied = false
   const mistOutlet = MODEL_MIST_OUTLETS[modelType]

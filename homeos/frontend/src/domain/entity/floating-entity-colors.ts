@@ -176,9 +176,7 @@ function isSemanticTheme(theme: string | null | undefined): boolean {
   return SEMANTIC_THEME_IDS.has(String(theme || ''))
 }
 
-/**
- * 按实体类型解析默认主题：电金 / 气橙 / 水青 / 讯紫，其余跟设备域。
- */
+/** 按实体类型解析默认主题：电金 / 气橙 / 水青 / 讯紫，其余跟设备域。 */
 function resolveAfhSemanticTheme(entityId: string | null | undefined, widgetType?: string | null): AfhThemeId {
   const type = String(widgetType || '')
   if (METRIC_THEME[type]) return METRIC_THEME[type]

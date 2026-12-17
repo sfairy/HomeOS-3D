@@ -77,18 +77,9 @@ export const useOrderStore = defineStore("order", () => {
   let pollTimer: number | null = null;
   let countdownTimer: number | null = null;
   let pendingTimer: number | null = null;
-  /**
-   * 连续查询失败次数：用于「失败很多次但仍一声不吭」的场景给一次非阻塞提示。
-   * 只在拿到一次成功响应时归零。
-   */
+  /** 连续查询失败次数：用于「失败很多次但仍一声不吭」的场景给一次非阻塞提示。只在拿到一次成功响应时归零。 */
   let pollFailures = 0;
-  /**
-   * 轮询世代守卫：开始/关闭一次支付会话时换代。
-   * 在途的订单查询响应会带上取号时的世代，世代不一致说明弹窗已关闭或已换单，
-   * 该响应必须整体丢弃——否则会出现「用户已关闭支付弹窗，仍在途的轮询把订单写回
-   * currentOrder，并在 fulfilled 时把整页跳转到账号中心」。
-   * 判定本身在 `features/storefront/catalog/async-guard.ts`（纯函数，冒烟直接驱动它，不需要浏览器）。
-   */
+  /** 轮询世代守卫：开始/关闭一次支付会话时换代。在途的订单查询响应会带上取号时的世代，世代不一致说明弹窗已关闭或已换单，该响应必须整体丢弃——否则会出现「用户已关闭支付弹窗，仍在途的轮询把订单写回currentOrder，并在 fulfilled 时把整页跳转到账号中心」。 */
   const pollGuard = createEpochGuard();
 
   function stopPolling() {
@@ -124,11 +115,7 @@ export const useOrderStore = defineStore("order", () => {
     }, 800);
   }
 
-  /**
-   * 下单响应直接就是终态（免费单已开通 / 人工履约 / 已关闭）时的收尾。
-   *
-   * 两条都做：刷新账号数据（新激活码不在 store 里，必须重新拉）与给出与真实状态一致的提示。
-   */
+  /** 下单响应直接就是终态（免费单已开通 / 人工履约 / 已关闭）时的收尾。两条都做：刷新账号数据（新激活码不在 store 里，必须重新拉）与给出与真实状态一致的提示。 */
   function settleNonPendingOrder(order: StoreOrder) {
     const label = nonPendingLabel(order);
     currentOrder.value = order;
@@ -143,8 +130,7 @@ export const useOrderStore = defineStore("order", () => {
       finishSettlement(label, "订单已支付后刷新账号数据", false);
       return;
     }
-    // 发货失败必须显式报错（后端在 202 响应里带 ``error``），只改状态不提示等于让用户
-    // 以为卡在"等待支付"。
+    // 发货失败必须显式报错（后端在 202 响应里带 ``error``），只改状态不提示等于让用户以为卡在"等待支付"。
     const failure =
       order.status === "expired" || order.status === "payment_failed" || order.status === "fulfillment_failed";
     // 后端在失败响应里带 ``error``（如「已支付但发货失败」）；有它就用它，比状态标签具体。
@@ -153,8 +139,7 @@ export const useOrderStore = defineStore("order", () => {
   }
 
   async function showPayment(order: StoreOrder) {
-    // 已经不再等付款的订单不该弹二维码：0 元 / 100% 抵扣的订单服务端**已经**履约并发卡
-    // （payload 里只有 ``payment.type = "free"``，没有 qrCode），失败单也已经关闭。
+    // 已经不再等付款的订单不该弹二维码：0 元 / 100% 抵扣的订单服务端**已经**履约并发卡（payload 里只有 ``payment.type = "free"``，没有 qrCode），失败单也已经关闭。
     if (order.status && order.status !== "pending") {
       settleNonPendingOrder(order);
       return;
@@ -253,8 +238,7 @@ export const useOrderStore = defineStore("order", () => {
         statusDone.value = true;
         stopPolling();
         toast.show(label);
-        // 只有「支付弹窗还开着」才跳去账号中心。用户如果已经切走（关弹窗 / 去后台），
-        // 这里再 `location.assign` 就会把人从正在看的页面强行拽走 —— 那是一次无关的导航。
+        // 只有「支付弹窗还开着」才跳去账号中心。用户如果已经切走（关弹窗 / 去后台），这里再 `location.assign` 就会把人从正在看的页面强行拽走 —— 那是一次无关的导航。
         if (paymentOpen.value) {
           window.setTimeout(() => {
             if (paymentOpen.value) window.location.assign("/user/dashboard/index");
@@ -268,8 +252,7 @@ export const useOrderStore = defineStore("order", () => {
       }
       return true;
     } catch (error) {
-      // 网络抖动 / 429 / 5xx 不再静默吞掉：否则用户明明已付款，弹窗却一直停在
-      // 「等待支付」，看不出是查询失败。提示只给一次，轮询照旧继续。
+      // 网络抖动 / 429 / 5xx 不再静默吞掉：否则用户明明已付款，弹窗却一直停在「等待支付」，看不出是查询失败。提示只给一次，轮询照旧继续。
       if (!pollGuard.isCurrent(startEpoch)) return false;
       pollFailures += 1;
       if (pollFailures === 3) {
@@ -296,8 +279,7 @@ export const useOrderStore = defineStore("order", () => {
         }
         pendingOpen.value = false;
         pendingOrder.value = null;
-        // 倒计时归零只说明「本地到点」，订单到底怎么收场必须看服务端状态：
-        // 支付回调可能刚好在这一刻把它结清，一律喊「已自动关闭」会误导用户重新下单。
+        // 倒计时归零只说明「本地到点」，订单到底怎么收场必须看服务端状态：支付回调可能刚好在这一刻把它结清，一律喊「已自动关闭」会误导用户重新下单。
         if (!latest) {
           // 状态未知（查询失败）：不谎报结论，下次进入页面时会重新查询。
           return;
@@ -342,9 +324,7 @@ export const useOrderStore = defineStore("order", () => {
   }
 
   async function createOrder(productId: string, payload: Record<string, unknown>, expectedCents?: number) {
-    // 预检请求（/account）也必须在 try 里：它失败时（网络抖动、会话刚过期、5xx）之前会
-    // 从 try 之外直接抛出，既不弹提示也不进 409 的待支付复查分支；调用方 ItemView.submit
-    // 只记日志，用户点「支付」后看不到任何反馈。现在预检失败同样走统一提示。
+    // 预检请求（/account）也必须在 try 里：它失败时（网络抖动、会话刚过期、5xx）之前会从 try 之外直接抛出，既不弹提示也不进 409 的待支付复查分支；调用方 ItemView.submit 只记日志，用户点「支付」后看不到任何反馈。现在预检失败同样走统一提示。
     try {
       const accountPayload = await api<{ orders?: StoreOrder[] }>("/account");
       const pending = (accountPayload.orders || []).find((item) => item.status === "pending");
@@ -356,8 +336,7 @@ export const useOrderStore = defineStore("order", () => {
         method: "POST",
         body: JSON.stringify({ productId, ...payload }),
       });
-      // 展示价与服务器实收价必须核对：产品目录是 SPA 会话内缓存，管理员改价或优惠券
-      // 失效后页面仍显示旧价，直接拉起支付就是「按 A 元给用户看、按 B 元收款」。
+      // 展示价与服务器实收价必须核对：产品目录是 SPA 会话内缓存，管理员改价或优惠券失效后页面仍显示旧价，直接拉起支付就是「按 A 元给用户看、按 B 元收款」。
       if (
         typeof expectedCents === "number" &&
         typeof order.amountCents === "number" &&

@@ -105,8 +105,7 @@ def resolve_client_address(
     networks = parse_trusted_proxies(tuple(trusted_proxies or ()))
     normalized_peer = normalize_ip(peer)
     if not is_trusted(normalized_peer, networks):
-        # 对端不可信（或未配可信代理）→ 转发头一律不采信，但仍标记 per_client：
-        # 对端地址是 TCP 连接的真实来源，客户端无法伪造。
+        # 对端不可信（或未配可信代理）→ 转发头一律不采信，但仍标记 per_client：对端地址是 TCP 连接的真实来源，客户端无法伪造。
         return ClientAddress(ip=normalized_peer, per_client=bool(normalized_peer), via_proxy=False)
 
     chain = forwarded_chain(forwarded_for, real_ip)

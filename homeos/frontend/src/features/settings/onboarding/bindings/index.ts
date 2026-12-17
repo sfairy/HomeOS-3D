@@ -63,10 +63,9 @@ import {
   seedPanelEnergyMeter,
 } from '@/domain/energy/binding-bridge'
 
-/* ── 原 bindings-account.internals.ts 的实现 ── */
 /** 绑定：单账户/多账户编辑区 */
 
-// ── useBindingsAccountSection ──
+// useBindingsAccountSection
 type EnergySource = ReturnType<typeof createDefaultEnergySource>
 
 interface BindingsAccountSectionProps {
@@ -242,7 +241,6 @@ export function useBindingsAccountSection(categoryTab: Ref<string>, props: Bindi
   }
 }
 
-/* ── 原 bindings-ha.internals.ts 的实现 ── */
 /** HA 绑定：摄像头 / 门铃 */
 
 export function useHaBindings(layoutConfig: Ref<UILayoutConfig>) {
@@ -313,7 +311,6 @@ export function useHaBindings(layoutConfig: Ref<UILayoutConfig>) {
   }
 }
 
-/* ── 原 bindings-recommend.internals.ts 的实现 ── */
 /** 绑定设置：缺口推荐 */
 
 export function useBindingsRecommend(serverGaps: () => BindingGapItem[]) {
@@ -337,12 +334,7 @@ export function useBindingsRecommend(serverGaps: () => BindingGapItem[]) {
     return [...merged.values()]
   })
 
-  /**
-   * 危险传感器候选实体：buildBindingsRecommendations 只在危险分节消费 entities，
-   * 且自身按 domain 过滤 binary_sensor，因此这里预过滤可保持 chips 完全一致。
-   * 读取 toRaw 快照避免逐键响应式依赖；失效源为 binary_sensor 域 epoch ——
-   * 该域任意实体的状态/属性变更与增删都会在 patchDerivedChanges 同步递增。
-   */
+  /** 危险传感器候选实体：buildBindingsRecommendations 只在危险分节消费 entities，且自身按 domain 过滤 binary_sensor，因此这里预过滤可保持 chips 完全一致。读取 toRaw 快照避免逐键响应式依赖；失效源为 binary_sensor 域 epoch —— 该域任意实体的状态/属性变更与增删都会在 patchDerivedChanges 同步递增。 */
   const hazardCandidateEntities = computed<BindingsRecommendEntity[]>(() => {
     void entitiesStore.getDomainEpoch('binary_sensor')
     const raw = toRaw(entitiesStore.entities)
@@ -433,10 +425,9 @@ export function useBindingsRecommend(serverGaps: () => BindingGapItem[]) {
   }
 }
 
-/* ── 原 bindings.internals.ts 的实现 ── */
 /** 绑定 Hub：能源/生活账户 */
 
-// ── useSettingsAccountBindingsHub ──
+// useSettingsAccountBindingsHub
 interface SettingsAccountBindingsHubOptions {
   settingsTabId: string
   defaultCategory: string
@@ -636,12 +627,7 @@ function useSettingsAccountBindingsHub(activeTab: () => string, options: Setting
 
   useSettingsSidebarReentryReset(activeTab, options.settingsTabId, resetCategoryTabs)
 
-  /**
-   * 面板主电表不能交给能耗统计时的原因（空串表示可以）。
-   *
-   * 生活账户的综合实体状态常常是「余额」（¥），能耗聚合要的是累计电量；
-   * 把余额表写进 `config.energy` 会让曲线恒为 0，所以提前拦住并说清原因。
-   */
+  /** 面板主电表不能交给能耗统计时的原因（空串表示可以）。生活账户的综合实体状态常常是「余额」（¥），能耗聚合要的是累计电量；把余额表写进 `config.energy` 会让曲线恒为 0，所以提前拦住并说清原因。 */
   function panelMeterRejection(): string {
     const binding = readPanelEnergyBinding(layoutStore.layoutConfig.statsSensors)
     if (!binding.expressible || !binding.meterEntityId) return ''
@@ -652,13 +638,7 @@ function useSettingsAccountBindingsHub(activeTab: () => string, options: Setting
     return `所选的 ${meter} 不是累计电量（kWh/Wh）传感器，能耗统计仍读取原电表`
   }
 
-  /**
-   * 把本页的主电表写进系统配置（面板 → 配置）并返回失败原因。
-   *
-   * 沿用天气实体的既有约定：界面侧（布局）是操作真源，系统配置是给后端能耗聚合的投影，
-   * 保存时布局 → 配置、挂载时配置 → 空布局。反过来让配置赢会在用户毫不知情的情况下
-   * 把统计指向另一块表，所以保存方向固定为「本页为准」。
-   */
+  /** 把本页的主电表写进系统配置（面板 → 配置）并返回失败原因。 */
   async function pushEnergyMeterToConfig(): Promise<string | null> {
     const rejected = panelMeterRejection()
     if (rejected) return rejected
@@ -679,13 +659,7 @@ function useSettingsAccountBindingsHub(activeTab: () => string, options: Setting
     }
   }
 
-  /**
-   * 挂载时把系统配置的主电表补进还没绑定的面板，并记下当前值用于差异提示。
-   *
-   * 只在面板完全没有实体时写入：用户已有选择不覆盖（那是本页的真源）。
-   * 在 `init` 里执行（pending 检测被暂停），补完之后由 `afterMount` 统一拍快照，
-   * 避免挂载瞬间闪出「1 项已修改」。
-   */
+  /** 挂载时把系统配置的主电表补进还没绑定的面板，并记下当前值用于差异提示。在 `init` 里执行（pending 检测被暂停），补完之后由 `afterMount` 统一拍快照，避免挂载瞬间闪出「1 项已修改」。 */
   async function bootstrapEnergyMeter(): Promise<void> {
     try {
       const config = await loadSystemConfig()
@@ -699,12 +673,7 @@ function useSettingsAccountBindingsHub(activeTab: () => string, options: Setting
     }
   }
 
-  /**
-   * 面板选择的电表与能耗统计实际使用的电表不一致时的提示文案（空串表示一致/无需提示）。
-   *
-   * 两份配置各存一处，差异本身不是错误，但必须当场说清楚 —— 否则用户会在
-   * 「向导里绑过」和「本页绑过」之间反复试探，却看不出统计到底读哪块表。
-   */
+  /** 面板选择的电表与能耗统计实际使用的电表不一致时的提示文案（空串表示一致/无需提示）。两份配置各存一处，差异本身不是错误，但必须当场说清楚 —— 否则用户会在「向导里绑过」和「本页绑过」之间反复试探，却看不出统计到底读哪块表。 */
   const energyBindingNotice = computed(() => {
     if (categoryTab.value !== 'grid') return ''
     const rejected = panelMeterRejection()
@@ -784,7 +753,7 @@ function useSettingsAccountBindingsHub(activeTab: () => string, options: Setting
   }
 }
 
-// ── useSettingsLifeAccountsHub ──
+// useSettingsLifeAccountsHub
 export function useSettingsLifeAccountsHub(activeTab: () => string) {
   return useSettingsAccountBindingsHub(activeTab, {
     settingsTabId: 'life-accounts',

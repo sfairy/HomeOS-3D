@@ -16,12 +16,7 @@ const VENDOR_URL_PREFIX = '/static/vendor/three/'
 
 const checkOnly = process.argv.includes('--check')
 
-/**
- * addon 清单：`[产物名, 源相对 examples/jsm 的路径]`。
- *
- * 与 tsconfig 的 `paths`、`vendor-three-addons.ts` 的声明面一一对应；新增 addon 时三处
- * 一起改（本脚本只负责落盘，不碰类型声明）。
- */
+/** addon 清单：`[产物名, 源相对 examples/jsm 的路径]`。与 tsconfig 的 `paths`、`vendor-three-addons.ts` 的声明面一一对应；新增 addon 时三处一起改（本脚本只负责落盘，不碰类型声明）。 */
 const ADDONS = [
   ['OrbitControls.js', 'controls/OrbitControls.js'],
   ['RoundedBoxGeometry.js', 'geometries/RoundedBoxGeometry.js'],
@@ -53,9 +48,7 @@ function readThreeVersion() {
   return version.trim()
 }
 
-/* ------------------------------------------------------------------ *
- * 代码库里的版本字面量 codemod
- * ------------------------------------------------------------------ */
+/* 代码库里的版本字面量 codemod */
 
 /** 不参与扫描的目录：构建产物、依赖、图谱缓存与本地 venv。 */
 const SKIP_DIR_NAMES = new Set([
@@ -67,8 +60,7 @@ const SKIP_DIR_NAMES = new Set([
   '.venv-store',
   '.pnpm-store',
   'build',
-  // `docs/` 是本地迁移记录（`docs/` 本身在 .gitignore 里），引用的是**历史版本**，
-  // 不参与出货；扫它只会让「本机生成过迁移文档」变成一条假的版本不一致。
+  // `docs/` 是本地迁移记录（`docs/` 本身在 .gitignore 里），引用的是**历史版本**，不参与出货；扫它只会让「本机生成过迁移文档」变成一条假的版本不一致。
   'docs',
   'backups',
 ])
@@ -98,12 +90,7 @@ function* walkFiles(root) {
   }
 }
 
-/**
- * `/static/vendor/three/<版本>/` 的匹配式。
- *
- * 版本段限定成「数字.数字.数字 + 可选后缀」而不是任意非斜杠字符：脚本文档与注释里写着
- * `/static/vendor/three/<版本>/` 这种占位写法，若不限定就会把占位符当成真版本号改掉。
- */
+/** `/static/vendor/three/<版本>/` 的匹配式。版本段限定成「数字.数字.数字 + 可选后缀」而不是任意非斜杠字符：脚本文档与注释里写着`/static/vendor/three/<版本>/` 这种占位写法，若不限定就会把占位符当成真版本号改掉。 */
 const VENDOR_URL_PATTERN = `${VENDOR_URL_PREFIX.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d+\\.\\d+\\.\\d+[^/"'\`]*)`
 
 function syncVersionLiterals(version) {
@@ -153,9 +140,7 @@ function staleVersionLiterals(version) {
   return stale
 }
 
-/* ------------------------------------------------------------------ *
- * 产物生成
- * ------------------------------------------------------------------ */
+/* 产物生成 */
 
 /** 用 esbuild 压一个 three 的 build 产物，返回文本（不写盘，由调用方决定写还是比对）。 */
 async function minifyThreeBuild(source) {
@@ -191,8 +176,7 @@ function emit(targetDir, name, text) {
 async function writeMinifiedBundles(targetDir) {
   emit(targetDir, 'three.core.min.js', await minifyThreeBuild('three.core.js'))
 
-  // three.module.js 引用的是 `./three.core.js`，而副本里那个文件叫 `three.core.min.js`：
-  // 不改这一行浏览器就 404，且报错出现在运行时而不是构建期。
+  // three.module.js 引用的是 `./three.core.js`，而副本里那个文件叫 `three.core.min.js`：不改这一行浏览器就 404，且报错出现在运行时而不是构建期。
   const rewritten = (await minifyThreeBuild('three.module.js')).replace(
     /(["'])\.\/three\.core\.js\1/g,
     '$1./three.core.min.js$1',

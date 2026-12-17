@@ -1,4 +1,4 @@
-/** - 解析有效账户条目列表（优先 accountEntries，回退 account 逗号串）。 */
+/** 解析有效账户条目列表（优先 accountEntries，回退 account 逗号串）。 */
 import {
   resolvePrimaryAccountRowIndex,
   type EnergyAccountEntry,

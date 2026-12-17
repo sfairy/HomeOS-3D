@@ -695,8 +695,7 @@ def _route_signature() -> None:
                 bad: list[str] = []
                 _bad_params(dependant, bad)
                 raw_path = str(getattr(route, "path", ""))
-                # ``APIRouter.add_api_route`` 已经把 router prefix 拼进 route.path；
-                # 只有确实没带前缀时才补，否则会拼成 ``/setup/discovery/setup/discovery/...``。
+                # ``APIRouter.add_api_route`` 已经把 router prefix 拼进 route.path；只有确实没带前缀时才补，否则会拼成 ``/setup/discovery/setup/discovery/...``。
                 path = raw_path if not prefix or raw_path.startswith(prefix) else prefix.rstrip("/") + raw_path
                 methods = sorted(str(m) for m in (getattr(route, "methods", None) or []))
                 for method in methods:

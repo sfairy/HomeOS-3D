@@ -1,13 +1,4 @@
-/**
- * `cabinet`（双门储物柜）参数化重建。
- *
- * 规格：1600 × 1900 × 450 mm。原模型只有 48 个三角面（四个盒子），
- * 门板、缝隙、拉手、踢脚线全都没有 —— 近看就是一个贴片。
- *
- * 槽位沿用 `cabinet-material-0..2`（`studio-external-models.ts` 里
- * `furnitureItemType === "cabinet"` 按 `material-2` 取门板深色）：
- * 0 柜体 / 1 踢脚与拉手 / 2 门板。
- */
+/** `cabinet`（双门储物柜）参数化重建。 */
 import { box, merge, transform } from '../lib/primitive-kit.mjs'
 
 export const spec = {

@@ -1,6 +1,4 @@
-/**
- * 前端运行时性能采样（Diagnostics 面板，经 fps-scheduler 单 rAF 驱动）
- */
+/** 前端运行时性能采样（Diagnostics 面板，经 fps-scheduler 单 rAF 驱动） */
 import { ref } from 'vue'
 import {
   registerDiagnosticsFpsTick,

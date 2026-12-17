@@ -44,8 +44,7 @@ def _app_config_write() -> None:
         service = AppConfigService(lambda: None)
         lock = getattr(service, "_write_lock", None)
         check("写路径持锁", lock is not None and hasattr(lock, "__enter__"))
-        # 断言之后显式收窄：``getattr`` 的返回值是 ``Any | None``，直接 ``with lock`` 会
-        # 被静态检查判成「可能对 None 用 with」。
+        # 断言之后显式收窄：``getattr`` 的返回值是 ``Any | None``，直接 ``with lock`` 会被静态检查判成「可能对 None 用 with」。
         assert lock is not None
         # 可重入：update 内部会再进一次（_update_locked 里调用别的写辅助）
         with lock, lock:

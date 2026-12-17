@@ -1,9 +1,4 @@
-/**
- * `fridge`（750 × 1850 × 720 mm 双门冰箱）参数化重建。
- *
- * 槽位：0 箱体 / 1 门板 / 2 拉手。原模型是「一个大盒子 + 一条分缝贴图」，
- * 门板厚度、把手外凸与底部散热踢脚都不存在。
- */
+/** `fridge`（750 × 1850 × 720 mm 双门冰箱）参数化重建。 */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
 import { b } from '../lib/furniture-parts.mjs'
 

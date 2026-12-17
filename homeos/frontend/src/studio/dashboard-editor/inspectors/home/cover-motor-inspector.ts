@@ -21,15 +21,7 @@ export function clearCoverMotorDirectionValueById() {
   coverMotorDirectionValueById.clear()
 }
 
-/**
- * 把宿主上下文适配成页面背景检查器需要的「改属性 / 取素材名」两个能力。
- *
- * 单独一层的原因：`syncCoverSettingsInspector` 已经很长，
- * 再内联 `if` / `?:` 会让「读宿主」和「写属性」混在一起；适配逻辑放在模块级，主函数只留一次调用。
- *
- * 改属性走 `mutateDocument`（与摄像头检查器同一口径）：它会打 undo 快照并标脏，
- * 直接改 `component.properties` 会绕过这两件事。
- */
+/** 把宿主上下文适配成页面背景检查器需要的「改属性 / 取素材名」两个能力。单独一层的原因：`syncCoverSettingsInspector` 已经很长，再内联 `if` / `?:` 会让「读宿主」和「写属性」混在一起；适配逻辑放在模块级，主函数只留一次调用。 */
 function applyPageBackgroundInspector(
   createdInstanceConfig: { id?: string; type?: string; properties?: Record<string, unknown> } | null | undefined,
   ctx: CoverMotorInspectorContext,
@@ -63,8 +55,7 @@ function applyPageBackgroundInspector(
       const layer = host?.querySelector<HTMLElement>('.hb-page-background')
       if (layer) layer.style.opacity = String(opacity)
     },
-    // 「选择图片」按钮由 `asset-dialog-wiring` 直接绑到图片资产拾取器（同一个列表），
-    // 这里只需要把已有素材 id 换成展示名。
+    // 「选择图片」按钮由 `asset-dialog-wiring` 直接绑到图片资产拾取器（同一个列表），这里只需要把已有素材 id 换成展示名。
     assetName: (assetId: string) => {
       const asset = ctx.findAssetById?.(assetId)
       return (asset && ctx.assetDisplayName?.(asset)) || ''
@@ -254,8 +245,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     document: ctx.activeProject?.document,
     entities: ctx.entities,
     states: ctx.editorRenderer?.states,
-    // 天气绑定按钮显示名用：HA 里 `has_entity_name` 的实体（如 `weather.wulumuqi`）
-    // 自身 `name` 可能是空串，名字只在所属设备上（设备名 / 用户改名）。
+    // 天气绑定按钮显示名用：HA 里 `has_entity_name` 的实体（如 `weather.wulumuqi`）自身 `name` 可能是空串，名字只在所属设备上（设备名 / 用户改名）。
     entityDeviceName: (entityDeviceEntityId: string) => {
       const entityDeviceEntity = (ctx.entities || []).find(
         (candidateEntity: any) => (candidateEntity.entityId || candidateEntity.entity_id) === entityDeviceEntityId,
@@ -400,8 +390,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     (ctx.eventLogWallInspectorElement.hidden = !isEventLogWall),
     (ctx.panelFrameInspectorFormElement.hidden = !isNavigationButton),
     (ctx.navigationInspectorFormElement.hidden = !navigationLabelInput)
-  // 页面背景：显隐与字段填充都在模块里（`page-background-inspector` 节点常驻）。
-  // 这里只转发两个宿主能力，避免再给本函数加分支。
+  // 页面背景：显隐与字段填充都在模块里（`page-background-inspector` 节点常驻）。这里只转发两个宿主能力，避免再给本函数加分支。
   applyPageBackgroundInspector(createdInstanceConfig, ctx)
   const startsWith = String(createdInstanceConfig?.bindings?.entity?.entityId || '').startsWith('cover.')
   if (((ctx.coverSettingsInspectorElement.hidden = !hasInspector || !startsWith), !hasInspector)) {

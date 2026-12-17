@@ -33,8 +33,7 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 
-#: 单次从请求体读出的块大小。64 KiB 与 uvicorn/starlette 的常见分片量级一致，
-#: 再小会让大文件上传变成 syscall 噪声，再大对内存没意义（反正只持有一块）。
+#: 单次从请求体读出的块大小。64 KiB 与 uvicorn/starlette 的常见分片量级一致，再小会让大文件上传变成 syscall 噪声，再大对内存没意义（反正只持有一块）。
 DEFAULT_CHUNK_SIZE = 64 * 1024
 
 

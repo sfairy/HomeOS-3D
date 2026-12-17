@@ -1,7 +1,4 @@
-<!--
-  安全绑定实体状态面板。展示已绑定探测器/阀门/排风实体的当前状态（告警/离线/正常），
-  并确保相关实体可见以获取实时状态。
--->
+<!-- 安全绑定实体状态面板。展示已绑定探测器/阀门/排风实体的当前状态（告警/离线/正常），并确保相关实体可见以获取实时状态。 -->
 <template>
   <section v-if="rows.length" class="hazard-status-panel">
     <header class="hazard-status-panel__head">

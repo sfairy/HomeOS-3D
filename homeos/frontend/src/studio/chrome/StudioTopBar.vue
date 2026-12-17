@@ -1,7 +1,4 @@
-<!--
-  Studio / Editor 共用顶栏：返回、标题、保存态、主操作槽位。
-  消费 hos token（via chrome.css）。
--->
+<!-- Studio / Editor 共用顶栏：返回、标题、保存态、主操作槽位。消费 hos token（via chrome.css）。 -->
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ArrowLeft, Keyboard, PanelLeft, PanelRight } from '@lucide/vue'

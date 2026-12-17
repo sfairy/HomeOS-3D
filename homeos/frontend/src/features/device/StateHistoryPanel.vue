@@ -1,16 +1,4 @@
-<!--
-  @file StateHistoryPanel.vue
-  @module 设备详情/状态历史面板
-  @description 设备详情页的「状态历史」子面板：展示样本记录数、状态变更、属性变更与最近变更四项指标，
-               并以时间线图表（状态色带 + 属性变更点）与明细表格渲染状态变更条目。
-               支持时间范围切换（6h/24h/7d/30d），范围受全局 maxQueryHours 约束并自动钳制。
-               数据由 useDeviceStateHistory 组合式函数提供；图表使用 ECharts，仅在 visible 且
-               DOM 尺寸就绪时渲染，并通过 ResizeObserver 自适应。
-  @dependencies vue（ref/computed/watch/nextTick/onMounted/onUnmounted）、@lucide/vue、echarts、
-                useDeviceStateHistory（availableDeviceHistoryRanges/clampDeviceHistoryRange/hoursForRange）、
-                ChartHeader、device-chart-copy.util/device-chart-theme、displayEventState、
-                displayEntityStateLabel、formatDetailedDateTimeOrDash、frontend-config（事件日志配置）。
--->
+<!-- @file StateHistoryPanel.vue @module 设备详情/状态历史面板@description 设备详情页的「状态历史」子面板：展示样本记录数、状态变更、属性变更与最近变更四项指标，并以时间线图表（状态色带 + 属性变更点）与明细表格渲染状态变更条目。 -->
 <template>
   <div ref="panelRef" class="device-detail-tab device-history-tab">
     <div
@@ -307,13 +295,7 @@ const historyStats = computed(() => {
   }
 })
 
-/**
- * 图表用的升序副本：**在数据入口排一次**（events 整体替换时），不做成 computed。
- *
- * 改前是 `computed(() => [...events.value].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)))`：
- * 比较器每次两两比较都要各建一个 Date 对象（n log n 次分配）；现在每条只解析一次时间戳，
- * 再以「时间戳 → 原始下标」为键排序，稳定且没有比较器里的 Date 分配。
- */
+/** 图表用的升序副本：**在数据入口排一次**（events 整体替换时），不做成 computed。 */
 const chartEventsAsc = shallowRef<DeviceStateHistoryEvent[]>([])
 watch(
   events,
@@ -394,10 +376,7 @@ function eventChartLabel(chartEvent: DeviceStateHistoryEvent): string {
   return chartEvent.state || chartEvent.oldState || '—'
 }
 
-/**
- * echarts vendor 通过动态 import 按需加载，保持大依赖独立分包。
- * 导入是异步的：期间组件可能隐藏/卸载或容器变化，重新校验避免僵尸实例。
- */
+/** echarts vendor 通过动态 import 按需加载，保持大依赖独立分包。导入是异步的：期间组件可能隐藏/卸载或容器变化，重新校验避免僵尸实例。 */
 async function renderChart() {
   if (!props.visible || !chartEventsAsc.value.length || !chartDomReady()) return
 
@@ -514,9 +493,6 @@ function handleResize() {
 }
 
 // 事件批次整体替换 / 可见性 / 时间范围变化时调度重绘。
-// 去掉 deep：useDeviceStateHistory 只会整体替换 events（不就地改条目），
-// 深监听会把整批事件的每个字段都遍历一遍，而浅监听已经能捕获每一次替换。
-// 可见性本来就在依赖里，原先那个只观察 visible 的第二 watcher 是重复的，一并删掉。
 watch([events, () => props.visible, selectedRange], () => scheduleRender())
 
 onMounted(() => {

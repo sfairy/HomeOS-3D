@@ -36,9 +36,7 @@ export function setupSceneShadows(
         atlasLightObject.isLight &&
           atlasLightObject.userData?.lightItemId &&
           ((atlasLightObject.castShadow = false), atlasLightObject.layers.set(30))
-        // 舞台没有射灯图集，但主方向光保留一张静态阴影图（见 studio-resource-policy
-        // 的 stageSunShadow）。场景重建后必须显式打一次 needsUpdate，否则这张图会
-        // 永远停在上一版户型上。
+        // 舞台没有射灯图集，但主方向光保留一张静态阴影图（见 studio-resource-policy 的 stageSunShadow）。场景重建后必须显式打一次 needsUpdate，否则这张图会永远停在上一版户型上。
         atlasLightObject.isDirectionalLight && atlasLightObject.shadow && (atlasLightObject.shadow.needsUpdate = true)
       }),
       runtime.appCtx.threeRenderer &&
@@ -63,9 +61,7 @@ export function setupSceneShadows(
     rectAreaLightObject.visible !== false && rectAreaLightObject.isRectAreaLight && (hasRectAreaLight = true)
   })
   const rectAreaShadowUnits = hasRectAreaLight ? shadowTextureUnits : 0,
-    // 分层灯光接管后，面光与方向光阴影都不再走 three 的「每盏灯一个纹理单元」，
-    // 而是固定的「面光 2 个 LTC + 方向光 1 层数组纹理」。两者取大值，不能相加：
-    // 图集路径与分层路径是互斥的，相加会把预算算得比实际紧张，提前把分层路径关掉。
+    // 分层灯光接管后，面光与方向光阴影都不再走 three 的「每盏灯一个纹理单元」，而是固定的「面光 2 个 LTC + 方向光 1 层数组纹理」。两者取大值，不能相加：图集路径与分层路径是互斥的，相加会把预算算得比实际紧张，提前把分层路径关掉。
     controllerAreaUnits = runtime.appCtx.lightPrecompileController?.areaTextureUnits?.() || 0,
     controllerDirectionalUnits = runtime.appCtx.lightPrecompileController?.directionalTextureUnits?.() || 0,
     areaShadowUnits = Math.max(rectAreaShadowUnits, controllerAreaUnits),
@@ -210,8 +206,7 @@ export function setShadowFreeze(runtime: StudioAppRuntime, isFrozen = true) {
       trimSharedGeometryCache(runtime.floorGroupCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode], {
         members: (rugRecord: any) => [rugRecord?.base, rugRecord?.inset],
       }),
-      // 材质缓存同批修剪：这两张表的 key 是完整材质签名，长编辑里只增不减，
-      // 而 `disposeObjectTree` 会跳过所有「共享」标记的资源。
+      // 材质缓存同批修剪：这两张表的 key 是完整材质签名，长编辑里只增不减，而 `disposeObjectTree` 会跳过所有「共享」标记的资源。
       trimSharedMaterialCache(runtime.textureCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode]),
       trimSharedMaterialCache(runtime.materialCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode])),
     runtime.prepareShadowAtlas()

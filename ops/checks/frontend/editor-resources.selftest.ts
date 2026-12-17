@@ -1,16 +1,4 @@
-/**
- * `EditorResources` 的行为自检（bun 直接执行 TS，无需测试框架）。
- *
- * 为什么需要：它是 `legacy-scope` 的替代方向 —— 那套全局改写让我们无法用测试判断
- * 「模块卸载后监听是否真的没了」。新模块的契约必须在**接线之前**先钉住：
- *
- * 1. 释放后监听不再触发；
- * 2. `dispose()` 幂等，且能清掉定时器 / 帧回调 / 观察器 / 挂载节点；
- * 3. `dispose()` 之后再登记会立刻释放，不会留下存活资源；
- * 4. 单个释放失败不阻断其余回收，但要告警（与 `legacy-scope` 的聚合告警同口径）。
- *
- * 运行：`bun ops/checks/frontend/editor-resources.selftest.ts`
- */
+/** `EditorResources` 的行为自检（bun 直接执行 TS，无需测试框架）。新模块的契约必须在**接线之前**先钉住。 */
 import { createEditorResources } from '../../../homeos/frontend/src/studio/platform/editor-resources'
 
 const failures: string[] = []
@@ -18,7 +6,7 @@ function check(name: string, condition: boolean, detail = '') {
   if (!condition) failures.push(`${name}${detail ? `：${detail}` : ''}`)
 }
 
-// ── 1. 监听：释放后不再触发 ──────────────────────────────────────────
+// ── 1. 监听：释放后不再触发
 {
   const target = new EventTarget()
   let hits = 0
@@ -33,7 +21,7 @@ function check(name: string, condition: boolean, detail = '') {
   check('dispose 后监听不再触发', hits === 1)
 }
 
-// ── 2. 提前释放单个资源（幂等） ───────────────────────────────────────
+// ── 2. 提前释放单个资源（幂等）
 {
   const target = new EventTarget()
   let hits = 0
@@ -48,7 +36,7 @@ function check(name: string, condition: boolean, detail = '') {
   resources.dispose()
 }
 
-// ── 3. 定时器 / 帧回调 / 观察器 / 节点 ────────────────────────────────
+// ── 3. 定时器 / 帧回调 / 观察器 / 节点
 {
   const intervals = new Set<number>()
   const rafs = new Set<number>()
@@ -100,7 +88,7 @@ function check(name: string, condition: boolean, detail = '') {
   check('dispose 摘除挂载节点', parent.children.length === 0)
 }
 
-// ── 4. dispose 之后再登记 → 立刻释放 ─────────────────────────────────
+// ── 4. dispose 之后再登记 → 立刻释放
 {
   const target = new EventTarget()
   let hits = 0
@@ -113,7 +101,7 @@ function check(name: string, condition: boolean, detail = '') {
   check('dispose 后登记的监听立刻失效', hits === 0)
 }
 
-// ── 5. 单个释放失败不阻断其余回收，并告警一次 ────────────────────────
+// ── 5. 单个释放失败不阻断其余回收，并告警一次
 {
   const warnings: string[] = []
   const originalWarn = console.warn

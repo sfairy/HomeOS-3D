@@ -193,14 +193,7 @@ function inside(testPoint: any, polygonLoop: any) {
   }
   return isInsidePolygon
 }
-/**
- * 点到线段的距离。
- *
- * 与 `geometry.projectPointToSegment` 是同一件事 —— 那里返回投影点与 `t`，
- * 这里只要距离。保留薄包装是为了让本文件里 6 处调用点读起来短一些，
- * 但**实现只有一份**（早先这里自己算投影比例，`geometry` 里再算一遍，
- * 两处对 `t` 的夹取写得不一致时「点到线」的判定就会分叉）。
- */
+/** 点到线段的距离。保留薄包装是为了让本文件里 6 处调用点读起来短一些，但**实现只有一份**（早先这里自己算投影比例，`geometry` 里再算一遍，两处对 `t` 的夹取写得不一致时「点到线」的判定就会分叉）。 */
 export function segmentDistance(distancePoint: any, segmentStart: any, segmentEnd: any) {
   return projectPointToSegment(distancePoint, segmentStart, segmentEnd).distance
 }

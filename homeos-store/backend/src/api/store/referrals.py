@@ -146,8 +146,7 @@ def request_withdrawal(
         return _withdrawal_payload(existing)
 
     raw_minimum = setting.referral_withdrawal_min_points
-    # 0 是合法值（允许任意金额提现），只把「未配置」按默认 100 处理。
-    # 旧写法 ``or 100.0`` 会把 0 当成未配置：界面显示 0、服务端却按 100 驳回。
+    # 0 是合法值（允许任意金额提现），只把「未配置」按默认 100 处理。旧写法 ``or 100.0`` 会把 0 当成未配置：界面显示 0、服务端却按 100 驳回。
     minimum_centi = money.to_centi(100.0 if raw_minimum is None else raw_minimum)
     points_centi = money.to_centi(payload.points)
     if points_centi < minimum_centi:

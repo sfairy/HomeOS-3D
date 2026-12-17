@@ -1,8 +1,4 @@
-/**
- * 商店前台的 API 错误口径（HTTP 层与视图共用）：把失败响应翻成人话，并把 `retryAfter` 提示统一。
- *
- * 归位说明：原 `shared/api-error.ts`（域根散件）→ `shared/api/error.ts`，与 `api/http.ts` 同域。
- */
+/** 商店前台的 API 错误口径（HTTP 层与视图共用）：把失败响应翻成人话，并把 `retryAfter` 提示统一。归位说明：原 `shared/api-error.ts`（域根散件）→ `shared/api/error.ts`，与 `api/http.ts` 同域。 */
 import { parseRetryAfterSeconds as parseRetryAfter } from "@homeos/shared/utils/retry-after";
 
 type DetailEntry = {
@@ -66,8 +62,7 @@ export function fromResponse(response: Response, data: unknown, fallback?: strin
   const error = new Error(describe(detail, fallback)) as ApiError;
   error.status = response.status;
   error.payload = data;
-  // 解析放在这里而不是各个调用点：这是唯一一处能同时看到 response 与异常的地方，
-  // 漏掉一个调用点就等于那条路径永远拿不到等待时间。
+  // 解析放在这里而不是各个调用点：这是唯一一处能同时看到 response 与异常的地方，漏掉一个调用点就等于那条路径永远拿不到等待时间。
   error.retryAfter = parseRetryAfter(response.headers.get("Retry-After"));
   return error;
 }

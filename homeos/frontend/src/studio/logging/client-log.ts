@@ -49,7 +49,7 @@
       '/api/v1/ha/devices',
       '/api/v1/ha/translations',
     ]),
-    /** 丢失计数：队满丢弃 / 等待过期 / 上报被永久拒绝。 `ha-bridge-client-log-loss-v1`。 */
+    /** 丢失计数：队满丢弃 / 等待过期 / 上报被永久拒绝。`ha-bridge-client-log-loss-v1`。 */
     lossCounters = { count: 0, capacity: 0, expired: 0, invalid: 0 },
     /** 本次页面编号：同一页面刷新前后的日志能串起来。 */
     pageSessionId =
@@ -67,12 +67,7 @@
     nextRetryAt = 0,
     logPayload: Record<string, any> = {}
 
-  // CSRF 头自补：homeos 后端的 CsrfMiddleware 对 /api/v1/logs/events（已登录上报）
-  // 校验 X-CSRF-Token 与 csrf_token Cookie 双提交，缺失即 403。
-  // 本文件是 index.html 里的经典脚本，在 document_start 就抓住了 window.fetch，
-  // **早于** main.ts 的 installFetchCsrf() 全局包装，因此那次包装永远盖不到日志上报，
-  // 必须自己读 Cookie 补头；否则已登录页面的异常上报恒定 403 并被静默丢弃。
-  // 每次 flush 时现读（不缓存）：csrf_token 由首屏的 /setup/status 稍后才下发。
+  // CSRF 头自补：homeos 后端的 CsrfMiddleware 对 /api/v1/logs/events（已登录上报）校验 X-CSRF-Token 与 csrf_token Cookie 双提交，缺失即 403。
   function readCsrfToken() {
     try {
       const matchedCsrf = String(bridgeWindow.document?.cookie || '').match(/(?:^|;\s*)csrf_token=([^;]+)/)
@@ -91,12 +86,7 @@
     }
   }
 
-  // 已知第三方扩展（图片助手 ImageAssistant）会在 document_start 往页面注入脚本并 patch window.fetch：
-  // 给每次请求挂 .catch，失败时 console.error("Fetch request failed:", error) 再原样抛出。
-  // 同一类扩展还会在响应体上读 response.text()，abort 时打
-  // "Error processing response text:"（Chrome 归到 client-log 的 console.error 包装器）。
-  // 业务主动 abort 在途请求时拒绝值可能是 AbortError，也可能是字符串 reason（如 "stale" / "lifecycle"），
-  // 二者都与业务无关（真正的网络故障由本文件的 fetch 包装器按业务口径上报），这里按特征一并丢弃。
+  // 已知第三方扩展（图片助手 ImageAssistant）会在 document_start 往页面注入脚本并 patch window.fetch：给每次请求挂 .catch，失败时 console.error("Fetch request failed:", error) 再原样抛出。
   function isAbortLikeConsoleCause(consoleCause: any) {
     return consoleCause == null || typeof consoleCause == 'string' || consoleCause?.name === 'AbortError'
   }
@@ -133,8 +123,7 @@
       return (
         normalizedPath
           .split(/[?#]/, 1)[0]
-          // 嵌入会话令牌是 43 位 base64url（与后端 embed session 长度一致），它本身就是凭证：
-          // 落进日志等于把别人家的看板入口写进自己的日志库，必须先抹掉再走其它规则。
+          // 嵌入会话令牌是 43 位 base64url（与后端 embed session 长度一致），它本身就是凭证：落进日志等于把别人家的看板入口写进自己的日志库，必须先抹掉再走其它规则。
           .replace(/\/embed\/[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g, '/embed/[session]')
           .replace(/(\/api\/hls\/)[^/]+(?:\/.*)?/gi, '$1[stream]')
           .replace(/(\/api\/v1\/backups\/jobs\/)[A-Za-z0-9_-]+/g, '$1[inspection]')
@@ -209,10 +198,7 @@
     if (/^\/(?:display|habridge)\//.test(effectivePath)) return '展示设备'
     return isPublicPage ? '未登录页面' : '仪表盘编辑器'
   }
-  /**
-   * 事件目标 / 传播路径上的节点名：window 与 document 会退化成 `[object Window]`，
-   * 元素则优先用 tagName —— 日志里要看的是「img 还是 link 挂了」，不是构造函数名。
-   */
+  /** 事件目标 / 传播路径上的节点名：window 与 document 会退化成 `[object Window]`，元素则优先用 tagName —— 日志里要看的是「img 还是 link 挂了」，不是构造函数名。 */
   function resolveEventTargetName(eventTarget: EventTarget | null | undefined) {
     const namedTarget = eventTarget as (EventTarget & { tagName?: string }) | null | undefined
     return eventTarget === bridgeWindow
@@ -228,12 +214,7 @@
       `\u4E8B\u4EF6\u7C7B\u578B\uFF1A${errorEvent.type || 'error'}`,
       `\u4E8B\u4EF6\u76EE\u6807\uFF1A${eventTarget}`,
     ]
-    /**
-     * 这一批字段是 `error` 事件在**没有 message / filename** 时（CSP 拦下的
-     * 行内 style、被扩展改写的资源节点等）日志只剩一句「未提供异常信息」，事后无法判断
-     * 事件到底从哪来。接口名 / 是否浏览器生成 / 传播阶段 / 是否冒泡 / 传播路径 / message 与
-     * error 字段的有无，这几条组合起来足以把「谁发的、发到谁身上」定下来。
-     */
+    /** 这一批字段是 `error` 事件在**没有 message / filename** 时（CSP 拦下的行内 style、被扩展改写的资源节点等）日志只剩一句「未提供异常信息」，事后无法判断事件到底从哪来。接口名 / 是否浏览器生成 / 传播阶段 / 是否冒泡 / 传播路径 / message 与error 字段的有无，这几条组合起来足以把「谁发的、发到谁身上」定下来。 */
     detailLines.push(`\u4E8B\u4EF6\u63A5\u53E3\uFF1A${Object.prototype.toString.call(errorEvent).slice(8, -1)}`)
     typeof errorEvent.isTrusted == 'boolean' &&
       detailLines.push(`\u6D4F\u89C8\u5668\u751F\u6210\u4E8B\u4EF6\uFF1A${errorEvent.isTrusted ? '\u662F' : '\u5426'}`)
@@ -343,8 +324,7 @@
       persistQueue(),
       scheduleFlush())
   }
-  // 主动 abort 产生的拒绝值不该被当成错误上报：可能是 AbortError，也可能是本仓库约定的字符串 reason
-  // （render-cache 的 "stale"、renderer 的 "lifecycle"）。它们会经 unhandledrejection 触发这里。
+  // 主动 abort 产生的拒绝值不该被当成错误上报：可能是 AbortError，也可能是本仓库约定的字符串 reason（render-cache 的 "stale"、renderer 的 "lifecycle"）。它们会经 unhandledrejection 触发这里。
   const ignorableAbortReasonSet = new Set(['stale', 'lifecycle'])
   function isAbortRejection(thrownValue: any) {
     return (
@@ -365,16 +345,7 @@
       thrownValue?.stack || '',
     )
   }
-  /**
-   * 分级上报（`warn` / `info` / `debug`）。
-   *
-   * 为什么必须有：`HomeOSLog` 的类型声明里一直写着 `warn/info/debug`，全站十余处
-   * `HomeOSLog?.warn?.(...)` 都在调用它们 —— 但运行时对象里只挂了 `report/error/...`。
-   * 可选调用 `?.()` 于是静默成败：**警告一条都到不了服务端**，类型检查也查不出来。
-   * 要么补实现、要么删声明，这里选补实现（调用点是对的，丢的是数据）。
-   *
-   * 第一个参数允许是字符串或 Error，与既有调用点的两种写法都兼容。
-   */
+  /** 分级上报（`warn` / `info` / `debug`）。为什么必须有：`HomeOSLog` 的类型声明里一直写着 `warn/info/debug`，全站十余处`HomeOSLog?.warn?.(...)` 都在调用它们 —— 但运行时对象里只挂了 `report/error/...`。 */
   function reportLeveled(level: 'warning' | 'info' | 'debug', value: unknown, fields: unknown = {}) {
     // `debug` 落到 info：后端的级别集合是 info / success / warning / error，没有 debug。
     const normalizedLevel = level === 'debug' ? 'info' : level
@@ -408,12 +379,7 @@
       errorObject
     )
   }
-  /**
-   * 丢失计数的告警事件（`CLIENT_LOG_DROPPED`）。
-   *
-   * 只有在队列里没有同类告警时才插一条，避免「丢了 1 条 → 告警 → 又丢 1 条 → 再告警」刷屏。
-   * `lossSnapshot` 记下报的是哪一批，发送成功后再把计数减掉。
-   */
+  /** 丢失计数的告警事件（`CLIENT_LOG_DROPPED`）。只有在队列里没有同类告警时才插一条，避免「丢了 1 条 → 告警 → 又丢 1 条 → 再告警」刷屏。 */
   function queueLossWarning() {
     if (!lossCounters.count) return
     const hasPendingWarning = eventQueue.some((queuedEntry: { lossSnapshot?: unknown }) => queuedEntry.lossSnapshot)
@@ -631,14 +597,7 @@
         const failedTarget = errorEvent.target as ResourceErrorTarget,
           failedTagName = String(failedTarget?.tagName || '').toLowerCase(),
           failedSource = failedTarget?.currentSrc || failedTarget?.src || failedTarget?.href
-        /**
-         * CSP 拦下页面里的行内 <style> 时，浏览器除了派发 securitypolicyviolation，还会
-         * 给这个 <style> 元素发一个 error 事件，但**不带 message / filename / src**。
-         * 于是它会掉进下面那条「浏览器错误事件（未提供异常信息）」分支，日志里只剩一句
-         * BROWSER_ERROR_NO_DETAILS —— 完全看不出是 CSP 干的。
-         * 这类事件交给下面的 securitypolicyviolation 监听器上报（那里能拿到
-         * violatedDirective 与 blockedURI），这里直接跳过，避免同一次拦截记两条。
-         */
+        /** CSP 拦下页面里的行内 <style> 时，浏览器除了派发 securitypolicyviolation，还会给这个 <style> 元素发一个 error 事件，但**不带 message / filename / src**。这类事件交给下面的 securitypolicyviolation 监听器上报（那里能拿到violatedDirective 与 blockedURI），这里直接跳过，避免同一次拦截记两条。 */
         if (failedTagName === 'style' && !failedSource && !errorEvent.message && !errorEvent.filename) return
         if (
           failedTarget &&
@@ -714,16 +673,7 @@
       },
       true,
     ),
-    /**
-     * 内容安全策略（CSP）拦截上报。
-     *
-     * 没有这个监听器时，CSP 拦截要么只留一行控制台警告、要么被降级成
-     * BROWSER_ERROR_NO_DETAILS（见上面 error 监听器里的说明），排查时只能靠猜。
-     * securitypolicyviolation 事件带 violatedDirective / blockedURI / sourceFile，
-     * 足以直接定位「哪条指令拦了什么、来源在哪一行」。
-     *
-     * 外壳页下发的策略见 backend/src/bootstrap/studio_shell.py 的 `_csp_header`。
-     */
+    /** 内容安全策略（CSP）拦截上报。没有这个监听器时，CSP 拦截要么只留一行控制台警告、要么被降级成BROWSER_ERROR_NO_DETAILS（见上面 error 监听器里的说明），排查时只能靠猜。 */
     bridgeWindow.addEventListener(
       'securitypolicyviolation',
       (violationEvent) => {
@@ -738,11 +688,7 @@
               : blockedURI === 'eval'
                 ? 'eval'
                 : blockedURI || '（浏览器未提供被拦截地址）',
-          /**
-           * 行内 <style> / style="..." 是最容易踩到的一条：外壳页是 `style-src 'self'`，
-           * 样式只能外链到 /static/** 或用 <link> 引入。这里把修复方向直接写进日志，
-           * 免得再出现「改了样式却毫无效果、控制台也只说 blocked」的情况。
-           */
+          /** 行内 <style> / style="..." 是最容易踩到的一条：外壳页是 `style-src 'self'`，样式只能外链到 /static/** 或用 <link> 引入。这里把修复方向直接写进日志，免得再出现「改了样式却毫无效果、控制台也只说 blocked」的情况。 */
           guidance = /^style-src/.test(effectiveDirective)
             ? "样式需外链（/static/** 或 <link rel=stylesheet>）：当前策略是 style-src 'self'，" +
               '行内 <style> 与 style="..." 都会被拦下。'
@@ -777,8 +723,7 @@
       },
       true,
     ),
-    // 第三方 fetch 拦截器（扩展 / 内嵌浏览器抓包）会在自己挂的分支 promise 上把主动 abort 的
-    // reason 原样抛出，业务侧 try/catch 接不到；控制台把它记在调用 abort() 的那一行（render-cache）。
+    // 第三方 fetch 拦截器（扩展 / 内嵌浏览器抓包）会在自己挂的分支 promise 上把主动 abort 的reason 原样抛出，业务侧 try/catch 接不到；控制台把它记在调用 abort() 的那一行（render-cache）。
     bridgeWindow.addEventListener('unhandledrejection', (rejectionEvent) => {
       isAbortRejection(rejectionEvent.reason) ? rejectionEvent.preventDefault() : reportError(rejectionEvent.reason)
     }),

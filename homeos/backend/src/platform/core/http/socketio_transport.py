@@ -11,15 +11,7 @@ SOCKETIO_PATH_PREFIX = "/socket.io"
 #: ``_get_socket`` 抛出的两类 KeyError 文案，只有它们代表「会话已失效」。
 STALE_SESSION_MESSAGES = ("Session not found", "Session is disconnected")
 
-#: 允许在**缺少 Origin** 时仍放行的 ``Sec-Fetch-Site`` 取值。
-#:
-#: 背景：engine.io 只在 **Origin 存在时**才调用我们的来源判定（`server.py` 的
-#: `if origin:` 分支），所以「没带 Origin」等于**完全不做校验**。浏览器的同源
-#: XHR GET 握手本来就不带 Origin（只有 POST 才带），因此不能简单拒绝缺 Origin 的请求。
-#: 但 `Sec-Fetch-Site` 是浏览器自己算的、页面脚本无法伪造，可以区分两类情况：
-#: - `same-origin` / `none`：同源页面或用户直接打开 —— 放行；
-#: - `cross-site`：别的站点发起的 no-cors 请求（Origin 被省略）—— 拒绝。
-#: 没有任何 `Sec-Fetch-*` 头时视为非浏览器客户端（curl / 脚本），维持放行以兼容。
+#: 允许在**缺少 Origin** 时仍放行的 ``Sec-Fetch-Site`` 取值。浏览器的同源XHR GET 握手本来就不带 Origin（只有 POST 才带），因此不能简单拒绝缺 Origin 的请求。
 ALLOWED_SEC_FETCH_SITE_WITHOUT_ORIGIN = frozenset({"same-origin", "none"})
 
 
@@ -95,9 +87,7 @@ class SocketIOTransportGuard:
             await self.app(scope, receive, send)
             return
 
-        # 跨站且无 Origin：engine.io 在缺 Origin 时**完全不校验**（它只在 `if origin:`
-        # 分支里调我们的判定），这里补上。同源握手（浏览器 XHR GET）不带 Origin，
-        # 但会带 `Sec-Fetch-Site: same-origin`，因此不受影响。
+        # 跨站且无 Origin：engine.io 在缺 Origin 时**完全不校验**（它只在 `if origin:`分支里调我们的判定），这里补上。同源握手（浏览器 XHR GET）不带 Origin，但会带 `Sec-Fetch-Site: same-origin`，因此不受影响。
         if is_cross_site_without_origin(scope):
             logger.warning(
                 "Socket.IO 拒绝跨站且无 Origin 的 %s 请求：sec-fetch-site=%s",

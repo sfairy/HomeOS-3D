@@ -1,12 +1,4 @@
-<!--
-  @file AlertsTab.vue
-  @module 设备分析面板/异常告警页签
-  @description 设备分析 Dashboard 的"告警"子页签：聚合展示异常提示卡（异常活跃/可能遗忘/零使用），
-               并以表格形式列出低活跃设备，便于发现长期闲置或异常频繁触发的实体。
-               纯展示组件，数据通过 props 透传；点击告警卡或低活跃行触发 filter-entity 事件。
-  @dependencies vue、@lucide/vue、ChartHeader、useDeviceAnalyticsDashboardShell
-                （提供 hintTypeLabel/hintClass 辅助函数）。
--->
+<!-- @file AlertsTab.vue @module 设备分析面板/异常告警页签@description 设备分析 Dashboard 的"告警"子页签：聚合展示异常提示卡（异常活跃/可能遗忘/零使用），并以表格形式列出低活跃设备，便于发现长期闲置或异常频繁触发的实体。 -->
 <template>
   <div
     :id="'device-analytics-panel-alerts'"
@@ -134,8 +126,7 @@ import { AlertCircle, Zap, BatteryWarning, Clock, HeartPulse } from '@lucide/vue
 import ChartHeader from '../ChartHeader.vue'
 import { hintTypeLabel, hintClass } from '@/features/device/analytics-dashboard'
 
-// 父组件透传数据：summary.anomalyHints 为异常提示数组，alertCounts 为四类告警计数，
-// lowActivityDevices/lowActivityThreshold 用于低活跃表格；entityName/formatRuntime 为格式化辅助。
+// 父组件透传数据：summary.anomalyHints 为异常提示数组，alertCounts 为四类告警计数，lowActivityDevices/lowActivityThreshold 用于低活跃表格；entityName/formatRuntime 为格式化辅助。
 defineProps<{
   summary: { anomalyHints: Array<{ entityId: string; type: string; message: string }> }
   alertCounts: { spike: number; forgotten: number; unused: number }

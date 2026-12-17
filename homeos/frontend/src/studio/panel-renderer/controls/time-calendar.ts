@@ -1,14 +1,4 @@
-/**
- * 离线万年历（上游 `static/renderer/time-calendar.js`）。
- *
- * 三块能力：
- * 1. **农历**：`Intl.DateTimeFormat('zh-CN-u-ca-chinese')`（浏览器 ICU 自带，离线）；
- * 2. **节气**：VSOP87 简化太阳黄经 + 逐年 ΔT 多项式（1900–2100），不依赖网络；
- * 3. **节日**：公历固定日 + 农历固定日（春节/元宵/端午/七夕/中秋/重阳/腊八，除夕单独处理）。
- *
- * 弹窗沿用运行时 dialog 的样式类（`hb-entity-details-dialog calendar-details`），
- * 主题、缩放、点击遮罩关闭、Esc 与焦点归还都由渲染器弹窗生命周期统一处理。
- */
+/** 离线万年历（上游 `static/renderer/time-calendar.js`）。 */
 
 import { componentCalendarEnabled } from '../../shared/action-rules'
 import { chineseCalendarParts, mountVisibleClock } from './date-time-runtime'
@@ -289,11 +279,7 @@ export interface TimeCalendarHandle {
   dispose: () => void
 }
 
-/**
- * 创建并打开万年历弹窗。
- *
- * 点击日期只更新底部详情，不触发任何外部动作 —— 这是「查看」而不是「选择日期」。
- */
+/** 创建并打开万年历弹窗。点击日期只更新底部详情，不触发任何外部动作 —— 这是「查看」而不是「选择日期」。 */
 export function createTimeCalendar({
   sceneStyle = 'default',
   document: calendarDocument = globalThis.document,

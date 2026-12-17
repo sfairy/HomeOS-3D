@@ -1,14 +1,4 @@
-/**
- * 摄像头模型类型与标签高度（上游 `camera-models.js`）。
- *
- * 「户外摄像头」：它是 GLB 模型，支持安装高度（`elevation`）与俯仰
- * （`verticalRotation`）。它与室内 `camera` 的区别只有两处：
- * 1. 外形（GLB vs 程序化半球）；
- * 2. 标签/状态点的挂点高度 —— 户外机型有向下的俯仰角，标签不能简单按
- * 「安装高度 + 高度/2」算，要按俯仰把几何中心往下偏。
- *
- * 其余（是否贴墙/贴顶吸附、能否绑定实体）走同一套 `SECURITY_MOUNT_MODEL_TYPES`。
- */
+/** 摄像头模型类型与标签高度（上游 `camera-models.js`）。标签/状态点的挂点高度 —— 户外机型有向下的俯仰角，标签不能简单按「安装高度 + 高度/2」算，要按俯仰把几何中心往下偏。 */
 
 const OUTDOOR_CAMERA_MODEL_TYPE = 'outdoor-camera'
 

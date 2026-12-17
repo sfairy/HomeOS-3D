@@ -101,8 +101,7 @@ def mark_products_changed(session: Session) -> None:
     session.info[_DIRTY_KEY] = True
 
 
-#: RFC 9110 条件匹配的唯一真源在 ``homeos_shared.http_cache``（主应用与商店共用一份）。
-#: 这里保留同名导入，调用点仍是 ``etag_matches(if_none_match, etag)``，但实现不再重复。
+#: RFC 9110 条件匹配的唯一真源在 ``homeos_shared.http_cache``（主应用与商店共用一份）。这里保留同名导入，调用点仍是 ``etag_matches(if_none_match, etag)``，但实现不再重复。
 etag_matches = etag_value_matches
 
 

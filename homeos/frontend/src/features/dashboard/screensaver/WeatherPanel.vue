@@ -30,14 +30,7 @@
 
 <script setup lang="ts">
 import type { PropType } from 'vue'
-/**
- * ScreensaverWeatherPanel - 屏保天气面板组件
- * 功能特性：
- * - 显示当前天气温度和状态
- * - 显示天气图标
- * - 可能显示更多天气详情
- * - 用于屏保界面
- */
+/** ScreensaverWeatherPanel - 屏保天气面板组件功能特性 */
 defineProps({
   /** 屏保配置对象（含 showWeatherIcon/showWeatherDesc/showWeatherMeta 等开关） */
   ssCfg: { type: Object, required: true },
@@ -57,7 +50,6 @@ defineProps({
   timeHour: { type: String, required: true },
   /** 分钟 */
   timeMin: { type: String, required: true },
-  /** 秒 */
   timeSec: { type: String, required: true },
   /** 农历月日单行文案 */
   lunarMonthDayLine: { type: String, required: true },

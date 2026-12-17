@@ -47,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-/** - 按「低电量告警」「运行良好」两个分组展示电量传感器卡片 */
+/** 按「低电量告警」「运行良好」两个分组展示电量传感器卡片 */
 import { getEntityDisplayName } from '@/domain/entity/derived'
 
 /**

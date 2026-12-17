@@ -1,6 +1,4 @@
-<!--
-  高级参数分区委派引导。当某分区由独立面板承载时，展示紧凑 callout 与跳转链接。
--->
+<!-- 高级参数分区委派引导。当某分区由独立面板承载时，展示紧凑 callout 与跳转链接。 -->
 <template>
   <div v-if="guide" class="section-dock section-dock--callout">
     <p class="section-dock__text">{{ guide.text }}</p>

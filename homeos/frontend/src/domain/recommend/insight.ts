@@ -5,9 +5,7 @@ interface BuildRecommendInsightInput {
   domain: string
   title?: string
   hasActionable: boolean
-  /**
-   * 摘要：可传完整字符串，或按 hasActionable 二选一的 actionable/idle。
-   */
+  /** 摘要：可传完整字符串，或按 hasActionable 二选一的 actionable/idle。 */
   summary: string | { actionable: string; idle: string }
   groups?: RecommendGroup[]
   banners?: RecommendBanner[]
@@ -16,10 +14,7 @@ interface BuildRecommendInsightInput {
   linkLabel?: string
 }
 
-/**
- * 组装 RecommendInsightResult。
- * 不参与领域判定，仅统一结果骨架。
- */
+/** 组装 RecommendInsightResult。不参与领域判定，仅统一结果骨架。 */
 export function buildRecommendInsight(input: BuildRecommendInsightInput): RecommendInsightResult {
   const summary =
     typeof input.summary === 'string'

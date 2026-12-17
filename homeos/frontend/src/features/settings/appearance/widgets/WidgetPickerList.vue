@@ -1,4 +1,3 @@
-/** * Widget 选择列表：虚拟滚动展示可选 Widget，支持 sidebar/dashboard/floating 样式变体。 */
 <template>
   <VirtualList
     :items="pickerItems"
@@ -17,6 +16,7 @@
 </template>
 
 <script setup>
+/** Widget 选择列表：虚拟滚动展示可选 Widget，支持 sidebar/dashboard/floating 样式变体。 */
 import { computed } from 'vue'
 import VirtualList from '@/kernel/ui/primitives/VirtualList.vue'
 import { WIDGET_PICKER_VIRTUAL_THRESHOLD } from '@/domain/widget/profile-filter'

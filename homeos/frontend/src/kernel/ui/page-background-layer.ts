@@ -27,11 +27,7 @@ type MountPageBackgroundOptions = {
 const DEFAULT_CANVAS_WIDTH = 2778
 const DEFAULT_CANVAS_HEIGHT = 1940
 
-/**
- * 背景盒：铺满 = 画布；自由 = 组件 `position`；旧移植期文档回落到百分比盒。
- *
- * 只用于「挑预设横/竖/方版本」，不负责定位 —— 定位由渲染器给组件宿主的几何决定。
- */
+/** 背景盒：铺满 = 画布；自由 = 组件 `position`；旧移植期文档回落到百分比盒。只用于「挑预设横/竖/方版本」，不负责定位 —— 定位由渲染器给组件宿主的几何决定。 */
 function resolvePageBackgroundBox(options: {
   background: unknown
   component?: { position?: PageBackgroundPosition } | null
@@ -87,12 +83,7 @@ function resolvePageBackgroundImage(
   return pageBackgroundPresetSource(background.preset, box.width, box.height)
 }
 
-/**
- * 建一个背景层元素。
- *
- * 与一致，即使图片素材缺失也返回外层节点（编辑态带提示），
- * 由宿主决定是否插入；这样「删掉素材」不会让组件选中态突然消失。
- */
+/** 建一个背景层元素。与一致，即使图片素材缺失也返回外层节点（编辑态带提示），由宿主决定是否插入；这样「删掉素材」不会让组件选中态突然消失。 */
 export function mountPageBackgroundLayer(options: MountPageBackgroundOptions): HTMLElement {
   const background = normalizePageBackground(options.background)
   const layer = document.createElement('div')
@@ -125,12 +116,7 @@ export function mountPageBackgroundLayer(options: MountPageBackgroundOptions): H
   return layer
 }
 
-/**
- * 把图片画进 canvas（与 `draw` 同口径：不放大、最长边 1000px 上限）。
- *
- * 用 canvas 而不是 `<img>` 是上游的选择：运行端需要按容器尺寸重新采样，
- * 避免大图在 1080p 画布上每帧走缩放管线。
- */
+/** 把图片画进 canvas（与 `draw` 同口径：不放大、最长边 1000px 上限）。用 canvas 而不是 `<img>` 是上游的选择：运行端需要按容器尺寸重新采样，避免大图在 1080p 画布上每帧走缩放管线。 */
 function drawPageBackgroundImage(
   canvas: HTMLCanvasElement,
   layer: HTMLElement,

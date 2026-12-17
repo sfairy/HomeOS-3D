@@ -1,10 +1,4 @@
-/**
- * 家居气候图表业务逻辑 composable：
- * - 拉取温度/湿度实体近 24h HA 历史，映射为图表系列；
- * - 维护 ECharts 实例生命周期：双轴/单轴切换时销毁重建，容器不可见时 dispose；
- * - 提供图例数据、切换、空态文案，并响应可见性、认证、WS 重连与配置变化；
- * - 通过 scheduleEchartsTask 队列化渲染任务，避免高频更新抢占主线程。
- */
+/** 家居气候图表业务逻辑 composable：通过 scheduleEchartsTask 队列化渲染任务，避免高频更新抢占主线程。 */
 import { ref, computed, watch, onMounted, onUnmounted, nextTick, type Ref, type ComputedRef } from 'vue'
 import { useScheduledPoll } from '@/domain/widget/use-scheduled-poll'
 import type * as EchartsModuleNS from '@/kernel/chart'
@@ -55,10 +49,7 @@ interface ClimateSummaryRow {
   humidityLevel: ClimateLevel<HumidityLevelKey> | null
 }
 
-/**
- * 读取实体当前读数。
- * `unknown` / `unavailable` / 空串都不算读数（`Number('')` 会得到 0，必须显式挡掉）。
- */
+/** 读取实体当前读数。`unknown` / `unavailable` / 空串都不算读数（`Number('')` 会得到 0，必须显式挡掉）。 */
 function readEntityNumber(entityId: string, entities: Record<string, { state?: string } | undefined>): number | null {
   const raw = entityId ? entities[entityId]?.state : undefined
   if (raw == null || String(raw).trim() === '') return null
@@ -161,12 +152,7 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     return items
   })
 
-  /**
-   * 底部文字摘要：按房间聚合当前读数，行数由已绑定的温湿度实体决定。
-   *
-   * 房间名取自实体显示名去掉「温湿度(计)」「温度 / 湿度」等字样，因此同一房间的
-   * 温度实体与湿度实体折叠成同一行（`客厅 25° 38%`）；湿度实体单独存在时另起一行。
-   */
+  /** 底部文字摘要：按房间聚合当前读数，行数由已绑定的温湿度实体决定。房间名取自实体显示名去掉「温湿度(计)」「温度 / 湿度」等字样，因此同一房间的温度实体与湿度实体折叠成同一行（`客厅 25° 38%`）；湿度实体单独存在时另起一行。 */
   const summaryRows = computed<ClimateSummaryRow[]>(() => {
     const rows: ClimateSummaryRow[] = []
     const rowByKey = new Map<string, ClimateSummaryRow>()
@@ -278,13 +264,10 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
       // 并发调用可能已在 await 期间完成初始化
       if (!chartInstance) chartInstance = echarts.init(chartRef.value)
     }
-    // `notMerge: true` 会让 ECharts 丢弃并重建所有组件与系列，同时重放 600ms 入场动画；
-    // 数据刷新只是换 series，轴/图例/网格都该保留。轴模式切换走的是另一条路径
-    // （`disposeChartInstance` 重建实例），所以这里可以安全地局部合并。
+    // `notMerge: true` 会让 ECharts 丢弃并重建所有组件与系列，同时重放 600ms 入场动画；数据刷新只是换 series，轴/图例/网格都该保留。轴模式切换走的是另一条路径（`disposeChartInstance` 重建实例），所以这里可以安全地局部合并。
     chartInstance.setOption(buildOption(), { notMerge: false, replaceMerge: ['series'], lazyUpdate: true })
     chartAxisMode = nextAxisMode
-    // 不再主动 `resize()`：容器尺寸由 `observeChartResize` 的 ResizeObserver 驱动，
-    // 这里调用只会多做一次同步布局读取。
+    // 不再主动 `resize()`：容器尺寸由 `observeChartResize` 的 ResizeObserver 驱动，这里调用只会多做一次同步布局读取。
   }
 
   function scheduleChartUpdate() {
@@ -320,8 +303,7 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     const token = bumpGeneration()
     try {
       loading.value = true
-      // 单实体契约：并发拉取（服务端有并发信号量 + 30s 结果缓存承接）。单个实体失败
-      // 只丢该条曲线，不让整图报错 —— 对齐原批量接口「缺席实体返回空序列」的语义。
+      // 单实体契约：并发拉取（服务端有并发信号量 + 30s 结果缓存承接）。单个实体失败只丢该条曲线，不让整图报错 —— 对齐原批量接口「缺席实体返回空序列」的语义。
       const settled = await Promise.allSettled(allIds.map((id) => fetchHaHistory(id, HOME_CLIMATE_CHART_HOURS)))
       if (isStale(token)) return
       const byId = new Map<string, HaHistoryPoint[]>()
@@ -360,9 +342,7 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     scheduleChartUpdate()
   })
 
-  // 系列集合变化（增删传感器 / 视图切换）时重置图例隐藏状态。
-  // 原实现是 `deep: true` 监听两条历史曲线 —— 每次轮询都会逐点遍历全部样本，
-  // 只为了做同一件事；用「系列名 + 单位」的指纹既便宜又只在该重置时触发。
+  // 系列集合变化（增删传感器 / 视图切换）时重置图例隐藏状态。原实现是 `deep: true` 监听两条历史曲线 —— 每次轮询都会逐点遍历全部样本，只为了做同一件事；用「系列名 + 单位」的指纹既便宜又只在该重置时触发。
   watch(
     () => legendItems.value.map((item) => `${item.seriesName}|${item.kind}`).join('~'),
     () => {

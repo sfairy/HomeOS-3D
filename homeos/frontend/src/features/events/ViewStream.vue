@@ -1,8 +1,4 @@
-<!--
-  事件历史页「事件流」子视图——卡片化展示实体状态变更事件，含降级横幅、
-  空态、加载/错误态与上下页分页。
-  Q05：长列表走 VirtualList 窗口化，可视行观感不变。
--->
+<!-- 事件历史页「事件流」子视图——卡片化展示实体状态变更事件，含降级横幅、空态、加载/错误态与上下页分页。Q05：长列表走 VirtualList 窗口化，可视行观感不变。 -->
 <script setup>
 import { computed } from 'vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'

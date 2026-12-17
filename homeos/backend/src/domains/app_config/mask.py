@@ -8,11 +8,7 @@ from typing import Any
 
 from .constants import CONFIG_MASK_PLACEHOLDER
 
-#: 敏感字段 key 正则（password/token/secret 等）。
-#:
-#: ``icecredential`` 是 WebRTC TURN 的凭据（``webrtc.iceCredential``）：它不含
-#: password/token/key 等词，早期的正则漏了它，于是管理员 GET /system/config 与备份
-#: 导出都会带出明文 TURN 密码。
+#: 敏感字段 key 正则（password/token/secret 等）。``icecredential`` 是 WebRTC TURN 的凭据（``webrtc.iceCredential``）：它不含password/token/key 等词，早期的正则漏了它，于是管理员 GET /system/config 与备份导出都会带出明文 TURN 密码。
 SENSITIVE_FIELD_RE = re.compile(
     r"password|token|secret|apikey|webhook|credential|key$", re.IGNORECASE
 )
@@ -88,10 +84,7 @@ def apply_import_replace_preserving_secrets(imported: dict[str, Any], current: d
     return out
 
 
-#: 「显式清空」哨兵：前端要删掉已保存的密钥时传这个值。
-#:
-#: 空串做不到这一点 —— 空串与 ``None`` 都被当成「沿用旧值」（``strip_masked_placeholders``
-#: 会把它们删掉），于是用户永远无法清除已配置的 API Key。
+#: 「显式清空」哨兵：前端要删掉已保存的密钥时传这个值。空串做不到这一点 —— 空串与 ``None`` 都被当成「沿用旧值」（``strip_masked_placeholders``会把它们删掉），于是用户永远无法清除已配置的 API Key。
 CLEAR_SECRET_SENTINEL = "__HOMEOS_CLEAR__"
 
 

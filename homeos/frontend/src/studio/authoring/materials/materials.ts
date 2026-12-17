@@ -74,14 +74,7 @@ export function deleteCustomMaterialStyle(runtime: StudioAppRuntime, styleId: an
   const affectedItems = runtime.appCtx.studioState.items.filter((sceneItem) => sceneItem.materialStyle === styleId),
     affectedDoors = runtime.appCtx.studioState.doors.filter((sceneDoor) => sceneDoor.materialStyle === styleId)
 
-  /**
-   * 撤销快照要**先于**存储写入拍。
-   *
-   * 早期先写 localStorage 再 capture：撤销只把物件上的 `materialStyle` 还原，被删掉的
-   * 个人预设本身回不来，于是「撤销」之后档位 id 指向一个不存在的预设（被
-   * `normalizeMaterialStyle` 静默打回 `auto`），用户看到的是「撤销没用」。
-   * 快照必须在写存储之前拍，撤销时连存储一起回滚。
-   */
+  /** 撤销快照要**先于**存储写入拍。快照必须在写存储之前拍，撤销时连存储一起回滚。 */
   const undoSnapshot = runtime.captureUndoSnapshot()
   const previousRecords = runtime.loadCustomMaterialStyles()
   const nextRecords = previousRecords.filter((customStyleRecord: any) => customStyleRecord.id !== styleId)
@@ -197,11 +190,7 @@ export function commitItemMaterialEdit(runtime: StudioAppRuntime, mutationFuncti
 }
 
 /** 写入 / 清除逐物件材质覆盖色。 */
-/**
- * 一条面板行可能代表**多个 GLB 材质**：车辆按语义槽位归并后，同一行里颜色/参数一致的
- * 材质并成了一个色块（见 `VEHICLE_MATERIAL_SLOTS`）。写回时按色块展开成真实材质名列表，
- * 否则改色只会命中分格里的第一个材质。
- */
+/** 一条面板行可能代表**多个 GLB 材质**：车辆按语义槽位归并后，同一行里颜色/参数一致的材质并成了一个色块（见 `VEHICLE_MATERIAL_SLOTS`）。写回时按色块展开成真实材质名列表，否则改色只会命中分格里的第一个材质。 */
 function materialSlotWriteTargets(slotEntries: any, materialName: any) {
   const slotEntry = Array.isArray(slotEntries)
     ? slotEntries.find((candidate: any) => candidate.name === materialName || candidate.members?.includes(materialName))
@@ -341,8 +330,7 @@ export function materialSlotPanelSignatureFor(runtime: StudioAppRuntime, modelIt
   return [
     modelItem?.id || '',
     runtime.appCtx.sceneStyle,
-    // 主题身份也算面板签名：应用 / 切换主题会改每个槽的实际显色，
-    // 不参与签名的话已选物件的「材质属性」面板会停在旧颜色上。
+    // 主题身份也算面板签名：应用 / 切换主题会改每个槽的实际显色，不参与签名的话已选物件的「材质属性」面板会停在旧颜色上。
     materialThemeController().contentSignature(),
     materialSlotEntries === null ? 'pending' : 'ready',
     JSON.stringify(modelItem?.materialOverrides || {}),
@@ -364,8 +352,7 @@ export function materialStyleSwatchColors(
 ) {
   return materialStylePresetSwatchColors(preset, fallbackPalette || runtime.backgroundSettings(), {
     roles: slotRoles,
-    // 必须带模型类型：`vanity` 的立式镜、`tv_standard` 的机身、`side-table` 的台面
-    // 都是逐模型覆写，不带类型色卡只会画通用角色色，和实际出图对不上。
+    // 必须带模型类型：`vanity` 的立式镜、`tv_standard` 的机身、`side-table` 的台面都是逐模型覆写，不带类型色卡只会画通用角色色，和实际出图对不上。
     modelType,
   })
 }
@@ -458,7 +445,7 @@ export function materialSlotMetaText(_runtime: StudioAppRuntime, slotEntry: any)
   return metaParts.join(' · ')
 }
 
-/** 门的材质部件表（部件顺序 `DOOR_MATERIAL_PARTS` / 各门型部件 / 部件索引）统一放在`materials/model-material-roles.ts`：运行时出图、材质面板与 CI 校验脚本共用同一份事实（门没有 GLB 可扫，槽位全靠这张表定义），门型增删部件时不会两边各… */
+/** 门的材质部件表（部件顺序 `DOOR_MATERIAL_PARTS` / 各门型部件 / 部件索引）统一放在`materials/model-material-roles.ts`：运行时出图、材质面板与 CI 校验脚本共用同一份事实（门没有 GLB 可扫，槽位全靠这张表定义），门型增删部件时不会两边各改一份。 */
 
 /** 门部件「跟随主题」时读的调色板键（返回色号）。 */
 /** 门的逐部件材质 —— 出图与面板**同源**的那一份（改这里就等于同时改画面与检查面板）。 */
@@ -649,10 +636,7 @@ export function materialCoverageSummary(_runtime: StudioAppRuntime, overrideCoun
 
 /** 一条槽位行：左边角色 / 槽位号 / GLB 名，右边色块 + 十六进制 + 参数 + 复位。 */
 export function createMaterialSlotRow(runtime: StudioAppRuntime, slotEntry: any) {
-  /**
-   * 归并行（车辆语义槽位）里一个色块可能代表多个 GLB 材质：
-   * 主控件绑第一格，其余分格各出一组小色块，写回按分格展开（见 `materialSlotWriteTargets`）。
-   */
+  /** 归并行（车辆语义槽位）里一个色块可能代表多个 GLB 材质：主控件绑第一格，其余分格各出一组小色块，写回按分格展开（见 `materialSlotWriteTargets`）。 */
   const slotVariants = Array.isArray(slotEntry.variants) && slotEntry.variants.length ? slotEntry.variants : null,
     primaryVariant = slotVariants?.[0] || slotEntry,
     /** 控件上的写入键：分格里第一个真实材质名（`setItemMaterialOverride` 会展开整格）。 */
@@ -698,10 +682,7 @@ export function createMaterialSlotRow(runtime: StudioAppRuntime, slotEntry: any)
     (slabBadgeElement.title =
       materialSlabLabel(slotEntry.slab) + '整图：这一槽会贴一张自带的石材纹路（颜色仍可调，纹路不受影响）'),
     slotEntry.slab || (slabBadgeElement.hidden = true),
-    /**
-     * 图集槽位：颜色是贴图烘焙出来的（车漆 / 玻璃 / 尾灯 / 轮毂都在同一张 UV 图集里），
-     * 换一个纯色只会把整张图集盖掉 —— 所以这里**不给改色**，只留表面参数。
-     */
+    /** 图集槽位：颜色是贴图烘焙出来的（车漆 / 玻璃 / 尾灯 / 轮毂都在同一张 UV 图集里），换一个纯色只会把整张图集盖掉 —— 所以这里**不给改色**，只留表面参数。 */
     (atlasBadgeElement.className = 'material-slot-slab'),
     (atlasBadgeElement.textContent = '图集'),
     (atlasBadgeElement.title =
@@ -755,10 +736,7 @@ export function createMaterialSlotRow(runtime: StudioAppRuntime, slotEntry: any)
   )
 }
 
-/**
- * 归并行里的其余色块：一行「灯罩与灯组」里前灯罩是白的、尾灯罩是红的、灯组外壳是暗的，
- * 三格各自一格色块，改哪格只写哪格里的材质（不会把尾灯刷成前灯色）。
- */
+/** 归并行里的其余色块：一行「灯罩与灯组」里前灯罩是白的、尾灯罩是红的、灯组外壳是暗的，三格各自一格色块，改哪格只写哪格里的材质（不会把尾灯刷成前灯色）。 */
 function createMaterialSlotVariantList(runtime: StudioAppRuntime, slotVariants: any[]) {
   const variantListElement = domElement(document, 'div', 'material-slot-variants')
   for (const slotVariant of slotVariants) {

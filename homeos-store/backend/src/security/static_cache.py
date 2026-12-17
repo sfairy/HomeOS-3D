@@ -28,10 +28,7 @@ STATIC_ASSET_PREFIXES = ('/store-static/', '/fonts/', '/store/v1/product-images/
 #: 精确路径（无前缀语义）的稳定 URL。
 STATIC_ASSET_PATHS = frozenset({'/store-appearance.css'})
 
-#: 构建产物里的内容哈希文件名：`index-a1b2c3d4.js` / `theme-1a2b3c4d.css`。
-#: 哈希是 base64url（可含 `-` / `_`，如 `SettingsView--SbKJ3Xb.js`），必须按 8 位全字符集匹配。
-#: 这类 URL 变内容必变名字，可以下发 immutable 长缓存；对它们用 `no-cache`
-#: 会让每次导航都重发十几个 304（WAN 下累计 60–200ms 的串行往返）。
+#: 构建产物里的内容哈希文件名：`index-a1b2c3d4.js` / `theme-1a2b3c4d.css`。哈希是 base64url（可含 `-` / `_`，如 `SettingsView--SbKJ3Xb.js`），必须按 8 位全字符集匹配。
 _HASHED_BUILD_ASSET = re.compile(r'-[0-9a-zA-Z_-]{8}\.(?:js|css|woff2?|ttf|svg|webp|avif|png|jpg|jpeg)$')
 
 

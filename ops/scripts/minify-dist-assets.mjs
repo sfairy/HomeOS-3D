@@ -1,51 +1,5 @@
 #!/usr/bin/env node
-/**
- * 构建期压缩 **Vite 覆盖不到的那部分 dist 产物**的 CSS 与 JS。
- *
- * 两类漏网文件：
- * 1. `static/**`：`public/static` 原样拷进来的固定路径样式与经典脚本；
- * 2. `modules/runtime` 下的 CSS：runtime 构建用自己的 `closeBundle` 直接写盘，绕过了
- *    Vite 的 CSS 管线（漏掉时 `core/stage.css` 以 210KB / 7986 行源码形态下发）。
- *
- * ## 为什么要单独一步
- *
- * 两个前端的 `public/static/**` 是**不经打包器**的固定路径文件：商店外壳引
- * `/store-static/theme.css`、`store.css`、`scene/*.css`；主应用引 `app.css`、
- * `3d-studio/studio.css`（124KB / 5694 行）、`boot-guard.js`、`3d-studio/studio-loading.js`。
- * 它们按 URL 交付、文件名不能带哈希，因此 Vite 的 minify 完全覆盖不到 —— 原样拷贝进产物。
- *
- * 实测未压缩合计约 1 MB。跑裸 `vite build` 会跳过本步：产物照常能跑，只是白传一倍字节，
- * 没有构建错误、没有类型错误、`check:precompress` 也照样通过（它只校验 sidecar 是否最新）。
- * 本仓库真实发生过：排查 chunk 体积时连跑几次裸 `vite build`，线上目录 CSS 全部退回未压缩。
- *
- * ## 处理方式
- *
- * - CSS 走 lightningcss（只 minify，不给 targets，不降级、不加前缀）；
- * - JS 走 esbuild `transform`，参数与 `ops/vite/build.ts` 的 `bundleClassicIife` 对齐
- *   （`platform: browser` / `target: es2022` / `minify: true`），`legalComments: 'none'`；
- * - 两者都跳过顶层 `assets/`（Vite 已压）与 `vendor/`（第三方原样分发，逐字段对齐其上游
- *   构建产物，重压只会让「上游更新时无法 diff」）。
- *
- * ## 判定「未压缩」的口径
- *
- * 不看「能否再省 1 字节」——已压缩文件再压也可能因归一化差几字节，直判会让 `--check`
- * 在刚压完的下一次运行里报红。改为**收益 ≥512 字节** 或 **换行 ≥10 行且仍有收益**：
- * 真实未压缩文件的收益是 40%+、单文件动辄上万字节，不会漏。
- *
- * ## 写入安全
- *
- * 走「临时文件 + rename」。`writeFileSync` 是先截断再写，构建在这一刻被打断就留下半截文件；
- * 而半截文件再压一次也省不掉字节，`--check` 会把它当成「已压缩」放过 —— 门禁全绿、
- * 镜像里却是残缺产物。CSS 另有一道花括号配平自检，专门抓这种截断。
- *
- * 用法
- * ----
- *   node ops/scripts/minify-dist-assets.mjs            # 就地压缩（构建链调用）
- *   node ops/scripts/minify-dist-assets.mjs --check    # 只校验：有未压缩项即 exit 1（CI）
- *   node ops/scripts/minify-dist-assets.mjs --dir <路径>  # 只处理指定目录（dev 增量重建）
- *
- * 回滚：从 `build:frontend` 去掉这一步。
- */
+/** 构建期压缩 **Vite 覆盖不到的那部分 dist 产物**的 CSS 与 JS。它们按 URL 交付、文件名不能带哈希，因此 Vite 的 minify 完全覆盖不到 —— 原样拷贝进产物。 */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { transform as esbuildTransform } from 'esbuild'
@@ -58,20 +12,14 @@ import { REPO_ROOT } from '../lib/repo.mjs'
 const ASSET_ROOTS = [
   join(REPO_ROOT, 'dist/homeos/frontend/static'),
   join(REPO_ROOT, 'dist/homeos-store/frontend/static'),
-  // runtime 模块：由 vite.runtime.config.ts 的 closeBundle 直接写盘。它已在构建里压过
-  // （`bundleRuntimeCss` 调 lightningcss），这里纳入扫描是为了让 `--check` 能抓到回归 ——
-  // 只压不查的话，构建里那一处改漏了没有任何门禁会报。
+  // runtime 模块：由 vite.runtime.config.ts 的 closeBundle 直接写盘。它已在构建里压过（`bundleRuntimeCss` 调 lightningcss），这里纳入扫描是为了让 `--check` 能抓到回归 —— 只压不查的话，构建里那一处改漏了没有任何门禁会报。
   join(REPO_ROOT, 'dist/homeos/frontend/modules'),
 ]
 const SKIP_DIRS = new Set(['assets', 'vendor'])
 const HANDLED_EXTENSIONS = ['.css', '.js']
 const CHECK_ONLY = process.argv.includes('--check')
 
-/**
- * 可选 `--dir <路径>`：只处理指定目录（可重复），用于 dev 的增量重建 ——
- * 每个 watch 组只该压自己那棵树，否则「只重建了主应用」也会顺手改写商店产物。
- * 不给时仍扫描上面三棵默认根，`bun run minify:dist-assets` 的行为不变。
- */
+/** 可选 `--dir <路径>`：只处理指定目录（可重复），用于 dev 的增量重建 —— 每个 watch 组只该压自己那棵树，否则「只重建了主应用」也会顺手改写商店产物。不给时仍扫描上面三棵默认根，`bun run minify:dist-assets` 的行为不变。 */
 const EXPLICIT_DIRS = (() => {
   const dirs = []
   const argv = process.argv.slice(2)
@@ -90,23 +38,13 @@ const EXPLICIT_DIRS = (() => {
 })()
 const SCAN_ROOTS = EXPLICIT_DIRS.length ? EXPLICIT_DIRS : ASSET_ROOTS
 
-/**
- * 「判定为未压缩」的最小收益：512 字节。
- *
- * 不用 `minified.length < code.length` 直判，是因为压过一轮的文件再压也可能因 BOM /
- * `@import` 归一化再省掉几个字节 —— 那种差值不是「没压过」。
- */
+/** 「判定为未压缩」的最小收益：512 字节。不用 `minified.length < code.length` 直判，是因为压过一轮的文件再压也可能因 BOM / `@import` 归一化再省掉几个字节 —— 那种差值不是「没压过」。 */
 const MIN_SAVING_BYTES = 512
-//: 换行数达到这个量级说明文件还带着源码格式（已压缩文件通常只有 0–4 个换行）。
+// : 换行数达到这个量级说明文件还带着源码格式（已压缩文件通常只有 0–4 个换行）。
 const MIN_UNMINIFIED_NEWLINES = 10
 
 /**
  * 结构自检：花括号必须配平，且不能停在注释 / 字符串中间。
- *
- * lightningcss 对**被截断**的 CSS 是宽容的（不闭合的块照样解析成功），所以
- * 「解析失败」抓不到「文件写了一半」。而半截文件再压一次也省不掉 512 字节，
- * 于是会被判成已压缩 —— 门禁全绿、产物残缺。配平扫描是这类损坏最直接的特征。
- *
  * @returns 描述问题的文本；正常返回 null
  */
 function cssStructureError(code) {
@@ -232,8 +170,7 @@ for (const root of SCAN_ROOTS.filter((dir) => existsSync(dir))) {
 const LABEL = '[minify-dist-assets]'
 
 if (CHECK_ONLY) {
-  // 解析失败**不能**在 --check 里被放过：这正是「产物被截断/写坏」的表现，
-  // 而截断片段压不动、会被下面「已压缩」的判定当成功。
+  // 解析失败**不能**在 --check 里被放过：这正是「产物被截断/写坏」的表现，而截断片段压不动、会被下面「已压缩」的判定当成功。
   if (unparsable.length) {
     console.error(`${LABEL} 有 ${unparsable.length} 个产物文件结构损坏：`)
     for (const item of unparsable.slice(0, 10)) {

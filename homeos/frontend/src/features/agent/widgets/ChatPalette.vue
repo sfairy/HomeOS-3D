@@ -1,14 +1,4 @@
-<!--
-  ChatPalette — HomeOS 智能管家面板（对照源码 HomeOSSidebarAgentPanel 移植）
-
-  形态：整栏停靠（贴侧边、整高、20px 圆角 + 七彩 conic 光边），不再是居中弹窗。
-  - 宽屏：停靠在信息栏同侧（layout.panelPosition，默认右侧），宽度 300~360px；
-  - 窄屏：铺满可用宽度，与源码手机端一致。
-  交互：顶栏 / 悬浮伴侣双击唤起；Esc 收起；不再用遮罩挡页面，点面板外不会误关。
-
-  与参考实现的差异（本项目为超集，保留不删）：SSE 流式出字、工具轨迹、本地历史会话、
-  浏览器 / HA 语音输入、安全拦截提示与「去配置管家」引导。
--->
+<!-- ChatPalette — HomeOS 智能管家面板（对照源码 HomeOSSidebarAgentPanel 移植） -->
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -91,21 +81,13 @@ const sessionId = ref(initialSession?.id || newAgentChatSessionId())
 if (initialSession) writeAgentChatCurrentId(initialSession.id)
 const input = ref('')
 const busy = ref(false)
-/**
- * 语音输入形态：true = 按住说话（圆环 + HUD），false = 键盘输入。
- * 默认键盘 —— 桌面端以打字为主，与源码 MobileAgentChatSheet 的 `d=true` 初值一致。
- */
+/** 语音输入形态：true = 按住说话（圆环 + HUD），false = 键盘输入。默认键盘 —— 桌面端以打字为主，与源码 MobileAgentChatSheet 的 `d=true` 初值一致。 */
 const voiceMode = ref(false)
 /** 本轮语音已被上滑取消：识别结果回来时丢弃，不落进输入框也不发送 */
 const discardVoice = ref(false)
 const messages = ref<ChatMessage[]>(initialSession?.messages ?? [])
 
-/**
- * 已定稿回复的 markdown 剥离缓存（模板对每条历史消息都要跑 `agentReplyText` 的三次正则）。
- *
- * 缓存按「对象身份 + 原文」双键：消息对象是响应式代理、身份稳定，但同一条消息的重试 /
- * 编辑会让文本变化 —— 只认身份会渲染出上一次的文案。
- */
+/** 已定稿回复的 markdown 剥离缓存（模板对每条历史消息都要跑 `agentReplyText` 的三次正则）。缓存按「对象身份 + 原文」双键：消息对象是响应式代理、身份稳定，但同一条消息的重试 / 编辑会让文本变化 —— 只认身份会渲染出上一次的文案。 */
 const settledReplyTextCache = new WeakMap<object, { text: string; formatted: string }>()
 function settledReplyText(message: ChatMessage): string {
   const cached = settledReplyTextCache.get(message)
@@ -146,11 +128,7 @@ const showTyping = computed(
   () => busy.value && !messages.value.some((message) => message.streaming && bubbleHasContent(message)),
 )
 
-/**
- * 管家动态状态：与源码面板顶栏同一口径 —— 聆听 / 响应优先，其余显示**后台设置的模型**。
- * 文案由 `agentModelLabel` 统一产出（只认 `/agent/ping` 的 provider + model），
- * 这里不再写死任何型号，否则换了模型界面会一直报旧名字。
- */
+/** 管家动态状态：与源码面板顶栏同一口径 —— 聆听 / 响应优先，其余显示**后台设置的模型**。文案由 `agentModelLabel` 统一产出（只认 `/agent/ping` 的 provider + model），这里不再写死任何型号，否则换了模型界面会一直报旧名字。 */
 const headerStatus = computed(() => {
   if (listening.value) return '正在聆听...'
   if (busy.value) return '正在响应...'
@@ -192,11 +170,7 @@ const {
   },
 })
 
-/**
- * 空闲让位：必须声明在下面那个 `immediate: true` 的 watch **之前**。
- * 该 watch 在 setup 里同步跑一次（面板带着 open=true 挂载），会立刻调 `startIdleWatch()`；
- * 若 `idleTimer` 的 `let` 声明写在后面，就是 TDZ —— "Cannot access 'idleTimer' before initialization"。
- */
+/** 空闲让位：必须声明在下面那个 `immediate: true` 的 watch **之前**。该 watch 在 setup 里同步跑一次（面板带着 open=true 挂载），会立刻调 `startIdleWatch()`；若 `idleTimer` 的 `let` 声明写在后面，就是 TDZ —— "Cannot access 'idleTimer' before initialization"。 */
 let idleTimer: ReturnType<typeof setInterval> | null = null
 let lastActivityAt = Date.now()
 
@@ -240,12 +214,10 @@ watch(
     stopIdleWatch()
     stopListen()
   },
-  // 面板可能是**带着 open=true 挂载**的（悬浮伴侣 / 快捷键直接拉起），此时 watch
-  // 不会触发 —— 于是 ping 永远是 null，顶栏一路显示「未连接」。首次也要探测一次。
+  // 面板可能是**带着 open=true 挂载**的（悬浮伴侣 / 快捷键直接拉起），此时 watch 不会触发 —— 于是 ping 永远是 null，顶栏一路显示「未连接」。首次也要探测一次。
   { immediate: true },
 )
-// 悬浮伴侣长按说话后留下的消息：取一条发一条，发完立刻清空，
-// 保证「面板被别处打开」时不会莫名冒出一条旧语音。
+// 悬浮伴侣长按说话后留下的消息：取一条发一条，发完立刻清空，保证「面板被别处打开」时不会莫名冒出一条旧语音。
 watch(
   () => chrome.pendingAgentPrompt,
   (text) => {
@@ -255,12 +227,7 @@ watch(
   },
 )
 useFocusTrap(rootRef, openRef)
-/**
- * 模态与停靠二选一：
- * - 浮动面板是模态（对话期间应独占交互），补 `aria-modal` 并隔离背景；
- * - 停靠（docked）时它只是侧边的一块常驻区域，声明模态会让读屏谎称整页不可用，
- *   所以停靠态不声明、也不隔离。
- */
+/** 模态与停靠二选一：停靠（docked）时它只是侧边的一块常驻区域，声明模态会让读屏谎称整页不可用，所以停靠态不声明、也不隔离。 */
 const modalRef = computed(() => openRef.value && !props.docked)
 useBackgroundInert(rootRef, modalRef)
 onBeforeUnmount(stopIdleWatch)
@@ -333,7 +300,7 @@ function close() {
   emit('close')
 }
 
-/* ------------------------------------------------- 语音形态：按住说话 / 键盘 */
+/* 语音形态：按住说话 / 键盘 */
 
 /** 键盘 ↔ 按住说话：切走时先停掉正在进行的识别，避免 HUD 消失后麦克风还开着 */
 function toggleVoiceMode() {
@@ -350,11 +317,7 @@ function startVoiceHold() {
   startListen()
 }
 
-/**
- * 松手：取消就把结果标记为丢弃；正常松手交给 onFinal 继续。
- *
- * 无论哪种都要先 stopListen —— 否则麦克风会一直被占用到下一次操作。
- */
+/** 松手：取消就把结果标记为丢弃；正常松手交给 onFinal 继续。无论哪种都要先 stopListen —— 否则麦克风会一直被占用到下一次操作。 */
 function stopVoiceHold(canceled: boolean) {
   discardVoice.value = canceled
   if (canceled) input.value = ''
@@ -405,10 +368,7 @@ function copyBubble(text: string): void {
   }
 }
 
-/**
- * 重新生成：从目标助手气泡往前找到最近一条用户消息，删掉这一轮之后的所有消息再重发。
- * 同时保留用户原话，避免出现「重发后上下文对不上」。
- */
+/** 重新生成：从目标助手气泡往前找到最近一条用户消息，删掉这一轮之后的所有消息再重发。同时保留用户原话，避免出现「重发后上下文对不上」。 */
 async function regenerate(index: number): Promise<void> {
   if (busy.value) return
   const target = messages.value[index]

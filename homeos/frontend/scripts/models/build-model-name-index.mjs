@@ -1,28 +1,5 @@
 #!/usr/bin/env bun
-/**
- * 产物三份：
- * 1. `src/studio/authoring/loaders/external-models/model-file-names.generated.ts`
- *    —— 模型 id → 磁盘文件名主干（中文），运行时 `modelAssetUrl()` 用它拼 URL；
- * 2. `scripts/models/specs/model-file-names.json` —— 同一张表的机读版，给 Python / 其它
- *    非 TS 工具用；
- * 3. `models/MODEL-NAMES.md` —— 给人看的对照表（英文 id / 中文文件名 / 显示名）。
- *
- * 中文名来源按优先级：
- * 1. 模型库卡片 `data-item-type` 与 `data-library-name`（真值）；
- * 2. 注册表别名：`smallcar` → `car` 这类「key 与文件名不同」的条目；
- * 3. `specs/model-name-overrides.json`：没有卡片的中文名（人工补，允许后续替换）。
- *
- * 文件名与显示名不是一回事：显示名可以有空格、可以在不同分区重名，而磁盘文件名
- * 必须去空格、全库唯一。少数款（没有中文显示名，或中文显示名与他人撞车）用
- * `specs/model-file-name-overrides.json` 指定文件名主干。
- *
- * 用法（仓库根目录）：
- * ```bash
- * bun homeos/frontend/scripts/models/build-model-name-index.mjs            # 写文件
- * bun homeos/frontend/scripts/models/build-model-name-index.mjs --check    # 只校验（门禁用）
- * bun homeos/frontend/scripts/models/build-model-name-index.mjs --json     # 机读结果
- * ```
- */
+/** 产物三份：文件名与显示名不是一回事：显示名可以有空格、可以在不同分区重名，而磁盘文件名必须去空格、全库唯一。 */
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -116,12 +93,7 @@ for (const { id } of idRows) {
 /** 文件名主干（只依赖第一轮已知的显示名）。 */
 const stemFor = (id) => fileNameOverrides[id] ?? toFileStem(nameById.get(id)?.name ?? '')
 
-/**
- * 主干 / 英文 id → 模型 id，用来把注册表 URL 认回 id。
- *
- * 先放上一版生成表的反向映射（描述符里的 URL 就是它拼出来的），再补本轮已算出
- * 主干和英文 id —— 生成表为空（首次落地）时靠英文 id 兜底，两种状态都能收敛。
- */
+/** 主干 / 英文 id → 模型 id，用来把注册表 URL 认回 id。先放上一版生成表的反向映射（描述符里的 URL 就是它拼出来的），再补本轮已算出主干和英文 id —— 生成表为空（首次落地）时靠英文 id 兜底，两种状态都能收敛。 */
 const idForStem = new Map()
 for (const [id, stem] of Object.entries(MODEL_FILE_STEMS)) {
   if (stem && !idForStem.has(stem)) idForStem.set(stem, id)
@@ -175,7 +147,7 @@ const rows = idRows.map(({ folder, id }) => {
 
 const unnamed = rows.filter((row) => !row.stem)
 
-/* ------------------------------- 校验 ------------------------------- */
+/* 校验 */
 
 const errors = []
 
@@ -229,7 +201,7 @@ for (const row of rows) {
 const strayOverrides = Object.keys(overrides).filter((id) => !rows.some((row) => row.id === id))
 const strayFileNameOverrides = Object.keys(fileNameOverrides).filter((id) => !rows.some((row) => row.id === id))
 
-/* ----------------------------- 产物渲染 ----------------------------- */
+/* 产物渲染 */
 
 /** 生成 TS 映射表：按分区顺序排，diff 稳定。 */
 function renderTypeScript() {
@@ -312,10 +284,7 @@ function renderMarkdown() {
   return lines.join('\n') + '\n'
 }
 
-/**
- * 生成结果必须先过仓库的 Biome 配置，否则 `--check` 会拿「生成器口味」去比「格式化后的
- * 磁盘文件」，每次 `biome format` 都把这条门禁变红。口径说明见 `ops/lib/biome-format.mjs`。
- */
+/** 生成结果必须先过仓库的 Biome 配置，否则 `--check` 会拿「生成器口味」去比「格式化后的磁盘文件」，每次 `biome format` 都把这条门禁变红。口径说明见 `ops/lib/biome-format.mjs`。 */
 const markdown = renderMarkdown()
 const typeScript = formatGenerated(renderTypeScript(), generatedTsFile)
 const jsonText =

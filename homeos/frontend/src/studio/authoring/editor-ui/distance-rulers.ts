@@ -1,14 +1,4 @@
-/**
- * 毫米标尺的界面层（`createDistanceRulers` 的对应实现）。
- *
- * 为什么用 HTML 叠层而不是直接画在 canvas 上：标尺上的数字要能**点进去改**，
- * 而 canvas 里做可编辑文本需要自己实现光标、选区、输入法组合 —— 在一张户型图上
- * 完全不值得。叠层只负责定位，测量仍走纯函数；**标尺线**仍画在 canvas 上
- * （虚线 + 端点），因为那是「画面的一部分」，不参与命中。
- *
- * 标签避让用「候选评分 + 障碍分档」：网格 25 档与贴边候选里挑「压得最少、离首选点最近」
- * 的那个。压住选中件手柄框才隐藏（挡操作），压住另一条标尺只扣分（读数不该因此消失）。
- */
+/** 毫米标尺的界面层（`createDistanceRulers` 的对应实现）。 */
 import type { StudioAppRuntime } from '../app-runtime/contract'
 import {
   bestLabelPlacement,
@@ -85,18 +75,8 @@ function ensureLayer(runtime: StudioAppRuntime): RulerLayer | null {
   return layer
 }
 
-/**
- * 测量对象：只在「恰好选中一件可测物品」时出现。
- *
- * 与 `cw` 对齐：单选、不是隐藏 / 锁定、不是洞口 / 铭牌 / 排风扇。
- * 多选时每个方向都有多个参照，标签会互相压住，读数也不再是「这件的间距」。
- */
-/**
- * 该物件是否不参与测距（`cw` 的排除集合）。
- *
- * 单独成函数而不是摊在 `rulerTarget` 里：排除项会继续增加（每次加一条都会把
- * `rulerTarget` 更长），而它们的语义是同一件事 —— 「这个类型没有间距语义」。
- */
+/** 测量对象：只在「恰好选中一件可测物品」时出现。 */
+/** 该物件是否不参与测距（`cw` 的排除集合）。单独成函数而不是摊在 `rulerTarget` 里：排除项会继续增加（每次加一条都会把`rulerTarget` 更长），而它们的语义是同一件事 —— 「这个类型没有间距语义」。 */
 function isRulerExcluded(item: Record<string, unknown>): boolean {
   if (RULER_EXCLUDED_ITEM_TYPES.has(String(item.type))) return true
   // 庭院绘制（区域 / 汀步 / 围挡 / 庭院门）没有「到墙面的间距」。
@@ -162,14 +142,7 @@ function measureItems(runtime: StudioAppRuntime): Record<string, unknown>[] {
   )
 }
 
-/**
- * 每次渲染建一次的投影器：`planToScreen`（zoom / offset）之后再叠上平面视图旋转。
- *
- * 标尺的标签（HTML 叠层）与标尺虚线（`restore()` 之后）都画在画布的旋转之外，
- * 必须自己补这一次，否则视图转 90°/180°/270° 时标尺会停在未旋转的位置
- * （读数对、位置错，就是「边距显示错位」）。三处调用点（避让障碍 / 标签落点 /
- * 虚线端点）共用同一个投影器：一帧里十来个点只建一次变换，也不会彼此脱节。
- */
+/** 每次渲染建一次的投影器：`planToScreen`（zoom / offset）之后再叠上平面视图旋转。标尺的标签（HTML 叠层）与标尺虚线（`restore()` 之后）都画在画布的旋转之外，必须自己补这一次，否则视图转 90°/180°/270° 时标尺会停在未旋转的位置（读数对、位置错，就是「边距显示错位」）。 */
 function viewProjector(runtime: StudioAppRuntime): (point: Point) => Point {
   const rotate = createViewRotation(runtime.appCtx.planView?.rotation ?? 0, {
     width: runtime.appCtx.planViewWidth,
@@ -179,13 +152,7 @@ function viewProjector(runtime: StudioAppRuntime): (point: Point) => Point {
   return (planPoint) => rotate(planToScreen(planPoint))
 }
 
-/**
- * 标签避让的障碍：**只有选中件自己的手柄框**（四角 + 旋转手柄，外扩 10px）。
- *
- * `nS` 只传这一个矩形。此前这里还塞进了切换条与灯带工具条，导致标签被推得
- * 远离物件、甚至因为「压住东西」而整条不显示 —— 而切换条在画布右上角，标尺本来就不会
- * 跑到那里去。
- */
+/** 标签避让的障碍：**只有选中件自己的手柄框**（四角 + 旋转手柄，外扩 10px）。 */
 function collectObstacles(
   runtime: StudioAppRuntime,
   item: Record<string, unknown>,
@@ -211,29 +178,9 @@ function collectObstacles(
   }
 }
 
-/**
- * 标签的排版（`createDistanceRulers.render` 的候选评分法）。
- *
- * 早期这里复用 3D 标签排版器并开 `requireClear`：首选点被挡就整条藏起来。
- * 上游不是这样 —— 它在首选点周围试 **25 个网格位置**，再加上「贴着每个障碍四条边」的
- * 候选，按「压住障碍的面积 → 离首选点的距离」打分取最优，只有最优解仍然压住障碍才隐藏。
- * 差别在密集户型里非常明显：上游的标尺会往旁边挪一格，我们则直接消失。
- *
- * 与上游的两处**有意差异**（小件上四条标尺同时出现时最明显）：
- * 1. 障碍分档：压住选中件手柄框（挡操作）才算「必须藏」；压住另一条标尺只扣分。
- * 少显示一条读数，比两条稍微叠一点更糟 —— 前者用户根本改不了那个方向。
- * 2. 正在输入的标签永不隐藏：把用户正在敲的输入框藏掉并丢焦点，比标签被挡更不能接受。
- *
- * 评分本身是纯函数（`bestLabelPlacement`，在 plan 模块里），本层只负责量尺寸与写样式。
- */
+/** 标签的排版（`createDistanceRulers.render` 的候选评分法）。障碍分档：压住选中件手柄框（挡操作）才算「必须藏」；压住另一条标尺只扣分。 */
 
-/**
- * 尺寸缓存键：只有这些输入变了，盒子宽高才会变。
- *
- * `offsetWidth` 是**强制重排**的读操作。标尺每帧都要重排（`refreshStudioView` 每帧调
- * `refreshDistanceRulers`），四个标签逐条「写 hidden → 读尺寸」就是每帧四轮读写交替。
- * 缓存之后，只有文案 / 只读态 / 聚焦态（`:focus-within` 会改字号与内边距）变化时才量。
- */
+/** 尺寸缓存键：只有这些输入变了，盒子宽高才会变。缓存之后，只有文案 / 只读态 / 聚焦态（`:focus-within` 会改字号与内边距）变化时才量。 */
 function metricsKey(label: RulerLabel): string {
   return `${label.target.textContent ?? ''}\u0000${label.input.readOnly ? 1 : 0}\u0000${label.focused ? 1 : 0}`
 }
@@ -287,13 +234,7 @@ function writeLabelPosition(label: RulerLabel, point: Point): void {
   if (label.box.style.top !== top) label.box.style.top = top
 }
 
-/**
- * 依次给一组标签找落点；返回真正显示出来的 key。
- *
- * 顺序必须是「先同步文案（会影响 offsetWidth）→ 再量尺寸 → 再排版」：
- * 文案换成长名字后盒子会变宽，先排版会让候选步距按旧宽度算。
- * 量尺寸单独成一趟（先解除全部 hidden，再一次性量），避免逐条读写交替触发重排。
- */
+/** 依次给一组标签找落点；返回真正显示出来的 key。顺序必须是「先同步文案（会影响 offsetWidth）→ 再量尺寸 → 再排版」：文案换成长名字后盒子会变宽，先排版会让候选步距按旧宽度算。 */
 function placeLabels(
   runtime: StudioAppRuntime,
   entries: Array<{ label: RulerLabel; gap: DistanceGap }>,

@@ -78,9 +78,7 @@
         >
           <Link2 class="settings-breadcrumb__copy-icon" aria-hidden="true" />
         </button>
-        <!-- 侧栏收起时账号动作不能跟着消失：侧栏是靠 CSS 压到 0 宽 + pointer-events:none
-             藏起来的，组件还在，按钮却点不到 —— 那会让「改密码 / 退出」在设置里彻底没有入口。
-             这里补一组等价图标按钮（同一套 handler），推到行尾，与复制链接分开。 -->
+        <!-- 侧栏收起时账号动作不能跟着消失：侧栏是靠 CSS 压到 0 宽 + pointer-events:none 藏起来的，组件还在，按钮却点不到 —— 那会让「改密码 / 退出」在设置里彻底没有入口。这里补一组等价图标按钮（同一套 handler），推到行尾，与复制链接分开。 -->
         <div
           v-if="isNavHidden"
           class="settings-breadcrumb__account"
@@ -126,8 +124,7 @@
 
     <!-- 仪表板编辑模式退出确认（非设置表单离开守卫；设置离开见 confirmLeaveIfDirty） -->
     <ExitEditConfirmDialog />
-    <!-- 修改本机密码：与退出登录同属「账号」动作，挂在这里而不是某个面板里，
-         这样侧栏账号条在任何 Tab 上都能叫出它（面板会被 keep-alive / 懒加载替换）。 -->
+    <!-- 修改本机密码：与退出登录同属「账号」动作，挂在这里而不是某个面板里，这样侧栏账号条在任何 Tab 上都能叫出它（面板会被 keep-alive / 懒加载替换）。 -->
     <ChangePasswordDialog ref="changePasswordDialog" />
     <!-- 确认 / 输入对话框已提升到 App.vue 根，避免设置页与主壳双重挂载 -->
   </div>
@@ -136,10 +133,7 @@
 <script setup>
 import { readLocalStorageFlag, writeLocalStorage } from '@/kernel/core/local-storage'
 import { useCanvasMetrics } from '@/kernel/ui/use-canvas-metrics'
-/**
- * 系统设置页面 — 薄壳入口
- * 侧边栏分组导航 + 动态面板加载，样式见 settings/shared/theme.css
- */
+/** 系统设置页面 — 薄壳入口侧边栏分组导航 + 动态面板加载，样式见 settings/shared/theme.css */
 import { computed, nextTick, ref, watch, defineAsyncComponent, onMounted, onBeforeUnmount, onScopeDispose } from 'vue'
 import { PanelLeft, ChevronRight, Link2, KeyRound, LogOut } from '@lucide/vue'
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
@@ -182,8 +176,7 @@ const appVersion = pkg.version
 
 const ExitEditConfirmDialog = defineAsyncComponent(() => import('@/domain/layout/ExitEditConfirmDialog.vue'))
 
-// 同步引入而不是 defineAsyncComponent：侧栏账号条是一进来就可见的，
-// 异步组件的模板 ref 要等解析完成才拿得到 open()，会让第一次点击落空。
+// 同步引入而不是 defineAsyncComponent：侧栏账号条是一进来就可见的，异步组件的模板 ref 要等解析完成才拿得到 open()，会让第一次点击落空。
 import ChangePasswordDialog from '../appearance/ChangePasswordDialog.vue'
 
 /** 修改密码弹窗句柄：`ref="changePasswordDialog"` 需要同名变量才拿得到实例。 */
@@ -323,7 +316,7 @@ function copySettingsPageLink() {
   })
 }
 
-// ── 全局 Dirty 检测 ──
+// 全局 Dirty 检测
 const initialLayoutConfig = ref(null)
 const {
   pendingCount: pendingChanges,
@@ -377,20 +370,11 @@ function describeUnsavedChangesForCurrentTab() {
 
 function hasUnsavedSettingsChanges() {
   if (hasIndependentSettingsPending()) return true
-  // 仅当内容确有差异时才视为「未保存」。
-  // 不能单凭 layoutStore.layoutDirty：全局 deep watch 会把任何对 layoutConfig 的改动（含面板挂载时
-  // 补默认值、v-model 初始化等「程序化写回」，例如 customEmbeds=[]）都标记为 dirty，
-  // 但这些改动其实与已保存快照内容一致（pendingChanges 仍为 0），否则会误弹「未保存的更改」。
+  // 仅当内容确有差异时才视为「未保存」。不能单凭 layoutStore.layoutDirty：全局 deep watch 会把任何对 layoutConfig 的改动（含面板挂载时补默认值、v-model 初始化等「程序化写回」，例如 customEmbeds=[]）都标记为 dirty，但这些改动其实与已保存快照内容一致（pendingChanges 仍为 0），否则会误弹「未保存的更改」。
   return pendingChanges.value > 0
 }
 
-/**
- * 「即将离开」场景的未保存摘要（退出登录用）。
- *
- * 不能复用 `describeUnsavedChanges()`：那句带着「**请到对应页点击保存后再离开**」的行动指令，
- * 而调用方要在后面接「退出后这些修改将丢失」—— 两句连起来是自相矛盾的
- * （一边让人先去保存，一边宣告已经保不住了）。这里只陈述事实，处置由调用方说。
- */
+/** 「即将离开」场景的未保存摘要（退出登录用）。不能复用 `describeUnsavedChanges()`：那句带着「**请到对应页点击保存后再离开**」的行动指令，而调用方要在后面接「退出后这些修改将丢失」—— 两句连起来是自相矛盾的（一边让人先去保存，一边宣告已经保不住了）。 */
 function summarizeUnsavedChanges() {
   const independent = getIndependentPendingTabIds()
   if (independent.length) {
@@ -430,13 +414,7 @@ async function confirmLeaveCurrentTabIfDirty() {
   )
 }
 
-/**
- * 真正放弃全局布局的未保存改动：回到上次保存的基线并重拍快照。
- *
- * 只弹确认框不回滚是「假放弃」：这些改动仍留在 layoutConfig 里，之后任意自动保存
- * （悬浮伴侣拖动、收藏、地震向导…）都会把它们写进库，而且每次切页都会再弹一次
- * 同样的「全局布局有 N 项未保存的更改」。
- */
+/** 真正放弃全局布局的未保存改动：回到上次保存的基线并重拍快照。只弹确认框不回滚是「假放弃」：这些改动仍留在 layoutConfig 里，之后任意自动保存（悬浮伴侣拖动、收藏、地震向导…）都会把它们写进库，而且每次切页都会再弹一次同样的「全局布局有 N 项未保存的更改」。 */
 function discardGlobalLayoutChanges() {
   if (pendingChanges.value <= 0) return
   const baseline = initialLayoutConfig.value
@@ -452,15 +430,7 @@ function isOnSettingsRoute() {
 /** 已单独确认过「放弃改动」的导航（退出登录）：跳过路由离开守卫，避免二次确认 */
 let skipLeaveGuard = false
 
-/**
- * 侧栏账号条的「退出」。
- *
- * 只吊销本机会话，不动商店授权（解绑是另一件事，见授权状态页）。两步确认合并成一步：
- * 有未保存改动时把这句话并进同一条确认框，避免「要不要离开」+「真的退出吗」连弹两次。
- *
- * 用 `router.replace` 而不是 `push`：退出后不该留一条能按回退键回到设置页的历史，
- * 那条记录会在守卫里再被弹一次，看起来像闪屏。
- */
+/** 侧栏账号条的「退出」。两步确认合并成一步：有未保存改动时把这句话并进同一条确认框，避免「要不要离开」+「真的退出吗」连弹两次。 */
 async function handleLogout() {
   const message = hasUnsavedSettingsChanges()
     ? `${summarizeUnsavedChanges()}退出后这些更改会丢失，并且需要重新输入密码才能进入这台终端。`
@@ -471,8 +441,7 @@ async function handleLogout() {
     cancelText: '留在设置',
   })
   if (!confirmed) return
-  // 退出登录的确认框已经把「未保存改动会丢失」说清楚：这里真正回滚，
-  // 并跳过路由离开守卫，避免刚确认过退出又弹一次「未保存的更改」。
+  // 退出登录的确认框已经把「未保存改动会丢失」说清楚：这里真正回滚，并跳过路由离开守卫，避免刚确认过退出又弹一次「未保存的更改」。
   resetAllSettingsTabDrafts()
   discardGlobalLayoutChanges()
   skipLeaveGuard = true
@@ -492,16 +461,12 @@ async function navigateTab(tabId) {
     if (isCompactSettings.value) closeCompactNav({ restoreFocus: false })
     return
   }
-  // 只有「确实为当前页报过未保存」才做丢弃：没弹确认就回滚等于背着用户丢数据
-  // （例如全局布局因其它面板变脏、而当前独立页自己并不脏）。
+  // 只有「确实为当前页报过未保存」才做丢弃：没弹确认就回滚等于背着用户丢数据（例如全局布局因其它面板变脏、而当前独立页自己并不脏）。
   const hadUnsaved = hasUnsavedForCurrentTab()
   const ok = await confirmLeaveCurrentTabIfDirty()
   if (!ok) return
   if (hadUnsaved) {
-    // 确认框说「离开后这些修改将丢失」，就得真的丢。
-    // - 独立保存页：草稿活在 keep-alive 面板里，交给面板自己回滚（它最清楚自己那份基线），
-    //   否则回到该 Tab 还能看到改动与待保存角标（甚至被下一次自动保存写进库）。
-    // - 其余页：改动直接落在全局 layoutConfig 上，回滚到本页基线。
+    // 确认框说「离开后这些修改将丢失」，就得真的丢。独立保存页：草稿活在 keep-alive 面板里，交给面板自己回滚（它最清楚自己那份基线），否则回到该 Tab 还能看到改动与待保存角标（甚至被下一次自动保存写进库）。
     if (INDEPENDENT_SAVE_TABS.has(resolvedTab.value)) {
       resetSettingsTabDraft(resolvedTab.value)
     } else {
@@ -556,8 +521,7 @@ watch(isCompactSettings, (next) => {
   onCompactChange(next)
 })
 
-// 无 ?tab= 时同步 URL 为默认落地页（首装向导）
-// 必须限定在 /settings：离开设置时 query.tab 变空会触发本 watch，若无守卫会把 tab=setup-wizard 写到 /devices、/security 等页面
+// 无 ?tab= 时同步 URL 为默认落地页（首装向导）必须限定在 /settings：离开设置时 query.tab 变空会触发本 watch，若无守卫会把 tab=setup-wizard 写到 /devices、/security 等页面
 watch(
   [() => route.query.tab, () => layoutStore.isConfigLoaded, () => route.path],
   ([tab]) => {
@@ -623,11 +587,7 @@ registerGlobalLayoutPendingSnapshot((source) => {
   if (layoutStore.isConfigLoaded) snapshotLayoutConfig(source)
 })
 
-// 任意来源的保存/重置都会把 layoutDirty 归位，此时以当前 layoutConfig 重拍快照，
-// 使 pendingChanges 基线与「已保存状态」对齐，避免站外保存后残留陈旧快照导致误判。
-// 用 nextTick 延后一拍：保存调用方会在 await 返回后做收尾写入（例如把密钥回填成
-// 脱敏占位、补 apiKeyConfigured）。若在归位的同时立刻拍快照，会拍到「保存中途」的
-// 状态，收尾写入反而变成新的待保存项（典型症状：保存完立刻提示「全局布局有 1 项未保存」）。
+// 任意来源的保存/重置都会把 layoutDirty 归位，此时以当前 layoutConfig 重拍快照，使 pendingChanges 基线与「已保存状态」对齐，避免站外保存后残留陈旧快照导致误判。
 watch(
   () => layoutStore.layoutDirty,
   (dirty) => {

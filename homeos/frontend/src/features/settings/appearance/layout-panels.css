@@ -1,17 +1,8 @@
 /* color-debt: 本表 192 处色值几乎全部是「白色 / 黑色 + 透明度」的玻璃层刻度（rgba(255,255,255,0.02–0.5) 一类），与设计系统里 --hos-line-* / --hos-surface-* 的刻度并不重合（实测精确匹配率约 19%）。机械替换会整体改变玻璃层次，属需要视觉稿确认的令牌化任务；计数保留在审计 meta 里作为趋势指标。 */
-/*
- * 【加载契约 · 多组件共用】
- * 本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。
- *
- * 为什么：`scoped` 会给选择器最后一段加 `[data-v-xxxx]`，同一份表在不同组件里
- * 就变成两套规则 —— 一半命中、一半落空，且同一份 CSS 会重复打进每个 chunk。
- * 混着写时的症状是「某个面板的间距只在打开顺序不同的时候才对」。
- *
- * 约定：同一份表只以全局方式加载一次（不再由自动门禁检查，靠评审遵守）。
- */
+/* 【加载契约 · 多组件共用】本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。 */
 /* 合并自：widgets-panel.css, settings-embeds.css, widget-config-theme.css, embed-panel.css, settings-layout-footer-section.css */
 
-/* ── widgets-panel.css ── */
+/* widgets-panel.css */
 
 .quick-btn-toggle-grid {
   display: grid;
@@ -121,7 +112,7 @@
   }
 }
 
-/* ── settings-embeds.css ── */
+/* settings-embeds.css */
 /* 内嵌网页 · 编辑器控件（图标选择 / 状态 / 移除） */
 
 .embed-icon-picker {
@@ -307,7 +298,7 @@
   transform: translateY(4px) scale(0.98);
 }
 
-/* ── widget-config-theme.css ── */
+/* widget-config-theme.css */
 /* 面板微件 · 紧凑列表行 */
 .widget-panel-row__identity {
   display: flex;
@@ -828,7 +819,7 @@
   }
 }
 
-/* ── embed-panel.css ── */
+/* embed-panel.css */
 /* 内嵌网页 · workspace 单层容器（概览带 + Tab + 编辑区） */
 
 .embed-hub {
@@ -1015,7 +1006,7 @@
   }
 }
 
-/* ── settings-layout-footer-section.css ── */
+/* settings-layout-footer-section.css */
 .lf-icon-warn {
   color: var(--set-warn);
 }
@@ -1577,7 +1568,7 @@
   }
 }
 
-/* —— HubSection —— */
+/* HubSection */
 .wh-icon-accent {
   color: var(--premium-accent-violet, #c084fc);
 }
@@ -1585,7 +1576,7 @@
   background: var(--page-accent-bg, rgba(124, 58, 237, 0.12));
   border: var(--hos-hairline) solid var(--page-accent-border, rgba(124, 58, 237, 0.22));
 }
-/* —— SettingsEmbeds —— */
+/* SettingsEmbeds */
 .embeds-hub {
   --page-accent-rgb: var(--module-accent-layout-rgb);
   --page-accent-secondary: var(--module-accent-layout-sub);
@@ -1594,8 +1585,7 @@
 .embed-flow-band {
   margin: 12px 16px 0;
 }
-/* .embed-flow-band__shell 的 flow-glow 与全局默认同源（色相取自 .embeds-hub 的
-   --page-accent-rgb / --page-accent-secondary-rgb），已由 hos-design-system.css 统一声明 */
+/* .embed-flow-band__shell 的 flow-glow 与全局默认同源（色相取自 .embeds-hub 的--page-accent-rgb / --page-accent-secondary-rgb），已由 hos-design-system.css 统一声明 */
 .embeds-status {
   display: inline-flex;
   align-items: center;
@@ -1613,4 +1603,4 @@
   border-color: color-mix(in srgb, var(--page-accent, #c084fc) 22%, rgba(0, 0, 0, 0));
 }
 
-/* —— WidgetConfigForms —— */
+/* WidgetConfigForms */

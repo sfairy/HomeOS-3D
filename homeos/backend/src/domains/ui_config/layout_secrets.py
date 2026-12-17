@@ -19,15 +19,10 @@ from ..app_config.mask import is_masked_value
 _CHANNEL_SECRET_KEYS = ("corpSecret", "callbackToken", "callbackAesKey")
 _AGENT_SECRET_KEYS = ("apiKey", "mcpGatewaySecret")
 _MEDIA_SECRET_KEYS = ("maToken", "mpToken")
-#: 「显式清除令牌」标记。空串 / 占位符都表示「沿用旧值」，因此清除必须另给一个信号：
-#: 前端在 mediaConfig 里带上 ``clearTokens: ["maToken"]``，合并后把这些键置空并从落库内容里
-#: 摘掉标记本身（否则它会被下一次无关保存原样再传一遍，反复清空已重填的令牌）。
+#: 「显式清除令牌」标记。空串 / 占位符都表示「沿用旧值」，因此清除必须另给一个信号：前端在 mediaConfig 里带上 ``clearTokens: ["maToken"]``，合并后把这些键置空并从落库内容里摘掉标记本身（否则它会被下一次无关保存原样再传一遍，反复清空已重填的令牌）。
 _MEDIA_CLEAR_FLAG = "clearTokens"
 
 #: 含密钥的 layout 子对象路径 → 其中需要占位符回填的字段。
-#: 顺序有意义：先父段后子段，父段整段沿用后子段仍会各自做回填 / 清洗。
-#: 注：语音分区（含 ``ttsApiKey``）走 app_config 而不是 layout，脱敏由
-#: ``app_config.mask.SENSITIVE_FIELD_RE``（匹配 ``apikey``）统一处理。
 _SECRET_PATHS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
     (("agentConfig",), _AGENT_SECRET_KEYS),
     (("channelConfig", "email"), ("smtpPassword",)),
@@ -37,11 +32,7 @@ _SECRET_PATHS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
 )
 
 
-#: 与 ``app_config.mask.CLEAR_SECRET_SENTINEL`` 同值：显式清空已保存的密钥。
-#:
-#: 空串在这里等于「沿用旧值」（见 :func:`_is_sensitive_value_skippable`），
-#: 所以用户无法用空值删除 agent ``apiKey`` / SMTP 密码 / VAPID 私钥 ——
-#: 只有媒体令牌有 ``clearTokens`` 这一条专用通道。
+#: 与 ``app_config.mask.CLEAR_SECRET_SENTINEL`` 同值：显式清空已保存的密钥。空串在这里等于「沿用旧值」（见 :func:`_is_sensitive_value_skippable`），所以用户无法用空值删除 agent ``apiKey`` / SMTP 密码 / VAPID 私钥 ——只有媒体令牌有 ``clearTokens`` 这一条专用通道。
 CLEAR_SECRET_SENTINEL = "__HOMEOS_CLEAR__"
 
 

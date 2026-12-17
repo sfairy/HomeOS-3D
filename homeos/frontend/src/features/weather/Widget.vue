@@ -1,8 +1,4 @@
-<!--
-  WeatherWidget.vue / components/widgets/weather
-  天气主卡片：仪表盘或首页紧凑展示当前温度、体感温度、湿度/气压/风速/AQI 等指标，
-  下嵌 5 日预报；可切换 compact/标准两种尺寸，点击可跳设置绑定天气实体。
--->
+<!-- WeatherWidget.vue / components/widgets/weather 天气主卡片：仪表盘或首页紧凑展示当前温度、体感温度、湿度/气压/风速/AQI 等指标，下嵌 5 日预报；可切换 compact/标准两种尺寸，点击可跳设置绑定天气实体。 -->
 <template>
   <div
     class="weather-inner flex flex-col rounded-2xl"
@@ -134,15 +130,15 @@
  * @file Widget.vue
  * @module widgets/weather
  * @description 天气详情部件：右侧面板中显示当前天气详细信息，
- *              使用单一聚合 computed 替代 22 个独立 computed，避免冗余响应式触发。
+ * 使用单一聚合 computed 替代 22 个独立 computed，避免冗余响应式触发。
  * @dependencies
- *  - vue: computed/watch 响应式与监听
- *  - vue-router: RouterLink 路由跳转
- *  - @lucide/vue: 多种天气图标
- *  - @/stores/entities.store: 实体状态
- *  - @/composables/entity/useWeatherEntity: 天气实体 composable
- *  - @/domain/weather/labels: 天气状态标签与视觉键
- *  - @/shared/utils/registry/settings-route.util: 设置页路由常量
+ * - vue: computed/watch 响应式与监听
+ * - vue-router: RouterLink 路由跳转
+ * - @lucide/vue: 多种天气图标
+ * - @/stores/entities.store: 实体状态
+ * - @/composables/entity/useWeatherEntity: 天气实体 composable
+ * - @/domain/weather/labels: 天气状态标签与视觉键
+ * - @/shared/utils/registry/settings-route.util: 设置页路由常量
  */
 import { weatherStateLabel, weatherVisualKey } from '@/domain/weather/labels'
 import { computed, watch } from 'vue'
@@ -176,10 +172,7 @@ const entitiesStore = useEntitiesStore()
 const weatherEntityOverride = computed(() => String(props.config?.weatherEntityId || '').trim())
 const { resolvedEid: weatherEid, entity: weatherEnt, isFallback, hasWeather } = useWeatherEntity(weatherEntityOverride)
 
-// 冷实体补全：约定 AQI / 生活指数 / 预警实体可能尚未进入热状态缓存。
-// 走批量接口（POST /entities/batch/get）而不是四次 ensureEntity：单个补全在实体已被
-// HA 删除时会各自打一条 404（实测首页冷开 5 条 404 / 5 个多余请求），批量接口把缺失
-// ID 收进 missing 并始终返回 200。
+// 冷实体补全：约定 AQI / 生活指数 / 预警实体可能尚未进入热状态缓存。走批量接口（POST /entities/batch/get）而不是四次 ensureEntity：单个补全在实体已被HA 删除时会各自打一条 404（实测首页冷开 5 条 404 / 5 个多余请求），批量接口把缺失ID 收进 missing 并始终返回 200。
 watch(
   weatherEid,
   (eid) => {
@@ -246,10 +239,7 @@ function getAqiBg(v) {
         : 'weather-badge-danger'
 }
 
-/**
- * 聚合天气数据（单一 computed 替代 22 个独立 computed）
- * 一次计算返回所有模板所需字段，避免 22 次独立的响应式追踪
- */
+/** 聚合天气数据（单一 computed 替代 22 个独立 computed）一次计算返回所有模板所需字段，避免 22 次独立的响应式追踪 */
 const weatherData = computed(() => {
   if (!props.panelVisible) {
     return {
@@ -300,9 +290,7 @@ const weatherData = computed(() => {
         : { icon: Cloud, label: label || '未知', color: 'weather-lbl-faint' }
   }
 
-  // 基础气象数据。单位必须跟着实体走：HA 的 weather 实体自带 temperature_unit /
-  // wind_speed_unit（默认 km/h），硬编码 °C / m/s 会让 12 km/h 的微风显示成 12 m/s，
-  // 并在华氏温标下把 75°F 显示成「75°C」。
+  // 基础气象数据。单位必须跟着实体走：HA 的 weather 实体自带 temperature_unit / wind_speed_unit（默认 km/h），硬编码 °C / m/s 会让 12 km/h 的微风显示成 12 m/s，并在华氏温标下把 75°F 显示成「75°C」。
   const tempUnit = String(attrs.temperature_unit || attrs.unit_of_measurement || '°C').trim() || '°C'
   const temperatureUnit = /(?:°\s*)?f/i.test(tempUnit) ? '°F' : tempUnit
   const windUnit = String(attrs.wind_speed_unit || 'm/s').trim() || 'm/s'

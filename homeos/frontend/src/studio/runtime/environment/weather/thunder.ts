@@ -84,10 +84,6 @@ function strokeBolt(frame: WeatherFrame, bolt: number[][], lineWidth: number, al
 
 function drawBolts(frame: WeatherFrame, bolts: number[][][], intensity: number) {
   // 外晕 → 中层 → 内芯；主干比支叉粗一档。
-  //
-  // 内芯亮度单独抬一档：闪电的通道在物理上几乎瞬间爆到过曝，而 `intensity` 在
-  // 30fps 的采样里往往只落在 0.4~0.6（峰值帧被跳过）。直接按 intensity 画出来
-  // 是一条灰线，像画面划痕。外晕与中层仍按 intensity 走，所以「弱闪电」依然更暗。
   const coreAlpha = Math.min(1, intensity * 1.9)
   const passes = [
     { widthScale: 6.5, alpha: 0.14 * intensity },
@@ -120,11 +116,7 @@ function drawGroundGlow(frame: WeatherFrame, set: BoltSet, intensity: number) {
   ctx.restore()
 }
 
-/**
- * 云底辉光：闪电的源头在云里，云底要有被照亮的一块。
- *
- * 只画一小片局部渐变，不是整屏提亮 —— 天气层不允许整屏上色。
- */
+/** 云底辉光：闪电的源头在云里，云底要有被照亮的一块。只画一小片局部渐变，不是整屏提亮 —— 天气层不允许整屏上色。 */
 function drawCloudGlow(frame: WeatherFrame, set: BoltSet, intensity: number) {
   const sprite = frame.sprites.glowSprite(WEATHER_RGB_GLOW)
   if (!sprite) return
@@ -176,10 +168,7 @@ export function createThunderRenderer(options: ThunderRendererOptions = {}) {
   }
 
   return {
-    /**
-     * 每帧**绘制前**调用，返回当前闪光强度（0~1）。
-     * 强度要供湿地反光与全屏调色共用，所以不能等画的时候才算。
-     */
+    /** 每帧**绘制前**调用，返回当前闪光强度（0~1）。强度要供湿地反光与全屏调色共用，所以不能等画的时候才算。 */
     advance(frame: WeatherFrame, enabled: boolean) {
       if (!enabled) {
         remainingSeconds = 0

@@ -1,8 +1,4 @@
-<!--
-  QuickActionsCard.vue / components/widgets
-  快捷操作统计卡片：右侧面板聚合型网格按钮，展示设备在线、低电量、
-  开灯、气候激活等计数，并作为打开对应分组详情弹窗的快捷入口。
--->
+<!-- QuickActionsCard.vue / components/widgets 快捷操作统计卡片：右侧面板聚合型网格按钮，展示设备在线、低电量、开灯、气候激活等计数，并作为打开对应分组详情弹窗的快捷入口。 -->
 <template>
   <div class="quick-actions-card">
     <VEmptyState
@@ -52,16 +48,16 @@
  * @file QuickActionsCard.vue
  * @module widgets
  * @description 快捷操作卡片：右侧面板中的设备状态概览与快捷入口，
- *              计数与 GroupModal 共用 resolveDeviceGroupEntityIds，随实体 WebSocket 推送实时更新。
+ * 计数与 GroupModal 共用 resolveDeviceGroupEntityIds，随实体 WebSocket 推送实时更新。
  * @dependencies
- *  - vue: computed 计算属性
- *  - vue-router: RouterLink 路由跳转
- *  - @/components/common/base/VEmptyState.vue: 空态组件
- *  - @/shared/utils/registry/settings-route.util: 设置页路由常量
- *  - @/stores/entities.store: 实体状态
- *  - @/stores/layout.store: 布局配置（读取快捷按钮选择）
- *  - @/composables/device/group-counts.util: 各类快捷计数工具
- *  - ./quick-actions-data.ts: 按钮元数据
+ * - vue: computed 计算属性
+ * - vue-router: RouterLink 路由跳转
+ * - @/components/common/base/VEmptyState.vue: 空态组件
+ * - @/shared/utils/registry/settings-route.util: 设置页路由常量
+ * - @/stores/entities.store: 实体状态
+ * - @/stores/layout.store: 布局配置（读取快捷按钮选择）
+ * - @/composables/device/group-counts.util: 各类快捷计数工具
+ * - ./quick-actions-data.ts: 按钮元数据
  */
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'

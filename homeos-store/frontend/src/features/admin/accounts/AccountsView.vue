@@ -124,8 +124,7 @@ async function save() {
     }
     payload.newPassword = password;
   }
-  // 账号编辑可以一键提权（isAdmin）或停用（isActive）—— 后果是「得到/失去后台全权」。
-  // 此前点保存即生效，没有任何确认。
+  // 账号编辑可以一键提权（isAdmin）或停用（isActive）—— 后果是「得到/失去后台全权」。此前点保存即生效，没有任何确认。
   const impacts: string[] = [];
   if (draft.isAdmin) impacts.push("设为<b>管理员</b>（可获得后台全部权限）");
   if (!draft.isActive) impacts.push("<b>停用</b>该账号（立即无法登录）");

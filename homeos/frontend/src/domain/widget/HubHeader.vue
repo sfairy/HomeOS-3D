@@ -1,4 +1,3 @@
-/** Widget Hub 头部组件 */
 <template>
   <header
     class="widget-hub-head"
@@ -45,13 +44,14 @@
 </template>
 
 <script setup>
+/** Widget Hub 头部组件。 */
 /**
  * @file HubHeader.vue
  * @module widgets/shared
  * @description 通用 Hub 头部组件：展示标题、元信息、图标与 tab 切换按钮组，
- *              支持 v-model 双向绑定激活 tab，支持 stacked 上下排列布局。
+ * 支持 v-model 双向绑定激活 tab，支持 stacked 上下排列布局。
  * @dependencies
- *  - vue: computed/useSlots 响应式与插槽
+ * - vue: computed/useSlots 响应式与插槽
  */
 import { computed, useSlots } from 'vue'
 
@@ -81,8 +81,7 @@ defineEmits(['update:modelValue'])
 const slots = useSlots()
 
 /**
- * 是否渲染品牌行（标题行）。
- * 当 title/meta 文案非空，或 icon/meta/actions 任一插槽被填充时为 true。
+ * 是否渲染品牌行（标题行）。当 title/meta 文案非空，或 icon/meta/actions 任一插槽被填充时为 true。
  * @returns {boolean} 是否存在品牌行内容
  */
 const hasBrandRow = computed(
@@ -91,8 +90,7 @@ const hasBrandRow = computed(
 )
 
 /**
- * 从 Tab 对象提取唯一标识。
- * 优先使用 key，其次 id，均为空时返回空字符串。
+ * 从 Tab 对象提取唯一标识。优先使用 key，其次 id，均为空时返回空字符串。
  * @param {Object} tab - Tab 配置对象
  * @returns {string} Tab 的唯一 key
  */
@@ -101,17 +99,13 @@ function tabId(tab) {
 }
 
 /**
- * 主题色 CSS 变量样式对象。
- * 当 accent 非空时，设置 --hub-accent CSS 变量供子元素继承；
- * 否则返回空对象，使用 CSS 默认主题色。
+ * 主题色 CSS 变量样式对象。当 accent 非空时，设置 --hub-accent CSS 变量供子元素继承；否则返回空对象，使用 CSS 默认主题色。
  * @returns {Object} 行内样式对象
  */
 const accentStyle = computed(() => (props.accent ? { '--hub-accent': props.accent } : {}))
 
 /**
- * 计算单个 Tab 按钮的行内样式。
- * 当该 Tab 处于激活态且自带 accent 时，覆盖 --hub-accent 实现每 Tab 独立配色；
- * 非激活或无 accent 时返回 undefined，沿用父级样式。
+ * 计算单个 Tab 按钮的行内样式。当该 Tab 处于激活态且自带 accent 时，覆盖 --hub-accent 实现每 Tab 独立配色；非激活或无 accent 时返回 undefined，沿用父级样式。
  * @param {Object} tab - Tab 配置对象
  * @param {boolean} active - 当前 Tab 是否激活
  * @returns {Object|undefined} 行内样式对象或 undefined

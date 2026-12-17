@@ -153,8 +153,7 @@ def to_ws_state_change_payload(event: dict[str, Any]) -> dict[str, Any]:
         "new_state": event.get("new_state"),
         "changed_at": event.get("changed_at"),
     }
-    # 删除事件：``new_state`` 为 None。必须显式标记，否则客户端无法区分
-    # 「实体被删了」和「这条 delta 没带完整状态」（后者应合并而不是删除）。
+    # 删除事件：``new_state`` 为 None。必须显式标记，否则客户端无法区分「实体被删了」和「这条 delta 没带完整状态」（后者应合并而不是删除）。
     if event.get("removed"):
         base["removed"] = True
         return base
@@ -199,8 +198,7 @@ def parse_state_replay_params(since_raw: Any, last_event_id_raw: Any) -> tuple[f
     last_event_id = 0
     if since_raw:
         text = str(since_raw).strip()
-        # 前端 WS 握手送的是 epoch 毫秒（数字），REST 增量接口同样口径；
-        # 早期实现只认 RFC 2822 日期串，数字会解析失败 → since=0 → 每次重连都走全量快照。
+        # 前端 WS 握手送的是 epoch 毫秒（数字），REST 增量接口同样口径；早期实现只认 RFC 2822 日期串，数字会解析失败 → since=0 → 每次重连都走全量快照。
         if text.isdigit():
             since_ms = float(int(text))
         elif text:
@@ -262,8 +260,7 @@ WS_BUFFER_ENV = "WS_PUSH_MAX_BUFFER_MB"
 WS_PUSH_BACKPRESSURE_FRAMES_ENV = "HOMEOS_WS_PUSH_BACKPRESSURE_FRAMES"
 WS_PUSH_BACKPRESSURE_FRAMES_DEFAULT = 512
 WS_PUSH_BACKPRESSURE_FRAMES_MIN = 16
-#: 上限从 65536 降到 2048：配到 65536 等于把「内存保护」关掉 —— 单客户端积压
-#: 512 帧就已经是 100–300MB 量级，误配一次就把进程推向 OOM。
+#: 上限从 65536 降到 2048：配到 65536 等于把「内存保护」关掉 —— 单客户端积压512 帧就已经是 100–300MB 量级，误配一次就把进程推向 OOM。
 WS_PUSH_BACKPRESSURE_FRAMES_MAX = 2048
 
 

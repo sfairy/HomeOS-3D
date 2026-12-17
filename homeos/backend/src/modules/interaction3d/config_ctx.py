@@ -36,10 +36,7 @@ from .extra_types import EXTRA_TYPES
 
 #: 附加控制的网格档位（列 / 行）。
 _GRID_SPANS = {'columns': (1, 2, 3, 4), 'rows': (1, 2)}
-#: 附加控制的类型枚举。
-#:
-#: 两个"非实体"类型：``panel``（整块设备面板，文本 / 日期 / 气候 /
-#: 窗帘 / 服务型实体都归入此类）与 ``picture``（摄像头画面）。
+#: 附加控制的类型枚举。两个"非实体"类型：``panel``（整块设备面板，文本 / 日期 / 气候 /窗帘 / 服务型实体都归入此类）与 ``picture``（摄像头画面）。
 _EXTRA_CONTROL_TYPES = frozenset(
     {'panel', 'state', 'button', 'number', 'select', 'switch', 'picture'}
 )
@@ -48,8 +45,7 @@ _EXTRA_CONTROL_FIELDS = frozenset(
     {'rows', 'type', 'label', 'columns', 'entityId', 'independent', 'sourceDeviceId'}
 )
 
-# ── 正则（模块级预编译：避免在每件控件上重复编译同一条模式） ────────────────────
-#: 通用实体 id：``domain.object_id``。
+# ── 正则（模块级预编译：避免在每件控件上重复编译同一条模式）通用实体 id：``domain.object_id``。
 ENTITY_ID_PATTERN = re.compile(r'[a-z_]+\.[a-z0-9_]+')
 #: 摄像头实体：只接受 ``camera.*``。
 CAMERA_ENTITY_PATTERN = re.compile(r'camera\.[a-z0-9_]+')
@@ -60,8 +56,7 @@ MDI_ICON_PATTERN = re.compile(r'mdi:[a-z0-9][a-z0-9-]{0,119}')
 #: 图标（宽松式：电视 / 扫地机 / 门锁等控件沿用）。
 MDI_ICON_LOOSE_PATTERN = re.compile(r'mdi:[a-z0-9-]{1,120}')
 
-# ── 控件共用边界 ───────────────────────────────────────────────────────────
-#: 坐标 / 高度：``x``/``y`` 允许 ±1e6（场景尺度），``height`` 0..20。
+# ── 控件共用边界坐标 / 高度：``x``/``y`` 允许 ±1e6（场景尺度），``height`` 0..20。
 POSITION_BOUNDS: tuple[tuple[str, float, float], ...] = (
     ('x', -1_000_000, 1_000_000),
     ('y', -1_000_000, 1_000_000),
@@ -72,8 +67,7 @@ SIZE_FIELDS = ('size', 'iconSize', 'hitSize')
 #: 控件通用开关字段。
 WIDGET_FLAG_FIELDS = ('visible', 'hiddenClickable', 'buttonHidden', 'motionEnabled', 'funMessages')
 
-# ── 点击动作枚举（各控件档位不同，分开列出而非强行合并） ─────────────────────
-#: 灯 / 空调 / 床帘组等：聚焦 + 开灯三档。
+# ── 点击动作枚举（各控件档位不同，分开列出而非强行合并）灯 / 空调 / 床帘组等：聚焦 + 开灯三档。
 CLICK_ACTIONS = ('focus', 'turn-on-focus', 'turn-on', 'turn-on-panel')
 #: 窗帘 / 窗帘组：多一档「打开面板」。
 CLICK_ACTIONS_WITH_PANEL = ('focus', 'panel', 'turn-on-focus', 'turn-on', 'turn-on-panel')
@@ -122,8 +116,7 @@ def validate_appliance_extras(ctx: ValidationContext, widget: dict, bound_entity
         ):
             ctx.fail()
         seen_entity_ids.add(control_entity_id)
-    # 多设备实体：``extraDevices`` 与 ``extraControls.sourceDeviceId`` 必须对得上。
-    # 放在循环之后，因为它要同时看两边；单条控制无法判断「来源是否已声明」。
+    # 多设备实体：``extraDevices`` 与 ``extraControls.sourceDeviceId`` 必须对得上。放在循环之后，因为它要同时看两边；单条控制无法判断「来源是否已声明」。
     validate_extra_sources(widget, ctx.fail)
 
 
@@ -225,7 +218,7 @@ class ValidationContext:
         """立即抛 422。能指名到具体字段时传 ``detail``，别让用户只看到笼统一句。"""
         raise HTTPException(422, detail=detail or '3D 交互配置无效，请检查户型、灯光、环境及图标设置。')
 
-    # ── 标量 ────────────────────────────────────────────────────────────
+    # ── 标量
 
     def number(self, candidate: Any, low: float, high: float) -> bool:
         """有限数且落在 ``[low, high]``；``bool`` 不算数字。"""
@@ -261,7 +254,7 @@ class ValidationContext:
         icon_value = record['icon']
         return isinstance(icon_value, str) and regex.fullmatch(icon_value) is not None
 
-    # ── 组合判定 ────────────────────────────────────────────────────────
+    # ── 组合判定
 
     def require(self, *conditions: bool, detail: str | None = None) -> None:
         """所有判定都通过才继续；任一失败立即 422。
@@ -291,7 +284,7 @@ class ValidationContext:
         if not isinstance(candidate, list):
             self.fail(detail)
 
-    # ── 记录（布局控件）通用判定 ────────────────────────────────────────
+    # ── 记录（布局控件）通用判定
 
     def has_only(self, record: Any, allowed: AbstractSet[str]) -> bool:
         """是字典且没有白名单外的键。"""
@@ -373,7 +366,7 @@ class ValidationContext:
         seen_models.add(model_key)
         return True
 
-    # ── 相机 ────────────────────────────────────────────────────────────
+    # ── 相机
 
     def validate_camera(self, camera: Any) -> None:
         if camera is None:

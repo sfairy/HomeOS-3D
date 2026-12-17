@@ -1,13 +1,5 @@
 <script setup lang="ts">
-/**
- * creator 对话框壳（缩放 / 灯组 / 楼层 / 导出预设 / 材质 / 导出流程 / 退出与保存冲突）。
- *
- * 从 `entries/StudioView.vue` 模板整段切出（`studio_template_seam` 一次性脚本（已随 2026-11-28 瘦身删除））。
- * 这些段落是**引擎命令式填充的静态 DOM 契约**（`getElementById` / `querySelector`），
- * 零 Vue 指令，故无需 props / emits；用多根模板渲染，DOM 结构与切片前一致（不新增包裹元素）。
- *
- * 改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。
- */
+/** creator 对话框壳（缩放 / 灯组 / 楼层 / 导出预设 / 材质 / 导出流程 / 退出与保存冲突）。改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。 */
 </script>
 
 <template>
@@ -327,10 +319,7 @@
             </main>
         </div>
     </dialog>
-    <!--
-      应用户型：保存后引导用户选「2D 导图」还是「3D 交互控件」，
-      并解释两种光影模式的区别 —— 这是用户在绘制页最后一步最容易迷路的地方。
-    -->
+    <!-- 应用户型：保存后引导用户选「2D 导图」还是「3D 交互控件」，并解释两种光影模式的区别 —— 这是用户在绘制页最后一步最容易迷路的地方。 -->
     <dialog id="apply-floorplan-dialog" class="scale-dialog apply-floorplan-dialog"
         aria-labelledby="apply-floorplan-title">
         <form method="dialog">

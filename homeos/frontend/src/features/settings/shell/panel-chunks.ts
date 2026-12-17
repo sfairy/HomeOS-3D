@@ -4,11 +4,7 @@ import { lazyComponent } from '@/kernel/core/lazy-component'
 import ErrorBoundary from '@/kernel/ui/ErrorBoundary.vue'
 import { isPinnedSettingsTab, settingsKeepAliveName } from '@/features/settings/shell/keep-alive'
 
-/**
- * 创建懒加载面板组件。
- * - pinned：使用 keep-alive 命名组件，自管理 resolved 状态与加载占位
- * - 非 pinned：复用 lazyComponent，由其统一处理异步与错误态
- */
+/** 创建懒加载面板组件。 */
 function lazyPanel(tabId: string, loader: () => Promise<{ default?: Component }>) {
   const pinned = isPinnedSettingsTab(tabId)
   // 已解析的面板组件；pinned 模式下缓存以常驻 keep-alive

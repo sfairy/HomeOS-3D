@@ -1488,17 +1488,7 @@ export function createVacuumMotion(
     )
   }
 
-  /*
-   ── 透明清扫轨迹──────────────────────────────────────────────────
-
-   机器人走过的点攒成一条半透明折线，画在 `overlayScene` 里（与地图贴片同一个层，
-   不吃光照、不写深度）。三条约束：
-
-   1. **只在真的移动时记点**：`>= 2 cm` 才追加，否则一秒 60 帧会把缓冲区灌满；
-   2. **有上限**：超过 `TRAIL_MAX_POINTS` 从头部丢，保持「最近一段路」；
-   3. **按楼层挂载**：`worldPoint(floorId, …)` 已经处理了楼层偏移，所以同一缓冲区
-   只服务同一条机器人（一个 item 一台机），不存在跨楼层串线。
-   */
+  /* ── 透明清扫轨迹机器人走过的点攒成一条半透明折线，画在 `overlayScene` 里（与地图贴片同一个层，不吃光照、不写深度）。**只在真的移动时记点**：`>= 2 cm` 才追加，否则一秒 60 帧会把缓冲区灌满； */
   const TRAIL_MAX_POINTS = 600
   const TRAIL_MIN_STEP = 0.02
   const trailByItemId = new Map<string, { line: any; points: number[]; lastX: number; lastY: number }>()

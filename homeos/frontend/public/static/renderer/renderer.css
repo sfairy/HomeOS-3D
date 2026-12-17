@@ -1667,7 +1667,7 @@
   visibility: hidden;
   opacity: 0;
 }
-/* —— go2rtc 连接态与页面挂起态（增量补齐，不是从零新建）—— */
+/* go2rtc 连接态与页面挂起态（增量补齐，不是从零新建）。 */
 @keyframes hb-camera-connecting-pulse {
   0%,
   to {

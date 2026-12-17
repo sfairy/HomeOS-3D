@@ -1,7 +1,4 @@
-<!--
-  客户端智能充放电设置面板入口。基于 PageShell 组合 Hero（总开关/本机 ID/心跳间隔）、
-  Pending（待配对终端列表）、Devices（充放电策略列表）三个区段，页头提供保存与取消。
--->
+<!-- 客户端智能充放电设置面板入口。基于 PageShell 组合 Hero（总开关/本机 ID/心跳间隔）、Pending（待配对终端列表）、Devices（充放电策略列表）三个区段，页头提供保存与取消。 -->
 <template>
   <PageShell
     :active-tab="activeTab"

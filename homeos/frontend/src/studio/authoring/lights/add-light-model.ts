@@ -78,9 +78,7 @@ export function addLightModel(
       lightAngleLimitForType(lightModelItem.type),
     ),
     spotLightCount = 1,
-    // 轴向光强 = 光通量 / 光束立体角：同一只灯收窄光束会变亮，这是现实里换反光杯的行为。
-    // 不要写死常量：否则改光束角（换反光杯）对亮度毫无影响。
-    // `renderCandelaFromFlux` 里含「渲染白点」标定与窄光束上限：出厂 48° 仍是 520 cd。
+    // 轴向光强 = 光通量 / 光束立体角：同一只灯收窄光束会变亮，这是现实里换反光杯的行为。不要写死常量：否则改光束角（换反光杯）对亮度毫无影响。
     spotLightCandela = renderCandelaFromFlux(
       lightModelItem.type,
       lightFluxLumens[lightModelItem.type] ?? lightFluxLumens.downlight,
@@ -107,9 +105,7 @@ export function addLightModel(
       spotLight.position.set(spotLightX, -0.025, 0),
       (spotLight.castShadow = false),
       spotLight.layers.enable(lampsLayerIndex)
-    // 阴影相机必须对每盏灯都配好：图集会给所有候选射灯渲染阴影，不只是前 8 盏。
-    // 没配的灯 `shadow.camera.layers` 停在默认图层 0，而墙体遮挡体只挂在灯光图层上，
-    // 深度图里没有墙，整片光斑直接穿墙照进隔壁房间。
+    // 阴影相机必须对每盏灯都配好：图集会给所有候选射灯渲染阴影，不只是前 8 盏。没配的灯 `shadow.camera.layers` 停在默认图层 0，而墙体遮挡体只挂在灯光图层上，深度图里没有墙，整片光斑直接穿墙照进隔壁房间。
     const spotShadowSettings = localSpotShadowSettings(lightModelItem.type, spotLightRange, spotLightAngle),
       shadowMapSize = clampShadowMapSize(spotShadowSettings.mapSize)
     spotLight.shadow.mapSize.set(shadowMapSize, shadowMapSize),

@@ -1,11 +1,4 @@
-/**
- * 盒子网格（box mesh）构件：把一组 box 规格合并成**缓存几何** + **缓存材质**，挂到父节点上；
- * `addWindowFrames`（平面图门窗框）也走同一套。
- *
- * 从 studio-app.ts 单体切出（P4）。只读输入、无闭包可变状态；三个外部状态按参数显式传入 ——
- * `geometryCacheByKey` / `textureCacheByKey`（几何 / 材质缓存）与 `backgroundSettings`
- * （当前主题的视图设置，门窗玻璃的透明度 / 金属度要看它的 warmWood 标记）。
- */
+/** 盒子网格（box mesh）构件：把一组 box 规格合并成**缓存几何** + **缓存材质**，挂到父节点上；`addWindowFrames`（平面图门窗框）也走同一套。 */
 
 import type { ArchitectureMeshOptions, MeshMaterialOptions } from '../app-types'
 import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'

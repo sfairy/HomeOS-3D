@@ -18,11 +18,7 @@ logger = logging.getLogger("homeos.device_timer")
 #: 单次倒计时上限（24 小时）：更长的需求应交给家庭模式 / HA 自动化。
 MAX_SECONDS = 24 * 3600
 
-#: 允许定时的服务：**成对的开/关**，且都是幂等的状态切换。
-#:
-#: 为什么不做「任意服务」：一个能延时调用任意服务的接口等于「任意定时执行器」，
-#: 而定时器的语义是「到点把设备切到某个状态」，不是「到点跑一条脚本」。
-#: 锁/开锁、排风、布防这类动作一律不收 —— 它们要么是一次性副作用，要么必须有人确认。
+#: 允许定时的服务：**成对的开/关**，且都是幂等的状态切换。锁/开锁、排风、布防这类动作一律不收 —— 它们要么是一次性副作用，要么必须有人确认。
 ALLOWED_SERVICES: dict[str, frozenset[str]] = {
     "light": frozenset({"turn_off", "turn_on"}),
     "switch": frozenset({"turn_off", "turn_on"}),
@@ -119,7 +115,7 @@ class DeviceTimerService:
         #: 实体 → 当前 task 的 ``timer_id``（取消 / 覆盖时用它找到要取消的那条）。
         self._entity_timer: dict[str, str] = {}
 
-    # ---- 生命周期 ----
+    # 生命周期
     async def start(self) -> None:
         """载入未过期的计时器；已过期的立即补发（不能静默丢）。"""
         rows = await asyncio.to_thread(self._load_rows)
@@ -148,7 +144,7 @@ class DeviceTimerService:
             task.cancel()
         self._tasks.clear()
 
-    # ---- 对外操作 ----
+    # 对外操作
     async def set_timer(
         self,
         *,
@@ -203,7 +199,7 @@ class DeviceTimerService:
             for row in rows
         ]
 
-    # ---- 调度 ----
+    # 调度
     def _schedule(
         self,
         timer_id: str,
@@ -304,8 +300,7 @@ class DeviceTimerService:
                     "service": service,
                     "entity_id": entity_id,
                     "service_data": data,
-                    # 幂等键用 timer_id：同一行只执行一次；重启补发时 id 不变，
-                    # 不会因为跨分钟而重复下发，也不会因为同分钟两次定时而少执行一次。
+                    # 幂等键用 timer_id：同一行只执行一次；重启补发时 id 不变，不会因为跨分钟而重复下发，也不会因为同分钟两次定时而少执行一次。
                     "idempotency_key": f"timer:{timer_id}",
                 },
                 policy="http",
@@ -339,7 +334,7 @@ class DeviceTimerService:
         except Exception:
             logger.debug("倒计时失败通知发送失败", exc_info=True)
 
-    # ---- 数据库 ----
+    # 数据库
     def _load_rows(self) -> list[dict[str, Any]]:
         with self._database.session_factory() as session:
             rows = session.scalars(select(DeviceTimer).order_by(DeviceTimer.fire_at)).all()
@@ -368,9 +363,7 @@ class DeviceTimerService:
             existing = session.scalars(
                 select(DeviceTimer).where(DeviceTimer.entity_id == entity_id, DeviceTimer.service == service)
             ).first()
-            # 同一实体只保留**一条**定时：``1h 后关 + 8h 后开`` 这种组合在设备上是
-            # 「关掉又被打开」，用户真正要的是「切到某个状态」。新设定直接顶掉旧的，
-            # 与前端「一个设备一个倒计时」的呈现一致。
+            # 同一实体只保留**一条**定时：``1h 后关 + 8h 后开`` 这种组合在设备上是「关掉又被打开」，用户真正要的是「切到某个状态」。新设定直接顶掉旧的，与前端「一个设备一个倒计时」的呈现一致。
             session.execute(
                 delete(DeviceTimer).where(DeviceTimer.entity_id == entity_id, DeviceTimer.service != service)
             )

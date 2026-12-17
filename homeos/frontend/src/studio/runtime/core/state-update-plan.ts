@@ -79,12 +79,7 @@ interface LabelConfigPatch {
 
 const sameJson = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right)
 
-/**
- * 补丁是否影响某个舞台条目（`runtime.js.affects` 等价实现）。
- * - `floorId` 为空表示所有楼层都受影响；
- * - 复合 id（`cover:xxx` / `vacuum:xxx`）按后缀匹配（补丁里存集合内裸 id）；
- * - 补丁条目无 `id` 时视为影响全部。
- */
+/** 补丁是否影响某个舞台条目（`runtime.js.affects` 等价实现）。 */
 export function labelPatchAffects(
   patches: ReadonlyArray<{ id?: string; floorId?: string }>,
   markerItem: { id?: string; floorId?: string } | null | undefined,
@@ -211,9 +206,7 @@ export function createLabelConfigPatch(previousDocument: unknown, nextDocument: 
   return withinLevel(previousProperties, nextProperties) && patches.length ? patches : null
 }
 
-/** 把补丁应用回文档；校验不过时返回 null（调用方应退回整份配置）。
- * 入参是配置的 `properties` 主体（非带 `properties` 的整份配置，与 createLabelConfigPatch 不同层级）。
- */
+/** 把补丁应用回文档；校验不过时返回 null（调用方应退回整份配置）。入参是配置的 `properties` 主体（非带 `properties` 的整份配置，与 createLabelConfigPatch 不同层级）。 */
 export function applyLabelConfigPatch(document: unknown, patches: unknown): unknown | null {
   const documentRecord = asRecord(document)
   if (!documentRecord || !Array.isArray(patches) || !patches.length) return null
@@ -277,9 +270,7 @@ export function createStateUpdatePlanner() {
     },
   }
 }
-/**
- * 设备状态渲染 memo：按 key + context 缓存绑定与实体 id，跳过无变化批次，仅在确实需要重绘时 apply。
- */
+/** 设备状态渲染 memo：按 key + context 缓存绑定与实体 id，跳过无变化批次，仅在确实需要重绘时 apply。 */
 export function createDeviceStateMemo() {
   const memoByKey = new Map<object, { context: unknown[]; states: unknown; bindings: unknown; ids: Set<string> }>()
   const readState = (states: unknown, entityId: string) =>
@@ -361,9 +352,7 @@ type MarkerLike = {
   entityIds?: unknown
 }
 
-/**
- * 3D 标签实体→标记反查索引；只读输入，一次建好表后按变更数 O(1) 查受影响标签。
- */
+/** 3D 标签实体→标记反查索引；只读输入，一次建好表后按变更数 O(1) 查受影响标签。 */
 export function createMarkerStateIndex(markers: readonly MarkerLike[] = []) {
   const markersByEntity = new Map<string, string[]>()
   const markerIds: string[] = []

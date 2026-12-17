@@ -18,8 +18,7 @@ KIND_ENERGY = "energy"
 KIND_POWER = "power"
 KIND_OTHER = "other"
 
-# ---- 统计口径（scope）----
-#: 主电表的清零周期。``total`` 终身累计；其余按自然年/月/日清零。
+# 统计口径（scope）主电表的清零周期。``total`` 终身累计；其余按自然年/月/日清零。
 SCOPE_TOTAL = "total"
 SCOPE_YEAR = "year"
 SCOPE_MONTH = "month"
@@ -30,15 +29,7 @@ METER_SCOPES = (SCOPE_TOTAL, SCOPE_YEAR, SCOPE_MONTH, SCOPE_DAY)
 _REJECT_DEVICE_CLASSES = {"power", "current", "voltage", "apparent_power"}
 _REJECT_UNITS = {"w", "kw", "mw", "va", "kva", "a", "v"}
 
-#: 可差分的**非电**累计用量单位（燃气 / 水）。
-#:
-#: 为什么需要：``is_cumulative_energy_meter`` 原本只认 ``device_class=energy`` 或
-#: ``kWh/Wh/MWh``，于是燃气与水的累计表底（``m³``）永远判不出来 —— 表现是
-#: 「电力卡有历史曲线、燃气卡/水务卡永远是空的」，因为日聚合表里从没写过非电行。
-#: 这三类读数的语义完全相同（单调递增、差分即用量），没有理由只支持电。
-#:
-#: 只列**体积**单位，不列流量：``m³/h`` 是瞬时速率，差分它没有意义，由下面的
-#: ``_RATE_UNIT_RE`` 挡掉。
+#: 可差分的**非电**累计用量单位（燃气 / 水）。为什么需要：``is_cumulative_energy_meter`` 原本只认 ``device_class=energy`` 或``kWh/Wh/MWh``，于是燃气与水的累计表底（``m³``）永远判不出来 —— 表现是「电力卡有历史曲线、燃气卡/水务卡永远是空的」，因为日聚合表里从没写过非电行。
 _VOLUME_UNITS = {"m³", "m3", "l", "ft³", "ft3", "gal", "gallon"}
 #: 速率单位（含斜杠或 ``_per_``）：``m³/h`` / ``m3/h`` / ``L/min``。
 _RATE_UNIT_RE = re.compile(r"[/]|_per_|persecond|perhour", re.IGNORECASE)

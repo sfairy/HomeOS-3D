@@ -1,7 +1,4 @@
-<!--
-  浮动组件编辑器 - 数据绑定区段。关联 HA 实体（entityId）、显示标题、图标显隐，
-  并提供自定义颜色（强调色/标题色/数值色）与预设色板。
--->
+<!-- 浮动组件编辑器 - 数据绑定区段。关联 HA 实体（entityId）、显示标题、图标显隐，并提供自定义颜色（强调色/标题色/数值色）与预设色板。 -->
 <script setup>
 import { computed } from 'vue'
 import { Eye, EyeOff, Palette, Zap } from '@lucide/vue'

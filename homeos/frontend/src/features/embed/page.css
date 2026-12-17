@@ -1,9 +1,7 @@
 /* 从 EmbedView.vue 抽出 */
-/* ── 页面主色派生变量（slate 中性 + sky/emerald/amber 点缀） ── */
+/* 页面主色派生变量（slate 中性 + sky/emerald/amber 点缀） */
 .embed-page {
-  /* 注：主色派生色 派生变量、--set-* 语义色、--set-transition-* 已移至
-         app-premium-tokens.css 的 :root 全局共享。本组件通过 :style 注入
-         --hos-color-accent / -rgb 后，全局派生变量由 :where 块自动跟随。 */
+  /* 注：主色派生色 派生变量、--set-* 语义色、--set-transition-* 已移至app-premium-tokens.css 的 :root 全局共享。本组件通过 :style 注入--hos-color-accent / -rgb 后，全局派生变量由 :where 块自动跟随。 */
 
   position: relative;
   width: 100%;

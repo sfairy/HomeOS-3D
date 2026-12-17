@@ -1,16 +1,4 @@
-/**
- * 配置编辑器「面板分区」渲染器集合：
- * - `renderStatusRuleSection` / `ensureItemCollections`（6c：状态规则分区 + 条目集合规整）；
- * - `renderCurtainGroupSection` / `renderExtraControlsSection` / `renderAirPurifierBindingSection`
- *   （6d-2：幕布分组 / 附加控件 / 净化器绑定三块分区）；
- * - `renderVacuumShortcutPanel`（6d-3：吸尘器快捷模式面板，带 `editorSession` / `refreshBatchButtonsCell`
- *   两个可变单元，见 `PanelSectionsDeps`）。
- *
- * 全部从 panel-rendering.ts 单体切出（P4），只依赖宿主传进来的上下文对象 `e` 与若干兄弟函数，
- * 经 `PanelSectionsDeps` 显式传入（宿主只建一个 `panelSectionsDeps()` 工厂）。
- * 正文逐字复制 —— 6d-2 的**唯一**非机械改动是 `renderExtraControlsSection` 体内那一处
- * 跨函数调用要透传 `deps`（`renderAirPurifierBindingSection(deps, ...)`）。
- */
+/** 配置编辑器「面板分区」渲染器集合 */
 
 import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
 import { catalogEntityLabel } from './catalog-entity-label'
@@ -44,13 +32,7 @@ import { bindPickerRow } from './picker-row'
 import { normalizeHeatingBoilerBindings } from './boiler-section'
 import { openConfigurationPicker } from '../../configuration-picker'
 
-/**
- * 面板分区渲染需要的外部句柄（**只读**：`e` 只被读属性 / 写它自己的字段，不重新绑定）。
- *
- * `e` 是 `attachEditorPanelRendering(e)` 的入参（配置编辑器上下文对象）；
- * 另 4 项是宿主里的兄弟函数，同时挂在宿主末尾 `Object.assign(e, {...})` 的公开面上，
- * 所以按 deps 注入与闭包捕获等价。
- */
+/** 面板分区渲染需要的外部句柄（**只读**：`e` 只被读属性 / 写它自己的字段，不重新绑定）。`e` 是 `attachEditorPanelRendering(e)` 的入参（配置编辑器上下文对象）；另 4 项是宿主里的兄弟函数，同时挂在宿主末尾 `Object.assign(e, {...})` 的公开面上，所以按 deps 注入与闭包捕获等价。 */
 interface PanelSectionsDeps {
   /** 配置编辑器上下文对象（`editorHost.panelElement` / `editorHost.draftProperties` / `editorHost.createElement` 等）。 */
   editorHost: any
@@ -83,21 +65,15 @@ interface PanelSectionsDeps {
   switchEditorKind: (...args: any[]) => any
   /** 新增条目弹窗。 */
   openAddDialog: (addDialogTriggerEvent?: any) => any
-  /**
-   * 编辑会话基线（**可变单元**）：吸尘器快捷面板会 `clear()` 条目基线，快照解构不等价。
-   */
+  /** 编辑会话基线（**可变单元**）：吸尘器快捷面板会 `clear()` 条目基线，快照解构不等价。 */
   editorSession: { fieldDefs: any[][]; baselineItemsById: Map<any, any> }
-  /**
-   * 「一键应用」按钮重建器的**可变单元**（宿主 `let refreshBatchButtons`）：面板总装与
-   * 吸尘器快捷面板都会**重新赋值**它，所以按单元注入而不是按值。
-   */
+  /** 「一键应用」按钮重建器的**可变单元**（宿主 `let refreshBatchButtons`）：面板总装与吸尘器快捷面板都会**重新赋值**它，所以按单元注入而不是按值。 */
   refreshBatchButtonsCell: { current: () => any }
 }
 
 export function ensureItemCollections(deps: PanelSectionsDeps) {
   const { editorHost } = deps
-  // 壁挂炉的绑定是每层一条标准家电控件记录（完整 APPLIANCE_FIELDS 形状），
-  // 不走通用卡片集合规整：这里只做存量记录迁移与字段补齐。
+  // 壁挂炉的绑定是每层一条标准家电控件记录（完整 APPLIANCE_FIELDS 形状），不走通用卡片集合规整：这里只做存量记录迁移与字段补齐。
   if (editorHost.deviceKind === 'heating-boiler') {
     normalizeHeatingBoilerBindings(editorHost)
     return

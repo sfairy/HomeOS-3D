@@ -13,14 +13,7 @@ import {
   withModelAssetCacheKey,
 } from './model-geometry-fixes'
 
-/**
- * 收藏模型（98 款新增 + 12 款重绘）的描述符：尺寸、挂载与角色统一取注册表，
- * 因此重绘款（如台盆拔高到 1.14m）以注册表尺寸为准。
- *
- * URL 带上注册表的 `assetVersion`：这批 110 款的 GLB 均为新落地或重绘，
- * 不带缓存键会命中浏览器里的旧字节（见 `MODEL_ASSET_CACHE_KEYS`）。
- * `collection: true` 标记「收藏批」家族，供渲染期判断能否退化成降级盒。
- */
+/** 收藏模型（98 款新增 + 12 款重绘）的描述符：尺寸、挂载与角色统一取注册表，因此重绘款（如台盆拔高到 1.14m）以注册表尺寸为准。 */
 const COLLECTION_ITEM_MODELS = Object.freeze(
   Object.fromEntries(
     Object.entries(COLLECTION_MODELS).map(([modelId, modelDefinition]) => [
@@ -36,11 +29,7 @@ const COLLECTION_ITEM_MODELS = Object.freeze(
   ),
 )
 
-/**
- * 「必须用真模型」的家族：收藏批（`collection`）、减面优化款（`optimized`）、
- * 以及卫浴两款（`toilet` / `squattoilet`，它们的 `-lite` 就是减面版）。
- * 这些款的 `-lite.glb` 已经比统一降级盒更省，离线导出时也必须拿到真资源而不是方盒。
- */
+/** 「必须用真模型」的家族：收藏批（`collection`）、减面优化款（`optimized`）、以及卫浴两款（`toilet` / `squattoilet`，它们的 `-lite` 就是减面版）。这些款的 `-lite.glb` 已经比统一降级盒更省，离线导出时也必须拿到真资源而不是方盒。 */
 const ALWAYS_REAL_MODEL_ASSET_ITEM_TYPES = new Set(['toilet', 'squattoilet'])
 
 /** 该模型类型是否属于「必须用真 GLB」的家族（渲染/导出闸门用）。 */
@@ -119,8 +108,7 @@ export const ALL_ITEM_MODELS = Object.freeze({
     scaleBasis: [2.4, 0.85, 0.6],
     preserveOrigin: true,
   }),
-  // 2026-10-24 形态重建（板件柜体 + 台下盆 / 嵌入式灶）：路径没变、字节变了，
-  // 必须换 URL 键，否则模板缓存会一直还原重建前的旧件。
+  // 2026-10-24 形态重建（板件柜体 + 台下盆 / 嵌入式灶）：路径没变、字节变了，必须换 URL 键，否则模板缓存会一直还原重建前的旧件。
   kitchensink: createHomeAssetDescriptor(
     'kitchensink',
     {
@@ -137,8 +125,7 @@ export const ALL_ITEM_MODELS = Object.freeze({
     },
     MODEL_ASSET_CACHE_KEYS.kitchenRebuild,
   ),
-  // 台面高 0.85、整件含顶部挂件 1.14（见 model-specs.json 的 assumptions）；
-  // 2026-10-23：盆胆按椭圆盆重做（同 HEAD 形状），字节变了，必须换 URL 才能拿到新模型。
+  // 台面高 0.85、整件含顶部挂件 1.14（见 model-specs.json 的 assumptions）；2026-10-23：盆胆按椭圆盆重做（同 HEAD 形状），字节变了，必须换 URL 才能拿到新模型。
   basin: createHomeAssetDescriptor(
     'basin',
     {
@@ -205,8 +192,7 @@ export const ALL_ITEM_MODELS = Object.freeze({
     preserveOrigin: true,
   }),
   rounddiningtable_turntable: createFurnitureAssetDescriptor('rounddiningtable_turntable', [2.2, 0.78, 2.2]),
-  // 三款电视原生尺寸不同（裸屏 0.844 / 台面 0.874 / 落地 1.55），scaleBasis 各按实测包围盒写；
-  // preserveAspect 保证改宽高时等比缩放，不会把 16:9 面板逐轴拉成细条。
+  // 三款电视原生尺寸不同（裸屏 0.844 / 台面 0.874 / 落地 1.55），scaleBasis 各按实测包围盒写；preserveAspect 保证改宽高时等比缩放，不会把 16:9 面板逐轴拉成细条。
   tv_standard: createApplianceAssetDescriptor('tv_standard', {
     scaleBasis: [1.5, 0.844, 0.0504],
     preserveOrigin: true,
@@ -267,8 +253,7 @@ export const ALL_ITEM_MODELS = Object.freeze({
     },
     '20261216-models097-v1',
   ),
-  // 户外摄像头：按模型库惯例放在 `庭院/设施/户外摄像头.glb`，
-  // URL 由 `modelAssetUrl` 拼（含 lite/full 两个变体），不写死路径。
+  // 户外摄像头：按模型库惯例放在 `庭院/设施/户外摄像头.glb`，URL 由 `modelAssetUrl` 拼（含 lite/full 两个变体），不写死路径。
   'outdoor-camera': createApplianceAssetDescriptor('outdoor-camera', {
     scaleBasis: [0.1717, 0.1717, 0.1717],
     preserveOrigin: true,

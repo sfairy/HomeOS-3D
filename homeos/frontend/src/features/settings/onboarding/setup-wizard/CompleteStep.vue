@@ -1,11 +1,4 @@
-<!--
-  初始化向导的最后一步「完成」页。上部展示前 5 步完成情况时间线（对勾/圆圈
-  /叉号图标表示 done/active/idle 状态），中部展示能源学习期提示与首装清单建议
-  （可点击打开对应设置项或整体关闭清单），底部提供「打开使用文档」与「进入首页」
-  RouterLink 按钮，错误时顶部展示清单加载错误 alert。
-  注意事项：首装清单由后端返回（可为空），dismiss 后调用 fetchSystemConfigFresh
-  同步顶栏徽标；onMounted 自动触发 loadChecklist 加载。
--->
+<!-- 初始化向导的最后一步「完成」页。上部展示前 5 步完成情况时间线（对勾/圆圈/叉号图标表示 done/active/idle 状态），中部展示能源学习期提示与首装清单建议（可点击打开对应设置项或整体关闭清单），底部提供「打开使用文档」与「进入首页」RouterLink 按钮，错误时顶部展示清单加载错误 alert。 -->
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import {

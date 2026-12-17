@@ -30,10 +30,9 @@ import { formatPresenceDetailSummary } from '@/domain/presence/display'
 import { formatLocaleDate } from '@/kernel/format/text'
 import { useSettingsHubRouteSection } from '@/features/settings/shared/hub'
 
-/* ── 原 setup-wizard-core.internals.ts 的实现 ── */
 /** 首装向导核心状态机 */
 
-// ── useSetupWizard ──
+// useSetupWizard
 const ENV_ROOM_MIN = 3
 
 function useSetupWizard(envMap = useEnvSensorMap(), envStep = useSetupWizardEnvStep(envMap)) {
@@ -129,8 +128,7 @@ function useSetupWizard(envMap = useEnvSensorMap(), envStep = useSetupWizardEnvS
       const { data } = await fetchSetupWizardStatus<SetupWizardStatus>()
       status.value = data
       motionEntityId.value = layoutStore.layoutConfig.haConfig?.motionSensorEntityId || ''
-      // 能源绑定三项都要回填：总功率是新字段，旧配置里没有，缺省按空串处理。
-      // 只在本地为空时覆盖，避免刷新把用户正在编辑的值冲掉。
+      // 能源绑定三项都要回填：总功率是新字段，旧配置里没有，缺省按空串处理。只在本地为空时覆盖，避免刷新把用户正在编辑的值冲掉。
       const cfg = await loadSystemConfig().catch(() => null)
       await hydrateEnergyBinding(cfg?.energy)
     } catch (error) {
@@ -141,13 +139,7 @@ function useSetupWizard(envMap = useEnvSensorMap(), envStep = useSetupWizardEnvS
     }
   }
 
-  /**
-   * 用系统配置回填能源绑定表单。
-   *
-   * 只填空值：向导面板可能与设置页同时挂着，刷新状态时若直接覆盖，
-   * 会把用户刚选中还没保存的实体冲掉。回填完顺手校验一次类型，
-   * 让「已识别为累计电量 / 功率」在保存前就能看到。
-   */
+  /** 用系统配置回填能源绑定表单。只填空值：向导面板可能与设置页同时挂着，刷新状态时若直接覆盖，会把用户刚选中还没保存的实体冲掉。 */
   async function hydrateEnergyBinding(energy: SharedEnergyConfig | undefined) {
     meterEntityId.value ||= energy?.meterEntityId || ''
     if (energy?.meterScope) meterScope.value = energy.meterScope
@@ -237,12 +229,7 @@ function useSetupWizard(envMap = useEnvSensorMap(), envStep = useSetupWizardEnvS
     }
   }
 
-  /**
-   * 校验能源绑定并返回「不该保存」的原因；通过则返回 null。
-   *
-   * 类型判错是「保存成功但趋势永远算不对」的典型来源：主表填了功率会得到 0/负数曲线，
-   * 总功率填了累计电量则永远算不出实时负荷。这些必须在写库前拦住。
-   */
+  /** 校验能源绑定并返回「不该保存」的原因；通过则返回 null。这些必须在写库前拦住。 */
   async function rejectInvalidEnergyBindings(input: {
     meter: string
     mainPower: string
@@ -266,10 +253,7 @@ function useSetupWizard(envMap = useEnvSensorMap(), envStep = useSetupWizardEnvS
     return auxiliary ? `${auxiliary.label}须为累计电量传感器，不能填功率（W）` : null
   }
 
-  /**
-   * 读取能源绑定表单并自查「同一块表被填两次」（会重复计费）。
-   * 返回错误文案或规范化后的绑定值，供保存与校验共用。
-   */
+  /** 读取能源绑定表单并自查「同一块表被填两次」（会重复计费）。返回错误文案或规范化后的绑定值，供保存与校验共用。 */
   function readEnergyBindingInput():
     | { error: string }
     | {
@@ -305,14 +289,7 @@ function useSetupWizard(envMap = useEnvSensorMap(), envStep = useSetupWizardEnvS
     return { value: { meter, mainPower, monthMeter, dayMeter, circuits, ids } }
   }
 
-  /**
-   * 把向导绑定的主电表同步给能耗面板（仅在面板完全没配置时）。
-   *
-   * 为什么需要：向导写的是后端聚合用的 `config.energy`，而能耗面板/弹窗读的是
-   * `layoutConfig.statsSensors.energySources.grid` —— 两套绑定互不相通，用户绑完
-   * 向导会发现面板还是空的。判定规则（含「空白面板才继承、并把默认的约定命名切成
-   * 综合实体」）集中在 `binding-bridge.util`，与绑定页共用同一份，两边各写一遍迟早会分叉。
-   */
+  /** 把向导绑定的主电表同步给能耗面板（仅在面板完全没配置时）。 */
   async function seedPanelEnergySource(meter: string): Promise<void> {
     if (!seedPanelEnergyMeter(layoutStore.layoutConfig.statsSensors, meter)) return
     if (!(await layoutStore.saveLayout(true))) return
@@ -553,7 +530,6 @@ function useSetupWizard(envMap = useEnvSensorMap(), envStep = useSetupWizardEnvS
   }
 }
 
-/* ── 原 setup-wizard-doorbell.internals.ts 的实现 ── */
 /** 首装向导：门铃绑定 */
 
 function useSetupWizardDoorbells() {
@@ -581,10 +557,9 @@ function useSetupWizardDoorbells() {
   return { doorbellList, addDoorbell, removeDoorbell }
 }
 
-/* ── 原 setup-wizard-env.internals.ts 的实现 ── */
 /** Setup 向导：环境传感器步骤 */
 
-// ── useSetupWizardEnvStep ──
+// useSetupWizardEnvStep
 const ENV_SENSOR_ICONS = {
   temperature: Thermometer,
   humidity: Droplets,
@@ -700,7 +675,6 @@ export function useSetupWizardEnvStep(envMap: ReturnType<typeof useEnvSensorMap>
   }
 }
 
-/* ── 原 setup-wizard-presence.internals.ts 的实现 ── */
 /** 首装向导：在场 / 安防联动开关 */
 
 function useSetupWizardPresence(opts: { stepMeta: Ref<{ id: string }>; notify: (text: string, ok?: boolean) => void }) {
@@ -816,10 +790,9 @@ function useSetupWizardPresence(opts: { stepMeta: Ref<{ id: string }>; notify: (
   }
 }
 
-/* ── 原 setup-wizard.internals.ts 的实现 ── */
 /** 首装向导面板 */
 
-// ── useSetupWizardPanel ──
+// useSetupWizardPanel
 const STEP_LABELS: Record<string, string> = {
   complete: '完成',
   connection: '连接 HA',

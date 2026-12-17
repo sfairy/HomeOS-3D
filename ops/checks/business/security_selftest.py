@@ -183,8 +183,7 @@ def _security() -> None:
             '本跳 https 加可信代理 https 仍安全',
             is_request_secure(transport_request(scheme='https', forwarded='https', peer='10.1.2.3', trusted=proxy)) is True,
         )
-        # 与商店统一后唯一变化的组合：本跳是 https，但可信代理明确说客户端用的是 http。
-        # 采信代理（它才是这段关系的权威），否则就是对明文入口发了一个只有 https 才回传的 Cookie。
+        # 与商店统一后唯一变化的组合：本跳是 https，但可信代理明确说客户端用的是 http。采信代理（它才是这段关系的权威），否则就是对明文入口发了一个只有 https 才回传的 Cookie。
         check(
             '可信代理声明 http 时以代理为准',
             is_request_secure(transport_request(scheme='https', forwarded='http', peer='10.1.2.3', trusted=proxy)) is False,
@@ -298,8 +297,7 @@ def _security_entry_delay() -> None:
         cooldown = CooldownRecorder()
         helper = SecurityAlarmHelper(
             session_factory=lambda: None,
-            # 总线与状态助手都是只实现用到的那几个方法的替身：cast 一次即可，
-            # 否则每个替身都要满足真实类的全部成员。
+            # 总线与状态助手都是只实现用到的那几个方法的替身：cast 一次即可，否则每个替身都要满足真实类的全部成员。
             bus=cast(Any, bus),
             ha_connector=cast(Any, type("HA", (), {"call_service": lambda *a, **k: None})()),
             state_helper=cast(Any, FakeStateHelper()),
@@ -700,7 +698,7 @@ def _settings_lock() -> None:
     STATUS_CLIENT = REPO / "homeos/frontend/src/kernel/settings-lock.ts"
 
 
-    # ── 数据库 / 请求替身 ──────────────────────────────────────────────────
+    # ── 数据库 / 请求替身
 
 
     def _database():
@@ -753,7 +751,7 @@ def _settings_lock() -> None:
             self.state = _State(factory)
 
 
-    # ── 1. 门禁行为 ────────────────────────────────────────────────────────
+    # ── 1.门禁行为
 
 
     def test_gate_blocks_when_locked() -> None:
@@ -806,7 +804,7 @@ def _settings_lock() -> None:
         check("限流错误码字面量未漂移", '"code": "TOO_MANY_ATTEMPTS"' in source)
 
 
-    # ── 2. 凭证生命周期 ────────────────────────────────────────────────────
+    # ── 2.凭证生命周期
 
 
     def test_revoke_deletes_row_instead_of_zeroing() -> None:
@@ -877,8 +875,7 @@ def _settings_lock() -> None:
 
     def _orm_user() -> User:
         """构造一个不走数据库的 ``User`` 实例：端点只读 ``.id``。"""
-        # 密码列由数据库约束为必填，但本用例从不校验它；用变量拼出来，
-        # 免得静态扫描把字面量当成硬编码口令（S106）。
+        # 密码列由数据库约束为必填，但本用例从不校验它；用变量拼出来，免得静态扫描把字面量当成硬编码口令（S106）。
         placeholder_secret = "selftest" + "-placeholder"
         user = User(username="admin", password=placeholder_secret, role="ADMIN")
         user.id = "u-admin"
@@ -984,7 +981,7 @@ def _settings_lock() -> None:
         check("ORM 用户对象没有被按字典访问", offenders == [], "; ".join(offenders[:5]))
 
 
-    # ── 3. 覆盖面（结构性不变量）──────────────────────────────────────────
+    # ── 3.覆盖面（结构性不变量）
 
 
     _WRITE_DECORATORS = {"post", "put", "patch", "delete"}
@@ -1025,7 +1022,7 @@ def _settings_lock() -> None:
         check("POST /config/reset 仍被门禁覆盖", any("reset" in item for item in gated))
 
 
-    # ── 4. 前端门禁的权威来源 ─────────────────────────────────────────────
+    # ── 4.前端门禁的权威来源
 
 
     def test_config_writes_require_admin() -> None:
@@ -1140,8 +1137,7 @@ def _viewer_acl() -> None:
 
 
     def _viewer(preferences: Any) -> ViewerPrincipal:
-        # 只带 ``preferences`` 的 User 替身：``SimpleNamespace`` 不是真正的 ``User``，
-        # 这里 cast 一次，避免每个调用点都被判成类型不符。
+        # 只带 ``preferences`` 的 User 替身：``SimpleNamespace`` 不是真正的 ``User``，这里 cast 一次，避免每个调用点都被判成类型不符。
         return ViewerPrincipal(user=cast(Any, SimpleNamespace(preferences=preferences)))
 
 
@@ -1540,8 +1536,7 @@ def _embed_proxy_cookie() -> None:
         defaults = load_settings()
         check('默认无 cookie 域', defaults.cookie_domain == '')
         check('默认无独立源', defaults.embed_origin == '')
-        # 空串必须映射成 None：``domain=''`` 在 Starlette 里会写出一个 ``Domain=`` 属性，
-        # 部分浏览器会因此拒收整个 Cookie。
+        # 空串必须映射成 None：``domain=''`` 在 Starlette 里会写出一个 ``Domain=`` 属性，部分浏览器会因此拒收整个 Cookie。
         check('空串归一为 None', (getattr(SimpleNamespace(cookie_domain=''), 'cookie_domain', '') or None) is None)
 
 

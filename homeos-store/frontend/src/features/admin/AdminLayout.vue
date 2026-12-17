@@ -27,17 +27,7 @@ import { useToastStore } from "@store/shared/toast";
 import { isPasswordPolicyCompliant, PASSWORD_POLICY_MESSAGE } from "@homeos/shared/security/password-policy";
 import { versionedAssetUrl } from "@homeos/shared/utils/asset-version";
 
-/**
- * 关掉属性自动继承。
- *
- * 路由表用 `props: true` 挂载本组件（`/admin/:page?/:tab?`），`<RouterView>` 还会再附
- * 一个 devtools 用的 `onVnodeUnmounted`，这些都会落进 `attrs`。但本组件模板是**多根**
- * （引导壳 / 登录屏 / 工作台 / 三个弹窗平级），没有唯一的根节点可以挂，Vue 只能打一条
- * `Extraneous non-props attributes (page, tab) ... could not be automatically inherited`。
- *
- * 关掉继承没有副作用：`page` / `tab` 本来就从 `route.params` 读（见 `activePage`），
- * 父级（`App.vue` 的裸 `<router-view />`）也不透传任何 class / style。
- */
+/** 关掉属性自动继承。 */
 defineOptions({ inheritAttrs: false });
 
 const brandMarkSrc = versionedAssetUrl("/store-static/homeos-mark-light.svg");
@@ -217,15 +207,7 @@ watch(
 const activePage = computed(() => String(route.params.page || "overview"));
 const activePanel = computed(() => PANELS[activePage.value] || null);
 
-/**
- * 当前面板的中文名，用作页面 h1。
- *
- * 为什么需要：14 个后台面板的标题都由 `PanelHead` 渲染成 `<h2>`，而整个后台没有
- * 任何 `<h1>`（grep 为空）。读屏和文档大纲因此都从 h2 起跳，跳过了页面标题。
- * 这里补一个「每路由一个」的 sr-only h1，`PanelHead` 保持 h2 不动 —— 层级 1→2→3
- * 一次成立，也不用改 14 个面板的模板。
- * 没有 route.meta.title 可用，所以直接复用左侧导航里已有的 label，避免两处文案漂移。
- */
+/** 当前面板的中文名，用作页面 h1。没有 route.meta.title 可用，所以直接复用左侧导航里已有的 label，避免两处文案漂移。 */
 const activePageLabel = computed(() => {
   const page = activePage.value;
   for (const group of GROUPS) {
@@ -258,12 +240,7 @@ async function logout() {
   await router.replace("/admin");
 }
 
-/**
- * 清空改密表单与错误。
- *
- * 打开与关闭都要清：此前只在**成功后**清，于是「取消 / Esc」关掉一个失败的尝试后
- * 再打开，输入框里还留着上次的密码、红色错误也还在 —— 看上去像刚打开就报错。
- */
+/** 清空改密表单与错误。打开与关闭都要清：此前只在**成功后**清，于是「取消 / Esc」关掉一个失败的尝试后再打开，输入框里还留着上次的密码、红色错误也还在 —— 看上去像刚打开就报错。 */
 function resetPasswordForm() {
   pwForm.oldPassword = "";
   pwForm.newPassword = "";
@@ -342,9 +319,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- 引导期：admin.css 由 App.vue 动态注入，可能还没到 —— 这里**不能**依赖它。
-       改造前是 `.admin-boot`（转圈由 admin.css 上色），慢机型上会先闪一瞬裸 DOM。
-       现在直接用共享入户壳画同款坞体，样式全部来自 scene/panel.css（首帧前已就位）。 -->
+  <!-- 引导期：admin.css 由 App.vue 动态注入，可能还没到 —— 这里**不能**依赖它。 -->
   <EntryShell
     v-if="admin.phase === 'boot'"
     class="hb-page-shell"
@@ -506,11 +481,7 @@ onBeforeUnmount(() => {
         </div>
       </header>
 
-      <!--
-        `:id` 由这里下发而不是写在各视图里：14 个视图的根都是单个 `<section class="admin-panel">`，
-        Vue 会把非 prop 属性落到根元素上，于是 `admin.css` 里那 72 条 `#panel-*` 选择器
-        （面板编号 `/03`、站点配置三列、每张表的列宽）才真正命中。此前这些选择器**全部悬空**。
-      -->
+      <!-- `:id` 由这里下发而不是写在各视图里：14 个视图的根都是单个 `<section class="admin-panel">`，Vue 会把非 prop 属性落到根元素上，于是 `admin.css` 里那 72 条 `#panel-*` 选择器（面板编号 `/03`、站点配置三列、每张表的列宽）才真正命中。此前这些选择器**全部悬空**。 -->
       <component :is="activePanel" v-if="activePanel" :key="activePage" :id="'panel-' + activePage" />
 
       <!-- 未知 `:page`：不再渲染空白主区域（见 `unknownPage` 的注释）。 -->
@@ -565,8 +536,7 @@ onBeforeUnmount(() => {
     </dialog>
   </div>
 
-  <!-- 确认弹窗与栈式提示由 App.vue 统一挂载（它已经按路由切到 admin 变体），
-       这里只补后台独有的两个带输入弹窗，避免同一实例被挂两遍。 -->
+  <!-- 确认弹窗与栈式提示由 App.vue 统一挂载（它已经按路由切到 admin 变体），这里只补后台独有的两个带输入弹窗，避免同一实例被挂两遍。 -->
   <AdjustDialog />
   <PurgeDialog />
   <RefundDialog />

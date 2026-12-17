@@ -1,7 +1,4 @@
-<!--
-  能源账户列表编辑器。支持多账户行编辑、设主账户、粘贴逗号分隔号码自动拆行，
-  按户号后 4 位检测命名冲突，并同步到 source 的 accountEntries / accountString。
--->
+<!-- 能源账户列表编辑器。支持多账户行编辑、设主账户、粘贴逗号分隔号码自动拆行，按户号后 4 位检测命名冲突，并同步到 source 的 accountEntries / accountString。 -->
 <template>
   <div class="account-list-editor">
     <label :class="['settings-form-label mb-1.5', labelClass]">{{ accountLabel }}</label>

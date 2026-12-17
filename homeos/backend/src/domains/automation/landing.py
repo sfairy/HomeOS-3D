@@ -82,8 +82,7 @@ def build_task_payload(spec: dict[str, Any]) -> tuple[dict[str, Any] | None, str
     entity_ids = [text(item.get("entityId")) for item in targets if text(item.get("entityId"))]
     if not entity_ids:
         return None, "草案没有已解析的目标设备，无法落地"
-    # 同一句话里的多台设备就是一条规则：计划任务支持逐个下发（scheduler._run_action），
-    # 只要它们同属一个域、且与动作域一致即可。跨域（灯 + 门锁）必须拆开，否则动作会打错设备。
+    # 同一句话里的多台设备就是一条规则：计划任务支持逐个下发（scheduler._run_action），只要它们同属一个域、且与动作域一致即可。跨域（灯 + 门锁）必须拆开，否则动作会打错设备。
     mismatched = [
         entity_id for entity_id in entity_ids if entity_id.split(".", 1)[0] != domain and domain != "homeassistant"
     ]
@@ -186,8 +185,7 @@ def _ha_trigger_from_cron(cron: str, spec: dict[str, Any]) -> dict[str, Any] | N
         weekdays = _ha_weekdays(dow)
         if weekdays is None:
             return None
-        # HA 用 ``condition: time/ weekday`` 表达「只在某些星期」：放在 trigger 里没有
-        # 官方字段，因此保留在 ``condition`` 上（调用方负责拼装）。
+        # HA 用 ``condition: time/ weekday`` 表达「只在某些星期」：放在 trigger 里没有官方字段，因此保留在 ``condition`` 上（调用方负责拼装）。
         trigger["_weekdays"] = weekdays
     return trigger
 

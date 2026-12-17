@@ -1,12 +1,4 @@
-<!--
-  机甲小管家形象（对齐源码 AuraMechaVisual，逐字移植）。
-  - mode="sleep"：待机形态，白→灰渐变机壳 + 黑色面罩 + 弯月眼 + 双天线 + 胸口心跳点。
-  - mode="active"：工作形态，尖耳 + 青色描边面罩 + 发光椭圆眼 + 腮红，外圈虚线环顺转、内圈逆转。
-  - is-active：只有 true 时环形 / 悬浮 / 眨眼 / 心跳才 running；待机静止时不白烧动画帧。
-
-  SVG 的 <defs> id 统一带 companion 前缀：同一页面里浏览器按 id 全局查找渐变与滤镜，
-  与页面上其它内联 SVG 重名会让两处图形互相串色。
--->
+<!-- 机甲小管家形象（对齐源码 AuraMechaVisual，逐字移植）。 -->
 <template>
   <div class="mecha-avatar" :class="[`mecha-avatar--${mode}`, { 'is-active': isActive }]">
     <div v-if="mode === 'sleep'" class="mecha-sleep-wrapper">
@@ -195,7 +187,7 @@ defineProps<{
   height: 100%;
 }
 
-/* ---------- 待机形态 ---------- */
+/* 待机形态 */
 
 .sleep-svg {
   width: 100%;
@@ -263,7 +255,7 @@ defineProps<{
   }
 }
 
-/* ---------- 工作形态 ---------- */
+/* 工作形态 */
 
 .active-ring {
   position: absolute;

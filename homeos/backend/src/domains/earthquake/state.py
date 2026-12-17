@@ -36,7 +36,7 @@ def is_simulation_alert_record(record: dict[str, Any]) -> bool:
     return is_eew_simulation_event_id(record.get("eventId"))
 
 
-# ── 持久化：预警历史（SQLite / PostgreSQL） ────────────────────────────
+# ── 持久化：预警历史（SQLite / PostgreSQL）
 
 
 def append_alert_history_prisma(session_factory: Any, event: EarthquakeAlertPayload) -> None:
@@ -126,7 +126,7 @@ def delete_simulation_history_prisma(session_factory: Any, event_id: str | None 
         return int(result.rowcount or 0)
 
 
-# ── 运行时配置 ─────────────────────────────────────────────────────────
+# ── 运行时配置
 
 
 def parse_earthquake_layout(layout: dict[str, Any]) -> EarthquakeRuntimeConfig:
@@ -162,7 +162,7 @@ def parse_earthquake_layout(layout: dict[str, Any]) -> EarthquakeRuntimeConfig:
     )
 
 
-# ── 通知格式化 ─────────────────────────────────────────────────────────
+# ── 通知格式化
 
 
 def format_eew_notify_message(event: dict[str, Any] | Any) -> str:
@@ -256,7 +256,7 @@ def s_wave_countdown_for(quake: dict[str, Any]) -> float:
     return compute_s_wave_countdown(float(quake.get("distanceKm") or 0), float(quake.get("originTime") or 0), now_ms_float())
 
 
-# ── 内部工具 ───────────────────────────────────────────────────────────
+# ── 内部工具
 
 
 def _to_ms(value: Any) -> float:

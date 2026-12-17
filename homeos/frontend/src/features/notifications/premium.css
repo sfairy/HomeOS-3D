@@ -1,6 +1,4 @@
-/**
- * 通知中心页 · 域专属样式（壳层见 list-page-dual-pane.css）
- */
+/* 通知中心页 · 域专属样式（壳层见 list-page-dual-pane.css） */
 
 .notifications-view__stream-actions {
   display: flex;
@@ -20,13 +18,10 @@
   --notifications-control-h: 44px;
 }
 
-/* 三列对应现有三个字段（分析窗口 / 消息级别 / 刷新数据）。
-   早期模板里这一行还有一个搜索框占 `minmax(0, 1fr)`，搜索框移除后列模板没跟着收，
-   刷新按钮被塞进那条 1fr 列拉成整行宽 —— 这里按字段数改成三列，动作列取自身宽度。 */
+/* 三列对应现有三个字段（分析窗口 / 消息级别 / 刷新数据）。早期模板里这一行还有一个搜索框占 `minmax(0, 1fr)`，搜索框移除后列模板没跟着收，刷新按钮被塞进那条 1fr 列拉成整行宽 —— 这里按字段数改成三列，动作列取自身宽度。 */
 .notifications-view__query-grid {
   display: grid;
-  /* 动作列用 max-content：`auto` 在没有 fr 的网格里会被拉伸吃满剩余空间，
-     刷新按钮会变成整行宽（用户看到的就是这个）。 */
+  /* 动作列用 max-content：`auto` 在没有 fr 的网格里会被拉伸吃满剩余空间，刷新按钮会变成整行宽（用户看到的就是这个）。 */
   grid-template-columns: 140px 140px max-content;
   gap: 8px 10px;
   align-items: end;

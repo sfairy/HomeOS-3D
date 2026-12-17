@@ -16,8 +16,7 @@ from datetime import UTC, datetime
 
 from homeos_shared.feature_codes import EMBEDDED_CATALOG, load_catalog
 
-# 功能码字面量
-#: 控制类 API（HA 代理的写操作）。
+# 功能码字面量控制类 API（HA 代理的写操作）。
 FEATURE_API = "api"
 #: 素材（图片）读取与上传。
 FEATURE_ASSETS = "assets"
@@ -74,9 +73,7 @@ MODULE_FEATURES: frozenset[str] = frozenset(
 #: 租约里代表「全开」的通配码。
 WILDCARD = str(CATALOG.get("wildcard") or "all")
 
-#: ``all`` 覆盖的码。**必须包含** ``module.3d_interaction``：编辑器整包本就放行 3D 交互
-#: （见 ``modules/interaction3d/access.py`` 的「``editor`` 或增量包，任一有效即放行」），
-#: 所以 ``all``（含 ``editor``）若不含它，就会出现「后端放行、前端显示未开通」的矛盾。
+#: ``all`` 覆盖的码。**必须包含** ``module.3d_interaction``：编辑器整包本就放行 3D 交互（见 ``modules/interaction3d/access.py`` 的「``editor`` 或增量包，任一有效即放行」），所以 ``all``（含 ``editor``）若不含它，就会出现「后端放行、前端显示未开通」的矛盾。
 GRANTED_BY_ALL: frozenset[str] = frozenset(
     feature["code"] for feature in CATALOG["features"] if feature.get("grantedByAll")
 )
@@ -92,8 +89,7 @@ def _build_implied_by() -> Mapping[str, frozenset[str]]:
     return {source: frozenset(codes) for source, codes in table.items()}
 
 
-#: 码之间的蕴含关系：签发 ``key`` 等于同时签发 ``value`` 里的码。
-#: 与 ``access.py`` 的判定口径对齐 —— 那里就是「``editor`` 或增量包，任一有效即放行」。
+#: 码之间的蕴含关系：签发 ``key`` 等于同时签发 ``value`` 里的码。与 ``access.py`` 的判定口径对齐 —— 那里就是「``editor`` 或增量包，任一有效即放行」。
 IMPLIED_BY: Mapping[str, frozenset[str]] = _build_implied_by()
 
 

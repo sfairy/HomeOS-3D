@@ -1,4 +1,3 @@
-/** 提供单行文本输入、必填校验与确认/取消。打开时自动聚焦并全选输入框。 */
 <template>
   <Teleport :to="teleportTarget" :disabled="teleportDisabled">
     <Transition name="hos-modal">
@@ -64,6 +63,7 @@
 </template>
 
 <script setup>
+/** 单行文本输入确认框：必填校验与确认/取消，打开时自动聚焦并全选输入框。 */
 import { ref, computed, watch, nextTick } from 'vue'
 import { PencilLine } from '@lucide/vue'
 import { useChromeStore } from '../chrome-store'
@@ -96,17 +96,13 @@ const titleId = `hos-prompt-title-${uid}`
 const descId = `hos-prompt-desc-${uid}`
 const errorId = `hos-prompt-error-${uid}`
 
-/**
- * 取消操作：清空错误并返回 null。
- */
+/** 取消操作：清空错误并返回 null。 */
 function cancel() {
   validationError.value = ''
   chrome.resolvePrompt(null)
 }
 
-/**
- * 提交输入值：必填时进行非空校验，通过后 resolve。
- */
+/** 提交输入值：必填时进行非空校验，通过后 resolve。 */
 function submit() {
   const cfg = chrome.activePrompt
   if (!cfg) return
@@ -121,11 +117,7 @@ function submit() {
   chrome.resolvePrompt(cfg.required ? val : (inputValue.value ?? ''))
 }
 
-/**
- * Esc 取消：入全局 Esc 层级栈（只关栈顶那一层）。
- * 不能挂 window 级监听：输入框会叠在查看器/抽屉之上，两层都响应 window 上的 Esc，
- * 一次按键会把两层一起关掉。
- */
+/** Esc 取消：入全局 Esc 层级栈（只关栈顶那一层）。不能挂 window 级监听：输入框会叠在查看器/抽屉之上，两层都响应 window 上的 Esc，一次按键会把两层一起关掉。 */
 useEscLayer(promptActive, () => cancel())
 
 // 监听弹窗状态：打开时回填默认值并聚焦选中（滚动锁由 useBodyScrollLock 统一管理）

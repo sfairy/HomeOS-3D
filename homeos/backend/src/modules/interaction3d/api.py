@@ -180,9 +180,7 @@ def component_properties(database, project_id: str | None, component_id: str | N
     return component.get('properties', {}) if component else {}
 
 
-#: 场景快照 JSON 的解析缓存：键为 (路径, mtime_ns, size)，按文件变化自动失效。
-#: 控制链路在线程池里解析，控制请求只读消费；会修改返回值的 GET 路由仍走
-#: load_scene_document 的独立解析，避免污染缓存。
+#: 场景快照 JSON 的解析缓存：键为 (路径, mtime_ns, size)，按文件变化自动失效。控制链路在线程池里解析，控制请求只读消费；会修改返回值的 GET 路由仍走load_scene_document 的独立解析，避免污染缓存。
 _SCENE_DOCUMENT_CACHE_LIMIT = 8
 _scene_document_cache: dict[tuple[str, int, int], dict] = {}
 
@@ -336,9 +334,7 @@ def snapshot_scene(request: Request, database: DatabaseSession, _user: LicensedU
     return {'sceneId': scene_id}
 
 
-#: 场景快照保留份数：编辑器每次保存都会新建一份快照，并把每层户型底图整套复制过来
-#: （底图是照片级位图，单个项目几 MB 起），而在此之前没有任何清理入口 —— 长期使用
-#: 会把磁盘吃满。只保留最近的若干份**且已不被任何项目引用**的快照。
+#: 场景快照保留份数：编辑器每次保存都会新建一份快照，并把每层户型底图整套复制过来（底图是照片级位图，单个项目几 MB 起），而在此之前没有任何清理入口 —— 长期使用会把磁盘吃满。只保留最近的若干份**且已不被任何项目引用**的快照。
 SCENE_SNAPSHOT_KEEP = 5
 
 
@@ -470,8 +466,7 @@ def get_background(scene_id: str, asset_id: str, request: Request, viewer: Licen
             copy_path = folder / f'{scene_id}-{asset_id}{suffix}'
             if not copy_path.is_file():
                 continue
-            # 快照底图副本在建快照时一次写成、此后不再改写（文件名含场景 id 与资源 id）：可缓存，
-            # 否则每次打开 3D 都要重新下载整张照片级底图。
+            # 快照底图副本在建快照时一次写成、此后不再改写（文件名含场景 id 与资源 id）：可缓存，否则每次打开 3D 都要重新下载整张照片级底图。
             return FileResponse(copy_path, media_type=media_type, headers={'Cache-Control': 'private, max-age=86400'})
     settings = request.app.state.settings
     try:
@@ -487,8 +482,7 @@ def get_background(scene_id: str, asset_id: str, request: Request, viewer: Licen
         if asset:
             return FileResponse(asset, headers={'Cache-Control': 'no-store'})
     except (OSError, ValueError, KeyError, AttributeError):
-        # 回退失败最终会变成 404「底图不存在」，但那可能是一次真实的读库/读文件错误。
-        # 不记日志的话，现场只能看到「图没了」，无从区分「确实没这张图」与「刚坏了」。
+        # 回退失败最终会变成 404「底图不存在」，但那可能是一次真实的读库/读文件错误。不记日志的话，现场只能看到「图没了」，无从区分「确实没这张图」与「刚坏了」。
         LOGGER.warning('户型底图回退失败（将按不存在处理）asset=%s', asset_id, exc_info=True)
     raise HTTPException(404, detail='户型底图不存在。')
 
@@ -626,8 +620,7 @@ def _environment_device_flags(command: Interaction3dControlRequest) -> _Environm
     )
 
 
-#: 设备类型 → (错误文案里的中文名, environment 集合名)；顺序即优先级。
-#: ``None`` 表示该类型不独占集合，落到「空气净化器 / 空调」兜底。
+#: 设备类型 → (错误文案里的中文名, environment 集合名)；顺序即优先级。``None`` 表示该类型不独占集合，落到「空气净化器 / 空调」兜底。
 _ENVIRONMENT_DEVICE_KINDS: tuple[tuple[str, str, str | None], ...] = (
     ('is_heating_boiler', '取暖壁挂炉', 'heatingBoilers'),
     ('is_climate_extra', '空调', 'airConditioners'),
@@ -1272,8 +1265,7 @@ async def _dispatch_environment_command(
     flags,
 ) -> dict:
     """下发命令并维护窗帘行程记忆：失败不记目标位置（否则动画会朝没发生的位移跑）。"""
-    # 点动开关：下发前先过防重发闸门。放在这里而不是各分支里，
-    # 是因为「门机 / 点动窗帘」都走这条统一下发路径。
+    # 点动开关：下发前先过防重发闸门。放在这里而不是各分支里，是因为「门机 / 点动窗帘」都走这条统一下发路径。
     momentary_press = _begin_momentary_press(request, primary, command.entity_id)
     memory, ticket = _begin_cover_memory(request, command, primary, flags)
     try:
@@ -1430,8 +1422,7 @@ def _cover_target(command: Interaction3dControlRequest) -> float | None:
         return _COVER_TARGET_SERVICES[command.service]
     if command.service == 'set_cover_position':
         raw = (command.data or {}).get('position')
-        # 先挡掉 ``None``：``float(None)`` 会抛 TypeError，虽被下面的 except 接住，
-        # 但那是"用异常兜底"，不是"这里本来就没有值"。分开写两者语义也更清楚。
+        # 先挡掉 ``None``：``float(None)`` 会抛 TypeError，虽被下面的 except 接住，但那是"用异常兜底"，不是"这里本来就没有值"。分开写两者语义也更清楚。
         if raw is None:
             return None
         try:
@@ -1584,16 +1575,12 @@ def get_stage(request: Request, viewer: LicensedViewer, sceneId: str, projectId:
         raise HTTPException(503, detail='前端产物尚未就绪，请稍后重试。')
     # 舞台必然已登录：认证场景四片在这里没有消费者，先剥掉再注入舞台样式。
     html = strip_auth_scene_assets(html)
-    # 舞台样式与模块入口是 ``/api/v1/modules/interaction3d/core/`` 下的稳定 URL：
-    # 走 ``frontend_resource_url`` 补上构建期 revision，升级后 URL 变化即可让浏览器
-    # 直接取新产物，不必先命中旧缓存再协商（对应「升级后混用旧缓存资源」）。
-    # 版本取文件自身指纹：URL 随产物变化，命中时 get_resource 可发 immutable，免去每次打开的回源协商。
+    # 舞台样式与模块入口是 ``/api/v1/modules/interaction3d/core/`` 下的稳定 URL：走 ``frontend_resource_url`` 补上构建期 revision，升级后 URL 变化即可让浏览器直接取新产物，不必先命中旧缓存再协商（对应「升级后混用旧缓存资源」）。版本取文件自身指纹：URL 随产物变化，命中时 get_resource 可发 immutable，免去每次打开的回源协商。
     visible_stage_urls = (
         delivery.versioned_runtime_url(settings, 'core/stage.css'),
         delivery.versioned_runtime_url(settings, 'core/stage.js'),
     )
-    # 完整性：先校验舞台产物没有被替换（半更新/被改），再决定是否带 `integrity=` 下发。
-    # 清单缺失（开发态）时两步都是 no-op，与开发态行为一致。
+    # 完整性：先校验舞台产物没有被替换（半更新/被改），再决定是否带 `integrity=` 下发。清单缺失（开发态）时两步都是 no-op，与开发态行为一致。
     try:
         verify_frontend_asset(settings.frontend_dir, 'modules/runtime/core/stage.js')
         verify_frontend_asset(settings.frontend_dir, 'modules/runtime/core/stage.css')
@@ -1603,10 +1590,7 @@ def get_stage(request: Request, viewer: LicensedViewer, sceneId: str, projectId:
     stage_script_integrity = frontend_integrity_for(settings.frontend_dir, 'modules/runtime/core/stage.js')
     style_integrity_attr = f' integrity="{stage_style_integrity}"' if stage_style_integrity else ''
     script_integrity_attr = f' integrity="{stage_script_integrity}"' if stage_script_integrity else ''
-    # stage.css 头部 ``@import`` 主应用的 controls.css（另一条构建，不能展开）：同 URL 预加载，
-    # 与 stage.css 并行下载，而不是等 stage.css 解析完再串行发起。
-    # 构建期会给 stage.css 的 @import 追加 ``?v=<controls.css 内容哈希>``，预载 URL 必须
-    # 走同一份逐文件版本，否则浏览器把两条当成不同 URL、预载白费。
+    # stage.css 头部 ``@import`` 主应用的 controls.css（另一条构建，不能展开）：同 URL 预加载，与 stage.css 并行下载，而不是等 stage.css 解析完再串行发起。构建期会给 stage.css 的 @import 追加 ``?v=<controls.css 内容哈希>``，预载 URL 必须走同一份逐文件版本，否则浏览器把两条当成不同 URL、预载白费。
     controls_css_url = frontend_resource_url(settings.frontend_dir, delivery.STAGE_CONTROLS_CSS)
     html = html.replace(
         '</head>',
@@ -1620,9 +1604,7 @@ def get_stage(request: Request, viewer: LicensedViewer, sceneId: str, projectId:
         f'<body class="interaction3d-stage" data-i3d-light-history-scope="{scope}"'
         f' data-i3d-scene-cache-scope="{delivery.scene_cache_scope(scope, viewer, projectId)}">',
     )
-    # 给外壳脚本（/static/boot-guard.js）一个稳定的「本页是 3D 舞台」标记：
-    # 舞台的 interaction3d-stage 是页面档位、不是残留 body class，自愈逻辑必须跳过它，
-    # 否则会在舞台内容尚未可见的窗口里把 class 移除，导致总览退回「3D 户型图绘制页面」。
+    # 给外壳脚本（/static/boot-guard.js）一个稳定的「本页是 3D 舞台」标记：舞台的 interaction3d-stage 是页面档位、不是残留 body class，自愈逻辑必须跳过它，否则会在舞台内容尚未可见的窗口里把 class 移除，导致总览退回「3D 户型图绘制页面」。
     html = re.sub(r'<html([^>]*)>', r'<html\1 data-homeos-stage="1">', html, count=1)
     return HTMLResponse(html, headers={'Cache-Control': 'no-store'})
 
@@ -1631,9 +1613,7 @@ def get_stage(request: Request, viewer: LicensedViewer, sceneId: str, projectId:
 def get_render_cache(scene_id: str, cache_key: str, request: Request, viewer: LicensedViewer, projectId: str = ''):
     require_scene_transfer(request, viewer, scene_id, projectId)
     scene_path(request, scene_id)
-    # principal 用当前用户而不是默认的 `'admin'`：默认值让**所有会话**共享同一目录，
-    # 任何一个会话都能 PUT 一张错误的灯光图层到别人会读的键上，而前端缓存键含场景内容
-    # 哈希、响应带 max-age=86400 —— 错图会持续显示。
+    # principal 用当前用户而不是默认的 `'admin'`：默认值让**所有会话**共享同一目录，任何一个会话都能 PUT 一张错误的灯光图层到别人会读的键上，而前端缓存键含场景内容哈希、响应带 max-age=86400 —— 错图会持续显示。
     path = cache_path(
         request.app.state.settings.data_dir,
         scene_id,
@@ -1644,10 +1624,7 @@ def get_render_cache(scene_id: str, cache_key: str, request: Request, viewer: Li
     content = read_cache(path)
     if content is None:
         return Response(status_code=204, headers={'Cache-Control': 'no-store'})
-    # 缓存键是前端按「渲染描述符（版本 + 场景 + 相机 + 光照…）」算出的 sha256，
-    # 同一 URL 的内容不会变；单张瓦片可达 1 MB，每次都回源会让 3D 首屏白付一次
-    # 大图传输。按私有缓存留一天，渲染逻辑变更由前端的 RENDER_CACHE_VERSION 换 URL。
-    # 键即内容：If-None-Match 命中时回 304，max-age 过期后也不必重传 1 MB。
+    # 缓存键是前端按「渲染描述符（版本 + 场景 + 相机 + 光照…）」算出的 sha256，同一 URL 的内容不会变；单张瓦片可达 1 MB，每次都回源会让 3D 首屏白付一次大图传输。
     etag = f'"{cache_key}"'
     headers = {'Cache-Control': 'private, max-age=86400', 'ETag': etag}
     if request_etag_matches(request, etag):
@@ -1681,8 +1658,7 @@ async def put_render_cache(scene_id: str, cache_key: str, request: Request, view
 
 @router.get('/access', response_model=None)
 def get_access(response: Response, request: Request, _viewer: LicensedViewer) -> dict:
-    # 走 FastAPI 的 dict 序列化（比手拼 JSON 快、且与其它端点同一路径）；
-    # 只有这一条需要 `no-store`，用注入的 Response 设头，免得为它单独引一个序列化工具。
+    # 走 FastAPI 的 dict 序列化（比手拼 JSON 快、且与其它端点同一路径）；只有这一条需要 `no-store`，用注入的 Response 设头，免得为它单独引一个序列化工具。
     response.headers['Cache-Control'] = 'no-store'
     return access_grant(request)
 
@@ -1721,8 +1697,7 @@ async def get_cover_memory(request: Request, database: DatabaseSession, viewer: 
         return {'version': 1, 'scope': '', 'entries': {}}
     memory = _cover_memory_for(request, connection)
     snapshot = memory.snapshot()
-    # 通知墙屏「姿态历史变了」：其它终端据此重取这份快照，才不用各自盯着同一个
-    # 实体反复拉全量。事件只带实体号，按订阅集合过滤（见 StateHub 的 ENTITY_SCOPED）。
+    # 通知墙屏「姿态历史变了」：其它终端据此重取这份快照，才不用各自盯着同一个实体反复拉全量。事件只带实体号，按订阅集合过滤（见 StateHub 的 ENTITY_SCOPED）。
     hub = getattr(request.app.state, 'studio_ha', None)
     if hub is not None:
         for entity_id in snapshot.get('entries', {}):

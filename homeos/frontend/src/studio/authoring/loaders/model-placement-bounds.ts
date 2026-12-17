@@ -1,9 +1,4 @@
-/**
- * 摆放包围盒：读取 GLB 内嵌 ``userData.homeosPlacementBounds`` 并校验。
- *
- * 烘焙进模型的包围盒只在**唯一一处**标注时可信：缺失、超过一处、版本不符、
- * 分量非有限数或任一轴退化到 1mm 以内，一律判为不可用，由调用方回退到几何体自算。
- */
+/** 摆放包围盒：读取 GLB 内嵌 ``userData.homeosPlacementBounds`` 并校验。烘焙进模型的包围盒只在**唯一一处**标注时可信：缺失、超过一处、版本不符、分量非有限数或任一轴退化到 1mm 以内，一律判为不可用，由调用方回退到几何体自算。 */
 const PLACEMENT_BOUNDS_KEY = 'homeosPlacementBounds'
 const PLACEMENT_BOUNDS_VERSION = 1
 const MIN_PLACEMENT_EXTENT_METERS = 0.001

@@ -3,12 +3,7 @@ import { climateIsPoweredOn, resolveClimateDeviceType } from '@/studio/shared/de
 const onOffDomainSet = new Set(['light', 'switch', 'input_boolean', 'fan', 'humidifier', 'siren']),
   runningStateDomainSet = new Set(['climate', 'water_heater'])
 
-/**
- * 开合类设备（窗帘 / 车库门 / 开窗器 / 晾衣架）的状态集合。
- *
- * 口径：**未完全关闭计入数量**。因此 `opening` / `closing` 也算「开」——
- * 用户问「几扇窗开着」，正在关的那扇还没关完，算开着更符合直觉。
- */
+/** 开合类设备（窗帘 / 车库门 / 开窗器 / 晾衣架）的状态集合。 */
 const COVER_ON_STATES = new Set(['open', 'opening', 'closing', 'opened'])
 const COVER_OFF_STATES = new Set(['closed', 'off'])
 
@@ -22,13 +17,7 @@ function readCoverPosition(attributes: AttributesLike | null | undefined): numbe
   return Number.isFinite(parsed) ? parsed : null
 }
 
-/**
- * 开合设备的开关判定。
- *
- * 状态字符串优先（HA 的 cover 一定给 `open`/`closed`），只有在状态不可用时才回落到
- * `current_position`。`assumed_state` 是 HA 用来标记「这个状态是推测的」——
- * 推测态仍然可用，不因此判成异常（否则无位置回传的设备会永远统计不出来）。
- */
+/** 开合设备的开关判定。`assumed_state` 是 HA 用来标记「这个状态是推测的」—— 推测态仍然可用，不因此判成异常（否则无位置回传的设备会永远统计不出来）。 */
 function coverStateStatus(
   normalizedState: string,
   attributes: AttributesLike | null | undefined,

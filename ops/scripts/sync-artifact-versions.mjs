@@ -1,24 +1,5 @@
 #!/usr/bin/env node
-/**
- * 产物版本号的单一真源：`ops/contracts/artifact-versions.json`。
- *
- * 背景：同一个「仪表盘文档版本」此前有四处各写一个数字 ——
- * - 前端 `studio/authoring/scene/payload/document-payload.ts` 写 `schemaVersion: 8`
- * - 前端 `studio/authoring/scene/payload/scene-payload.ts` 写 `schemaVersion: 2`
- * - 前端 `studio/authoring/export/export.ts` 写 `schemaVersion: 3`
- * - 后端 `domains/studio3d/draft_repository.py` 写 `DEFAULT_SCHEMA_VERSION = 8`
- *
- * 任一处改动都不会被另外三处发现，而它们的值会写进用户数据。这里把四者收成一份 JSON，
- * 由本脚本生成两侧的常量模块，并用 `--check` 在门禁里拦住漂移。
- *
- * 生成物（两处都**入库**，这样离线也能构建）：
- * - `packages/shared/src/contracts/artifact-versions.ts`（前端）
- * - `packages/shared-py/homeos_shared/artifact_versions.py`（两个后端，编译期内联）
- *
- * 用法：
- *   node ops/scripts/sync-artifact-versions.mjs           # 写盘
- *   node ops/scripts/sync-artifact-versions.mjs --check   # 只比对，不一致则非 0 退出
- */
+/** 产物版本号的单一真源：`ops/contracts/artifact-versions.json`。 */
 import fs from 'node:fs'
 import path from 'node:path'
 

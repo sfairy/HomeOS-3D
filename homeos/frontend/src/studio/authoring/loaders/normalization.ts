@@ -2,8 +2,7 @@ export {
   isCourtyardDrawing,
   normalizeCourtyardDrawing,
 } from '../plan/courtyard-geometry'
-// 收藏模型（98 款新增 + 12 款改写）要按自己的尺寸下限摆放，不能一律套用
-// 通用的 10cm / 5cm。`collection-models.ts` 只有一条 `import type`，不会形成运行期环。
+// 收藏模型（98 款新增 + 12 款改写）要按自己的尺寸下限摆放，不能一律套用通用的 10cm / 5cm。`collection-models.ts` 只有一条 `import type`，不会形成运行期环。
 import { COLLECTION_MODELS } from './external-models/collection-models'
 import { finite, normalizeFullRotation } from './number'
 import { clampNumber } from '@/studio/shared/util/number'
@@ -17,9 +16,7 @@ import {
   clampCameraZoom,
 } from '../scene/camera-constraints'
 export { finite, normalizeFullRotation }
-/**
- * 这些「小件 / 挂墙件」按 1cm 级别下限处理。
- */
+/** 这些「小件 / 挂墙件」按 1cm 级别下限处理。 */
 const MIN_FOOTPRINT_ITEM_TYPES = [
   'airer',
   'presence',
@@ -31,13 +28,7 @@ const MIN_FOOTPRINT_ITEM_TYPES = [
   'up-down-wall-lamp',
 ]
 
-/**
- * 该款模型是否属于「收藏模型」且**不是**改写既有款。
- *
- * `replaces: true` 的 12 款是重绘既有模型（`microwave` / `bed` / `basin`…），尺寸下限要
- * 沿用被替换款的 10cm / 5cm —— 否则同一件家具从 10cm 下限放宽到 1cm，已保存户型的
- * 摆放校验会跟着变。
- */
+/** 该款模型是否属于「收藏模型」且**不是**改写既有款。`replaces: true` 的 12 款是重绘既有模型（`microwave` / `bed` / `basin`…），尺寸下限要沿用被替换款的 10cm / 5cm —— 否则同一件家具从 10cm 下限放宽到 1cm，已保存户型的摆放校验会跟着变。 */
 function isNewCollectionModel(itemType: any) {
   const collectionModel = COLLECTION_MODELS[itemType]
   return Boolean(collectionModel) && !collectionModel.replaces
@@ -47,8 +38,7 @@ export function itemMinimumFootprint(footprintItemType: any) {
   return isNewCollectionModel(footprintItemType) || MIN_FOOTPRINT_ITEM_TYPES.includes(footprintItemType) ? 0.01 : 0.1
 }
 export function itemMinimumHeight(heightItemType: any) {
-  // 台面：整件就是一块 5cm 厚的板（`countertop.glb` 板厚 0.05m），不跟收藏批其它薄件
-  // 一起放到 4mm —— 属性面板「高（m）」的下限与场景载荷的收敛都取这个值，再薄就不是台面了。
+  // 台面：整件就是一块 5cm 厚的板（`countertop.glb` 板厚 0.05m），不跟收藏批其它薄件一起放到 4mm —— 属性面板「高（m）」的下限与场景载荷的收敛都取这个值，再薄就不是台面了。
   if (heightItemType === 'countertop') return 0.05
   if (isNewCollectionModel(heightItemType)) return 0.004
   return heightItemType?.startsWith('courtyard-')
@@ -64,11 +54,7 @@ export function itemMinimumElevation(elevationItemType: unknown) {
   return NEGATIVE_ELEVATION_ITEM_TYPES.includes(elevationItemType) ? -6 : 0
 }
 /** 属性面板「离地（m）」的悬停提示。 */
-/**
- * 「离地」字段的类型化语义（`elevationMeaning`）：
- * 标签 + 提示都随类型变化 —— 同一件家具，「底座安装点」与「机身顶部安装面」
- * 是两个完全不同的基准面，只写「离地」会让人按相反方向调。
- */
+/** 「离地」字段的类型化语义（`elevationMeaning`）：标签 + 提示都随类型变化 —— 同一件家具，「底座安装点」与「机身顶部安装面」是两个完全不同的基准面，只写「离地」会让人按相反方向调。 */
 export function itemElevationMeaning(elevationItemType: unknown): { label: string; hint: string } {
   if (elevationItemType === 'ceilingfan' || elevationItemType === 'ceiling-fan') {
     return { label: '顶部安装高度', hint: '吊扇顶部安装面距本层地面的高度，扇体向下延伸。' }
@@ -85,8 +71,7 @@ export function itemElevationMeaning(elevationItemType: unknown): { label: strin
   if (itemMinimumElevation(elevationItemType) < 0) {
     return { label: '安装偏移', hint: '相对模型原有安装高度的偏移；允许负值，保留旧户型含义。' }
   }
-  // 摄像头 / 人体感应 / 户外摄像头：`elevation` 是**底座安装点**的高度。
-  // 户外机型还带俯仰角，几何上下界会随姿态变化，「底部离地」的说法在这里是错的。
+  // 摄像头 / 人体感应 / 户外摄像头：`elevation` 是**底座安装点**的高度。户外机型还带俯仰角，几何上下界会随姿态变化，「底部离地」的说法在这里是错的。
   if (['camera', 'presence', 'outdoor-camera'].includes(elevationItemType as string)) {
     return { label: '底座安装高度', hint: '底座安装点距本层地面的高度；旋转后几何上下界随姿态变化。' }
   }
@@ -193,8 +178,7 @@ export function normalizeCameraSettings(cameraSettings: any) {
   return {
     cameraView: cameraSettings?.cameraView === 'top' ? 'top' : 'free',
     cameraTopRotation: (((Math.round(finite(cameraSettings?.cameraTopRotation, 0) / 90) * 90) % 360) + 360) % 360,
-    // 文档默认投影 = 透视（与 `createStudioDocument` 一致）。以前这里与 `getCameraMode`
-    // 的兜底方向相反，草稿里缺字段时按钮和实际相机会各说一套。
+    // 文档默认投影 = 透视（与 `createStudioDocument` 一致）。以前这里与 `getCameraMode` 的兜底方向相反，草稿里缺字段时按钮和实际相机会各说一套。
     cameraMode: cameraSettings?.cameraMode === 'orthographic' ? 'orthographic' : 'perspective',
     cameraFocalLength: clampNumber(
       finite(cameraSettings?.cameraFocalLength, CAMERA_FOCAL_LENGTH_DEFAULT),
@@ -218,12 +202,7 @@ export const DEFAULT_BASE_LIGHTING = Object.freeze({
   topAzimuth: 90,
   topElevation: 86,
 })
-/**
- * 支持的风格主题（与 `SCENE_STYLES` 的 id 逐一对应）。
- *
- * 「基础光照」按主题分别保存：默认风格、暖阳原木、自然木语各自独立，
- * 互不影响。这份键表是前端唯一的真源，后端 `domains/studio3d/lighting.py` 与本表同源。
- */
+/** 支持的风格主题（与 `SCENE_STYLES` 的 id 逐一对应）。 */
 const LIGHTING_THEMES = ['default', 'warm-wood', 'natural-wood'] as const
 type LightingTheme = (typeof LIGHTING_THEMES)[number]
 

@@ -1,15 +1,4 @@
-/**
- * studio 子系统的依赖边界：根（非 studio）代码只允许 `import ... from '@/studio'`。
- *
- * 这条规则此前只写在 `studio/index.ts` 的注释里，声称「由 scripts/check-studio-deps.mjs
- * 强制（白名单只减不增）」，但脚本从未落地 —— 于是 `features/**` 直接 import
- * `@/studio/panel-renderer/...` 内部实现，没有任何机制拦得住。
- *
- * 判定：
- * - 只扫 `homeos/frontend/src`（不含 `src/studio` 自身）；
- * - 命中 `from '@/studio/<非空>'` 即深度导入；
- * - `ALLOWLIST` 是既存欠债，只减不增：新增一条就必须先改这里，评审时可见。
- */
+/** studio 子系统的依赖边界：根（非 studio）代码只允许 `import ... from '@/studio'`。`ALLOWLIST` 是既存欠债，只减不增：新增一条就必须先改这里，评审时可见。 */
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -18,8 +7,7 @@ const STUDIO_DIR = path.join(SRC, 'studio')
 
 /** 既存深度导入（只减不增）。修掉一条就删一行。 */
 const ALLOWLIST = new Set([
-  // 已清零：原三条欠债（RightSidebar 的两处 + main.ts 的自定义元素工厂）已在本轮修复，
-  // 保留空集合以维持「只减不增」机制 —— 新增一条必须在此显式登记，评审时可见。
+  // 已清零：原三条欠债（RightSidebar 的两处 + main.ts 的自定义元素工厂）已在本轮修复，保留空集合以维持「只减不增」机制 —— 新增一条必须在此显式登记，评审时可见。
 ])
 
 const DEEP_STUDIO_IMPORT = /from\s+['"]@\/studio\/([^'"]+)['"]/g

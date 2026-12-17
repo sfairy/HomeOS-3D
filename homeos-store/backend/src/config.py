@@ -50,7 +50,7 @@ DEFAULT_HOST = "0.0.0.0"
 
 DEFAULT_ORDER_TTL_SECONDS = 900
 DEFAULT_DEVICE_RELEASE_COOLDOWN_SECONDS = 28800
-#: 租约有效期。**同时是「断网后还能用多久」**。30 天给家庭网络足够容错窗口。
+#: 租约有效期。
 DEFAULT_LEASE_TTL_SECONDS = 30 * 24 * 3600
 DEFAULT_HEARTBEAT_INTERVAL_SECONDS = 300
 DEFAULT_VERIFICATION_TTL_SECONDS = 600
@@ -205,8 +205,7 @@ class StoreSettings:
     setup_token: str = ""
     #: 是否允许「本机直连免引导密钥」。默认关闭：回环对端证明不了请求来自本机，初始化会创建第一个管理员。
     allow_local_setup: bool = False
-    #: 同机主应用（HomeOS 8801）地址与内部同步令牌：首次管理员创建后同步为本机账号。
-    #: 任一为空则跳过同步（云端独立部署的商店不需要配置）。
+    #: 同机主应用（HomeOS 8801）地址与内部同步令牌：首次管理员创建后同步为本机账号。任一为空则跳过同步（云端独立部署的商店不需要配置）。
     homeos_app_url: str = ""
     homeos_sync_token: str = ""
 

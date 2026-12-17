@@ -699,9 +699,7 @@ def _home_mode_time_occurrence() -> None:
         now = datetime(2026, 11, 28, 14, 30, 30, tzinfo=UTC)  # = 东八区 22:30:30，落在宽限期内
         parts = {"year": 2026, "month": 11, "day": 28}
         state.time_occurrence_day = "2026-11-28"
-        # 键格式必须与生产代码一致：``mode_id@HH:MM@YYYY-MM-DD``（``_time_binding_due`` 的
-        # ``label`` 对时间触发就是 ``at``）。旧自检用的是 ``mode1@time@22:30@...`` —— 一个
-        # 生产代码永远不会生成的键，所以那条断言永远为真。
+        # 键格式必须与生产代码一致：``mode_id@HH:MM@YYYY-MM-DD``（``_time_binding_due`` 的 ``label`` 对时间触发就是 ``at``）。旧自检用的是 ``mode1@time@22:30@...`` —— 一个生产代码永远不会生成的键，所以那条断言永远为真。
         state.fired_time_occurrences = {"mode1@22:30@2026-11-28": 1}
 
         import asyncio
@@ -738,8 +736,7 @@ def _home_mode_time_occurrence() -> None:
             def persist(self, *_args) -> None:
                 return None
 
-        # ``Any``：只提供该方法读到的三个字段（记录仓 / 时区 / 触发器状态）的替身，
-        # 不是完整的 ``HomeModeService``（那需要数据库、HA 连接器与通知通道）。
+        # ``Any``：只提供该方法读到的三个字段（记录仓 / 时区 / 触发器状态）的替身，不是完整的 ``HomeModeService``（那需要数据库、HA 连接器与通知通道）。
         owner: Any = SimpleNamespace(
             _time_occurrences=FakeOccurrences("2026-11-27", {"mode1@time@22:30@2026-11-27": 1}),
             _home_timezone="Asia/Shanghai",

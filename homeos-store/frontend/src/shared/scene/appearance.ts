@@ -1,11 +1,4 @@
-/**
- * 商店配色的第二处定义只应该有一个真源：public/static/theme.css。
- *
- * 所以本模块不再复制任何十六进制：默认值从 :root 的当前计算样式里读，
- * 只把「管理员自定义的覆盖项」展开成字面量令牌，交给后端写进 /store-appearance.css。
- * 默认配色保存后是空令牌表 —— 那样 theme.css 永远是唯一真源，
- * 也不会出现「样式表改了一处、配色面板还写着旧值」的分裂。
- */
+/** 商店配色的第二处定义只应该有一个真源：public/static/theme.css。所以本模块不再复制任何十六进制：默认值从 :root 的当前计算样式里读，只把「管理员自定义的覆盖项」展开成字面量令牌，交给后端写进 /store-appearance.css。 */
 
 import { normalizeHexColor } from "@homeos/shared/utils/color";
 
@@ -129,12 +122,7 @@ function deriveShades(hex: string): { bright: string; deep: string } {
   };
 }
 
-/**
- * 一个自定义主控色 → 只包含「主控色家族」的覆盖令牌。
- *
- * 三束居家光（lumen / aura / eco）沿用 theme.css：自定义只换主控色，
- * 这也和后台页面上写给管理员的说明一致。
- */
+/** 一个自定义主控色 → 只包含「主控色家族」的覆盖令牌。三束居家光（lumen / aura / eco）沿用 theme.css：自定义只换主控色，这也和后台页面上写给管理员的说明一致。 */
 function accentOverrideTokens(accent: string): Record<string, string> {
   const { bright, deep } = deriveShades(accent);
   const triplet = rgbTriplet(accent);
@@ -155,13 +143,7 @@ type ResolveTokensInput = {
   accentColor?: string | null;
 };
 
-/**
- * 预设 + 可选的自定义主控色 → 样式表要用的令牌表。
- *
- * 返回对象的**自有属性只有覆盖项**：走 JSON.stringify / Object.entries 得到的就是
- * 「需要写出去的部分」，保存时不会把 theme.css 的默认值再抄一遍（默认配色存的是空表）；
- * 而 `tokens['--hb-accent']` 这类读取会顺着原型链拿到基线值，后台预览不会出现空白。
- */
+/** 预设 + 可选的自定义主控色 → 样式表要用的令牌表。返回对象的**自有属性只有覆盖项**：走 JSON.stringify / Object.entries 得到的就是「需要写出去的部分」，保存时不会把 theme.css 的默认值再抄一遍（默认配色存的是空表）；而 `tokens['--hb-accent']` 这类读取会顺着原型链拿到基线值，后台预览不会出现空白。 */
 export function resolveTokens({ presetId, accentColor }: ResolveTokensInput = {}): Record<string, string> {
   const preset = PRESETS.find((item) => item.id === presetId) ?? PRESETS.find((item) => item.id === DEFAULT_PRESET)!;
   const custom = normalizeHex(accentColor);

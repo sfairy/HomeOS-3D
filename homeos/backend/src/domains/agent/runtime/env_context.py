@@ -161,7 +161,7 @@ class HomeEnvironmentContextService:
         self._forecast_cache: tuple[str, float, list[dict[str, Any]]] = ("", 0.0, [])
         self._forecast_cache_ttl = 0.0
 
-    # ── 配置 / 实体读取 ────────────────────────────────────────────────
+    # ── 配置 / 实体读取
 
     def timezone_name(self) -> str:
         """家庭时区（``ops.homeTimezone``）；未配置时返回空串。"""
@@ -219,7 +219,7 @@ class HomeEnvironmentContextService:
         attrs = object_field(entity, "attributes") if entity else {}
         return _fmt_time(attrs.get("next_dawn")), _fmt_time(attrs.get("next_dusk"))
 
-    # ── 城市推断（三层：实体名 → 实体 id → 家庭坐标） ────────────────────
+    # ── 城市推断（三层：实体名 → 实体 id → 家庭坐标）
 
     def _city_from_name(self, entity: dict[str, Any] | None) -> str:
         attrs = object_field(entity, "attributes") if entity else {}
@@ -277,7 +277,7 @@ class HomeEnvironmentContextService:
         weather = entity if entity is not None else self._weather_entity()
         return self._city_from_name(weather) or self._city_from_entity_id(weather) or self._city_from_coordinates()
 
-    # ── 三日预报（异步、带 TTL 缓存） ───────────────────────────────────
+    # ── 三日预报（异步、带 TTL 缓存）
 
     def _cached_forecast(self, entity_id: str) -> list[dict[str, Any]] | None:
         cached_id, cached_at, cached = self._forecast_cache
@@ -333,7 +333,7 @@ class HomeEnvironmentContextService:
         forecast = node.get("forecast") if isinstance(node, dict) else None
         return [item for item in forecast if isinstance(item, dict)] if isinstance(forecast, list) else []
 
-    # ── 段落拼装 ───────────────────────────────────────────────────────
+    # ── 段落拼装
 
     def _time_lines(self, lang: str, moment: datetime, tz_label: str) -> list[str]:
         english = str(lang).lower().startswith("en")

@@ -110,11 +110,7 @@ export function runtimeCoverStateIsActive(coverEntityState: any) {
     ? coverPositionValue > POSITION_TOLERANCE_PERCENT
     : runtimeEntityStateIsActive(coverStateData)
 }
-/**
- * 在同一设备的同领域实体里挑一个可用候选：取源实体的 deviceId，筛出 deviceId + domain 匹配、
- * 元数据可用的候选，再按调用方给的规则排序取第一个。两个调用方的差异（还要求哪些条件、怎么排序）
- * 全部由入参表达，取源实体/展开候选/取首项这段样板只写一份。
- */
+/** 在同一设备的同领域实体里挑一个可用候选：取源实体的 deviceId，筛出 deviceId + domain 匹配、元数据可用的候选，再按调用方给的规则排序取第一个。两个调用方的差异（还要求哪些条件、怎么排序）全部由入参表达，取源实体/展开候选/取首项这段样板只写一份。 */
 function relatedDeviceCandidate(
   entityByEntityId: any,
   entityId: any,

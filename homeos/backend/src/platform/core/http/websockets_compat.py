@@ -34,8 +34,7 @@ def _guard_connection_lost(connection_lost):
 
     def connection_lost_guarded(self, exc):
         if not hasattr(self, "recv_messages"):
-            # 连接从未建立：既没有待完成的 recv，也没有在途 ping；
-            # 空队列交给上游 `.close()`，之后任何 recv 都会得到 ConnectionClosed。
+            # 连接从未建立：既没有待完成的 recv，也没有在途 ping；空队列交给上游 `.close()`，之后任何 recv 都会得到 ConnectionClosed。
             from websockets.asyncio.messages import Assembler
 
             self.recv_messages = Assembler(self.max_queue_high, self.max_queue_low)

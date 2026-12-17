@@ -1,32 +1,4 @@
-# HomeOS —— 管理员 / 开发者部署：商店 + 主应用同机（自包含，不需要 .env）
-#   docker compose up -d
-#
-# 商店与主应用永远同机、同网络：
-#   · 容器出站：APP_LICENSE_SERVER_URL=http://homeos-store:8802（写死，别改成域名）
-#   · 授权公钥：共享卷，两侧同一路径 /data/client-keys（启动不联网）
-# 客户机用 docker-compose.app.yml（只有主应用，商店地址写死公网域名）。
-#
-# 四条地址链路：
-#   ① 容器 → 商店      http://homeos-store:8802
-#   ② 浏览器 → 主应用  https://homelife.iepose.cn（公网）/ http://<IP>:8801、https://<IP>:8803（内网）
-#   ③ 浏览器 → 商店    默认公网 https://homelifepay.iepose.cn（可覆盖 APP_STORE_URL 走 http://<IP>:8802）
-#   ④ 支付平台 → 商店  由 STORE_BASE_URL 推导的回调地址（须公网域名）
-#
-# 入口：
-#   内网 http://<IP>:8801 · https://<IP>:8803（自签）· 商店 http://<IP>:8802
-#   公网 https://homelife、https://homelifepay（TLS 在隧道 / 反代边缘终止）
-#   两个域名都要解析并映射（见 TUNNEL-ACCESS.md）；商店无 HTTPS 端口（没有 8804）。
-#
-# 首次启动：
-#   sudo mkdir -p /host/etc /host/sys/class/dmi
-#   sudo ln -sfn /etc/machine-id   /host/etc/machine-id
-#   sudo ln -sfn /sys/class/dmi/id /host/sys/class/dmi/id
-#   docker compose up -d
-#   docker logs homeos-store 2>&1 | grep -m1 SETUP-TOKEN=   # 打开 /setup 建管理员
-#
-# 详见 README §5、ops/deploy/、.env.example。
-# 升级：docker compose pull && docker compose up -d；切勿 down -v（会删数据卷）。
-# ./backups、./assets 挂载到容器：备份包宿主机可见；UI 素材可直接替换，刷新生效。
+# HomeOS —— 管理员 / 开发者部署：商店 + 主应用同机（自包含，不需要 .env）docker compose up -d
 
 name: homeos
 
@@ -56,14 +28,10 @@ services:
       # auto = 按请求实际协议判定（双入口必须用它）。
       STORE_COOKIE_SECURE: "auto"
       # 可信代理只列精确地址，绝不填整个私网段（否则可伪造 X-Forwarded-For）。
-      # 127.0.0.1,::1 —— 容器内回环；172.28.0.1 —— compose 网桥网关（宿主反代入口）。
-      # 改过 HOMEOS_NET_SUBNET 时网关同步变为 <子网>.1，请覆盖。
       STORE_TRUSTED_PROXIES: ${STORE_TRUSTED_PROXIES:-127.0.0.1,::1,172.28.0.1}
-      # 验证码投递：log = 只写容器日志。正式售卖前请配 SMTP。
-      # 本机首装临时看码设 STORE_LOG_PLAINTEXT_CODE=1。
+      # 验证码投递：log = 只写容器日志。
       STORE_MAIL_MODE: log
-      # 同机主应用：首次 /setup 建的管理员同步为 8801/8805 账号。
-      # 令牌留空时自动生成并写入共享公钥卷（主应用同卷只读读取）；显式配置则两侧同值覆盖。
+      # 同机主应用：首次 /setup 建的管理员同步为 8801/8805 账号。令牌留空时自动生成并写入共享公钥卷（主应用同卷只读读取）；显式配置则两侧同值覆盖。
       STORE_HOMEOS_APP_URL: http://homeos:8801
       STORE_HOMEOS_SYNC_TOKEN: ${HOMEOS_STORE_SYNC_TOKEN:-}
     volumes:
@@ -119,8 +87,7 @@ services:
       APP_CLIENT_KEYS_DIR: /data/client-keys
       # auto = 按请求实际协议判定（双入口必须用它）。
       COOKIE_SECURE: "auto"
-      # 可信代理只填精确地址，绝不填私网段。
-      # 127.0.0.1,::1 —— 容器内 Caddy；172.28.0.1 —— compose 网桥网关。
+      # 可信代理只填精确地址，绝不填私网段。127.0.0.1,::1 —— 容器内 Caddy；172.28.0.1 —— compose 网桥网关。
       APP_TRUSTED_PROXIES: ${APP_TRUSTED_PROXIES:-127.0.0.1,::1,172.28.0.1}
       # uvicorn 也要信同一层；两行必须同口径。
       UVICORN_FORWARDED_ALLOW_IPS: ${UVICORN_FORWARDED_ALLOW_IPS:-127.0.0.1,::1,172.28.0.1}

@@ -1,34 +1,4 @@
-/**
- * 轻量前端 RUM 采集。
- *
- * 后端契约：`POST /api/v1/logs/public-metrics`，body 是**单条**样本
- * `{ page, name, value }`。优先 `navigator.sendBeacon`（Blob application/json），
- * 回退 `fetch(..., { keepalive: true })`；同源校验 / 限流由后端处理，前端失败静默。
- *
- * 指标白名单（与后端严格对齐）：lcp / cls / inp / fcp / ttfb / longtask / error / ws_reconnect。
- * 隐私：`page` 只取 pathname（去掉 query/hash）并归一化动态 id 段；不上报 UA、Cookie 或用户数据。
- *
- * 开关：`?client-metrics=0|1` 显式覆盖；默认生产开启、开发关闭（避免本地噪声）。
- * 采样：`?client-metrics-rate=0.2` > `VITE_CLIENT_METRICS_SAMPLE_RATE` > 默认 1；
- * 低端设备未显式配置时降到 0.5（契约允许）。
- *
- * ## 为什么 LCP / CLS / INP / FCP / TTFB 用 `web-vitals` 而不是自己算
- *
- * 这五个指标的定义都有反直觉的规范细节，自己实现很容易踩三个**会误导优化决策**的坑：
- *
- * - **CLS**：`Σ shift.value` 是错的。规范是「会话窗口」（连续偏移间隔 < 1s，窗口总长 ≤ 5s）
- *   的**最大**窗口和。直接累加会**只增不减**：长驻看板跑一天后 CLS 远超 PageSpeed 显示值，
- *   且永远落进后端 `le=1.0` 以上的桶，让 `/metrics` 的均值失去意义。
- * - **INP**：`max(duration)` 是错的。规范是交互延迟（按 `interactionId` 归组）的高分位，
- *   而不是「最慢的那一次事件」。一次首帧期间的卡顿点击会让 INP 永久停在几百毫秒。
- * - **LCP**：必须取 `renderTime || loadTime`、在首次输入时停止观测、并处理 bfcache /
- *   prerender 的 `activationStart`。手写版只读 `startTime` 且不停止观测。
- *
- * 这些数字是本仓库判断「优化有没有生效」的唯一信号 —— 一个定义错误的仪表比没有仪表更糟。
- * `web-vitals` 是 Chrome 团队维护的参考实现（Apache-2.0，约 2KB gzip），本文件只保留
- * 上报链路（采样 / 归一化 / beacon / 批量 flush）与 `longtask` / `error` / `ws_reconnect`
- * 这三项它不提供的指标。
- */
+/** 轻量前端 RUM 采集。开关：`?client-metrics=0|1` 显式覆盖；默认生产开启、开发关闭（避免本地噪声）。 */
 import { onCLS, onFCP, onINP, onLCP, onTTFB, type Metric } from 'web-vitals'
 
 const METRICS_ENDPOINT = '/api/v1/logs/public-metrics'
@@ -168,13 +138,7 @@ function observePerformance(type: string, callback: (entries: PerformanceEntry[]
   }
 }
 
-/**
- * 订阅五项 Web Vitals。
- *
- * `reportAllChanges` 让回调在数值演进过程中持续更新（我们只 `Map.set`，不额外上报），
- * 收尾时 `flushFinalMetrics` 发的是**当前最完整**的值 —— 这样不依赖「谁的
- * visibilitychange 监听先注册」，也不会因为回调只在隐藏时触发一次而漏掉终值。
- */
+/** 订阅五项 Web Vitals。`reportAllChanges` 让回调在数值演进过程中持续更新（我们只 `Map.set`，不额外上报），收尾时 `flushFinalMetrics` 发的是**当前最完整**的值 —— 这样不依赖「谁的visibilitychange 监听先注册」，也不会因为回调只在隐藏时触发一次而漏掉终值。 */
 function observeWebVitals(): void {
   const report = (metric: Metric) => recordFinalMetric(VITAL_NAME_BY_METRIC[metric.name], metric.value)
   const alwaysReport = { reportAllChanges: true }

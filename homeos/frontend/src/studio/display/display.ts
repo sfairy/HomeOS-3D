@@ -10,11 +10,7 @@ import { userMessage } from '@/kernel/core/user-message'
 import { clearSharedSidebarBackground, publishSharedSidebarBackground } from '../../kernel/sidebar-background'
 import { createDisplayRecovery } from './recovery'
 
-/**
- * iPhone 主屏 PWA 的画布高度校正。返回 0 表示不需要校正；返回正数应使用的高度。
- * 仅在 iPhone standalone、visualViewport 无偏移、横竖屏与 screen 一致、焦点非输入框、
- * screen.height - 视口高度 === 底部安全区 或 clientHeight === screen.height 时生效。
- */
+/** iPhone 主屏 PWA 的画布高度校正。仅在 iPhone standalone、visualViewport 无偏移、横竖屏与 screen 一致、焦点非输入框、screen.height - 视口高度 === 底部安全区 或 clientHeight === screen.height 时生效。 */
 function iphoneStandaloneDisplayHeight(
   viewportWidth: number,
   viewportHeight: number,
@@ -91,13 +87,7 @@ let disposeActiveDisplay: (() => void) | null = null
 /** 素材版本独立轮询的节流窗口（毫秒）。 */
 const ASSETS_VERSION_POLL_INTERVAL_MS = 30000
 
-/**
- * 本轮轮询拿到的素材版本结论。
- *
- * - `key`：拿到了 `builtin:user` 规范化键；
- * - `skipped`：还在节流窗口内，本轮不检查素材；
- * - `failed`：独立版本请求失败 —— 调用方必须**中止**本轮刷新（与原有语义一致）。
- */
+/** 本轮轮询拿到的素材版本结论。`failed`：独立版本请求失败 —— 调用方必须**中止**本轮刷新（与原有语义一致）。 */
 type AssetsVersionOutcome = { kind: 'key'; key: string } | { kind: 'skipped' } | { kind: 'failed' }
 
 /** 素材版本载荷（`/revision` 的 `assetVersions` 与 `/assets/version` 同形）。 */
@@ -195,12 +185,7 @@ export function bootDisplay(): void {
       )
     return { widthPx, heightPx }
   }
-  /**
-   * iPhone 主屏（standalone）的高度校正。
-   *
-   * `100vh` 比真实屏幕矮一截（底部工具栏/圆角区域被算进视觉视口），画布底部与导航会被裁掉。
-   * 命中时返回 `screen.height` 并写进 CSS 变量，让 `html, body` 的高度一起跟上。
-   */
+  /** iPhone 主屏（standalone）的高度校正。 */
   function applyIphonePwaHeight(widthPx: number, heightPx: number) {
     const iphonePwaHeight = iphoneStandaloneDisplayHeight(widthPx, heightPx, window.visualViewport)
     if (!iphonePwaHeight) {
@@ -213,8 +198,7 @@ export function bootDisplay(): void {
   /** 计算画布尺寸（含横竖屏纠正、嵌入父容器覆盖、iPhone 主屏高度校正）。 */
   function measureDisplaySize(displayShell: HTMLElement) {
     const shouldUseScreenSize = !isEmbeddedFrame && isAppleMobile(),
-      // 嵌入总览时改用父容器（MainLayout 内容区）的布局尺寸：clientWidth/Height 不受
-      // ScaledViewport 的 transform: scale 影响，得到的正是 #display-shell 需要的未缩放尺寸。
+      // 嵌入总览时改用父容器（MainLayout 内容区）的布局尺寸：clientWidth/Height 不受ScaledViewport 的 transform: scale 影响，得到的正是 #display-shell 需要的未缩放尺寸。
       embeddedParentElement = isEmbeddedOverview ? displayShell.parentElement : null
     const viewport = viewportSizePx(shouldUseScreenSize)
     let widthPx = viewport.widthPx
@@ -412,19 +396,14 @@ export function bootDisplay(): void {
   function pushCatalogToRenderer() {
     if (!panelRenderer) return
     const catalogFingerprint = buildCatalogFingerprint(),
-      // 来源标识参与指纹 —— 换 HA 后即使实体逐条相同，也必须重推一次，
-      // 否则渲染端会继续用旧来源的 device_id 解析设备（表现为「设备错位」）。
+      // 来源标识参与指纹 —— 换 HA 后即使实体逐条相同，也必须重推一次，否则渲染端会继续用旧来源的 device_id 解析设备（表现为「设备错位」）。
       catalogSource = String(entityRecords.find?.((entityRecord: any) => entityRecord?.haSource)?.haSource || '')
     catalogFingerprint + '\u0000' + catalogSource !== lastCatalogFingerprint &&
       ((lastCatalogFingerprint = catalogFingerprint + '\u0000' + catalogSource),
       panelRenderer.setEntityCatalog(entityRecords, translationResources, deviceRecords, catalogSource))
   }
   async function resolveOverviewProject() {
-    // 总览首页（`/`）：展示「当前活动仪表盘」。
-    //
-    // 由后端 `GET /projects/active` 单源解析（偏好键 → 最近更新的项目），前端不再把
-    // `/projects` 的 id 与 `/config/project/active` 的 `activeProfileId` 对一遍 ——
-    // 那是布局方案的 id 空间（如 `default`），与仪表盘 UUID 不是一回事，比对必然落空。
+    // 总览首页（`/`）：展示「当前活动仪表盘」。由后端 `GET /projects/active` 单源解析（偏好键 → 最近更新的项目），前端不再把`/projects` 的 id 与 `/config/project/active` 的 `activeProfileId` 对一遍 —— 那是布局方案的 id 空间（如 `default`），与仪表盘 UUID 不是一回事，比对必然落空。
     const activeResponse = await apiRequest('/projects/active')
     return activeResponse?.active || null
   }
@@ -450,8 +429,7 @@ export function bootDisplay(): void {
     // 总览首页：无路径参数，按当前活动仪表盘展示。
     const overviewProject = await resolveOverviewProject()
     if (!overviewProject) {
-      // 用独立错误码与「加载失败」区分：全新安装本就没有仪表盘，这是**正常空状态**，
-      // 不该走整屏失败 splash（见 handleDisplayError 里的 NO_DASHBOARD 分支）。
+      // 用独立错误码与「加载失败」区分：全新安装本就没有仪表盘，这是**正常空状态**，不该走整屏失败 splash（见 handleDisplayError 里的 NO_DASHBOARD 分支）。
       const noDashboardError: DisplayRequestError = new Error(
         '还没有可展示的仪表盘。请以管理员身份进入「设置 → 布局」打开仪表盘编辑器创建。',
       )
@@ -479,9 +457,7 @@ export function bootDisplay(): void {
           let revisionResponse: any = null,
             hasAssetsChange = loadedAssetsVersion !== assetsVersion
           if (panelRenderer) {
-            // `display_assets=1`：中控不加载编辑器，但仍要在**同一次轮询**里知道
-            // 「内置/用户素材有没有换过」（display.js 的消费方式）。缺这个参数
-            // 时每次都要多开一条 `/assets/version` 请求。
+            // `display_assets=1`：中控不加载编辑器，但仍要在**同一次轮询**里知道「内置/用户素材有没有换过」（display.js 的消费方式）。缺这个参数时每次都要多开一条 `/assets/version` 请求。
             if (
               ((revisionResponse = await apiRequest(
                 '/projects/' + encodeURIComponent(project.id) + '/revision?display_review=1&display_assets=1',
@@ -489,8 +465,7 @@ export function bootDisplay(): void {
               !revisionResponse)
             )
               return
-            // revision 轮询顺带带回 HA 目录摘要。用它驱动目录刷新，
-            // 避免再开一条 `/ha/sync/status`（指纹未变时整段请求都省掉）。
+            // revision 轮询顺带带回 HA 目录摘要。用它驱动目录刷新，避免再开一条 `/ha/sync/status`（指纹未变时整段请求都省掉）。
             refreshCatalog(revisionResponse.displayReview === 1 ? revisionResponse.haCatalog : undefined).catch(
               () => null,
             )
@@ -511,8 +486,7 @@ export function bootDisplay(): void {
           const draftResponse = await apiRequest('/projects/' + encodeURIComponent(project.id) + '/draft')
           if (!draftResponse) return
           const displayDocument = normalizeDisplayDocument(draftResponse.document)
-          // 共享组件 → Vue 侧边栏的桥接：把当前仪表盘的共享页面背景发布出去，
-          // 侧边栏按订阅结果渲染（没有共享背景时回退到 layoutConfig.sidebarBackground）。
+          // 共享组件 → Vue 侧边栏的桥接：把当前仪表盘的共享页面背景发布出去，侧边栏按订阅结果渲染（没有共享背景时回退到 layoutConfig.sidebarBackground）。
           publishSharedSidebarBackground(project.id, displayDocument, displayDocument?.canvas)
           window.HomeOSDisplayBoot?.setDocument!(displayDocument), syncAppleDisplaySurface(displayDocument)
           let targetAssetsVersion = assetsVersion,
@@ -615,14 +589,12 @@ export function bootDisplay(): void {
       (displayErrorElement.textContent = displayError.message),
       displayRootElement?.replaceChildren(displayErrorElement)
   }
-  // 弱网 / 断线「原页恢复」：临时性失败按退避重试，确定性失败交回 handleDisplayError。
-  // 不再整页 `location.reload()` —— 那会重建 3D 场景，墙屏上是一次几秒的黑屏。
+  // 弱网 / 断线「原页恢复」：临时性失败按退避重试，确定性失败交回 handleDisplayError。不再整页 `location.reload()` —— 那会重建 3D 场景，墙屏上是一次几秒的黑屏。
   const recovery = createDisplayRecovery({
     refresh: async () => {
       await refreshDisplay()
     },
-    // 与上游一致：双参数驱动横幅 —— `interrupted` 是网络恢复中，
-    // `haOffline` 只是 HA 侧断开（本地内容仍可看，不该说「连接已中断」）。
+    // 与上游一致：双参数驱动横幅 —— `interrupted` 是网络恢复中，`haOffline` 只是 HA 侧断开（本地内容仍可看，不该说「连接已中断」）。
     notify: (interrupted, haOffline) => {
       const connectionStatus = document.querySelector<HTMLElement>('#display-connection-status')
       if (connectionStatus) {
@@ -664,8 +636,7 @@ export function bootDisplay(): void {
   const handleViewportPageHide = () => viewportObserver?.disconnect()
   const handleViewportPageShow = () => viewportObserver?.observe(document.documentElement)
   if (!hasDisplayDomContract) {
-    // 见文件头契约说明：视图已卸载时整块跳过 —— 不注册全局监听、不起定时器、不发 bootstrap
-    // 请求，也就不会在 resize / 失败兜底里对 null 写入。
+    // 见文件头契约说明：视图已卸载时整块跳过 —— 不注册全局监听、不起定时器、不发 bootstrap 请求，也就不会在 resize / 失败兜底里对 null 写入。
     window.HomeOSLog?.warn?.(
       '[display] 页面缺少 #display-shell/#display-root，跳过展示页初始化（视图可能已被卸载或重定向）。',
       { phase: 'display-boot' },
@@ -729,8 +700,7 @@ export function bootDisplay(): void {
     ;(refreshIntervalId = window.setInterval(refreshIfVisible, 60000)),
       bootstrap().catch((bootstrapError) => {
         handleDisplayError(bootstrapError)
-        // NO_DASHBOARD 与 UI_PACK_RESTRICTED 的文案已由 handleDisplayError 落到内容区，
-        // 这里再写一次只会重复渲染同一段文字。
+        // NO_DASHBOARD 与 UI_PACK_RESTRICTED 的文案已由 handleDisplayError 落到内容区，这里再写一次只会重复渲染同一段文字。
         if (bootstrapError?.code === 'UI_PACK_RESTRICTED' || bootstrapError?.code === 'NO_DASHBOARD') return
         const bootstrapErrorElement = document.createElement('p')
         ;(bootstrapErrorElement.className = 'display-error'),

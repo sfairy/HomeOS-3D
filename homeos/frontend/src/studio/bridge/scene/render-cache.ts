@@ -1,11 +1,6 @@
 import { withCsrf } from '@/kernel/http/csrf'
 
-/* ------------------------------------------------------------------ *
- * 内容哈希
- *
- * 并入本文件的原因：`sha256` 在本仓库的唯一消费者就是这里（渲染缓存按内容指纹
- * 复用），单独成文件时调用方要为一个纯函数多记一个模块名。
- * ------------------------------------------------------------------ */
+/* 内容哈希并入本文件的原因：`sha256` 在本仓库的唯一消费者就是这里（渲染缓存按内容指纹复用），单独成文件时调用方要为一个纯函数多记一个模块名。 */
 
 export function sha256(text: any) {
   const messageBytes = new TextEncoder().encode(text),
@@ -153,12 +148,7 @@ type RenderCacheOptions = {
   sceneId?: string | null
   /** 项目 id，缺省时按空串上报。 */
   projectId?: string | null
-  /**
-   * 取图函数，默认为 **惰性** 解析的 `globalThis.fetch`。
-   * 注意：本模块在 chunk 求值期就会被构造（早于 main.ts 的 installFetchCsrf()），
-   * 若在此处直接取 `globalThis.fetch` 会永久抓住未包装的原始 fetch，
-   * 导致渲染缓存的 PUT 恒定缺少 X-CSRF-Token（实测 403）。
-   */
+  /** 取图函数，默认为 **惰性** 解析的 `globalThis.fetch`。注意：本模块在 chunk 求值期就会被构造（早于 main.ts 的 installFetchCsrf()），若在此处直接取 `globalThis.fetch` 会永久抓住未包装的原始 fetch，导致渲染缓存的 PUT 恒定缺少 X-CSRF-Token（实测 403）。 */
   fetcher?: typeof fetch
   /** 解码函数，默认 createImageBitmap。 */
   decode?: (imageBlob: Blob) => Promise<ImageBitmap>
@@ -314,14 +304,12 @@ export function createRenderCache({
     const requestAbortController = new AbortController()
     abortControllerSet.add(requestAbortController)
     const timeoutId = setTimeout(() => requestAbortController.abort(), timeoutMs)
-    // 过期检测走**一个共享定时器**：此前每个在途 GET 各起一个 50ms interval，
-    // 场景加载会并发几十个瓦片请求，等于几十个 20Hz 定时器在 3D 启动时抢主线程。
+    // 过期检测走**一个共享定时器**：此前每个在途 GET 各起一个 50ms interval，场景加载会并发几十个瓦片请求，等于几十个 20Hz 定时器在 3D 启动时抢主线程。
     const releaseStaleWatch = requestOptions.method ? null : registerStaleWatch(isRequestWanted, requestAbortController)
     try {
       const response = await fetcher(buildTileUrl(requestKey), {
           ...requestOptions,
-          // 变更类请求（PUT 上传瓦片/光照缓存）必须显式带 X-CSRF-Token：
-          // 本模块可能在全局包装生效前就发出请求，不能只依赖 installFetchCsrf()。
+          // 变更类请求（PUT 上传瓦片/光照缓存）必须显式带 X-CSRF-Token：本模块可能在全局包装生效前就发出请求，不能只依赖 installFetchCsrf()。
           headers: withCsrf(requestOptions.headers, requestOptions.method || 'GET'),
           credentials: 'same-origin',
           signal: requestAbortController.signal,

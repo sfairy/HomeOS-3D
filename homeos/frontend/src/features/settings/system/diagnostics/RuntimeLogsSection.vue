@@ -1,7 +1,4 @@
-<!--
-  后端运行日志区段。展示 Nest 进程内环形缓冲日志（admin），支持级别过滤、清空与导出。
-  实时优先 SSE，失败时降级轮询。数据由 useDiagnosticsSection 注入。
--->
+<!-- 后端运行日志区段。实时优先 SSE，失败时降级轮询。 -->
 <template>
   <div class="settings-hub-section settings-hub-section--fill diag-page">
     <div class="diag-runtime-shell">

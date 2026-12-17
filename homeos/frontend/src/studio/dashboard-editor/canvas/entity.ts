@@ -105,13 +105,7 @@ export function formatEntityLabel(deps: EntityLabelsDeps, entity: any, navigatio
     : friendlyName || ''
 }
 
-/**
- * 选择器触发按钮的主名：**实体自身名称优先**，实体没名字时才用所属设备名。
- *
- * 为什么不设备名优先：同一台设备的多个实体（摄像头的主码流 / 子码流、门锁的
- * 开关门 / 电量）都印设备名时，按钮会长得一模一样、无法区分。用户明确要求
- * 「显示实体名，而不是设备名」。重名实体由下拉里的实体 ID 次级行消歧。
- */
+/** 选择器触发按钮的主名：**实体自身名称优先**，实体没名字时才用所属设备名。 */
 export function formatEntityPrimaryName(deps: EntityLabelsDeps, entity: any) {
   if (!entity) return ''
   if (entity.virtual) return entity.name || ''
@@ -591,13 +585,7 @@ export function renderEntityOptionButtons<T extends EntityOptionListEntity>(
   )
 }
 
-/**
- * 情景弹窗编辑器接线：把编辑器宿主的 `pickEntity` / `pickIcon`
- * 接到主编辑器已有的分页选择器上，避免再实现一套选择器。
- *
- * 依赖袋由 `boot.ts` 的 `copyBackupPickersDeps` 提供（键名与
- * `copy-backup-pickers.ts` 的 `CopyBackupPickersDeps` 保持一致）。
- */
+/** 情景弹窗编辑器接线：把编辑器宿主的 `pickEntity` / `pickIcon` 接到主编辑器已有的分页选择器上，避免再实现一套选择器。依赖袋由 `boot.ts` 的 `copyBackupPickersDeps` 提供（键名与`copy-backup-pickers.ts` 的 `CopyBackupPickersDeps` 保持一致）。 */
 
 const ENTITY_PICKER_HINT = '推荐去 HA 复制实体 ID，粘贴搜索。可精准选择。'
 

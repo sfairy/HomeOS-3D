@@ -64,8 +64,7 @@ def _coerce_number(value: Any) -> float | None:
     try:
         number = float(value.strip()) if isinstance(value, str) else float(value)
     except (TypeError, ValueError):  # fmt: skip
-        # 非法值的对外告警由 _config_int / _config_float 统一负责（同项只报一次），
-        # 这里只留一条 DEBUG，避免 10s 一次的读取把日志刷满。
+        # 非法值的对外告警由 _config_int / _config_float 统一负责（同项只报一次），这里只留一条 DEBUG，避免 10s 一次的读取把日志刷满。
         logger.debug("clientPower 配置值无法解析为数字: %r", value)
         return None
     if math.isnan(number) or math.isinf(number):
@@ -154,8 +153,7 @@ class ClientPowerService:
             if not task.done():
                 task.cancel()
         if tasks:
-            # 必须等循环真正退出再 flush：落库循环可能正卡在 to_thread 里写 KV，
-            # 两个写者并发会互相覆盖（旧快照盖掉新快照）。
+            # 必须等循环真正退出再 flush：落库循环可能正卡在 to_thread 里写 KV，两个写者并发会互相覆盖（旧快照盖掉新快照）。
             await asyncio.gather(*tasks, return_exceptions=True)
         await self.flush_persisted_runtime()
 
@@ -257,8 +255,7 @@ class ClientPowerService:
         if provided and self._tokens_match(expected, provided):
             return {"linkageAllowed": True}
 
-        # provided 不匹配时：若 prev 哈希仍等于当前 expected，说明 token 未轮换 →
-        # 视为非法请求，不重发（防攻击者用错误 token 探测）；否则重发供合法终端重新配对。
+        # provided 不匹配时：若 prev 哈希仍等于当前 expected，说明 token 未轮换 →视为非法请求，不重发（防攻击者用错误 token 探测）；否则重发供合法终端重新配对。
         expected_hash = self._hash_token(expected)
         if prev is not None and prev.report_token_hash and prev.report_token_hash == expected_hash:
             return {"linkageAllowed": False}
@@ -386,9 +383,7 @@ class ClientPowerService:
             if self.cfg().enabled and auth.get("linkageAllowed"):
                 await self._evaluate_and_execute(state)
         except Exception:
-            # 状态已经在上一段落进内存态，广播 / 联动只是副作用：这里再炸一次只会把
-            # 「已经记录成功」的上报变成 500，让每 10 秒一条的遥测通道整体失效。
-            # 根因仍要修，所以按 ERROR 带堆栈留痕，不静默吞掉。
+            # 状态已经在上一段落进内存态，广播 / 联动只是副作用：这里再炸一次只会把「已经记录成功」的上报变成 500，让每 10 秒一条的遥测通道整体失效。根因仍要修，所以按 ERROR 带堆栈留痕，不静默吞掉。
             logger.exception("客户端上报后的广播/联动失败 clientId=%s", client_id)
 
         result: dict[str, Any] = {"accepted": True, "configured": configured}
@@ -526,8 +521,7 @@ class ClientPowerService:
     # 对账 / 在线刷新 / 容量控制
     def _reconcile_pending_with_config(self) -> None:
         """将已注册终端移出 pending，未注册但有上报记录的终端恢复为待配对。"""
-        # 只收集有 id 的终端（缺 id 会往集合里塞 None，弹出的是无意义键）；
-        # 键统一成字符串：`_pending` 的键就是字符串 client_id。
+        # 只收集有 id 的终端（缺 id 会往集合里塞 None，弹出的是无意义键）；键统一成字符串：`_pending` 的键就是字符串 client_id。
         configured_ids = {str(client["id"]) for client in self.cfg().clients if client.get("id")}
         for client_id in configured_ids:
             self._pending.pop(client_id, None)
@@ -728,9 +722,7 @@ class ClientPowerService:
             for cid in flushed_purge_ids:
                 self._purged_runtime_ids.discard(cid)
         except asyncio.CancelledError:
-            # 上面在第一个 await 之前就把 _dirty 置成了 False：若停机把这轮 flush
-            # 取消在这里，stop() 随后那次 flush 会以为「没有脏数据」直接返回，
-            # 最后一批电量/在线状态就丢了。恢复标记后重新抛出，由 stop 再刷一次。
+            # 上面在第一个 await 之前就把 _dirty 置成了 False：若停机把这轮 flush取消在这里，stop() 随后那次 flush 会以为「没有脏数据」直接返回，最后一批电量/在线状态就丢了。恢复标记后重新抛出，由 stop 再刷一次。
             self._dirty = True
             raise
         except Exception as exc:

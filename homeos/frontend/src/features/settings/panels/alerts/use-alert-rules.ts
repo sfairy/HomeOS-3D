@@ -54,7 +54,6 @@ import { buildAlertRulesRecommendations } from '@/domain/recommend/alert-rules-r
 import type { RecommendChip } from '@/domain/recommend/types'
 import { ChevronDown, Inbox, Loader2, Moon, Plus, Save, Sun, Trash2, Volume2 } from '@lucide/vue'
 
-/* ── 原 alert-rules-condition.internals.ts 的实现 ── */
 /** 告警规则：条件表达式 ↔ 可视化子句（纯函数） */
 
 export function defaultAlertClause(): ConditionClause {
@@ -151,11 +150,7 @@ function normalizeCooldownMinutes(value: unknown): number {
 /** 默认推送渠道：仅站内 + 实时推送 */
 const DEFAULT_ALERT_RULE_CHANNELS = ['in_app', 'socket']
 
-/**
- * 推送渠道归一化：未勾选任何外部渠道时落为「仅站内 + 实时」。
- * 与后端 ``resolve_alert_rule_channels`` 对齐（空 → in_app+socket）；
- * 注意 LAN 过滤 ``resolve_lan_channels`` 才是「空=全选」，两套语义不要混用。
- */
+/** 推送渠道归一化：未勾选任何外部渠道时落为「仅站内 + 实时」。与后端 ``resolve_alert_rule_channels`` 对齐（空 → in_app+socket）；注意 LAN 过滤 ``resolve_lan_channels`` 才是「空=全选」，两套语义不要混用。 */
 function normalizeAlertRuleChannels(value: unknown): string[] {
   const list = Array.isArray(value)
     ? value.filter((channel): channel is string => typeof channel === 'string' && channel.length > 0)
@@ -184,10 +179,9 @@ function serializeEditingForm(form: AlertRuleEditForm | null) {
   })
 }
 
-/* ── 原 alert-rules-context.internals.ts 的实现 ── */
 /** 告警规则面板上下文 */
 
-// ── useAlertRulesPanelContext ──
+// useAlertRulesPanelContext
 const SECTION_LABELS: Record<string, string> = {
   dnd: '免打扰',
   inbox: '应用内规则',
@@ -346,10 +340,7 @@ function useAlertRulesPanelContext(activeTabSource: Ref<string | undefined> | st
     if (unref(activeTabSource) === 'alerts') initPanel()
   })
 
-  /**
-   * 静默丢弃本页全部草稿（离开设置页 / 切 Tab 确认后调用）。
-   * 四个独立草稿源（免打扰 / 规则编辑浮层 / 语音告警 / 地震预警）各回各的基线。
-   */
+  /** 静默丢弃本页全部草稿（离开设置页 / 切 Tab 确认后调用）。四个独立草稿源（免打扰 / 规则编辑浮层 / 语音告警 / 地震预警）各回各的基线。 */
   function revertAllAlertDrafts() {
     revertVoiceAlertsSilently()
     revertEarthquakeDraft()
@@ -416,7 +407,6 @@ function useAlertRulesPanelContext(activeTabSource: Ref<string | undefined> | st
   }
 }
 
-/* ── 原 alert-rules-crud.internals.ts 的实现 ── */
 /** 告警规则：列表 CRUD */
 
 function useAlertRulesCrud(initOptions: {
@@ -538,11 +528,7 @@ function useAlertRulesCrud(initOptions: {
     }
   }
 
-  /**
-   * 一键启闭规则（不进入编辑弹窗）。
-   *
-   * 先本地乐观更新行内开关，接口失败时回滚，保证窄屏也能快速控制推送。
-   */
+  /** 一键启闭规则（不进入编辑弹窗）。先本地乐观更新行内开关，接口失败时回滚，保证窄屏也能快速控制推送。 */
   async function toggleRuleEnabled(rule: InboxAlertRule, enabled: boolean) {
     if (!rule.id) return
     const prev = rule.enabled
@@ -583,7 +569,6 @@ function useAlertRulesCrud(initOptions: {
   }
 }
 
-/* ── 原 alert-rules-dnd.internals.ts 的实现 ── */
 /** 告警规则面板：免打扰时段编辑 */
 
 /** 告警规则面板：免打扰时段编辑 */
@@ -712,7 +697,6 @@ function useAlertRulesPanelDnd(options: { alertSection: Ref<string> }) {
   }
 }
 
-/* ── 原 alert-rules-earthquake.internals.ts 的实现 ── */
 /** 告警规则：地震预警布局切片 */
 
 function useAlertRulesEarthquake() {
@@ -786,7 +770,6 @@ function useAlertRulesEarthquake() {
   }
 }
 
-/* ── 原 alert-rules-editor.internals.ts 的实现 ── */
 /** 告警规则面板：规则编辑与条件表达式 */
 
 /** 告警规则面板：规则编辑与条件表达式 */
@@ -928,12 +911,7 @@ function useAlertRulesPanelRuleEditor(options: {
     return 'bg-blue-500/20 text-blue-400'
   }
 
-  /**
-   * 冷却输入框展示值（受 cooldownUnit 影响）。
-   *
-   * 源数据始终是 `cooldownMinutes`（分钟），小时单位时读写按 60 换算，
-   * 因此切换单位不会丢失精度、也不需要额外转换步骤。
-   */
+  /** 冷却输入框展示值（受 cooldownUnit 影响）。源数据始终是 `cooldownMinutes`（分钟），小时单位时读写按 60 换算，因此切换单位不会丢失精度、也不需要额外转换步骤。 */
   const cooldownDisplay = computed<number>({
     get: () => {
       const minutes = normalizeCooldownMinutes(editing.value?.cooldownMinutes)
@@ -965,12 +943,7 @@ function useAlertRulesPanelRuleEditor(options: {
     cooldownUnit.value = m > 0 && m % 60 === 0 ? 'hour' : 'minute'
   }
 
-  /**
-   * 套用常用场景模板：一次性填充名称 / 实体 / 条件 / 冷却 / 模板与级别。
-   *
-   * 条件同时写回可视化编辑器（单条件与组合条件各解析一次），
-   * 用户套用后仍可直接微调，无需从原始表达式手工改写。
-   */
+  /** 套用常用场景模板：一次性填充名称 / 实体 / 条件 / 冷却 / 模板与级别。条件同时写回可视化编辑器（单条件与组合条件各解析一次），用户套用后仍可直接微调，无需从原始表达式手工改写。 */
   function applyQuickTemplate(preset: AlertRulePreset) {
     const form = editing.value
     if (!form) return
@@ -1019,7 +992,6 @@ function useAlertRulesPanelRuleEditor(options: {
   }
 }
 
-/* ── 原 alert-rules-recommend.internals.ts 的实现 ── */
 /** 告警规则：基于事件日志的推荐芯片 */
 
 export function useAlertRulesRecommend(
@@ -1062,7 +1034,6 @@ export function useAlertRulesRecommend(
   }
 }
 
-/* ── 原 alert-rules.internals.ts 的实现 ── */
 /** 告警规则面板 */
 
 /** 设置 → 告警规则面板逻辑 */

@@ -49,13 +49,6 @@ _PAGE_LICENSE_FEATURE: tuple[tuple[tuple[str, ...], str], ...] = (
 )
 
 #: 路由 → 首屏样式表（与 ``homeos/frontend/src/studio/page-assets.ts`` 的 ``PAGE_ASSETS`` 保持一致）。
-#: 只在 SPA 外壳里输出 ``rel=preload``：不改变前端「按路由挂载样式表」的时机与顺序，
-#: 只让浏览器在解析 HTML 时提前开始下载，把首屏 CSS 的串行等待压到 JS 执行之前。
-#:
-#: 每条预载都带 ``data-spa-preload``：前端入口（``main.ts`` 的 ``adoptPreloadedStylesheets()``）
-#: 在模块求值时把它们**就地升级**成样式表并挪到外壳样式之后。少了这一步，预载要等路由守卫
-#: 放行（冷启动可能十几秒）才被真正使用，Chrome 会在 load 后数秒报「preloaded but not used」，
-#: 同一张表随后还会被再下一次。
 _ROUTE_PRELOAD_STYLESHEETS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
     (("/3d-studio",), ("/static/3d-studio/studio.css",)),
     (
@@ -83,8 +76,7 @@ _ROUTE_PRELOAD_STYLESHEETS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] 
 #: Nest ``spaFallbackMiddleware`` 对所有方法生效（未匹配的任意方法都回退 index.html）
 _SPA_FALLBACK_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
 
-#: 这些后缀绝不是 SPA 路由；回 HTML 会被浏览器当成「MIME 不是 JS」拒绝执行模块。
-#: 取值来自平台层的单一真源（授权门禁的告警判据用的是同一份）。
+#: 这些后缀绝不是 SPA 路由；回 HTML 会被浏览器当成「MIME 不是 JS」拒绝执行模块。取值来自平台层的单一真源（授权门禁的告警判据用的是同一份）。
 _SPA_FALLBACK_ASSET_SUFFIXES = FRONTEND_ASSET_SUFFIXES
 
 
@@ -162,12 +154,10 @@ def _inject_preload_stylesheets(html: str, urls: tuple[str, ...], frontend_dir: 
     return f"{tags}{html}"
 
 
-#: 外壳上写登录态提示用的属性。前端读它决定「首屏要不要打一发 /auth/me」
-#: （见 `frontend/src/shared/utils/auth/session-probe.util.ts`）。
+#: 外壳上写登录态提示用的属性。前端读它决定「首屏要不要打一发 /auth/me」（见 `frontend/src/shared/utils/auth/session-probe.util.ts`）。
 AUTH_HINT_ATTR = "data-auth"
 
-#: 游戏规则与构建产物一致：Vite 打出来的外壳是 ``<html lang="zh-Hans" class="hos-shell">``。
-#: 只用 ``<html`` 前缀匹配，兼容属性顺序变化；找不到时原样返回，前端按 ``unknown`` 处理。
+#: 游戏规则与构建产物一致：Vite 打出来的外壳是 ``<html lang="zh-Hans" class="hos-shell">``。只用 ``<html`` 前缀匹配，兼容属性顺序变化；找不到时原样返回，前端按 ``unknown`` 处理。
 _HTML_OPEN_TAG = "<html"
 
 
@@ -217,14 +207,10 @@ def register_page_asset_routes(app: FastAPI, settings: Settings) -> None:
         return read_builtin_asset(asset_path, request)
 
 
-#: 静态挂载点内「带版本号的 vendor 目录」：vendor/<库名>/<数字版本>/...。
-#: 这类目录的内容由版本号固定（three/0.187.0、hls.js/1.7.5、meshoptimizer/1.3.0、
-#: mdi/7.4.47 等），可安全长缓存；未版本化路径（meteocons/fill、根级 LICENSE）
-#: 不加，避免升级产物后命中旧内容。
+#: 静态挂载点内「带版本号的 vendor 目录」：vendor/<库名>/<数字版本>/...。这类目录的内容由版本号固定（three/0.187.0、hls.js/1.7.5、meshoptimizer/1.3.0、mdi/7.4.47 等），可安全长缓存；未版本化路径（meteocons/fill、根级 LICENSE）不加，避免升级产物后命中旧内容。
 _IMMUTABLE_VENDOR_PATH = re.compile(r"^vendor/[^/]+/\d+(?:\.\d+)*(?:/|$)")
 
-#: 随包默认素材（图标 / 背景图）的客户端缓存时间：只在发版时变，且文件名稳定，
-#: 1 小时足够覆盖一次会话内的重复打开，又不会让「隐藏 / 替换」长时间不生效。
+#: 随包默认素材（图标 / 背景图）的客户端缓存时间：只在发版时变，且文件名稳定，1 小时足够覆盖一次会话内的重复打开，又不会让「隐藏 / 替换」长时间不生效。
 _BUILTIN_ASSET_MAX_AGE = 3600
 
 
@@ -326,8 +312,7 @@ def _mount_replaceable_asset_dirs(app: FastAPI, settings: Settings) -> None:
         name="layered-backgrounds",
     )(_layered_background)
 
-    # 无尾斜杠的挂载点本身不是资源：显式 404，避免回落到 SPA 外壳把目录当页面返回
-    # （``StaticFiles`` 时期这里是 308 重定向到 ``/backgrounds/``）。
+    # 无尾斜杠的挂载点本身不是资源：显式 404，避免回落到 SPA 外壳把目录当页面返回（``StaticFiles`` 时期这里是 308 重定向到 ``/backgrounds/``）。
     def _bare_asset_dir() -> None:
         raise HTTPException(status_code=404, detail="资源不存在。")
 
@@ -444,8 +429,7 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
         except Exception:
             payload = None
         status = str((payload or {}).get("status") or "").strip()
-        # 已经确认被拦、但拿不到具体状态时按「未知」处理：前端会走恢复页（中性、可重试），
-        # 而不是把用户直接推进激活表单。
+        # 已经确认被拦、但拿不到具体状态时按「未知」处理：前端会走恢复页（中性、可重试），而不是把用户直接推进激活表单。
         return status or "UNKNOWN"
 
     async def _spa_shell(request: Request) -> Response:
@@ -458,8 +442,7 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
         html = _read_index_with_integrity()
         if html is None:
             raise HTTPException(status_code=404)
-        # 登录态提示必须在任何别的 `<html>` 改写**之前**注入：下面授权拦截那条分支也做
-        # `<html>` 前缀替换，两者叠在同一处，属性顺序不影响解析。
+        # 登录态提示必须在任何别的 `<html>` 改写**之前**注入：下面授权拦截那条分支也做`<html>` 前缀替换，两者叠在同一处，属性顺序不影响解析。
         html = inject_auth_hint(html, has_session_cookie=_has_login_cookie(request))
         blocked = await _page_license_status(request)
         if blocked is not None:
@@ -469,12 +452,7 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
                 1,
             )
         elif _has_login_cookie(request):
-            # 路由样式表属于「登录后可见」的静态资源：未带登录凭证时不预载，
-            # 否则匿名访问会打出一串 401 的预载请求（控制台噪音，且毫无收益）。
-            #
-            # 已登录的总览 / 展示 / 编辑器 / 3D 舞台不会用到认证场景四片：它们在入口里是
-            # render-blocking，先下载再被 page-assets 卸掉纯属浪费。这里按页面路径剥离，
-            # 认证入户页（/login 等）与授权拦截页保持原样；运行时跳转回登录页会重新挂载。
+            # 路由样式表属于「登录后可见」的静态资源：未带登录凭证时不预载，否则匿名访问会打出一串 401 的预载请求（控制台噪音，且毫无收益）。
             if not is_auth_page_path(request.url.path):
                 html = strip_auth_scene_assets(html)
             html = _inject_preload_stylesheets(

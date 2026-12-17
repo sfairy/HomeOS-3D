@@ -16,8 +16,6 @@ import { handleSystemConfigPatchError, patchSystemConfig, useSystemConfig } from
 import { useSettingsHubRouteSection } from '@/features/settings/shared/hub'
 import { useSettingsSidebarReentryReset } from '@/kernel/ui/hub-viewport'
 
-/* ── 原 connection-credentials.internals.ts 的实现 ── */
-
 function useConnectionCredentials(onReconnectSuccess?: () => void | Promise<void>) {
   const haStore = useHaConnectionStore()
   const chrome = useChromeStore()
@@ -190,8 +188,7 @@ function useConnectionCredentials(onReconnectSuccess?: () => void | Promise<void
     testing.value = true
     testResult.value = null
     try {
-      // 探测由 HomeOS 后端发起（Docker/容器内视角），不是浏览器本机可达性。
-      // 后端会自行对局域网/外网两路各测一次，并把需要换地址续试的提示写进 lastError。
+      // 探测由 HomeOS 后端发起（Docker/容器内视角），不是浏览器本机可达性。后端会自行对局域网/外网两路各测一次，并把需要换地址续试的提示写进 lastError。
       const { data } = await testHaConnection(buildPayload())
       const failed = (data.endpoints || []).filter((item) => !item.ok)
       testResult.value = {
@@ -247,8 +244,6 @@ function useConnectionCredentials(onReconnectSuccess?: () => void | Promise<void
     cancelChanges,
   }
 }
-
-/* ── 原 connection-display.internals.ts 的实现 ── */
 
 function useConnectionDisplay() {
   const entitiesStore = useEntitiesStore()
@@ -366,8 +361,6 @@ function useConnectionDisplay() {
     loadHaWsMode,
   }
 }
-
-/* ── 原 connection-entities.internals.ts 的实现 ── */
 
 function useConnectionEntities(onRefreshSuccess?: () => void | Promise<void>) {
   const entitiesStore = useEntitiesStore()
@@ -492,7 +485,6 @@ function useConnectionEntities(onRefreshSuccess?: () => void | Promise<void>) {
   }
 }
 
-/* ── 原 connection.internals.ts 的实现 ── */
 /** composables：连接面板 / 凭证 / 展示 / 实体逻辑 */
 
 /** HA 连接 Tab：聚合 display / credentials / entities 状态，供 Panel 页头保存与 Section 展示共用 */

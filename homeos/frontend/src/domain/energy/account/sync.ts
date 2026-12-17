@@ -1,4 +1,4 @@
-/** - 打开设置页时按模式补齐缺失的多账户结构（convention / entity / multi）。 */
+/** 打开设置页时按模式补齐缺失的多账户结构（convention / entity / multi）。 */
 import type { EnergyAccountEntry, EnergyAccountSourceLike } from '@/domain/energy/account/types'
 import { serializeAccountEntries } from '@/domain/energy/account/input'
 import { ensureEntityAccountsOnSource, ensureMultiAccountsOnSource } from '@/domain/energy/account/entity'

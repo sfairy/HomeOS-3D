@@ -1,6 +1,4 @@
-/**
- * 即时消息墙（event-log-wall）控件检查器子域。
- */
+/** 即时消息墙（event-log-wall）控件检查器子域。 */
 import { clampNumber } from '../../editor'
 import { findComponent } from '../../component-tree'
 import { setInspectorToggle } from '../basic'

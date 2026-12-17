@@ -1,25 +1,14 @@
 import { GENERATED_MATERIAL_ROLE_OVERRIDES, GENERATED_MODEL_SLOT_ROLES } from './model-slot-roles.generated'
-/**
- * 模型 × 槽位 → 语义角色对照表。
- * 解析顺序（resolveSemanticSlotRole）：完整材质名覆盖 → 模型级 token 表 → 家族级 token 表 → 通用 token 兜底 → null。
- * 角色名与写实外观的对应见 [`semantic-roles.ts`](./semantic-roles.ts)。
- */
+/** 模型 × 槽位 → 语义角色对照表。解析顺序（resolveSemanticSlotRole）：完整材质名覆盖 → 模型级 token 表 → 家族级 token 表 → 通用 token 兜底 → null。 */
 
-/* ------------------------------------------------------------------ *
- * 槽位 token 提取
- * ------------------------------------------------------------------ */
+/* 槽位 token 提取 */
 
 /** `<模型>-candidate-<token>` / `-foliage-` / `-sanitary-` / `-detail-` 等中缀后的尾词。 */
 const SLOT_INFIX_PATTERN = /-(?:candidate|foliage|sanitary|detail|furniture|aquatic|tea|garden|decor)-/
 /** `material-3` 这类纯序号槽位。 */
 const MATERIAL_INDEX_PATTERN = /^material-(\d+)$/
 
-/**
- * 从材质名里取「槽位 token」：
- * - `material-3` → `"3"`；
- * - `plant-candidate-light` → `"light"`（取中缀后的尾词）；
- * - `M03_Pewter_Shine` → `"shine"`（无连字符时取末段）。
- */
+/** 从材质名里取「槽位 token」 */
 function semanticSlotToken(materialName: string | undefined): string {
   const lowerName = (materialName || '').toLowerCase()
   const materialIndex = lowerName.match(MATERIAL_INDEX_PATTERN)
@@ -31,9 +20,7 @@ function semanticSlotToken(materialName: string | undefined): string {
   return segments.length ? segments[segments.length - 1] : lowerName
 }
 
-/* ------------------------------------------------------------------ *
- * 通用 token 兜底
- * ------------------------------------------------------------------ */
+/* 通用 token 兜底 */
 
 const GENERIC_TOKEN_ROLES: Readonly<Record<string, string>> = Object.freeze({
   body: 'bodyNeutral',
@@ -44,9 +31,7 @@ const GENERIC_TOKEN_ROLES: Readonly<Record<string, string>> = Object.freeze({
   glass: 'glassNeutral',
 })
 
-/* ------------------------------------------------------------------ *
- * 家族级 token → 语义角色
- * ------------------------------------------------------------------ */
+/* 家族级 token → 语义角色 */
 
 const FAMILY_TOKEN_ROLES: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
   /* 柜体 / 木作柜类 */
@@ -271,14 +256,7 @@ const FAMILY_TOKEN_ROLES: Readonly<Record<string, Readonly<Record<string, string
     dark: 'soil',
     light: 'grassTuft',
     accent: 'flower',
-    /**
-     * `water` token 是水体，不是玻璃。庭院配方只在 `role === "water"` 时给透明
-     * （`materialRoleRecipeForRole` 的 garden 分支：rough 0.3 / opacity 0.42），
-     * 写成 `glass` 会让 `garden-*-garden-water` 解析出不透明角色，
-     * 与 GLB 内嵌的 `alphaMode=BLEND` / `alpha=0.42` 冲突（审计报 A7）。
-     * 同一 token 在无语义表时走 `MATERIAL_ROLE_PATTERNS` 拿到 `water`
-     * （`garden-pond` 就是这样），两条路径必须一致。
-     */
+    /** `water` token 是水体，不是玻璃。同一 token 在无语义表时走 `MATERIAL_ROLE_PATTERNS` 拿到 `water`（`garden-pond` 就是这样），两条路径必须一致。 */
     water: 'water',
     body: 'planter',
     soft: 'foliage',
@@ -319,7 +297,6 @@ const FAMILY_TOKEN_ROLES: Readonly<Record<string, Readonly<Record<string, string
     wood: 'wood',
     base: 'base',
   },
-  /* 柱 */
   pillar: { body: 'bodyNeutral', base: 'base', trim: 'trim', dark: 'base', light: 'bodyNeutral' },
   /* 窗帘 */
   curtain: {
@@ -401,16 +378,11 @@ const FAMILY_TOKEN_ROLES: Readonly<Record<string, Readonly<Record<string, string
   misc: { ...GENERIC_TOKEN_ROLES },
 })
 
-/* ------------------------------------------------------------------ *
- * 模型级 token → 语义角色（人工校正）
- * ------------------------------------------------------------------ */
+/* 模型级 token → 语义角色（人工校正） */
 
-/**
- * 逐模型的**槽位 token → 语义角色**校正表。只在家族级表给不出正确构件时登记；
- * 值来自几何启发式草案 + 构件常识。
- */
+/** 逐模型的**槽位 token → 语义角色**校正表。只在家族级表给不出正确构件时登记；值来自几何启发式草案 + 构件常识。 */
 export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
-  /* ── 绿植（重绘 + 收藏批） ───────────────────────────────────── */
+  /* ── 绿植（重绘 + 收藏批） */
   plant: { body: 'pot', glass: 'saucer', dark: 'foliage', soft: 'foliageSoft', light: 'foliageLight' },
   'plant-monstera': { body: 'pot', glass: 'saucer', dark: 'stem', soft: 'foliage', light: 'foliageLight' },
   'plant-snake': { body: 'pot', glass: 'saucer', soft: 'foliageSoft', light: 'foliage' },
@@ -418,7 +390,7 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   'plant-rubber': { body: 'pot', glass: 'saucer', dark: 'stem', soft: 'foliageSoft', light: 'foliage' },
   'plant-pothos': { body: 'pot', glass: 'saucer', dark: 'stem', soft: 'foliage', light: 'foliageLight' },
 
-  /* ── 花艺 ────────────────────────────────────────────────────── */
+  /* ── 花艺 */
   'flower-orchid': {
     body: 'pot',
     glass: 'saucer',
@@ -456,7 +428,7 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
     flowercenter: 'flowerCenter',
   },
 
-  /* ── 卫浴 / 洁具 ─────────────────────────────────────────────── */
+  /* ── 卫浴 / 洁具 */
   /** `detail` 是冲水按钮 / 合页五金，家族 token 表没有该词，必须逐模型登记。 */
   toilet: { ceramic: 'ceramic', seat: 'seat', body: 'interior', detail: 'metal' },
   squattoilet: { ceramic: 'ceramic', seat: 'seat', body: 'interior', detail: 'metal' },
@@ -474,7 +446,7 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   'mop-sink': { light: 'ceramic', dark: 'faucet', body: 'bowl' },
   'foot-spa': { body: 'ceramic', dark: 'base', soft: 'rim', light: 'panel' },
 
-  /* ── 厨房电器（收藏批） ──────────────────────────────────────── */
+  /* ── 厨房电器（收藏批） */
   microwave: { body: 'shell', dark: 'door', soft: 'panel', light: 'handle' },
   steamoven: { body: 'shell', dark: 'door', light: 'panel', glass: 'window' },
   rangehood: { body: 'shell', soft: 'trim', dark: 'grille', light: 'grille' },
@@ -496,12 +468,12 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   'multi-cooker': { body: 'shell', soft: 'lid', dark: 'base', light: 'handle' },
   'coffee-grinder': { body: 'shell', glass: 'container', dark: 'base', soft: 'containerLid', accent: 'handle' },
 
-  /* ── 洗衣 / 清洁 ─────────────────────────────────────────────── */
+  /* ── 洗衣 / 清洁 */
   washer: { dark: 'shell', body: 'door', soft: 'panel', light: 'trim', glass: 'window', drum: 'drum' },
   dryer: { dark: 'shell', body: 'door', soft: 'panel', light: 'trim', glass: 'window', drum: 'drum' },
   'floor-washer': { dark: 'shell', body: 'base', soft: 'panel', accent: 'handle', light: 'trim' },
 
-  /* ── 厨具器物 ────────────────────────────────────────────────── */
+  /* ── 厨具器物 */
   'dish-rack': { dark: 'rack', body: 'base', light: 'mug', soft: 'basket' },
   'knife-block': { body: 'rackWood', light: 'metal', dark: 'handle' },
   'cutting-board-rack': { dark: 'board', body: 'rackWood' },
@@ -512,7 +484,7 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   'rice-bin': { body: 'container', soft: 'containerLid', dark: 'base', glass: 'window' },
   'fruit-basket': { body: 'basket', accent: 'basket', dark: 'base', soft: 'basket' },
 
-  /* ── 影音 / 媒体 ─────────────────────────────────────────────── */
+  /* ── 影音 / 媒体 */
   soundbar: { body: 'shell', dark: 'grille', accent: 'stand', light: 'trim' },
   'tower-speaker': { body: 'shell', dark: 'grille', accent: 'stand', soft: 'shell', light: 'grille' },
   projector: { body: 'shell', dark: 'bezel', glass: 'lens', light: 'trim' },
@@ -521,14 +493,14 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   'electric-fireplace': { body: 'shell', dark: 'glow', soft: 'shell', light: 'glow', accent: 'glow' },
   'magazine-rack': { body: 'rackWood', soft: 'basket', accent: 'rackWood', dark: 'base', light: 'basket' },
 
-  /* ── 数码 / 办公 ─────────────────────────────────────────────── */
+  /* ── 数码 / 办公 */
   'dual-monitors': { dark: 'bezel', glass: 'screen', body: 'stand' },
   'paper-shredder': { body: 'shell', dark: 'base', light: 'handle', accent: 'grille' },
   scanner: { body: 'shell', soft: 'panel', glass: 'screen', dark: 'base', light: 'handle' },
   'drawing-tablet': { body: 'shell', dark: 'screen', light: 'screen' },
   'single-glass-cabinet': { body: 'carcass', dark: 'base', soft: 'shelf', glass: 'glass' },
 
-  /* ── 卧室 ────────────────────────────────────────────────────── */
+  /* ── 卧室 */
   'round-double-bed': { body: 'frame', dark: 'base', light: 'mattress', soft: 'upholstery', accent: 'leg' },
   /* 圆孔高架床：`frame` 是床架、`edge` 是床沿包边、`mattress`/`linen` 是床垫与床品。 */
   'loft-bed-circle': { frame: 'frame', edge: 'trim', mattress: 'mattress', linen: 'linen' },
@@ -537,7 +509,7 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   'bed-tray': { body: 'board', light: 'board' },
   'jewelry-box': { body: 'carcass', accent: 'handle', soft: 'interior', light: 'interior', dark: 'base' },
 
-  /* ── 玄关 ────────────────────────────────────────────────────── */
+  /* ── 玄关 */
   'shoe-bench': { soft: 'upholstery', body: 'frame', dark: 'base', light: 'leg' },
   'umbrella-stand': { dark: 'base', body: 'container', accent: 'trim', soft: 'interior' },
   'wall-coat-hooks': { body: 'rackWood', dark: 'handle' },
@@ -549,7 +521,7 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   /* 双列开放衣柜：`back` 是背板、`drawer` 是底部抽屉。 */
   'double-open-wardrobe': { back: 'carcass', body: 'carcass', trim: 'trim', drawer: 'drawer' },
 
-  /* ── 摆件 ────────────────────────────────────────────────────── */
+  /* ── 摆件 */
   'pillow-set': { light: 'pillow', soft: 'pillow', accent: 'fabric' },
   'sofa-throw': { soft: 'throwBlanket', light: 'throwBlanket' },
   'floor-sculpture': { dark: 'base', body: 'sculpture', accent: 'sculpture' },
@@ -560,7 +532,7 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   trophy: { dark: 'base', accent: 'trophyMetal', light: 'trophyMetal' },
   'figurine-set': { dark: 'base', body: 'figurine', light: 'figurine', accent: 'figurine', soft: 'figurine' },
 
-  /* ── 健身 ────────────────────────────────────────────────────── */
+  /* ── 健身 */
   'spin-bike': { dark: 'sportFrame', body: 'frame', light: 'grip' },
   'rowing-machine': { body: 'sportFrame', dark: 'sportFrame', light: 'grip' },
   'weight-bench': { dark: 'sportFrame', body: 'pad' },
@@ -571,7 +543,7 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   'air-hockey-table': { body: 'sportFrame', light: 'surface', accent: 'trim', dark: 'base' },
   'racing-cockpit': { body: 'sportFrame', soft: 'pad', dark: 'frame', light: 'grip' },
 
-  /* ── 儿童 ────────────────────────────────────────────────────── */
+  /* ── 儿童 */
   'building-block-table': { body: 'playBody', soft: 'playAccent', light: 'playAccent', accent: 'playBall' },
   'kids-tent': { body: 'tentFabric', soft: 'tentFabric', light: 'tentFabric', accent: 'playAccent', dark: 'playBody' },
   'kids-slide': { body: 'playBody', accent: 'playAccent', soft: 'playAccent' },
@@ -587,7 +559,7 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   },
   'doll-shelf': { body: 'rackWood', soft: 'shelf', accent: 'playAccent', light: 'shelf', dark: 'base' },
 
-  /* ── 宠物 ────────────────────────────────────────────────────── */
+  /* ── 宠物 */
   'pet-fountain': { body: 'petBody', light: 'petBowl', glass: 'container', soft: 'petBowl', dark: 'trim' },
   'pet-feeder': { body: 'petBody', dark: 'base', soft: 'petBowl', light: 'trim' },
   'litter-tray': { body: 'petBody', soft: 'litter', accent: 'litter' },
@@ -599,18 +571,18 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   'pet-steps': { body: 'rackWood', soft: 'petPad' },
   'pet-stroller': { dark: 'base', body: 'petBody', soft: 'petPad', light: 'trim' },
 
-  /* ── 灯具（无中缀的旧命名） ──────────────────────────────────── */
+  /* ── 灯具（无中缀的旧命名） */
   'table-lamp': { body: 'lampBody', shade: 'lampShade', stem: 'lampBody' },
   'up-down-wall-lamp': { body: 'lampBody', diffuser: 'diffuser' },
 
-  /* ── 别名 / 无中缀槽位 ───────────────────────────────────────── */
+  /* ── 别名 / 无中缀槽位 */
   'yoga-set': { soft: 'pad', accent: 'grip', light: 'pad', dark: 'grip' },
   'round-rug': { border: 'rugBorder', inset: 'rugPile', body: 'rugPile' },
   'storage-box': { body: 'carcass', detail: 'shelf', lid: 'cabinetDoor' },
   /* 管线机变体：`panel` 是出水面板、`display` 是触控屏。 */
   'rectangular-pipeline-dispenser': { body: 'shell', panel: 'panel', trim: 'trim', display: 'display' },
 
-  /* ── 2026-10 材质审计补登记（材质名有明确构件词但家族 token 表未收录，整件塌成 body） ── */
+  /* 2026-10 材质审计补登记（材质名有明确构件词但家族 token 表未收录，整件塌成 body） */
   'aroma-diffuser': { bottle: 'container', liquid: 'water', tube: 'trim', detail: 'base' },
   'bar-stool': { detail: 'metal' },
   'ceiling-fan': { blade: 'wood' },
@@ -676,14 +648,7 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
     detail: 'trim',
     foliage: 'foliage',
   },
-  /**
-   * 水盆柜 / 燃气灶柜（2026-10-24 形态重建）：
-   * - 水盆柜的 `metal` 是**龙头**、`metal-2` 是门拉手 —— 家族 token 表没有这两个词，
-   *   不登记就整件落到通用 `metal`（灰银色），龙头与拉手分不出材质；
-   * - 燃气灶柜的 `metal` 是灶体 / 炉头底座（`burner`），`metal-2` 是火盖与铸铁炉架
-   *   （`grating`，深色）。原件这两槽位是「两层银色圆环」，登记后炉架才是铸铁的黑灰色。
-   * `metal-3`（旋钮）继续走通用 `metal`，不登记。
-   */
+  /** 水盆柜 / 燃气灶柜（2026-10-24 形态重建） */
   kitchensink: {
     'kitchensink-metal': 'faucet',
     'kitchensink-metal-2': 'handle',
@@ -702,32 +667,17 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   /** `right` 用中性强调色角色：`accent` 本身没有外观配方。 */
   'switch-console': { detail: 'trim', left: 'panel', right: 'accentNeutral' },
   'xbox-series-x': { detail: 'grille' },
-  /**
-   * 落地灯（`floor-lamp.glb`，C6 孤儿文件）：旧工作流命名，只有 `white` / `shiny` 能被
-   * token 直读；其余（`white_ppc1`、`*5`、`[Color_008]1`）靠下面的完整名覆盖。
-   */
+  /** 落地灯（`floor-lamp.glb`，C6 孤儿文件）：旧工作流命名，只有 `white` / `shiny` 能被token 直读；其余（`white_ppc1`、`*5`、`[Color_008]1`）靠下面的完整名覆盖。 */
   'floor-lamp': { white: 'lit', shiny: 'metal' },
   /** 单材质柱体（`pillar-material-0`）：结构本体。 */
   pillar: { 0: 'body' },
-  /**
-   * 滑板车：灯带是 `scooter-lamp` / `-lamp-2` / `-lamp-3` / `-lamp-4`（旧名 `Yellow_Light` /
-   * `Green_Light` / `White_Light` / `Red_Light`）。车辆家族 token 表没有 `lamp`，不登记就会落到
-   * 家族兜底 `body` —— 灯带被刷成车漆。
-   * 漆面 / 深色件同样要显式登记：家族表把 `body` 读成 `bodywork`、`dark` 读成 `tyre`（那是
-   * 轿车口径），滑板车的车壳与深色覆盖件不是轮胎。
-   */
+  /** 滑板车：灯带是 `scooter-lamp` / `-lamp-2` / `-lamp-3` / `-lamp-4`（旧名 `Yellow_Light` / `Green_Light` / `White_Light` / `Red_Light`）。车辆家族 token 表没有 `lamp`，不登记就会落到家族兜底 `body` —— 灯带被刷成车漆。 */
   scooter: { body: 'body', dark: 'dark', trim: 'trim', metal: 'metal', seat: 'seat', lamp: 'emissive' },
 
-  /* 说明：bar / bookcase / cabinet / curtain_* / kitchen* / nas / stairs
-   * 等 26 个「导出器自动编号」模型的角色，继续由 MODEL_SLOT_ROLES /
-   * MODEL_MATERIAL_ORDER_ROLES 按下标给出。运行时还有 21 处按 material-<n> 下标
-   * / 原始材质名取色的分支，这里**不能**用 `<itemType>-<role>` 重命名解耦，否则会静默丢效果。
-   */
+  /* 说明：bar / bookcase / cabinet / curtain_* / kitchen* / nas / stairs 等 26 个「导出器自动编号」模型的角色，继续由 MODEL_SLOT_ROLES / MODEL_MATERIAL_ORDER_ROLES 按下标给出。运行时还有 21 处按 material-<n> 下标/ 原始材质名取色的分支，这里**不能**用 `<itemType>-<role>` 重命名解耦，否则会静默丢效果。 */
 })
 
-/* ------------------------------------------------------------------ *
- * 完整材质名覆盖（命名不含可识别 token 时）
- * ------------------------------------------------------------------ */
+/* 完整材质名覆盖（命名不含可识别 token 时） */
 
 /** 逐模型的**完整材质名（小写）→ 语义角色**覆盖；优先于 token 表。 */
 const MODEL_MATERIAL_ROLE_SEMANTIC: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
@@ -738,15 +688,7 @@ const MODEL_MATERIAL_ROLE_SEMANTIC: Readonly<Record<string, Readonly<Record<stri
   },
   airoutlet: { m03_pewter_shine: 'grille' },
   smallcar: { car_tms: 'bodywork' },
-  /**
-   * 滑板车灯带旧名兜底。`yellow_light` 的尾词 `light` 在车辆家族 token 表里是**明度**
-   * 语义（= 灰件 trim），灯带会被当成饰条：审计判 A3（非发光角色带自发光）、
-   * C7（metallic 0.06 ≠ trim 配方 0.72）。
-   *
-   * 2026-10-24 起 `踏板车-lite.glb` 的 8 个槽位已对齐完整件命名（`scooter-lamp*` 等），
-   * 正常导出不会再走到这里；保留旧名映射是因为 lite 件仍可能由 SimLab 旧工作流重出，
-   * 届时角色解析不能又退化回 `trim`。
-   */
+  /** 滑板车灯带旧名兜底。2026-10-24 起 `踏板车-lite.glb` 的 8 个槽位已对齐完整件命名（`scooter-lamp*` 等），正常导出不会再走到这里；保留旧名映射是因为 lite 件仍可能由 SimLab 旧工作流重出，届时角色解析不能又退化回 `trim`。 */
   scooter: {
     yellow_light: 'emissive',
     green_light: 'emissive',
@@ -760,11 +702,7 @@ const MODEL_MATERIAL_ROLE_SEMANTIC: Readonly<Record<string, Readonly<Record<stri
     'material-0': 'screen',
     0: 'screen',
   },
-  /**
-   * 落地灯（`floor-lamp.glb`）：旧工作流命名，尾词是颜色 / 缩略词（`*5`、`white_ppc1`、
-   * `[Color_008]1`），token 化后取不到构件，只能按完整材质名覆盖。
-   * 按几何位置定：灯罩透光、杆件金属、灯体漆面、罩口环饰、底盘 + 配重。
-   */
+  /** 落地灯（`floor-lamp.glb`）：旧工作流命名，尾词是颜色 / 缩略词（`*5`、`white_ppc1`、`[Color_008]1`），token 化后取不到构件，只能按完整材质名覆盖。按几何位置定：灯罩透光、杆件金属、灯体漆面、罩口环饰、底盘 + 配重。 */
   'floor-lamp': {
     'frosted-white': 'lit',
     metal_corrogated_shiny: 'metal',
@@ -834,9 +772,7 @@ const MODEL_MATERIAL_ROLE_SEMANTIC: Readonly<Record<string, Readonly<Record<stri
   'garden-grass-low': { 'garden-grass-low-garden-light': 'foliageLight' },
 })
 
-/* ------------------------------------------------------------------ *
- * 家族 token 直读批（<type>-<role> 直写角色但无逐模型对照表）
- * ------------------------------------------------------------------ */
+/* 家族 token 直读批（<type>-<role> 直写角色但无逐模型对照表） */
 
 /** 材质名直写 <type>-<role> 但没有逐模型角色表，交给 FAMILY_TOKEN_ROLES 还原。 */
 export const FAMILY_TOKEN_MODEL_IDS: ReadonlySet<string> = new Set([
@@ -892,9 +828,7 @@ export const FAMILY_TOKEN_MODEL_IDS: ReadonlySet<string> = new Set([
   'pet-dryer',
 ])
 
-/* ------------------------------------------------------------------ *
- * 解析
- * ------------------------------------------------------------------ */
+/* 解析 */
 
 /** 该模型是否登记了语义槽位（token 表 / 完整名覆盖 / 家族 token 直读批）。 */
 export function hasSemanticSlotRoles(itemType: string): boolean {
@@ -907,11 +841,7 @@ export function hasSemanticSlotRoles(itemType: string): boolean {
   )
 }
 
-/**
- * 解析某槽位的**语义角色**。
- * 顺序：完整材质名覆盖 → 模型 token 表 → 家族 token 表 → 通用 token 兜底。
- * 全部未命中返回 `null`（调用方沿用旧的尾词逻辑）。
- */
+/** 解析某槽位的**语义角色**。顺序：完整材质名覆盖 → 模型 token 表 → 家族 token 表 → 通用 token 兜底。 */
 export function resolveSemanticSlotRole(
   itemType: string,
   family: string,
@@ -925,21 +855,14 @@ export function resolveSemanticSlotRole(
   const token = semanticSlotToken(materialName)
   const modelTokenRoles = MODEL_SLOT_ROLES_SEMANTIC[itemType]
   if (modelTokenRoles && modelTokenRoles[token]) return modelTokenRoles[token]
-  // 生成表：槽位改名（`bookcase-material-0` → `bookcase-interior`）后，原本只靠
-  // 槽位顺序表解析的模型在这里拿到同一角色；表由契约生成，人工改名前必须补齐，
-  // 否则审计会报「改名后角色不再命中」。
+  // 生成表：槽位改名（`bookcase-material-0` → `bookcase-interior`）后，原本只靠槽位顺序表解析的模型在这里拿到同一角色；表由契约生成，人工改名前必须补齐，否则审计会报「改名后角色不再命中」。
   const generatedTokenRoles = GENERATED_MODEL_SLOT_ROLES[itemType]
   if (generatedTokenRoles && generatedTokenRoles[token]) return generatedTokenRoles[token]
   const familyTokenRoles = FAMILY_TOKEN_ROLES[family]
   if (familyTokenRoles && familyTokenRoles[token]) return familyTokenRoles[token]
   const genericRole = GENERIC_TOKEN_ROLES[token]
   if (genericRole) return genericRole
-  /**
-   * 同角色的重复槽位（`bookcase-accent` / `bookcase-accent-2` / `bookcase-accent-3`）：
-   * 尾段是纯序号，去掉序号再解析一次，落回同一个语义角色。
-   * 没有这一步，一个模型里 4 个 `accent` 槽位就只有第 1 个能被名字解析，
-   * 其余只能靠槽位顺序表 —— 一旦重出模型、顺序变化就会错色。
-   */
+  /** 同角色的重复槽位（`bookcase-accent` / `bookcase-accent-2` / `bookcase-accent-3`）：尾段是纯序号，去掉序号再解析一次，落回同一个语义角色。没有这一步，一个模型里 4 个 `accent` 槽位就只有第 1 个能被名字解析，其余只能靠槽位顺序表 —— 一旦重出模型、顺序变化就会错色。 */
   const trimmedName = lowerName.replace(/[-\s]\d+$/, '')
   if (trimmedName !== lowerName) {
     const trimmedToken = semanticSlotToken(trimmedName)

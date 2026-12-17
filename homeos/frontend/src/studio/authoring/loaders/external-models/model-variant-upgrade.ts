@@ -1,8 +1,4 @@
-/**
- * Q03/U14：近场 / 聚焦时把已加载的 lite 升到 full GLB（冷启动仍走 lite）。
- *
- * 从 `studio-external-models.ts` 拆出，宿主只负责注入闭包依赖。
- */
+/** Q03/U14：近场 / 聚焦时把已加载的 lite 升到 full GLB（冷启动仍走 lite）。从 `studio-external-models.ts` 拆出，宿主只负责注入闭包依赖。 */
 
 export type ModelVariant = 'lite' | 'full'
 
@@ -63,9 +59,7 @@ async function upgradeExternalModelToFull(deps: ModelVariantUpgradeDeps, modelIt
     if (!nextTemplate) return false
     previousTemplate &&
       previousTemplate !== nextTemplate &&
-      // **不能立刻释放**：`applyLoadedTemplate` 只是 `requestRender({force:true})`，
-      // 场景里的克隆还引用着旧模板的 geometry/material/texture，直接 dispose 会让它们
-      // 每帧重新上传（1024² 约 5MB），重建跑完之前画面还可能闪一下。延迟两帧再回收。
+      // 不能立刻释放**：`applyLoadedTemplate` 只是 `requestRender({force:true})`，场景里的克隆还引用着旧模板的 geometry/material/texture，直接 dispose 会让它们每帧重新上传（1024² 约 5MB），重建跑完之前画面还可能闪一下。延迟两帧再回收。
       retireTemplate(deps, previousTemplate)
     deps.preparedVariantByItemType.set(modelItemType, 'full')
     return true
@@ -127,13 +121,7 @@ function collectNearCameraModelTypes(params: {
   return candidates
 }
 
-/**
- * 收集**场景里实际用到**的全部模型类型（不看距离）。
- *
- * 为什么编辑器要这个：`lite` 是降面件，边缘是多段折线；俯瞰全屋时相机到家具通常 >4m，
- * 「近场升级」几乎不会触发，于是编辑时看到的一直是低模 —— 用户会以为是自己改坏了。
- * 编辑器是「看清楚再动手」的场景，宁可多占内存也要全量 full。
- */
+/** 收集**场景里实际用到**的全部模型类型（不看距离）。 */
 function collectUsedModelTypes(params: {
   root?: TraversableRoot
   preparedVariantByItemType: Map<string, ModelVariant>
@@ -149,13 +137,7 @@ function collectUsedModelTypes(params: {
   return used
 }
 
-/**
- * 编辑器专用：把场景里用到的模型**全部**升到 full，按批推进。
- *
- * 一次升完会同时发起几十个 GLB 请求并另存一份几何 —— 编辑时正要点选、拖拽，卡顿比模糊更烦。
- * 所以每轮只升 `batchSize` 个，用 `requestIdleCallback` 接着下一轮，直到没有剩的。
- * 返回本轮升级的类型名（调用方据此决定要不要重建）。
- */
+/** 编辑器专用：把场景里用到的模型**全部**升到 full，按批推进。 */
 async function upgradeAllModelsInScene(
   deps: ModelVariantUpgradeDeps,
   {

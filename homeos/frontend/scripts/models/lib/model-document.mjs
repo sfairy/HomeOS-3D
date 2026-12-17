@@ -1,14 +1,4 @@
-/**
- * 用 glTF-Transform 读模型（含 Draco 解码），提供世界包围盒、拓扑统计与逐材质几何指纹。
- *
- * 为什么不自己解 BIN：668 个文件里有 256 个用 `KHR_draco_mesh_compression`，POSITION 在
- * Draco 段里，只有解码后才拿得到顶点。glTF-Transform + `draco3dgltf` 是这个仓库里唯一
- * 既能解码又能**原样写回**（材质名 / 顺序 / extras 不动）的组合。
- *
- * 坐标口径：一切对外数字都是**世界坐标**（`node.getWorldMatrix()` 连乘到根），因为
- * `floor-lamp.glb` 这类 SimLab 导出把 1000× 缩放和旋转藏在节点里，只读 accessor 的
- * min/max 会得到「1467m 宽的落地灯」这种假数据。
- */
+/** 用 glTF-Transform 读模型（含 Draco 解码），提供世界包围盒、拓扑统计与逐材质几何指纹。坐标口径：一切对外数字都是**世界坐标**（`node.getWorldMatrix()` 连乘到根），因为`floor-lamp.glb` 这类 SimLab 导出把 1000× 缩放和旋转藏在节点里，只读 accessor 的min/max 会得到「1467m 宽的落地灯」这种假数据。 */
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import draco3d from 'draco3dgltf'
@@ -24,10 +14,7 @@ function getIO() {
   if (!ioPromise) {
     ioPromise = (async () => {
       const [decoder, encoder] = await Promise.all([draco3d.createDecoderModule(), draco3d.createEncoderModule()])
-      // 注册**全部**扩展，而不是只注册 Draco：
-      // 16 个文件（car / piano / elevator / steel-stairs / glass-stairs / air-outlet /
-      // tea-bar-machine / pipeline-water-purifier）用 `KHR_materials_pbrSpecularGlossiness`，
-      // 未注册时 glTF-Transform 只打一行 warning 就把它整段丢掉 —— 材质名还在，颜色没了。
+      // 注册**全部**扩展，而不是只注册 Draco：16 个文件（car / piano / elevator / steel-stairs / glass-stairs / air-outlet / tea-bar-machine / pipeline-water-purifier）用 `KHR_materials_pbrSpecularGlossiness`，未注册时 glTF-Transform 只打一行 warning 就把它整段丢掉 —— 材质名还在，颜色没了。
       return new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
         'draco3d.decoder': decoder,
         'draco3d.encoder': encoder,
@@ -46,17 +33,7 @@ export async function loadDocument(filePath) {
 /** 写 GLB（几何重建 / lite 重生成用）。 */
 export async function writeDocument(doc, filePath) {
   const io = await getIO()
-  /**
-   * 落盘前先在内存里编码，并与磁盘上的旧文件比对：**丢扩展或丢贴图就拒绝写入**。
-   *
-   * 为什么不能只靠 `registerExtensions(ALL_EXTENSIONS)`：glTF-Transform 只回写它实现了的
-   * 扩展，任何未实现的（包括将来新增的厂商扩展）都会在读的时候被丢掉，写回时无声消失。
-   * 2026-10-22 的批量修复就是这样丢了 5 个文件的 `KHR_materials_pbrSpecularGlossiness`
-   * 与车模内嵌贴图：文件还能加载，只是颜色/贴图没了，门禁也看不出来。
-   *
-   * 只做 JSON 修补的场景（改名、改 extras）不该走这里 —— 用 `glb-io.patchGlbJson`
-   * 直接替换 JSON chunk，BIN 逐字节保留。
-   */
+  /** 落盘前先在内存里编码，并与磁盘上的旧文件比对：**丢扩展或丢贴图就拒绝写入**。为什么不能只靠 `registerExtensions(ALL_EXTENSIONS)`：glTF-Transform 只回写它实现了的扩展，任何未实现的（包括将来新增的厂商扩展）都会在读的时候被丢掉，写回时无声消失。 */
   const previous = fs.existsSync(filePath) ? glbFingerprint(fs.readFileSync(filePath)) : null
   const encoded = Buffer.from(await io.writeBinary(doc))
   if (previous) {
@@ -73,9 +50,7 @@ export async function writeDocument(doc, filePath) {
   fs.writeFileSync(filePath, encoded)
 }
 
-/* ------------------------------------------------------------------ *
- * 世界变换
- * ------------------------------------------------------------------ */
+/* 世界变换 */
 
 /** 列主序 4×4 × 点（只取 xyz）。 */
 export function transformPoint(matrix, x, y, z) {
@@ -126,9 +101,7 @@ export function worldBounds(doc) {
   }
 }
 
-/* ------------------------------------------------------------------ *
- * 逐 primitive / 逐材质统计
- * ------------------------------------------------------------------ */
+/* 逐 primitive / 逐材质统计 */
 
 /** 取一条 primitive 的原始数组（世界坐标）。 */
 function readPrimitive(primitive, matrix) {

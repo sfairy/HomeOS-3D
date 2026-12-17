@@ -206,7 +206,7 @@ def _backup() -> None:
             moved = journal.get("moved") or {}
             check(
                 "排除/挂载点未写入回滚记录",
-                "client-keys" not in moved and "mounted" not in moved,
+                "client-keys" not in moved and "mounted" not in moved,  # pyright: ignore[reportOperatorIssue]
                 str(moved),
             )
 

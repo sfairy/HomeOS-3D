@@ -1,23 +1,4 @@
-/**
- * 车辆四门 / 前备箱 / 后备箱的开合动画（`car-opening-motion.js`）。
- *
- * ## 为什么需要独立的可动件模型
- *
- * 车身是一整块网格，门/舱盖不是它的子节点。上游把可动件拆成单独的
- * `car-openings.glb` / `suv-openings.glb`：每个可动件是**绕自身枢轴**的独立节点，
- * `extras` 里带 `vehicleOpening`（部件名）、`openingAxis`（`x` / `y`）、
- * `openingAngle`（全开时的弧度）。运行时按 `progress` 在 `0 … openingAngle` 之间插值。
- *
- * ## 挂载约定
- *
- * 开合件的根要带上**被绑定车辆**的 `environmentFloorId` / `environmentModelId`，
- * 这样同一个 (floorId, modelId) 才能把「车身」与「可动件」配成一对。
- *
- * ## 时长
- *
- * 舱盖（`hood` / `tail`）730ms，车门 530ms —— 门更短更利落；两者都按 `√|Δ|` 缩放，
- * 缓动 `t²(3−2t)`（与驶离动画同一曲线，视觉上一致）。
- */
+/** 车辆四门 / 前备箱 / 后备箱的开合动画（`car-opening-motion.js`）。 */
 
 import { CAR_OPENING_PARTS, carOpeningMappingError, carOpeningReading } from './vehicle'
 
@@ -107,8 +88,7 @@ export function createCarOpeningMotion({
       root?.traverse?.((modelNode: any) => {
         const { environmentModelType, environmentFloorId, environmentModelId } = modelNode.userData || {}
         if (!environmentModelId) return
-        // 开合件本身就是车模（`environmentModelType` 为 smallcar / suv），
-        // 因此这里继续往下找带 `vehicleOpening` 的子节点。
+        // 开合件本身就是车模（`environmentModelType` 为 smallcar / suv），因此这里继续往下找带 `vehicleOpening` 的子节点。
         if (!['smallcar', 'suv'].includes(environmentModelType)) return
         const indexKey = modelKey(environmentFloorId, environmentModelId)
         modelNode.traverse?.((partNode: any) => {
@@ -127,8 +107,7 @@ export function createCarOpeningMotion({
             axis: openingAxis,
             angle: openingAngle,
             floorId: environmentFloorId,
-            // 只有主根（索引 0）上的副本参与补间：保留根是「备用的同一辆车」，
-            // 让它跟着开门会在画面里出现两辆同时在动的车。
+            // 只有主根（索引 0）上的副本参与补间：保留根是「备用的同一辆车」，让它跟着开门会在画面里出现两辆同时在动的车。
             resident: rootIndex === 0,
           })
         })

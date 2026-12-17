@@ -70,16 +70,7 @@ import { createScenePopupView } from './scene-popup'
 import { SCENE_POPUP_LAYOUT, scenePopupEnabled, scenePopupItems, scenePopupTitle } from './scene-popup-model'
 import { createWeatherForecast, requestWeatherForecast, weatherSceneStyle } from './weather-forecast'
 
-/**
- * 组合弹窗摄像头模块的声音开关。
- *
- * 抽成模块而不是留在 `custom-popup.ts` 里内联：那个文件已经贴着 2,100 行的体量基线，
- * 而且这段逻辑与「普通弹窗」「3D 附加面板」是同一套生命周期
- * （视频就绪 → 建控制器 → 挂按钮 → 就绪/不可用同步 → 清理随弹窗销毁）。
- *
- * 组合弹窗的宿主机位与普通弹窗不同：标题行里已经有标题和状态标签，
- * 声音按钮直接并进去，不额外占一行。
- */
+/** 组合弹窗摄像头模块的声音开关。 */
 
 interface PopupCameraAudioOptions {
   /** 视频挂载容器：用来判断弹窗是否还活着。 */
@@ -125,13 +116,7 @@ function createPopupCameraAudioHandlers({
   }
 }
 
-/**
- * 组合弹窗里的摄像头模块（含声音开关）。
- *
- * 从 `custom-popup.ts` 抽出：那个文件贴着 2,100 行体量基线，而这段是**自成一体的子树**
- * （舞台 + 遮罩 + 占位提示 + 媒体挂载 + 状态/就绪切换），只依赖调用方给的几个句柄。
- * 抽出来之后主文件只留一行「建舞台 → append」。
- */
+/** 组合弹窗里的摄像头模块（含声音开关）。 */
 
 interface PopupCameraStageOptions {
   /** 是否处于「预览模式」：此时不请求实时流，只显示提示。 */
@@ -2334,8 +2319,7 @@ export function showActionPopup(
     self.showTimeCalendar(popupComponent, popupCalendarTrigger, popupCalendarActivation)
     return
   }
-  // 天气控件必须在这里就分流：否则会继续走「按实体构造弹窗」，weather 域被映射成
-  // device-button，最终弹出的是普通实体详情而不是天气预报（同一分支）。
+  // 天气控件必须在这里就分流：否则会继续走「按实体构造弹窗」，weather 域被映射成device-button，最终弹出的是普通实体详情而不是天气预报（同一分支）。
   if (
     popupSourceMode === 'current' &&
     popupComponent?.type === 'weather' &&

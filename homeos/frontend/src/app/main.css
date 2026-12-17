@@ -694,7 +694,7 @@ input[type="range"].hos-range-ui:disabled {
   --z-afh-drag: 140; /* 正在拖动的悬浮部件 */
   --z-afh-hover: 130; /* 悬浮部件悬停抬升，仍低于拖动 */
   --z-shell-anchor: 120; /* HA 降级 toast 的锚点与浮层 */
-  /* ── 壳层基础叠放（自低向高，数值相同即顺序相同） ── */
+  /* 壳层基础叠放（自低向高，数值相同即顺序相同） */
   --z-shell-canvas: 10; /* .app-shell 自身，压住 .viewport-frame 的氛围光层 */
   --z-shell-footer: 20; /* 底部能耗页脚（.power-panel） */
   /* 3D 编辑器内的快捷键面板：只需压过编辑器自身的面板与浮层，不含壳层浮层 */
@@ -1183,7 +1183,7 @@ html[data-perf="low"] .presence-pulse {
  *  5. 弹窗全屏底部弹出
  */
 
-/* ────── 平板 (640–1024px) 未开缩放：限制画布拉伸 ────── */
+/* 平板 (640–1024px) 未开缩放：限制画布拉伸 */
 @container hos-canvas (min-width: 640px) and (max-width: 1024px) {
   /* 不再声明 `.app-shell { max-width: 100vw; margin: 0 auto }`：流式模式下 ScaledViewport
      给 `.app-shell` 的内联 `max-width` 永远赢过这里（内联样式优先级最高），居中由
@@ -1193,7 +1193,7 @@ html[data-perf="low"] .presence-pulse {
   }
 }
 
-/* ────── 触屏通用优化 ────── */
+/* 触屏通用优化 */
 /*
  * ⚠️ 孪生块：本段与 1199 行（@container hos-canvas） 处的内容**逐字重复**（84/96 行）。
  *

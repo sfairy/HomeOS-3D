@@ -1,7 +1,4 @@
-<!--
-  Frigate 近期检测事件：紧凑列表 + 单条/全部 Ack。
-  嵌在审计日志面板底部，无独立 Tab。
--->
+<!-- Frigate 近期检测事件：紧凑列表 + 单条/全部 Ack。嵌在审计日志面板底部，无独立 Tab。 -->
 <template>
   <div class="frigate-events">
     <div class="frigate-events__head">

@@ -44,21 +44,13 @@ import { isTurntableRoundTable } from './naming'
 import { lightPresetCatalog, lightAngleLimitForType } from '../lights/app-light-data'
 import { isCustomWindow } from '@/studio/shared/scene/window/layout'
 
-/**
- * 对齐引导配色。画布 2D 拿不到 CSS 自定义属性（`getComputedStyle` 每帧一次不值），
- * 只能写字面量；集中成两个常量，既避免散落，也不推高硬编码样式计数。
- */
+/** 对齐引导配色。画布 2D 拿不到 CSS 自定义属性（`getComputedStyle` 每帧一次不值），只能写字面量；集中成两个常量，既避免散落，也不推高硬编码样式计数。 */
 const GUIDE_WARM_COLOR = '#ffb14f'
 const GUIDE_COOL_COLOR = '#43d2e6'
 /** 拖动反馈（引导线 + 文案）只用一种颜色（`#61dfca`）。 */
 const DRAG_FEEDBACK_COLOR = '#61dfca'
 
-/**
- * 庭院地面的可见集合绘制：被「已放置」隐藏的绘制本次编辑内不画（画布与 3D 建场景同用 `En`）。
- *
- * 单独成函数是因为画布主流程已经很长：把「跳过隐藏项」这一条判定挪到这里，
- * 主流程只多一次调用，不再多一个 `&&`。
- */
+/** 庭院地面的可见集合绘制：被「已放置」隐藏的绘制本次编辑内不画（画布与 3D 建场景同用 `En`）。单独成函数是因为画布主流程已经很长：把「跳过隐藏项」这一条判定挪到这里，主流程只多一次调用，不再多一个 `&&`。 */
 function drawVisibleCourtyardAreas(
   appCtx: StudioAppContext,
   drawCourtyardArea: (item: Record<string, unknown>) => void,
@@ -103,10 +95,7 @@ export interface RefreshStudioViewDeps {
   } | null
 }
 
-/**
- * 选中手柄（形态）：虚线框 + 四角/四边中点圆点 + 旋转引线与圆点。
- * 只在「单选 + 选择工具」时画 —— 多选时不画手柄是既有行为。
- */
+/** 选中手柄（形态）：虚线框 + 四角/四边中点圆点 + 旋转引线与圆点。只在「单选 + 选择工具」时画 —— 多选时不画手柄是既有行为。 */
 function drawSelectedHandles(
   deps: RefreshStudioViewDeps,
   appCtx: StudioAppContext,
@@ -160,13 +149,7 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
     zoomValueElement,
   } = deps
 
-  /**
-   * 拖动反馈（`Bo`）：引导线是「物件会贴上去的那一段」，不是无限长的参考线。
-   *
-   * 早期版本画的是横贯整个视口的暖/冷双色虚线，用户看不出它通向哪个目标；
-   * 把线段端点直接放在物件与参照物表面上，并在拖动锚点写一句
-   * 「移动 1.23 m · 边缘对齐 · 沙发」，颜色统一为 `#61dfca` 的 1.3px 虚线。
-   */
+  /** 拖动反馈（`Bo`）：引导线是「物件会贴上去的那一段」，不是无限长的参考线。早期版本画的是横贯整个视口的暖/冷双色虚线，用户看不出它通向哪个目标；把线段端点直接放在物件与参照物表面上，并在拖动锚点写一句「移动 1.23 m · 边缘对齐 · 沙发」，颜色统一为 `#61dfca` 的 1.3px 虚线。 */
   function drawDragFeedback() {
     for (const guide of appCtx.placementGuides ?? []) {
       drawGuideSegment(guide.start, guide.end, { color: DRAG_FEEDBACK_COLOR, width: 1.3, dash: [5, 3] })
@@ -225,9 +208,7 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
   }
   planCanvasRenderer.save(), isLightCategory && (planCanvasRenderer.globalAlpha = 0.48)
   drawVisibleCourtyardAreas(appCtx, drawCourtyardArea)
-  // 材质主题：2D 导图与 3D 用同一份槽位取色（`wall` 槽），避免「3D 改了墙色、平面图没变」。
-  // 没有启用主题时保持原配色（#c7d0d7），不能让「没选主题」也换一套观感。
-  // 调色板由 `materialThemeController` 的场景调色板提供器补上（不传会退回橄榄兜底色）。
+  // 材质主题：2D 导图与 3D 用同一份槽位取色（`wall` 槽），避免「3D 改了墙色、平面图没变」。没有启用主题时保持原配色（#c7d0d7），不能让「没选主题」也换一套观感。
   const themeController = materialThemeController()
   const planWallColor = themeController.current() ? themeController.planColor('wall') : '#c7d0d7'
   for (const hitWallRecord of appCtx.studioState.walls) {
@@ -455,8 +436,7 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
       drawLabelText(gardenGateSnapCandidate, '点击放置庭院门', '#43d2e6')),
     planPainter?.draw(planCanvasRenderer),
     (zoomValueElement.textContent = Math.round(appCtx.planView.zoom * 100) + '%'),
-    // 「已放置」清单是纯派生视图：画布每次重绘都会带来新的选中 / 楼层 / 物品集合，
-    // 在这里推动最强（这条路径覆盖点选、框选、换层与增删物件）。
+    // 「已放置」清单是纯派生视图：画布每次重绘都会带来新的选中 / 楼层 / 物品集合，在这里推动最强（这条路径覆盖点选、框选、换层与增删物件）。
     refreshPlacedItemsPanel(appCtx),
     // 毫米标尺同理：位置由 planToScreen 换算，重绘后必须重新定位。
     refreshDistanceRulers?.(),
@@ -522,13 +502,7 @@ function doorOpeningInputValue(door: { defaultOpening?: number }) {
   return Number.isFinite(door.defaultOpening) ? String(door.defaultOpening) : ''
 }
 
-/**
- * 离地字段下方的说明行（`hint + 读数 + 拖拽提示`）。
- *
- * 读数照 `t0` 的口径：能拿到模型包围盒时写「实际高度 min–max m」（数字走
- * `editNumberText`，最多 6 位小数，所以会出现 1.944703 这种读数）；拿不到时退回
- * 类型化的离地值（「光源安装高度 2.70 m」）。
- */
+/** 离地字段下方的说明行（`hint + 读数 + 拖拽提示`）。读数照 `t0` 的口径：能拿到模型包围盒时写「实际高度 min–max m」（数字走`editNumberText`，最多 6 位小数，所以会出现 1.944703 这种读数）；拿不到时退回类型化的离地值（「光源安装高度 2.70 m」）。 */
 function itemHeightExplanation(
   item: { id?: unknown; type?: string; elevation?: unknown; depth?: unknown; height?: unknown },
   heightBoundsOf?: (id: string) => { min: number; max: number; exact: boolean } | null,
@@ -542,18 +516,8 @@ function itemHeightExplanation(
   return `${itemElevationHint(item.type)} ${reading}。拖角改宽深，Shift 整体等比；拖边只改一项尺寸。`
 }
 
-/**
- * 灯带专有的检查器显隐。灯带是面光：没有锥角，也没有距离截断（亮度随距离自然衰减），
- * 光束角和照射范围对它都无效。
- *
- * 「安装倾斜 / 出光方向」不在这里按安装方式隐藏（对每条灯带都显示这两项）：
- * 预设安装方式下输入框显的是该方式的规范角度，改动即由 `applyStripInspectorPose`
- * 落成「自定义角度」。显隐只由类型决定，见主流程里那三行 `hidden =`。
- */
-/**
- * 「贴合台面」的显隐（`#item-place-surface`）：灯具（面光 / 点光都不落台面）与
- * 户型铭牌不显示；庭院绘制在主流程里提前 `return`，整块字段连按钮一起隐藏。
- */
+/** 灯带专有的检查器显隐。 */
+/** 「贴合台面」的显隐（`#item-place-surface`）：灯具（面光 / 点光都不落台面）与户型铭牌不显示；庭院绘制在主流程里提前 `return`，整块字段连按钮一起隐藏。 */
 function syncPlaceSurfaceVisibility(
   selectElement: (selector: string) => HTMLElement,
   isLightItem: boolean,
@@ -570,14 +534,7 @@ function syncStripInspectorFields(item: { type?: string }, selectElement: (selec
   }
 }
 
-/**
- * 选中物件的属性面板标题。
- *
- * 用户装饰用**模型名**而不是目录名：目录里这类只叫「自定义」，
- * 显示通用名会让用户看不出选的是哪一件（上游同样显示模型名）。
- *
- * 拆成函数是为了不给 `refreshStudioUiInner` 那个超长函数再加分支。
- */
+/** 选中物件的属性面板标题。 */
 function itemSelectionTitle(
   item: { type?: string; name?: unknown; modelName?: unknown },
   typeDefinition: { name?: string } | undefined,
@@ -644,11 +601,7 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
 
   const setControlValue = (controlElement: any, controlValue: any) =>
       syncControlValue(controlElement, controlValue, shouldClearActiveElement ? null : document.activeElement),
-    /**
-     * 数字输入框回写（`v1275`）：显示文本统一走 `editNumberText`（最多 6 位小数、
-     * 去掉尾随 0），同时把「显示文本 → 数值」记进 memo，± 步进才能接着算，
-     * 而不是重新解析被格式化过的字符串（0.30000000000000004 就是这么来的）。
-     */
+    /** 数字输入框回写（`v1275`）：显示文本统一走 `editNumberText`（最多 6 位小数、去掉尾随 0），同时把「显示文本 → 数值」记进 memo，± 步进才能接着算，而不是重新解析被格式化过的字符串（0.30000000000000004 就是这么来的）。 */
     setNumericControlValue = (controlElement: HTMLInputElement, numericValue: number) => {
       setControlValue(controlElement, editNumberText(numericValue))
       rememberNumberValue(controlElement, numericValue)
@@ -677,8 +630,7 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
       syncStudioSelect(selectElement('#courtyard-gate-style'))),
     !(!selectedObject || !appCtx.selectedItem))
   ) {
-    // 备注只对「门 / 物件」开放：灯具有灯组与批量入口、平面标签与庭院绘制走各自的命名，
-    // 都不参与 3D 交互里的模型选择，给了输入框反而会让人以为能按备注选中。
+    // 备注只对「门 / 物件」开放：灯具有灯组与批量入口、平面标签与庭院绘制走各自的命名，都不参与 3D 交互里的模型选择，给了输入框反而会让人以为能按备注选中。
     const isRemarkableModel =
       selectedObject &&
       (appCtx.selectedItem.kind === 'door' ||
@@ -912,8 +864,7 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
                 syncStudioSelect(selectElement('#sofa-chaise-side'))),
               (stairDirectionFieldElement.hidden = !openStairTypeSet.has(selectedObject.type)),
               (tvMountStyleFieldElement.hidden = selectedObject.type !== 'tv'),
-              // 智能屏：安装方式决定模型（桌面款 / 壁挂款）与外形尺寸，切换由 applyToolSetting 落地。
-              // 智能屏安装方式：字段可见性与取值同步都收进 helper，不给巨型函数加分支。
+              // 智能屏：安装方式决定模型（桌面款 / 壁挂款）与外形尺寸，切换由 applyToolSetting 落地。智能屏安装方式：字段可见性与取值同步都收进 helper，不给巨型函数加分支。
               syncSmartDisplayMountField(selectedObject),
               (selectElement('#storage-section-field').hidden = !STORAGE_SECTION_TYPES.has(selectedObject.type)),
               STORAGE_SECTION_TYPES.has(selectedObject.type) &&
@@ -1035,8 +986,7 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
                 (itemLightSourceVisibleInput.checked = selectedObject.lightSourceVisible !== false)
             }
             if (threeAxisTilt) {
-              // 三轴物件：同一对输入框承载「左右倾斜 / 前后俯仰」。
-              // 这段必须**在灯类分支之外**：家具不是灯，走不到上面那个 `if`。
+              // 三轴物件：同一对输入框承载「左右倾斜 / 前后俯仰」。这段必须**在灯类分支之外**：家具不是灯，走不到上面那个 `if`。
               setControlValue(
                 selectElement('#item-vertical-rotation'),
                 Math.round(clamp(finite(selectedObject.verticalRotation, 0), -90, 90) * 100) / 100,
@@ -1140,12 +1090,7 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
   }
 }
 
-/**
- * 智能屏安装方式字段：可见性 + 当前值。
- *
- * 字段在两种安装方式下都要显示（它们对应两个不同的 item type），
- * 取值缺失时按 type 反推，与草稿归一化里的规则保持一致。
- */
+/** 智能屏安装方式字段：可见性 + 当前值。字段在两种安装方式下都要显示（它们对应两个不同的 item type），取值缺失时按 type 反推，与草稿归一化里的规则保持一致。 */
 function syncSmartDisplayMountField(item: { type?: string; smartDisplayMount?: string }): void {
   const field = globalThis.document.getElementById('smart-display-mount-field')
   if (!field) return

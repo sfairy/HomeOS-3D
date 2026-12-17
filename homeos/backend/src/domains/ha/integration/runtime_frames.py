@@ -33,8 +33,7 @@ from ....platform.core.runtime.observability import record_ha_counter
 
 logger = logging.getLogger("homeos.ha.runtime_frames")
 
-#: `/ws/runtime` 出站合并窗口（秒）：默认 4ms，可用
-#: ``HOMEOS_HA_RUNTIME_STATE_BATCH_WINDOW_MS`` 覆盖；探测窗口不超过合批窗本身。
+#: `/ws/runtime` 出站合并窗口（秒）：默认 4ms，可用``HOMEOS_HA_RUNTIME_STATE_BATCH_WINDOW_MS`` 覆盖；探测窗口不超过合批窗本身。
 RUNTIME_STATE_BATCH_WINDOW_SECONDS = runtime_state_batch_window_ms() / 1000.0
 RUNTIME_DRAIN_PROBE_SECONDS = min(0.002, RUNTIME_STATE_BATCH_WINDOW_SECONDS)
 

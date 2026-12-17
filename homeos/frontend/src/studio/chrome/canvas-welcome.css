@@ -1,13 +1,4 @@
-/*
- * 编辑器画布「手写欢迎」叠层（`.editor-canvas-welcome*`）。
- *
- * 叠层挂在 `.workspace` 里、铺满工作区，`background: inherit` 让它继承工作区的底色与
- * 网格纹理 —— 淡出时不会有色块跳变。`#editor-canvas[hidden]` 时整块不参与布局
- * （切到「仪表盘」页签时画布隐藏，欢迎层不能单独留在屏幕上）。
- *
- * 手写笔迹画在 `<canvas>` 里（见 `editor-canvas-welcome.ts`）；`span` 只是
- * 「2D 上下文不可用」时的纯文字兜底，`has-ink` 时隐藏 —— 与上游同一套 class 契约。
- */
+/* 编辑器画布「手写欢迎」叠层（`.editor-canvas-welcome*`）。`#editor-canvas[hidden]` 时整块不参与布局（切到「仪表盘」页签时画布隐藏，欢迎层不能单独留在屏幕上）。 */
 .editor-canvas-welcome {
   position: absolute;
   inset: 0;

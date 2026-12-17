@@ -1,8 +1,4 @@
-<!--
-  语音告警配置区段。总开关控制自动语音告警，通过子导航切换内置规则（按事件类型展开配置话术/样式）、
-  实体自定义播报（AlertRulesEntityTtsSection）与通知播报（AlertRulesNotifyTtsSection）。
-  未保存时挂起保存条；未配置默认音箱时给出引导。
--->
+<!-- 语音告警配置区段。 -->
 <template>
   <div class="settings-hub-section">
     <p v-if="voiceAlertsPending > 0" class="settings-note-callout settings-note-callout--amber">

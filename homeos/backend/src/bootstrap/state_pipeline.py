@@ -43,8 +43,7 @@ async def build_agent_shared_state(
     from ..domains.agent.speech import TtsService
     from ..domains.agent.state.store import build_shared_store
 
-    # 跨进程共享状态（短时记忆 / 批量确认 / 日预算 / MCP 限流共用一份）
-    # 默认落在 <data_dir>/agent-state.sqlite3；AGENT_STATE_BACKEND=memory 可退回进程内
+    # 跨进程共享状态（短时记忆 / 批量确认 / 日预算 / MCP 限流共用一份）默认落在 <data_dir>/agent-state.sqlite3；AGENT_STATE_BACKEND=memory 可退回进程内
     agent_state_store = build_shared_store(startup.app_settings.data_dir, env=os.environ)
     app.state.agent_state_store = agent_state_store
 
@@ -222,8 +221,7 @@ def _apply_state_change(app: FastAPI, gateway: Any, store: Any, change: dict[str
     if change.get("old_state") is None:
         previous = store.get(str(entity_id))
         if previous is not None:
-            # 就地补全：下游（安防边沿判定、通知规则、家庭模式触发）都在同一个 dict 上做
-            # 「旧态 → 新态」比较，只改局部变量会让它们全部看到 old_state=None。
+            # 就地补全：下游（安防边沿判定、通知规则、家庭模式触发）都在同一个 dict 上做「旧态 → 新态」比较，只改局部变量会让它们全部看到 old_state=None。
             change["old_state"] = previous
     accepted = store.apply_state_changed_hot(
         {
@@ -429,22 +427,17 @@ async def _sample_state_divergence(app: FastAPI, store: Any) -> None:
     if state_hub is None:
         return
     try:
-        # 带 Hub 侧的 last_updated：否则「事件已到 Hub、L1 还在等批处理」这段传播窗口
-        # 会被记成真差异，每次快照都刷一条 WARNING 并永久污染指标（实测 9 条全是
-        # sensor.fnnas_* 这类每秒都在变的传感器）。
+        # 带 Hub 侧的 last_updated：否则「事件已到 Hub、L1 还在等批处理」这段传播窗口会被记成真差异，每次快照都刷一条 WARNING 并永久污染指标（实测 9 条全是sensor.fnnas_* 这类每秒都在变的传感器）。
         hub_states, hub_updates = await state_hub.state_pairs_with_updates()
         report = record_divergence(compare_state_models(hub_states, store.get_all(), hub_updates))
     except Exception:
         logger.debug("状态模型漂移采样失败（忽略）", exc_info=True)
         return
     if report.total:
-        # 只在真有差异时打日志：正常情况（两边都刚灌完同一份数据）应当恒为 0，
-        # 每次快照都打一行「0 条差异」会把有用的 WARNING 淹掉。
+        # 只在真有差异时打日志：正常情况（两边都刚灌完同一份数据）应当恒为 0，每次快照都打一行「0 条差异」会把有用的 WARNING 淹掉。
         logger.warning("状态模型漂移：%s", report.as_dict())
     elif report.pending_apply_count or report.hub_subset_gap_count:
-        # 两类「预期但需要看趋势」的量：传播窗口内的待应用，以及 Hub 未订阅的实体。
-        # 模块文档说「需要看它时读日志里的字段」，否则这两项只在真差异时才出现，
-        # 等于没有观测入口。debug 级别，默认关闭，开着也只多一行。
+        # 两类「预期但需要看趋势」的量：传播窗口内的待应用，以及 Hub 未订阅的实体。模块文档说「需要看它时读日志里的字段」，否则这两项只在真差异时才出现，等于没有观测入口。
         logger.debug(
             "状态模型趋势：pendingApply=%d hubSubsetGap=%d（均不计入差异）",
             report.pending_apply_count,
@@ -461,9 +454,7 @@ async def _apply_initial_snapshot(app: FastAPI, store: Any, payload: Any, bus: A
     """
     raw_states = payload.get("states") if isinstance(payload, dict) else payload
     preserve = payload.get("preserve") if isinstance(payload, dict) else None
-    # 全量快照同样要补 device_id：首屏（以及整表重拉）走的就是这条路径。
-    # 不补的话「刷新一次页面，离线分组又退回按实体」—— 增量路径补了、快照路径没补，
-    # 会变成更难查的「有时对有时不对」。
+    # 全量快照同样要补 device_id：首屏（以及整表重拉）走的就是这条路径。不补的话「刷新一次页面，离线分组又退回按实体」—— 增量路径补了、快照路径没补，会变成更难查的「有时对有时不对」。
     entities = [
         _enrich_entity(app, entity)
         for entity in (raw_states or [])
@@ -472,8 +463,7 @@ async def _apply_initial_snapshot(app: FastAPI, store: Any, payload: Any, bus: A
     broadcast_entities = entities
     if sync_filter is not None:
         broadcast_entities = sync_filter.filter_syncable_states(entities)
-    # 冷启动时空 L1 的 set_all 会把全量填充算成全量差异（实测 779 条），此时没有客户端持有旧基线，
-    # 让前端整表重拉纯属多余。所以先取「是否已有基线」，它会被本次调用置为 True。
+    # 冷启动时空 L1 的 set_all 会把全量填充算成全量差异（实测 779 条），此时没有客户端持有旧基线，让前端整表重拉纯属多余。所以先取「是否已有基线」，它会被本次调用置为 True。
     had_baseline = store.is_ha_synced()
     # L1 必须收全量（隐藏/禁用只是展示策略）；diff 是对账真正改变的增量，用来补推断连窗口的变化。
     diff = store.set_all(entities, preserve=preserve)
@@ -494,10 +484,7 @@ async def _apply_initial_snapshot(app: FastAPI, store: Any, payload: Any, bus: A
     if sync_filter is not None:
         changes = [change for change in diff if sync_filter.is_entity_syncable(str(change["entity_id"]))]
     if changes and len(changes) <= RESYNC_BROADCAST_MAX_CHANGES:
-        # ``applied=True``：L1 已由 set_all 写完，下游只补副作用与广播。
-        # ``baseline``：这份差异是否建立在**已有基线**之上。冷启动时 set_all 把「全量
-        # 填充」算成了「全量差异」，那些条目没有旧态，不是边沿，不能喂给家庭模式 /
-        # 告警规则这类「旧态 → 新态」消费者（否则重启就等于「每把锁刚被打开」）。
+        # ``applied=True``：L1 已由 set_all 写完，下游只补副作用与广播。冷启动时 set_all 把「全量填充」算成了「全量差异」，那些条目没有旧态，不是边沿，不能喂给家庭模式 /告警规则这类「旧态 → 新态」消费者（否则重启就等于「每把锁刚被打开」）。
         await bus.emit(
             "ha.state_changed.batch",
             {"changes": changes, "applied": True, "reason": "resync", "baseline": had_baseline},
@@ -514,8 +501,7 @@ async def _apply_initial_snapshot(app: FastAPI, store: Any, payload: Any, bus: A
     await bus.emit("ha.initial_states", {"entities": broadcast_entities})
 
 
-#: 单个组件停机的等待上限（秒）。超过就放弃等待并记一条 warning —— 卡住的组件不应该
-#: 让整机停机拖到看门狗都超时。
+#: 单个组件停机的等待上限（秒）。超过就放弃等待并记一条 warning —— 卡住的组件不应该让整机停机拖到看门狗都超时。
 SHUTDOWN_TIMEOUT = 5.0
 
 
@@ -621,9 +607,7 @@ async def dispose_databases_after_shutdown(app: FastAPI, startup: Any) -> None:
     database = getattr(app.state, "database", None)
     if database is not None and dispose_database:
         database.dispose()
-        # 收尾真跑完（含 WAL 归并）才落「干净关闭」标记：下次启动据此只做 quick_check。
-        # dispose 被跳过时（备份线程还在跑）不落标记 —— 那种收尾本来就不算干净，
-        # 下次启动必须逐页全查。
+        # 收尾真跑完（含 WAL 归并）才落「干净关闭」标记：下次启动据此只做 quick_check。dispose 被跳过时（备份线程还在跑）不落标记 —— 那种收尾本来就不算干净，下次启动必须逐页全查。
         mark_clean_shutdown(startup.app_settings.database_path)
     log_database = getattr(app.state, "log_database", None)
     if log_database is not None and dispose_database:
@@ -665,9 +649,7 @@ async def shutdown_all(app: FastAPI, startup: Any) -> None:
         await shutdown(label, service.stop)
     await shutdown_business_monitors(app, shutdown)
     await shutdown("家庭模式", startup.home_mode.stop)
-    # 客户端在线/电池状态由两个裸 task 周期落库；服务没登记在 startup 上，只能从
-    # app.state 取。stop() 会 cancel 两个循环并 flush 待落库的运行时状态，必须赶在
-    # 数据库 dispose 之前。
+    # 客户端在线/电池状态由两个裸 task 周期落库；服务没登记在 startup 上，只能从app.state 取。stop() 会 cancel 两个循环并 flush 待落库的运行时状态，必须赶在数据库 dispose 之前。
     client_power = getattr(app.state, "client_power", None)
     if client_power is not None:
         await shutdown("客户端系统信息", client_power.stop)
@@ -699,18 +681,15 @@ async def shutdown_all(app: FastAPI, startup: Any) -> None:
 
     await shutdown("媒体代理连接池", close_shared_media_clients)
     await shutdown("Agent 共享 HTTP 连接池", close_shared_http_client)
-    # aclose 会先取消待触发的定时刷盘、等在途批次结束，再刷缓冲区剩余日志；
-    # 直接调 flush 会与在途任务并发抢同一份 buffer。
+    # aclose 会先取消待触发的定时刷盘、等在途批次结束，再刷缓冲区剩余日志；直接调 flush 会与在途任务并发抢同一份 buffer。
     await shutdown("事件日志刷盘", startup.event_log_service.aclose)
     # 设备时序的写入队列要先落盘再释放数据库（否则关停窗口里的状态变更会丢）。
     await shutdown_agent_timeline(app, shutdown)
-    # 延迟写入队列要在关写线程**之前**排空：它里面的每一条最终都走 ``append``，
-    # 排空后再关线程，停机窗口产生的诊断日志才不会滞留在内存队列里丢掉。
+    # 延迟写入队列要在关写线程**之前**排空：它里面的每一条最终都走 ``append``，排空后再关线程，停机窗口产生的诊断日志才不会滞留在内存队列里丢掉。
     deferred_stack = getattr(startup, "log_deferred_stack", None)
     if deferred_stack is not None:
         await shutdown("全局日志延迟队列", deferred_stack.aclose)
-    # 全局日志最后刷盘：必须等所有组件停止后再关写线程，否则停机期间产生的诊断日志
-    # 会滞留在内存队列里丢掉。
+    # 全局日志最后刷盘：必须等所有组件停止后再关写线程，否则停机期间产生的诊断日志会滞留在内存队列里丢掉。
     if event_log is not None:
         await shutdown("全局日志刷盘", lambda: asyncio.to_thread(event_log.close, 5.0))
     # 兜底收尾用 background_tasks.spawn 起的后台任务（不属于任何具体服务，服务 stop() 覆盖不到）。

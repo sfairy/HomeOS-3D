@@ -1,8 +1,4 @@
-/**
- * Widget Hub 面板共享主题（侧栏 / 浮动组件）
- * Tab 风格对齐 settings-hub-subnav，使用 premium token。
- * 顶栏默认：标题在左、Tab 外框自适应并靠右（单行）。
- */
+/* Widget Hub 面板共享主题（侧栏 / 浮动组件）Tab 风格对齐 settings-hub-subnav，使用 premium token。顶栏默认：标题在左、Tab 外框自适应并靠右（单行）。 */
 .widget-hub-root {
   display: flex;
   flex-direction: column;
@@ -117,7 +113,7 @@
     color-mix(in srgb, var(--hub-accent, var(--hos-color-accent)) 30%, rgba(0, 0, 0, 0));
 }
 
-/* ── 平板（≤1100px）：增强 widget-hub tab 激活/非激活对比度 ── */
+/* 平板（≤1100px）：增强 widget-hub tab 激活/非激活对比度 */
 @container hos-canvas (max-width: 1100px) {
   .widget-hub-subnav__btn {
     color: rgba(255, 255, 255, 0.58);

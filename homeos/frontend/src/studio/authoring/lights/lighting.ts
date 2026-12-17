@@ -63,9 +63,7 @@ export function refreshBaseLighting(runtime: StudioAppRuntime) {
         isGroundShadowEnabled: runtime.appCtx.isGroundShadowEnabled,
         mainShadowIntensity: baseLightingSettings.mainShadowIntensity,
       }),
-      // 区域光补丁里的「太阳方向」必须和这盏灯同一份：方向取「指向光源」的单位向量
-      // （`positionLightFromAngles` 把灯摆在原点之外 18.4m 处、target 仍是原点），
-      // 阴影参考值取刚调好的 `shadow.intensity`。墙面的朝向差、落影强度都从这里来。
+      // 区域光补丁里的「太阳方向」必须和这盏灯同一份：方向取「指向光源」的单位向量（`positionLightFromAngles` 把灯摆在原点之外 18.4m 处、target 仍是原点），阴影参考值取刚调好的 `shadow.intensity`。墙面的朝向差、落影强度都从这里来。
       runtime.appCtx.regionLightController?.setSunDirection?.(
         Math.cos(THREE.MathUtils.degToRad(baseLightingSettings.mainAzimuth)) *
           Math.cos(THREE.MathUtils.degToRad(baseLightingSettings.mainElevation)),
@@ -92,8 +90,7 @@ export function refreshBaseLighting(runtime: StudioAppRuntime) {
         baseLightingSettings.topElevation,
         16.1,
       ))
-  // 上面刚把灯光恢复到「基线」。天气系数必须以这份基线为基准重新叠回去：
-  // 不补这一下的话，用户改一次基础光、或场景重建一次，天气就被冲掉（雨还在下、灯回到满亮）。
+  // 上面刚把灯光恢复到「基线」。天气系数必须以这份基线为基准重新叠回去：不补这一下的话，用户改一次基础光、或场景重建一次，天气就被冲掉（雨还在下、灯回到满亮）。
   runtime.appCtx.weatherAtmosphere?.refreshBaseline()
 }
 
@@ -164,13 +161,7 @@ export function applyBaseLighting(runtime: StudioAppRuntime, baseLightingConfig:
     })
 }
 
-/**
- * 当前风格下应该生效的基础光照。
- *
- * 每个风格各自保存一份：优先取 `baseLightingByTheme[当前风格]`，没调过才回落到
- * 文档级 `baseLighting`（老户型的兼容路径）。**不要**在别处直接读 `studioProject.baseLighting`，
- * 否则切到自然木语后仍然套着默认风格的光照。
- */
+/** 当前风格下应该生效的基础光照。**不要**在别处直接读 `studioProject.baseLighting`，否则切到自然木语后仍然套着默认风格的光照。 */
 export function baseLightingForCurrentStyle(runtime: StudioAppRuntime) {
   const project = runtime.appCtx.studioProject
   if (!project) return DEFAULT_BASE_LIGHTING
@@ -193,12 +184,7 @@ function persistBaseLightingForCurrentStyle(runtime: StudioAppRuntime, lighting:
   if (style === 'default') project.baseLighting = normalized
 }
 
-/**
- * 打开进阶光照面板时的本地修订（过期守卫用）。
- *
- * 放在模块级而不是 `appCtx`：它只服务「打开 → 保存」这一对动作，
- * 进文档或进运行时上下文都会变成一份需要同步的影子状态。
- */
+/** 打开进阶光照面板时的本地修订（过期守卫用）。放在模块级而不是 `appCtx`：它只服务「打开 → 保存」这一对动作，进文档或进运行时上下文都会变成一份需要同步的影子状态。 */
 let lightingPanelOpenedRevision: number | null = null
 /** 打开面板时的场景风格：切了风格（材质/光影预设变了）就不能沿用面板里的数值。 */
 let lightingPanelOpenedStyle: string | null = null
@@ -233,18 +219,7 @@ export function openLightingDialog(runtime: StudioAppRuntime) {
   syncBaseLightingToggleState(runtime)
 }
 
-/**
- * 「进阶设置」按钮的开关态。
- *
- * 三处入口（预览标题条 `#open-base-lighting`、导图弹窗 `#export-open-base-lighting`、
- * 自动导图 iframe 里的同名按钮）都调这里：面板已打开就关掉，否则沿用
- * `saveBaseLightingEdit` 的打开逻辑（它同时负责记录修订、夹到视口内）。
- *
- * 之前这几处直接绑 `saveBaseLightingEdit`，而它无条件 `hidden = false` ——
- * 面板开着再点一次等于「重新定位到同一处」，用户看到的就是**点不动**。
- * 面板本身要盖在 3D 画布上，又不是 `<dialog>`，没有 Esc / 遮罩点击可以退出，
- * 所以这个按钮就是唯一的开关，必须能关。
- */
+/** 「进阶设置」按钮的开关态。三处入口（预览标题条 `#open-base-lighting`、导图弹窗 `#export-open-base-lighting`、自动导图 iframe 里的同名按钮）都调这里：面板已打开就关掉，否则沿用`saveBaseLightingEdit` 的打开逻辑（它同时负责记录修订、夹到视口内）。 */
 export function toggleBaseLightingPanel(runtime: StudioAppRuntime) {
   if (!runtime.baseLightControlsElement) return
   if (!runtime.baseLightControlsElement.hidden) {
@@ -254,13 +229,7 @@ export function toggleBaseLightingPanel(runtime: StudioAppRuntime) {
   saveBaseLightingEdit(runtime)
 }
 
-/**
- * 把面板的开合状态写到按钮的 `aria-expanded` / `aria-pressed`。
- *
- * 面板可能被**别处**关掉（保存、重置、取消、切风格、iframe 桥接命令），所以不能只在
- * 点击时同步。这里直接查 DOM 而不是新增一个 runtime 字段：三个入口的 id 是既有契约，
- * 且 `#open-base-lighting` 还带 `aria-controls="base-light-controls"`，两路一起覆盖。
- */
+/** 把面板的开合状态写到按钮的 `aria-expanded` / `aria-pressed`。面板可能被**别处**关掉（保存、重置、取消、切风格、iframe 桥接命令），所以不能只在点击时同步。 */
 const BASE_LIGHTING_TOGGLE_IDS = [
   'open-base-lighting',
   'export-open-base-lighting',
@@ -296,10 +265,7 @@ function lightingStaleMessage(runtime: StudioAppRuntime): string | null {
 
 export function confirmLightingDialog(runtime: StudioAppRuntime) {
   if (!runtime.appCtx.studioProject) return
-  /**
-   * 过期守卫：面板打开期间别的页面可能保存过新修订。
-   * 此时继续写会把对方的光照盖掉，所以要求重新打开面板再保存。
-   */
+  /** 过期守卫：面板打开期间别的页面可能保存过新修订。此时继续写会把对方的光照盖掉，所以要求重新打开面板再保存。 */
   if (lightingStaleMessage(runtime)) {
     runtime.showToast(lightingStaleMessage(runtime)!, 'warning')
     return
@@ -559,25 +525,7 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
   }
 }
 
-/**
- * 灯光注入版 shader 的编译兜底。
- *
- * 分层灯光把全部灯具搬进 `UserFloorLights` UBO，同时把这些灯的 `layers.mask` 清零
- * （不让 three 的原生逐灯路径再算一遍）。这套注入的 GLSL 一旦在某个 GPU/驱动的编译器上
- * 过不去，灯就既不进原生路径、也不进分层循环 —— 画面只剩环境光，而且 three 只会在控制台
- * 打一行，不会自己恢复，用户看到的就是「灯不亮」。
- *
- * 这里把这种失败变成「退原生逐灯」：
- * - `setEnabled(false)`：停掉分层与图集，`layers.mask` 还原、已编材质改 defines 重编；
- * - `setupSceneShadows`：按原生逐灯重新分配阴影；
- * - 结论写进 dataset 与日志，现场可以一眼看出走了哪条路。
- *
- * `checkShaderErrors` 只在首帧附近需要（程序首次使用时会同步读一次 program log），
- * 舞台原本为了省这点开销关掉了它，所以这里临时打开，等分层路径就绪或看门狗超时后还原。
- *
- * 拆成独立模块是为了不让 `createStudioRenderer` 再涨：那里要管渲染器降级、帧循环、
- * 上下文丢失，本来就已经在复杂度与文件规模的边上。
- */
+/** 灯光注入版 shader 的编译兜底。`checkShaderErrors` 只在首帧附近需要（程序首次使用时会同步读一次 program log），舞台原本为了省这点开销关掉了它，所以这里临时打开，等分层路径就绪或看门狗超时后还原。 */
 
 /** 只声明本模块真正用到的 GL 查询接口。 */
 type GlLike = {
@@ -586,13 +534,7 @@ type GlLike = {
   getShaderInfoLog?: (shader: unknown) => string | null
 }
 
-/**
- * 从 shader 诊断里抠出出错行号。
- *
- * `program log` 只有一句 "Fragment shader is not compiled."，真正有用的行号在
- * `getShaderInfoLog` 里（形如 `ERROR: 0:123: 'xxx' : syntax error`）。现场只看到
- * program log 时根本定位不到是哪一句注入的 GLSL 编不过，只能整条管线回退。
- */
+/** 从 shader 诊断里抠出出错行号。 */
 function shaderErrorLines(shaderInfoLog: string) {
   const errorLines = new Set<number>()
   for (const logMatch of shaderInfoLog.matchAll(/ERROR:\s*\d+:(\d+)/g)) errorLines.add(Number(logMatch[1]))
@@ -776,10 +718,7 @@ function fallBackToNativeLights(
   }
 }
 
-/**
- * 分层灯光/图集已经建好（或已判定不可用）就说明补丁材质的首轮编译都跑完了，
- * 可以把为了兜底临时打开的 `checkShaderErrors` 还原。
- */
+/** 分层灯光/图集已经建好（或已判定不可用）就说明补丁材质的首轮编译都跑完了，可以把为了兜底临时打开的 `checkShaderErrors` 还原。 */
 export function restoreLightingShaderChecksIfReady(appCtx: FailsafeAppCtx, failsafe: LightingShaderFailsafe | null) {
   const precompile = appCtx.lightPrecompileController
   if (!precompile || precompile.isPending() || precompile.isBuilding()) return
@@ -1198,8 +1137,7 @@ export function createPlanLabel(runtime: StudioAppRuntime, labelSpec: any) {
 
 export function collectLightSourceSpecs(runtime: StudioAppRuntime) {
   const lightItems = runtime.appCtx.studioState.items
-    // `Fr`：灯源清单只收 `En(item)` 的灯。隐藏的灯不建对象，也就不该占
-    // 「投射阴影的灯」名额 —— 否则隐藏几盏之后真实灯具的阴影会被挤掉。
+    // `Fr`：灯源清单只收 `En(item)` 的灯。隐藏的灯不建对象，也就不该占「投射阴影的灯」名额 —— 否则隐藏几盏之后真实灯具的阴影会被挤掉。
     .filter((lightSourceItem) => !isPlacedItemHidden(runtime.appCtx, lightSourceItem.id))
   return new Set(
     selectShadowCastingLightIds(
@@ -1218,17 +1156,7 @@ export function collectLightSourceSpecs(runtime: StudioAppRuntime) {
   )
 }
 
-/**
- * 内嵌自动导图里「保存光照」的**定向下发**（`saveAutoDiagramLighting`）。
- *
- * 为什么不能复用整份自动保存：iframe 打开期间父页面可能改过户型。此时
- * 1. 整场景 PUT 会带着**旧 revision** 直接 409，冲突框还开在 iframe 里（用户看不见），
- * 改动实际丢掉；
- * 2. 就算 revision 恰好没变，整份覆盖也会把父页面在 iframe 打开期间的其它改动抹掉。
- *
- * 所以这里只做三件事：读服务器最新草稿 → 只改 `baseLightingByTheme[当前主题]` →
- * 用服务器给的 revision 提交。内容已经一致时连 PUT 都不发（避免一次无意义的修订推进）。
- */
+/** 内嵌自动导图里「保存光照」的**定向下发**（`saveAutoDiagramLighting`）。为什么不能复用整份自动保存：iframe 打开期间父页面可能改过户型。 */
 
 /** 草稿响应里本模块真正用到的字段（其余原样透传，不在这里建模）。 */
 interface StudioDraftResponse {
@@ -1253,12 +1181,7 @@ function sameBaseLighting(left: unknown, right: unknown): boolean {
   return leftKeys.every((key) => leftRecord[key] === rightRecord[key])
 }
 
-/**
- * 只把当前主题的基础光照写回草稿。
- *
- * 返回服务器响应（未改动时返回读到的草稿）；中途被取消（`signal` 中止 / `isCurrent`
- * 变 false）返回 `null`，调用方据此不提示成功。
- */
+/** 只把当前主题的基础光照写回草稿。返回服务器响应（未改动时返回读到的草稿）；中途被取消（`signal` 中止 / `isCurrent` 变 false）返回 `null`，调用方据此不提示成功。 */
 async function saveAutoDiagramLighting(
   fetchStudioApi: StudioApiFetch,
   theme: string,
@@ -1300,12 +1223,7 @@ export interface EmbeddedBaseLightingTarget {
   onError: (message: string) => void
 }
 
-/**
- * 内嵌自动导图「保存光照」的完整落地：定向下发 → 推进 revision → 就地更新内存 → 回报。
- *
- * 与 `confirmLightingDialog`（编辑器内保存）的差别只有两点：不发整场景 PUT、
- * 不标记文档脏 —— iframe 里没有「整份文档」的所有权，父页面才是。
- */
+/** 内嵌自动导图「保存光照」的完整落地：定向下发 → 推进 revision → 就地更新内存 → 回报。与 `confirmLightingDialog`（编辑器内保存）的差别只有两点：不发整场景 PUT、不标记文档脏 —— iframe 里没有「整份文档」的所有权，父页面才是。 */
 export async function saveEmbeddedBaseLighting(
   target: EmbeddedBaseLightingTarget,
   theme: string,

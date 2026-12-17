@@ -1,9 +1,4 @@
-/**
- * 油烟机吸风动画状态（`rangehood-state`）。
- *
- * 只有 `animationEntityId` 出现在附加控件里、且域受支持时才认为动画可用，
- * 避免配置了实体但没在面板上暴露导致动画自己转起来。
- */
+/** 油烟机吸风动画状态（`rangehood-state`）。只有 `animationEntityId` 出现在附加控件里、且域受支持时才认为动画可用，避免配置了实体但没在面板上暴露导致动画自己转起来。 */
 
 import { isPrimaryExtra } from '@/studio/shared/extra-sources'
 

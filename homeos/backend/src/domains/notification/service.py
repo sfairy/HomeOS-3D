@@ -51,23 +51,16 @@ logger = logging.getLogger("homeos.notification")
 #: 升级检查周期（秒）。一分钟足够细（升级阈值以分钟计），又不会成为 CPU 负担。
 ESCALATION_CHECK_INTERVAL_SECONDS = 60
 
-#: 设备离线告警的确认宽限期（秒）：窗口内自行恢复则不告警，避免 HA 重启 / 集成重载
-#: 造成的「所有实体同时离线」刷屏。
+#: 设备离线告警的确认宽限期（秒）：窗口内自行恢复则不告警，避免 HA 重启 / 集成重载造成的「所有实体同时离线」刷屏。
 OFFLINE_GRACE_SECONDS = 90.0
 
-#: HA（中枢）失联的确认宽限期（秒）：容器升级、路由器重拨、ISP 瞬断通常几分钟内自愈，
-#: 短于此不告警。中枢一断，自动化 / 场景 / 安防联动全停，且设备离线告警会被抑制，
-#: 所以这条必须让用户知道 —— 但也不能一抖动就报，否则又会变成被静音的那种噪音。
+#: HA（中枢）失联的确认宽限期（秒）：容器升级、路由器重拨、ISP 瞬断通常几分钟内自愈，短于此不告警。中枢一断，自动化 / 场景 / 安防联动全停，且设备离线告警会被抑制，所以这条必须让用户知道 —— 但也不能一抖动就报，否则又会变成被静音的那种噪音。
 HA_OUTAGE_GRACE_SECONDS = 300.0
 
-#: HA 重连后的**静置期**（秒）：中枢刚起来时各集成（Zigbee / Z-Wave / 云集成）要花几分钟
-#: 才把实体逐个报上来，这期间成批实体是 ``unavailable`` 却并非真离线。
-#: 静置期内到期的离线确认**顺延**到静置期结束（而不是跳过）：真离线仍会告警，
-#: 只是等中枢自己先站稳。
+#: HA 重连后的**静置期**（秒）：中枢刚起来时各集成（Zigbee / Z-Wave / 云集成）要花几分钟才把实体逐个报上来，这期间成批实体是 ``unavailable`` 却并非真离线。静置期内到期的离线确认**顺延**到静置期结束（而不是跳过）：真离线仍会告警，只是等中枢自己先站稳。
 HA_RECONNECT_SETTLE_SECONDS = 180.0
 
-#: HA 失联 / 恢复的通知来源。见 ``alerts.sources``：该类不参与设备离线静音，
-#: 也顺带说明为什么它的文案里不能出现「离线」二字（会被前端按设备离线归并）。
+#: HA 失联 / 恢复的通知来源。见 ``alerts.sources``：该类不参与设备离线静音，也顺带说明为什么它的文案里不能出现「离线」二字（会被前端按设备离线归并）。
 HA_SOURCE = "ha-connection"
 
 #: 配置分区加载器返回类型（``_load`` 的透传泛型，避免把非 dict 分区标成 dict）
@@ -247,8 +240,7 @@ class NotificationService:
     # 生命周期
     async def start(self) -> None:
         logger.info("通知服务已启动 (DB 持久化)")
-        # 连接器在 3D 平面安装阶段就可能已经连上 HA：状态是随进程重建的，同样给一段静置期，
-        # 免得刚起来就为一批「还没报上来」的实体报离线。
+        # 连接器在 3D 平面安装阶段就可能已经连上 HA：状态是随进程重建的，同样给一段静置期，免得刚起来就为一批「还没报上来」的实体报离线。
         store = self._state_store
         if store is not None:
             try:
@@ -258,8 +250,7 @@ class NotificationService:
                 logger.debug("启动时读取 HA 连接状态失败", exc_info=True)
         await self._rules_helper.refresh_rules_cache()
         await self._rules_helper.load_condition_history()
-        # 启动静默锁存：把「已经成立的条件」记进边沿状态，但不补发通知。
-        # 不做这一步，规则要等到实体下一次「由不成立变成立」才会首次触发。
+        # 启动静默锁存：把「已经成立的条件」记进边沿状态，但不补发通知。不做这一步，规则要等到实体下一次「由不成立变成立」才会首次触发。
         self._prime_rule_latches()
         self._prune_helper.schedule_prune_old_notifications()
         self._escalation_task = asyncio.create_task(self._escalation_loop(), name="alert-escalation")
@@ -276,8 +267,7 @@ class NotificationService:
                 escalated = await self._rules_helper.run_escalations()
                 if escalated:
                     logger.info("告警升级推送 %s 条", escalated)
-                # 补投被冷却 / 免打扰拦下的告警：条件持续成立时不会再有边沿，
-                # 只靠事件驱动就永远补不回来。
+                # 补投被冷却 / 免打扰拦下的告警：条件持续成立时不会再有边沿，只靠事件驱动就永远补不回来。
                 deferred = await self._rules_helper.flush_deferred()
                 if deferred:
                     logger.info("延迟告警补投 %s 条", deferred)
@@ -344,10 +334,7 @@ class NotificationService:
             await self._event_handlers.handle_earthquake_eew_confirmation(payload)
 
         async def _ha_connected(_payload: Any = None) -> None:
-            # 失联确认要等满宽限期（分钟级），绝不能挂在这个 await 上：总线是**串行** awaiting
-            # 处理器的，而发事件的是连接器自己的连接循环（``_notify_connection``），挂住它等于
-            # 把重连与停机一起卡死。恢复通知同理（要落库 + 外部投递）。仓库既有约定见
-            # ``event_handlers._fire_and_forget(self._check_device_offline(...))``。
+            # 失联确认要等满宽限期（分钟级），绝不能挂在这个 await 上：总线是**串行** awaiting处理器的，而发事件的是连接器自己的连接循环（``_notify_connection``），挂住它等于把重连与停机一起卡死。
             spawn_background(self._run_ha_restored())
 
         async def _ha_disconnected(_payload: Any = None) -> None:
@@ -362,9 +349,7 @@ class NotificationService:
         bus.on("env.moldRisk", _mold)
         bus.on("env.iaqThreshold", _iaq)
         bus.on("notification.homeos.send", _send)
-        # ``automation.failed`` 刻意不订阅：家庭模式失败已由 ``home-mode`` 来源单独通知，
-        # 两处都发会让一次失败出现两条内容不同的通知，而「自动化」这个来源的失败计数
-        # 从来没有生产者——它只会制造一个永远空着的筛选分类。
+        # ``automation.failed`` 刻意不订阅：家庭模式失败已由 ``home-mode`` 来源单独通知，两处都发会让一次失败出现两条内容不同的通知，而「自动化」这个来源的失败计数从来没有生产者——它只会制造一个永远空着的筛选分类。
         bus.on("automation.dropped", _auto_dropped)
         bus.on("advisor.tip", _tip)
         bus.on("clientPower.low", _power_low)
@@ -400,8 +385,7 @@ class NotificationService:
         except Exception as exc:  # pragma: no cover - 通道自身防御
             logger.debug("读取推送设备数失败: %s", exc)
             return -1
-        # ``counter`` 取自 getattr，静态类型只看到 ``object`` 返回；非整数按「无法判断」
-        # 处理（返回 ``-1``），让调用方跳过检查而不是误判成没有设备。
+        # ``counter`` 取自 getattr，静态类型只看到 ``object`` 返回；非整数按「无法判断」处理（返回 ``-1``），让调用方跳过检查而不是误判成没有设备。
         return raw_count if isinstance(raw_count, int) else -1
 
     async def check_device_offline(self, entity_id: str, friendly_name: str) -> None:
@@ -411,22 +395,17 @@ class NotificationService:
         cooldown_key = f"offline:{entity_id}"
         if self.is_in_cooldown(cooldown_key):
             return
-        # HA 断连 / 重启 / 集成重载期间「所有实体同时 unavailable」不是设备故障。逐实体
-        # 立刻推送（默认通道还会展开成邮件 + WebPush + 企微）意味着一次重启就是几十条告警，
-        # 用户很快就会静音告警 —— 真正的告警反而收不到。
+        # HA 断连 / 重启 / 集成重载期间「所有实体同时 unavailable」不是设备故障。逐实体立刻推送（默认通道还会展开成邮件 + WebPush + 企微）意味着一次重启就是几十条告警，用户很快就会静音告警 —— 真正的告警反而收不到。
         if not self._ha_states_trustworthy():
-            # HA 断连时所有实体都会短暂 unavailable；逐实体打一行 INFO 会瞬间刷满控制台，
-            # 而这里的结论是「不告警」——留在 DEBUG 供排查即可。
+            # HA 断连时所有实体都会短暂 unavailable；逐实体打一行 INFO 会瞬间刷满控制台，而这里的结论是「不告警」——留在 DEBUG 供排查即可。
             logger.debug("HA 连接未就绪，跳过设备离线告警: %s", entity_id)
             return
-        # 同一实体只允许有一个宽限期计时器：属性抖动会让同一状态反复触发本方法，否则
-        # 会为一堆注定被冷却拦下的检查各挂一个 90 秒的休眠任务。
+        # 同一实体只允许有一个宽限期计时器：属性抖动会让同一状态反复触发本方法，否则会为一堆注定被冷却拦下的检查各挂一个 90 秒的休眠任务。
         if entity_id in self._offline_grace_inflight:
             return
         self._offline_grace_inflight.add(entity_id)
         try:
-            # 宽限期：先等一段时间再确认实体**仍然**离线。短暂抖动（集成重载、网络瞬断）
-            # 在窗口内自行恢复就不告警。刚重连过的 HA 会顺延（见 ``_offline_grace_delay``）。
+            # 宽限期：先等一段时间再确认实体**仍然**离线。
             await asyncio.sleep(self._offline_grace_delay())
             if self.is_in_cooldown(cooldown_key):
                 return
@@ -474,8 +453,7 @@ class NotificationService:
         if not self._ha_outage_alarmed:
             return
         self._ha_outage_alarmed = False
-        # 恢复通知与失联告警成对：用户被「HA 已中断」通知过，就必须知道它回来了，
-        # 否则通知列表里只会留一个悬而未决的故障。与告警同一口径（免打扰也放行）。
+        # 恢复通知与失联告警成对：用户被「HA 已中断」通知过，就必须知道它回来了，否则通知列表里只会留一个悬而未决的故障。与告警同一口径（免打扰也放行）。
         await self.notify(
             "info",
             "HA 连接已恢复，自动化、告警与安防联动恢复正常",
@@ -487,9 +465,7 @@ class NotificationService:
         """HA 断连：宽限期后仍在断连态才告警（重连风暴里只会挂一个计时器）。"""
         if self._ha_outage_inflight:
             return
-        # 「压根没配 HA」的环境先挡在休眠之外：否则连接器每个重连周期都会挂一个 5 分钟的
-        # 休眠任务（虽然最终不告警，但白占任务）。配置在宽限期内被补上也没关系 ——
-        # 连接器会重新走一轮连接，那时再判断。
+        # 「压根没配 HA」的环境先挡在休眠之外：否则连接器每个重连周期都会挂一个 5 分钟的休眠任务（虽然最终不告警，但白占任务）。配置在宽限期内被补上也没关系 ——连接器会重新走一轮连接，那时再判断。
         if not self._ha_configured():
             logger.debug("HA 未配置连接，跳过中枢失联告警")
             return
@@ -568,8 +544,7 @@ class NotificationService:
 
         def _query() -> list[dict[str, Any]]:
             with self._session_factory() as session:
-                # 收件人过滤：只列「全屋可见」与「发给自己的」。没有这一条时，
-                # 「发到手机」的个人提醒在别人的通知中心里也看得到。
+                # 收件人过滤：只列「全屋可见」与「发给自己的」。没有这一条时，「发到手机」的个人提醒在别人的通知中心里也看得到。
                 conditions: list[Any] = [self._visible_to(user_id)]
                 if source:
                     conditions.append(Notification.source == source)
@@ -661,9 +636,7 @@ class NotificationService:
                     picked = list(reversed(picked))
                 items = [map_notification_row(row) for row in picked]
                 if after:
-                    # ``after`` 是「断线补拉」的一次性查询：翻页语义是往后（更旧），
-                    # 这里若还回 ``nextBefore``，调用方会把它当翻页游标用，
-                    # 结果是原地打转（同一批记录反复取）。补拉只看最新一段即可。
+                    # ``after`` 是「断线补拉」的一次性查询：翻页语义是往后（更旧），这里若还回 ``nextBefore``，调用方会把它当翻页游标用，结果是原地打转（同一批记录反复取）。补拉只看最新一段即可。
                     return {"items": items, "nextBefore": None, "hasMore": False}
                 next_before = cursor_of_row(picked[-1]) if has_more and picked else None
                 return {"items": items, "nextBefore": next_before, "hasMore": has_more}

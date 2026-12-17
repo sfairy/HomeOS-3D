@@ -1,15 +1,5 @@
 <script setup>
-/**
- * 家庭模式编辑页的单个「上下文 pill」（图标 + 标签 + 值）。
- *
- * 抽出来的原因：`ContextBar` 的折叠分支（`<details>` 内）与展开分支用的是同一段
- * 标记，各写一遍就是 22 行重复模板、改一处漏另一处。键盘可达性尤其容易只改一边：
- * `role` / `tabindex` / 三个键位事件必须与 `@click` 同时出现，拆开写时漏一个就成了
- * 「鼠标能点、键盘到不了」。
- *
- * 有 `section` 的 pill 才可交互：点击 / 回车 / 空格都会把 section 抛给父级用于跳转；
- * 没有 section 的 pill 只是展示，不给 `role` / `tabindex`（不给读屏器制造假按钮）。
- */
+/** 家庭模式编辑页的单个「上下文 pill」（图标 + 标签 + 值）。键盘可达性尤其容易只改一边：`role` / `tabindex` / 三个键位事件必须与 `@click` 同时出现，拆开写时漏一个就成了「鼠标能点、键盘到不了」。 */
 const props = defineProps({
   pill: { type: Object, required: true },
 })

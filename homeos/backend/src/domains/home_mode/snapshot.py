@@ -18,8 +18,7 @@ from .presets import resolve_action_kind
 
 logger = logging.getLogger("homeos.home_mode.snapshot")
 
-#: 采集快照时的并发上限：大户型一次激活可能有几十个目标实体，
-#: 串行读取会把激活延迟拉到秒级，并发过高又会打满 HA 的 REST 通道。
+#: 采集快照时的并发上限：大户型一次激活可能有几十个目标实体，串行读取会把激活延迟拉到秒级，并发过高又会打满 HA 的 REST 通道。
 HA_ENTITY_FETCH_CONCURRENCY = 8
 
 

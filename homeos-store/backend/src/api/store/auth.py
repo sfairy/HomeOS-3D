@@ -60,9 +60,7 @@ def _find_account_by_login(session, account_key: str) -> Account | None:
     if not key:
         return None
     key_lower = key.lower()
-    # 账号名与邮箱在写入时都已统一小写（``normalize_username`` / 注册时 ``email.lower()``），
-    # 因此用等值查询即可命中 ix_accounts_username / ix_accounts_email。
-    # 不要用 ``func.lower(column)``：那会让唯一索引失效，每次登录都变成全表扫描。
+    # 账号名与邮箱在写入时都已统一小写（``normalize_username`` / 注册时 ``email.lower()``），因此用等值查询即可命中 ix_accounts_username / ix_accounts_email。不要用 ``func.lower(column)``：那会让唯一索引失效，每次登录都变成全表扫描。
     return session.scalars(
         select(Account).where(
             or_(
@@ -191,8 +189,7 @@ def login(payload: LoginRequest, request: Request, session: DbSession) -> Respon
         _note_login_failure(session, _login_scopes(request, account_key.lower()))
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="账号或密码不正确。")
 
-    # 迭代次数升级后，存量账号的哈希仍停在旧参数上。这里是唯一同时握着明文口令与
-    # 已通过校验的账号的时机：就地重算一次，用户无感，_create_session 的 commit 一并落库。
+    # 迭代次数升级后，存量账号的哈希仍停在旧参数上。这里是唯一同时握着明文口令与已通过校验的账号的时机：就地重算一次，用户无感，_create_session 的 commit 一并落库。
     if account is not None and needs_rehash(account.password_hash):
         account.password_hash = hash_password(payload.password)
         logger.info("口令哈希已按当前参数升级 account_id=%s", account.id)

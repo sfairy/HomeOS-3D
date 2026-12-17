@@ -60,12 +60,7 @@ export function createLockMotion(options: any) {
     for (let walkNode = node; walkNode; walkNode = walkNode.parent) if (walkNode === modelRoot) return true
     return false
   }
-  /**
-   * 卷帘是否走「绕顶部轴卷收」（`doorRollerPivot`）。
-   *
-   * 平移 + 缩高只是近似：真实卷帘是帘片绕顶部轴一圈圈卷起来。带 pivot 的模型改真转，
-   * 旧模型没有枢轴，继续用平移，否则会绕错轴、看起来像整扇门在翻。
-   */
+  /** 卷帘是否走「绕顶部轴卷收」（`doorRollerPivot`）。带 pivot 的模型改真转，旧模型没有枢轴，继续用平移，否则会绕错轴、看起来像整扇门在翻。 */
   function rollerUsesPivot(rollerMesh: any): boolean {
     return rollerMesh.userData?.doorRollerPivot === true || rollerMesh.parent?.userData?.doorRollerPivot === true
   }
@@ -115,10 +110,7 @@ export function createLockMotion(options: any) {
         model.floorId === parentObject?.userData?.environmentFloorId,
     )
   }
-  /**
-   * 门模型配置的铰链侧；模型没写 left/right 时才用枢轴自身的 +x / -x 反推。
-   * （`resolveHinge`，镜像判断也走它。）
-   */
+  /** 门模型配置的铰链侧；模型没写 left/right 时才用枢轴自身的 +x / -x 反推。（`resolveHinge`，镜像判断也走它。） */
   function resolveHingeSide(doorModel: DoorHingeConfig | null | undefined, hingeX: number | undefined) {
     return doorModel?.hinge === 'left' || doorModel?.hinge === 'right'
       ? doorModel.hinge
@@ -201,17 +193,10 @@ export function createLockMotion(options: any) {
         : null
     }
     const doorOpenRotation = Number(meshObject.userData?.doorOpenRotation ?? parent.userData?.doorOpenRotation)
-    // 固定铰链（子母门的母门、双开门扇）的铰链侧以枢轴自身位置为准，
-    // 不再被 doorGroup 上的统一配置带偏。
+    // 固定铰链（子母门的母门、双开门扇）的铰链侧以枢轴自身位置为准，不再被 doorGroup 上的统一配置带偏。
     const closedRotation = Number(parent.userData?.doorClosedRotation ?? 0),
       interiorSide = Number(parent.userData?.doorInteriorSide)
-    /**
-     * 开向规则：门朝「屋里那一侧」开 ——
-     * `转角 = |openAngle| × (铰链在右? +1 : -1) × 室内侧 × 开门方向`。
-     *
-     * 只按 `swing`（内外翻转美术开关）或只按铰链侧都不够：同一面墙正反画，
-     * `swing` 不变但屋里换到另一侧，门必须跟着换向，否则就朝室外/墙里开。
-     */
+    /** 开向规则：门朝「屋里那一侧」开 —— `转角 = |openAngle| × (铰链在右? +1 : -1) × 室内侧 × 开门方向`。只按 `swing`（内外翻转美术开关）或只按铰链侧都不够：同一面墙正反画，`swing` 不变但屋里换到另一侧，门必须跟着换向，否则就朝室外/墙里开。 */
     if (interiorSide === 1 || interiorSide === -1) {
       const openAngle = Number(doorModel.openAngle),
         angleRadians = Number.isFinite(openAngle)
@@ -235,11 +220,7 @@ export function createLockMotion(options: any) {
       // 拿不到楼层多边形时的回退：沿用几何侧记下的转向符号。
       const openAngle = Number(doorModel.openAngle),
         angleRadians = Number.isFinite(openAngle) ? (Math.abs(openAngle) * Math.PI) / 180 : Math.abs(doorOpenRotation),
-        /**
-         * 错位校正：模型显式写了铰链侧、但枢轴实际摆在另一侧时，
-         * 几何侧记下的符号是「按枢轴」写的，得整体翻一次才能对齐模型。
-         * 固定铰链的门扇（双开门、子母门母门）位置由几何侧决定，不做校正。
-         */
+        /** 错位校正：模型显式写了铰链侧、但枢轴实际摆在另一侧时，几何侧记下的符号是「按枢轴」写的，得整体翻一次才能对齐模型。固定铰链的门扇（双开门、子母门母门）位置由几何侧决定，不做校正。 */
         hingeMismatch =
           meshObject.userData?.doorFixedHinge !== true &&
           (resolveHingeSide(doorModel, hingeMotion?.hingeX) === 'right') !== Number(hingeMotion?.hingeX) > 0
@@ -304,8 +285,7 @@ export function createLockMotion(options: any) {
           return
         }
         seenMeshSet.add(doorMesh)
-        // 铰链的原始位置/镜像在首次登记时从枢轴自身取，之后一直沿用这份快照，
-        // 避免被动画过程中改动过的 position/scale 反向污染。
+        // 铰链的原始位置/镜像在首次登记时从枢轴自身取，之后一直沿用这份快照，避免被动画过程中改动过的 position/scale 反向污染。
         const hingeMotion = motionByMesh.get(doorMesh) ||
             stashedMotion || { hingeX: doorMesh.position?.x, hingeScaleX: doorMesh.scale?.x },
           poseBefore = [
@@ -351,12 +331,10 @@ export function createLockMotion(options: any) {
         }
         if (
           hingePivot &&
-          // 固定铰链的门扇（子母门母门、双开门扇）位置和镜像已由几何侧摆好，
-          // 运行时再挪一次会把门扇翻到铰链另一侧，表现就是「绕错边、朝反方向开」。
+          // 固定铰链的门扇（子母门母门、双开门扇）位置和镜像已由几何侧摆好，运行时再挪一次会把门扇翻到铰链另一侧，表现就是「绕错边、朝反方向开」。
           doorMesh.userData?.doorFixedHinge !== true
         ) {
-          // 铰链位置/镜像以枢轴首次登记的值为准（`hingeMotion`），
-          // 只有拿不到时才回退到按门扇宽推算。
+          // 铰链位置/镜像以枢轴首次登记的值为准（`hingeMotion`），只有拿不到时才回退到按门扇宽推算。
           const hingeRight = resolveHingeSide(matchedDoorModel, hingeMotion?.hingeX) === 'right',
             leafWidth = Number(doorParent.userData?.doorLeafWidth ?? doorParent.userData?.entryDoorLeafWidth ?? 0.8),
             hingeX = Number(hingeMotion?.hingeX),
@@ -454,16 +432,8 @@ export function createLockMotion(options: any) {
   }
 }
 
-/**
- * 3D 门锁控制面板（栈 D）。
- * 直播与编辑均可经 focusMarkerById / activateMarker 打开；
- * `editing: true` 时禁用操作（模型不可用或控制未就绪），否则可上锁/解锁/释放锁舌。
- */
-/**
- * 把门锁原始 state 归一成右上角图形能表达的档位。
- * 关键：拿不到可信锁状态（未绑定锁实体 / unknown / unavailable）时归 `unknown`，
- * 绝不默认成 `unlocked`，否则卡片会摆出开锁图，与实际不符。
- */
+/** 3D 门锁控制面板（栈 D）。直播与编辑均可经 focusMarkerById / activateMarker 打开；`editing: true` 时禁用操作（模型不可用或控制未就绪），否则可上锁/解锁/释放锁舌。 */
+/** 把门锁原始 state 归一成右上角图形能表达的档位。关键：拿不到可信锁状态（未绑定锁实体 / unknown / unavailable）时归 `unknown`，绝不默认成 `unlocked`，否则卡片会摆出开锁图，与实际不符。 */
 const lockVisualStateOf = (snapshot: any, draftLocked: boolean | null) => {
   if (draftLocked !== null) return draftLocked ? 'locking' : 'unlocking'
   switch (
@@ -828,11 +798,7 @@ function moistureSourceDetail(status: string, isSpray = false) {
 /** 超过此时长的烟雾事件只作卡片「最近事件」，不再全屏弹窗 / 红卡报警 */
 const SMOKE_EVENT_ALERT_MAX_AGE_MS = 30 * 60 * 1000
 
-/**
- * 烟雾 event 实体的 state 本身是 ISO 时间戳。
- * 解析成功返回 { key, label, ms }；label 用 zh-CN 本地化（如 2026/10/3 09:13:19）。
- * HA event.* 会长期保留「最近一次」时间戳与 event_type，不能把历史记录当成正在报警。
- */
+/** 烟雾 event 实体的 state 本身是 ISO 时间戳。HA event.* 会长期保留「最近一次」时间戳与 event_type，不能把历史记录当成正在报警。 */
 
 function parseSmokeEventTime(rawState: any) {
   if (typeof rawState !== 'string') return null
@@ -905,10 +871,7 @@ export function securityAlarmReading(alarmConfig: any, stateSource: any = {}) {
     const eventType = entityState?.attributes?.event_type || entityState?.attributes?.eventType || null
     smokeEventParsed = mode === 'smoke-event' && eventType === SMOKE_EVENT_TYPE ? parseSmokeEventTime(rawState) : null
     if (mode === 'smoke-event') {
-      // event.*：新鲜高浓度烟雾 → event（可弹窗）；过期/空闲 → event-idle。
-      // HA 会长期保留上次事件时间戳，必须按年龄区分，否则几天前的事件会反复全屏报警。
-      // HA / 小米常把空闲标成 state=unavailable 且不带 availabilityReason=event-idle，
-      // 若按普通 unavailable 处理会误显示「设备不可用」（电量仍 100%）。
+      // event.*：新鲜高浓度烟雾 → event（可弹窗）；过期/空闲 → event-idle。HA 会长期保留上次事件时间戳，必须按年龄区分，否则几天前的事件会反复全屏报警。
       if (smokeEventParsed) {
         eventStamp = smokeEventParsed.key
         status = isFreshSmokeEvent(smokeEventParsed) ? 'event' : 'event-idle'
@@ -1080,8 +1043,6 @@ export function renderSecurityAlarmCard(markerElement: HTMLElement, alarmConfig:
   // event 态卡片按 alarm 配色；event-idle / dirty 走对应 data-status 样式
   cardElement.dataset.status = reading.status === 'event' ? 'alarm' : reading.status
   // 卡片宽度仍按配置定格；字号放大时由 CSS 的 min-width（calc(66px + 1em)）兜底撑开。
-  // ⚠ 不要在这里改读 `cardElement.offsetWidth`：那会把「实测宽度」写回自身，width 会随
-  //    字号单向递增（大字号改回小字号后卡片再也缩不回来）。要跟随实测宽度的是下面的标记层。
   cardElement.style.width = (alarmConfig?.size ?? 340) + 'px'
   cardElement.style.fontSize = (alarmConfig?.fontSize ?? 21) + 'px'
   cardElement.style.setProperty('--label-background-opacity', String(alarmConfig?.opacity ?? 1))
@@ -1215,8 +1176,6 @@ export function createSecurityAlarmOverlay(hostElement: HTMLElement, { onDismiss
 
   function refresh() {
     // 追踪各 event 实体最新时间戳。
-    // 历史/过期事件：reading.incidentKey 为空，只建档不弹。
-    // 新鲜事件：首见或时间推进时带上 incidentKey，才会全屏报警。
     const latestByEntity = new Map<string, any>()
     for (const reading of [...shared.owners.values()].flat()) {
       if (!reading?.eventSource || !['event', 'event-idle'].includes(reading.status) || !reading.entityId) continue
@@ -1392,12 +1351,7 @@ function duplicateWindowConfigs(
     : []
 }
 
-/**
- * 选项明细行：`窗磁：<实体名或未绑定>；电量：<实体名或未绑定>`。
- *
- * 只印实体名：`binary_sensor.xxx` 这类实体 ID 对用户没有语义（用户的明确要求）。
- * 名字解析不到时退回「已绑定」，绝不把实体 ID 印在这一行上。
- */
+/** 选项明细行：`窗磁：<实体名或未绑定>；电量：<实体名或未绑定>`。 */
 function configDetail(
   windowConfig: WindowSecurityConfig,
   entityLabel: (entityId: string) => string = () => '',
@@ -1423,9 +1377,7 @@ type WindowConfigMergeOptions = {
   entityLabel?: (entityId: string) => string
 }
 
-/**
- * 打开「选择整组使用的配置」。返回弹窗句柄；没有重复项时返回 `null`（不弹）。
- */
+/** 打开「选择整组使用的配置」。返回弹窗句柄；没有重复项时返回 `null`（不弹）。 */
 export function openWindowConfigMergeDialog({
   document,
   windows,
@@ -1447,8 +1399,7 @@ export function openWindowConfigMergeDialog({
   let isMerging = false
   return openConfigurationPicker({
     document,
-    // 入口按钮与弹窗标题统一成「合并为整组配置」，并先说明「原绑定继续生效」，
-    // 否则用户会以为合并会丢配置而不敢点。
+    // 入口按钮与弹窗标题统一成「合并为整组配置」，并先说明「原绑定继续生效」，否则用户会以为合并会丢配置而不敢点。
     title: '合并为整组配置',
     kicker: 'SLIDING WINDOW',
     description:

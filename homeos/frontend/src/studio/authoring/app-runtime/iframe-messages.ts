@@ -5,8 +5,7 @@ import { CAMERA_FOCAL_LENGTH_DEFAULT, clampCameraFocalLength } from '../scene/ca
 import { saveEmbeddedBaseLighting, type StudioApiFetch, type EmbeddedBaseLightingTarget } from '../lights/lighting'
 import { setAutoDiagramPreviewProjectId } from '../export/export'
 
-/* 户型图自动导图的 iframe 桥接消息（楼层/灯光/相机/生成）。
- * 从 `studio-app/boot.ts` 整块搬出：读 `appCtx`、相机与导出句柄，写 `appCtx.*` 与 DOM。 */
+/* 户型图自动导图的 iframe 桥接消息（楼层/灯光/相机/生成）。从 `studio-app/boot.ts` 整块搬出：读 `appCtx`、相机与导出句柄，写 `appCtx.*` 与 DOM。 */
 
 export function bindAutoDiagramMessages(deps: Record<string, any>): void {
   const {
@@ -38,11 +37,7 @@ export function bindAutoDiagramMessages(deps: Record<string, any>): void {
     saveBaseLightingEdit,
     selectPreviewFloor,
   } = deps
-  /*
-   * 构图（cameraSnapshot）回传。
-   * 用**独立的监听器**而不是并进下面按 `type` 串联的大 listener：
-   * 主 listener 已经很长。这里只认一种消息，逻辑全在模块函数里。
-   */
+  /* 构图（cameraSnapshot）回传。 */
   const cameraBridgeState = { revision: 0, timer: 0 }
   const cameraBridgeDeps: AutoDiagramCameraBridgeDeps = {
     autoDiagramComponentId,
@@ -116,8 +111,7 @@ export function bindAutoDiagramMessages(deps: Record<string, any>): void {
               : bridgeMessageData.command === 'save'
                 ? ((baseLightControlsElement.hidden = true),
                   applyBaseLighting(bridgeMessageData.lighting),
-                  // 只把当前主题这一格写回服务器（见 `saveAutoDiagramLighting` 的注释）：
-                  // 整场景 PUT 会在 iframe 打开很久后撞 409，并把父页面的改动一起覆盖。
+                  // 只把当前主题这一格写回服务器（见 `saveAutoDiagramLighting` 的注释）：整场景 PUT 会在 iframe 打开很久后撞 409，并把父页面的改动一起覆盖。
                   void saveEmbeddedLighting(deps as unknown as EmbeddedLightingBridge, bridgeMessageData.lighting))
                 : bridgeMessageData.command === 'cancel' || bridgeMessageData.command === 'close'
                   ? (openLightingDialog(), postBridgeState('cancelled'))
@@ -145,12 +139,7 @@ export function bindAutoDiagramMessages(deps: Record<string, any>): void {
   })
 }
 
-/**
- * 外观消息落地：把材质主题应用到预览场景。
- *
- * 主题是**独立持久化**的，这里现取一次（不缓存）：切主题的频率极低，
- * 而缓存会让「主题在另一个标签页被改」在预览里看不到。
- */
+/** 外观消息落地：把材质主题应用到预览场景。主题是**独立持久化**的，这里现取一次（不缓存）：切主题的频率极低，而缓存会让「主题在另一个标签页被改」在预览里看不到。 */
 interface AutoDiagramAppearanceDeps {
   applyEditorMaterialTheme: (runtime: unknown, theme: unknown) => void
   applyMaterialThemeRuntime: unknown
@@ -181,10 +170,7 @@ async function applyAutoDiagramAppearanceMessage(
   studioDocumentStore?: { advanceLoadedRevision?: (revision: number) => void }
 }
 
-/**
- * 内嵌自动导图「保存光照」：只合并当前主题那一格（实现见 `saveEmbeddedBaseLighting`），
- * 并把服务器返回的新 revision 推进到本地，避免之后的自动保存拿旧 revision 撞 409。
- */
+/** 内嵌自动导图「保存光照」：只合并当前主题那一格（实现见 `saveEmbeddedBaseLighting`），并把服务器返回的新 revision 推进到本地，避免之后的自动保存拿旧 revision 撞 409。 */
 function saveEmbeddedLighting(deps: EmbeddedLightingBridge, lighting: Record<string, unknown>) {
   const { appCtx, postBridgeState } = deps
   return saveEmbeddedBaseLighting(
@@ -197,8 +183,7 @@ function saveEmbeddedLighting(deps: EmbeddedLightingBridge, lighting: Record<str
         if (appCtx.loadedDraft) appCtx.loadedDraft = { ...appCtx.loadedDraft, revision }
       },
       onSaved: () => postBridgeState('saved'),
-      // 失败不能报 saved（父页面会关面板，用户以为存上了）；同时把原因回传给父页面，
-      // 让面板状态行显示具体失败原因而不是一直停在「正在保存并同步…」。
+      // 失败不能报 saved（父页面会关面板，用户以为存上了）；同时把原因回传给父页面，让面板状态行显示具体失败原因而不是一直停在「正在保存并同步…」。
       onError: (message: string) => {
         deps.showToast?.(message, 'error')
         postBridgeState('error', message)
@@ -257,12 +242,7 @@ interface AutoDiagramCameraBridgeState {
   timer: number
 }
 
-/**
- * 子窗口 → 父窗口回传当前构图。
- *
- * 编辑器把它写进 `component.properties.cameraSnapshot`，于是撤销栈、草稿持久化与
- * 重新打开都能还原视角 —— 这正是 「构图会单独保存到控件」的实现点。
- */
+/** 子窗口 → 父窗口回传当前构图。编辑器把它写进 `component.properties.cameraSnapshot`，于是撤销栈、草稿持久化与重新打开都能还原视角 —— 这正是 「构图会单独保存到控件」的实现点。 */
 function postAutoDiagramCameraState(
   deps: AutoDiagramCameraBridgeDeps,
   state: AutoDiagramCameraBridgeState,
@@ -298,12 +278,7 @@ function scheduleAutoDiagramCameraStatePost(
   state.timer = window.setTimeout(() => postAutoDiagramCameraState(deps, state), 180)
 }
 
-/**
- * 处理父窗口发来的相机指令。
- *
- * `restore` 的 `snapshot` 是保存过的构图；没有 snapshot 的旧文档退回按
- * view/mode/topRotation/focalLength 重建，保证老草稿也能打开。
- */
+/** 处理父窗口发来的相机指令。`restore` 的 `snapshot` 是保存过的构图；没有 snapshot 的旧文档退回按view/mode/topRotation/focalLength 重建，保证老草稿也能打开。 */
 function handleAutoDiagramCameraCommand(
   deps: AutoDiagramCameraCommandDeps,
   bridgeDeps: AutoDiagramCameraBridgeDeps,
@@ -324,10 +299,7 @@ function handleAutoDiagramCameraCommand(
   deps.refreshSceneRender()
 }
 
-/**
- * 相机指令落地：用分发表而不是 if 链。
- * 拆成每个命令一个 5 行以内的处理器最稳。
- */
+/** 相机指令落地：用分发表而不是 if 链。拆成每个命令一个 5 行以内的处理器最稳。 */
 const AUTO_DIAGRAM_CAMERA_COMMANDS: Record<
   string,
   (deps: AutoDiagramCameraCommandDeps, message: AutoDiagramCameraMessage) => void
@@ -359,10 +331,7 @@ function applyAutoDiagramCameraCommand(deps: AutoDiagramCameraCommandDeps, messa
   AUTO_DIAGRAM_CAMERA_COMMANDS[message.command ?? '']?.(deps, message)
 }
 
-/**
- * `restore`：有 snapshot 就整体还原机位（用户拖出来的构图）；
- * 没有 snapshot 的老文档按 view/mode/topRotation/focalLength 重建。
- */
+/** `restore`：有 snapshot 就整体还原机位（用户拖出来的构图）；没有 snapshot 的老文档按 view/mode/topRotation/focalLength 重建。 */
 interface AutoDiagramSnapshotPayload {
   mode?: unknown
   cameraView?: unknown
@@ -379,8 +348,7 @@ function restoreAutoDiagramCamera(deps: AutoDiagramCameraCommandDeps, restored: 
   settings.cameraFocalLength = clampCameraFocalLength(deps.finite(restored.focalLength, CAMERA_FOCAL_LENGTH_DEFAULT))
   const snapshot = restored.snapshot as AutoDiagramSnapshotPayload | null | undefined
   if (snapshot) {
-    // 组件属性里的相机字段只在创建时写过一次，拖动后的真源是快照：只按属性恢复会把
-    // 用户切过去的投影 / 视角 / 焦段静默打回初始值。
+    // 组件属性里的相机字段只在创建时写过一次，拖动后的真源是快照：只按属性恢复会把用户切过去的投影 / 视角 / 焦段静默打回初始值。
     settings.cameraMode = snapshot.mode === 'perspective' ? 'perspective' : 'orthographic'
     settings.cameraView = snapshot.cameraView === 'top' ? 'top' : 'free'
     settings.cameraTopRotation = (((Math.round(deps.finite(snapshot.topRotation, 0) / 90) * 90) % 360) + 360) % 360

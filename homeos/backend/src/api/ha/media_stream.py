@@ -27,8 +27,7 @@ from ...domains.ha.integration.connection_query import (
     load_active_connection_snapshot as load_active_connection,
 )
 
-# api/ha/proxy 从本模块导入 load_active_connection（历史实现）；已移到 connection_query，
-# 本模块只保留别名，列进 __all__ 防 ruff 删未使用别名。
+# api/ha/proxy 从本模块导入 load_active_connection（历史实现）；已移到 connection_query，本模块只保留别名，列进 __all__ 防 ruff 删未使用别名。
 __all__ = ["load_active_connection"]
 from ...domains.license import features as feature_codes
 from ...platform.core.db.database import Database
@@ -65,8 +64,7 @@ async def camera_license_allows(request: Request | Any) -> bool:
     cached = _camera_license_cache.get(cache_key)
     if cached is not None and now - cached[0] < CAMERA_STREAM_LICENSE_CHECK_SECONDS:
         return cached[1]
-    # 摄像头实时流属于安防增量模块，不能只用基础 ``api`` 码放行（否则 base 租约可绕过
-    # ``/security*`` 的 ``module.security`` 门禁直接拉 HLS/快照）。
+    # 摄像头实时流属于安防增量模块，不能只用基础 ``api`` 码放行（否则 base 租约可绕过``/security*`` 的 ``module.security`` 门禁直接拉 HLS/快照）。
     allowed = bool(await asyncio.to_thread(service.allows, feature_codes.FEATURE_SECURITY))
     _camera_license_cache[cache_key] = (now, allowed)
     return allowed
@@ -84,11 +82,7 @@ class CameraSnapshotCacheEntry:
 camera_snapshot_cache: dict[str, CameraSnapshotCacheEntry] = {}
 camera_snapshot_refreshes: dict[str, asyncio.Task[None]] = {}
 
-#: 媒体封面（``media_player_proxy``）的「最后一帧」缓存。
-#:
-#: 小米电视这类实体的封面其实是设备实时截屏：HA 每次取图都要再向设备要一张，设备或云端
-#: 偶发失败时 HA 会直接回 500。这份缓存只在**上游失败**时兜底（成功路径不读），让屏幕
-#: 保留最后一张好图，而不是闪回待机宣传画、并在日志里制造一次 5xx。
+#: 媒体封面（``media_player_proxy``）的「最后一帧」缓存。这份缓存只在**上游失败**时兜底（成功路径不读），让屏幕保留最后一张好图，而不是闪回待机宣传画、并在日志里制造一次 5xx。
 MEDIA_ARTWORK_CACHE_TTL_SECONDS = 300
 MEDIA_ARTWORK_CACHE_MAX_ENTRIES = 16
 
@@ -225,9 +219,7 @@ async def _refresh_camera_snapshot(
     bypass_proxy: bool = False,
 ) -> None:
     try:
-        # 后台刷新同样走共享池：这是 hb_live 墙屏最频繁的一条路径。
-        # 代理策略必须与首帧请求一致（内网 HA 直连、不被容器里的 HTTP_PROXY 拖去公网），
-        # 否则首帧成功、之后每次刷新都静默失败，实时地图冻在最后一帧。
+        # 后台刷新同样走共享池：这是 hb_live 墙屏最频繁的一条路径。代理策略必须与首帧请求一致（内网 HA 直连、不被容器里的 HTTP_PROXY 拖去公网），否则首帧成功、之后每次刷新都静默失败，实时地图冻在最后一帧。
         upstream = await _shared_media_client(verify_tls, bypass_proxy).get(
             target, headers=dict(headers), timeout=timeout
         )
@@ -250,8 +242,7 @@ def _schedule_camera_snapshot_refresh(
     existing = camera_snapshot_refreshes.get(key)
     if existing and not existing.done():
         return
-    # 走受管任务：`asyncio` 只对任务持弱引用，仅存在 dict 里的强引用是这里**唯一**的存活依据，
-    # 一旦字典被换掉任务就可能静默消失；受管登记簿同时负责异常留痕与停机收尾。
+    # 走受管任务：`asyncio` 只对任务持弱引用，仅存在 dict 里的强引用是这里**唯一**的存活依据，一旦字典被换掉任务就可能静默消失；受管登记簿同时负责异常留痕与停机收尾。
     task = background_tasks.spawn(
         _refresh_camera_snapshot(key, target, headers, verify_tls, timeout, bypass_proxy),
         label=f"ha.camera.snapshot.{key}",
@@ -276,8 +267,7 @@ async def _camera_stream_log(
     recorded = getattr(state, "camera_stream_log_codes", None)
     if recorded is None:
         recorded = set()
-        # Starlette 的 ``State`` 是动态属性容器：类型系统看不到运行期挂上去的键，
-        # 直接 `.attr = …` 会被判成「类上不存在该属性」，因此显式走 setattr。
+        # Starlette 的 ``State`` 是动态属性容器：类型系统看不到运行期挂上去的键，直接 `.attr = …` 会被判成「类上不存在该属性」，因此显式走 setattr。
         setattr(state, "camera_stream_log_codes", recorded)  # noqa: B010 - State 只支持动态属性
     if code in recorded:
         return
@@ -462,10 +452,7 @@ class LicensedCameraStreamingResponse(StreamingResponse):
                 tasks.cancel_scope.cancel()
 
             tasks.start_soon(deliver)
-            # start_soon 收的是「可调用 + 参数」，不是协程对象：直接传
-            # `self._watch_stream(tasks)` 会先建出协程再被当成函数调用，抛
-            # `TypeError: 'coroutine' object is not callable`，同时留下一条
-            # "was never awaited" 警告 —— 每个摄像头流都会 500。
+            # start_soon 收的是「可调用 + 参数」，不是协程对象：直接传`self._watch_stream(tasks)` 会先建出协程再被当成函数调用，抛`TypeError: 'coroutine' object is not callable`，同时留下一条"was never awaited" 警告 —— 每个摄像头流都会 500。
             tasks.start_soon(self._watch_stream, tasks)
         if failure is not None:
             raise failure
@@ -504,8 +491,7 @@ class LicensedCameraStreamingResponse(StreamingResponse):
             await super().__call__(scope, receive, send)
         finally:
             with CancelScope(shield=True):
-                # ``body_iterator`` 由基类按 ``AsyncContentStream`` 声明（协议里没有 aclose），
-                # 但这里传入的是异步生成器，必须显式关闭才不会留下未收尾的帧读取协程。
+                # ``body_iterator`` 由基类按 ``AsyncContentStream`` 声明（协议里没有 aclose），但这里传入的是异步生成器，必须显式关闭才不会留下未收尾的帧读取协程。
                 body_stream = cast(_ClosableAsyncStream, self.body_iterator)
                 await body_stream.aclose()
                 await self.upstream.aclose()

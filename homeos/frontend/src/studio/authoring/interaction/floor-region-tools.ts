@@ -1,6 +1,4 @@
-/**
- * 「地面分区」工具宿主粘合层。依赖 plan/ 下纯几何与状态机，脱离 three/DOM 可测。
- */
+/** 「地面分区」工具宿主粘合层。依赖 plan/ 下纯几何与状态机，脱离 three/DOM 可测。 */
 import {
   FLOOR_REGION_ERROR,
   FLOOR_REGION_PROMPT,
@@ -38,11 +36,7 @@ import { validateLevelsScene } from '../plan/levels-trial'
 import { patchStudioFacadeState } from '@/studio/engine/facades'
 import type { StudioAppRuntime } from '../app-runtime/contract'
 
-/**
- * 地面分区工具的附加绑定：楼层级「显示地暖盘管」开关。
- *
- * 单独一个函数而不是塞进 `selectStudioTool`：那个函数已经很长，再加分支会读不出主线。
- */
+/** 地面分区工具的附加绑定：楼层级「显示地暖盘管」开关。单独一个函数而不是塞进 `selectStudioTool`：那个函数已经很长，再加分支会读不出主线。 */
 export function installFloorRegionToolBindings(runtime: StudioAppRuntime): void {
   installUnderfloorHeatingToggle({
     floors: () => runtime.appCtx.studioProject?.floors || [],
@@ -54,26 +48,14 @@ export function installFloorRegionToolBindings(runtime: StudioAppRuntime): void 
   })
 }
 
-/**
- * 工具当前的交互状态。
- *
- * 状态放在模块里只在工具激活期间有意义，换工具必须清空；
- * 单例 + 显式 resetFloorRegionTool 比在巨型 appCtx 上加字段更容易守住棘轮，
- * 避免忘了清空时把分割线带到下一个工具。
- */
+/** 工具当前的交互状态。状态放在模块里只在工具激活期间有意义，换工具必须清空；单例 + 显式 resetFloorRegionTool 比在巨型 appCtx 上加字段更容易守住棘轮，避免忘了清空时把分割线带到下一个工具。 */
 /** 选中的一块地面：`recordId` 为空表示这块地面还没有写进 `floorRegions`。 */
 type FloorRegionSelection = {
   /** 已落盘分区的 id；`null` 表示选中的是墙线围出的整块房间，还没有分区记录。 */
   recordId: string | null
   /** 选中区域的几何；`room` 来源时洞口为空（墙线闭合环本身不带洞）。 */
   area: FloorRegion
-  /**
-   * 选中时所在的楼层 id。
-   *
-   * 必须记下来：切换楼层后 `recordId` / 几何都属于**旧楼层**，继续拿它去切分或改铺面
-   * 会把旧楼层的轮廓写进新楼层（floorRegions 是按楼层存的），表现是「切一刀后另一层
-   * 多出一块形状完全不对的地面」。交互入口在每次点击前用楼层 id 校验一次即可避免。
-   */
+  /** 选中时所在的楼层 id。交互入口在每次点击前用楼层 id 校验一次即可避免。 */
   floorId: string
 }
 
@@ -96,12 +78,7 @@ const state: {
 type FloorPolygonSource = {
   walls: unknown
   mergeTolerance: number
-  /**
-   * 可铺设地面要**排除**的区域（平面坐标）：楼板洞口（`flooropening` 的投影）。
-   *
-   * 不排除的话，点洞口会得到一块「把洞口也铺上」的分区；表现是挑空处突然出现地板，
-   * 与整板渲染（`subtractPolygonLoops` 挖掉洞口）不一致。
-   */
+  /** 可铺设地面要**排除**的区域（平面坐标）：楼板洞口（`flooropening` 的投影）。不排除的话，点洞口会得到一块「把洞口也铺上」的分区；表现是挑空处突然出现地板，与整板渲染（`subtractPolygonLoops` 挖掉洞口）不一致。 */
   excludeLoops?: ReadonlyArray<ReadonlyArray<FloorPoint>>
 }
 
@@ -148,12 +125,7 @@ function currentFloorPolygons(source: FloorPolygonSource): FloorPoint[][] {
   )
 }
 
-/**
- * 处理一次平面点击。
- *
- * 切分的「第二点」由状态机产出线段；这里立刻切成两块轮廓返回给宿主，
- * 宿主负责生成新 `FloorRegion`（新 id、铺面沿用）并打 undo 快照。
- */
+/** 处理一次平面点击。切分的「第二点」由状态机产出线段；这里立刻切成两块轮廓返回给宿主，宿主负责生成新 `FloorRegion`（新 id、铺面沿用）并打 undo 快照。 */
 function clickFloorRegionTool(
   point: PlanPoint,
   source: FloorPolygonSource,
@@ -169,8 +141,7 @@ function clickFloorRegionTool(
   if (state.interaction.phase === 'split') return finishFloorRegionSplit(point)
 
   const pick = pickFloorRegion(point, rooms, storedRegions, source.excludeLoops || [])
-  // `void`：点落在已存分区的洞口里。洞口是挖空的地面，不能退回去选中整块房间，
-  // 否则下一次「换铺面 / 切分」会在洞口上压出一块重叠分区。
+  // `void`：点落在已存分区的洞口里。洞口是挖空的地面，不能退回去选中整块房间，否则下一次「换铺面 / 切分」会在洞口上压出一块重叠分区。
   if (!pick || pick === 'void') return { kind: 'error', message: FLOOR_REGION_ERROR.noFloor }
   state.selection = { recordId: pick.recordId, area: pick.area, floorId }
   state.display = pick.display
@@ -182,16 +153,7 @@ function clickFloorRegionTool(
   }
 }
 
-/**
- * 命中一块地面：**已存分区优先**，其次才是墙线围出的整块房间。
- *
- * 这个顺序是「切分后还能继续编辑子块」的前提：切分落盘的子块盖在房间上，
- * 若先命中房间，切分只会重复切整块地面，子块永远选不中。
- *
- * 房间这一路必须先做**差集**（房间 − 已存分区 − 楼板洞口）：否则在一块已被切走一半的
- * 房间的剩余区域上点选，会生成一条覆盖整间房的新记录，与已有分区重叠 ——
- * 渲染上表现为色块互相压盖，切分与铺面都会作用到错误的面。
- */
+/** 命中一块地面：**已存分区优先**，其次才是墙线围出的整块房间。房间这一路必须先做**差集**（房间 − 已存分区 − 楼板洞口）：否则在一块已被切走一半的房间的剩余区域上点选，会生成一条覆盖整间房的新记录，与已有分区重叠 —— 渲染上表现为色块互相压盖，切分与铺面都会作用到错误的面。 */
 function pickFloorRegion(
   point: PlanPoint,
   rooms: ReadonlyArray<FloorPoint[]>,
@@ -235,13 +197,7 @@ function copyRing(ring: ReadonlyArray<FloorPoint>): FloorPoint[] {
   return ring.map((vertex) => ({ x: vertex.x, y: vertex.y }))
 }
 
-/**
- * 把 `subtractPolygonLoops` 的输出还原成「外环 + 洞口」列表。
- *
- * 该函数的输出沿用 three `Shape` 的约定：**正面积是外环、负面积是洞**，
- * 洞本身不保证紧跟在自己的外环后面，必须按「首点落在哪个外环内」重新归属。
- * 全是负环（并集退化）时反转方向当外环，与 `buildShapesWithHoles` 同口径。
- */
+/** 把 `subtractPolygonLoops` 的输出还原成「外环 + 洞口」列表。该函数的输出沿用 three `Shape` 的约定：**正面积是外环、负面积是洞**，洞本身不保证紧跟在自己的外环后面，必须按「首点落在哪个外环内」重新归属。 */
 function loopsToAreas(loops: ReadonlyArray<ReadonlyArray<FloorPoint>>): FloorAreaOutline[] {
   const areas: FloorAreaOutline[] = []
   const holes: FloorPoint[][] = []
@@ -264,12 +220,7 @@ function loopsToAreas(loops: ReadonlyArray<ReadonlyArray<FloorPoint>>): FloorAre
   return areas
 }
 
-/**
- * 房间的可铺设剩余区域：房间轮廓减去已存分区与楼板洞口。
- *
- * 差集失败（几何退化，例如墙线自相交）时回落成整间房：宁可让用户看到一次重叠，
- * 也不要因为几何异常让整个工具点不动 —— 后者更难自查。
- */
+/** 房间的可铺设剩余区域：房间轮廓减去已存分区与楼板洞口。差集失败（几何退化，例如墙线自相交）时回落成整间房：宁可让用户看到一次重叠，也不要因为几何异常让整个工具点不动 —— 后者更难自查。 */
 function roomRemainderAreas(
   outline: ReadonlyArray<FloorPoint>,
   storedRegions: ReadonlyArray<FloorRegion>,
@@ -348,21 +299,14 @@ function applySplitToFloorRegions(
   return [...regions, left, right]
 }
 
-/**
- * 切分完成后清空选中：两块新区域各有新 id，继续保留旧记录会编辑到已经被替换的那一块。
- */
+/** 切分完成后清空选中：两块新区域各有新 id，继续保留旧记录会编辑到已经被替换的那一块。 */
 function clearFloorRegionSelection(): void {
   state.interaction = { phase: 'select', splitStart: null, selectedIndex: null }
   state.selection = null
   state.display = null
 }
 
-/**
- * 把当前选区同步到 facade（检查器显隐 / 标题）。
- *
- * 集中在这里而不是在每次点击后各写一遍：`select` / `split` / `error` / `reset` 四条路径
- * 只要漏一条，就会出现「面板还开着但已经没选中」这种很难查的错位。
- */
+/** 把当前选区同步到 facade（检查器显隐 / 标题）。集中在这里而不是在每次点击后各写一遍：`select` / `split` / `error` / `reset` 四条路径只要漏一条，就会出现「面板还开着但已经没选中」这种很难查的错位。 */
 function syncFloorRegionFacade(
   patch: (partial: { floorRegion: FloorRegionFacadeValue }) => void,
   _regionCount = 0,
@@ -384,22 +328,13 @@ export function floorRegionFacadeValue(_regionCount = 0): FloorRegionFacadeValue
   }
 }
 
-/**
- * 移除选中的分区（检查器「移除分区」）。
- *
- * 允许移除最后一块：删掉这条记录后这层会回到「没有手工分区」的整板地面，
- * 也就是把这一块改回默认铺面。返回新数组；下标越界返回 `null`。
- */
+/** 移除选中的分区（检查器「移除分区」）。 */
 function removeFloorRegionAt(regions: readonly FloorRegion[], index: number): FloorRegion[] | null {
   if (index < 0 || index >= regions.length) return null
   return [...regions.slice(0, index), ...regions.slice(index + 1)]
 }
 
-/**
- * 「显示本层地暖盘管」复选框的节点 id。
- *
- * 与 `StudioView.vue` 的标记一一对应；放常量而不是各写字符串，改名时只有一处要改。
- */
+/** 「显示本层地暖盘管」复选框的节点 id。与 `StudioView.vue` 的标记一一对应；放常量而不是各写字符串，改名时只有一处要改。 */
 const UNDERFLOOR_HEATING_INPUT_ID = 'floor-underfloor-heating'
 
 /** 把楼层开关同步到复选框（切换楼层 / 重载文档后调用）。 */
@@ -414,12 +349,7 @@ export function resetFloorRegionToolIfLeaving(nextToolId: string): void {
   resetFloorRegionTool()
 }
 
-/**
- * 绑定「显示本层地暖盘管」开关（只绑一次）。
- *
- * 开关写的是**楼层**字段 `underfloorHeating`，然后请求重建建筑层 —— 盘管是与地面板
- * 一起挂的，不重建就不会出现/消失。
- */
+/** 绑定「显示本层地暖盘管」开关（只绑一次）。开关写的是**楼层**字段 `underfloorHeating`，然后请求重建建筑层 —— 盘管是与地面板一起挂的，不重建就不会出现/消失。 */
 function installUnderfloorHeatingToggle(host: {
   floors: () => ReadonlyArray<{ id?: string; underfloorHeating?: boolean }>
   activeFloorId: () => string
@@ -455,19 +385,13 @@ type FloorRegionPointerHost = {
   notify: (message: string, kind?: string) => void
 }
 
-/**
- * 一次「地面分区」点击的**完整处理**（含提示、落盘、facade 同步）。
- *
- * 全部收在这里是为了让 `handlePointerDown` 只留一行调用 —— 那个文件已经很大，
- * 一次 if/else 链就会让分支数再涨一截。
- */
+/** 一次「地面分区」点击的**完整处理**（含提示、落盘、facade 同步）。全部收在这里是为了让 `handlePointerDown` 只留一行调用 —— 那个文件已经很大，一次 if/else 链就会让分支数再涨一截。 */
 export function handleFloorRegionPointer(
   host: FloorRegionPointerHost,
   patchFacade: (partial: { floorRegion: FloorRegionFacadeValue }) => void,
 ): void {
   const activeFloor = host.floors.find((floorRecord) => floorRecord.id === host.activeFloorId)
-  // 换过楼层：旧选中的几何 / 记录 / 切分起点都属于上一层，必须先清空再判断这次点击。
-  // 这样落到新楼层的点击是「选中这块地面」，而不是继续切上一层的区域。
+  // 换过楼层：旧选中的几何 / 记录 / 切分起点都属于上一层，必须先清空再判断这次点击。这样落到新楼层的点击是「选中这块地面」，而不是继续切上一层的区域。
   if (state.selection?.floorId && state.selection.floorId !== host.activeFloorId) resetFloorRegionTool()
   // 命中测试必须同时看已存分区与墙线房间：只看墙线时，切分出来的子块永远选不中。
   const result = clickFloorRegionTool(host.point, host.source, activeFloor?.floorRegions || [], host.activeFloorId)
@@ -480,8 +404,7 @@ export function handleFloorRegionPointer(
   } else {
     applySplit(host, result.pieces)
   }
-  // 选中/切分之后顺手把楼层的地暖开关状态同步到复选框：
-  // 切楼层不重建检查器，不在这里同步会显示上一层勾选状态。
+  // 选中/切分之后顺手把楼层的地暖开关状态同步到复选框：切楼层不重建检查器，不在这里同步会显示上一层勾选状态。
   syncUnderfloorHeatingToggle(
     host.floors.find((floorRecord) => floorRecord.id === host.activeFloorId)?.underfloorHeating === true,
   )
@@ -513,19 +436,7 @@ function applySplit(
   host.notify('已分割为两块地面。', 'success')
 }
 
-/*
- ------------------------------------------------------------------------- *
- 地面分区的「铺面 / 深浅」落盘
-
- 与切分同一条提交链：`pushUndoEntry → 改楼层记录 → markDocumentDirty`。
- 色档是**分区 × 主题**的（同口径）：同一块地面在「默认风格 / 暖阳原木 /
- 自然木语」下各存一档，切换风格不会互相覆盖。所以它写在分区的 `tones` 上，
- 面板文案也从「本层同类铺面一起调整」改成「深浅仅作用于当前所选区域」。
-
- 旧文档的楼层级 `floorFinishTones{wood,tile}` 仍然读（见 `regionToneForStyle`），
- 但新写入一律走分区字段。
- -------------------------------------------------------------------------
- */
+/* 地面分区的「铺面 / 深浅」落盘与切分同一条提交链：`pushUndoEntry → 改楼层记录 → markDocumentDirty`。色档是**分区 × 主题**的（同口径）：同一块地面在「默认风格 / 暖阳原木 / 自然木语」下各存一档，切换风格不会互相覆盖。 */
 
 /** 铺面/色档落盘需要的宿主（比点击宿主窄：不需要 point / source）。 */
 type FloorRegionCommitHost = {
@@ -595,12 +506,7 @@ function commitSelectedFloorRegionFinish(host: FloorRegionCommitHost, finish: Fl
   return true
 }
 
-/**
- * 设置**选中分区**在当前主题下的色档，范围夹到 ±20。
- *
- * `0` 会从 `tones` 里删掉该主题键：`0` 与缺省等价，写满三键会把文档撑大
- * （与 `normalizeRegionTones` 的读取口径一致）。
- */
+/** 设置**选中分区**在当前主题下的色档，范围夹到 ±20。`0` 会从 `tones` 里删掉该主题键：`0` 与缺省等价，写满三键会把文档撑大（与 `normalizeRegionTones` 的读取口径一致）。 */
 /** 提交选中分区的地面高差（厘米整数，-300..300；0 归零并删除字段）。 */
 function commitFloorRegionLevel(host: FloorRegionCommitHost, levelCm: number): boolean {
   const activeFloor = host.floors.find((floorRecord) => floorRecord.id === host.activeFloorId)
@@ -674,8 +580,7 @@ function commitFloorRegionTone(host: FloorRegionCommitHost, style: FloorToneStyl
     return false
   }
   const selection = state.selection
-  // 未落盘的房间没有 `tones` 可写：深浅只作用在已经选了木地板/瓷砖的分区上
-  // （铺面是 `theme` 时深浅由场景风格决定，本来也不允许调）。
+  // 未落盘的房间没有 `tones` 可写：深浅只作用在已经选了木地板/瓷砖的分区上（铺面是 `theme` 时深浅由场景风格决定，本来也不允许调）。
   const storedRegion = selection?.recordId
     ? activeFloor.floorRegions?.find((region) => region.id === selection.recordId)
     : undefined
@@ -698,15 +603,7 @@ function commitFloorRegionTone(host: FloorRegionCommitHost, style: FloorToneStyl
   return true
 }
 
-/*
- ------------------------------------------------------------------------- *
- 地面分区检查器的 DOM 绑定
-
- 检查器能显示但按钮是死的，是因为**没人把 DOM 事件接到上面两个 commit**。
- 这一层只做三件事：把视图贴上去、把点击翻译成 commit、把 Esc / Enter 转给分割线状态机。
- 全部逻辑仍在 `commit*` 与纯函数里，便于单测。
- -------------------------------------------------------------------------
- */
+/* 地面分区检查器的 DOM 绑定检查器能显示但按钮是死的，是因为**没人把 DOM 事件接到上面两个 commit**。 */
 
 /** 绑定检查器所需的宿主：落盘所需数据 + 场景风格 + 重绘。 */
 type FloorRegionInspectorHost = FloorRegionCommitHost & {
@@ -716,13 +613,7 @@ type FloorRegionInspectorHost = FloorRegionCommitHost & {
   refresh: () => void
 }
 
-/**
- * 已绑定的检查器宿主。
- *
- * 存在模块级而不是逐处传递：选区变化发生在画布点击路径（`handleFloorRegionPointer`），
- * 那条路径拿不到场景风格与重绘函数，硬塞进去会让它的签名膨胀到 10 个参数。
- * 绑定期写一次、解绑清空，读写都在同一线程。
- */
+/** 已绑定的检查器宿主。 */
 let boundInspectorHost: FloorRegionInspectorHost | null = null
 
 /** 选区变化后重画控件（未绑定时是 no-op）。 */
@@ -730,12 +621,7 @@ function repaintFloorRegionInspector(): void {
   boundInspectorHost && refreshFloorRegionInspector(boundInspectorHost)
 }
 
-/**
- * 当前选中分区的几何。
- *
- * 先按 `recordId` 查已存记录；记录不存在（或选中的是未落盘房间）时回落到选择时
- * 保存的区域几何 —— 这样「点选房间 → 直接换铺面」在还没有任何分区的新户型上也能用。
- */
+/** 当前选中分区的几何。先按 `recordId` 查已存记录；记录不存在（或选中的是未落盘房间）时回落到选择时保存的区域几何 —— 这样「点选房间 → 直接换铺面」在还没有任何分区的新户型上也能用。 */
 function selectedFloorRegionOf(host: FloorRegionCommitHost): FloorRegion | null {
   const selection = state.selection
   if (!selection) return null
@@ -753,8 +639,7 @@ function currentFloorRegionInspectorView(
   const activeFloor = host.floors.find((floorRecord) => floorRecord.id === host.activeFloorId),
     region = selectedFloorRegionOf(host),
     sceneStyle = host.sceneStyle(),
-    // 色档是分区 × 主题的：面板显示的是「这块地在当前主题下的档位」，
-    // 旧文档没有分区 `tones` 时由 `regionToneForStyle` 回落到楼层级色档。
+    // 色档是分区 × 主题的：面板显示的是「这块地在当前主题下的档位」，旧文档没有分区 `tones` 时由 `regionToneForStyle` 回落到楼层级色档。
     tone = region ? regionToneForStyle(region, sceneStyle, activeFloor?.floorFinishTones ?? {}) : 0
   return floorRegionInspectorView(
     // 未落盘的房间没有 record 可删：此时「移除分区」应禁用（删它等于删空气）。
@@ -777,11 +662,7 @@ function refreshFloorRegionInspector(host: FloorRegionInspectorHost): void {
   paintFloorRegionInspector(document, currentFloorRegionInspectorView(host))
 }
 
-/**
- * 绑定检查器的全部交互，返回解绑函数。
- *
- * 事件委托到容器上：按钮会被重绘（`textContent` 变化不影响监听），逐元素绑要跟着重建。
- */
+/** 绑定检查器的全部交互，返回解绑函数。事件委托到容器上：按钮会被重绘（`textContent` 变化不影响监听），逐元素绑要跟着重建。 */
 export function bindFloorRegionInspector(host: FloorRegionInspectorHost): () => void {
   const inspectorSection = document.getElementById('floor-region-inspector')
   if (!inspectorSection) return () => {}

@@ -285,8 +285,7 @@ async function markPaid(order: AdminOrder) {
 }
 
 async function fulfill(order: AdminOrder) {
-  // 履约 = 立即发码。误点一下就会给客户签出授权（并可能不可撤销地占用库存），
-  // 与「退款 / 取消 / 删除」同级别，必须确认。
+  // 履约 = 立即发码。误点一下就会给客户签出授权（并可能不可撤销地占用库存），与「退款 / 取消 / 删除」同级别，必须确认。
   const ok = await confirm.confirm({
     title: "确认履约发码？",
     message:
@@ -305,8 +304,7 @@ async function refund(order: AdminOrder) {
   const totalCents = Number(order.amountCents || 0);
   const refundedCents = Number(order.refundAmountCents || 0);
   const refundable = Number(order.refundableCents ?? Math.max(0, totalCents - refundedCents));
-  // 金额必须由操作者确认：后端在 amountCents 缺省时按「可退余额」全额退款，
-  // 固定发 {note} 等于把部分退款能力藏起来，每次点退款都是全额。
+  // 金额必须由操作者确认：后端在 amountCents 缺省时按「可退余额」全额退款，固定发 {note} 等于把部分退款能力藏起来，每次点退款都是全额。
   const decision = await dialogs.askRefund({
     orderNo: order.orderNo,
     totalCents,
@@ -369,8 +367,7 @@ async function runAction(order: AdminOrder, action: string, label: string, extra
     await reload();
   } catch (error) {
     const message = errorMessage(error, "操作失败");
-    // 后端对「已入账订单的口径翻转」要求显式确认：再问一次，避免误点把
-    // 一笔真实收款从营收里抹掉（或凭空加上）。
+    // 后端对「已入账订单的口径翻转」要求显式确认：再问一次，避免误点把一笔真实收款从营收里抹掉（或凭空加上）。
     if (message.includes("overrideRevenue")) {
       const ok = await confirm.confirm({
         title: "改写营收口径？",

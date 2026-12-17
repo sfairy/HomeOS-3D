@@ -22,9 +22,7 @@ _OP_RE = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 
-#: 结构化运算符别名 → 条件串符号。参考实现的规则 DTO 用 `gt/gte/lt/lte` 命名，
-#: 而条件串求值器只认符号；两者必须映射到同一套比较语义，否则「运算符写对了、
-#: 求值却静默永不命中」。别名在比较前统一归一，字符串相等语义不受影响。
+#: 结构化运算符别名 → 条件串符号。参考实现的规则 DTO 用 `gt/gte/lt/lte` 命名，而条件串求值器只认符号；两者必须映射到同一套比较语义，否则「运算符写对了、求值却静默永不命中」。
 _OP_ALIASES: dict[str, str] = {
     "gt": ">",
     "gte": ">=",
@@ -80,9 +78,7 @@ def _evaluate_single(expr: str, state: str, attributes: dict[str, Any] | None) -
     if attr_match:
         attr_value = (attributes or {}).get(attr_match.group(1))
         if attr_value is None:
-            # 属性缺失（实体不可用 / 该属性本轮未上报）：没有读数就谈不上满足条件。
-            # 把它当空串参与比较，``attr:brightness != 0`` 会恒真 —— 中枢一断，每条属性类
-            # 规则都会误报一次。
+            # 属性缺失（实体不可用 / 该属性本轮未上报）：没有读数就谈不上满足条件。把它当空串参与比较，``attr:brightness != 0`` 会恒真 —— 中枢一断，每条属性类规则都会误报一次。
             return False
         lhs_raw = str(attr_value)
         rest = attr_match.group(2).strip()
@@ -97,9 +93,7 @@ def _evaluate_single(expr: str, state: str, attributes: dict[str, Any] | None) -
     if len(rhs) >= 2 and rhs[0] in "'\"" and rhs[-1] == rhs[0]:
         rhs = rhs[1:-1]
 
-    # 无有效读数（HA 不可用 / 实体未就绪）：除显式比较 unavailable / unknown 的条件外一律
-    # 不命中。否则 ``socket != on``、``!= 0`` 这类规则会在中枢断连、集成重载时集体误报。
-    # 不是永久跳过：读数恢复后条件若成立，边沿触发仍会通知（规则匹配态此时是 False）。
+    # 无有效读数（HA 不可用 / 实体未就绪）：除显式比较 unavailable / unknown 的条件外一律不命中。否则 ``socket != on``、``!= 0`` 这类规则会在中枢断连、集成重载时集体误报。
     if _is_absent_state(lhs_raw) and not _is_absent_state(rhs):
         return False
 

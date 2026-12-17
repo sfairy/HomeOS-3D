@@ -1,9 +1,4 @@
-/**
- * 多设备 / 独立实体关联（上游 `extra-sources.js`）。
- *
- * 弹窗关联卡片的来源判定、主设备切换与清理都收在这里，配置编辑器、舞台弹窗和 3D 渲染
- * 共用同一套规则，避免各处对「主来源 / 独立实体 / go2rtc 无主设备」理解不一致。
- */
+/** 多设备 / 独立实体关联（上游 `extra-sources.js`）。弹窗关联卡片的来源判定、主设备切换与清理都收在这里，配置编辑器、舞台弹窗和 3D 渲染共用同一套规则，避免各处对「主来源 / 独立实体 / go2rtc 无主设备」理解不一致。 */
 
 /** 一条关联设备记录。 */
 export interface ExtraSourceDevice {
@@ -107,10 +102,7 @@ export function primaryExtraIds(binding: ExtraSourceBindingLike): Set<string> {
   )
 }
 
-/**
- * 把「主设备下」的控件整体转交给某个附加设备（或清空交回主设备）。
- * 独立实体与其它来源设备的卡片保留不动，同时从关联设备列表中移除旧的来源设备。
- */
+/** 把「主设备下」的控件整体转交给某个附加设备（或清空交回主设备）。独立实体与其它来源设备的卡片保留不动，同时从关联设备列表中移除旧的来源设备。 */
 export function replacePrimaryExtras(binding: ExtraSourceBindingLike, sourceDeviceId = ''): void {
   binding.extraControls = (binding.extraControls || [])
     .filter((control) => !isPrimaryExtra(control))
@@ -140,12 +132,7 @@ export function selectableExtraEntity(entity: ExtraSourceEntityLike | null | und
   )
 }
 
-/**
- * 切换弹窗主实体 / 主设备。
- *
- * 来源设备真的变化时才清理旧主设备的附加卡片；存在主来源卡片时先走 `confirm` 让用户确认，
- * 关联设备与独立实体卡片始终保留。
- */
+/** 切换弹窗主实体 / 主设备。来源设备真的变化时才清理旧主设备的附加卡片；存在主来源卡片时先走 `confirm` 让用户确认，关联设备与独立实体卡片始终保留。 */
 export function changePopupPrimary(
   item: ExtraSourceBindingLike,
   candidate: ExtraSourceBindingLike,

@@ -1,6 +1,4 @@
-/**
- * 窗帘控制弹窗组合式函数：壳层状态 + 调用 `domain/entity/control/cover`。
- */
+/** 窗帘控制弹窗组合式函数：壳层状态 + 调用 `domain/entity/control/cover`。 */
 import { computed } from 'vue'
 import {
   useEntityPopupBase,

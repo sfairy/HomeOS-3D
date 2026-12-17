@@ -1,13 +1,4 @@
-<!--
-  全部实体列表总览页。顶部 PageHero 展示标题「全部实体」与搜索框、
-  设备列表/数据分析双模式切换；列表模式分左右双栏，左侧 StatsDashboard 统计卡片 +
-  FilterPanel 筛选面板，右侧域 Tab 横滑 + 全选切换 + VirtualList 虚拟滚动渲染
-  设备行（每行支持选中、跳转详情、打开控制）；分析模式切换到 AnalyticsDashboard
-  多维图表分析面板，底部支持库分页与批量操作栏 BatchActions。
-  注意事项：DeviceRow 行高固定 72px 供 VirtualList 使用；搜索/筛选/分页/批量选择均由
-  useDevicesView 统一管理，避免视图层堆积状态；--page-accent 为 devices sky 主题。
-  位置：本文件是页面本体，归属 device 域；`views/DevicesView.vue` 只是 7 行薄壳适配器。
--->
+<!-- 全部实体列表总览页。注意事项：DeviceRow 行高固定 72px 供 VirtualList 使用；搜索/筛选/分页/批量选择均由useDevicesView 统一管理，避免视图层堆积状态；--page-accent 为 devices sky 主题。 -->
 <template>
   <div class="list-page devices-view" :style="pageAccentStyle">
     <PageHero :title="'全部实体'" :hint="'搜索、筛选与批量控制 Home Assistant 实体'" tone="sky">
@@ -229,8 +220,7 @@
 import './devices-theme-loader'
 import { computed, nextTick, ref, watch, type ComponentPublicInstance } from 'vue'
 import { Layers, CheckSquare, Square, BarChart3, ChevronLeft, ChevronRight } from '@lucide/vue'
-// 域内子件用相对导入：域根 barrel 只服务跨域消费者，域内文件引用自己的 barrel
-// 会被 check-frontend-deps 的 feature-self-barrel 规则判违规。
+// 域内子件用相对导入：域根 barrel 只服务跨域消费者，域内文件引用自己的 barrel 会被 check-frontend-deps 的 feature-self-barrel 规则判违规。
 import AnalyticsDashboard from './AnalyticsDashboard.vue'
 import BatchActions from './BatchActions.vue'
 import FilterPanel from './FilterPanel.vue'
@@ -245,8 +235,7 @@ import VEmptyState from '@/kernel/ui/primitives/VEmptyState.vue'
 import { useDevicesView } from './view/devices-view'
 import { useHorizontalScrollNav } from '@/kernel/ui/use-horizontal-scroll-nav'
 
-/** DeviceRow 单行渲染高度（px）：与 list-page__row 内 44px 触控元素 + 上下 padding 14px×2 对齐，
- *  VirtualList 虚拟模式按此步长计算视口内渲染行，失配会导致大列表行内容被裁切/重叠 */
+/** DeviceRow 单行渲染高度（px）：与 list-page__row 内 44px 触控元素 + 上下 padding 14px×2 对齐，VirtualList 虚拟模式按此步长计算视口内渲染行，失配会导致大列表行内容被裁切/重叠 */
 const DEVICE_ROW_HEIGHT = 72
 
 const {

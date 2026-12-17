@@ -205,8 +205,7 @@ def _text(body: str, status_code: int = 200) -> Response:
     return Response(content=body, status_code=status_code, media_type="text/html")
 
 
-# 企微回调重放防护：时间戳窗口 + MsgId 去重。单进程单事件循环内的同步 check+insert
-# 之间没有 await，天然无竞态；进程重启后缓存清空（企微本身只做有限次重试，可接受）。
+# 企微回调重放防护：时间戳窗口 + MsgId 去重。单进程单事件循环内的同步 check+insert之间没有 await，天然无竞态；进程重启后缓存清空（企微本身只做有限次重试，可接受）。
 _WECOM_CALLBACK_TTL_SECONDS = 300
 _WECOM_REPLAY_CACHE_MAX = 4096
 _wecom_replay_seen: dict[str, float] = {}

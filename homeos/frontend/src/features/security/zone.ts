@@ -19,7 +19,7 @@ import { countOfflineDevices } from '@/domain/entity/device-group-model'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { useEnvSensorMap } from '@/features/settings/index'
 
-/* ── 原 useSecurityZoneEditorList.ts 的实现 ── */
+/* 原 useSecurityZoneEditorList.ts 的实现 */
 
 /** 房间可选项 */
 interface RoomOption {
@@ -89,7 +89,7 @@ export function useSecurityZoneEditorList(zones: Ref<SecurityZoneDraft[] | undef
   }
 }
 
-/* ── 原 useSecurityZoneMonitor.ts 的实现 ── */
+/* 原 useSecurityZoneMonitor.ts 的实现 */
 
 /**
  * 安防区域监控 composable
@@ -234,7 +234,7 @@ export function useSecurityZoneMonitor(
   return { enrichedZones, summary }
 }
 
-/* ── 原 useSecurityZoneRooms.ts 的实现 ── */
+/* 原 useSecurityZoneRooms.ts 的实现 */
 
 /**
  * 安防区域房间 composable

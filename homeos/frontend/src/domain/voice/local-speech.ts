@@ -16,34 +16,26 @@ let activeUtterance: SpeechSynthesisUtterance | null = null
 
 type SpeakLocalResult = { ok: boolean; message: string }
 
-/**
- * 浏览器是否支持本机 SpeechSynthesis。
- */
+/** 浏览器是否支持本机 SpeechSynthesis。 */
 function isLocalSpeechSupported(): boolean {
   if (typeof window === 'undefined') return false
   return typeof window.speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined'
 }
 
-/**
- * 获取 SpeechSynthesis 实例。
- */
+/** 获取 SpeechSynthesis 实例。 */
 export function getSpeechSynth(): SpeechSynthesis | null {
   if (!isLocalSpeechSupported()) return null
   return window.speechSynthesis
 }
 
-/**
- * 获取当前已加载的 voices（可能为空，需 waitForVoices）。
- */
+/** 获取当前已加载的 voices（可能为空，需 waitForVoices）。 */
 export function getLoadedVoices(): SpeechSynthesisVoice[] {
   const synth = getSpeechSynth()
   if (!synth) return []
   return synth.getVoices()
 }
 
-/**
- * 选择最佳中文女声。
- */
+/** 选择最佳中文女声。 */
 function pickChineseVoice(): SpeechSynthesisVoice | null {
   const voices = getLoadedVoices()
   if (!voices.length) return null
@@ -69,9 +61,7 @@ function resumeSpeechSynthesis() {
   }
 }
 
-/**
- * 等待 voices 加载；超时返回当前列表（可能为空）。
- */
+/** 等待 voices 加载；超时返回当前列表（可能为空）。 */
 export function waitForVoices(timeoutMs = DEFAULT_VOICE_LOAD_TIMEOUT_MS): Promise<SpeechSynthesisVoice[]> {
   return new Promise((resolve) => {
     const current = getLoadedVoices()
@@ -102,9 +92,7 @@ export function waitForVoices(timeoutMs = DEFAULT_VOICE_LOAD_TIMEOUT_MS): Promis
   })
 }
 
-/**
- * 取消本机播报并清理回调。
- */
+/** 取消本机播报并清理回调。 */
 export function cancelLocalSpeech() {
   if (activeUtterance) {
     activeUtterance.onend = null
@@ -115,9 +103,7 @@ export function cancelLocalSpeech() {
   getSpeechSynth()?.cancel()
 }
 
-/**
- * 重置缓存的 voice 选择（设置变更后可调用）。
- */
+/** 重置缓存的 voice 选择（设置变更后可调用）。 */
 export function resetLocalSpeechVoice() {
   selectedVoice = null
 }
@@ -137,10 +123,7 @@ type SpeakLocalOptions = {
   silentFailMs?: number
 }
 
-/**
- * 本机 SpeechSynthesis 播报。
- * 含 Chrome resume 规避与静默失败检测。
- */
+/** 本机 SpeechSynthesis 播报。含 Chrome resume 规避与静默失败检测。 */
 export async function speakLocal(text: string, opts: SpeakLocalOptions = {}): Promise<SpeakLocalResult> {
   const trimmed = String(text || '').trim()
   if (!trimmed) return { ok: false, message: '请输入播报内容' }
@@ -217,10 +200,7 @@ export async function speakLocal(text: string, opts: SpeakLocalOptions = {}): Pr
   })
 }
 
-/**
- * 低层本机播报（地震预警用）：立即 speak，返回 utterance 与 hasStarted。
- * 调用方自行挂 onend/onerror 与静默失败检测。
- */
+/** 低层本机播报（地震预警用）：立即 speak，返回 utterance 与 hasStarted。调用方自行挂 onend/onerror 与静默失败检测。 */
 export function speakViaLocalRaw(
   text: string,
   rate: number,

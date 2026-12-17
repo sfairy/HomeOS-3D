@@ -1,10 +1,4 @@
-/**
- * 精修件重建器：把「槽位 → 构件分组」的几何写成 GLB（完整件 + Draco lite）。
- *
- * 关键约束（计划 §5.6）：**材质数组原样保留**。重建只换几何，材质名、顺序、PBR 全部沿用
- * 源文件的 `materials`，因为 `studio-external-models.ts` 里还有按 `material-<n>` 下标取色的
- * 遗留分支（basin 的台面是下标 1、nightstand 的台面是下标 2），改名会让这些分支静默失效。
- */
+/** 精修件重建器：把「槽位 → 构件分组」的几何写成 GLB（完整件 + Draco lite）。重建只换几何，材质名、顺序、PBR 全部沿用源文件的 `materials`，因为 `studio-external-models.ts` 里还有按 `material-<n>` 下标取色的遗留分支（basin 的台面是下标 1、nightstand 的台面是下标 2），改名会让这些分支静默失效。 */
 import fs from 'node:fs'
 import path from 'node:path'
 import { Document, Material, PropertyType } from '@gltf-transform/core'
@@ -57,18 +51,8 @@ export async function writeFullModel({ filePath, materials, groups, extras, root
   const root = document.getRoot()
   root.setExtras({ ...(root.getExtras() ?? {}), ...(extras ?? {}) })
 
-  /**
-   * 场景根节点：与全库其它 GLB 的结构一致（`scenes[0].nodes = [0]`，根节点无 mesh、
-   * 用 children 挂各构件）。**没有 scene 的 GLB 在 three 里 `gltf.scene === undefined`**
-   * —— `GLTFLoader` 取 `dependencies[0][json.scene || 0]`，`scenes` 缺省时拿到 undefined，
-   * 加载器不会报错，但整件模型什么都不显示（`loadResult.scene || loadResult.scenes?.[0]`
-   * 两条都是空）。漏掉 scene 就会让整库「看起来是空的」。
-   */
-  /**
-   * 根节点 / scene 名沿用**英文模型 id**（不是磁盘上的中文文件名）。重建时先写
-   * `*.rebuild.tmp.glb` 过闸门，若按临时文件名取名，闸门会把「根节点名变化」当成退化
-   * 而拒绝落盘（`basin` 就撞过）；文件名的中文主干也会让内部标识跟着 UI 文案漂移。
-   */
+  /** 场景根节点：与全库其它 GLB 的结构一致（`scenes[0].nodes = [0]`，根节点无 mesh、用 children 挂各构件）。 */
+  /** 根节点 / scene 名沿用**英文模型 id**（不是磁盘上的中文文件名）。重建时先写`*.rebuild.tmp.glb` 过闸门，若按临时文件名取名，闸门会把「根节点名变化」当成退化而拒绝落盘（`basin` 就撞过）；文件名的中文主干也会让内部标识跟着 UI 文案漂移。 */
   const modelId =
     rootName ?? parseModelPath(path.relative(modelsDir, filePath).replace(/\.rebuild\.tmp\.glb$/i, '.glb')).id
   const rootNode = document.createNode(modelId)
@@ -117,42 +101,20 @@ export async function writeFullModel({ filePath, materials, groups, extras, root
   return filePath
 }
 
-/**
- * 丢掉文档里已经存在的 Draco 扩展实例。
- *
- * 为什么要显式丢：对「已经是 Draco 的源件」（全库 256 个 lite、以及 `suv`/`scooter`
- * 这类以 Draco 形式入库的完整件）直接再 `createExtension(KHRDracoMeshCompression)`
- * 会得到**两个实例**；写回时旧实例仍在、`draco()` 只压缩新的一份，于是 BIN 里同时留下
- * 压缩段与未压缩回退段 —— 实测 `suv-lite` 因此从 126KB 涨到 1.5MB。
- */
+/** 丢掉文档里已经存在的 Draco 扩展实例。 */
 export function stripMeshCompression(document) {
   for (const extension of document.getRoot().listExtensionsUsed()) {
     if (extension.extensionName === 'KHR_draco_mesh_compression') extension.dispose()
   }
 }
 
-/**
- * 清掉没有任何 primitive / 动画 / 蒙皮引用的 accessor。
- *
- * 来源是导出器留下的孤儿 accessor：`suv` 的 180 个 accessor 里只有 60 个在用，
- * 另外 120 个会以裸字节形式留在 BIN 里（约 1.4MB）。只清 accessor，不碰材质/节点，
- * 免得把「死材质」这类需要保留的槽位一起删掉。
- */
+/** 清掉没有任何 primitive / 动画 / 蒙皮引用的 accessor。 */
 function pruneOrphanAccessors(document) {
-  // `keepAttributes` 必须开：glTF-Transform 默认会顺手删掉「材质没用到」的顶点属性，
-  // 全库有 200+ 个件带 TEXCOORD_0 但材质暂时不用贴图（`freezer` 就是），
-  // 默认值会把 UV 一起删掉，将来加贴图就会压成一个点。
+  // `keepAttributes` 必须开：glTF-Transform 默认会顺手删掉「材质没用到」的顶点属性，全库有 200+ 个件带 TEXCOORD_0 但材质暂时不用贴图（`freezer` 就是），默认值会把 UV 一起删掉，将来加贴图就会压成一个点。
   return document.transform(prune({ propertyTypes: [PropertyType.ACCESSOR], keepAttributes: true }))
 }
 
-/**
- * 由完整件重出 lite（Draco 压缩，材质与节点不动，落盘前对完整件做保真断言）。
- *
- * 断言口径：
- * - 材质名 / 节点名 / 贴图 / 扩展 / 面数 / 体积走 JSON 指纹（见 `asset-guard`）；
- * - 顶点数**不能**拿来判退化：Draco 会把完全重复的顶点去重（`floor-lamp` 15645 → 6721），
- *   这是无损的，所以几何正确性改用解码后的世界包围盒判定（误差 ≤1%）。
- */
+/** 由完整件重出 lite（Draco 压缩，材质与节点不动，落盘前对完整件做保真断言）。顶点数**不能**拿来判退化：Draco 会把完全重复的顶点去重（`floor-lamp` 15645 → 6721），这是无损的，所以几何正确性改用解码后的世界包围盒判定（误差 ≤1%）。 */
 export async function writeLiteFrom(filePath, litePath) {
   const { loadDocument, worldBounds } = await import('./model-document.mjs')
   const sourceBytes = fs.readFileSync(filePath)

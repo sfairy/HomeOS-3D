@@ -1,4 +1,4 @@
-/** - 模态框打开时聚焦首个可聚焦元素（优先 input/textarea/autofocus）。 */
+/** 模态框打开时聚焦首个可聚焦元素（优先 input/textarea/autofocus）。 */
 import { watch, nextTick, onUnmounted, type Ref } from 'vue'
 
 /** 可聚焦元素选择器：链接、按钮、输入框、文本域、下拉框及带 tabindex 的元素 */

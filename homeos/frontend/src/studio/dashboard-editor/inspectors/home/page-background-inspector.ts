@@ -1,18 +1,4 @@
-/**
- * 页面背景检查器的**宿主绑定**（`createPageBackgroundInspector`）。
- *
- * 字段表 / 编辑合并已经在 `page-background-spec.ts`（纯函数，可断言）。这里只做三件事：
- *
- * 1. 按选中组件填充控件（预设下拉只在首次构建，之后只改 value —— 每次重建会把焦点与
- * 滚轮位置一起冲掉）；
- * 2. 绑定「来源 / 布局 / 预设 / 透明度 / 位置四格」的**改属性**事件；
- * 3. 与上游一致的两条**关键行为**：
- * - 透明度拖动时先走 `previewOpacity` 做实时预览、松手（`change`）才写入文档；
- * - 位置四格显示的是**百分比**，写入的是**组件 `position` 的 px**（x/y 是中心点）。
- *
- * 透明度文档口径是 **0–1**，输入框显示 0–100；位置由组件 `position` 承载，
- * `properties` 里不再写 `position`。
- */
+/** 页面背景检查器的**宿主绑定**（`createPageBackgroundInspector`）。 */
 import {
   PAGE_BACKGROUND_PRESETS,
   normalizePageBackground,
@@ -86,12 +72,7 @@ function syncPressed(group: HTMLElement | null, attribute: string, activeValue: 
   }
 }
 
-/**
- * 同步检查器到当前组件。返回 `true` 表示「这个组件由本检查器负责」。
- *
- * 返回值用于宿主的 `hasInspector` 判定 —— 没有它，选中页面背景时会显示
- * 「专属属性尚未实现」的空态，而实际上属性就在下面。
- */
+/** 同步检查器到当前组件。 */
 export function syncPageBackgroundInspector(host: PageBackgroundInspectorHost): boolean {
   const component = host.component as
     | { id?: string; type?: string; properties?: Record<string, unknown>; position?: PageBackgroundPosition }
@@ -110,9 +91,7 @@ export function syncPageBackgroundInspector(host: PageBackgroundInspectorHost): 
   return true
 }
 
-/**
- * 内容区：备注 / 预设下拉 / 图片按钮 / 透明度 / 来源分段按钮。
- */
+/** 内容区：备注 / 预设下拉 / 图片按钮 / 透明度 / 来源分段按钮。 */
 function fillContentFields(
   host: PageBackgroundInspectorHost,
   properties: Record<string, unknown>,
@@ -138,13 +117,7 @@ function fillContentFields(
   if (opacity) opacity.value = String(Math.round(clamp(background.opacity, 0, 1) * 100))
 }
 
-/**
- * 位置区：布局分段按钮 + 四格百分比。
- *
- * `fill` 模式下四格整体隐藏且禁用 —— 藏起来但仍可 Tab 到会把焦点送到看不见的输入框。
- * 优先读组件 `position`；旧移植期文档没有可用的组件盒时回落到 `properties.position`
- * （百分比），这样老备份的「自由布局」不会突然变成铺满。
- */
+/** 位置区：布局分段按钮 + 四格百分比。 */
 function fillPositionFields(
   component: { position?: PageBackgroundPosition },
   background: PageBackground,
@@ -204,13 +177,7 @@ function ensurePresetOptions(select: HTMLSelectElement): void {
   )
 }
 
-/**
- * 绑定改属性事件（每个容器只绑一次）。
- *
- * 兼容上游的两段式提交：`input` 只预览透明度，`change` 才落文档。
- * 注意不能用 `?.addEventListener` 串起来 —— 没有 `previewOpacity` 时要退化成
- * 「input 就落文档」，否则拖动透明度会毫无反馈。
- */
+/** 绑定改属性事件（每个容器只绑一次）。注意不能用 `?.addEventListener` 串起来 —— 没有 `previewOpacity` 时要退化成「input 就落文档」，否则拖动透明度会毫无反馈。 */
 function installControls(host: PageBackgroundInspectorHost, componentId: string): void {
   const form = element<HTMLFormElement>('page-background-inspector')
   if (!form || form.dataset[BOUND_FLAG] === '1') return
@@ -242,8 +209,7 @@ function bindPresetAndOpacity(host: PageBackgroundInspectorHost, componentId: st
   const opacity = element<HTMLInputElement>(FIELD_IDS.opacity)
   if (!opacity) return
   opacity.addEventListener('input', () => {
-    // 没有 live-preview 通道时**什么都不做**：拖动中每帧写一次会把撤销栈拖满，
-    // 而「松手才生效」是用户能接受的最小代价。
+    // 没有 live-preview 通道时**什么都不做**：拖动中每帧写一次会把撤销栈拖满，而「松手才生效」是用户能接受的最小代价。
     const value = Number(opacity.valueAsNumber)
     if (Number.isFinite(value)) host.previewOpacity?.(componentId, clamp(value, 0, 100) / 100)
   })
@@ -287,8 +253,7 @@ function commitPosition(
   const background = normalizePageBackground(component?.properties)
   const position = resolvePositionBox(component, background, host.canvas) ?? defaultCanvasBox(host.canvas)
   const nextValue = pageBackgroundPositionAxisValue(axis, percent, position, host.canvas)
-  // 一次写全四格：旧文档只有百分比盒时，第一格编辑就把整盒迁到组件 `position`，
-  // 否则其余三轴会退回「铺满画布」。
+  // 一次写全四格：旧文档只有百分比盒时，第一格编辑就把整盒迁到组件 `position`，否则其余三轴会退回「铺满画布」。
   host.changePosition?.(componentId, {
     x: position.x,
     y: position.y,

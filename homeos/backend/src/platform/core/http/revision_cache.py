@@ -30,15 +30,11 @@ from collections import OrderedDict
 from collections.abc import Callable, Hashable
 from typing import Any, Generic, TypeVar
 
-#: 类型参数。这里刻意不用 PEP 695 的 ``class RevisionCache[Key, Value]:`` 方括号语法：
-#: 镜像构建链把后端源码交给 Cython 3.3 编译成 ``.so``，而 Cython 解析不了方括号形式的
-#: 泛型声明（``CompileError: Expected ':', found '['``），加密后端会直接构建失败。
-#: 与 ``platform/core/db/pagination.py`` 是同一约束。
+#: 类型参数。这里刻意不用 PEP 695 的 ``class RevisionCache[Key, Value]:`` 方括号语法：镜像构建链把后端源码交给 Cython 3.3 编译成 ``.so``，而 Cython 解析不了方括号形式的泛型声明（``CompileError: Expected ':', found '['``），加密后端会直接构建失败。与 ``platform/core/db/pagination.py`` 是同一约束。
 _KeyT = TypeVar("_KeyT", bound=Hashable)
 _ValueT = TypeVar("_ValueT")
 
-#: 默认容量。四类调用方（前端资源、项目修订、摄像头、场景）合计几十个键，
-#: 512 足够覆盖「多项目 × 多楼层」而不会长期占用内存。
+#: 默认容量。四类调用方（前端资源、项目修订、摄像头、场景）合计几十个键，512 足够覆盖「多项目 × 多楼层」而不会长期占用内存。
 DEFAULT_LIMIT = 512
 
 
@@ -73,8 +69,7 @@ class RevisionCache(Generic[_KeyT, _ValueT]):
         cached = self.get(key)
         if cached is not None:
             return cached
-        # 计算放在锁外：``factory`` 可能读盘几十毫秒，持锁会把其它请求全串起来。
-        # 代价是并发首算可能重复一次，但结果幂等，可以接受。
+        # 计算放在锁外：``factory`` 可能读盘几十毫秒，持锁会把其它请求全串起来。代价是并发首算可能重复一次，但结果幂等，可以接受。
         return self.put(key, factory())
 
     def clear(self) -> None:
@@ -86,8 +81,7 @@ class RevisionCache(Generic[_KeyT, _ValueT]):
             return len(self._entries)
 
 
-#: 前端资源版本：``(绝对路径, st_mtime_ns, st_size) -> FrontendResourceVersion``。
-#: 这是本仓库当前唯一的使用者（``platform.core.http.frontend_resources``）。
+#: 前端资源版本：``(绝对路径, st_mtime_ns, st_size) -> FrontendResourceVersion``。这是本仓库当前唯一的使用者（``platform.core.http.frontend_resources``）。
 frontend_revision_cache: RevisionCache[Any, Any] = RevisionCache()
 
 

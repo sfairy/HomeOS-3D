@@ -30,13 +30,11 @@ AUTO_BACKUP_MINUTE = 30
 #: 文案与 Cron 固定北京时间，避免容器 UTC 把 02:30 跑成上午 10:30
 AUTO_BACKUP_TZ = "Asia/Shanghai"
 
-#: ``retainDays`` 未配置（或 <1）时的安全默认保留天数。旧实现「<1 即不清理」，
-#: 磁盘只涨不跌；这里回退到最近 7 份，且仍永远保留最新一份。
+#: ``retainDays`` 未配置（或 <1）时的安全默认保留天数。旧实现「<1 即不清理」，磁盘只涨不跌；这里回退到最近 7 份，且仍永远保留最新一份。
 AUTO_BACKUP_RETAIN_ENV = "HOMEOS_AUTO_BACKUP_RETAIN_DAYS"
 DEFAULT_AUTO_BACKUP_RETAIN_DAYS = 7
 
-#: 数据盘可用比例低于该阈值时跳过本轮自动备份并告警，避免把盘写满先拖垮业务。
-#: 取值 0~1（不含 1）；非法回退 0.10。
+#: 数据盘可用比例低于该阈值时跳过本轮自动备份并告警，避免把盘写满先拖垮业务。取值 0~1（不含 1）；非法回退 0.10。
 BACKUP_MIN_FREE_RATIO_ENV = "HOMEOS_BACKUP_MIN_FREE_RATIO"
 DEFAULT_BACKUP_MIN_FREE_RATIO = 0.10
 
@@ -161,8 +159,7 @@ class AutoBackupService:
         if not ops.get("autoBackupEnabled"):
             logger.debug("自动备份未启用,跳过")
             return
-        # 维护闸门只拦 HTTP 请求，拦不住这里的进程内作业：恢复正在进行时必须主动让路，
-        # 否则备份会采到「库已换、数据文件挪了一半」的中间态。
+        # 维护闸门只拦 HTTP 请求，拦不住这里的进程内作业：恢复正在进行时必须主动让路，否则备份会采到「库已换、数据文件挪了一半」的中间态。
         if self._coordinator is not None and self._coordinator.maintenance:
             logger.warning("正在恢复业务数据，本次自动备份跳过")
             return

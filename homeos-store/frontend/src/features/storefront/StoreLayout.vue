@@ -84,14 +84,7 @@ const PAGE_TITLES: Record<string, string> = {
 
 const requiresAuth = computed(() => ["account", "referrals"].includes(storePage.value));
 
-/**
- * 切页时的会话复探。
- *
- * 首屏探针只在 StoreLayout 挂载时跑一次，SPA 内切页不会重跑：服务端会话过期 /
- * 被踢下线后，账号中心仍然拿内存里的旧数据渲染「已登录」，直到用户点某个按钮才
- * 收到一条 401 toast。这里在进入需要登录的页面时补一次轻量探测（节流 60s），
- * 401 由 `onStoreUnauthorized` 统一清态并提示。
- */
+/** 切页时的会话复探。 */
 const AUTH_PROBE_INTERVAL_MS = 60_000;
 let lastAuthProbeAt = 0;
 
@@ -108,8 +101,7 @@ function probeSessionAfterNavigation() {
 const authSettled = ref(false);
 
 watch([() => session.account, requiresAuth], ([current, needAuth]) => {
-  // 会话在页面里失效（401 广播 → resetSession）后要回到登录页，
-  // 否则账号中心会停在一堆空卡片上，用户看不出自己已经掉线。
+  // 会话在页面里失效（401 广播 → resetSession）后要回到登录页，否则账号中心会停在一堆空卡片上，用户看不出自己已经掉线。
   if (!authSettled.value || !needAuth || current) return;
   router.replace("/user/authentication/login");
 });
@@ -135,13 +127,10 @@ onMounted(async () => {
     // 首屏商品目录拉不下来 = 首页看着像「没上架」，属于用户可感知，必须说话。
     toast.show(errorMessage(error, "商品目录加载失败，请刷新重试。"), "err");
   });
-  // 服务端渲染这一页时给出的 `data-auth` 是登录态的唯一来源：
-  //   guest —— 确实没有会话，不打注定 401 的 `/auth/me`；
-  //   user/admin —— 有会话，探一次把账号、授权与订单读下来。
+  // 服务端渲染这一页时给出的 `data-auth` 是登录态的唯一来源：guest —— 确实没有会话，不打注定 401 的 `/auth/me`；user/admin —— 有会话，探一次把账号、授权与订单读下来。
   const probe = shouldProbeSession(serverAuthState());
   if (probe) {
-    // 会话探针失败是**可降级**的：拿不到账号就按未登录处理（下面会转登录页），
-    // 但必须留痕 —— 否则「会话过期」与「网络抖动」在日志里长得一模一样。
+    // 会话探针失败是**可降级**的：拿不到账号就按未登录处理（下面会转登录页），但必须留痕 —— 否则「会话过期」与「网络抖动」在日志里长得一模一样。
     await session.fetchMe().catch(logAndIgnore("会话探针 /auth/me"));
   }
   authSettled.value = true;
@@ -154,8 +143,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   document.removeEventListener("pointerdown", onDocumentPointerDown);
-  // 支付轮询必须随外壳一起停：它是自续期的 `setTimeout`，离开站点页（例如点「管理后台」）
-  // 后仍会继续打接口，且在订单 fulfilled 时还会 `location.assign` 把用户从后台拽回账号页。
+  // 支付轮询必须随外壳一起停：它是自续期的 `setTimeout`，离开站点页（例如点「管理后台」）后仍会继续打接口，且在订单 fulfilled 时还会 `location.assign` 把用户从后台拽回账号页。
   order.stopPaymentPolling();
 });
 </script>

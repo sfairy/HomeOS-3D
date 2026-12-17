@@ -64,8 +64,7 @@ def _extract(attributes: dict[str, Any]) -> tuple[float | None, float | None, fl
         y = _coordinate(raw.get("y"))
         if x is None or y is None:
             continue
-        # `-1/-1` 是 HA 集成约定俗成的「坐标未知」哨兵：单个数可能是合法坐标，
-        # 两个同时为 -1 才判定为未知（否则机器人会被画在原点左下角）。
+        # `-1/-1` 是 HA 集成约定俗成的「坐标未知」哨兵：单个数可能是合法坐标，两个同时为 -1 才判定为未知（否则机器人会被画在原点左下角）。
         if x == -1.0 and y == -1.0:
             continue
         heading = _coordinate(raw.get("angle", raw.get("heading")))

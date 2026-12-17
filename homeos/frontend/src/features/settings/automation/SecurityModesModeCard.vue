@@ -1,7 +1,4 @@
-<!--
-  单个安防模式（如 armed_away / armed_home 等）配置卡片。编辑场景名称、图标、
-  联动家庭模式，并管理联动动作列表（域/服务/实体），支持批量与单条添加。
--->
+<!-- 单个安防模式（如 armed_away / armed_home 等）配置卡片。编辑场景名称、图标、联动家庭模式，并管理联动动作列表（域/服务/实体），支持批量与单条添加。 -->
 <template>
   <section v-if="mode" :class="['sm-mode-card', props.embedded && 'sm-mode-card--embedded']">
     <header class="sm-mode-head">

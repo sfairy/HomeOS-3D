@@ -57,16 +57,7 @@ export function applyDetailsRatio(runtime: StudioAppRuntime) {
     )
 }
 
-/**
- * 记录用户手动调整后的面板比例（拖拽分隔条 / 方向键）。
- *
- * 只在这两条**用户显式**路径写缓存：引擎在场景 payload 到达后也会 apply* 一次，但那一刻
- * `.studio-shell` 可能还没完成布局（量出来的最小宽度偏高），拿那次结果写缓存会把下次
- * 进入时的首帧带偏。拖拽与方向键都发生在稳定布局上，值可信。
- *
- * 场景 payload 自己的比例由 `startupStudio` 在 `applyLoadedDraft` 之后直接写（见那里），
- * 不经过这里。
- */
+/** 记录用户手动调整后的面板比例（拖拽分隔条 / 方向键）。 */
 export function cachePanelRatios(runtime: StudioAppRuntime): void {
   const settings = runtime.appCtx.studioState.settings
   writeStudioPanelRatios({
@@ -75,22 +66,9 @@ export function cachePanelRatios(runtime: StudioAppRuntime): void {
   })
 }
 
-/**
- * 工作区主视图与壳层之间的事件契约。
- *
- * 单独成文件而且**只有常量**：引擎侧的 `studio-workspace-view` 与 Vue 入口
- * `StudioView.vue` 都要用它，直接从引擎模块 import 会把 editor-3d / overlap 那一串
- * 依赖拖进入口 chunk（还会打乱 chunk 初始化顺序那道门禁）。
- */
+/** 工作区主视图与壳层之间的事件契约。单独成文件而且**只有常量**：引擎侧的 `studio-workspace-view` 与 Vue 入口`StudioView.vue` 都要用它，直接从引擎模块 import 会把 editor-3d / overlap 那一串依赖拖进入口 chunk（还会打乱 chunk 初始化顺序那道门禁）。 */
 
-/**
- * 切到「3D为主」前请壳层退出「平面聚焦」。
- *
- * 聚焦态把右栏压成 `0 !important` 且 `visibility: hidden` / `pointer-events: none`，
- * 而 3D 面板正好要搬进那一列 —— 不先退出，画布会被量成 0×0，**切换条也跟着隐身**，
- * 用户没有可点的入口切回平面。聚焦的真源在 Vue store 里（根类由它算出），
- * 所以引擎只能发事件请壳层改，不能自己改 class。
- */
+/** 切到「3D为主」前请壳层退出「平面聚焦」。聚焦的真源在 Vue store 里（根类由它算出），所以引擎只能发事件请壳层改，不能自己改 class。 */
 export const LEAVE_PLAN_FOCUS_EVENT = 'studio:leave-plan-focus'
 
 export function closeOpenPopovers(runtime: StudioAppRuntime) {
@@ -105,24 +83,12 @@ export function createLightGroup(runtime: StudioAppRuntime) {
   ;(runtime.appCtx.pendingLightPropertyApply = null), runtime.lightPropertyApplyDialogElement.close()
 }
 
-/**
- * 侧栏内滚区的滚动条：默认透明，真正滚动时才显形。
- *
- * CSS 那头只提供「透明 / 显形」两态（`.is-scrolling`），切到显形态必须由真实滚动事件驱动：
- * `::-webkit-scrollbar-thumb` 没有「正在滚动」这类状态伪类，纯 CSS 做不到。
- *
- * `scroll` 事件不冒泡，但在 document 的**捕获**阶段能收到每个元素自己的滚动，
- * 所以这里只挂一个全局监听，就不用给每个滚动容器单独接线、也不必随容器重建重挂。
- * 挂载是模块级单例（`installed`），重复进入绘制页不会叠加监听。
- */
+/** 侧栏内滚区的滚动条：默认透明，真正滚动时才显形。CSS 那头只提供「透明 / 显形」两态（`.is-scrolling`），切到显形态必须由真实滚动事件驱动：`::-webkit-scrollbar-thumb` 没有「正在滚动」这类状态伪类，纯 CSS 做不到。 */
 
 /** 只有侧栏这几个容器需要「隐藏 → 滚动显形」，别处的滚动条保持原样。 */
 const SCROLL_HOSTS = ':is(#asset-grid, .placed-items-list, #light-layer-panel, .floor-list)'
 
-/**
- * 滚动停下多久后收起滑块。
- * 太短会在惯性滚动 / 滚轮连滚的间隙里闪烁，太长又像「一直显示」，0.8s 与系统浮层条接近。
- */
+/** 滚动停下多久后收起滑块。太短会在惯性滚动 / 滚轮连滚的间隙里闪烁，太长又像「一直显示」，0.8s 与系统浮层条接近。 */
 const HIDE_DELAY_MS = 800
 
 let installed = false
@@ -154,29 +120,7 @@ export function installScrollbarReveal(): void {
   )
 }
 
-/**
- * 工作区主视图切换（`createEditorWorkspace` 的对应实现）。
- *
- * 语义不是「改列宽」，而是**把两块画布在两个位置之间对调**：
- * - `plan` 平面为主：中栏放大 `#plan-stage`，右栏顶部是 3D 预览；
- * - `three` 3D 为主：中栏放 3D 预览（真正的大画布），右栏顶部退成「平面副视图」。
- *
- * 是物理移动 DOM 节点。这里照做而不是用 CSS 调换顺序，原因是副视图形态不同：
- * 平面面板退到右栏时只保留一条紧凑工具条（`.editor-secondary-view` 里隐藏 `.tool-group`），
- * 纯改列宽做不出这个形态。
- *
- * 对调会同时改掉两块画布的宽高，所以每次切换后平面都要按**新画布**重新量尺寸并整幅适应
- * （`fitPlanToCanvas`）：从小副视图放大回来时沿用旧 zoom 会把户型裁掉一角，反方向
- * 又会在画布上只剩一小块，两个方向都应当整幅适应。
- *
- * 切换条挂在**当前主视图的画布宿主**（`#plan-stage` / `#preview-3d`）上，而不是面板：
- * `.plan-panel` / `.preview-card` 没有 `position: relative`，挂面板会按外层定位，
- * 「右上角」这个语义就丢了。上游 `createEditorWorkspace` 同样是 `querySelector('#plan-stage')`。
- *
- * 安全性说明：被移动的两个节点（`.plan-panel` / `.preview-card`）在 Vue 模板里是**静态子树**
- * （没有 v-if / v-for），Vue 只会就地 patch 属性，不会依赖它们的父节点，
- * 所以命令式重挂不会和渲染器打架。移动节点本身不会销毁 canvas，WebGL 上下文保留。
- */
+/** 工作区主视图切换（`createEditorWorkspace` 的对应实现）。这里照做而不是用 CSS 调换顺序，原因是副视图形态不同：平面面板退到右栏时只保留一条紧凑工具条（`.editor-secondary-view` 里隐藏 `.tool-group`），纯改列宽做不出这个形态。 */
 
 type WorkspaceMode = 'plan' | 'three'
 
@@ -212,12 +156,7 @@ interface Rect {
 }
 
 interface WorkspaceViewOptions {
-  /**
-   * 切换前：结束进行中的手势、收起浮层、退出与新主视图冲突的编辑态。
-   *
-   * 不再交回平面取景快照：切换后平面一律在新画布上整幅适应（见 `fitPlanToCanvas`），
-   * 旧 zoom / 中心点不跨主副视图保留。
-   */
+  /** 切换前：结束进行中的手势、收起浮层、退出与新主视图冲突的编辑态。不再交回平面取景快照：切换后平面一律在新画布上整幅适应（见 `fitPlanToCanvas`），旧 zoom / 中心点不跨主副视图保留。 */
   beforeChange?: (nextMode: WorkspaceMode) => void
   /** 切换后：重绘两个视图（平面已经在新画布上适应）。 */
   afterChange?: (previousMode: WorkspaceMode) => void
@@ -290,13 +229,7 @@ function createBar(): WorkspaceBar {
   return { element, buttons, note }
 }
 
-/**
- * 主副视图对调后，平面画布的宽高都变了；切换条按钮的语义是「换个大画布看」，
- * 所以每次切换都按新画布整幅适应，而不是沿用旧 zoom / 中心点。
- *
- * 顺序必须是「先量尺寸，再适应」：`resizePlanStage` 同时更新 canvas 背板与
- * `planViewWidth/Height`，而 `resetView` 的可用宽高正是取自这两个值。
- */
+/** 主副视图对调后，平面画布的宽高都变了；切换条按钮的语义是「换个大画布看」，所以每次切换都按新画布整幅适应，而不是沿用旧 zoom / 中心点。顺序必须是「先量尺寸，再适应」：`resizePlanStage` 同时更新 canvas 背板与`planViewWidth/Height`，而 `resetView` 的可用宽高正是取自这两个值。 */
 function fitPlanToCanvas(runtime: StudioAppRuntime): void {
   runtime.resizePlanStage?.()
   runtime.resetView?.()
@@ -414,13 +347,7 @@ function overlayRectsOf(state: WorkspaceState, root: HTMLElement): Rect[] {
 }
 
 function createWorkspaceView(runtime: StudioAppRuntime, options: WorkspaceViewOptions = {}): WorkspaceView {
-  /*
-   * 嵌入舞台（`/api/v1/modules/interaction3d/stage.html`）只有一个全屏 `#preview-3d`：
-   * `stage.css` 会把 `.details-panel` 里**除 `.preview-card` 以外**的子元素全部
-   * `display:none !important`。一旦这里参与「平面 / 3D 对调」，默认的 `plan` 模式就会把
-   * `.preview-card` 搬进 `.editor-secondary-view` —— 那正是一个被隐藏的容器，于是 3D 画布
-   * 被量成 0×0，总览页的 3D 交互只剩天气层（云）在动。舞台不提供切换入口，直接不布线。
-   */
+  /* 嵌入舞台（`/api/v1/modules/interaction3d/stage.html`）只有一个全屏 `#preview-3d`：`stage.css` 会把 `.details-panel` 里**除 `.preview-card` 以外**的子元素全部`display:none !important`。 */
   if (runtime.isEmbeddedStage) return { mode: 'plan', refresh: () => {}, overlayRects: () => [], dispose: () => {} }
   const dom = collectDom()
   if (!dom) return { mode: 'plan', refresh: () => {}, overlayRects: () => [], dispose: () => {} }
@@ -457,12 +384,7 @@ function createWorkspaceView(runtime: StudioAppRuntime, options: WorkspaceViewOp
   }
 }
 
-/**
- * 在 boot 里一行接上：默认钩子全部走 runtime facade，不再从 boot 作用域抓闭包。
- *
- * 这样 boot 那边只需要 `bindWorkspaceView(studioRuntime)`，避免为了四个回调
- * 往已经贴着行数预算的引导文件里再加一段。
- */
+/** 在 boot 里一行接上：默认钩子全部走 runtime facade，不再从 boot 作用域抓闭包。这样 boot 那边只需要 `bindWorkspaceView(studioRuntime)`，避免为了四个回调往已经贴着行数预算的引导文件里再加一段。 */
 /** 按 `appCtx` 记录实例：boot 的 facade 需要在不持有引用的前提下刷新提示条。 */
 const workspaceViewsByAppCtx = new WeakMap<object, WorkspaceView>()
 

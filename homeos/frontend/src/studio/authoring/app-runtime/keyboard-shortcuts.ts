@@ -3,21 +3,10 @@ import type { EditorResources } from '@/studio/platform/editor-resources'
 import { type StudioControlElement } from '../app-types'
 import { trimSharedGeometryCache } from '../shared-geometry-cache'
 
-/* 全局键盘/窗口消息短路（撤销重做、相机、导出快捷键等）。
- *
- * 从 `studio-app/boot.ts` 整块搬出：读 `appCtx` / DOM 句柄与选中的实现函数，
- * 写的是 `appCtx.*` 与文档对象，不回写闭包里的可变绑定。
- *
- * 注册方式：优先经 `deps.resources`（`EditorResources`）显式登记 —— 卸载时按实例释放，
- * 不再依赖 `legacy-scope` 改写 `window.addEventListener`。未注入时退回直接注册，保证
- * 既有调用方（以及 `legacy-scope` 的窗口接管）行为不变。这是「渐进迁移」的第一步：
- * 迁完一个模块，窗口改写就少覆盖一处。
- */
+/* 全局键盘/窗口消息短路（撤销重做、相机、导出快捷键等）。 */
 
 export function bindGlobalShortcuts(deps: Record<string, any>): void {
-  // 统一入口：注入 resources 时登记，否则直接监听（旧行为）。
-  // 事件参数保持宽松类型：调用方按具体事件读取字段（key / code / metaKey …），
-  // 与本文件其余部分一致（`deps: Record<string, any>`）。
+  // 统一入口：注入 resources 时登记，否则直接监听（旧行为）。事件参数保持宽松类型：调用方按具体事件读取字段（key / code / metaKey …），与本文件其余部分一致（`deps: Record<string, any>`）。
   const on = (target: EventTarget, type: string, listener: (event: any) => void, options?: AddEventListenerOptions) => {
     const resources = deps.resources as EditorResources | undefined
     if (resources) resources.on(target, type, listener as EventListener, options)
@@ -157,9 +146,7 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
                 .map((selectedItemEntry: any) => selectedItemEntry.id)
         if (selectedItemIds.length) {
           windowKeyDownEvent.preventDefault()
-          // 方向键说的是「屏幕上」的上下左右，而平面图可以被旋转（`#rotate-plan-view`
-          // 会把角度写进草稿的 `planViewRotation`）。直接把方向键当平面坐标增量，转
-          // 180° 后上下左右正好全反，转 90° 后上下变左右 —— 这就是「方向反了」的根因。
+          // 方向键说的是「屏幕上」的上下左右，而平面图可以被旋转（`#rotate-plan-view` 会把角度写进草稿的 `planViewRotation`）。直接把方向键当平面坐标增量，转180° 后上下左右正好全反，转 90° 后上下变左右 —— 这就是「方向反了」的根因。
           const nudgedPlanDirection = planDirectionForScreenArrow(arrowKeyDirections, appCtx.planView.rotation),
             elementSnapshotBeforeMove = captureUndoSnapshot(),
             nudgeStep = moveStepMeters(windowKeyDownEvent) * (getPixelsPerMeter() || 1),

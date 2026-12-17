@@ -48,8 +48,7 @@ function confirm() {
       <div class="confirm-dialog__icon">⌫</div>
       <h2 :id="TITLE_ID">{{ dialogs.purge?.title || "清理历史数据" }}</h2>
       <p :id="MESSAGE_ID">{{ dialogs.purge?.message }}</p>
-      <!-- impact 由 DiagnosticsView 传入，是源码里的静态字面量（含 <b>/<code> 强调），
-           没有任何动态输入拼入，因此 v-html 不构成注入面。 -->
+      <!-- impact 由 DiagnosticsView 传入，是源码里的静态字面量（含 <b>/<code> 强调），没有任何动态输入拼入，因此 v-html 不构成注入面。 -->
       <div :id="IMPACT_ID" class="confirm-dialog__impact" v-html="dialogs.purge?.impact"></div>
       <label class="hb-field">
         <span>清理多少天以前的记录（至少 1 天）</span>

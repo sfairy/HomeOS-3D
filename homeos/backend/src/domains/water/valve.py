@@ -62,8 +62,7 @@ class WaterValveService:
                 "service": service,
                 "entity_id": entity_id,
                 "service_data": {},
-                # 幂等键：连点两次只下发一次；换分钟再点仍然生效（用户可能就是
-                # 想再关一次确认）。
+                # 幂等键：连点两次只下发一次；换分钟再点仍然生效（用户可能就是想再关一次确认）。
                 "idempotency_key": f"water-valve:{'close' if close else 'open'}:{entity_id}",
             },
             policy="http",

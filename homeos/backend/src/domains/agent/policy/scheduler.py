@@ -56,8 +56,7 @@ from ....platform.core.runtime.background import spawn_background
 
 logger = logging.getLogger("homeos.agent.scheduler")
 
-#: 单条计划任务的执行上限（秒）。与聊天路径的工具超时保持一致：动作里可能调 HA，
-#: 半开连接会把整轮 `tick()` 挂住，后面的任务全部顺延。
+#: 单条计划任务的执行上限（秒）。与聊天路径的工具超时保持一致：动作里可能调 HA，半开连接会把整轮 `tick()` 挂住，后面的任务全部顺延。
 SCHEDULED_TASK_TIMEOUT_S = 30.0
 
 
@@ -301,8 +300,7 @@ class AgentSchedulerService:
             if not row.enabled:
                 row.next_run_at = None
             else:
-                # 启用前再校验一次最小间隔：老任务可能是这条规则上线前建的（或由备份导入），
-                # 只在创建时检查会让它们永久绕过限制、每分钟真的下发一次。
+                # 启用前再校验一次最小间隔：老任务可能是这条规则上线前建的（或由备份导入），只在创建时检查会让它们永久绕过限制、每分钟真的下发一次。
                 if str(row.schedule_type or "").upper() == "RECURRING":
                     interval_error = validate_recurring_interval(
                         str(row.cron or ""), str(row.timezone or "") or self._timezone()
@@ -312,8 +310,7 @@ class AgentSchedulerService:
                         return {"ok": False, "message": interval_error}
                 next_run = self._compute_next(row, now_naive())
                 if next_run is None:
-                    # 启用一个算不出下次触发的任务（cron 永不成立 / 一次性任务没有时间）
-                    # 只会得到一个永远不跑的「已启用」任务，这里直接拒绝并保持原状。
+                    # 启用一个算不出下次触发的任务（cron 永不成立 / 一次性任务没有时间）只会得到一个永远不跑的「已启用」任务，这里直接拒绝并保持原状。
                     return {
                         "ok": False,
                         "message": "任务的下次执行时间无法计算（cron 表达式不成立或缺少 runAt），无法启用",
@@ -397,9 +394,7 @@ class AgentSchedulerService:
                 continue
             self._running.add(task_id)
             try:
-                # 每个任务都要有超时：动作走 tools.execute（HA 调用可能半开连接挂住几分钟）。
-                # 没有超时时，`tick()` 会被一条任务永久占住 —— 下一轮的 07:00 场景全部迟到，
-                # 而聊天路径本身是有 15s 上限的，这里必须对齐。
+                # 每个任务都要有超时：动作走 tools.execute（HA 调用可能半开连接挂住几分钟）。没有超时时，`tick()` 会被一条任务永久占住 —— 下一轮的 07:00 场景全部迟到，而聊天路径本身是有 15s 上限的，这里必须对齐。
                 results.append(
                     await asyncio.wait_for(self._execute_task(task), timeout=SCHEDULED_TASK_TIMEOUT_S)
                 )
@@ -420,8 +415,7 @@ class AgentSchedulerService:
             row = session.execute(select(AgentScheduledTask).where(AgentScheduledTask.id == task_id)).scalars().first()
             if row is None or not bool(row.enabled):
                 return None
-            # 仍须到期：同一进程用 _running 去重，但手动 tick 与后台 tick 可能交错，
-            # 上一轮已经把 next_run_at 推到未来的任务不能再跑一次。
+            # 仍须到期：同一进程用 _running 去重，但手动 tick 与后台 tick 可能交错，上一轮已经把 next_run_at 推到未来的任务不能再跑一次。
             if row.next_run_at is None or row.next_run_at > now:
                 return None
             snapshot = {
@@ -533,8 +527,7 @@ class AgentSchedulerService:
             if self._tools is None:
                 return "failed", "工具服务未就绪", {}
             if action_tool == "send_notification":
-                # 提醒是「系统到点投递」：创建者解绑后仍然应该送达，否则用户设的闹钟
-                # 会因为没有绑定身份而静默消失。send_notification 自身仍要求非空身份。
+                # 提醒是「系统到点投递」：创建者解绑后仍然应该送达，否则用户设的闹钟会因为没有绑定身份而静默消失。send_notification 自身仍要求非空身份。
                 notify_actor = actor or SYSTEM_NOTIFY_ACTOR
                 raw = await self._tools.execute(action_tool, action_args, notify_actor)
                 result = raw if isinstance(raw, dict) else {"raw": raw}
@@ -567,8 +560,7 @@ class AgentSchedulerService:
         task = claimed
         started_at = now_naive()
         actor = actor_from_snapshot(task.get("actor"))
-        # 与对话链路同一份「设备范围」：到期执行时也要叠加 Agent 白名单，
-        # 否则设置页里限制过的设备仍然能被定时任务控制。
+        # 与对话链路同一份「设备范围」：到期执行时也要叠加 Agent 白名单，否则设置页里限制过的设备仍然能被定时任务控制。
         actor = await apply_device_allowlist(self._agent_config, actor)
         status, message, result = await self._perform_action(task, actor)
         finished_at = now_naive()
@@ -627,8 +619,7 @@ class AgentSchedulerService:
         task = await run_db(self._load_task_payload, task_id)
         if task is None:
             return {"ok": False, "message": "计划任务不存在"}
-        # 与 tick 共用 ``_running``：手动「执行一次」和到点执行撞在一起时，
-        # 把同一条任务的设备动作连发两遍（门锁/阀门/场景都是不可幂等的）。
+        # 与 tick 共用 ``_running``：手动「执行一次」和到点执行撞在一起时，把同一条任务的设备动作连发两遍（门锁/阀门/场景都是不可幂等的）。
         if task_id in self._running:
             return {"ok": False, "message": "任务正在执行中，请稍后再试"}
         self._running.add(task_id)
@@ -715,8 +706,7 @@ class AgentSchedulerService:
             row.last_status = info["status"]
             row.last_error = info["message"] if info["status"] == "failed" else ""
             row.run_count = int(row.run_count or 0) + 1
-            # next_run_at / enabled 已在 _claim_sync 推进；此处仅在用户执行中途停用时清排程，
-            # 或对仍启用的周期任务用 finished_at 再校准一次下次时间（与 claim 一致则幂等）。
+            # next_run_at / enabled 已在 _claim_sync 推进；此处仅在用户执行中途停用时清排程，或对仍启用的周期任务用 finished_at 再校准一次下次时间（与 claim 一致则幂等）。
             if not bool(row.enabled):
                 row.next_run_at = None
             elif row.schedule_type == "RECURRING":

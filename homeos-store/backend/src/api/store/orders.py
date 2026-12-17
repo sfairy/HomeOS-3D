@@ -109,12 +109,9 @@ def list_orders(
     skip = max(0, int(offset or 0))
     orders = _account_orders(session, account, limit=size, offset=skip)
     pending = [item for item in orders if item.status == "pending"]
-    # 列表路径不再逐笔串行查单（一笔慢渠道就能把响应拖到几十秒）：有界并发 + 总预算，
-    # 超出预算的订单交给后台 payment_sweep_loop 巡检补账；响应字段与排序保持不变。
-    # 入账订单的列与 license 关系由 _reconcile_payments 一并重读，这里不再逐笔 refresh。
+    # 列表路径不再逐笔串行查单（一笔慢渠道就能把响应拖到几十秒）：有界并发 + 总预算，超出预算的订单交给后台 payment_sweep_loop 巡检补账；响应字段与排序保持不变。入账订单的列与 license 关系由 _reconcile_payments 一并重读，这里不再逐笔 refresh。
     _reconcile_payments(session, request, pending)
-    # 读路径不再同步跑 ``expire_stale_orders``（GET 上开写事务、单次最多改 200 笔订单
-    # 加商品/优惠码计数）。过期收尾由支付巡检覆盖，列表最多滞后一轮（30s）。
+    # 读路径不再同步跑 ``expire_stale_orders``（GET 上开写事务、单次最多改 200 笔订单加商品/优惠码计数）。过期收尾由支付巡检覆盖，列表最多滞后一轮（30s）。
     return {
         "items": [order_payload(order) for order in orders],
         "ordersTotal": _account_orders_total(session, account),
@@ -213,8 +210,7 @@ def _flush_order_with_retry(session, order: Order, account: AuthedAccount) -> No
     for _ in range(_ORDER_NO_ATTEMPTS - 1):
         if outcome != "retry":
             break
-        # 订单号撞车：换一个号重试。撞号是服务端随机数的事，与顾客的请求频率无关，
-        # 不能报成「请求过于频繁」。
+        # 订单号撞车：换一个号重试。撞号是服务端随机数的事，与顾客的请求频率无关，不能报成「请求过于频繁」。
         logger.warning("订单号 %s 冲突，重新生成后重试", order.order_no)
         order.order_no = new_order_no()
         outcome = _flush_order(session, order)
@@ -242,19 +238,14 @@ def _reserve_stock_and_coupon(
     discount: int,
 ) -> None:
     """先占库存、再核销优惠码（顺序不可颠倒，理由见下）。"""
-    # 顺序很重要：**先占库存，再核销优惠码**。
-    # 反过来的话，「库存不足 → 409」这条最常走的失败路径会在已经扣掉一个优惠码名额
-    # **之后**才抛出：请求级会话虽然会回滚，但名额计数是 `UPDATE … SET count = count + 1`
-    # 直接写的，中途任何一次 flush / 新会话（`record_attempt_in_new_session` 那类）都可能
-    # 把它落库，回滚就救不回来了 —— 用户看到「已售罄」，码却已经废掉。
+    # 顺序很重要：**先占库存，再核销优惠码**。反过来的话，「库存不足 → 409」这条最常走的失败路径会在已经扣掉一个优惠码名额之后**才抛出：请求级会话虽然会回滚，但名额计数是 `UPDATE … SET count = count + 1`直接写的，中途任何一次 flush / 新会话（`record_attempt_in_new_session` 那类）都可能把它落库，回滚就救不回来了 —— 用户看到「已售罄」，码却已经废掉。
     if not fulfill.reserve_stock(session, product, 1):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="该商品已售罄。")
     if coupon is not None:
         try:
             coupons.redeem_coupon(session, order, coupon, account, discount)
         except coupons.CouponUnavailable as error:
-            # 核销失败在这里同样是干净的：整个请求回滚，上面刚占的库存一起释放
-            # （`reserve_stock` 与优惠码都在同一个请求级事务里）。
+            # 核销失败在这里同样是干净的：整个请求回滚，上面刚占的库存一起释放（`reserve_stock` 与优惠码都在同一个请求级事务里）。
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
 
@@ -279,21 +270,16 @@ def _complete_free_order(
     )
     session.flush()
     if order.fulfillment_mode != "manual":
-        # 与另外三条入账路径（支付宝 / 微信 / 人工确认）对齐：履约失败必须落
-        # ``fulfillment_failed`` + ``needs_review``，而不是抛穿成裸 500 让整笔事务回滚。
-        # 回滚会让订单回到 ``pending``，而**没有**任何失败标记 —— 前端看到「没有付款码」
-        # 会让用户重试，重试又签一张激活码。
+        # 与另外三条入账路径（支付宝 / 微信 / 人工确认）对齐：履约失败必须落``fulfillment_failed`` + ``needs_review``，而不是抛穿成裸 500 让整笔事务回滚。回滚会让订单回到 ``pending``，而**没有**任何失败标记 —— 前端看到「没有付款码」会让用户重试，重试又签一张激活码。
         try:
             fulfill.fulfill_order(session, order=order, setting=setting)
         except Exception as exc:
             logger.exception("0 元订单履约失败 order=%s", order.order_no)
             _mark_fulfillment_failed(session, order_id=order.id, error=exc)
             session.commit()
-            # 失败态是用 core UPDATE 写的（synchronize_session=False），
-            # 内存里的 order 还是 paid，必须刷新后再序列化给前端。
+            # 失败态是用 core UPDATE 写的（synchronize_session=False），内存里的 order 还是 paid，必须刷新后再序列化给前端。
             session.refresh(order)
-            # 形状保持「订单对象 + 附加错误字段」：前端 ``api<StoreOrder>('/orders')``
-            # 直接按订单读，包一层 ``{order: ...}`` 会让它把整包当成订单（status 读不到）。
+            # 形状保持「订单对象 + 附加错误字段」：前端 ``api<StoreOrder>('/orders')``直接按订单读，包一层 ``{order: ...}`` 会让它把整包当成订单（status 读不到）。
             return JSONResponse(
                 {
                     **order_payload(order),
@@ -411,8 +397,7 @@ def create_order(
     order_type, license_action = _resolve_order_action(
         product, is_addon=is_addon, is_upgrade=not is_addon and target_license is not None
     )
-    # 只解析一次：Order.payment_provider 与真正建单渠道必须来自同一次读取，
-    # 否则运营在两次调用之间改后台配置会让订单记录的渠道与实际支付渠道不一致。
+    # 只解析一次：Order.payment_provider 与真正建单渠道必须来自同一次读取，否则运营在两次调用之间改后台配置会让订单记录的渠道与实际支付渠道不一致。
     chosen = _resolve_requested_channel(setting, body, request) or default_channel_name(
         setting, request.app.state.settings
     )
@@ -441,18 +426,13 @@ def create_order(
     session.add(order)
     _flush_order_with_retry(session, order, account)
     _reserve_stock_and_coupon(session, order, product, coupon, account, discount)
-    # 预留会改 ``reserved_stock``、下单会改销量聚合，两者都出现在公开目录的响应里。
-    # 标记后由 after_commit 监听器失效缓存：否则最后一台被买走时，列表仍显示「在售」
-    # （默认 5s TTL 会自愈，但 TTL 可被调到 300s）。
+    # 预留会改 ``reserved_stock``、下单会改销量聚合，两者都出现在公开目录的响应里。标记后由 after_commit 监听器失效缓存：否则最后一台被买走时，列表仍显示「在售」（默认 5s TTL 会自愈，但 TTL 可被调到 300s）。
     mark_products_changed(session)
 
     if amount <= 0:
         return _complete_free_order(session, request, background, order, setting)
 
-    # 先把订单与库存/优惠码预留**提交**，再调支付渠道。
-    # SQLite 的写锁是库级的，而渠道下单是 15s 级别的 HTTP 调用；把它夹在事务里会让
-    # 所有并发写（含授权心跳的 nonce 插入、退款、其它下单）在 busy_timeout 后失败。
-    # 此时订单是 pending，未支付就由 TTL / 巡检关闭，语义不变。
+    # 先把订单与库存/优惠码预留**提交**，再调支付渠道。SQLite 的写锁是库级的，而渠道下单是 15s 级别的 HTTP 调用；把它夹在事务里会让所有并发写（含授权心跳的 nonce 插入、退款、其它下单）在 busy_timeout 后失败。
     session.commit()
     return _open_channel_payment(request, session, order, setting, product, chosen)
 
@@ -524,9 +504,7 @@ def archive_order(order_no: str, session: DbSession, account: AuthedAccount) -> 
     if order.account_id != account.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="订单不存在。")
     if order.status == "pending":
-        # 待支付订单不能归档：``_assert_no_pending_order`` 与部分唯一索引都不看
-        # ``archived_at``，归档后列表里看不到这笔单，但再下单仍会 409「你有一笔待支付
-        # 订单（…）」并指名一张看不见的订单。先取消再归档。
+        # 待支付订单不能归档：``_assert_no_pending_order`` 与部分唯一索引都不看``archived_at``，归档后列表里看不到这笔单，但再下单仍会 409「你有一笔待支付订单（…）」并指名一张看不见的订单。先取消再归档。
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="待支付订单不能归档，请先取消订单。",

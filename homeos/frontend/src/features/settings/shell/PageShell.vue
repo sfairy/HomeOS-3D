@@ -1,4 +1,3 @@
-/** - 统一渲染顶部 Hero 头部、子导航、tabs 与主体； */
 <template>
   <div
     v-show="active"
@@ -43,9 +42,7 @@
 
     <slot name="tabs" />
 
-    <!-- 设置页唯一的滚动体：整个右侧内容区（`overflow-y: auto`）。
-         没有它时键盘用户无法把焦点送进设置内容，只能靠读屏虚拟光标 ——
-         补 `v-scroll-region` 后仅在溢出时挂 tabindex=0 + role=region。 -->
+    <!-- 设置页唯一的滚动体：整个右侧内容区（`overflow-y: auto`）。没有它时键盘用户无法把焦点送进设置内容，只能靠读屏虚拟光标 —— 补 `v-scroll-region` 后仅在溢出时挂 tabindex=0 + role=region。 -->
     <div
       v-if="scrollBody"
       :class="['settings-page-inset settings-page-inset--scroll', bodyClass]"
@@ -64,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+/** 统一渲染顶部 Hero 头部、子导航、tabs 与主体。 */
 import { computed, useSlots } from 'vue'
 import PageHeader from '@/features/settings/shell/PageHeader.vue'
 import { pageTitle, pageDescription } from '@/kernel/registry/settings-nav'

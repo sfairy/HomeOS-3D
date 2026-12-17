@@ -1,17 +1,6 @@
 import { type Ray, type Vec3 } from './gesture'
 import { supportsItemThreeRotation } from '../items/item-pose'
-/**
- * 灯带的三轴方向操作（`studio-editor-light-gizmo.js` 的几何部分）。
- *
- * 灯带和普通物件不同：它除了位置，还有三个彼此独立的角度。
- * - `rotation` 平面方向（绕竖轴转，决定灯带沿着哪面墙）
- * - `verticalRotation` 安装倾斜（绕长度轴外的那根水平轴，决定发光面倾角）
- * - `stripRollRotation` 出光方向（绕长度轴翻滚，决定朝上 / 朝下 / 洗墙）
- *
- * 用四元数把三轴叠成 `yaw → installation → emission`；这里用等价的向量旋转实现，
- * 避免把 three 引入纯几何模块（圆环投影与角度换算要能单独断言）。
- * 顺序必须与 `strip-light-spec.ts` 的渲染顺序一致，否则工具条上的「正角度」会与实际方向相反。
- */
+/** 灯带的三轴方向操作（`studio-editor-light-gizmo.js` 的几何部分）。顺序必须与 `strip-light-spec.ts` 的渲染顺序一致，否则工具条上的「正角度」会与实际方向相反。 */
 
 export type LightAxis = 'rotation' | 'verticalRotation' | 'stripRollRotation' | 'rollRotation'
 
@@ -81,12 +70,7 @@ function rotateAroundAxis(vector: Vec3, axis: Vec3, angleRadians: number): Vec3 
 
 const WORLD_UP: Vec3 = { x: 0, y: 1, z: 0 }
 
-/**
- * 射线与「过 `point`、法线为 `normal`」的平面求交。
- *
- * 法线与射线的夹角余量取 0.035（约 2°）：再平就求不出稳定的交点，
- * 硬算会把指针位置放大成几十米外的点。
- */
+/** 射线与「过 `point`、法线为 `normal`」的平面求交。法线与射线的夹角余量取 0.035（约 2°）：再平就求不出稳定的交点，硬算会把指针位置放大成几十米外的点。 */
 export function planeRayPoint(ray: Ray, point: Vec3, normal: Vec3): Vec3 | null {
   const denominator = dot(normal, ray.direction)
   if (Math.abs(denominator) < 0.035) return null
@@ -114,8 +98,7 @@ const LONG_AXIS_LOCAL: Vec3 = { x: 1, y: 0, z: 0 }
 /** 灯带 / 灯具 / 三轴物件共享的基向量（上游 `lightFrame` 的等价实现）。 */
 export function lightFrame(pose: LightPoseLike): LightFrame {
   const isStrip = pose.type === 'striplight'
-  // 三轴物件（家具 / 上传模型 / 庭院模型）：`verticalRotation` 绕自身 **Z**（左右倾斜）、
-  // `rollRotation` 绕自身 **X**（前后俯仰），与 `item-pose.ts` 的合成顺序一致。
+  // 三轴物件（家具 / 上传模型 / 庭院模型）：`verticalRotation` 绕自身 **Z**（左右倾斜）、`rollRotation` 绕自身 **X**（前后俯仰），与 `item-pose.ts` 的合成顺序一致。
   const isThreeAxis = !isStrip && supportsItemThreeRotation(pose as { type?: string })
   const yawRadians = (-finite(pose.rotation) * Math.PI) / 180
   const tiltRadians = (finite(pose.verticalRotation) * Math.PI) / 180
@@ -151,13 +134,10 @@ function lightRingAxes(pose: LightPoseLike): Array<{ field: LightAxis; axis: Vec
     axes.push({ field: 'stripRollRotation', axis: frame.longAxis })
     return axes
   }
-  // 三轴旋转：普通家具 / 上传模型 / 独立庭院模型给两个额外环。
-  // 用自身坐标系的两根轴（Z 左右倾斜、X 前后俯仰），与 `item-pose.ts` 的合成顺序一致；
-  // 灯类与安防模型不在合格集合里，走各自的分支。
+  // 三轴旋转：普通家具 / 上传模型 / 独立庭院模型给两个额外环。用自身坐标系的两根轴（Z 左右倾斜、X 前后俯仰），与 `item-pose.ts` 的合成顺序一致；灯类与安防模型不在合格集合里，走各自的分支。
   if (supportsItemThreeRotation(pose as { type?: string })) {
     axes.push({ field: 'verticalRotation', axis: frame.tiltAxis })
-    // 滚转用**独立的 rollAxis**（自身 X）：`longAxis` 已经叠了滚转，拿它当旋转轴会让
-    // 「俯仰环」自己绕着自己转，拖起来像原地打转。
+    // 滚转用**独立的 rollAxis**（自身 X）：`longAxis` 已经叠了滚转，拿它当旋转轴会让「俯仰环」自己绕着自己转，拖起来像原地打转。
     axes.push({ field: 'rollRotation', axis: frame.rollAxis })
   }
   return axes
@@ -169,12 +149,7 @@ export function unwrapRingRadians(lastRadians: number, currentRadians: number): 
   return Math.atan2(Math.sin(delta), Math.cos(delta))
 }
 
-/**
- * 射线在「垂直于 `axis`、过 `center`」的平面上的方位角（弧度）。
- *
- * `u / v` 是平面内的一组正交基，由调用方按手柄定义给出 —— 只用 `axis` 推导基
- * 会在轴接近 ±Y 时翻转，两端手柄的「正方向」跟着对调。
- */
+/** 射线在「垂直于 `axis`、过 `center`」的平面上的方位角（弧度）。`u / v` 是平面内的一组正交基，由调用方按手柄定义给出 —— 只用 `axis` 推导基会在轴接近 ±Y 时翻转，两端手柄的「正方向」跟着对调。 */
 export function ringRayAngle(ray: Ray, center: Vec3, axis: Vec3, u: Vec3, v: Vec3): number | null {
   const planePoint = planeRayPoint(ray, center, axis)
   if (!planePoint) return null
@@ -211,15 +186,7 @@ export function lightMovePosition(
   }
 }
 
-/**
- * 灯带 gizmo 的 SVG 路径几何（`studio-editor-light-gizmo.js` 的绘制部分）。
- *
- * 只做「世界圆环 / 世界箭头 → 屏幕折线」的换算，不碰 DOM、不读状态：这样圆环投影可以单独断言，
- * 复杂度也不会压在工具条模块里。
- *
- * 采样而不是解析投影：透视相机下圆环投影是椭圆（极端角度还会被裁剪），
- * 40 段折线在 240px 尺度上肉眼无差别，比解椭圆简单且天然处理遮挡。
- */
+/** 灯带 gizmo 的 SVG 路径几何（`studio-editor-light-gizmo.js` 的绘制部分）。 */
 
 /** 圆环采样段数。用 0..64 共 65 个点，标签取第 8 个（约 45°）。 */
 const RING_SAMPLES = 64
@@ -250,12 +217,7 @@ export interface GizmoHandleSpec {
   /** 手柄上的短标签（「平面方向」/「X」…）。 */
   short: string
   color: string
-  /**
-   * 旋转方向符号（`handles[i].sign`）。
-   *
-   * 平面方向环的采样基与 three 的绕 Y 正方向相反，所以它取 `-1`；
-   * 少了这个符号，拖动圆环的旋转方向会与读数相反（「正角度反而向左转」）。
-   */
+  /** 旋转方向符号（`handles[i].sign`）。平面方向环的采样基与 three 的绕 Y 正方向相反，所以它取 `-1`；少了这个符号，拖动圆环的旋转方向会与读数相反（「正角度反而向左转」）。 */
   sign: number
   path: string
   head: string
@@ -415,12 +377,7 @@ function rotateHandles(input: {
   return handles
 }
 
-/**
- * 非灯具的中心「平面移动」十字（`move-center`）。
- *
- * 家具的旋转环里没有三根轴箭头，用户仍需要一个「按住这里在平面上拖」的抓手；
- * 画一个 12px 的 `#ffc071` 十字，命中后按水平面求交移动物件。
- */
+/** 非灯具的中心「平面移动」十字（`move-center`）。家具的旋转环里没有三根轴箭头，用户仍需要一个「按住这里在平面上拖」的抓手；画一个 12px 的 `#ffc071` 十字，命中后按水平面求交移动物件。 */
 function planeCenterHandle(
   center: Vec3,
   project: (world: Vec3) => { x: number; y: number } | null,
@@ -470,9 +427,7 @@ function moveHandles(input: {
   const handles: GizmoHandleSpec[] = []
   basis.forEach((rawAxis, index) => {
     const axis = normalize(rawAxis)
-    // 箭头**屏幕长度固定 58px**（上游 `0x3a / pixelsPerMeter`）：
-    // 用物件尺寸当世界长度会让小灯的箭头只有 20px 出头，尺规上「点不中就走 14px 阈值」，
-    // 于是顶视图下 Y 轴消失、Z 轴偶尔消失 —— 看起来像「手柄少了一根」。
+    // 箭头**屏幕长度固定 58px**（上游 `0x3a / pixelsPerMeter`）：用物件尺寸当世界长度会让小灯的箭头只有 20px 出头，尺规上「点不中就走 14px 阈值」，于是顶视图下 Y 轴消失、Z 轴偶尔消失 —— 看起来像「手柄少了一根」。
     const { scale, direction } = projectedAxisScale(input.center, axis, input.project)
     const armWorld = scale > 1e-6 ? Math.max(input.radius, MOVE_ARROW_LENGTH_PX / scale) : input.radius
     const startWorld: Vec3 = {

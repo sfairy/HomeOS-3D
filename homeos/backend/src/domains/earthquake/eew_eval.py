@@ -31,8 +31,7 @@ logger = logging.getLogger("homeos.earthquake.eval_parts")
 
 #: 同一事件两次预警之间震级变化的最小阈值（M）
 MAGNITUDE_MERGE_THRESHOLD = 0.5
-#: 跨源指纹：发震时刻窗口（秒）。取 10 分钟——台网与 EEW 的发布延迟常达数分钟，
-#: 120s 会把「同一个地震的两次通报」当成两次独立事件。
+#: 跨源指纹：发震时刻窗口（秒）。取 10 分钟——台网与 EEW 的发布延迟常达数分钟，120s 会把「同一个地震的两次通报」当成两次独立事件。
 CROSS_SOURCE_TIME_WINDOW_SEC = 600
 #: 跨源指纹：震中距上限（km）。150km 覆盖不同机构定位偏差。
 CROSS_SOURCE_DIST_KM = 150
@@ -86,8 +85,7 @@ def _eew_suppress_duplicate(
 ) -> dict[str, Any] | None:
     """同事件震级未升或跨源指纹命中时返回抑制结果，否则 None。"""
     prev_magnitude = dedupe.lastMagnitude
-    # 同事件必须用**有符号**增量：旧实现用 abs()，于是震级下调（M5.6 → M4.9，EEW 常态）
-    # 也会被当成升级，再触发一次全屏预警，属于重复告警 + 误导性升级。
+    # 同事件必须用**有符号**增量：旧实现用 abs()，于是震级下调（M5.6 → M4.9，EEW 常态）也会被当成升级，再触发一次全屏预警，属于重复告警 + 误导性升级。
     if eew.event_id == dedupe.activeEventId:
         if eew.magnitude - prev_magnitude <= magnitude_merge_threshold:
             # 保留既有 activeEventId 与「上次预警震级」：抑制上报不得污染震级升级基线。
@@ -221,17 +219,7 @@ def evaluate_eew_for_alert(
     if cfg.home_lat is None or cfg.home_lon is None:
         return {"kind": "skip", "message": "⚠️ 收到 EEW 但未设置家庭坐标"}
 
-    # 演练事件：**永远触发**，且**绝不写去重表**。
-    #
-    # 曾经的实现让演练走完整条去重链路。后果不是「演练不准」而是**真实地震不响**：
-    # 演练用「家庭坐标 + 0.15°」（约 20km）、震级固定 6.0，正好落在跨源指纹窗口
-    # （150km / 10 分钟 / 震级差 ≤0.5）里。于是演练结束后 10 分钟内，附近任何
-    # 震级相近的真实地震都会被判「跨源去重」而静默丢弃 —— 一条 M6 的演练把
-    # 之后 10 分钟的真实预警关掉了。
-    #
-    # 两个方向都要挡：
-    #   1. 不查重（演练是用户手动触发的，不该被任何真实事件抑制）；
-    #   2. 不记指纹、不动 activeEventId（否则反过来污染真实事件）。
+    # 演练事件：**永远触发**，且**绝不写去重表**。不记指纹、不动 activeEventId（否则反过来污染真实事件）。
     if _is_simulation_eew(eew):
         return _build_eew_alert_decision(
             eew,
@@ -267,8 +255,7 @@ NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
 
 _CJK_RE = re.compile(r"[\u3400-\u9fff]")
 
-# 进程级反向地理编码缓存：结果与无结果都缓存，避免每轮震情刷新重复打上游。
-# 事件循环内只做同步 dict 操作，无 await，因此无需额外锁。
+# 进程级反向地理编码缓存：结果与无结果都缓存，避免每轮震情刷新重复打上游。事件循环内只做同步 dict 操作，无 await，因此无需额外锁。
 _PLACE_ZH_CACHE: OrderedDict[str, tuple[str | None, float]] = OrderedDict()
 
 
@@ -572,9 +559,7 @@ class EarthquakeStatusMixin:
     """状态 / 诊断方法：挂到 ``EarthquakeService``，对外 API 不变。"""
 
     if TYPE_CHECKING:
-        # 宿主契约：这些属性由 ``EarthquakeService.__init__`` 初始化。写成
-        # ``TYPE_CHECKING`` 下的属性声明，静态检查据此收窄，运行期不会多出任何东西
-        # （类体属性声明会触发「未初始化实例变量」，属性则不会，且宿主仍可正常赋值）。
+        # 宿主契约：这些属性由 ``EarthquakeService.__init__`` 初始化。写成``TYPE_CHECKING`` 下的属性声明，静态检查据此收窄，运行期不会多出任何东西（类体属性声明会触发「未初始化实例变量」，属性则不会，且宿主仍可正常赋值）。
         from .eew_diagnostics import EewDiagnosticsBuffer
         from .wolfx_ws import WolfxWsClient
 

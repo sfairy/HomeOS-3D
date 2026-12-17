@@ -1,23 +1,8 @@
 #!/usr/bin/env bun
 /**
  * 统一产品版本号：把仓库里所有「版本槽位」一次改到同一版本，并自检不遗漏。
- *
- * bun ops/release/set-version.mjs # 改写 + 自检
- * bun ops/release/set-version.mjs --check # 只自检，不改写（CI 可用）
- *
- * 面向「指定语义化版本、全仓库对齐」。
- *
- * 设计要点
- * 1. 槽位「正则 + 改写」集中在 `SLOTS` 里声明，**改写与自检共用同一份清单**，
- * 不会出现「脚本改了 A、漏了 B」的漂移。
- * 2. 槽位用「文件 glob」而不是固定文件名，新增文档 / 新增.env.example 会自动纳入。
- * 3. 三层自检（任何一层不过就非零退出）：
- * - 严格层：全仓库重跑一遍槽位规则，必须 0 变更（证明没有漏网的槽位）；
- * - 泄漏层：文档 / 脚本 / 清单里凡「版本语义行」出现的三段式版本号，必须等于目标版本；
- * - 归档层：`源代码/` 为上游发布包留档，脚本永不改动（列出来提醒）。
- *
- * 不动的目录：`源代码`（留档）、`node_modules`、`.git`、`dist`、`build`、
- * 任意层级的 `data`、`.venv*`、`__pycache__` 与缓存类目录。
+ * 用法：`bun ops/release/set-version.mjs`（改写 + 自检）、`bun ops/release/set-version.mjs --check`（只自检，CI 可用）。
+ * 三层自检：严格层（槽位规则必须 0 变更）、泄漏层（版本语义行不得残留其它版本号）、归档层（`源代码/` 不改动）。
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -91,12 +76,9 @@ const PACKAGE_JSON_FILES = [
   'packages/shared/package.json',
 ]
 
-/**
- * 槽位清单。每条：`files`（glob 数组）、`label`、`pattern`（带 g/m 标志）、
- * `replace`（普通替换串；`__V__` = 目标版本）。
- */
+/** 槽位清单。每条：`files`（glob 数组）、`label`、`pattern`（带 g/m 标志）、`replace`（普通替换串；`__V__` = 目标版本）。 */
 const SLOTS = [
-  // ── 各 workspace package.json 的顶层 version ───────────────────────────────
+  // ── 各 workspace package.json 的顶层 version
   ...PACKAGE_JSON_FILES.map((file) => ({
     file,
     label: 'package.json 顶层 version',
@@ -104,7 +86,7 @@ const SLOTS = [
     replace: '$1__V__$2',
   })),
 
-  // ── .env.example：镜像 tag 与版本钉 ───────────────────────────────────────
+  // ── .env.example：镜像 tag 与版本钉
   ...[
     ['#?HOMEOS_VERSION=', 'HOMEOS_VERSION'],
     ['#?HOMEOS_IMAGE=ghcr\\.io/sfairy/homeos:', 'HOMEOS_IMAGE'],
@@ -116,7 +98,7 @@ const SLOTS = [
     replace: '$1__V__',
   })),
 
-  // ── 文档 / 脚本里的命令示例 ───────────────────────────────────────────────
+  // ── 文档 / 脚本里的命令示例
   {
     files: DOC_FILES,
     label: '命令示例 --version',
@@ -148,7 +130,7 @@ const SLOTS = [
     replace: '$1__V__',
   },
 
-  // ── CI 注释里的版本示例 ──────────────────────────────────────────────────
+  // ── CI 注释里的版本示例
   {
     files: ['.github/workflows/*.yml'],
     label: 'CI 注释「该版本号（如 x）」',
@@ -156,18 +138,16 @@ const SLOTS = [
     replace: '$1__V__$2',
   },
 
-  // ── 界面兜底版本号（后端没下发 site.version 时显示） ─────────────────────
+  // ── 界面兜底版本号（后端没下发 site.version 时显示）
   {
     file: 'homeos/frontend/src/kernel/ui/SceneStage.vue',
     label: '入户页场景壳版本兜底',
-    // 该文件渲染的是 `pkg.version`（package.json 单一真源），槽位按当前实际路径登记，
-    // 只为「有人手写成具体版本号」时兜底；动态绑定不该被改写成死字面量。
+    // 该文件渲染的是 `pkg.version`（package.json 单一真源），槽位按当前实际路径登记，只为「有人手写成具体版本号」时兜底；动态绑定不该被改写成死字面量。
     pattern: /(version \|\| ')[^']*(')/g,
     replace: '$1__V__$2',
   },
   {
-    // ⚠ 组件层已收敛到 `src/shared/`，旧路径 `src/components/SceneStage.vue` 不存在；
-    // 槽位指向不存在的文件会让 `--check` 直接判失败（而不是静默跳过），必须跟随实际布局。
+    // ⚠ 组件层已收敛到 `src/shared/`，旧路径 `src/components/SceneStage.vue` 不存在；槽位指向不存在的文件会让 `--check` 直接判失败（而不是静默跳过），必须跟随实际布局。
     file: 'homeos-store/frontend/src/shared/SceneStage.vue',
     label: '商店场景页版本兜底',
     pattern: /(site\.version \|\| ")[^"]*(")/g,
@@ -176,9 +156,7 @@ const SLOTS = [
   {
     file: 'homeos/frontend/src/studio/entries/EditorView.vue',
     label: '编辑器页眉版本',
-    // 页眉渲染的是 `{{ pkg.version }}`（package.json 的单一真源），动态绑定天然
-    // 跟随版本，不该被改写成死字面量 —— 那会让 `pkg` 导入变成没人使用的残留。
-    // 槽位因此只兜「有人手写成具体版本号」的情况，绑定表达式不再匹配。
+    // 页眉渲染的是 `{{ pkg.version }}`（package.json 的单一真源），动态绑定天然跟随版本，不该被改写成死字面量 —— 那会让 `pkg` 导入变成没人使用的残留。槽位因此只兜「有人手写成具体版本号」的情况，绑定表达式不再匹配。
     pattern: /(class="version">)\d+\.\d+\.\d+(<)/g,
     replace: '$1__V__$2',
   },
@@ -206,7 +184,7 @@ const LEAK_LINE =
 /** 打印 `源代码/` 归档目录（脚本永不改动，列出来避免误会）。 */
 const ARCHIVE_DIRS = ['源代码']
 
-// ── glob 匹配（只支持 `*` / `**` / `?`，够用且无依赖） ──────────────────────
+// ── glob 匹配（只支持 `*` / `**` / `?`，够用且无依赖）
 function globToRegExp(glob) {
   let out = ''
   for (let index = 0; index < glob.length; index += 1) {
@@ -244,7 +222,7 @@ function slotAppliesTo(slot, relPath) {
   return (slot.files || []).some((glob) => matchesGlob(relPath, glob))
 }
 
-// ── 遍历仓库 ───────────────────────────────────────────────────────────────
+// ── 遍历仓库
 /** 无扩展名 / 非白名单扩展名、但要当文本处理的具体文件名。 */
 const TEXT_FILES = new Set(['bun.lock', '.env.example', '.env', '.env.local'])
 
@@ -268,7 +246,7 @@ function collectTextFiles() {
 
 const relOf = (filePath) => path.relative(REPO_ROOT, filePath).split(path.sep).join('/')
 
-// ── 规则执行 ───────────────────────────────────────────────────────────────
+// ── 规则执行
 function buildReplace(slot, version) {
   return slot.replace.replaceAll('__V__', version)
 }
@@ -328,7 +306,7 @@ function changedSnippet(slot, text, version) {
   return match ? match[0].trim() : version
 }
 
-// ── 主流程 ─────────────────────────────────────────────────────────────────
+// ── 主流程
 const [, , rawVersion, ...rest] = process.argv
 const flags = new Set(rest.filter((arg) => arg.startsWith('--')))
 
@@ -353,9 +331,7 @@ const version = rawVersion
 const checkOnly = flags.has('--check')
 const dryRun = flags.has('--dry-run')
 
-// 槽位指向的文件必须真实存在：路径写错（文件重命名 / 搬目录）时 `slotAppliesTo`
-// 永远不匹配，该槽位会静默退化成 no-op —— 严格层照样报「0 处残留」，
-// 界面上的版本号却一直停在旧值（本轮实测：两个槽位路径已失效）。
+// 槽位指向的文件必须真实存在：路径写错（文件重命名 / 搬目录）时 `slotAppliesTo` 永远不匹配，该槽位会静默退化成 no-op —— 严格层照样报「0 处残留」，界面上的版本号却一直停在旧值（本轮实测：两个槽位路径已失效）。
 const staleSlotFiles = [...new Set(SLOTS.filter((slot) => slot.file).map((slot) => slot.file))].filter(
   (relPath) => !fs.existsSync(path.join(REPO_ROOT, relPath)),
 )
@@ -376,8 +352,7 @@ console.log(`▶ 目标版本：${version}`)
 console.log(`  仓库根：${REPO_ROOT}`)
 console.log('')
 
-// 1) 改写（或 --check 只统计）；结果统一放进 nextByPath，供自检层复用，
-//    这样 --dry-run / --check 也能对「改写后应当长什么样」做校验。
+// 改写（或 --check 只统计）；结果统一放进 nextByPath，供自检层复用，这样 --dry-run / --check 也能对「改写后应当长什么样」做校验。
 let changedFiles = 0
 let slotHits = 0
 const reports = []
@@ -401,7 +376,7 @@ for (const { relPath, hits } of reports) {
 }
 console.log('')
 
-// 2) 严格层：对「改写后的内容」再跑一遍槽位规则，必须 0 变更。
+// 严格层：对「改写后的内容」再跑一遍槽位规则，必须 0 变更。
 const strictLeftovers = []
 for (const { relPath } of versionTexts) {
   const text = nextByPath.get(relPath)
@@ -409,7 +384,7 @@ for (const { relPath } of versionTexts) {
   if (next !== text) strictLeftovers.push({ relPath, hits })
 }
 
-// 3) 泄漏层：文档 / 脚本里的「版本语义行」不得残留别的三段式版本号。
+// 泄漏层：文档 / 脚本里的「版本语义行」不得残留别的三段式版本号。
 const leaks = []
 for (const { relPath } of versionTexts) {
   const inScope = LEAK_FILES.some((glob) => matchesGlob(relPath, glob))

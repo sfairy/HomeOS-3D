@@ -18,34 +18,16 @@ const setupToken = ref("");
 const errorText = ref("");
 const submitting = ref(false);
 const showRedirect = ref(false);
-/**
- * 管理员已创建，但浏览器把登录 Cookie 丢了（典型：浏览器策略，或商店在明文入口上下发了
- * 带 Secure 的 Cookie —— 例如 STORE_COOKIE_SECURE 写死成 true）。此时再跳 `/admin`
- * 只会看到登录屏，用户会以为初始化失败 —— 单独一屏说明。
- */
+/** 管理员已创建，但浏览器把登录 Cookie 丢了（典型：浏览器策略，或商店在明文入口上下发了带 Secure 的 Cookie —— 例如 STORE_COOKIE_SECURE 写死成 true）。此时再跳 `/admin` 只会看到登录屏，用户会以为初始化失败 —— 单独一屏说明。 */
 const sessionLost = ref(false);
-/**
- * 初始化状态的四态判定（由服务端 /setup/status 给出，不再由前端猜）：
- * - open：库中没有管理员，可以初始化（requiresToken 表示这次访问是否必须带引导密钥）；
- * - initialized：已有管理员，本页只负责跳转；
- * - unreachable：状态都没读到（服务未起 / 装配异常返回 503），照实说明而不是假装可初始化。
- *
- * 「检查中」这一态已经没有了：探测上移到路由守卫（`shared/utils/setup-status.ts`），
- * 视图 setup 时拿到的是终态，首帧即最终布局。
- */
+/** 初始化状态的四态判定（由服务端 /setup/status 给出，不再由前端猜）：open：库中没有管理员，可以初始化（requiresToken 表示这次访问是否必须带引导密钥）； */
 const snapshot = peekSetupStatus();
 const state = ref<SetupState>(snapshot?.state ?? "unreachable");
 const requiresToken = ref(snapshot?.requiresToken ?? false);
 const statusHint = ref(snapshot?.hint ?? "");
 const statusError = ref(snapshot?.error ?? "");
 
-/**
- * 坞体的抬头与坞脚文字，按形态收成四处。
- *
- * 改造前这四种形态（会话丢失 / 检查中 / 可初始化 / 已初始化）各自把
- * 「边缘光 + 四角 + eyebrow + secure + h1 + desc + DeckTiles + copy」写了一遍 ——
- * 结构一模一样，只有文字不同。文字归这里，结构归 EntryShell，模板只剩「本形态独有的内容」。
- */
+/** 坞体的抬头与坞脚文字，按形态收成四处。 */
 const panelView = computed(() => {
   if (sessionLost.value) {
     return {
@@ -84,10 +66,7 @@ function tokenFromFragment() {
   return setupTokenFromHash(location.hash);
 }
 
-/**
- * 引导密钥在 setup 阶段就取值并抹掉地址栏：`setup()` 比 `onMounted` 早一步，
- * 既能保证首帧输入框里已经有值（不再「空框 → 预填」闪一下），也少一次历史记录残留。
- */
+/** 引导密钥在 setup 阶段就取值并抹掉地址栏：`setup()` 比 `onMounted` 早一步，既能保证首帧输入框里已经有值（不再「空框 → 预填」闪一下），也少一次历史记录残留。 */
 const fragmentToken = tokenFromFragment();
 /** 首帧就把引导密钥写进输入框：不再「空框 → 预填」闪一下。 */
 if (fragmentToken) setupToken.value = fragmentToken;
@@ -99,8 +78,7 @@ onMounted(() => {
       history.replaceState(null, "", location.pathname + location.search);
     });
   }
-  // 已有管理员：这一页从此刻起**不再提供创建入口**（服务端 `/setup` 本身也已经 302 到
-  // `/admin`，这里兜住「客户端直接进 SPA 路由」与「页面已渲染后才完成初始化」两种情形）。
+  // 已有管理员：这一页从此刻起**不再提供创建入口**（服务端 `/setup` 本身也已经 302 到`/admin`，这里兜住「客户端直接进 SPA 路由」与「页面已渲染后才完成初始化」两种情形）。
   if (state.value === "initialized") {
     showRedirect.value = true;
     window.setTimeout(() => {
@@ -209,9 +187,7 @@ async function submit() {
 
 
 <template>
-  <!-- 外壳（.hos-page / 背景 / .hos-dock / .hos-panel / 边缘光 / 四角）来自共享 EntryShell；
-       引导轨、抬头、坞脚文字由 panelView 提供，本页只写「当前形态独有的内容」。
-       `:panel-key` 让形态变化（会话丢失 → 表单…）时重放一次 180ms 入场，而不是整页重建。 -->
+  <!-- 外壳（.hos-page / 背景 / .hos-dock / .hos-panel / 边缘光 / 四角）来自共享 EntryShell；引导轨、抬头、坞脚文字由 panelView 提供，本页只写「当前形态独有的内容」。`:panel-key` 让形态变化（会话丢失 → 表单…）时重放一次 180ms 入场，而不是整页重建。 -->
   <EntryShell
     class="hb-page-shell"
     tone="lumen"
@@ -225,8 +201,7 @@ async function submit() {
 
     <DeckTiles page="setup" />
 
-    <!-- 会话丢失：Cookie 级故障。处置细节含代码标识，放在正文里而不是 description
-         （后者是纯文本槽），避免把 <code> 塞进数据对象。 -->
+    <!-- 会话丢失：Cookie 级故障。处置细节含代码标识，放在正文里而不是 description（后者是纯文本槽），避免把 <code> 塞进数据对象。 -->
     <template v-if="sessionLost">
       <p class="hos-panel__desc">
         也可能是 <code>STORE_COOKIE_SECURE</code> 被写死成 <code>true</code>，而你是用
