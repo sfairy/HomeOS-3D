@@ -10,7 +10,7 @@ import type { Logger } from 'vite'
  * 为什么落在 `ops/` 而不是 `packages/shared`：后者是**产品**代码（浏览器侧，经 subpath
  * exports 由两个应用各自编译），而这里是构建期 Node 侧工具；混进产品包会让浏览器构建图
  * 平白多出 vite / esbuild 的依赖关系。`ops/` 本来就承载跨项目的构建工具
- * （`run-vue-tsc.mjs`、`docker/obfuscate_javascript.mjs`），沿用同一处。
+ * （`check-css-syntax.mjs`、`docker/obfuscate_javascript.mjs`），沿用同一处。
  *
  * 只收**实测确有的重复**（各自原本都有两份，其中 logger 是逐字节相同、只差一条注释）：
  *
@@ -30,7 +30,7 @@ import type { Logger } from 'vite'
  */
 
 // 依赖归属：本文件 import 的 `esbuild` / `vite` 声明在**仓库根** `package.json`（`ops/` 属根
-// workspace）—— 两个应用不必为了共用构建助手各自声明一遍，这与 P3e「vue-tsc 归属移到根」同理。
+// workspace）—— 两个应用不必为了共用构建助手各自声明一遍，这与 P3e「类型检查依赖归属移到根」同理。
 // 本文件由仓根的 `biome.json` 统一 lint/format（`files.includes` 覆盖 `ops/**`），没有
 // 应用侧的独立配置；类型由根 `tsconfig.node.json` 的 `typecheck:node` 把关（它从三个
 // vite 配置沿 import 追到这里）。

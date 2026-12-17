@@ -37,6 +37,7 @@ import HomeClimateChartChrome from './home-climate-chart/HomeClimateChartChrome.
 import ChartBody from './home-climate-chart/ChartBody.vue'
 import HomeClimateChartSummary from './home-climate-chart/HomeClimateChartSummary.vue'
 import { useHomeClimateChart } from './home-climate-chart/use-home-climate-chart'
+import type { HomeClimateChartStateVariant } from '@/kernel/registry/home-climate-chart-options'
 import './home-climate-chart/home-climate-chart.css'
 
 const props = defineProps({
@@ -68,7 +69,7 @@ const { loading, viewOptions, activeView, hasEntities, hasSeries, hasViewSeries,
  *  - 'no-data'     当前视图无可用数据序列
  *  - null          正常显示图表主体
  */
-const stateVariant = computed(() => {
+const stateVariant = computed<HomeClimateChartStateVariant | null>(() => {
   if (loading.value && !hasSeries.value) return 'loading'
   if (!hasEntities.value) return 'no-entities'
   if (!hasViewSeries.value) return 'no-data'

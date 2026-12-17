@@ -124,10 +124,12 @@ import { normalizeWeatherHubConfig } from '@/kernel/registry/weather-hub-options
 /**
  * 组件 Props
  * @property {boolean} embedded - 是否嵌入式渲染（无外层标题）
+ * @property {boolean} panelVisible - 面板是否可见（与天气中心其它子部件保持同一 props 契约）
  * @property {Object} config - Hub 配置对象（含 showPresence、presencePersonIds 等）
  */
 const props = defineProps({
   embedded: { type: Boolean, default: false },
+  panelVisible: { type: Boolean, default: true },
   config: { type: Object, default: () => ({}) },
 })
 

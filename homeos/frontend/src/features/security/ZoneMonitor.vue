@@ -130,16 +130,19 @@
   </div>
 </template>
 
-<script setup>
-import { toRef } from 'vue'
+<script setup lang="ts">
+import { toRef, type PropType } from 'vue'
 import { LayoutGrid, Shield } from '@lucide/vue'
 import { useSecurityZoneMonitor } from '@/features/security/zone'
 import { sensorStateLabel } from '@/features/security/zone-mode'
+import type { SecurityZoneDraft } from '@/features/security/zone-room'
 import './security.css'
 
+type LiveZone = SecurityZoneDraft & { armed?: boolean; sensors?: string[] }
+
 const props = defineProps({
-  liveZones: { type: Array, default: () => [] },
-  layoutZones: { type: Array, default: () => [] },
+  liveZones: { type: Array as PropType<LiveZone[]>, default: () => [] },
+  layoutZones: { type: Array as PropType<SecurityZoneDraft[]>, default: () => [] },
   secCurrentMode: { type: String, default: 'disarmed' },
   panelLoading: Boolean,
   panelReady: Boolean,
@@ -147,7 +150,10 @@ const props = defineProps({
 
 defineEmits(['go-config', 'edit-zone', 'filter-audit'])
 
-const armSelection = defineModel('armSelection', { type: Array, default: () => [] })
+const armSelection = defineModel<string[]>('armSelection', {
+  type: Array as PropType<string[]>,
+  default: () => [],
+})
 
 // 转为 ref 传入 composable，保证响应式追踪
 const liveRef = toRef(props, 'liveZones')
@@ -157,12 +163,12 @@ const modeRef = toRef(props, 'secCurrentMode')
 // 复用 composable 派生区域增强信息与汇总统计
 const { enrichedZones, summary } = useSecurityZoneMonitor(liveRef, layoutRef, modeRef)
 
-function isSelected(id) {
+function isSelected(id: string) {
   return armSelection.value.includes(id)
 }
 
 // 切换某区域的选中态（去重保持稳定顺序）
-function toggleSelect(id) {
+function toggleSelect(id: string) {
   const set = new Set(armSelection.value)
   if (set.has(id)) set.delete(id)
   else set.add(id)

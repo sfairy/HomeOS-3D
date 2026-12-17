@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "bun run --cwd ../packages/shared sync:scene && vite --config frontend/vite.config.ts",
     "build": "bun run --cwd ../packages/shared sync:scene && vite build --config frontend/vite.config.ts && node ../ops/scripts/resource-version.mjs --target store",
-    "typecheck": "node ../ops/lib/run-vue-tsc.mjs -p tsconfig.json --pretty false --noEmit",
+    "typecheck": "tsc --runExternalCode -p tsconfig.json --pretty false --noEmit",
     "stage-plan": "node frontend/scripts/stage-plan.mjs",
     "lint": "bun run --cwd .. lint",
     "lint:ci": "bun run --cwd .. lint && node ../ops/lib/check-css-syntax.mjs frontend/src",
@@ -21,7 +21,7 @@
     "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-vue": "^6.1.1",
     "esbuild": "^0.28.2",
-    "typescript": "^6.0.3",
+    "typescript": "7.1.1-rc",
     "vite": "8.4.4"
   },
   "dependencies": {

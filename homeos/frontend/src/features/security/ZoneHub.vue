@@ -44,8 +44,8 @@
     <SecurityZoneMonitor
       v-if="view === 'monitor'"
       v-model:arm-selection="armSelection"
-      :live-zones="liveZones"
-      :layout-zones="layoutZones"
+      :live-zones="monitorLiveZones"
+      :layout-zones="monitorLayoutZones"
       :sec-current-mode="secCurrentMode"
       :panel-loading="secPanelLoading"
       :panel-ready="secPanelReady"
@@ -66,10 +66,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, type PropType } from 'vue'
 import { Shield, Activity, Settings2 } from '@lucide/vue'
 import SecurityZoneMonitor from '@/features/security/ZoneMonitor.vue'
 import SecurityZoneConfigPanel from '@/features/security/ZoneConfigPanel.vue'
+import type { SecurityZoneDraft } from '@/features/security/zone-room'
 
 const props = defineProps({
   liveZones: { type: Array, default: () => [] },
@@ -82,7 +83,15 @@ const props = defineProps({
 
 const emit = defineEmits(['saved', 'filter-audit'])
 
-const armSelection = defineModel('armSelection', { type: Array, default: () => [] })
+type MonitorLiveZone = SecurityZoneDraft & { armed?: boolean; sensors?: string[] }
+
+const armSelection = defineModel<string[]>('armSelection', {
+  type: Array as PropType<string[]>,
+  default: () => [],
+})
+// 运行时 props 用通用 Array 声明，这里收窄为区域类型后再传给 RegionMonitor（ZoneMonitor）。
+const monitorLiveZones = computed(() => props.liveZones as MonitorLiveZone[])
+const monitorLayoutZones = computed(() => props.layoutZones as SecurityZoneDraft[])
 
 // 当前视图：monitor 运行监控 / config 区域配置
 const view = ref('monitor')

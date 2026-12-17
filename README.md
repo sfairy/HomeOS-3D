@@ -204,7 +204,7 @@ bun run dev -- --lan     # 局域网
 | `check:dist-assets` | 校验 `.br` / `.gz` sidecar、压缩后的 static CSS/JS 与产物完整性 |
 | `image:app` / `image:store` | 组装运行镜像 |
 | `set-version <x.y.z>` | 全仓版本槽位对齐 |
-| `typecheck` | shared 构建 + 两个前端 `vue-tsc` |
+| `typecheck` | shared 构建 + 两个前端原生 `tsc`（TypeScript 7 + `@vue/content-mapper`） |
 | `typecheck:node` | vite 配置 / `ops` 脚本类型 |
 | `lint:py` | `ruff check`；类型检查无 `bun run` 入口，直接跑 `.venv-store/bin/pyright` |
 

@@ -9,7 +9,7 @@
  * - `perf-audit`：`deep: true` 侦听、bundle、图表 setOption；
  * - **本文件**：几何（视口单位 vs 画布单位、flex 最小尺寸）、层叠（`fixed` 落在包含块里、
  *   `contain: paint` 裁切浮层）、跨文件冲突（同一选择器 / 同一令牌的多源定义）、
- *   以及**样式表加载顺序契约**。这四类都不会让 `vue-tsc` 或构建失败。
+ *   以及**样式表加载顺序契约**。这四类都不会让类型检查或构建失败。
  *
  * 用法：
  *   node ops/checks/frontend/geometry-audit.mjs            # 只报告

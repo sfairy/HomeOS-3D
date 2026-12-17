@@ -44,23 +44,32 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 /**
  * HomeClimateChartChrome - 家居气候图表外壳组件
  * 渲染图表标题栏、视图切换标签与加载/无实体/无数据三种空态。
  */
 import { Thermometer, Droplets } from '@lucide/vue'
+import type { PropType } from 'vue'
+import type { HomeClimateChartStateVariant, HomeClimateChartView } from '@/kernel/registry/home-climate-chart-options'
 import './home-climate-chart.css'
 
 defineProps({
-  viewOptions: { type: Array, required: true },
+  viewOptions: {
+    type: Array as PropType<Array<{ id: HomeClimateChartView; label: string }>>,
+    required: true,
+  },
   stateVariant: {
-    type: String,
+    type: String as PropType<HomeClimateChartStateVariant | null>,
     default: null,
-    validator: (v) => v == null || ['loading', 'no-entities', 'no-data'].includes(v),
+    validator: (v: HomeClimateChartStateVariant | null) =>
+      v == null || ['loading', 'no-entities', 'no-data'].includes(v),
   },
   emptyTitle: { type: String, default: '' },
 })
 
-const activeView = defineModel('activeView', { type: String, required: true })
+const activeView = defineModel<HomeClimateChartView>('activeView', {
+  type: String as PropType<HomeClimateChartView>,
+  required: true,
+})
 </script>

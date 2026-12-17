@@ -92,7 +92,7 @@ const LEVEL_LABELS: Record<string, string> = {
 const FALLBACK_COLORS = ['#f472b6', '#fb7185', '#fbbf24', '#34d399', '#38bdf8', '#a78bfa', '#94a3b8']
 
 /** NOTIFICATION_HOUR_OPTIONS：常量集合，成员语义见定义处。 */
-export const NOTIFICATION_HOUR_OPTIONS = [24, 72, 168, 720] as const
+export const NOTIFICATION_HOUR_OPTIONS: number[] = [24, 72, 168, 720]
 
 function sourceChartColor(key: string, index = 0) {
   return SOURCE_COLORS[key] || FALLBACK_COLORS[index % FALLBACK_COLORS.length]

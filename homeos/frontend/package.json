@@ -16,7 +16,7 @@
     "lint": "bun run --cwd ../.. lint",
     "lint:ci": "bun run --cwd ../.. lint && node ../../ops/lib/check-css-syntax.mjs",
     "check:css": "node ../../ops/lib/check-css-syntax.mjs src public/static",
-    "typecheck": "node ../../ops/lib/run-vue-tsc.mjs -p tsconfig.json --noEmit",
+    "typecheck": "tsc --runExternalCode -p tsconfig.json --noEmit",
     "sync:three": "node scripts/build-three-vendor.mjs",
     "sync:three:check": "node scripts/build-three-vendor.mjs --check",
     "sync:hls": "node scripts/sync-hls-vendor.mjs",
@@ -46,7 +46,7 @@
     "postcss": "^8.5.35",
     "rollup-plugin-visualizer": "^7.3.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3",
+    "typescript": "7.1.1-rc",
     "vite": "8.4.4"
   }
 }

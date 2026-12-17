@@ -70,6 +70,15 @@
     "types": ["vite/client"]
   },
 
+  "contentMappers": [
+    {
+      "package": "@vue/content-mapper",
+      "extensions": [".vue"],
+      "include": ["src/**/*", "../../packages/shared/src/components/**/*"],
+      "options": { "dataAttributes": ["data-*", "popover"] }
+    }
+  ],
+
   "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue", "src/**/*.d.ts"],
 
   "exclude": ["node_modules", "dist"]

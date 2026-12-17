@@ -3,6 +3,9 @@ export const HOME_CLIMATE_CHART_HOURS = 24
 
 export type HomeClimateChartView = 'all' | 'temperature' | 'humidity'
 
+/** 图表外壳的状态变体；`null` 表示正常渲染图表主体。 */
+export type HomeClimateChartStateVariant = 'loading' | 'no-entities' | 'no-data'
+
 /** HOME_CLIMATE_CHART_VIEW_OPTIONS：常量集合，成员语义见定义处。 */
 export const HOME_CLIMATE_CHART_VIEW_OPTIONS: Array<{ id: HomeClimateChartView; label: string }> = [
   { id: 'all', label: '综合' },

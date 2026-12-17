@@ -1,5 +1,5 @@
 /* ── 原 useEventsView.ts 的实现 ── */
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch, type Ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
@@ -15,10 +15,10 @@ import {
 import { createEventsViewFilters } from './view'
 
 function buildEventsViewApi(parts: {
-  hours: ReturnType<typeof ref<number>>
-  entityFilter: ReturnType<typeof ref<string>>
-  domainFilter: ReturnType<typeof ref<string>>
-  page: ReturnType<typeof ref<number>>
+  hours: Ref<number>
+  entityFilter: Ref<string>
+  domainFilter: Ref<string>
+  page: Ref<number>
   meta: ReturnType<typeof createEventsViewMetaState>
   loaders: ReturnType<typeof createEventsViewLoaders>
   summaries: ReturnType<typeof createEventsViewSummaries>

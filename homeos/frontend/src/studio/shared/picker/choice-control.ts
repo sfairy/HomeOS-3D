@@ -157,3 +157,12 @@ export function defineChoiceControl(): void {
   registry.define(CHOICE_TAG, HbChoiceElement)
   defined = true
 }
+
+// `<hb-choice>` 运行期是自定义元素（Vite 编译侧由 `isCustomElement` 放行）；TS 7 的
+// Content Mapper 不读取 Vite 配置，模板检查会把未知标签当作待解析组件报 TS2339。
+// 在 GlobalComponents 里声明成宽松类型，仅用于让模板类型检查放行这个标签。
+declare module 'vue' {
+  interface GlobalComponents {
+    'hb-choice': any
+  }
+}

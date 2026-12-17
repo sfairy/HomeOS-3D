@@ -20,6 +20,14 @@
     },
     "types": ["node", "vite/client"]
   },
+  "contentMappers": [
+    {
+      "package": "@vue/content-mapper",
+      "extensions": [".vue"],
+      "include": ["frontend/src/**/*", "../packages/shared/src/components/**/*"],
+      "options": { "dataAttributes": ["data-*", "popover"] }
+    }
+  ],
   "include": [
     "frontend/src/**/*.ts",
     "frontend/src/**/*.vue",

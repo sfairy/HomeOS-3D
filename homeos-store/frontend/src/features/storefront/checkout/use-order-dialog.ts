@@ -29,7 +29,7 @@ interface OrderDialog {
  * `<dialog>` 开关 + 倒计时节拍。
  *
  * `dialog` 由调用方声明后传入，而不是在这里新建：模板里的 `ref="dialog"` 绑的是 SFC 作用域内
- * 的那个名字，若 ref 只在 composable 内部创建、SFC 只解构 `now`，vue-tsc 的 `noUnusedLocals`
+ * 的那个名字，若 ref 只在 composable 内部创建、SFC 只解构 `now`，模板类型检查的 `noUnusedLocals`
  * 会把解构出来的 `dialog` 判成未使用（模板引用不算脚本引用）。
  *
  * @param isOpen 弹窗可见性来源（传 getter 而不是 ref：调用方持有的是 store 里的 ref）

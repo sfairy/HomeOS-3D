@@ -41,7 +41,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type PropType } from 'vue'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { getSecurityPanelZonesFromLayout } from '@/domain/security/panel-layout'
 import SecurityOverviewSidebar from '@/features/security/OverviewSidebar.vue'
@@ -70,7 +70,7 @@ defineEmits(['toggle-sensor-filter', 'go-security-modes', 'refresh-audit', 'refr
 const alertsOnly = defineModel('alertsOnly', { type: Boolean, default: false })
 const boundOnly = defineModel('boundOnly', { type: Boolean, default: false })
 const secEventFilter = defineModel('secEventFilter', { type: String, default: 'all' })
-const armSelection = defineModel('armSelection', { type: Array, default: () => [] })
+const armSelection = defineModel<string[]>('armSelection', { type: Array as PropType<string[]>, default: () => [] })
 
 // ZoneHub 中点击某区域审计时，将筛选维度切到 zone:<id> 形式
 function onFilterAudit(zoneId: string) {

@@ -18,8 +18,8 @@ import { type AdminTabItem, useAdminTabs } from "@store/features/admin/use-admin
  *
  * 这里刻意不写 `InstanceType<typeof DataTable>`：本文件是 `.ts`，SFC 只能经
  * `vue-shims.d.ts` 里的 `*.vue` 垫片解析，而垫片是个空壳 `DefineComponent`，上面没有
- * `search`，`table.value?.search()` 会退化成 `never`（TS2349）；vue-tsc 走真实 SFC 类型
- * 时反而不报，于是只有编辑器 / `tsc` 报错。结构化类型两边都成立，也顺带把依赖收窄到
+ * `search`，`table.value?.search()` 会退化成 `never`（TS2349）；走真实 SFC 类型
+ * 检查时反而不报，于是只有编辑器 / `tsc` 报错。结构化类型两边都成立，也顺带把依赖收窄到
  * 真正用到的那两个方法。
  */
 interface AdminListTable {
@@ -32,7 +32,7 @@ interface AdminListTable {
 interface AdminListOptions {
   /**
    * 列表表格实例。由调用方声明而不是本函数创建：模板里的字符串 `ref="table"` 只与
-   * 「本文件内用 `ref()` 声明的变量」建立类型联系，从这里解构出去 vue-tsc 会认为未使用。
+   * 「本文件内用 `ref()` 声明的变量」建立类型联系，从这里解构出去类型检查会认为未使用。
    */
   table: Ref<AdminListTable | null>;
   /** 适配 `useAdminTabs` 的持久化键，各面板唯一（如 `products`）。 */

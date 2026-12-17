@@ -143,3 +143,12 @@ export const scrollRegion: ObjectDirective<HTMLElement, string | ScrollRegionBin
     detach(el as ScrollRegionEl)
   },
 }
+
+// 模板里的 `v-scroll-region` 需要向 Vue 注册全局指令类型：Content Mapper（TS 7）会逐个
+// 检查模板指令是否已声明，未注册的指令会直接报错。
+declare module 'vue' {
+  interface GlobalDirectives {
+    /** 见本文件顶部说明。 */
+    vScrollRegion: typeof scrollRegion
+  }
+}
