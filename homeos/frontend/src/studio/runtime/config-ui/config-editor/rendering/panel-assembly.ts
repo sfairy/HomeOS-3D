@@ -144,7 +144,7 @@ interface PanelAssemblyDeps {
   renderCurtainGroupSection: (curtainGroup: any) => any
   /** 灯光组合分区。 */
   renderLightCombinationSection: (combination: any) => any
-  renderBoilerSection: () => void
+  renderBoilerSection: () => any
   openMetricsDialog: (metricsTargetEntry: any) => any
   /** 空气净化器绑定分区。 */
   renderAirPurifierBindingSection: (sizeFieldContainer: any, sizeFieldTarget: any, sizeFieldOptions: any) => any
@@ -169,10 +169,32 @@ type EntityStateSource = { get?: (entityId: string) => unknown } & Record<string
 
 /**
  * 取暖壁挂炉的整面板：没有「模型 → 卡片」集合，配置全在采暖段
- * （主实体 / 地暖盘管 / 面板形态），不能落到通用模型列表。
+ * （采暖模型 / 主实体 / 地暖盘管 / 面板形态 / 附加功能），不能落到通用模型列表。
  */
-function renderHeatingBoilerPanel(deps: PanelAssemblyDeps, saveButtonElement: HTMLButtonElement): void {
-  deps.renderBoilerSection()
+function renderHeatingBoilerPanel(
+  deps: PanelAssemblyDeps,
+  saveButtonElement: HTMLButtonElement,
+  renderPanel: () => unknown,
+): void {
+  const boiler = deps.renderBoilerSection()
+  if (boiler) {
+    const extraSourcesSectionElement = createExtraSourcesSection({
+      editorHost: deps.editorHost,
+      createConfigSection: deps.createConfigSection,
+      item: boiler,
+      primaryDeviceId: boiler.deviceId || '',
+      usesDeviceCatalog: true,
+      refreshEditorPreview: deps.refreshEditorPreview,
+      renderPanel,
+      onExtraControlChanged: (removedEntityId: string | null) => {
+        if (!removedEntityId) return
+        boiler.extraControls = (boiler.extraControls || []).filter(
+          (control: any) => control.entityId !== removedEntityId,
+        )
+      },
+    })
+    deps.editorHost.panelElement.append(extraSourcesSectionElement)
+  }
   deps.editorHost.panelElement.append(deps.editorHost.errorMessageElement)
   saveButtonElement.disabled =
     deps.editorHost.isSaving || !deps.editorHost.isAccessAllowed || deps.editorHost.isCameraEditing
@@ -346,7 +368,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         (saveButtonElement.disabled = editorHost.isSaving || !editorHost.isAccessAllowed)
       return
     }
-    if (editorHost.deviceKind === 'heating-boiler') return renderHeatingBoilerPanel(deps, saveButtonElement)
+    if (editorHost.deviceKind === 'heating-boiler')
+      return renderHeatingBoilerPanel(deps, saveButtonElement, renderPanel)
     if (
       !editorHost.usesModelBinding &&
       normalizeInteraction3dLightingMode(
@@ -2217,8 +2240,17 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             )
       }
       if (
-        ['climate', 'airer', 'fan', 'purifier', 'water-heater', 'cover'].includes(editorHost.deviceKind) ||
-        (editorHost.isGenericDeviceMode && editorHost.deviceKind !== 'smallcar') ||
+        [
+          'climate',
+          'bath-heater',
+          'airer',
+          'fan',
+          'exhaust-fan',
+          'purifier',
+          'water-heater',
+          'heating-boiler',
+        ].includes(editorHost.deviceKind) ||
+        editorHost.isGenericDeviceMode ||
         editorHost.isMediaDeviceMode ||
         editorHost.isSpeakerMode ||
         editorHost.isVacuumMode

@@ -8,8 +8,14 @@ import { CAMERA_MODEL_TYPES, cameraLabelHeight } from '@/studio/shared/camera-mo
 import { windowModels } from '@/studio/shared/scene/window/models'
 import { heatingPanelStyleOf } from '../../climate/climate'
 
-/** 本项目的壁挂炉绑定记录长这样（只取归一需要的那三个字段）。 */
-type BoilerBindingLike = { floorId?: unknown; deviceId?: unknown; heatingPanelStyle?: unknown }
+/** 本项目的壁挂炉绑定记录长这样（只取归一需要的字段）。 */
+type BoilerBindingLike = {
+  floorId?: unknown
+  entityId?: unknown
+  deviceId?: unknown
+  heatingPanelStyle?: unknown
+  panelStyle?: unknown
+}
 
 /** 取出绑定记录数组；脏值（非数组 / 非对象元素）直接滤掉，不让它们参与匹配。 */
 function boilerBindingsFrom(
@@ -28,7 +34,8 @@ function boilerBindingsFrom(
  */
 function bindingMatchesFloor(binding: BoilerBindingLike, floorId: unknown, entityId: string): boolean {
   if (String(binding.floorId || '') !== String(floorId ?? '')) return false
-  const boundId = String(binding.deviceId || '')
+  const legacyDeviceId = String(binding.deviceId || '')
+  const boundId = String(binding.entityId || (legacyDeviceId.startsWith('climate.') ? legacyDeviceId : ''))
   return !boundId || !entityId || boundId === entityId
 }
 
@@ -49,7 +56,9 @@ function boilerPanelStyleFor(
   if (own === 'climate' || own === 'thermostat') return own
   const entityId = String(sceneItem.entityId ?? sceneItem.deviceId ?? '')
   const record = boilerBindingsFrom(mountOptions).find((binding) => bindingMatchesFloor(binding, floorId, entityId))
-  return heatingPanelStyleOf(record)
+  if (record && (record.heatingPanelStyle === 'thermostat' || record.heatingPanelStyle === 'climate'))
+    return record.heatingPanelStyle
+  return heatingPanelStyleOf(record?.panelStyle === 'air-conditioner' ? { heatingPanelStyle: 'climate' } : record)
 }
 
 export function buildMetadata(

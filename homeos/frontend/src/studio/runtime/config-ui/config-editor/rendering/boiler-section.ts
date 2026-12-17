@@ -1,52 +1,75 @@
 /**
  * 「采暖」配置段（取暖壁挂炉）。
  *
- * ## 为什么单独一段而不是塞进「环境设备」
- *
- * 壁挂炉在 HA 里是 `climate` 主实体，但它的**配置形态**和环境设备不同：
- * 它没有自己的 3D 卡片集合（一台户型通常只有一个采暖源），而是往
- * `environment.heatingBoilers[]` 里写一条「主实体 + 两个开关」。混进环境设备列表会让
- * 「同一层有两台壁挂炉」这种输入变成可保存的脏数据（后端只校验字段，不校验数量）。
- *
- * ## 三个字段的语义（与 `config_sections_environment.py` 的校验一一对应）
- *
- * | 字段 | 约束 | 写错的后果 |
- * | --- | --- | --- |
- * | `deviceId` | 必须是 `climate.*` | 后端 422，保存失败 |
- * | `underfloorHeating` | 布尔 | 前端 `=== true` 判定失效，盘管永远不显示（静默） |
- * | `heatingPanelStyle` | `thermostat` / `climate` | 面板渲染成空白（枚举外取值） |
+ * 取暖壁挂炉在 3D 场景里是挂在 `heating-boiler` 模型上的标准控件，后端按
+ * `APPLIANCE_RULES['heatingBoilers']` 校验完整字段；早期版本只保存了「主实体 +
+ * 两个开关」，缺 `id` / `floorId` / `modelId` / `label` 等身份字段，保存会直接 422。
+ * 这里统一补齐标准条目形状，并接入模型选择、主实体选择与附加功能分区。
  */
-import { BOILER_COPY } from '../../../climate/climate'
+import { BOILER_COPY, extraTypes } from '../../../climate/climate'
 import { catalogEntityLabel } from './catalog-entity-label'
+import { bindPickerRow } from './picker-row'
+import { openConfigurationPicker } from '../../configuration-picker'
 
-/**
- * 本段真正用到的宿主句柄（**窄接口**）。
- *
- * 为什么不直接复用 `PanelSectionsDeps`：那是「所有分区」的并集，包含吸尘器快捷面板与
- * 批量对话框等本段完全不需要的成员；用它会让调用方（`panel-assembly`）因为少几个
- * 无关成员而类型不兼容。窄接口也让「本段依赖什么」一眼可见。
- */
-/** 一条壁挂炉绑定记录（与后端 `heatingBoilers[]` 的字段一一对应）。 */
-type BoilerBinding = {
+/** 一条壁挂炉绑定记录（与后端 `heatingBoilers[]` 的完整字段一一对应）。 */
+export type BoilerBinding = {
+  id: string
+  floorId: string
+  modelId: string
+  label: string
+  entityId: string
   deviceId: string
   deviceName: string
-  floorId: string
-  /** `thermostat` | `climate`（后端同枚举；`air-conditioner` 仅存量文档兼容）。 */
+  icon: string
+  size: number
+  iconSize: number
+  hitSize: number
+  visible: boolean
+  clickAction: string
+  /** `thermostat` | `climate`（后端同枚举）。 */
   heatingPanelStyle: string
   /** 制热时显示本层地暖盘管（必须是布尔，写字符串会让前端 `=== true` 失效）。 */
   underfloorHeating: boolean
+  extraControls: any[]
+  extraDevices: any[]
+  [key: string]: any
 }
 
-/** 只声明本段真正读写的宿主能力（不是全集，见下方注释）。 */
+type CatalogEntity = {
+  entityId?: string
+  entity_id?: string
+  name?: string
+  original_name?: string
+  attributes?: { friendly_name?: string }
+  deviceId?: string
+  device_id?: string
+}
+
+type BoilerModel = {
+  id?: string
+  name?: string
+  remark?: string
+  type?: string
+  x?: number
+  y?: number
+}
+
 type BoilerEditorHost = {
   deviceKind?: string
   floorSelection?: string
-  sceneMetadata?: { floors?: ReadonlyArray<{ id?: string }> } | null
+  sceneMetadata?: {
+    floors?: ReadonlyArray<{
+      id?: string
+      name?: string
+      heatingBoilers?: ReadonlyArray<BoilerModel>
+    }>
+  } | null
   draftProperties: { environment?: { heatingBoilers?: BoilerBinding[] } & Record<string, unknown> }
-  entities: ReadonlyArray<{ entityId?: string; name?: string }>
+  entities: ReadonlyArray<CatalogEntity>
   errorMessageElement: { textContent: string }
   pickerGeneration: number
   pickerHandle: { close?: () => void } | null
+  editorDialogElement?: { ownerDocument: Document }
   isDisposed: boolean
   isAccessAllowed: boolean
   pickers?: {
@@ -79,44 +102,227 @@ type BoilerSectionDeps = {
   renderPanel: () => unknown
 }
 
-/** 可选的面板形态（与后端 `{thermostat, air-conditioner}` 同枚举）。 */
+type BoilerEnvironment = { heatingBoilers?: BoilerBinding[] } & Record<string, unknown>
+
+/** 可选的面板形态（与后端 `{thermostat, climate}` 同枚举）。 */
 const PANEL_STYLES: ReadonlyArray<[string, string]> = [
   ['thermostat', BOILER_COPY.heatingPanelStyleThermostat],
   ['climate', BOILER_COPY.heatingPanelStyleClimate],
 ]
+const BOILER_ICON_PATTERN = /^mdi:[a-z0-9][a-z0-9-]{0,119}$/
+const ENTITY_ID_PATTERN = /^[a-z_]+\.[a-z0-9_]+$/
+const BOILER_CLICK_ACTIONS = ['focus', 'turn-on-focus', 'turn-on', 'turn-on-panel']
 
-/**
- * 取本层的壁挂炉绑定记录（**只读**；不存在时返回 null）。
- *
- * 只在渲染时读、不在渲染时建：`buildRuntimeProperties` 会把 `draftProperties` 整份展开，
- * 所以「打开配置面板」不该让文档变成脏的（否则用户什么都没改也会看到「有未保存修改」）。
- */
-function boilerBindingFor(
-  environment: { heatingBoilers?: BoilerBinding[] } | null | undefined,
-  floorId: string,
-): BoilerBinding | null {
-  const boilers = Array.isArray(environment?.heatingBoilers) ? environment.heatingBoilers : []
-  return boilers.find((boiler) => (boiler.floorId || '') === floorId) || null
+function currentFloorId(editorHost: BoilerEditorHost): string {
+  return String(editorHost.floorSelection || editorHost.sceneMetadata?.floors?.[0]?.id || '')
+}
+
+function floorBoilerModels(editorHost: BoilerEditorHost, floorId: string): BoilerModel[] {
+  const floors = editorHost.sceneMetadata?.floors || []
+  const floor =
+    floors.find((floorProbe) => String(floorProbe.id || '') === floorId) || (floorId ? undefined : floors[0])
+  const models = floor?.heatingBoilers
+  return Array.isArray(models)
+    ? models.filter((model): model is BoilerModel => Boolean(model) && typeof model === 'object' && !!model.id)
+    : []
+}
+
+function modelLabel(model: BoilerModel | undefined): string {
+  if (!model) return ''
+  const remark = String(model.remark || '').trim()
+  const name = String(model.name || '').trim()
+  return remark && name ? remark + ' · ' + name : remark || name || String(model.id || '')
+}
+
+function catalogEntityFor(editorHost: BoilerEditorHost, entityId: string): CatalogEntity | undefined {
+  if (!entityId) return undefined
+  return (editorHost.entities || []).find((entry) => String(entry.entityId || entry.entity_id || '') === entityId)
+}
+
+function catalogDeviceIdOf(entry: CatalogEntity | undefined): string {
+  return String(entry?.deviceId || entry?.device_id || '')
+}
+
+function catalogEntityName(editorHost: BoilerEditorHost, entry: CatalogEntity | undefined): string {
+  if (!entry) return ''
+  const entityId = String(entry.entityId || entry.entity_id || '')
+  return (
+    catalogEntityLabel(editorHost, entityId) ||
+    String(entry.attributes?.friendly_name || entry.name || entry.original_name || '').trim()
+  )
+}
+
+function legacyClimateEntityId(boiler: Pick<BoilerBinding, 'entityId' | 'deviceId'>): string {
+  if (typeof boiler.entityId === 'string' && boiler.entityId) return boiler.entityId
+  const deviceId = String(boiler.deviceId || '')
+  return deviceId.startsWith('climate.') ? deviceId : ''
+}
+
+function ensureUniqueBoilerId(environment: BoilerEnvironment, floorId: string, own?: BoilerBinding): string {
+  const taken = new Set(
+    (Array.isArray(environment.heatingBoilers) ? environment.heatingBoilers : [])
+      .filter((candidate) => candidate && candidate !== own)
+      .map((candidate) => String(candidate.id || '')),
+  )
+  const baseId = 'heating-boiler-' + (floorId || 'default')
+  let nextId = baseId
+  let suffix = 2
+  while (taken.has(nextId)) nextId = baseId + '-' + suffix++
+  return nextId
 }
 
 /**
- * 取或补建本层的壁挂炉绑定记录（**写操作**：只在用户真正改动某个字段时调用）。
+ * 把一条存量壁挂炉记录规整成完整条目（原地修改）。
  *
- * 默认值取「与后端同一口径」的那一套：温控卡 + 制热时显示盘管。
- * 默认关会让人以为功能没做，默认开才是公告「制热时可显示本层盘管」的语义。
+ * 兼容早期只存 `deviceId = 'climate.xxx'` 的文档：把该值迁到 `entityId`，再从实体目录
+ * 反查 HA 设备 ID / 名称；缺省字段全部补成后端可接受的值。
  */
+function normalizeBoilerBinding(
+  editorHost: BoilerEditorHost,
+  boiler: BoilerBinding,
+  fallbackFloorId: string,
+  environment?: BoilerEnvironment,
+): BoilerBinding {
+  const floorId = String(boiler.floorId || fallbackFloorId || '')
+  boiler.floorId = floorId
+  if (!boiler.id)
+    boiler.id = environment
+      ? ensureUniqueBoilerId(environment, floorId, boiler)
+      : 'heating-boiler-' + (floorId || 'default')
+
+  const models = floorBoilerModels(editorHost, floorId)
+  if (!boiler.modelId) boiler.modelId = models[0]?.id ? String(models[0].id) : ''
+
+  const wasLegacyClimateDeviceId = !boiler.entityId && String(boiler.deviceId || '').startsWith('climate.')
+  const entityId = legacyClimateEntityId(boiler)
+  boiler.entityId = entityId
+  const catalogEntry = catalogEntityFor(editorHost, entityId)
+  if (entityId) {
+    const catalogDeviceId = catalogDeviceIdOf(catalogEntry)
+    boiler.deviceId = catalogDeviceId || (wasLegacyClimateDeviceId ? '' : String(boiler.deviceId || ''))
+    const resolvedName = catalogEntityName(editorHost, catalogEntry)
+    if (resolvedName) boiler.deviceName = resolvedName
+    else if (typeof boiler.deviceName !== 'string') boiler.deviceName = ''
+  } else if (typeof boiler.deviceName !== 'string') boiler.deviceName = ''
+  if (typeof boiler.deviceId !== 'string') boiler.deviceId = ''
+
+  const selectedModel = models.find((model) => String(model.id || '') === String(boiler.modelId || ''))
+  if (typeof boiler.label !== 'string' || !boiler.label.trim())
+    boiler.label = String(selectedModel?.name || catalogEntityName(editorHost, catalogEntry) || BOILER_COPY.label)
+
+  if (typeof boiler.icon !== 'string' || !BOILER_ICON_PATTERN.test(boiler.icon)) boiler.icon = 'mdi:water-boiler'
+  if (!Number.isFinite(boiler.size) || boiler.size <= 0) boiler.size = 56
+  if (!Number.isFinite(boiler.iconSize) || boiler.iconSize <= 0) boiler.iconSize = 24
+  if (!Number.isFinite(boiler.hitSize) || boiler.hitSize <= 0) boiler.hitSize = 64
+  if (typeof boiler.visible !== 'boolean') boiler.visible = true
+  if (!BOILER_CLICK_ACTIONS.includes(boiler.clickAction)) boiler.clickAction = 'focus'
+
+  const legacyPanelStyle = boiler.panelStyle
+  if (boiler.heatingPanelStyle !== 'thermostat' && boiler.heatingPanelStyle !== 'climate')
+    boiler.heatingPanelStyle = legacyPanelStyle === 'air-conditioner' ? 'climate' : 'thermostat'
+  delete boiler.panelStyle
+  if (typeof boiler.underfloorHeating !== 'boolean') boiler.underfloorHeating = true
+
+  const primaryDeviceId = typeof boiler.deviceId === 'string' ? boiler.deviceId : ''
+  const seenDevices = new Set<string>()
+  const normalizedDevices: any[] = []
+  for (const rawDevice of Array.isArray(boiler.extraDevices) ? boiler.extraDevices : []) {
+    if (!rawDevice || typeof rawDevice !== 'object') continue
+    const deviceId = String(rawDevice.deviceId || '').trim()
+    if (!deviceId || deviceId === primaryDeviceId || seenDevices.has(deviceId)) continue
+    seenDevices.add(deviceId)
+    normalizedDevices.push({
+      deviceId,
+      deviceName: typeof rawDevice.deviceName === 'string' ? rawDevice.deviceName : deviceId,
+    })
+  }
+  boiler.extraDevices = normalizedDevices
+
+  const seenControls = new Set<string>()
+  const normalizedControls: any[] = []
+  for (const rawControl of Array.isArray(boiler.extraControls) ? boiler.extraControls : []) {
+    if (!rawControl || typeof rawControl !== 'object') continue
+    const controlEntityId = String(rawControl.entityId || '')
+    if (
+      !controlEntityId ||
+      controlEntityId === boiler.entityId ||
+      seenControls.has(controlEntityId) ||
+      !ENTITY_ID_PATTERN.test(controlEntityId)
+    )
+      continue
+    seenControls.add(controlEntityId)
+    const control: Record<string, unknown> = {
+      entityId: controlEntityId,
+      type: extraTypes(controlEntityId)[0],
+    }
+    if (rawControl.independent === true) control.independent = true
+    else if (typeof rawControl.sourceDeviceId === 'string' && seenDevices.has(rawControl.sourceDeviceId))
+      control.sourceDeviceId = rawControl.sourceDeviceId
+    if (Number.isInteger(rawControl.columns) && rawControl.columns >= 1 && rawControl.columns <= 4)
+      control.columns = rawControl.columns
+    if (Number.isInteger(rawControl.rows) && rawControl.rows >= 1 && rawControl.rows <= 2)
+      control.rows = rawControl.rows
+    normalizedControls.push(control)
+  }
+  boiler.extraControls = normalizedControls
+  return boiler
+}
+
+/**
+ * 规整当前草稿里已有的 `environment.heatingBoilers`（不新建条目）。
+ *
+ * 由 `ensureItemCollections` 在进入壁挂炉会话时调用；首次渲染也会再次兜底调用。
+ */
+export function normalizeHeatingBoilerBindings(editorHost: BoilerEditorHost): void {
+  if (editorHost?.deviceKind !== 'heating-boiler') return
+  const environment = (editorHost.draftProperties.environment ??= {}) as BoilerEnvironment
+  if (environment.heatingBoilers === undefined) return
+  if (!Array.isArray(environment.heatingBoilers)) {
+    environment.heatingBoilers = []
+    return
+  }
+  const fallbackFloorId = currentFloorId(editorHost)
+  environment.heatingBoilers = environment.heatingBoilers.filter(
+    (boiler): boiler is BoilerBinding => Boolean(boiler) && typeof boiler === 'object',
+  )
+  for (const boiler of environment.heatingBoilers)
+    normalizeBoilerBinding(editorHost, boiler, String(boiler.floorId || fallbackFloorId), environment)
+}
+
+/** 取本层的壁挂炉绑定记录（不存在时返回 null）。 */
+function boilerBindingFor(environment: BoilerEnvironment, floorId: string): BoilerBinding | null {
+  const boilers = Array.isArray(environment.heatingBoilers) ? environment.heatingBoilers : []
+  return boilers.find((boiler) => String(boiler.floorId || '') === floorId) || null
+}
+
+/** 取或补建本层的壁挂炉绑定记录（完整 `APPLIANCE_FIELDS` 形状）。 */
 function ensureBoilerBinding(
-  environment: { heatingBoilers?: BoilerBinding[] } & Record<string, unknown>,
+  editorHost: BoilerEditorHost,
+  environment: BoilerEnvironment,
   floorId: string,
 ): BoilerBinding {
   const existing = boilerBindingFor(environment, floorId)
-  if (existing) return existing
+  if (existing) return normalizeBoilerBinding(editorHost, existing, floorId, environment)
+  const models = floorBoilerModels(editorHost, floorId)
+  const firstModel = models[0]
   const created: BoilerBinding = {
+    id: ensureUniqueBoilerId(environment, floorId),
+    floorId,
+    modelId: firstModel?.id ? String(firstModel.id) : '',
+    label: String(firstModel?.name || BOILER_COPY.label),
+    entityId: '',
     deviceId: '',
     deviceName: '',
-    floorId,
+    icon: 'mdi:water-boiler',
+    size: 56,
+    iconSize: 24,
+    hitSize: 64,
+    visible: true,
+    clickAction: 'focus',
     heatingPanelStyle: 'thermostat',
     underfloorHeating: true,
+    extraControls: [],
+    extraDevices: [],
   }
   environment.heatingBoilers = [
     ...(Array.isArray(environment.heatingBoilers) ? environment.heatingBoilers : []),
@@ -126,66 +332,162 @@ function ensureBoilerBinding(
 }
 
 /**
- * 渲染「采暖」段。
+ * 渲染「采暖」段并返回当前可编辑的绑定记录。
  *
- * `deps` 与其它分区共用同一套行控件工厂；这里只用 `createConfigSection` /
- * `createSettingRow` / `createSelectRow` / `refreshEditorPreview`，
- * 因此不会引入新的宿主依赖。
+ * 本层既没有存量绑定、也没有取暖壁挂炉模型时返回 `null`：此时不能凭空写入
+ * `modelId` 为空的绑定（后端 `require_value(IDENTITY_FIELDS)` 会 422），面板只提示
+ * 先添加模型。
  */
-export function renderBoilerSection(deps: BoilerSectionDeps): void {
-  // 自身判定设备种类：宿主可以无条件调用，条件放在这里就不必给面板总装加分支
-  // （它的圈复杂度已在棘轮基线上）。
-  if (deps.editorHost.deviceKind !== 'heating-boiler') return
+export function renderBoilerSection(deps: BoilerSectionDeps): BoilerBinding | null {
+  if (deps.editorHost.deviceKind !== 'heating-boiler') return null
   const sectionElement = deps.createConfigSection('采暖')
-  const { environment, floorId, boiler } = resolveBoilerContext(deps.editorHost)
+  const context = resolveBoilerContext(deps.editorHost)
+  if (!context.boiler) {
+    sectionElement.append(
+      deps.editorHost.createElement(
+        'p',
+        'i3d-note',
+        '当前楼层还没有取暖壁挂炉模型。请先在户型图中添加取暖壁挂炉模型，再配置主实体与附加功能。',
+      ),
+    )
+    deps.createConfigRow(sectionElement)
+    return null
+  }
+  const { environment, floorId, boiler } = context
+  appendModelRow(deps, sectionElement, environment, floorId, boiler)
   appendPrimaryEntityRow(deps, sectionElement, environment, floorId, boiler)
   appendUnderfloorToggle(deps, sectionElement, environment, floorId, boiler)
   appendPanelStyleRow(deps, sectionElement, environment, floorId, boiler)
-  // 空行容器：与其它分区保持同样的底部间距（不新写 CSS）。
   deps.createConfigRow(sectionElement)
+  return boiler
 }
 
-/** 本次渲染的上下文：环境对象 / 当前楼层 / 只读绑定快照（含默认值）。 */
-function resolveBoilerContext(editorHost: BoilerEditorHost) {
-  const environment = (editorHost.draftProperties.environment ??= {}) as {
-    heatingBoilers?: BoilerBinding[]
-  } & Record<string, unknown>
-  const floorId = String(editorHost.floorSelection || editorHost.sceneMetadata?.floors?.[0]?.id || '')
-  // 渲染读**只读快照**：没有记录时用默认值显示，真正落库发生在用户改动之后。
-  const boiler: BoilerBinding = boilerBindingFor(environment, floorId) || {
-    deviceId: '',
-    deviceName: '',
-    floorId,
-    heatingPanelStyle: 'thermostat',
-    underfloorHeating: true,
-  }
-  return { environment, floorId, boiler }
+function resolveBoilerContext(editorHost: BoilerEditorHost): {
+  environment: BoilerEnvironment
+  floorId: string
+  boiler: BoilerBinding | null
+} {
+  const environment = (editorHost.draftProperties.environment ??= {}) as BoilerEnvironment
+  normalizeHeatingBoilerBindings(editorHost)
+  const floorId = currentFloorId(editorHost)
+  const existing = boilerBindingFor(environment, floorId)
+  if (existing)
+    return { environment, floorId, boiler: normalizeBoilerBinding(editorHost, existing, floorId, environment) }
+  if (!floorBoilerModels(editorHost, floorId).length) return { environment, floorId, boiler: null }
+  return { environment, floorId, boiler: ensureBoilerBinding(editorHost, environment, floorId) }
+}
+
+/** 采暖模型行：只列本层 `type === 'heating-boiler'` 的模型。 */
+function appendModelRow(
+  deps: BoilerSectionDeps,
+  sectionElement: HTMLElement,
+  environment: BoilerEnvironment,
+  floorId: string,
+  boiler: BoilerBinding,
+): void {
+  const { editorHost, createSettingRow, refreshEditorPreview } = deps
+  const models = floorBoilerModels(editorHost, floorId)
+  const selectedModel = models.find((model) => String(model.id || '') === String(boiler.modelId || ''))
+  const currentLabel = selectedModel
+    ? modelLabel(selectedModel)
+    : boiler.modelId
+      ? String(boiler.modelId)
+      : '请选择采暖模型'
+  const pickerRow = bindPickerRow(editorHost as any, createSettingRow as any)
+  pickerRow({
+    rowContainer: sectionElement,
+    rowLabel: '采暖模型',
+    currentLabel,
+    disabled: !models.length,
+    onOpen(trigger) {
+      openBoilerModelPicker(deps, trigger, environment, floorId, boiler, models)
+    },
+  })
+  if (!models.length)
+    sectionElement.append(
+      editorHost.createElement('p', 'i3d-note', '请先在户型图中添加取暖壁挂炉模型，再选择采暖模型。'),
+    )
+  void refreshEditorPreview
+}
+
+function openBoilerModelPicker(
+  deps: BoilerSectionDeps,
+  _trigger: HTMLElement,
+  environment: BoilerEnvironment,
+  floorId: string,
+  boiler: BoilerBinding,
+  models: BoilerModel[],
+): void {
+  const { editorHost, refreshEditorPreview } = deps
+  const pickerGeneration = ++editorHost.pickerGeneration
+  editorHost.errorMessageElement.textContent = ''
+  editorHost.pickerHandle?.close?.()
+  const ownerDocument = editorHost.editorDialogElement?.ownerDocument || globalThis.document
+  const pickerHandle = openConfigurationPicker({
+    document: ownerDocument,
+    title: '选择采暖模型',
+    kicker: 'HEATING BOILER',
+    unit: '模型',
+    description: '选择本层的取暖壁挂炉模型，它决定壁挂炉在 3D 场景中的位置。',
+    selectedId: String(boiler.modelId || ''),
+    emptyMessage: '当前楼层没有取暖壁挂炉模型。',
+    sections: [
+      {
+        label: '取暖壁挂炉模型',
+        options: models.map((model) => ({
+          id: String(model.id),
+          label: modelLabel(model),
+          detail: model.type === 'heating-boiler' ? undefined : String(model.type || ''),
+          wrapLabel: true,
+        })),
+      },
+    ],
+    onSelect(pickedModelId: string) {
+      if (editorHost.isDisposed || !editorHost.isAccessAllowed || pickerGeneration !== editorHost.pickerGeneration)
+        throw new Error('该配置已变更，请重新选择。')
+      const pickedModel = models.find((model) => String(model.id) === pickedModelId)
+      if (!pickedModel?.id) return
+      const liveBoiler = ensureBoilerBinding(editorHost, environment, floorId)
+      const previousLabel = liveBoiler.label
+      liveBoiler.modelId = String(pickedModel.id)
+      liveBoiler.floorId = floorId
+      if (!previousLabel || previousLabel === BOILER_COPY.label)
+        liveBoiler.label = String(pickedModel.name || BOILER_COPY.label)
+      refreshEditorPreview()
+      deps.renderPanel()
+    },
+    onClose() {
+      if (editorHost.pickerHandle === pickerHandle) editorHost.pickerHandle = null
+    },
+  })
+  editorHost.isDisposed || !editorHost.isAccessAllowed || pickerGeneration !== editorHost.pickerGeneration
+    ? pickerHandle.close()
+    : (editorHost.pickerHandle = pickerHandle)
 }
 
 /** 主实体行：只允许 `climate.*`（后端同口径，选错域会 422）。 */
 function appendPrimaryEntityRow(
   deps: BoilerSectionDeps,
   sectionElement: HTMLElement,
-  environment: { heatingBoilers?: BoilerBinding[] } & Record<string, unknown>,
+  environment: BoilerEnvironment,
   floorId: string,
   boiler: BoilerBinding,
 ): void {
-  const { editorHost, createSettingRow, refreshEditorPreview } = deps
+  const { editorHost, createSettingRow } = deps
   const primaryEntityButton = editorHost.createButton(
-    catalogEntityLabel(editorHost, boiler.deviceId) || (boiler.deviceId ? '已绑定实体' : BOILER_COPY.pickPrimaryEntity),
+    catalogEntityLabel(editorHost, boiler.entityId) || (boiler.entityId ? '已绑定实体' : BOILER_COPY.pickPrimaryEntity),
     () => openPrimaryEntityPicker(deps, primaryEntityButton, environment, floorId, boiler),
   )
   primaryEntityButton.className = 'i3d-picker-button'
   createSettingRow(sectionElement, BOILER_COPY.pickPrimaryEntity, primaryEntityButton)
   sectionElement.append(editorHost.createElement('p', 'i3d-note', BOILER_COPY.primaryEntityHint))
-  void refreshEditorPreview
 }
 
 /** 打开实体选择器并写回绑定（单独成函数：一次点击的完整流程不该挤在渲染里）。 */
 async function openPrimaryEntityPicker(
   deps: BoilerSectionDeps,
   trigger: HTMLElement,
-  environment: { heatingBoilers?: BoilerBinding[] } & Record<string, unknown>,
+  environment: BoilerEnvironment,
   floorId: string,
   boiler: BoilerBinding,
 ): Promise<void> {
@@ -197,7 +499,7 @@ async function openPrimaryEntityPicker(
     editorHost.pickerHandle?.close?.()
     const pickerHandle = await editorHost.pickers.entity({
       trigger,
-      current: boiler.deviceId || '',
+      current: legacyClimateEntityId(boiler) || '',
       deviceKind: 'heating-boiler',
       // 壁挂炉在 HA 里一定是 climate 域：选错域会让后端保存直接 422。
       domain: 'climate',
@@ -205,10 +507,16 @@ async function openPrimaryEntityPicker(
       onSelect(pickedEntityId: string) {
         if (editorHost.isDisposed || !editorHost.isAccessAllowed) return
         if (pickerGeneration !== editorHost.pickerGeneration) return
-        const liveBoiler = ensureBoilerBinding(environment, floorId)
-        liveBoiler.deviceId = pickedEntityId || ''
-        liveBoiler.deviceName =
-          editorHost.entities.find((catalogEntry) => catalogEntry.entityId === pickedEntityId)?.name || ''
+        const liveBoiler = ensureBoilerBinding(editorHost, environment, floorId)
+        const entry = catalogEntityFor(editorHost, pickedEntityId)
+        liveBoiler.entityId = pickedEntityId || ''
+        liveBoiler.deviceId = catalogDeviceIdOf(entry)
+        liveBoiler.deviceName = catalogEntityName(editorHost, entry)
+        if (!liveBoiler.label) liveBoiler.label = liveBoiler.deviceName || BOILER_COPY.label
+        // 附加功能不能绑定主实体本身，否则后端 validate_appliance_extras 直接 422。
+        liveBoiler.extraControls = (liveBoiler.extraControls || []).filter(
+          (control: any) => control.entityId !== liveBoiler.entityId,
+        )
         refreshEditorPreview()
         deps.renderPanel()
       },
@@ -227,7 +535,7 @@ async function openPrimaryEntityPicker(
 function appendUnderfloorToggle(
   deps: BoilerSectionDeps,
   sectionElement: HTMLElement,
-  environment: { heatingBoilers?: BoilerBinding[] } & Record<string, unknown>,
+  environment: BoilerEnvironment,
   floorId: string,
   boiler: BoilerBinding,
 ): void {
@@ -236,7 +544,7 @@ function appendUnderfloorToggle(
   underfloorCheckbox.type = 'checkbox'
   underfloorCheckbox.checked = boiler.underfloorHeating !== false
   underfloorCheckbox.addEventListener('change', () => {
-    ensureBoilerBinding(environment, floorId).underfloorHeating = underfloorCheckbox.checked
+    ensureBoilerBinding(editorHost, environment, floorId).underfloorHeating = underfloorCheckbox.checked
     refreshEditorPreview()
   })
   createSettingRow(sectionElement, BOILER_COPY.underfloorToggle, underfloorCheckbox)
@@ -246,11 +554,11 @@ function appendUnderfloorToggle(
 function appendPanelStyleRow(
   deps: BoilerSectionDeps,
   sectionElement: HTMLElement,
-  environment: { heatingBoilers?: BoilerBinding[] } & Record<string, unknown>,
+  environment: BoilerEnvironment,
   floorId: string,
   boiler: BoilerBinding,
 ): void {
-  const { createSelectRow, refreshEditorPreview } = deps
+  const { editorHost, createSelectRow, refreshEditorPreview } = deps
   createSelectRow(
     sectionElement,
     '面板形态',
@@ -258,7 +566,7 @@ function appendPanelStyleRow(
     boiler.heatingPanelStyle || 'thermostat',
     (picked: string) => {
       const isKnown = PANEL_STYLES.some(([styleKey]) => styleKey === picked)
-      ensureBoilerBinding(environment, floorId).heatingPanelStyle = isKnown ? picked : 'thermostat'
+      ensureBoilerBinding(editorHost, environment, floorId).heatingPanelStyle = isKnown ? picked : 'thermostat'
       refreshEditorPreview()
     },
   )

@@ -72,7 +72,7 @@ import type { StudioAppContext } from './app-context'
 import { createFloorCopy, reorderFloors } from './plan/floor-actions'
 import { generateId } from './editor-ui/naming'
 import { confirmFloorDeletion } from './editor-ui/dialogs'
-import { resolveHeatingPolylines, shouldRenderHeating } from './scene/underfloor-heating'
+import { resolveHeatingPolylines } from './scene/underfloor-heating'
 import type { HeatingPolyline } from './scene/underfloor-heating'
 import {
   precompileShaderPrograms,
@@ -2948,7 +2948,9 @@ function buildHeatingGroup(
   floorSurfaceY: number,
 ): ThreeObject | null {
   const polylines = resolveHeatingPolylines(floorRecord, toWorld)
-  if (!shouldRenderHeating(floorRecord, polylines.length)) return null
+  // 盘管节点始终预留（只要分区能算出折线）：运行态按壁挂炉制热状态显隐，
+  // 初始显隐沿用楼层开关；配置编辑器预览里它就是楼层开关的直接预览。
+  if (polylines.length === 0) return null
   const positions = heatingPositions(polylines, floorSurfaceY)
   if (positions.length === 0) return null
   const geometry = new three.BufferGeometry()
@@ -2960,6 +2962,7 @@ function buildHeatingGroup(
   lines.userData.underfloorHeating = true
   lines.userData.exportRole = 'plan'
   lines.name = 'underfloor-heating'
+  lines.visible = floorRecord?.underfloorHeating === true
   return lines
 }
 

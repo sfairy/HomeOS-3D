@@ -23,8 +23,9 @@ function isCatalogDeviceKind(kind: string): boolean {
     kind === 'nas' ||
     isMediaDeviceKind(kind) ||
     kind === 'speaker' ||
-    // 环境页型号（加湿器 / 除湿机 / 取暖器 / 香氛机）只在「环境类别」里出现，不属于设备类别。
-    (GENERIC_DEVICE_KINDS.includes(kind) && genericDeviceProfile(kind)?.page !== 'environment')
+    // 环境页型号（加湿器 / 除湿机 / 取暖器 / 香氛机）虽然只在环境类别的选择器里出现，
+    // 但数据仍落在 `properties.devices[collection]`，与后端 `DEVICE_PROFILES` 同口径。
+    GENERIC_DEVICE_KINDS.includes(kind)
   )
 }
 
@@ -132,8 +133,12 @@ export async function openInteraction3dEditor({
     ;(deviceKind = nextKind),
       (isVacuumShortcutMode = deviceKind === 'vacuum-shortcut'),
       (isVacuumMode = deviceKind === 'vacuum'),
+      // 按切换后的真实 kind 重新判定：环境类别里也能切到落盘到 `devices` 的通用家电型号
+      // （加湿器 / 除湿机 / 取暖器 / 香氛机），不能沿用会话初始 kind 的判定结果。
       (usesStatusPanel =
-        (isDeviceKind && !['water-heater', 'airer'].includes(deviceKind)) || isVacuumMode || isVacuumShortcutMode),
+        (isCatalogDeviceKind(deviceKind) && !['water-heater', 'airer'].includes(deviceKind)) ||
+        isVacuumMode ||
+        isVacuumShortcutMode),
       (isMediaDeviceMode = isMediaDeviceKind(deviceKind)),
       (isSpeakerMode = deviceKind === 'speaker'),
       (isGenericDeviceMode = isGenericDeviceKind(deviceKind)),
@@ -954,7 +959,16 @@ export async function openInteraction3dEditor({
             }
             if (
               ['purifier-layout', 'device-layout'].includes(editEvent.action) &&
-              (['climate', 'airer', 'fan', 'purifier', 'water-heater'].includes(deviceKind) ||
+              ([
+                'climate',
+                'airer',
+                'fan',
+                'bath-heater',
+                'exhaust-fan',
+                'heating-boiler',
+                'purifier',
+                'water-heater',
+              ].includes(deviceKind) ||
                 isGenericDeviceMode ||
                 isMediaDeviceMode ||
                 isSpeakerMode ||

@@ -8,6 +8,7 @@ import { GENERIC_DEVICE_KINDS, isGenericDeviceKind } from '../../device/device'
 import { isMediaDeviceKind } from '@/studio/bridge/presets'
 import { postHostMessage } from './stage-shared'
 import { vacuumStatusPresentation } from '../../vacuum/vacuum'
+import { syncUnderfloorHeatingVisibility } from '../../climate/underfloor-heating-state'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
  * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
@@ -235,6 +236,13 @@ export function syncEnvironmentLayersCore(deps: StageLayersSyncDeps) {
       bindings: deps.options.environment?.fans || [],
       states: deps.deviceStates,
     }),
+    // 地暖盘管：只在壁挂炉制热且楼层开关允许时显示；配置编辑预览保持楼层开关直出。
+    !deps.isEditing &&
+      syncUnderfloorHeatingVisibility({
+        root: environmentModelRoot,
+        environment: deps.options.environment,
+        states: deps.deviceStates,
+      }),
     (deps.environmentSyncSnapshot = {
       root: environmentModelRoot,
       revision: environmentSceneRevision,

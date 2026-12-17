@@ -38,6 +38,7 @@ const ENVIRONMENT_COLLECTIONS = [
   'exhaustFans',
   'airPurifiers',
   'waterHeaters',
+  'heatingBoilers',
   'airers',
   'curtains',
   'windowOpeners',

@@ -189,6 +189,7 @@ export function updateEditorSelectionCore(deps: StageControlsDeps) {
 
 export function collectClimateBindingsCore(deps: StageControlsDeps) {
   return [
+    ...(deps.options.environment?.heatingBoilers || []),
     ...(deps.options.environment?.airConditioners || []),
     ...(deps.options.environment?.fans || []),
     ...(deps.options.environment?.exhaustFans || []),
@@ -197,18 +198,22 @@ export function collectClimateBindingsCore(deps: StageControlsDeps) {
   ].map((climateSourceEntry) => {
     const isFanBinding = (deps.options.environment?.fans || []).includes(climateSourceEntry),
       isExhaustBinding = (deps.options.environment?.exhaustFans || []).includes(climateSourceEntry),
+      isHeatingBoilerBinding = (deps.options.environment?.heatingBoilers || []).includes(climateSourceEntry),
+      isWaterHeaterBinding = (deps.options.environment?.waterHeaters || []).includes(climateSourceEntry),
       climateModel = deps.stageModelIndex.item(
         climateSourceEntry.floorId,
         climateSourceEntry.modelId,
-        deps.options.environment?.waterHeaters?.includes(climateSourceEntry)
-          ? ['storagewaterheater', 'gaswaterheater']
-          : isExhaustBinding
-            ? ['exhaust-fan']
-            : isFanBinding
-              ? ['fan', 'ceiling-fan']
-              : deps.options.environment?.airPurifiers?.includes(climateSourceEntry)
-                ? ['airpurifier']
-                : ['wallac', 'floorac', 'airoutlet'],
+        isHeatingBoilerBinding
+          ? ['heating-boiler']
+          : isWaterHeaterBinding
+            ? ['storagewaterheater', 'gaswaterheater']
+            : isExhaustBinding
+              ? ['exhaust-fan']
+              : isFanBinding
+                ? ['fan', 'ceiling-fan']
+                : deps.options.environment?.airPurifiers?.includes(climateSourceEntry)
+                  ? ['airpurifier']
+                  : ['wallac', 'floorac', 'airoutlet'],
       ),
       isCeilingFan =
         isFanBinding && (climateModel?.type === 'ceiling-fan' || climateSourceEntry.visualMode === 'ceiling')
@@ -218,8 +223,18 @@ export function collectClimateBindingsCore(deps: StageControlsDeps) {
       pedestalFan: isFanBinding || isExhaustBinding,
       exhaustFan: isExhaustBinding,
       ceilingFan: isCeilingFan,
-      waterHeater: (deps.options.environment?.waterHeaters || []).includes(climateSourceEntry),
+      waterHeater: isWaterHeaterBinding,
       airPurifier: (deps.options.environment?.airPurifiers || []).includes(climateSourceEntry),
+      heatingBoiler: isHeatingBoilerBinding,
+      // 运行态能力标记（不会落库，后端 heatingBoilers 白名单不接受 climateType）：
+      // 面板与舞台的 isHeatingBoiler 判据都认 climateType / climateKind / type。
+      ...(isHeatingBoilerBinding
+        ? {
+            climateType: 'heating-boiler',
+            climateKind: 'boiler',
+            heatingPanelStyle: climateSourceEntry.heatingPanelStyle || climateModel?.heatingPanelStyle || 'thermostat',
+          }
+        : {}),
       deviceKind: 'climate',
       x: Number.isFinite(climateSourceEntry.x) ? climateSourceEntry.x : (climateModel?.x ?? 0),
       y: Number.isFinite(climateSourceEntry.y) ? climateSourceEntry.y : (climateModel?.y ?? 0),
@@ -227,12 +242,14 @@ export function collectClimateBindingsCore(deps: StageControlsDeps) {
         ? climateSourceEntry.height
         : climateModel
           ? (Number(climateModel.elevation) || 0) +
-            ((climateModel.type === 'ceiling-fan' ? -1 : 1) * (Number(climateModel.height) || 0.28)) / 2
+            ((climateModel.type === 'ceiling-fan' ? -1 : 1) *
+              (Number(climateModel.height) || (isHeatingBoilerBinding ? 0.76 : 0.28))) /
+              2
           : 0,
       modelAvailable: !!climateModel,
       icon:
         climateSourceEntry.icon ||
-        (deps.options.environment?.waterHeaters?.includes(climateSourceEntry)
+        (isWaterHeaterBinding || isHeatingBoilerBinding
           ? 'mdi:water-boiler'
           : isExhaustBinding
             ? 'mdi:fan'
@@ -327,28 +344,40 @@ export function collectModuleBindingsCore(deps: StageControlsDeps) {
                                 ? collectClimateBindingsCore(deps).filter(
                                     (exhaustFilteredBinding) => exhaustFilteredBinding.exhaustFan,
                                   )
-                                : deps.activeModule === 'purifier'
-                                  ? collectClimateBindingsCore(deps).filter((purifierFilteredBinding) =>
-                                      (deps.options.environment?.airPurifiers || []).some(
-                                        (purifierFilterSource: any) =>
-                                          purifierFilterSource.id === purifierFilteredBinding.id,
-                                      ),
+                                : deps.activeModule === 'bath-heater'
+                                  ? collectClimateBindingsCore(deps).filter(
+                                      (bathHeaterFilteredBinding) =>
+                                        bathHeaterFilteredBinding.climateType === 'bath-heater',
                                     )
-                                  : deps.activeModule === 'temperature-humidity'
-                                    ? temperatureHumidityBindings
-                                    : [
-                                        ...collectClimateBindingsCore(deps).filter(
-                                          (fallbackClimateBinding) => !fallbackClimateBinding.waterHeater,
-                                        ),
-                                        ...deps
-                                          .collectGroupedCovers()
-                                          .filter((fallbackCoverBinding: any) => !fallbackCoverBinding.airer),
-                                        ...deps.collectWindowOpenerBindings(),
-                                        ...deps.collectDoorOpenerBindings(),
-                                        ...temperatureHumidityBindings,
-                                      ].map((fallbackModuleBinding) =>
-                                        withStagePrefix(fallbackModuleBinding, fallbackModuleBinding.deviceKind + ':'),
+                                  : deps.activeModule === 'heating-boiler'
+                                    ? collectClimateBindingsCore(deps).filter(
+                                        (boilerFilteredBinding) => boilerFilteredBinding.heatingBoiler,
                                       )
+                                    : deps.activeModule === 'purifier'
+                                      ? collectClimateBindingsCore(deps).filter((purifierFilteredBinding) =>
+                                          (deps.options.environment?.airPurifiers || []).some(
+                                            (purifierFilterSource: any) =>
+                                              purifierFilterSource.id === purifierFilteredBinding.id,
+                                          ),
+                                        )
+                                      : deps.activeModule === 'temperature-humidity'
+                                        ? temperatureHumidityBindings
+                                        : [
+                                            ...collectClimateBindingsCore(deps).filter(
+                                              (fallbackClimateBinding) => !fallbackClimateBinding.waterHeater,
+                                            ),
+                                            ...deps
+                                              .collectGroupedCovers()
+                                              .filter((fallbackCoverBinding: any) => !fallbackCoverBinding.airer),
+                                            ...deps.collectWindowOpenerBindings(),
+                                            ...deps.collectDoorOpenerBindings(),
+                                            ...temperatureHumidityBindings,
+                                          ].map((fallbackModuleBinding) =>
+                                            withStagePrefix(
+                                              fallbackModuleBinding,
+                                              fallbackModuleBinding.deviceKind + ':',
+                                            ),
+                                          )
 }
 
 export function toggleModuleTabsCore(deps: StageControlsDeps, shouldHideTabs: any) {

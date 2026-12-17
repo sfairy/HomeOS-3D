@@ -55,9 +55,16 @@ export const BOILER_COPY = Object.freeze({
  * 两条判据都要认：`climateType` 是配置里的显式声明，而旧数据里壁挂炉只被分到
  * `boiler` kind（没有 `climateType`），只看一个会漏掉一半设备。
  */
-function isHeatingBoiler(item: { climateType?: string; climateKind?: string; type?: string } | null): boolean {
+function isHeatingBoiler(
+  item: { climateType?: string; climateKind?: string; type?: string; heatingBoiler?: boolean } | null,
+): boolean {
   if (!item) return false
-  return item.climateType === 'heating-boiler' || item.climateKind === 'boiler' || item.type === 'heating-boiler'
+  return (
+    item.heatingBoiler === true ||
+    item.climateType === 'heating-boiler' ||
+    item.climateKind === 'boiler' ||
+    item.type === 'heating-boiler'
+  )
 }
 
 /**
@@ -351,12 +358,17 @@ export function createClimatePanel({
                     ...extraControl,
                     deviceKind: 'water-heater-extra',
                   }
-                : !viewModel.item?.airPurifier && !deviceState.purifier
+                : isHeatingBoiler(viewModel.item)
                   ? {
                       ...extraControl,
-                      deviceKind: 'climate-extra',
+                      deviceKind: 'heating-boiler-extra',
                     }
-                  : extraControl,
+                  : !viewModel.item?.airPurifier && !deviceState.purifier
+                    ? {
+                        ...extraControl,
+                        deviceKind: 'climate-extra',
+                      }
+                    : extraControl,
         viewModel.item,
       ),
     onLayout: onLayout,
@@ -562,7 +574,12 @@ export function createClimatePanel({
                   ...command,
                   deviceKind: 'fan',
                 }
-              : command,
+              : isHeatingBoiler(viewModel.item)
+                ? {
+                    ...command,
+                    deviceKind: 'heating-boiler',
+                  }
+                : command,
           viewModel.item,
         ),
         feedbackSession && (feedbackTracker.sent(feedbackSession), feedbackTracker.sync(deviceState.raw))
@@ -769,21 +786,23 @@ export function createClimatePanel({
       isControllable = canControl()
     rootElement.setAttribute(
       'aria-label',
-      activeItem.climateType === 'bath-heater'
-        ? '浴霸控制'
-        : deviceState.waterHeater
-          ? '热水器控制'
-          : activeItem.airPurifier
-            ? '空气净化器控制'
-            : activeItem.exhaustFan
-              ? '排气扇控制'
-              : activeItem.pedestalFan
-                ? activeItem.ceilingFan
-                  ? '吊扇控制'
-                  : '风扇控制'
-                : deviceState.purifier
-                  ? '风扇控制'
-                  : '空调控制',
+      isHeatingBoiler(activeItem)
+        ? BOILER_COPY.panelLabel
+        : activeItem.climateType === 'bath-heater'
+          ? '浴霸控制'
+          : deviceState.waterHeater
+            ? '热水器控制'
+            : activeItem.airPurifier
+              ? '空气净化器控制'
+              : activeItem.exhaustFan
+                ? '排气扇控制'
+                : activeItem.pedestalFan
+                  ? activeItem.ceilingFan
+                    ? '吊扇控制'
+                    : '风扇控制'
+                  : deviceState.purifier
+                    ? '风扇控制'
+                    : '空调控制',
     ),
       (titleElement.textContent = climateDialogTitle(activeItem.label, deviceState.name, activeItem.climateType)),
       (titleElement.title = titleElement.textContent),
@@ -825,6 +844,11 @@ export function createClimatePanel({
         (statusElement.textContent = bathHeaterState(activeItem, viewModel.states).label),
       // 取暖壁挂炉：制热时明确写「正在制热」—— 壁挂炉的主实体是 climate，
       // 只显示「制热」会和空调混在一起看不出是地暖在烧。
+      isHeatingBoiler(activeItem) &&
+        !hasEntity &&
+        !viewModel.editing &&
+        (activeItem.deviceId || activeItem.extraControls?.length) &&
+        (statusElement.textContent = '各功能独立控制'),
       isHeatingBoiler(activeItem) &&
         !viewModel.editing &&
         isBoilerHeating(deviceState) &&
@@ -924,17 +948,19 @@ export function createClimatePanel({
         titleElement.textContent +
           '，' +
           (effectiveOn ? '关闭' : '开启') +
-          (activeItem.climateType === 'bath-heater'
-            ? '浴霸主实体'
-            : deviceState.waterHeater
-              ? '热水器'
-              : activeItem.pedestalFan
-                ? activeItem.ceilingFan
-                  ? '吊扇'
-                  : '电风扇'
-                : deviceState.purifier
-                  ? '空气净化器'
-                  : '空调'),
+          (isHeatingBoiler(activeItem)
+            ? BOILER_COPY.label
+            : activeItem.climateType === 'bath-heater'
+              ? '浴霸主实体'
+              : deviceState.waterHeater
+                ? '热水器'
+                : activeItem.pedestalFan
+                  ? activeItem.ceilingFan
+                    ? '吊扇'
+                    : '电风扇'
+                  : deviceState.purifier
+                    ? '空气净化器'
+                    : '空调'),
       ),
       deviceVisual.sync({
         kind: resolveClimateVisualKind(activeItem, deviceState),
@@ -1074,11 +1100,18 @@ export function createClimatePanel({
         deviceState.canTurnOff ||
         choiceButtons.length > 0 ||
         (deviceState.waterHeater && (deviceState.canTurnOn || deviceState.canTurnOff || deviceState.awaySupported)))),
-      (activeItem.climateType === 'bath-heater' || activeItem.airPurifier || activeItem.waterHeater) &&
+      (activeItem.climateType === 'bath-heater' ||
+        activeItem.airPurifier ||
+        activeItem.waterHeater ||
+        activeItem.exhaustFan ||
+        activeItem.pedestalFan ||
+        isHeatingBoiler(activeItem)) &&
         activeItem.extraControls?.length &&
         (emptyStateElement.hidden = true),
       (emptyStateElement.textContent =
-        (activeItem.waterHeater || activeItem.pedestalFan) && !hasEntity && activeItem.deviceId
+        (activeItem.waterHeater || activeItem.pedestalFan || activeItem.exhaustFan || isHeatingBoiler(activeItem)) &&
+        !hasEntity &&
+        (activeItem.deviceId || activeItem.extraControls?.length)
           ? '请在附加功能中选择要显示的功能'
           : hasEntity
             ? deviceState.raw?.state === 'unavailable'

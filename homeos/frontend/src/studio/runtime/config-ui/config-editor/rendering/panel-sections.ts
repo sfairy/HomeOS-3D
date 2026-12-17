@@ -41,6 +41,7 @@ import { curtainGroupEntryId } from '../../../cover/cover'
 import { lightEntries, ungroupLight } from '@/studio/shared/light-combinations'
 import { randomUUID } from '@/kernel/core/random-uuid'
 import { bindPickerRow } from './picker-row'
+import { normalizeHeatingBoilerBindings } from './boiler-section'
 import { openConfigurationPicker } from '../../configuration-picker'
 
 /**
@@ -95,9 +96,12 @@ interface PanelSectionsDeps {
 
 export function ensureItemCollections(deps: PanelSectionsDeps) {
   const { editorHost } = deps
-  // 壁挂炉的绑定是「每层一条主实体 + 两个开关」，不是卡片集合：
-  // 走通用规整会补上 icon/visible/clickAction 等无关字段，还会把绑定当成模型条目。
-  if (editorHost.deviceKind === 'heating-boiler') return
+  // 壁挂炉的绑定是每层一条标准家电控件记录（完整 APPLIANCE_FIELDS 形状），
+  // 不走通用卡片集合规整：这里只做存量记录迁移与字段补齐。
+  if (editorHost.deviceKind === 'heating-boiler') {
+    normalizeHeatingBoilerBindings(editorHost)
+    return
+  }
   if (
     (editorHost.usesStatusPanel &&
       (editorHost.draftProperties.devices = {

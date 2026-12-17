@@ -3,6 +3,7 @@ import { cameraLabelHeight } from '@/studio/shared/camera-models'
 import { createAirerMotion } from '../airer/airer'
 import { createAnimationVisibility } from './animation-work'
 import { createCategoryTransitionDiagnostics } from '../navigation/navigation'
+import { syncUnderfloorHeatingVisibility } from '../climate/underfloor-heating-state'
 import { createFanMotion } from '../fan/fan'
 import { createCarCharging } from '../vehicle/vehicle'
 import { createCarPresence } from '../vehicle/car-presence'
@@ -525,7 +526,9 @@ export function mountStage(mountOptions: any) {
       modeHistory: climateModeHistory,
       onLayout: (climateLayout: any = null) => {
         ctx.isEditing &&
-          ['climate', 'fan', 'purifier', 'water-heater'].includes(ctx.activeModule) &&
+          ['climate', 'fan', 'purifier', 'water-heater', 'bath-heater', 'exhaust-fan', 'heating-boiler'].includes(
+            ctx.activeModule,
+          ) &&
           getFocusedEntry() &&
           postHostMessage({
             type: 'edit',
@@ -551,11 +554,13 @@ export function mountStage(mountOptions: any) {
                 ? 'fan-extra'
                 : climateBinding?.waterHeater
                   ? 'water-heater-extra'
-                  : climateBinding?.climateType === 'bath-heater'
-                    ? 'climate-extra'
-                    : climateBinding?.airPurifier || climateBinding?.entityId?.startsWith('fan.')
-                      ? 'purifier-extra'
-                      : 'climate-extra',
+                  : climateBinding?.heatingBoiler || climateBinding?.climateType === 'heating-boiler'
+                    ? 'heating-boiler-extra'
+                    : climateBinding?.climateType === 'bath-heater'
+                      ? 'climate-extra'
+                      : climateBinding?.airPurifier || climateBinding?.entityId?.startsWith('fan.')
+                        ? 'purifier-extra'
+                        : 'climate-extra',
             isExtraControlMatch = climateControl.deviceKind?.endsWith('-extra')
               ? climateControl.deviceKind === extraControlKind &&
                 climateBinding?.extraControls?.some(
@@ -604,7 +609,15 @@ export function mountStage(mountOptions: any) {
                     )
                   : climateControl.deviceKind?.endsWith('-extra')
                     ? buildBindingCommand(climateControl, climateBinding)
-                    : climateControl,
+                    : climateBinding?.heatingBoiler || climateBinding?.climateType === 'heating-boiler'
+                      ? buildBindingCommand(
+                          {
+                            ...climateControl,
+                            deviceKind: 'heating-boiler',
+                          },
+                          climateBinding,
+                        )
+                      : climateControl,
             })
         }),
     })
@@ -1745,9 +1758,17 @@ export function mountStage(mountOptions: any) {
       ctx.startupDeviceSyncSnapshot.source === startupSyncDocument &&
       ctx.startupDeviceSyncSnapshot.config === ctx.options &&
       ctx.startupDeviceSyncSnapshot.states === ctx.deviceStates) ||
+      // 启动阶段同样按壁挂炉制热状态同步地暖盘管显隐（`syncEnvironmentLayers` 在
+      // `startupProgress === 0` 时会提前返回）；编辑态保留楼层开关预览。
+      (!ctx.isEditing &&
+        syncUnderfloorHeatingVisibility({
+          root: startupSyncRoot,
+          environment: ctx.options.environment,
+          states: ctx.deviceStates,
+        }),
       // 逐 sync 器缓存「绑定 + 其实体状态」：状态批次里只有别的实体变了就不必重跑外观。
       // context 带上根节点 / revision / 配置对象，重建后不会误用旧绑定。
-      (deviceStateMemo.run(
+      deviceStateMemo.run(
         carCharging,
         [startupSyncRoot, environmentRevision, ctx.options],
         ctx.deviceStates,
@@ -2750,7 +2771,18 @@ export function mountStage(mountOptions: any) {
         ...collectTelevisionBindings(),
         ...GENERIC_DEVICE_KINDS.flatMap((previewDeviceKind: any) => collectGenericDeviceBindings(previewDeviceKind)),
       ]
-    if (['climate', 'fan', 'purifier', 'cover', 'temperature-humidity'].includes(ctx.activeModule))
+    if (
+      [
+        'climate',
+        'fan',
+        'purifier',
+        'cover',
+        'temperature-humidity',
+        'bath-heater',
+        'exhaust-fan',
+        'heating-boiler',
+      ].includes(ctx.activeModule)
+    )
       return [
         ...collectClimateBindings().filter((climatePreviewBinding: any) => !climatePreviewBinding.waterHeater),
         ...collectGroupedCovers().filter((coverPreviewBinding: any) => !coverPreviewBinding.airer),

@@ -930,7 +930,11 @@ export function mountInteraction3d(
       !isAuthorized ||
       !(
         (componentProperties.environment?.waterHeaters || []).length ||
-        (componentProperties.environment?.airConditioners || []).length
+        (componentProperties.environment?.airConditioners || []).length ||
+        (componentProperties.environment?.heatingBoilers || []).length ||
+        (componentProperties.environment?.fans || []).length ||
+        (componentProperties.environment?.exhaustFans || []).length ||
+        (componentProperties.environment?.airPurifiers || []).length
       ) ||
       typeof fetch != 'function' ||
       isFetchingCapabilities ||
@@ -945,7 +949,13 @@ export function mountInteraction3d(
       const capabilityResponse = await fetch(
         INTERACTION3D_API_BASE +
           '/' +
-          ((componentProperties.environment?.airConditioners || []).length ? 'climate' : 'water-heater') +
+          ((componentProperties.environment?.airConditioners || []).length ||
+          (componentProperties.environment?.heatingBoilers || []).length ||
+          (componentProperties.environment?.fans || []).length ||
+          (componentProperties.environment?.exhaustFans || []).length ||
+          (componentProperties.environment?.airPurifiers || []).length
+            ? 'climate'
+            : 'water-heater') +
           '-capabilities',
         {
           credentials: 'same-origin',
@@ -1119,6 +1129,7 @@ export function mountInteraction3d(
       ),
       ...(componentProperties.lights || []),
       ...(componentProperties.environment?.airConditioners || []),
+      ...(componentProperties.environment?.heatingBoilers || []),
       ...(componentProperties.environment?.airers || []),
       ...(componentProperties.environment?.fans || []).flatMap((fanEntry: any) =>
         [
@@ -1216,6 +1227,7 @@ export function mountInteraction3d(
               'climate',
               [
                 ...(componentProperties.environment?.airConditioners || []),
+                ...(componentProperties.environment?.heatingBoilers || []),
                 ...(componentProperties.environment?.fans || []),
                 ...(componentProperties.environment?.airPurifiers || []),
                 ...(componentProperties.environment?.exhaustFans || []),
@@ -1517,6 +1529,9 @@ export function mountInteraction3d(
             ),
             ...(componentProperties.environment?.waterHeaters || []).map(
               (waterHeaterExtraEntity: any) => waterHeaterExtraEntity.entityId,
+            ),
+            ...(componentProperties.environment?.heatingBoilers || []).map(
+              (heatingBoilerEntity: any) => heatingBoilerEntity.entityId,
             ),
             // `lightStream.configure` 按域白名单过滤第一参数，白名单里没有 `weather.*`：
             // 天气实体只有走 additionalEntityIds 才会真正订阅。漏了这一步时
@@ -2229,6 +2244,9 @@ export function mountInteraction3d(
                 // 少了 projectId 会直接 422「缺少仪表盘或控件信息」。
                 'exhaust-fan',
                 'exhaust-fan-extra',
+                // 壁挂炉（主实体 + 附加卡）：后端按 heatingBoilers 集合查绑定。
+                'heating-boiler',
+                'heating-boiler-extra',
                 // 开窗器 / 开门器：后端按 windowOpeners / doorOpeners 集合查绑定。
                 'window-opener',
                 'window-opener-extra',

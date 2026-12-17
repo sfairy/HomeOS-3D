@@ -318,6 +318,7 @@ export function attachEditorPanelRendering(editorHost: any) {
     ...(editorHost.draftProperties.environment?.exhaustFans || []),
     ...(editorHost.draftProperties.environment?.airPurifiers || []),
     ...(editorHost.draftProperties.environment?.waterHeaters || []),
+    ...(editorHost.draftProperties.environment?.heatingBoilers || []),
   ])
     normalizedBatchItem.extraControls = (normalizedBatchItem.extraControls || []).map(
       ({ label: batchControlLabel, ...batchControlRest }: any) => ({
