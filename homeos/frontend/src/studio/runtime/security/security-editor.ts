@@ -1573,7 +1573,7 @@ export async function openSecurityEditor({
             createElement('p', 'i3d-note', '事件型烟感不提供持续报警状态，选择常驻显示可查看最近事件。'),
           )
       // 位置与外观仅坐标/尺寸/背景不透明度，无「显示卡片」「参与全屏」开关
-      const previewSection = createSectionHeading('报警效果预览')
+      const previewSection = createSectionHeading('报警效果预览', { collapsible: false })
       const alarmProfile = SECURITY_ALARM_TYPES[securityKind] || SECURITY_ALARM_TYPES.smoke
       const previewButton = createButton(alarmPreviewOverlay ? '结束预览' : '预览报警', () => {
         const wasRunning = previewButton.dataset.running === 'true'
