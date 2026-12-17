@@ -54,7 +54,7 @@ function createFallbackCopy(renderer: ShadowCopyRenderer): ShadowTextureCopy {
 
 function createShadowTextureCopy(renderer: ShadowCopyRenderer): ShadowTextureCopy {
   const gl = renderer.getContext?.() as WebGL2RenderingContext | undefined
-  // WebGL1（或上下文已销毁）没有 blit，直接给 three 的逐纹理路径。
+  // WebGL1 / 上下文销毁时没有 blit，回退 three 的逐纹理路径
   if (!gl || typeof gl.blitFramebuffer !== 'function') return createFallbackCopy(renderer)
   let readFramebuffer: WebGLFramebuffer | null = null,
     drawFramebuffer: WebGLFramebuffer | null = null
@@ -86,13 +86,13 @@ function createShadowTextureCopy(renderer: ShadowCopyRenderer): ShadowTextureCop
           !readFramebuffer || !drawFramebuffer)
         )
           throw new Error('无法创建阴影复制缓冲')
-        // 用 three 的 state 而不是裸 gl 调用：它能保证 three 内部的缓存跟着一起失效。
+        // 用 three 的 state 保证内部缓存一起失效
         renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, readFramebuffer)
         renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawFramebuffer)
         renderer.state.setScissorTest(false)
         const copyWidth = sourceBox.max.x - sourceBox.min.x,
           copyHeight = sourceBox.max.y - sourceBox.min.y,
-          // 与上游一致：`max.z - min.z` 就是层数（`[0,1]` 表示 1 层），不要再 +1。
+          // max.z - min.z = 层数（[0,1] 表示 1 层），别 +1
           copyLayers = sourceBox.isBox3 ? (sourceBox.max.z || 0) - (sourceBox.min.z || 0) : 1
         for (let layerIndex = 0; layerIndex < copyLayers; layerIndex++) {
           attachLayer(gl.READ_FRAMEBUFFER, source, (sourceBox.min.z || 0) + layerIndex)
@@ -364,7 +364,7 @@ interface FloorDirectionalShadow {
   dispose(): void
 }
 
-/** 裁剪矩形按 32 像素对齐：纹理块对齐，切换/微调时不必重新分配整张图。 */
+/** 裁剪矩形按 32 像素对齐：纹理块对齐，切换/微调时不必重分配整张图。 */
 const CROP_ALIGN = 32
 
 /**
