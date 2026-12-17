@@ -2477,7 +2477,7 @@ export async function openSecurityEditor({
         )
         {
           // 视野范围：动态视野示意只在编辑预览与安防分类生效，字段默认值与后端一致。
-          currentContainerElement = createSectionHeading('视野范围', { collapsible: false })
+          currentContainerElement = createSectionHeading('视野范围')
           const viewToggleGridElement = createElement('div', 'i3d-security-scope-grid'),
             viewNumberGridElement = createElement('div', 'i3d-coordinate-grid')
           currentContainerElement.append(viewToggleGridElement, viewNumberGridElement)
