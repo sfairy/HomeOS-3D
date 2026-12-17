@@ -35,30 +35,17 @@ import {
 export function attachEditorPanelRendering(editorHost: any) {
   /**
    * 「按功能分类折叠」当前展开的分区序号（同一时刻最多一个分区展开）。
-   *
-   * 面板每次重绘都会重建 DOM（换楼层 / 换条目 / 改类别），状态必须留在这里而不是节点上，
-   * 否则点一下旁边的控件，展开的分区就被重新渲染回折叠态。
-   * 序号按本次渲染里 `createConfigSection` 的创建顺序分配，同一分支重绘时稳定。
-   * `undefined` = 还没选过（首次打开，全部收起），`0` = 当前没有任何分区展开。
+   * 状态留这里而不是 DOM 节点上（面板重绘会重建 DOM）。`undefined` 首帧全部收起。
    */
   let openConfigSectionKey: number | undefined
   let configSectionSerial = 0
   /**
-   * 配置弹窗里的原生 `<select>` 统一换自绘下拉（见 `../select-controls`）。
-   *
-   * 用全应用共享的那一份（`ensureInteraction3dSelectControls`）：观察根在 `document.body`，
-   * 面板在 `dialog.i3d-editor` 里，而「添加按钮 / 窗帘组合 / 设备分类 / 一键应用」等子弹窗
-   * 直接挂在 body 上，只看宿主 dialog 会漏掉它们。共享实例不在这里 `dispose` —— 安防 /
-   * 存在感应等编辑入口用的是同一份。`renderPanel` 结束时再对齐一次，避免首帧读到还没落定的
-   * `select.value`。
+   * 配置弹窗原生 `<select>` 统一换自绘下拉（`../select-controls`）。
+   * 用全应用共享实例（观察根在 body，覆盖宿主 dialog 及子弹窗）。
    */
   const selectControls = ensureInteraction3dSelectControls()
   /**
-   * 「一键应用」按钮重建器的**可变单元**（代理宿主的 `let refreshBatchButtons`）。
-   *
-   * 面板总装（`panel-assembly`）与吸尘器快捷面板（`panel-sections`）都会**重新赋值**它，
-   * 宿主自己另有 3 处读写 —— 按值快照会把赋值留在切片局部、宿主看不到，所以两个域共用这一份
-   * get/set 代理。对象本身在这里创建（只有 `.current` 被读时才碰到那个 `let`，不会撞 TDZ）。
+   * 「一键应用」按钮重建器的可变单元，代理宿主 `let refreshBatchButtons`（两个切片会重新赋值）。
    */
   const refreshBatchButtonsCell: { current: () => any } = {
     get current() {
@@ -277,7 +264,7 @@ export function attachEditorPanelRendering(editorHost: any) {
   })
   let sidebarEnterKey = '',
     sidebarEnterTimer: number | null = null
-  /** 切换设备分类 / 楼层后重绘右栏时补一次进场动画，避免生硬替换与闪烁。 */
+  /** 切换设备分类 / 楼层后重绘右栏时补进场动画。 */
   function playSidebarEnterIfCategoryChanged() {
     const nextKey = `${editorHost.deviceKind}|${editorHost.floorSelection || ''}|${editorHost.isVacuumShortcutMode ? 'shortcut' : ''}`
     if (nextKey === sidebarEnterKey) return
@@ -371,7 +358,7 @@ export function attachEditorPanelRendering(editorHost: any) {
   let auxDialogElement: any = null,
     refreshBatchButtons = () => {}
   const syncPreviewSize = () => {
-      // 借用会话里画面就是编辑器页的运行时（绝对定位铺满），不要再按比例去改容器尺寸。
+      // 借用预览绝对定位铺满，跳过尺寸计算。
       if (editorHost.isBorrowedPreview) return
       const previewSize = interaction3dPreviewSize(
         editorHost.component,
@@ -637,8 +624,7 @@ export function attachEditorPanelRendering(editorHost: any) {
     return resolvedIconSize
   }
   function listAddableModels() {
-    // 去重必须看**整份**集合：`climate` 与 `bath-heater` 共用 `airConditioners`，
-    // 只看当前类别的 `getItemList()` 会把另一类别已占用的模型误判成可添加。
+    // 去重看整份集合（多类别共用 airConditioners）。
     const boundItemList =
       typeof editorHost.getCollectionItemList === 'function'
         ? editorHost.getCollectionItemList()
@@ -673,16 +659,8 @@ export function attachEditorPanelRendering(editorHost: any) {
       (editorHost.addDialogState = null)
   }
   /**
-   * 面板分区（功能分类）。
-   *
-   * 默认是「菜单式」折叠分区：标题整行可点、带展开箭头，同一面板**最多一个**分区展开，
-   * 首次打开时全部收起。`{ collapsible: false }` 用于「配置范围」「绑定管理」与「聚焦视角」
-   * 这类常驻分区 —— 前者是换楼层 / 换条目的唯一入口，后者是唯一的删除出口，聚焦视角则是
-   * 相机操作要随时可点，收起来就没法操作了。
-   * 再给 `{ hideTitle: true }` 就不渲染标题：「绑定管理」这类分区只有一个删除按钮，标题纯属噪声。
-   *
-   * 收起时只藏内容、保留标题：`is-collapsed` 由样式表按 `:not(标题)` 处理，所以调用方照旧
-   * 往返回的 `<section>` 里 append 行控件即可，不需要额外的 body 包裹层。
+   * 面板分区：默认菜单式折叠、同一面板最多一个展开、首次全部收起。
+   * `{ collapsible: false }` 常驻展开；`{ hideTitle: true }` 隐藏标题。
    */
   function createConfigSection(sectionTitle: any, sectionOptions: any = {}) {
     const configSectionElement = editorHost.createElement('section', 'i3d-config-section')

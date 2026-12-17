@@ -1,11 +1,6 @@
 /**
- * 配置编辑器面板总装（`renderPanel`）：按当前设备种类把条件区 / 快捷区 / 绑定管理 /
- * 批量应用等分区拼进面板容器，并在拼装过程中就地重建「一键应用」按钮的刷新器。
- *
- * 从 panel-rendering.ts 单体切出（P4，2,606 行）。24 个兄弟函数与上下文对象 `e`
- * 经 `PanelAssemblyDeps` 显式传入；唯一**可变**依赖 `refreshBatchButtons`（宿主 `let`，
- * 本切片会重新赋值、宿主另有 3 处读写）按可变单元 `refreshBatchButtonsCell` 注入 ——
- * 快照解构在这里不等价（本区间有 `await`，且赋值必须回写宿主）。
+ * 配置编辑器面板总装（`renderPanel`）：按当前设备种类拼装条件区 / 快捷区 / 绑定管理 / 批量应用等分区，
+ * 并就地重建「一键应用」按钮刷新器。可变依赖 `refreshBatchButtons` 经 cell 注入以回写宿主 `let`。
  */
 
 import { DEFAULT_BUTTON_SIZE } from '@/studio/bridge/presets'
@@ -75,14 +70,8 @@ import { bindSolarSource, solarOptions, suggestedSolarSource } from '../../../so
 import { solarOutput } from '../../../solar/solar-output'
 
 /**
- * 面板总装需要的外部句柄。24 个兄弟函数都是宿主 `attachEditorPanelRendering` 体内的函数声明
- * （提升到函数体顶部），`e` 是它的入参；`renderPanel` 被 `Object.assign(e, {..., renderPanel})`
- * 发布，薄绑定保持同名 → 发布面零改写。
- *
- * **唯一可变依赖**是 `refreshBatchButtons`：它在宿主是 `let`（第 150 行声明），`renderPanel`
- * 内部会**重新赋值**它 3 次（本区间还有 11 处 `await`），宿主另有 3 处读写。所以它不能按快照
- * 解构注入（快照会把赋值留在局部、宿主看不到），改按**可变单元** `refreshBatchButtonsCell`
- * 注入 —— 宿主那侧用访问器代理到同一个 `let`，读写始终落在宿主变量上。
+ * 面板总装外部依赖（宿主 `attachEditorPanelRendering` 体内提升的兄弟函数 + 入参 `e`）。
+ * 可变依赖 `refreshBatchButtons` 经 `refreshBatchButtonsCell` 注入以回写宿主 `let`。
  */
 /** NAS 配置里的单个指标条目（`statusSource.metrics[]`）。 */
 interface NasMetricEntry {
@@ -160,17 +149,14 @@ interface PanelAssemblyDeps {
   saveButtonElement: any
 }
 
-/** 元素所属文档：面板可能在 iframe 里渲染，不能直接用全局 document。 */
+/** 取元素所属 document（面板可能在 iframe 里渲染）。 */
 function hostDocumentOf(element: HTMLElement): Document {
   return element.ownerDocument || document
 }
 
 type EntityStateSource = { get?: (entityId: string) => unknown } & Record<string, unknown>
 
-/**
- * 取暖壁挂炉的整面板：没有「模型 → 卡片」集合，配置全在采暖段
- * （采暖模型 / 主实体 / 地暖盘管 / 面板形态 / 附加功能），不能落到通用模型列表。
- */
+/** 取暖壁挂炉整面板：配置全在采暖段，不走通用模型列表。 */
 function renderHeatingBoilerPanel(
   deps: PanelAssemblyDeps,
   saveButtonElement: HTMLButtonElement,
@@ -572,8 +558,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         ? pickerHandle.close()
         : (editorHost.pickerHandle = pickerHandle)
     }
-    // 「当前按钮」初值必须和 `editorHost.text` 一起定：上面的兜底会改写 text（换楼层 / 条目
-    // 被删 / 预览选中别层设备），而下拉兜底会静默退回第一项 —— 值必须在兜底之后再取一次。
+    // 「当前按钮」初值在兜底之后再取（上面的兜底会改写 text）。
     !floorItems.some((itemProbe: any) => itemProbe.id === curtainGroupOptions) &&
       !editorHost.selectedCurtainGroupId &&
       (editorHost.text = floorItems[0]?.id || ''),
@@ -613,8 +598,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       return
     }
     const vector = editorHost.getItemList().find((matchedItemProbe: any) => matchedItemProbe.id === editorHost.text)
-    // 壁挂炉走独立整面板（`renderHeatingBoilerPanel`，在上面的分支里提前 return），
-    // 因此这里**不再**调用采暖段 —— 否则同一段会渲染两次。
+    // 壁挂炉已提前 return 到独立整面板，这里不再调采暖段。
     if (vector) {
       const matchedLightCombination = isLightEditor && editorHost.findLightCombinationOf?.(vector.id)
       const removeItemButton = editorHost.createButton(
@@ -689,8 +673,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         isFanMode = editorHost.deviceKind === 'fan',
         isExhaustFanMode = editorHost.deviceKind === 'exhaust-fan',
         bindingContainer = isBathHeaterMode || isPurifierMode || isWaterHeaterMode || isFanMode || isExhaustFanMode
-      // 空调与浴霸是**同一批模型上的两种设备类型**，所以在「基础绑定」顶部给一个
-      // 两段式切换（`设备类型：空调 / 浴霸`），而不是让用户退出去换一个环境类别。
+      // 空调与浴霸共用同一批模型，在「基础绑定」顶部给两段式切换。
       if (editorHost.deviceKind === 'climate' || editorHost.deviceKind === 'bath-heater') {
         const climateTypeFieldElement = editorHost.createElement('div', 'i3d-climate-type-field'),
           climateTypeOptionsElement = editorHost.createElement('div', 'i3d-climate-type-options')
@@ -774,7 +757,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               wrapLabel: true,
               disabled: true,
               state: 'missing',
-              // 关联选择器里的说明是「保留了什么」，不是「能做什么」（上游 `原实体绑定和按钮设置保留`）。
+              // 关联选择器 detail 文案取「保留了什么」。
               detail: '原实体绑定和按钮设置保留',
             })
           editorHost.pickerHandle?.close()
@@ -1122,8 +1105,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                             return
                           } else if (targetField === 'icon') vector.icon = pickedDevice
                           else if (targetField === 'gameMain') {
-                            // 主实体只写 `mainEntityId`：它同时被状态灯和主面板读取，
-                            // 同时要从附加功能里摘掉，避免同一实体既当主实体又当附加功能。
+                            // 主实体只写 `mainEntityId`，同时从附加功能里摘掉。
                             if (
                               pickedDevice &&
                               vector.deviceId &&
@@ -1497,7 +1479,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                     metricCheckboxElement.checked
                       ? nextSelectedIds.add(nasMetricEntry.entityId)
                       : nextSelectedIds.delete(nasMetricEntry.entityId),
-                      // 保持 metrics 原顺序，只过滤可见项，避免预览里卡片顺序被打乱。
+                      // 保持 metrics 原顺序，只过滤可见项。
                       (nasStatusSource.visibleMetrics = nasStatusSource.metrics
                         .filter((visibleMetricProbe: NasMetricEntry) =>
                           nextSelectedIds.has(visibleMetricProbe.entityId),
@@ -1663,8 +1645,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         )
       }
       appendStandardLightEffectsEditor()
-      // 光效色温兜底（F4）：只有灯具/开关需要。设备能调色温时跟随设备，否则给
-      // 「默认暖白 / 跟随户型」二选一。标准光影改用逐灯编辑器，只有轻量柔光还用它。
+      // 光效色温兜底（F4）：仅灯具/开关需要，能调色温时跟随设备，否则给「默认暖白 / 跟随户型」二选一。
       if (
         !isStandardLightingMode &&
         !editorHost.usesModelBinding &&
@@ -2154,8 +2135,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             ),
           )
         }
-        // 顺序已在上方落地：车辆状态（电量 / 充电 / 在家离家）→ 车辆开合 →
-        // 汽车状态卡片 → 四轮胎压。这里不再追加，否则会把「开合」排到胎压之后。
+        // 顺序已在上方落地（车辆状态 → 开合 → 胎压），这里不再追加。
       }
       if (editorHost.isAirerMode) {
         const airerDirectionSectionElement = createConfigSection('实体升降方向')
@@ -3484,8 +3464,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 ((editorHost.isCameraCommandPending = true),
                 (editorHost.errorMessageElement.textContent = ''),
                 renderPanel())
-            // 预览重载后旧的相机快照已失效：必须给出提示，不能静默 return，
-            // 否则按钮会一直停在「保存视角 / 取消调整」。
+            // 预览重载后旧相机快照已失效，不能静默 return。
             const isPreviewStale = () => !editorHost.isDisposed && sceneReadySnapshot !== editorHost.num
             const reportStalePreview = () => {
               editorHost.isDisposed || (editorHost.errorMessageElement.textContent = '预览已刷新，请重新调整视角。')
@@ -3514,8 +3493,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             } catch (cameraCommandError: any) {
               editorHost.isDisposed || (editorHost.errorMessageElement.textContent = cameraCommandError.message)
             } finally {
-              // 无论成功、失败还是预览已刷新都要清掉 pending 并重绘，
-              // 否则相机按钮会永久禁用、视角状态卡死。
+              // 无论成败，清 pending 并重绘。
               cameraRangeResolve!(),
                 !editorHost.isDisposed &&
                   !isFocalLengthRangeCommand &&

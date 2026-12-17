@@ -234,9 +234,7 @@ export function renderStatusRuleSection(
     (statusSectionErrorElement.hidden = true),
     statusSettingsSectionElement.append(statusSectionErrorElement)
   const deviceStatusChoicesProvider =
-      // 行内分支用的是 `deviceIndicatorChoices`（比 `deviceStatusChoices` 多一层域状态表：
-      // 门锁 / 扫地机 / 幕布 / 空调模式 / 热水器模式），只在它不可用时才退化到二进制状态表。
-      // 这里必须同口径，否则同一实体可能在「行内下拉」与「设置匹配条件」之间跳变。
+      // 行内分支优先 `deviceIndicatorChoices`（含域状态表），不可用时退化到二进制状态表。
       typeof deviceIndicatorChoices == 'function'
         ? deviceIndicatorChoices
         : typeof deviceStatusChoices == 'function'
@@ -488,9 +486,7 @@ export function renderStatusRuleSection(
         return
       }
       const choiceDefinition = deviceStatusChoicesProvider(ruleCatalogEntry, resolveEntityState(ruleEntity.entityId)),
-        // 编辑器把单值写成字符串（`active: 'on'`），更早版本统一写成数组
-        // （`active: ['on']`）。两种形态后端都合法，行内判断必须等价处理，
-        // 否则同一实体只因历史数据形态不同就会在「下拉」和「设置匹配条件」之间跳变。
+        // 单值写成字符串或数组都合法，行内判断等价处理。
         readSingleRuleValue = (ruleValue: any) =>
           Array.isArray(ruleValue) && ruleValue.length === 1 ? ruleValue[0] : ruleValue,
         activeRuleValue = readSingleRuleValue(ruleEntity.active),
@@ -788,7 +784,7 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
       resolveCameraCommand = finishCameraCommand
     })),
       isFocalLengthCommand || ((editorHost.isCameraCommandPending = true), renderPanel())
-    // 同设备面板：预览刷新后不能静默 return，否则按钮会卡在「保存视角 / 取消调整」。
+    // 同设备面板：预览刷新后不能静默 return。
     const isCommandStale = () => !editorHost.isDisposed && cameraCommandGeneration !== editorHost.num
     const reportStaleCommand = () => {
       editorHost.isDisposed || (editorHost.errorMessageElement.textContent = '预览已刷新，请重新调整视角。')
@@ -814,7 +810,7 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
     } catch (cameraError: any) {
       editorHost.isDisposed || (editorHost.errorMessageElement.textContent = cameraError.message)
     } finally {
-      // pending 标志必须清掉，否则相机按钮会永久禁用。
+      // 清 pending 标志，放行按钮。
       resolveCameraCommand!(),
         !editorHost.isDisposed && !isFocalLengthCommand && ((editorHost.isCameraCommandPending = false), renderPanel())
     }
@@ -1387,8 +1383,7 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
   ;(targetCountElement.textContent = renderEntityList().length + ' 个同层目标'),
     labelBatchSectionElement.append(labelBatchHeadingElement, applyToLabelGroupButton)
   const manageSectionElement = createConfigSection('绑定管理', { collapsible: false, hideTitle: true })
-  // 「绑定管理」只有这一个删除出口，必须走统一的破坏性按钮规范（实心红 + 白字），
-  // 否则会退化成默认幽灵按钮，和灯光 / 快捷按钮的删除档不一致。
+  // 「绑定管理」删除按钮走统一破坏性按钮规范（实心红 + 白字）。
   const removeEnvironmentLabelButton = editorHost.createButton('删除此环境标签', () => {
     editorHost.setItemList(
       editorHost.getItemList().filter((otherLabelProbe: any) => otherLabelProbe.id !== selectedFloorLabel.id),

@@ -80,12 +80,10 @@ interface LabelConfigPatch {
 const sameJson = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right)
 
 /**
- * 补丁是否影响某个舞台条目（上游 `runtime.js` 里 `affects` 的等价实现）。
- *
- * 三处细节别改坏：
- * - `floorId` 为空表示「所有楼层都受影响」（全局标签配置）；
- * - 复合 id（`cover:xxx` / `vacuum:xxx`）按后缀匹配，因为补丁里存的是集合内的裸 id；
- * - 补丁条目没有 `id` 时视为影响全部，宁可多刷一次标签也不要漏刷。
+ * 补丁是否影响某个舞台条目（`runtime.js.affects` 等价实现）。
+ * - `floorId` 为空表示所有楼层都受影响；
+ * - 复合 id（`cover:xxx` / `vacuum:xxx`）按后缀匹配（补丁里存集合内裸 id）；
+ * - 补丁条目无 `id` 时视为影响全部。
  */
 export function labelPatchAffects(
   patches: ReadonlyArray<{ id?: string; floorId?: string }>,
@@ -213,10 +211,8 @@ export function createLabelConfigPatch(previousDocument: unknown, nextDocument: 
   return withinLevel(previousProperties, nextProperties) && patches.length ? patches : null
 }
 
-/** 把补丁应用回文档；路径或条目校验不过时返回 `null`（调用方应退回整份配置）。
- *
- * 注意：入参是**配置的 `properties` 主体**（上游 stage.js 的 `structuredClone(properties)`），
- * 而 `createLabelConfigPatch` 吃的是带 `properties` 的整份配置 —— 两者不是同一个层级。
+/** 把补丁应用回文档；校验不过时返回 null（调用方应退回整份配置）。
+ * 入参是配置的 `properties` 主体（非带 `properties` 的整份配置，与 createLabelConfigPatch 不同层级）。
  */
 export function applyLabelConfigPatch(document: unknown, patches: unknown): unknown | null {
   const documentRecord = asRecord(document)
@@ -282,17 +278,7 @@ export function createStateUpdatePlanner() {
   }
 }
 /**
- * 设备状态渲染 memo（`createDeviceStateMemo`）。
- *
- * 舞台每来一批设备状态都要重跑「外观应用」（窗帘姿态、风扇转速、充电桩灯光…），
- * 但绝大多数批次只改动了别的实体。这里按 `key`（某个 sync 器）+ `context`（根节点 /
- * revision / 配置对象）缓存上一次的绑定与实体 id：
- *
- * - context 变了 → 重新解析绑定，不能复用旧 id；
- * - context 没变且 `states` 还是同一个对象 → 直接跳过；
- * - context 没变时逐个比对**该设备绑定到的实体**状态，全等就跳过，并把新的 `states`
- * 记下来（下一次比对的基准）；
- * - 只有确实需要重绘才调 `apply(bindings)`。
+ * 设备状态渲染 memo：按 key + context 缓存绑定与实体 id，跳过无变化批次，仅在确实需要重绘时 apply。
  */
 export function createDeviceStateMemo() {
   const memoByKey = new Map<object, { context: unknown[]; states: unknown; bindings: unknown; ids: Set<string> }>()
@@ -376,16 +362,7 @@ type MarkerLike = {
 }
 
 /**
- * 3D 标签的**实体 → 标记**反查索引（`createMarkerStateIndex`）。
- *
- * 为什么需要：一次状态推送里可能有几十个实体变化，而场景里有几百个标签。逐个标签
- * 去问「你监听的实体变了吗」是 O(标签 × 变更)，而且每次状态帧都要跑一遍 —— 这是
- * 「改善 3D 标签的显示和命中」里被忽略的那一半：**命中**不只是 CSS 层级，还包括
- * 「这一帧到底该刷新哪些标签」。
- *
- * 做成一次性建好的反查表后，一帧只需要 O(变更数 × 每个实体关联的标签数)。
- *
- * 只读输入、不缓存状态值：状态本身在舞台手里，这里只负责「谁受影响」。
+ * 3D 标签实体→标记反查索引；只读输入，一次建好表后按变更数 O(1) 查受影响标签。
  */
 export function createMarkerStateIndex(markers: readonly MarkerLike[] = []) {
   const markersByEntity = new Map<string, string[]>()
@@ -429,7 +406,7 @@ export function createMarkerStateIndex(markers: readonly MarkerLike[] = []) {
   }
 }
 
-/** 空结果常量：避免每次查询都新建数组（标签刷新是热点路径）。 */
+/** 空结果常量（热点路径复用）。 */
 const EMPTY_MARKER_IDS: readonly string[] = Object.freeze([])
 
 /** 从标记上取出它的实体列表（兼容 `entityId` 单值 / `entityIds` 数组 / 混合脏数据）。 */

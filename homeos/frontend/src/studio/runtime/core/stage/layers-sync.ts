@@ -10,10 +10,7 @@ import { postHostMessage } from './stage-shared'
 import { vacuumStatusPresentation } from '../../vacuum/vacuum'
 import { syncUnderfloorHeatingVisibility } from '../../climate/underfloor-heating-state'
 
-/** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
- * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
- * 薄转发器，调用点零改写（函数声明保持提升语义）。族内互调留在模块内，不进依赖袋。
- */
+/** 依赖袋（宿主 `bootEditor` 作用域）：每次调用现取，等价闭包读值。族内互调留在模块内。 */
 interface StageLayersSyncDeps {
   startupProgress: any
   isAwaitingFloorViewAdjust: any
@@ -56,8 +53,7 @@ interface StageLayersSyncDeps {
   lightPanelSection: any
   combinationPanel?: any
   speakerPanel: any
-  /** ⚠ 同 `StageControlsDeps.getComputedStyle`：必须是钉死接收者的包装，不能是裸全局
-   * （`deps.getComputedStyle(el)` 的 `this` 是袋对象 → 裸全局转发会 `Illegal invocation`）。 */
+  /** ⚠ 必须钉死接收者的包装（裸全局转发会 Illegal invocation）。 */
   getComputedStyle: any
   presentationLayerElement: any
   computePopupPlacement: any
@@ -292,7 +288,7 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
   }),
     (deps.mediaScale = stageBoundingRect.width / sourceWidth)
   const stageScaleY = stageBoundingRect.height / height,
-    // 触控缩放用等比 fit，避免横向/纵向非均匀 stretch 造成 UI 变形。
+    // 触控缩放用等比 fit。
     uniformMediaScale = Math.min(deps.mediaScale, stageScaleY),
     hasMediaViewport = !!deps.mediaViewportSize,
     isTouchScalingEnabled = typeof deps.mountOptions < 'u' && hasMediaViewport,
@@ -310,15 +306,7 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     : null
   // 分类栏的 CSS 宽度（未乘缩放）：Tab 槽位 50px × 个数 + 容器左右内边距 6px
   const categoryBarWidth = deps.configuredModuleKinds.length * 50 + 6
-  /**
-   * 分类栏「装得下」的缩放上限。
-   *
-   * 舞台窄的时候（手机竖屏、分屏、浏览器设备仿真 / DevTools 响应式模式）固定 2× 会把
-   * 306px 的分类栏撑到 612px —— 比舞台本身还宽。表现是右侧分类被裁掉，
-   * 选中态胶囊滑到可见区域之外、看着像「挂在条外」。
-   * 这里按舞台宽度收敛缩放（两侧各留 12px，与 placeNavigationGroup 的边距一致），
-   * 下限 1×：再小字号就只有 8px，宁可轻微溢出也不能看不清。
-   */
+  /** 分类栏装得下的缩放上限（按舞台宽度收敛，两侧各留 12px，下限 1×）。 */
   const categoryFitScale = Math.max(1, (presentationWidth - 24) / categoryBarWidth)
   const navigationConfig = deps.options.navigation || {},
     normalizeNavigationScale = (navigationScaleConfig: any) =>

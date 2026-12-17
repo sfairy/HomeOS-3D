@@ -28,9 +28,7 @@ function boilerBindingsFrom(
 
 /**
  * 一条绑定记录是否属于「这个楼层的这台设备」。
- *
- * 主实体还没绑（`deviceId` 为空）时按楼层兜底：用户往往先调面板形态再选实体。
- * item 上没有实体 id 时同理 —— 只按楼层匹配，避免因为一个空字段把配置丢掉。
+ * `deviceId` 为空或 item 无实体 id 时按楼层兜底匹配。
  */
 function bindingMatchesFloor(binding: BoilerBindingLike, floorId: unknown, entityId: string): boolean {
   if (String(binding.floorId || '') !== String(floorId ?? '')) return false
@@ -40,12 +38,8 @@ function bindingMatchesFloor(binding: BoilerBindingLike, floorId: unknown, entit
 }
 
 /**
- * 壁挂炉的面板形态：item 上显式配了就照它（`heatingPanelStyle`），
- * 否则回落到本项目的 `environment.heatingBoilers[]` 绑定记录（按楼层 + 主实体匹配）。
- * 判据与上游一致：只有 `climate` 是空调卡，其余（含缺省）一律温控卡。
- *
- * 为什么放在 metadata 这一层：运行态面板拿到的是 item，配置编辑器写的是 environment，
- * 两者之间必须有一处做归一，否则「配置改了、面板不变」。
+ * 壁挂炉面板形态：item 上显式配了就照它，否则回落到 environment.heatingBoilers 绑定记录（按楼层 + 主实体匹配）。
+ * 判据：`climate` 是空调卡，其余一律温控卡。
  */
 function boilerPanelStyleFor(
   mountOptions: { document?: { environment?: { heatingBoilers?: unknown } } } | null | undefined,
@@ -106,7 +100,7 @@ export function buildMetadata(
           doorModelEntries = doorModels(metadataFloorItem).map((doorModel: any) => ({
             id: doorModel.modelId,
             name: doorModel.name,
-            // 备注是配置期识别模型的依据：舞台元数据里必须带上，否则 3D 交互选不到「哪一个门」。
+            // 备注带进舞台元数据（配置期识别模型的依据）。
             remark: normalizeModelRemark(doorModel.remark),
             doorType: doorModel.doorType,
             doorLabel: doorModel.doorLabel,
@@ -279,10 +273,7 @@ export function buildMetadata(
                 fanMetadataItem.name ||
                 (fanMetadataItem.type === 'ceiling-fan' ? '吊扇' : '电风扇') + ' ' + (fanMetadataIndex + 1),
             })),
-          /**
-           * 排气扇：挂墙设备，锚点与 wallac / floorac 同式 —— `elevation + height / 2`，
-           * 不能沿用 fans 的吊扇负偏移。
-           */
+          /** 排气扇锚点：elevation + height/2（挂墙，不用吊扇负偏移）。 */
           exhaustFans: metadataFloorItem.scene.items
             .filter((exhaustSceneItem: any) => exhaustSceneItem.type === 'exhaust-fan')
             .map((exhaustMetadataItem: any, exhaustMetadataIndex: any) => ({

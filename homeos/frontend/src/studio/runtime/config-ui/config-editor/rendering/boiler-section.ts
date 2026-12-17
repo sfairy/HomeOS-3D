@@ -28,7 +28,7 @@ export type BoilerBinding = {
   clickAction: string
   /** `thermostat` | `climate`（后端同枚举）。 */
   heatingPanelStyle: string
-  /** 制热时显示本层地暖盘管（必须是布尔，写字符串会让前端 `=== true` 失效）。 */
+  /** 制热时显示本层地暖盘管（布尔，`=== true` 判定）。 */
   underfloorHeating: boolean
   extraControls: any[]
   extraDevices: any[]
@@ -332,11 +332,7 @@ function ensureBoilerBinding(
 }
 
 /**
- * 渲染「采暖」段并返回当前可编辑的绑定记录。
- *
- * 本层既没有存量绑定、也没有取暖壁挂炉模型时返回 `null`：此时不能凭空写入
- * `modelId` 为空的绑定（后端 `require_value(IDENTITY_FIELDS)` 会 422），面板只提示
- * 先添加模型。
+ * 渲染「采暖」段并返回当前可编辑的绑定记录；无存量绑定且无壁挂炉模型时返回 null。
  */
 export function renderBoilerSection(deps: BoilerSectionDeps): BoilerBinding | null {
   if (deps.editorHost.deviceKind !== 'heating-boiler') return null
@@ -513,7 +509,7 @@ async function openPrimaryEntityPicker(
         liveBoiler.deviceId = catalogDeviceIdOf(entry)
         liveBoiler.deviceName = catalogEntityName(editorHost, entry)
         if (!liveBoiler.label) liveBoiler.label = liveBoiler.deviceName || BOILER_COPY.label
-        // 附加功能不能绑定主实体本身，否则后端 validate_appliance_extras 直接 422。
+        // 过滤掉与主实体相同的附加功能。
         liveBoiler.extraControls = (liveBoiler.extraControls || []).filter(
           (control: any) => control.entityId !== liveBoiler.entityId,
         )
