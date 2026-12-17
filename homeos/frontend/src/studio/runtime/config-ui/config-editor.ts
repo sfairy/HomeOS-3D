@@ -23,13 +23,12 @@ function isCatalogDeviceKind(kind: string): boolean {
     kind === 'nas' ||
     isMediaDeviceKind(kind) ||
     kind === 'speaker' ||
-    // 环境页型号（加湿器 / 除湿机 / 取暖器 / 香氛机）虽然只在环境类别的选择器里出现，
-    // 但数据仍落在 `properties.devices[collection]`，与后端 `DEVICE_PROFILES` 同口径。
+    // 环境页型号数据仍落在 `properties.devices[collection]`
     GENERIC_DEVICE_KINDS.includes(kind)
   )
 }
 
-/** `environment` 是旧的入口别名（下一步会映射成 `climate`），也要按环境类别处理。 */
+/** `environment` 是旧入口别名（映射成 `climate`），也要按环境类别处理。 */
 function isEnvironmentKind(deviceKind: string): boolean {
   return (
     deviceKind === 'environment' ||
@@ -71,7 +70,7 @@ function bindingBelongsToKind(binding: unknown, kind: string): boolean {
   return isBathHeater === (kind === 'bath-heater')
 }
 
-/** 把本类别的条目合并回共用的 `airConditioners`（另一类别原样保留，新条目追加在后）。 */
+/** 把本类别条目合并回共用 `airConditioners`（另一类别原样保留，新条目追加在后）。 */
 function mergeClimateBindings(
   previousItemList: readonly { id?: unknown }[],
   nextItemList: readonly { id?: unknown }[],
@@ -133,8 +132,7 @@ export async function openInteraction3dEditor({
     ;(deviceKind = nextKind),
       (isVacuumShortcutMode = deviceKind === 'vacuum-shortcut'),
       (isVacuumMode = deviceKind === 'vacuum'),
-      // 按切换后的真实 kind 重新判定：环境类别里也能切到落盘到 `devices` 的通用家电型号
-      // （加湿器 / 除湿机 / 取暖器 / 香氛机），不能沿用会话初始 kind 的判定结果。
+      // 按切换后的真实 kind 重新判定，不能沿用会话初始值
       (usesStatusPanel =
         (isCatalogDeviceKind(deviceKind) && !['water-heater', 'airer'].includes(deviceKind)) ||
         isVacuumMode ||
@@ -342,11 +340,7 @@ export async function openInteraction3dEditor({
   const map = new Map(),
     findVacuumModel = () =>
       draftProperties.devices?.vacuums?.find((vacuumModelProbe: any) => vacuumModelProbe.id === vacuumId),
-    /**
-     * `climate` / `bath-heater` 共用 `airConditioners`：本仓的浴霸不是独立模型类型，而是
-     * 挂在空调模型上的 `climateType`。两个类别必须各看一半，否则同一台设备会在两个分类里
-     * 各算一次、也会在「关联模型」里互相抢占。
-     */
+    /** `climate` / `bath-heater` 共用 `airConditioners`（浴霸是空调模型上的 climateType），两个类别各看一半。 */
     splitsClimateBindings = () => deviceKind === 'climate' || deviceKind === 'bath-heater',
     getItemList = () => {
       const itemList = isVacuumShortcutMode
@@ -375,7 +369,7 @@ export async function openInteraction3dEditor({
             ? (draftProperties.environment[collectionKey] = nextItemList)
             : (draftProperties.lights = nextItemList)
     },
-    /** 未分桶的整份草稿集合（新增/关联模型去重要看全部，不能只看当前类别那一半）。 */
+    /** 未分桶的整份草稿集合（去重要看全部）。 */
     getCollectionItemList = () =>
       usesModelBinding || isTemperatureHumidityMode
         ? draftProperties.environment?.[collectionKey] || []
@@ -468,9 +462,7 @@ export async function openInteraction3dEditor({
         isVacuumMode = value
       },
     )
-    // 必须走 getter/setter：`findVacuumModel()` 闭包读的是这个变量，而各 panel 渲染器会写 `e.vacuumId`。
-    // 若只 `Object.assign` 一份快照，写入落在宿主属性上、闭包里的 vacuumId 永远是初始值，
-    // `findVacuumModel()` 返回 undefined → 「添加快捷指令」静默 return（点了没反应）。
+    // 必须走 getter/setter：findVacuumModel 闭包读这个变量，Object.assign 快照会让它永远是初始值
     __gs(
       'vacuumId',
       () => vacuumId,

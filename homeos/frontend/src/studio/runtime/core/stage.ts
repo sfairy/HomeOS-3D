@@ -153,7 +153,7 @@ const getComputedStyleForDeps = (measurementTarget: Element) => window.getComput
 
 export function mountStage(mountOptions: any) {
   const { THREE: three, container: element, canvas: canvasElement } = mountOptions
-  // 手势句柄：换楼层 / 页面卸载时解绑，否则「换层后手势重复响应」（AbortController 只解绑一次）。
+  // 换层 / 页面卸载时解绑
   let viewGestureHandle: { dispose: () => void } | null = null
   const ctx = createStageContext()
   ctx.pageBehavior = resolvePageBehavior()
@@ -417,8 +417,7 @@ export function mountStage(mountOptions: any) {
       get collectGroupedCovers() {
         return collectGroupedCovers
       },
-      // 开窗器 / 开门器：让「总览（全部模块）」也能列出它们，否则这两类设备
-      // 只在切到对应页签时才出现，用户以为"没配上"。
+      // 开窗器 / 开门器：让「总览」也能列出
       get collectWindowOpenerBindings() {
         return windowOpeners
       },
@@ -533,7 +532,7 @@ export function mountStage(mountOptions: any) {
           postHostMessage({
             type: 'edit',
             action: 'purifier-layout',
-            // 布局回写按文档裸 id 找条目（见 entry-id.ts），不能发舞台定位键。
+            // 布局回写按文档裸 id 找条目
             id: documentIdOf(getFocusedEntry()),
             extraControls: climateLayout,
           })
@@ -1276,7 +1275,7 @@ export function mountStage(mountOptions: any) {
       deviceStatusReader.retain(indicatorHistoryDevices())
       deviceStatusReader.observe(entityStates || {}, changedStates)
     },
-    /** 用历史快照推进 reader 的迟滞记忆；返回值无意义，纯副作用。 */
+    /** 推进 reader 的迟滞记忆（纯副作用）。 */
     seedStatusHistory = () => {
       deviceStatusReader.retain(indicatorHistoryDevices())
       for (const indicatorDevice of indicatorHistoryDevices())
@@ -1709,7 +1708,7 @@ export function mountStage(mountOptions: any) {
       // 车影修复：车影/移动标记变化时让接触阴影重烘焙（离场后不保留原车位的影子）。
       onShadowChange: () => {
         mountOptions.requestRender?.()
-        // 渲染环暴露的显式入口（`appCtx` 不在 mountStage 的选项里，不能直接取）。
+        // 渲染环暴露的显式入口
         mountOptions.refreshContactShadow?.()
         mountOptions.invalidateContactShadow?.()
       },
@@ -1766,7 +1765,7 @@ export function mountStage(mountOptions: any) {
           environment: ctx.options.environment,
           states: ctx.deviceStates,
         }),
-      // 逐 sync 器缓存「绑定 + 其实体状态」：状态批次里只有别的实体变了就不必重跑外观。
+      // 逐 sync 器缓存「绑定 + 实体状态」：状态批次里只有别的实体变了不必重跑外观。
       // context 带上根节点 / revision / 配置对象，重建后不会误用旧绑定。
       deviceStateMemo.run(
         carCharging,
@@ -2215,7 +2214,7 @@ export function mountStage(mountOptions: any) {
                 (Number(deviceModel?.height) || deviceProfile.height) * (collectDeviceKind === 'smallcar' ? 1 : 0.5) +
                 (collectDeviceKind === 'smallcar' ? 0.25 : 0),
             modelAvailable: !!deviceModel,
-            // 胎压叠加层要按车型判断是否支持（`smallcar`/`suv`），绑定必须带车型。
+            // 胎压叠加层按车型判断支持（smallcar/suv），绑定必须带车型
             modelType: deviceModel?.type,
             icon: profileDeviceEntry.icon || deviceProfile.icon,
           }
@@ -2323,9 +2322,7 @@ export function mountStage(mountOptions: any) {
       wakeSceneBackground()
   })
   const vacuumFollowCamera = createVacuumFollowCamera(three)
-  // 跟拍用的一次性容器：`revealFollowCamera` 每帧都跑（面板以 60fps 播放动画时），
-  // 原地复用避免每帧产生 3 个 Vector3 + 2 次数组展开 + `toArray()` 的垃圾，
-  // 低内存墙屏上的 GC 锯齿就是这类每帧分配堆出来的。
+  // 跟拍 scratch 向量，每帧复用避免 GC 压力
   const followScratchCenter = new three.Vector3(),
     followScratchLift = new three.Vector3(0, 0.05, 0),
     followScratchTarget = new three.Vector3(),
@@ -2344,7 +2341,7 @@ export function mountStage(mountOptions: any) {
       followVacuumBinding.floorId,
       followVacuumBinding.modelId,
     )?.center
-    // 有环境位姿时用它，否则退回实时世界坐标；两者都写进同一个 scratch 向量。
+    // 有环境位姿时用它，否则退回实时世界坐标；都写进 scratch 向量
     if (vacuumCenter) followScratchCenter.set(vacuumCenter[0], vacuumCenter[1], vacuumCenter[2])
     else followScratchCenter.copy(worldPosition)
     const add = followScratchCenter.add(followScratchLift),
@@ -2747,12 +2744,7 @@ export function mountStage(mountOptions: any) {
                 ...(ctx.activeModule === 'vacuum' && !ctx.isEditing ? collectVacuumShortcuts() : []),
               ]
     ).filter(matchesSelectedFloor)
-  /**
-   * 「显示本类全部标签」的条目键（`showAllLabels`）。
-   *
-   * 键里先归一化大类（热水器/净化器/风扇/晾衣架是 climate、cover 的子类），
-   * 否则同一条目会在 base 与「本类」两批里各出现一次。
-   */
+  /** 「显示本类全部标签」的条目键（`showAllLabels`）。 */
   /** 当前模块所属大类里的其它设备（`_0x519d14` 分支表）。 */
   function collectPreviewReferenceBindings(): any[] {
     if (ctx.activeModule === 'security') return collectSecurityBindings(true)
@@ -3179,12 +3171,7 @@ export function mountStage(mountOptions: any) {
           : (openerWindowModel?.height ?? 1.2),
       }
     })
-  /**
-   * 窗扇动效的输入：窗磁（布尔）与开窗器（百分比）合并成一张绑定表。
-   *
-   * 开窗器命中的窗磁要从绑定表里摘掉：同一个窗扇不能同时被「开」和「关」两路驱动，
-   * 否则每帧目标值互相覆盖，窗扇会抖。
-   */
+  /** 窗扇动效的输入：窗磁（布尔）与开窗器（百分比）合并成绑定表；开窗器命中的窗磁要从表里摘掉。 */
   function buildWindowMotionInput() {
     const securityWindows = ctx.options.security?.windows || [],
       configuredOpeners = ctx.options.environment?.windowOpeners || []
@@ -3373,7 +3360,7 @@ export function mountStage(mountOptions: any) {
           kind,
           deviceKind: kind,
           securityAlarm: true,
-          // 浮动卡片不依赖场景模型；显式 true，避免被 modelAvailable===false 裁掉
+          // 浮动卡片不依赖场景模型，显式 true 避免被裁掉
           modelAvailable: true,
           clickAction: 'focus',
           x: Number.isFinite(alarmSourceEntry.x) ? alarmSourceEntry.x : 0,
@@ -3428,10 +3415,7 @@ export function mountStage(mountOptions: any) {
       openerByDoorKey = new Map<string, any>()
     for (const doorOpenerEntry of doorOpenerList)
       openerByDoorKey.set(doorKey(doorOpenerEntry.floorId, doorOpenerEntry.modelId), doorOpenerEntry)
-    /**
-     * 门锁绑定挂上同扇开门器；仅有开门器、没有门磁的门也要进动画列表，
-     * 否则 `motionSource=opener` 永远进不了 `createLockMotion`。
-     */
+    /** 门锁绑定挂上同扇开门器；仅有开门器没有门磁的门也要进动画列表。 */
     const withDoorOpeners = (bindings: any[]) => {
       const coveredDoorKeys = new Set<string>(),
         enriched = bindings.map((lockBinding: any) => {
@@ -3495,11 +3479,7 @@ export function mountStage(mountOptions: any) {
       },
     }
   }
-  /**
-   * 「设备」大类里的绑定 id 带 `<deviceKind>:` 前缀（避免不同类别同 id 冲突），
-   * 而配置编辑器传过来的是文档裸 id。比对口径收在 `entry-id.ts#entryMatchesId`，
-   * 这里只做一层薄转发，避免与 `controls.ts` 的选中态同步各写一份。
-   */
+  /** 绑定 id 口径：`entryMatchesId` 薄转发（设备大类带 `<deviceKind>:` 前缀 vs 编辑器裸 id）。 */
   const matchesBindingId = (bindingEntry: any, bindingLookupId: any) => entryMatchesId(bindingEntry, bindingLookupId)
   const findBindingById = (bindingLookupId: any) =>
     currentModuleBindings().find((moduleBinding: any) => matchesBindingId(moduleBinding, bindingLookupId)) ||
@@ -4275,12 +4255,7 @@ export function mountStage(mountOptions: any) {
     }),
       vector.hold(nextCommand.entityId, nextPreviewToken)
   }
-  /**
-   * 连接未就绪时拒绝控制：把「命令没发出去」写进屏上提示，并返回同名 `Error`。
-   *
-   * 与「设备不可控」分开：前者是网络/连接状态，重试或等待都能恢复；
-   * 后者是设备本身不能操作，说法不同才不会误导。
-   */
+  /** 连接未就绪时拒绝控制：写屏上提示并返回 Error；与「设备不可控」分开（前者是网络状态）。 */
   function refuseDisconnectedControl() {
     const message = controlErrorText({ controlsAvailable: false })
     controlErrorElement.textContent = message
@@ -4708,7 +4683,7 @@ export function mountStage(mountOptions: any) {
     invalidateStatusHistory,
     switchStatusSource,
     observeStatusHistory,
-    /** 带迟滞记忆的指示灯判定（舞台侧的 reader 实例）；面板直接复用，避免与 3D 标记口径不一致。 */
+    /** 带迟滞记忆的指示灯判定（舞台侧 reader 实例）。 */
     readDeviceStatus,
     deviceStatusElement,
     dreamTiltFeedback,
@@ -5087,7 +5062,7 @@ export function mountStage(mountOptions: any) {
   const controls = mountOptions.controls,
     cameraChangeUnsubscribe = mountOptions.onCameraChange?.(() => {
       const cameraChanged = screenOutlines.cameraChanged()
-      // 地面四边形要跟相机走，否则转视角时水花会飘离地板。
+      // 地面四边形跟相机走，否则水花会飘离地板
       weatherGround.sync(),
         renderMarkerPositions(),
         layoutPresenceHitBoxes(),

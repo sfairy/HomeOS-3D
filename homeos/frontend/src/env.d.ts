@@ -21,6 +21,22 @@ declare module '*.vue' {
 }
 
 /* ------------------------------------------------------------------ *
+ * 主应用：Prioritized Task Scheduling API
+ * ------------------------------------------------------------------ */
+
+/**
+ * Prioritized Task Scheduling API（浏览器实验性 API）。
+ * TS 标准 DOM lib 尚未收录，先按实际用到的 yield() 补齐。
+ * 挂在 globalThis 上，浏览器里等同于 window.scheduler。
+ */
+interface Scheduler {
+  /** 让出主线程给浏览器处理其他工作后恢复。 */
+  yield(): Promise<void>
+  /** 提交一个带优先级的任务（暂未用到，留空）。 */
+  // postTask?(callback: () => void, options?: { priority?: Priority }): Task
+}
+
+/* ------------------------------------------------------------------ *
  * 主应用：Window 注入
  * ------------------------------------------------------------------ */
 
@@ -31,6 +47,8 @@ interface Window {
   SpeechRecognition?: new () => SpeechRecognition
   /** Web Speech API 语音识别构造器（WebKit 前缀，Safari/旧 Chrome 兼容） */
   webkitSpeechRecognition?: new () => SpeechRecognition
+  /** Prioritized Task Scheduling API，用于主线程让出与任务优先级调度。 */
+  scheduler?: Scheduler
 }
 
 /* ------------------------------------------------------------------ *

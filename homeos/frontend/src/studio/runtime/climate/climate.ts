@@ -21,13 +21,7 @@ import * as waterHeaterRendererModule from '@/studio/shared/device'
 import { formatEntityNumber } from '@/studio/shared/util/ha-number'
 import { createNativeExtraPanel, nativeExtraKind, nativeExtraMinimumWidth } from '../panels/panels'
 
-/**
- * 取暖壁挂炉的**用户文案**（`climate-panel.js` + `config-editor.js` 采暖段）。
- *
- * 为什么单独一份：壁挂炉在数据上是 `climate` 主实体，但它和空调的差别全在文案与
- * 两个开关（`underfloorHeating` / `heatingPanelStyle`）上；把这些散进空调面板的分支里，
- * 后面再加一种采暖设备时又会复制一遍。
- */
+/** 取暖壁挂炉的用户文案（climate-panel.js + config-editor.js 采暖段）。 */
 
 export const BOILER_COPY = Object.freeze({
   /** 设备类型名（目录卡片 / 图例 / 面板标题）。 */
@@ -89,13 +83,7 @@ function isBoilerHeating(
 
 /** 面板标题：壁挂炉用专属 aria，其余沿用调用方给的名字。 */
 
-/**
- * 壁挂炉的面板形态（`item.heatingPanelStyle`）。
- *
- * 判据就是上游那一行：`heatingPanelStyle === 'climate'? 'climate' : 'thermostat'`。
- * 也就是说**只有显式空调卡才是空调卡**，缺省、脏值、旧枚举（`air-conditioner`）都按
- * 温控卡处理 —— 宁可少显示几个按钮，也不要给壁挂炉露出空调专属的风速/摆风。
- */
+/** 壁挂炉面板形态：只有显式 'climate' 才按空调卡处理（缺省/脏值/旧枚举都按温控卡）。 */
 export function heatingPanelStyleOf(
   item: { heatingPanelStyle?: unknown } | null | undefined,
 ): 'climate' | 'thermostat' {
@@ -107,12 +95,7 @@ export function heatingPanelStyleOf(
 /** 温控卡形态下不显示的选项组：风速与摆风是空调专属，壁挂炉露出来只会误操作。 */
 const THERMOSTAT_HIDDEN_FIELDS: ReadonlyArray<string> = ['fanMode', 'swingMode', 'horizontalSwingMode']
 
-/**
- * 把面板形态落到 DOM 属性上（`dataset.heatingPanelStyle`）。
- *
- * 单独成函数有两个原因：`render` 的圈复杂度贴着棘轮上限（只能加一次调用），
- * 以及"非壁挂炉必须清掉属性"这条容易忘 —— 面板 DOM 会在不同设备间复用。
- */
+/** 把面板形态落到 DOM `dataset.heatingPanelStyle`（面板 DOM 在设备间复用，非壁挂炉要清掉）。 */
 function syncHeatingPanelStyle(
   rootElement: HTMLElement,
   item: Parameters<typeof isHeatingBoiler>[0] & { heatingPanelStyle?: unknown },
@@ -563,7 +546,7 @@ export function createClimatePanel({
         await onControl(
           // 顺序有意义：排气扇在舞台侧的 deviceKind 是 `exhaust-fan`（与后端
           // `_environment_device_flags.is_exhaust` 对应），而 `pedestalFan` 只是
-          // 风扇面板的能力位 —— 先判排气扇，否则会发成 `fan` 被舞台本地拒绝。
+          // 风扇能力位：先判排气扇，否则会发成 `fan` 被舞台本地拒绝
           viewModel.item?.exhaustFan
             ? {
                 ...command,
@@ -605,7 +588,7 @@ export function createClimatePanel({
       }
   }
   function togglePower({ toggle: shouldToggle = true } = {}) {
-    // 与角标/状态同一套电源判定（含新风 airflow 实体），避免连点发重复指令
+    // 与角标/状态同一套电源判定，避免连点发重复指令
     const currentOn = resolveDisplayPowerOn()
     if (!canControl() || (!shouldToggle && currentOn)) return Promise.resolve(false)
     try {
@@ -619,7 +602,7 @@ export function createClimatePanel({
   function requestPresetOrMode(serviceName: any, optionValue: any) {
     const needStart = deviceState.purifier && serviceName === 'set_preset_mode' && !resolveDisplayPowerOn()
     const queued = requestControl(serviceName, optionValue)
-    // 停机时点运行模式：再补发开机（不能走 togglePower，草稿已把电源标成 on）
+    // 停机时点运行模式：补发开机（不能走 togglePower，草稿已把电源标成 on）
     if (needStart && canControl())
       try {
         void sendControl(climatePowerControl(deviceState, true, modeHistory.get(deviceState.entityId)))
@@ -645,7 +628,7 @@ export function createClimatePanel({
     popupPickers.close(), replaceChildren(mainGroupsElement), (choiceButtons = [])
     // 温控卡形态：壁挂炉只保留「运行模式 / 预设 / 方向」，风速与摆风交给空调卡。
     // 判据与上游一致 —— 只有显式 `climate` 才是空调卡，其余（含未设置）都按温控卡。
-    // 注意这里在 `render` 之外，不能用 `activeItem`，只能直接读 `viewModel.item`。
+    // render 之外，不能用 activeItem，只能直接读 viewModel.item
     const boilerItem = viewModel.item || null
     const thermostatOnly = isHeatingBoiler(boilerItem) && heatingPanelStyleOf(boilerItem) === 'thermostat'
     const primaryGroupsElement = createElement('div', 'i3d-climate-primary-groups')
@@ -876,7 +859,7 @@ export function createClimatePanel({
       rootElement.classList.toggle('is-air-conditioner-panel', !deviceState.purifier && !deviceState.waterHeater),
       rootElement.classList.toggle('is-fan-panel', !!activeItem.pedestalFan),
       // 面板形态落成 DOM 属性（与上游 `dataset.heatingPanelStyle` 同名）。
-      // 抽成函数是必须的：`render` 的圈复杂度已贴着棘轮上限，这里只能加"一次调用"。
+      // 抽成函数：render 圈复杂度已贴着棘轮上限，只能加"一次调用"
       syncHeatingPanelStyle(rootElement, activeItem),
       (fanSpeedRangeElement.className = 'i3d-control-range'),
       fanSpeedRangeElement.setAttribute(
@@ -1426,12 +1409,7 @@ export function climateState(entityId: any, receivedState: any) {
     presetMode: attributes.preset_mode || '',
   }
 }
-/**
- * 排气扇**运行状态**：主实体可以是 `switch.*` 或 `fan.*`，只看开关，不带风速 / 方向。
- *
- * `visualMode` 仍返回 `'fan'`（`'off'` 是关态）：面板的风扇插画按 `fan/off` 取图，
- * 不要新造一个 `'exhaust'` 视觉模式。
- */
+/** 排气扇运行状态：主实体是 switch.* 或 fan.*，只看开关；visualMode 仍返回 'fan'（插画按 fan/off 取图）。 */
 export function exhaustFanState(binding: any = {}, stateSource: any = {}) {
   const entityRecord = stateSource?.get?.(binding.entityId) || stateSource?.[binding.entityId],
     entityState = entityRecord?.newState || entityRecord || {},
@@ -1485,10 +1463,7 @@ export function exhaustSwitchState(entityId: any, receivedState: any) {
 
 export function climatePowerControl(state: any, desiredOn = !state.on, lastMode = '') {
   if (!state.available) throw new Error('设备当前不可用。')
-  /**
-   * 排气扇的 `switch.*` 主实体：走 `switch.turn_on/off`（不是 `fan.*`，也不是 `climate.*`）。
-   * 必须放在 `purifier` 分支之前 —— 那个分支会把命令写成 `fan.turn_on`。
-   */
+  /** 排气扇 switch.* 主实体（走 switch.turn_on/off，不是 fan.* 或 climate.*）；必须放在 purifier 分支之前。 */
   if (state.exhaustSwitch)
     return {
       entityId: state.entityId,
@@ -2057,10 +2032,7 @@ function moveExtra(controlList: any, movedEntityId: any, targetPositionEntityId:
   return (currentLayout.splice(toIndex, 0, moved), currentLayout)
 }
 const purifierResizeLiveRegions = new WeakMap<Document, HTMLElement>()
-/**
- * 每个 document 一个隐藏 live region，用于播报「已到最大宽度 / 已到内容最小高度」等拖拽缩放边界。
- * 复用一个节点可避免每次重建面板都往 `body` 里塞新的 `<p>`。
- */
+/** 每个 document 一个隐藏 live region（播报拖拽缩放边界；复用节点避免重建面板时塞新 `<p>`）。 */
 function purifierResizeLiveRegion(doc: Document): HTMLElement {
   const existing = purifierResizeLiveRegions.get(doc)
   if (existing?.isConnected) return existing
@@ -2090,7 +2062,7 @@ export function createPurifierExtras({
 }: any) {
   const doc = hostElement.ownerDocument || globalThis.document
   // 拖拽缩放的边界播报（`purifier-extras.js` 的隐藏 live region）：
-  // 视觉提示由 ghost 承担，屏幕阅读器需要独立节点，且不能污染 `i3d-climate-error` 的报错。
+  // 视觉提示由 ghost 承担，屏幕阅读器需要独立节点，不污染 i3d-climate-error
   const resizeLiveElement = purifierResizeLiveRegion(doc)
   let viewModel: PurifierExtrasViewModel = {},
     layoutSignature = '',
@@ -2297,7 +2269,7 @@ export function createPurifierExtras({
     const fitted = fitLayout(metricsRecord),
       nextColumns = String((COLUMN_SPAN as any)[fitted.columns]),
       nextRows = String(measureRows(metricsRecord, fitted.rows))
-    // ResizeObserver 会因自身写入再次触发；值没变就别碰 DOM，避免无限抖动。
+    // ResizeObserver 会因自身写入再次触发；值没变就别碰 DOM，避免无限抖动
     metricsRecord.section.style.getPropertyValue('--extra-columns') !== nextColumns &&
       metricsRecord.section.style.setProperty('--extra-columns', nextColumns)
     metricsRecord.section.style.getPropertyValue('--extra-rows') !== nextRows &&
@@ -2693,7 +2665,7 @@ export function createPurifierExtras({
   }
   function update(nextViewModel: any) {
     viewModel = nextViewModel
-    // 面板不可见（弹窗未展示）时不重排卡片，避免隐藏状态下的无谓布局与测量。
+    // 面板不可见时不重排卡片，避免隐藏状态下的无谓布局与测量
     if (!isVisible) return
     const layout = extraLayout(nextViewModel.item?.extraControls || []),
       signature = JSON.stringify([
