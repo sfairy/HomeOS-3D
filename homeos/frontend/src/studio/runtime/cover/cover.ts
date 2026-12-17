@@ -92,8 +92,7 @@ export function createCoverFeedback({
       clearPresentation(restoredEntityId)
       return
     }
-    // 位置本身没有可信来源时（梦幻帘拿不到叶片反馈，整体位置一律为 null），别把历史估算的
-    // 陈旧位置复活到轨道上 —— 否则会摆出一个与设备真实姿态相反的开合度。
+    // 梦幻帘拿不到叶片反馈，位置为 null 时清掉历史估算的陈旧位置
     if (restoredEntry.position === null) {
       clearPresentation(restoredEntityId)
       return
@@ -138,18 +137,17 @@ export function createCoverFeedback({
       ;(trackedEntry.progressAt = null), (trackedEntry.progressPosition = null), (trackedEntry.stalled = false)
       return
     }
-    // 没有位置轴的设备拿不到「推进」证据，不能据此判停滞：此时宁可继续相信设备报的瞬态。
+    // 没有位置轴的设备拿不到推进证据，继续相信设备报的瞬态
     if (nextActual.position === null || nextActual.position === undefined) {
       ;(trackedEntry.progressAt = now()), (trackedEntry.progressPosition = null), (trackedEntry.stalled = false)
       return
     }
-    // 只有「位置真的变了」才算推进。这台电机跑起来会在 closing↔opening 之间反复横跳，
-    // 拿状态变化当推进信号会把看门狗永久清零，卡死也就永远发现不了。
+    // 状态变化不可靠（closing↔opening 反复横跳），只认位置变化
     ;(trackedEntry.progressPosition === null || trackedEntry.progressPosition !== nextActual.position) &&
       ((trackedEntry.progressAt = now()), (trackedEntry.progressPosition = nextActual.position))
   }
   function refreshStall(trackedEntry: any, timeMs: any) {
-    // 有在途乐观动画时不算停滞：那段时间的位移是本地预览在跑，设备本来就还没回报。
+    // 有在途乐观动画（本地预览）时不算停滞
     const nextStalled = !!(
       trackedEntry.actual?.moving &&
       !trackedEntry.motion &&
@@ -159,8 +157,7 @@ export function createCoverFeedback({
     )
     if (nextStalled === trackedEntry.stalled) return false
     trackedEntry.stalled = nextStalled
-    // 判停就等于承认这一轮指令没有真的在走：顺手释放挂着的预览意图，
-    // 免得卡片一直按「有在途指令」显示忙碌/目标值。
+    // 判停时释放 intent，卡片显示"在线"而非"忙碌"
     nextStalled && (trackedEntry.intent = null)
     return true
   }
@@ -230,8 +227,7 @@ export function createCoverFeedback({
         stalled: false,
       }),
         restorePresentation(syncedEntityId, stateEntry),
-        // 首次见到就用这一帧武装停滞计时：否则设备只在进入 opening/closing 时发一条、
-        // 之后长时间沉默的话，计时器永远不启动，卡死也就永远发现不了。
+        // 首次见到即武装停滞计时，否则沉默设备永远不启动计时
         trackProgress(stateEntry, nextState),
         feedbackByEntityId.set(syncedEntityId, stateEntry)
       return
@@ -411,8 +407,7 @@ export function createCoverFeedback({
   function read(readEntityId: any, fallbackState: any) {
     const snapshotEntry = feedbackByEntityId.get(readEntityId)
     if (!snapshotEntry) return fallbackState
-    // 停滞（卡在 opening/closing 且位置零推进）时不假装在动，也不谎报终态：整轮降级为 unknown，
-    // 由卡片回落「在线」。位置仍按设备最后一次上报值展示，不摆出一个假的端点姿态。
+    // 停滞降级为 unknown，位置仍按设备最后上报值展示
     const isStalled = !!snapshotEntry.stalled && !snapshotEntry.motion,
       // 方向以设备为准，其次才轮到本地预览动画：
       //   1) 设备自己在报 opening/closing → 直接用它的方向。本地预览为了对齐设备上报位置会做一次
@@ -425,9 +420,7 @@ export function createCoverFeedback({
       deviceSettled = !isStalled && (snapshotEntry.actual.state === 'open' || snapshotEntry.actual.state === 'closed'),
       hasMotionEstimate = !!(commandPreview && snapshotEntry.motion),
       motionOpening = hasMotionEstimate ? snapshotEntry.motion.to > snapshotEntry.motion.from : false,
-      // 设备已报终态时一般以设备为准（见 2），但用户刚下发的指令还没被设备确认时例外：
-      // 否则点了「关闭」的那一瞬间卡片仍显示「整体已开启」，要等设备回报道 closing 才变，
-      // 看起来像没反应。
+      // 设备已报终态时以设备为准，但刚下发的指令还没被设备确认时例外（否则点了关闭瞬间仍显示已开启）
       useMotionDirection = hasMotionEstimate && !deviceMoving && (!deviceSettled || !!snapshotEntry.intent),
       opening = isStalled ? false : deviceMoving ? !!snapshotEntry.actual.opening : useMotionDirection && motionOpening,
       closing = isStalled ? false : deviceMoving ? !!snapshotEntry.actual.closing : useMotionDirection && !motionOpening
@@ -477,8 +470,7 @@ export function createCoverFeedback({
   function nextDelay(currentTimeMs = now()) {
     let delayMs = Infinity
     for (const delayEntry of feedbackByEntityId.values()) {
-      // 停滞是「时间到了才成立」的判断，设备一沉默就再没有 sync 把界面推醒；
-      // 这里主动排一次唤醒，保证卡死到点后弹窗能回落「在线」。
+      // 主动排唤醒：设备沉默时停滞计时到点后弹窗回落"在线"
       const stallDelay =
         delayEntry.actual?.moving &&
         !delayEntry.stalled &&
@@ -710,30 +702,11 @@ export function createCurtainGroup(groupEnvironment: any, firstMemberId: any, se
 }
 
 /**
- * 窗帘 / 晾衣架 / 开窗器的**展示用**姿态记忆（`cover-memory` 前端消费端）。
+ * 窗帘/晾衣架/开窗器的展示用姿态记忆（cover-memory 前端消费端）。
  *
- * 为什么需要它：HA 的 `cover` 实体在 `opening` / `closing` 期间通常只报方向、不报实时
- * 位置，部分电机甚至到位后才更新 `current_position`。后端 `cover_memory.py` 会把这些
- * 观察攒成「上次位置 + 补间样本」，本模块负责两件事：
- *
- * 1. 拉取 `GET /cover-memory` 并把后端条目归一成渲染层认识的形状；
- * 2. 把本地 HA 状态观测（`current_position` / `current_tilt_position` / `state=closed`）
- * 按 `at` 取新合并进去 —— 后端快照是低频的，实时状态才是「刚刚停在哪」的权威。
- *
- * 三条硬边界（与上游一致）：只读、按 `scope` 失效（换 HA 连接后旧历史一律作废）、
- * 失败静默（拿不到记忆只影响动画，绝不能影响控制）。
- *
- * 条目形状（`cover-state.ts` 的 `coverMemorySample` 直接消费）：
- *
- * ```ts
- * {
- * position?: { position: 0-100, at: ms, nativeTilt: boolean },
- * tilt?: { position: 0-100, at: ms },
- * closedAt?: ms,
- * closedNative?: boolean,
- * estimates: { rail?: { position, at, target?, duration? }, dream?:..., "airer:0:0"?:... }
- * }
- * ```
+ * 职责：拉取后端 GET /cover-memory 并归一成渲染层形状；把本地 HA 状态观测按 at 取新合并（后端快照低频）。
+ * 硬边界：只读、按 scope 失效（换 HA 连接后旧历史作废）、失败静默（只影响动画，不影响控制）。
+ * 条目形状见下方 CoverMemory* interface。
  */
 
 /** 记忆里的一条「位置 + 时刻」。 */
@@ -1219,20 +1192,14 @@ export function createCoverMemoryClient({
 }
 
 /**
- * 窗帘姿态记忆的**行程字段**（`known_start` / `assumed_state`）。
- *
- * 从 `cover-memory-client.ts` 单独切出的理由：那份文件已经 500+ 行；
- * 而这里全是**纯判定**（不含 IO、不含状态表），可以独立断言。
+ * 窗帘姿态记忆的行程字段（known_start / assumed_state）。
  *
  * 三个概念：
- * - `assumed`：HA 标记「这个位置是它推测的」（红外电机、重启恢复）。仍要更新显示，但打标。
- * - `travel`：一段行程的**起点**（`known_start`）。没有它，补间只能从「最后一次上报」
- * 出发，而那个值在行程开始时可能已经过时几百毫秒 —— 帘布会先跳一下再动。
- * - `lastState`：上一帧的开合状态，只用于识别「刚进入 opening/closing」这个跃迁。
+ * - assumed：HA 标记这个位置是推测的（红外电机、重启恢复）。仍要更新显示，但打标。
+ * - travel：一段行程的起点（known_start）。没有它补间只能从最后一次上报出发，可能过时几百毫秒，帘布会先跳一下。
+ * - lastState：上一帧的开合状态，识别刚进入 opening/closing 的跃迁。
  *
- * 注意：起点取「行程首帧上报的位置」，不是「停下时的位置」。HA 报 `opening` 的那一帧
- * 往往已经移动了一点；两个值都不精确，取新鲜的那个（停下时的值在稀疏上报下可能
- * 过时数百毫秒）。
+ * 起点取行程首帧上报的位置（HA 报 opening 那一帧往往已经移动了一点，两个值都不精确，取新鲜的）。
  */
 
 /** 行程方向。 */
