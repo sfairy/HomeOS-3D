@@ -47,3 +47,15 @@ export function runtimeStyleHref(retryAttempt = 0): string {
 export function runtimeScriptUrl(retryAttempt = 0): string {
   return versionedRuntimeHref(RUNTIME_SCRIPT_URL, retryAttempt)
 }
+
+/**
+ * 其它 3D 运行时按需模块（配置编辑器 / 安防编辑器 / 楼层选择器等）的 URL。
+ *
+ * 这些模块同样是**非哈希稳定 URL**，且浏览器会按完整 URL 记住已加载的 ES Module。
+ * 部署后仍停留在旧页面的标签页反复打开配置弹窗时，若 URL 不变就会一直复用内存里的
+ * 旧模块（例如看不到新加的「附加功能」分区）。带上外壳 revision 后，新构建的页面
+ * 一定命中新 URL；旧页面即使未刷新，重新请求也会因版本不匹配而按 `no-cache` 取新文件。
+ */
+export function runtimeModuleUrl(modulePath: string, retryAttempt = 0): string {
+  return versionedRuntimeHref(modulePath, retryAttempt)
+}

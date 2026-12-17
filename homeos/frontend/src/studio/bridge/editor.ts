@@ -9,6 +9,7 @@ import {
 } from './bridge'
 import type { Interaction3dEditorView } from './bridge'
 import { createInteraction3dCover, updateInteraction3dCoverMessage } from './cover'
+import { runtimeModuleUrl } from '../shared/util/asset-revision'
 import { withRequestTimeout } from '../shared/util/request-timeout'
 import {
   REPAIR_INSPECT_INTRO,
@@ -528,7 +529,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       const readyView = await ensureEditorView()
       if (!readyView) return null
       const { chooseConfigurationFloor, currentConfigurationFloors } = await import(
-        '/api/v1/modules/interaction3d/editor/configuration-floor.js'
+        /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/editor/configuration-floor.js')
       )
       // 先刷新楼层：别的窗口可能刚存过户型（增删楼层），直接用编辑器视图里的
       // `metadata.floors` 会让用户选到一个已经不存在的楼层。
@@ -590,7 +591,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         if (!(await ensureEditorView())) return
         await requestInteraction3dAccess()
         const { openInteraction3dAppearanceEditor: openAppearanceEditor } = await import(
-          '/api/v1/modules/interaction3d/config-ui/config-editor.js'
+          /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/config-ui/config-editor.js')
         )
         await openAppearanceEditor({
           component: targetComponent,
@@ -625,7 +626,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         const entry = await ensureConfigurationEntry()
         if (!entry) return
         const { openInteraction3dEditor: openDevicesEditor } = await import(
-          '/api/v1/modules/interaction3d/config-ui/config-editor.js'
+          /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/config-ui/config-editor.js')
         )
         await openDevicesEditor({
           component: targetComponent,
@@ -662,7 +663,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         if (!entry) return
         await requestInteraction3dAccess()
         const { openSecurityEditor: openSecurityEditor } = await import(
-          '/api/v1/modules/interaction3d/security/security-editor.js'
+          /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/security/security-editor.js')
         )
         await openSecurityEditor({
           component: targetComponent,
@@ -694,7 +695,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         const entry = await ensureConfigurationEntry()
         if (!entry) return
         const { openInteraction3dEditor: openVacuumEditor } = await import(
-          '/api/v1/modules/interaction3d/config-ui/config-editor.js'
+          /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/config-ui/config-editor.js')
         )
         await openVacuumEditor({
           component: targetComponent,
@@ -765,7 +766,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         if (!entry) return
         await requestInteraction3dAccess()
         const { openInteraction3dEditor: openLightingEditor } = await import(
-          '/api/v1/modules/interaction3d/config-ui/config-editor.js'
+          /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/config-ui/config-editor.js')
         )
         await openLightingEditor({
           component: targetComponent,
@@ -797,7 +798,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         if (!entry) return
         await requestInteraction3dAccess()
         const { openInteraction3dEditor: openEnvironmentEditor } = await import(
-          '/api/v1/modules/interaction3d/config-ui/config-editor.js'
+          /* @vite-ignore */ runtimeModuleUrl('/api/v1/modules/interaction3d/config-ui/config-editor.js')
         )
         await openEnvironmentEditor({
           component: targetComponent,
