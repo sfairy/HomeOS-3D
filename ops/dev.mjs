@@ -1,9 +1,7 @@
 #!/usr/bin/env bun
 /**
- * HomeOS 本地开发启动器：package.json 的 `bun run dev` / `dev:backend` 入口。
- *
- * 默认拉起主应用/商店后端（uvicorn --reload）、Vite HMR（8805/8806）、dist 自动重建监听。
- * 用法：`bun run dev [--lan|--backend-only|--debug|--no-watch-build]`。
+ * 本地开发启动器：bun run dev / dev:backend 入口。
+ * 默认拉起主应用+商店后端 uvicorn --reload、Vite HMR（8805/8806）、dist 自动重建。
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -22,13 +20,10 @@ const STORE_BACKEND = path.join(HOMEOS_STORE, 'backend')
 const DIST_ROOT = path.join(ROOT, 'dist')
 const APP_FRONTEND = path.join(DIST_ROOT, 'homeos', 'frontend')
 const STORE_FRONTEND = path.join(DIST_ROOT, 'homeos-store', 'frontend')
-// 入户场景静态资源真源（两个前端 public 下的副本由 sync:scene 生成、不入库）
+// 入户场景真源（两个前端 public 的副本由 sync:scene 生成、不入库）
 const SCENE_STATIC_SRC = path.join(ROOT, 'packages', 'shared', 'scene', 'static')
 
-/**
- * sync:scene 写进各自 frontend/public 的产物路径，监听时要排除避免同一份改动触发两轮重建。
- * 排除的只是生成物；fonts 前缀同时覆盖 fonts/ 目录与 fonts.css。
- */
+/** sync:scene 生成物路径，监听时排除避免同一份改动触发两轮重建。fonts 前缀同时覆盖目录与 fonts.css。 */
 const APP_SCENE_GENERATED = [
   'static/auth/scene/fonts',
   'static/auth/scene/page.css',
@@ -70,14 +65,14 @@ const VENV_PYTHON = IS_WINDOWS ? path.join(VENV_DIR, 'Scripts', 'python.exe') : 
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** Bun 自身可执行文件，跑 vite / bun install 时用它避免依赖 PATH 里的 bun */
+/** Bun 可执行文件，避免依赖 PATH 里的 bun */
 const BUN_BIN = process.execPath
 
-// Python 下限须与 README / Dockerfile / CI 的 3.15 对齐；只比主次版本号
+// Python 下限须与 README / Dockerfile / CI 对齐；只比主次版本号
 const MIN_PYTHON = [3, 15]
 const MIN_PYTHON_TEXT = MIN_PYTHON.join('.') + '+'
 
-/** 探测目标解释器的 (主版本, 次版本)；跑不起来或输出不合预期返回 null。 */
+/** 探测解释器版本；跑不起来或输出不合预期返回 null。 */
 function pythonVersionOf(executable) {
   const probe = spawnSync(executable, ['-c', 'import sys; print(*sys.version_info[:2])'], {
     encoding: 'utf8',
@@ -161,7 +156,7 @@ function ensureVenv() {
   return VENV_PYTHON
 }
 
-/** --debug 用：确保共享 venv 里装了 debugpy（故意不写进 requirements.txt，它只服务本地调试）。 */
+/** --debug 用：debugpy 故意不写进 requirements.txt，只服务本地调试。 */
 function ensureDebugpy(python) {
   const probe = spawnSync(python, ['-c', 'import debugpy'], { stdio: 'ignore' })
   if (!probe.error && probe.status === 0) return
@@ -169,10 +164,7 @@ function ensureDebugpy(python) {
   runSync(python, ['-m', 'pip', 'install', 'debugpy'])
 }
 
-/**
- * 确保本地授权密钥存在并镜像公钥，返回主应用需要的环境变量覆盖项。
- * 走 `python -m ops.license_keys dev-env`，不在此重复逻辑。
- */
+/** 确保授权密钥存在并镜像公钥；走 `python -m ops.license_keys dev-env`，不在此重复逻辑。 */
 function ensureLicenseKeys(python) {
   const result = spawnSync(python, ['-m', 'ops.license_keys', 'dev-env'], {
     cwd: ROOT,
@@ -196,11 +188,9 @@ function ensureLicenseKeys(python) {
   }
 }
 
-/* ------------------------------------------------------------------ *
- * dist 产物新鲜度预检
- * ------------------------------------------------------------------ */
+// dist 产物新鲜度预检
 
-/** root 下最新的文件修改时间（纳秒 BigInt）；目录不存在时回 0。 */
+/** root 下最新文件修改时间（纳秒 BigInt）；目录不存在时回 0。 */
 function newestMtimeNs(root) {
   let newest = 0n
   const stack = [root]
@@ -231,10 +221,7 @@ function newestMtimeNs(root) {
   return newest
 }
 
-/**
- * 构建产物 marker 是否不早于 sources 里最新改动。
- * dist 被 git 忽略，换分支后可能留「自洽但过时」的产物，marker 取最后写盘的产物反查。
- */
+/** 构建产物 marker 是否不早于 sources 里最新改动。dist 被 git 忽略，换分支后可能留自洽但过时的产物。 */
 function buildCoversSources(marker, ...sources) {
   let builtAt
   try {
@@ -261,10 +248,7 @@ function readJson(file) {
   }
 }
 
-/**
- * 匿名静态资源白名单是否覆盖了 frontend/public 里真实存在的种子条目。
- * 中途失败的构建会留下「产物在、拷贝没铺」的半成品，这里按种子清单反查。
- */
+/** 匿名静态资源白名单是否覆盖了 public 里真实存在的种子条目。中途失败的构建会留半成品。 */
 function anonymousWhitelistComplete() {
   const seed = readJson(path.join(HOMEOS_APP, 'frontend', 'public-static.seed.json'))
   const manifest = readJson(path.join(APP_FRONTEND, 'public-static.json'))
@@ -291,10 +275,7 @@ function storeFrontendBuildCurrent() {
   return buildCoversSources(path.join(STORE_FRONTEND, 'index.html'), path.join(HOMEOS_STORE, 'frontend', 'src'))
 }
 
-/**
- * 主应用前端产物是否覆盖了 frontend/{index.html,src,public} 的最新改动。
- * public 里的 CSS 也是 dev 后端下发的，必须一起比。
- */
+/** 主应用产物是否覆盖 frontend/{index.html,src,public} 的最新改动（public CSS 也是后端下发的）。 */
 function appFrontendBuildCurrent() {
   return buildCoversSources(
     path.join(APP_FRONTEND, 'public-static.json'),
@@ -304,10 +285,7 @@ function appFrontendBuildCurrent() {
   )
 }
 
-/**
- * 入户场景静态资源（scene CSS/字体）是生成物不入库，dev 启动就要补。
- * 每次启动都跑（纯本地毫秒级操作），不判断新鲜度。
- */
+/** 入户场景静态资源是生成物不入库，dev 启动就要补。每次都跑（毫秒级），不判断新鲜度。 */
 function ensureSceneStatic() {
   runSync(BUN_BIN, ['run', '--cwd', path.join(ROOT, 'packages/shared'), 'sync:scene'])
 }
@@ -330,10 +308,7 @@ function ensureFrontendBuild() {
   finalizeDistInBackground(STORE_FRONTEND)
 }
 
-/**
- * 构建产物收尾：先 minify 再补 .br/.gz sidecar。
- * 顺序不能反：sidecar 按源文件字节生成。后台串行执行（并发写会互相踩到半压缩状态）。
- */
+/** 构建产物收尾：先 minify 再补 .br/.gz sidecar（sidecar 按源文件字节生成，顺序不能反）。后台串行（并发写会互相踩到半压缩状态）。 */
 let finalizeChain = Promise.resolve()
 
 function finalizeDistInBackground(dir) {
@@ -370,12 +345,9 @@ function finalizeDistInBackground(dir) {
   )
 }
 
-/**
- * 源码改动 → 自动重建 dist（8801 由后端直接下发 dist 的构建产物）。
- * fs.watch + 400ms 防抖，构建期间到达的改动合并成一次补建。
- */
+/** 源码改动自动重建 dist（后端 8801 直接下发 dist）。fs.watch + 400ms 防抖，构建期间到达的改动合并。 */
 function startFrontendWatchBuild() {
-  // 两个前端各自负责自己的 dist，互不牵连
+  // 三个 watch 组各自负责自己的 dist，互不牵连
   const studioRuntimeSrc = path.join(HOMEOS_APP, 'frontend', 'src', 'studio', 'runtime')
   const watchGroups = [
     {
@@ -484,11 +456,9 @@ function startFrontendWatchBuild() {
   }
 }
 
-/* ------------------------------------------------------------------ *
- * 端口预检 / 局域网地址 / .env
- * ------------------------------------------------------------------ */
+// 端口预检 / 局域网地址 / .env
 
-/** 启动前预检服务端口；已被占用时立刻中止，不拉起任何子进程。 */
+/** 启动前预检端口；已被占用时立刻中止，不拉起任何子进程。 */
 async function ensurePortsAvailable({ frontend, debug }) {
   const ports = [...BACKEND_PORTS]
   if (frontend) ports.push(...FRONTEND_PORTS)
@@ -553,9 +523,7 @@ function loadDotenv() {
   }
 }
 
-/* ------------------------------------------------------------------ *
- * 启动
- * ------------------------------------------------------------------ */
+// 启动
 
 function viteDevCommand(configRel, host) {
   const command = [BUN_BIN, 'vite', '--config', configRel]
@@ -563,11 +531,7 @@ function viteDevCommand(configRel, host) {
   return command
 }
 
-/**
- * 把启动命令包进 debugpy 的监听模式，断点与热重载能同时成立。
- * debugpy --listen 带 subProcess=True，patch multiprocessing/subprocess，
- * reload 子进程自动连回同一个调试会话。-Xfrozen_modules=off 是 Python 3.11+ 必需项。
- */
+/** 包进 debugpy 监听模式，断点与热重载同时成立。subProcess=True + -Xfrozen_modules=off（Python 3.11+ 必需）。 */
 function debugpyPrefix(python, debugPort) {
   return [python, '-Xfrozen_modules=off', '-m', 'debugpy', '--listen', debugPort, '-m']
 }
@@ -621,10 +585,7 @@ async function shutdown(children) {
   clearServingMarker()
 }
 
-/**
- * 「dev 正在服务 dist」的标记文件：gate:build 会先 rm -rf dist，若 dev 正在跑会把正在被伺服的产物删掉。
- * 标记带 pid，gates.mjs 会校验进程是否还活着，避免陈旧标记永远拒绝构建。
- */
+/** .dev-server.json 标记：gate:build 会 rm -rf dist，若 dev 正在跑会把正在被伺服的产物删掉。带 pid 避免陈旧标记。 */
 const SERVING_MARKER = path.join(ROOT, '.dev-server.json')
 
 function writeServingMarker(ports) {
@@ -641,9 +602,7 @@ function writeServingMarker(ports) {
 function clearServingMarker() {
   try {
     fs.rmSync(SERVING_MARKER, { force: true })
-  } catch {
-    /* 已经不在或不可删 */
-  }
+  } catch {}
 }
 
 async function main() {
@@ -665,7 +624,7 @@ async function main() {
   const licenseOverrides = ensureLicenseKeys(python)
   loadDotenv()
 
-  // 子进程环境：剔除 PYTHONHOME 与代理，避免宿主环境干扰后端
+  // 子进程剔除 PYTHONHOME 与代理，避免宿主环境干扰后端
   const baseEnvironment = { ...process.env }
   delete baseEnvironment.PYTHONHOME
   for (const key of [

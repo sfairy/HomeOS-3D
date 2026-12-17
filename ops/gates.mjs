@@ -1,40 +1,18 @@
 #!/usr/bin/env node
 /**
- * 门禁编排器：把「哪些检查算门禁、按什么顺序跑」收敛成一份可执行清单。
+ * 门禁编排器：执行清单 + 并发调度 + 分组输出，CI 与本地共用同一份清单。
  *
- * 2026-11-28 起做了一次大幅瘦身：删除了 `ops/checks` 下的全部工程门禁（前端分层 / CSS 布局 /
- * 模型 GLB 审计 / 跨语言契约 / 依赖方向 / AST 守卫 / WS 鉴权 / 浏览器冒烟与 soak），
- * 只保留**运行与构建必需**的检查、以及 `ops/checks/business` 下的业务规则自检。
+ * 三组（与 CI job 一一对应）：static 静态检查（类型/lint/契约/业务自检）、
+ * build 产物校验（构建 + 断言 + 压缩）、infra 部署基础设施校验。
+ * static 内部再按 TAG_GROUPS 分成 types/lint/contract/business 四类。
  *
- * 分组口径（`bun run gate:<组>` 与 CI job 一一对应）：
- * - `static`：静态检查（类型、lint、静态产物一致性、镜像依赖锁、业务自检）；
- * - `build`：需要前端产物的检查（构建 + 结构断言 + 静态产物处理）；
- * - `infra`：shell / workflow / compose / Caddyfile / Cython 兼容性（部署相关）。
+ * 跳过规则（必须显式打印，不允许静默成功）：
+ *   缺工具 → 本机 SKIP + 安装提示，CI FAIL
+ *   ciOnly → 仅 CI 执行，本机 SKIP
+ *   脚本 exit 3 → 约定「环境不具备，本机跳过」
  *
- * 两层分类：**组**回答「在哪个 job 跑」，**标签**回答「这是什么检查」。`TAG_GROUPS` 把
- * static 收成 types / lint / contract / business 四类，`--tag` 可整类跑，`--list` 也按类打印。
- * 新增 static 检查必须登记标签，否则启动即报错 —— 分类过期比没有分类更糟。
- *
- * 三类跳过都必须**显式打印**，不允许静默成功：
- * - 缺工具（shellcheck / actionlint / docker）：本机给安装提示并 SKIP，CI 里直接 FAIL；
- * - `ciOnly` 步骤（需要 CI 才能装上的东西，如 Cython）：本机 SKIP 并说明理由；
- * - 脚本自己退出 3：约定为「环境不具备，本机跳过」（如没装 caddy）。
- *
- * 用法
- * ----
- * ```bash
- * bun run gate                    # static（默认）
- * bun run gate:build              # 只跑一组
- * node ops/gates.mjs --all        # 含 build + infra
- * node ops/gates.mjs --group static,build
- * node ops/gates.mjs --list       # 打印清单，不执行
- * node ops/gates.mjs --list --json
- * node ops/gates.mjs --tag business
- * node ops/gates.mjs --step selftests
- * node ops/gates.mjs --jobs 8
- * node ops/gates.mjs --fail-fast
- * HOMEOS_GATE_CONTEXT=ci bun run gate:infra   # CI 上下文：ciOnly 步骤参与、缺工具即失败
- * ```
+ * bun run gate[:build|:infra] [--all] [--tag <类>] [--step <名>] [--list] [--jobs n] [--fail-fast]
+ * HOMEOS_GATE_CONTEXT=ci  启用 ciOnly、缺工具即失败
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -48,22 +26,14 @@ import { REPO_ROOT } from './lib/repo.mjs'
 const CONTEXT = process.env.HOMEOS_GATE_CONTEXT === 'ci' ? 'ci' : 'local'
 const IS_CI = CONTEXT === 'ci'
 
-/**
- * 「可选：内置 Caddy 入口」段的临时产物。路径显式传给 ops/ci/compose_public.py 的 --out，
- * 后面两个 docker 步骤读同一个文件 —— 三处各写一个字面量就会有一处漂移。
- *
- * **每次运行一个独立目录**：固定名 `os.tmpdir()/compose-public.yml` 在共享主机上会
- * 让两个并发门禁互相覆盖（一个 job 校验另一个 job 的片段），别人也能预先放一个同名
- * 符号链接把写入引到别处。目录在进程退出时删掉。
- */
+/** compose-public.yml 临时产物：每次独立目录（防并发互相覆盖），进程退出清理。 */
 const COMPOSE_PUBLIC_DIR = mkdtempSync(path.join(os.tmpdir(), 'homeos-gate-'))
 const COMPOSE_PUBLIC_PATH = path.join(COMPOSE_PUBLIC_DIR, 'compose-public.yml')
 const cleanupComposePublicDir = () => {
   rmSync(COMPOSE_PUBLIC_DIR, { recursive: true, force: true })
 }
 process.on('exit', cleanupComposePublicDir)
-// Node **不会**在默认 SIGINT/SIGTERM 终止时跑 `exit` 钩子：没有这两条的话，每次
-// Ctrl-C 都会在临时目录里留下一个 `homeos-gate-*`（与「每次运行独立目录」的初衷相反）。
+// Node 默认 SIGINT/SIGTERM 不跑 exit 钩子 —— Ctrl-C 会留 homeos-gate-* 残留目录。
 for (const [signal, code] of [
   ['SIGINT', 130],
   ['SIGTERM', 143],
@@ -85,84 +55,64 @@ const GATE_GROUPS = {
     { name: 'typecheck:node', ...bun('run', 'typecheck:node') },
     // ---- lint --------------------------------------------------------
     { name: 'lint:biome', ...bun('run', 'format:check') },
-    // CSS 语法仍走 esbuild（与构建同一引擎）：Biome 的 CSS 解析器不认识 Tailwind 的
-    // `@import` / `@config` 顺序，也不认 Vue 的 `:deep()`，用它判定会与真实产物脱节。
+    // CSS 语法用 esbuild（Biome 不认 Tailwind `@config` / Vue `:deep()`，会与真实产物脱节）
     { name: 'check:css-syntax', ...bun('run', 'check:css-syntax') },
     { name: 'lint:py', ...bun('run', 'lint:py') },
     // ---- contract ----------------------------------------------------
-    // 入户场景静态资源：真源在 packages/shared/scene/static，两个前端只是 `sync:scene` 的产物。
+    // 入户场景静态资源：真源在 packages/shared/scene/static，两个前端只是 sync 产物
     { name: 'check:scene', ...bun('run', 'check:scene') },
-    // 手抄兜底件 `public/static/auth/scene/scene-depth.js` 与真源的判据必须一致：
-    // 它不能 import，只能人肉同步；漂了会让开发态与线上落到不同动效档位。
+    // 手抄兜底件 scene-depth.js 与真源漂移会造成开发态/线上动效档位不一致
     { name: 'check:scene-depth-drift', ...bun('run', 'check:scene-depth-drift') },
-    // 三条契约检查：防「路径写死、改名后静默失效」。
-    // runtime 文件名 = 公开 URL、shared 的 exports 指向单文件、biome 的分层守卫按路径键控 ——
-    // 三者失效时 format:check / typecheck 都是全绿的，只能靠这几条兜住。
+    // runtime 文件名 = 公开 URL、shared exports、biome 分层守卫 —— 三者改名漂移不被 typecheck/lint 发现
     { name: 'check:contract-guards', ...bun('run', 'check:contract-guards'), skipExitCodes: [3] },
-    // studio 子系统的依赖边界（根代码只能 import "@/studio"）与工程台账断言。
-    // 两者此前只写在注释/文档里，没有执行体 —— 声明与实现脱节时无人发现。
+    // studio 依赖边界（根代码只能 import "@/studio"）+ 工程台账断言
     { name: 'check:studio-deps', ...bun('run', 'check:studio-deps') },
     { name: 'check:ledgers', ...bun('run', 'check:ledgers') },
-    // 后端领域环检测：环会让导入顺序变敏感（启动期读到半初始化对象），类型检查看不见。
-    // 已知环登记在脚本里并写明理由；新增环直接失败（环只减不增）。
+    // 后端领域环检测：环会让导入顺序敏感，类型检查看不见；已知环登记理由，新增直接失败
     { name: 'check:import-cycles', ...bun('run', 'check:import-cycles') },
-    // 已迁到 EditorResources 的模块不得退回「直接对 document/window 注册」：
-    // 那类注册跨路由存活，泄漏在 typecheck 里看不见。
+    // 已迁 EditorResources 的模块不得退回 document/window 注册 —— 跨路由存活泄漏 typecheck 看不见
     { name: 'check:lifecycle-listeners', ...bun('run', 'check:lifecycle-listeners') },
-    // Vue 对未解析的 PascalCase 标签只打运行期 warning：组件改名漏改模板时
-    // typecheck 与 biome 都是绿的，只有这条能抓住（本轮 180 个组件去前缀）。
+    // Vue PascalCase 未解析标签只打运行期 warning —— 组件改名漏改模板时 typecheck/lint 全绿
     { name: 'check:component-tags', ...bun('run', 'check:component-tags') },
-    // 装饰素材库的绑定生命周期：模块级 `bound` 必须随卸载复位，否则二次进入路由后
-    // 新面板绑不上处理；两条 document 监听也必须在 dispose 时解除。
+    // 装饰素材库 bound 复位 + document 监听 dispose 解除
     { name: 'check:decoration-library', ...bun('run', 'check:decoration-library') },
-    // 产物版本号的生成物必须与 ops/contracts/artifact-versions.json 一致：
-    // 这些数字会写进用户数据，四处手抄时改一处不会有人发现。
+    // artifact-versions.json 生成物必须一致 —— 改一处写进用户数据的数字不会有人发现
     { name: 'check:artifact-versions', ...bun('run', 'check:artifact-versions') },
-    // EditorResources 的释放契约（监听 / 定时器 / 帧回调 / 观察器 / 挂载节点）：
-    // 它是 legacy-scope 的替代方向，契约必须在接线之前先钉住。
+    // EditorResources 释放契约（监听/定时器/帧回调/观察器/挂载节点）
     { name: 'check:editor-resources', ...bun('run', 'check:editor-resources') },
-    // legacy-scope 的泄漏基线：四类资源「登记 → dispose 归零」，以及刻意的窗口语义。
-    // 拆 bootEditor 闭包前必须有这条断言，否则「卸载是否干净」只能靠人工点。
+    // legacy-scope 泄漏基线 + 窗口语义断言（拆 bootEditor 闭包前必须钉住）
     { name: 'check:legacy-scope', ...bun('run', 'check:legacy-scope') },
-    // 显式回收的顺序与幂等（从 bootEditor 抽出的 boot/teardown.ts）。
+    // boot/teardown.ts 显式回收的顺序与幂等
     { name: 'check:editor-teardown', ...bun('run', 'check:editor-teardown') },
-    // 材质契约链：审计快照 / 槽位契约 / 模型规格三份生成物必须与磁盘 GLB 一致。
-    // 三者都是「改了模型不回填」也不会编译报错的产物，只能靠这条兜住。
+    // 材质链：审计快照/槽位契约/模型规格三份生成物必须与磁盘 GLB 一致
     { name: 'check:model-artifacts', ...bun('run', 'check:model-artifacts') },
-    // 材质覆盖门禁：主题槽覆盖率、零覆盖模型、错配进 wall 的槽、面板「其它部件」角色、
-    // 主题槽的调色板键。改角色表 / 档位组而忘了同步主题映射时，画面「选了没反应」。
+    // 材质覆盖：主题槽覆盖率、角色表→主题映射同步（改角色忘同步时画面"选了没反应"）
     { name: 'check:material-coverage', ...bun('run', 'check:material-coverage') },
-    // 运行期 Python 依赖锁：与 requirements.txt 指纹漂移时，镜像里装的包与代码假设不一致。
+    // requirements.txt 指纹漂移时镜像里装的包与代码假设不一致
     { name: 'check:python-lock', ...bun('run', 'check:python-lock') },
-    // 镜像包的导入门禁：源码里的绝对 `src.` 导入在镜像里不存在。
+    // 源码绝对 src. 导入在镜像里不存在
     { name: 'check:image-imports', ...bun('run', 'check:image-imports') },
-    // 事件契约：后端 emit 的事件必须有订阅方（后端 `.on` / 领域桥接表 / 前端监听），
-    // 网关广播必须有前端监听。安防进入延时就是「事件发了、没人接」的实例：类型检查看不见。
+    // 后端 emit 事件必须有订阅方（安防进入延时就是"事件发了没人接"的实例）
     { name: 'check:event-contract', ...bun('run', 'check:event-contract') },
-    // 相机数值契约：正交取景 frameSize / zoom / 焦段的「写 → normalize → 读回」往返，
-    // 以及后端 `validate_camera` 的区间漂移。丢字段（自动导图丢缩放）就靠这条兜住。
+    // 相机 frameSize/zoom 往返 + validate_camera 区间漂移（自动导图丢缩放就靠这条）
     { name: 'check:camera-frame', ...bun('run', 'check:camera-frame') },
-    // 扫地机轨迹契约：SVG viewBox 原点、JSON 三种形状、贴片 uv 顺序、两条路径的 flipY，
-    // 以及「控制被 stale 中断时按连接状态回报」。画歪不报错，只能靠这条兜住。
+    // 扫地机轨迹：viewBox/形状/uv/flipY + stale 中断回报（画歪不报错）
     { name: 'check:vacuum-trace', ...bun('run', 'check:vacuum-trace') },
-    // 展示页恢复 / 3D 授权状态机：一次抖动不算断线、连续两次才中断；授权有效期内
-    // 的临时失败不改状态、重试按 3/5/10/15s 递进。都是行为契约，类型检查看不见。
+    // 3D 授权状态机：抖动/临时失败/重试递进（行为契约，typecheck 看不见）
     { name: 'check:display-recovery', ...bun('run', 'check:display-recovery') },
     // ---- business ----------------------------------------------------
-    // 业务规则自检：该告警的告警、该静默的静默（语义正确性，不依赖运行时）。
+    // 语义正确性自检（该告警的告警、该静默的静默）
     { name: 'check:selftests', ...bun('run', 'check:selftests') },
-    // 实机验收探针：需要 `bun run dev` 已启动。服务不可达时脚本自行退出 3，
-    // 这里显式声明为跳过 —— 否则「本机没起服务」会变成假失败。
+    // 实机验收（服务不可达时 exit 3，显式跳过）
     { name: 'check:acceptance', ...bun('run', 'check:acceptance'), skipExitCodes: [3] },
   ],
   build: [
     {
       name: 'clean dist',
-      // 干净检出的状态必须能复现：本地残留的 dist/ 是「本地绿、CI 红」的经典来源。
+      // 必须可复现：本地残留 dist 是「本地绿、CI 红」经典来源
       fn: async () => {
         const dist = path.join(REPO_ROOT, 'dist')
-        // 先确认没人在服务 dist：`bun run dev` 的后端直接把 dist 当静态根，
-        // 在它运行时清空 = 把正在用的产物删掉 20~32 秒（watch-build 重建期间）。
+        // 先确认 dev 没在服务 dist —— 清空会把前端中断 20~32 秒（watch-build 重建窗口）
         const dev = await devServerServing()
         if (dev.serving && process.env.HOMEOS_GATE_FORCE_CLEAN !== '1') {
           console.error(`  拒绝清空 dist/：${dev.reason}`)
@@ -175,10 +125,7 @@ const GATE_GROUPS = {
           try {
             rmSync(dist, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
           } catch (removeError) {
-            // macOS 上并发写入会让 `rm -rf` 报 ENOTEMPTY（目录在遍历途中又被建了文件）。
-            // dev 的**首轮构建**正好落在这个窗口里：那时它还没监听端口，上面的
-            // `devServerServing()` 探不到人，于是「守卫放行 → rm 与构建互撞 → 抛栈」。
-            // 这里给可操作的信息，而不是 Node 的 errno 栈。
+            // ENOTEMPTY/EBUSY：并发写入窗口（dev 首轮构建还没监听端口，守卫放行 → rm 与构建互撞）
             if (removeError?.code === 'ENOTEMPTY' || removeError?.code === 'EBUSY') {
               console.error('  清空 dist/ 失败：有进程正在往 dist/ 写入（多半是 `bun run dev` 的首轮构建）。')
               console.error('  做法：等那次构建结束，或停掉 `bun run dev` 后重跑本组门禁。')
@@ -197,12 +144,11 @@ const GATE_GROUPS = {
       args: ['ops/ci/build_frontend_verify.sh'],
     },
     { name: 'check:font-subset', ...bun('run', 'check:font-subset') },
-    // 内置字体（assets-default/fonts）：catalog 的 size/sha256 必须与实际文件一致。
+    // 内置字体 catalog size/sha256 必须与实际文件一致
     { name: 'check:default-fonts', ...bun('run', 'check:default-fonts') },
-    // `public/static` 的 CSS 压缩与 `.br`/`.gz` sidecar 生成（Vite 只压 `assets/`）。
+    // public/static CSS 压缩 + .br/.gz sidecar（Vite 只压 assets/）
     { name: 'check:dist-assets', ...bun('run', 'check:dist-assets') },
-    // 首屏字节预算：`chunkSizeWarningLimit=1600` 把下一个「1.2MB chunk」的提示挡住了，
-    // 而 perf-audit 只看源码。这一步直接对产物的大小下阈值。
+    // 产物字节预算（chunkSizeWarningLimit 已把 1.2MB chunk 提示挡住，直接对产物下阈值）
     { name: 'dist-budget', cmd: 'node', args: ['ops/checks/frontend/dist-budget.mjs', '--check'] },
   ],
   infra: [
@@ -226,7 +172,7 @@ const GATE_GROUPS = {
       hint: 'brew install actionlint（CI 由 lint-infra job 安装）',
     },
     {
-      // 两份交付 compose 的解析：同一件事分两个步骤只会让清单更长，失败时多一段重复日志。
+      // 两份交付 compose 合并解析（分两步会多一段重复日志）
       name: 'compose config',
       covers: ['compose config (docker-compose.yml)', 'compose config (docker-compose.app.yml)'],
       fn: () => {
@@ -246,7 +192,7 @@ const GATE_GROUPS = {
       hint: '装 Docker Desktop / colima；CI runner 自带',
     },
     {
-      // 注释态「可选：内置 Caddy 入口」段：只取消注释，正确性交给下一步的 compose 解析。
+      // 注释态 Caddy 入口段 —— 只取消注释，正确性交给下一步 compose 解析
       name: 'compose public: uncomment',
       cmd: 'node',
       args: ['ops/lib/py.mjs', 'ops/ci/compose_public.py', '--out', COMPOSE_PUBLIC_PATH],
@@ -255,14 +201,13 @@ const GATE_GROUPS = {
       name: 'compose config (public snippet)',
       cmd: 'docker',
       args: ['compose', '-f', COMPOSE_PUBLIC_PATH, 'config', '-q'],
-      // ACME_EMAIL 在该段里是 `${ACME_EMAIL:?…}` 必填占位符（邮箱不能给默认值）：
-      // 不注入的话 `compose config` 会在插值阶段先失败，掩盖掉真正要验的缩进问题。
+      // ACME_EMAIL 必填占位符：不注入会在插值阶段先失败，掩盖缩进问题
       env: { ACME_EMAIL: 'ops@example.com' },
       tools: ['docker'],
       hint: '装 Docker Desktop / colima；CI runner 自带',
     },
     {
-      // 光「能解析」不够：还要确认 caddy-public 真的落在 services 下（没被顶成顶层键）。
+      // 还要确认 caddy-public 落在 services 下（没被顶成顶层键）
       name: 'compose public: services',
       fn: () => {
         const result = spawnSync('docker', ['compose', '-f', COMPOSE_PUBLIC_PATH, 'config', '--services'], {
@@ -297,8 +242,7 @@ const GATE_GROUPS = {
     {
       name: 'check:cython',
       ...bun('run', 'check:cython'),
-      // Cython 版本由 Dockerfile 的 ARG 决定，CI 的 lint-infra job 会按其版本 pip install；
-      // 本机没装时跑不动，而「本机没装」不是密码：声明成 ciOnly 比让人自己装一份更诚实。
+      // Cython 版本由 Dockerfile ARG 决定，CI 会按版本 pip install；本机声明 ciOnly 比让用户自装更诚实
       ciOnly: true,
     },
   ],
@@ -306,11 +250,7 @@ const GATE_GROUPS = {
 
 const DEFAULT_GROUPS = ['static']
 
-/**
- * 「是否有人在服务 dist」的判定：优先查 .dev-server.json 标记（带 pid，陈旧标记进程已死则忽略），
- * 其次探测 8801/8805 端口（老 dev 不写标记）。宁可多拦也不误删（容器后端也响应 8801 但用镜像内 dist）。
- * @returns {{serving: boolean, reason: string}}
- */
+/** 判定 dist 是否被服务：优先 .dev-server.json pid 标记，其次 8801/8805 端口探测。 */
 async function devServerServing() {
   const marker = path.join(REPO_ROOT, '.dev-server.json')
   if (existsSync(marker)) {
@@ -473,7 +413,7 @@ function parseArgs(argv) {
   return options
 }
 
-/** `--tag`/`--step` 过滤：--step 是子串匹配；--tag 只对起了标签的组生效。 */
+/** --tag/--step 过滤：--step 是子串匹配；--tag 只对起了标签的组生效。 */
 function matchesFilters(step, group) {
   if (options.tags.length) {
     if (!step.tag) return false
@@ -542,7 +482,7 @@ function precheck(step) {
   return null
 }
 
-/** 解析 ``--jobs`` 的值：``auto`` / ``0`` 表示按 CPU 数，其余必须是正整数。 */
+/** --jobs 解析：auto/0 按 CPU 数，其余必须正整数。 */
 function parseJobs(raw) {
   const text = String(raw ?? '')
     .trim()
@@ -579,7 +519,7 @@ async function runStep(step, capture) {
   if (blocked) return { ...blocked, seconds: elapsed() }
 
   if (step.fn) {
-    // 允许异步：`clean dist` 的「是否有人在服务 dist」探测走 TCP，需要 await。
+    // step.fn 允许 async（如 clean dist 的 dev 探测走 TCP，需 await）
     const code = await step.fn()
     return { status: code === 0 ? 'pass' : 'fail', seconds: elapsed() }
   }
@@ -637,7 +577,7 @@ function printBuffered(outcome) {
   for (const line of shown) if (line !== '') console.log(`  │ ${line}`)
 }
 
-/** 并发跑互不依赖的步骤：--fail-fast 时不再派发新步骤（已在跑的会跑完，杀进程会变成「被信号中断」）。 */
+/** 并发跑互不依赖的步骤；--fail-fast 时不再派发新步骤（已在跑的会跑完）。 */
 async function runSegment(segment, jobs, progress, results) {
   let cursor = 0
   const workers = Array.from({ length: Math.min(jobs, segment.length) }, async () => {
@@ -662,7 +602,7 @@ function reportOutcome(outcome, name, progress) {
   if (outcome.status !== 'pass' && outcome.output) printBuffered(outcome)
 }
 
-/** 跳过原因的附加说明（串行模式下也要打印，否则 SKIP 变成无解释的成功）。 */
+/** 跳过原因说明（串行模式也必须打印，否则 SKIP 成了无解释的成功）。 */
 function printNote(outcome) {
   if (!outcome.note) return
   for (const line of outcome.note.split('\n')) console.log(`  ${line.trim()}`)
@@ -703,7 +643,7 @@ async function runGroup(group) {
       }
     }
   } else {
-    // serial 步骤（会写共享产物）单独成段，前后各跑一批并行步骤。
+    // serial 步骤（写共享产物）单独成段，前后各跑并行段
     let index = 0
     while (index < steps.length) {
       const step = steps[index]
@@ -774,7 +714,7 @@ function stepMarks(step) {
 }
 
 if (options.list) {
-  // `--list --json`：供机器比对使用（脚本无需解析人类可读表格）。
+  // --list --json：供机器比对（脚本无需解析人类可读表格）
   if (options.json) {
     const payload = Object.fromEntries(
       Object.entries(GATE_GROUPS).map(([group, steps]) => [
@@ -794,7 +734,7 @@ if (options.list) {
   console.log(`上下文：${CONTEXT}`)
   for (const [group, steps] of Object.entries(GATE_GROUPS)) {
     console.log(`\n${group}（${steps.length}）`)
-    // static 按标签分组打印：一份平铺清单看不出结构，按类读才像目录。
+    // static 按标签分组打印（平铺清单看不出结构）
     if (group === 'static') {
       for (const [tag, names] of Object.entries(TAG_GROUPS)) {
         console.log(`  ${tag}（${names.length}）`)
@@ -818,7 +758,7 @@ console.log(`gates：上下文=${CONTEXT}，组=${groups.join(' + ')}`)
 if (options.tags.length) console.log(`标签过滤：${options.tags.join('、')}`)
 if (options.steps.length) console.log(`步骤过滤：${options.steps.join('、')}`)
 
-// 过滤器一条都没命中时必须报错：空结果按「全绿」退出会让人以为检查过了。
+// 过滤器一条都没命中必须报错：空结果按「全绿」退出会让人以为检查过了
 if (options.tags.length || options.steps.length) {
   const matched = groups.reduce(
     (count, group) => count + GATE_GROUPS[group].filter((step) => matchesFilters(step, group)).length,
