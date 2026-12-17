@@ -2054,7 +2054,8 @@ export function mountInteraction3d(
       isAuthorized &&
       isScenePresented &&
       (isEditing || runtimeContext.editable) &&
-      normalizeInteraction3dLightingMode(componentProperties.lightingMode, componentProperties.lightingModeVersion) === 'region'
+      normalizeInteraction3dLightingMode(componentProperties.lightingMode, componentProperties.lightingModeVersion) ===
+        'region'
     if (stageMessage.type === 'range-editor-state' && isRangeEditorAvailable) {
       const pendingRangeRequestEntry = pendingRangeRequestsByRequestId.get(stageMessage.requestId)
       if (stageMessage.requestId && !pendingRangeRequestEntry) return
@@ -2581,7 +2582,10 @@ export function mountInteraction3d(
         isViewEditing &&
           (previousSceneId !== componentProperties.sceneId ||
             previousLightingMode !==
-              normalizeInteraction3dLightingMode(componentProperties.lightingMode, componentProperties.lightingModeVersion) ||
+              normalizeInteraction3dLightingMode(
+                componentProperties.lightingMode,
+                componentProperties.lightingModeVersion,
+              ) ||
             previousCameraJson !== JSON.stringify(componentProperties.camera)) &&
           ((isViewEditing = false),
           (activeCamera =
@@ -2839,7 +2843,12 @@ export function mountInteraction3d(
       if ((closePopupLayoutPreview(), isDisposed || !isAuthorized || !(isEditing || runtimeContext.editable)))
         return Promise.reject(new Error('请在已授权的控件编辑器中调整照射范围。'))
       if (!isScenePresented) return Promise.reject(new Error('户型还在加载，请稍候再调整照射范围。'))
-      if (normalizeInteraction3dLightingMode(componentProperties.lightingMode, componentProperties.lightingModeVersion) !== 'region')
+      if (
+        normalizeInteraction3dLightingMode(
+          componentProperties.lightingMode,
+          componentProperties.lightingModeVersion,
+        ) !== 'region'
+      )
         return Promise.reject(new Error('请先选择轻量柔光模式。'))
       if (isRangeEditing) return Promise.resolve()
       const existingRangeRequest = pendingRangeRequestsByRequestId.values().next().value
