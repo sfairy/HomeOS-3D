@@ -20,6 +20,11 @@ import * as climateRendererModule from '@/studio/shared/device'
 import * as waterHeaterRendererModule from '@/studio/shared/device'
 import { formatEntityNumber } from '@/studio/shared/util/ha-number'
 import { createNativeExtraPanel, nativeExtraKind, nativeExtraMinimumWidth } from '../panels/panels'
+export {
+  floorHeatingSourceAllowed,
+  floorHeatingState,
+  heatingBoilerIsHeating,
+} from './underfloor-heating-state'
 
 /** 取暖壁挂炉的用户文案（climate-panel.js + config-editor.js 采暖段）。 */
 

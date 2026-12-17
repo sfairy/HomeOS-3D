@@ -8,6 +8,8 @@
  * - 任一环节失败都回退设备字体栈，只通过 `onError` 报告，不打断渲染。
  */
 
+import { versionedAssetUrl } from './util/asset-revision'
+
 export type DashboardFontRole = 'chinese' | 'latin'
 
 interface DashboardFontChoices {
@@ -204,7 +206,7 @@ function ensureStylesheet(doc: Document | null) {
   if (!doc?.head || doc.querySelector('link[data-dashboard-fonts]')) return
   const link = doc.createElement('link')
   link.rel = 'stylesheet'
-  link.href = FONTS_STYLESHEET
+  link.href = versionedAssetUrl(FONTS_STYLESHEET)
   link.dataset.dashboardFonts = ''
   doc.head.append(link)
 }

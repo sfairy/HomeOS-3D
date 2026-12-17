@@ -161,7 +161,7 @@ class CoverMemory:
         path: Path | str,
         *,
         now: Callable[[], float] = time.time,
-        credential: Callable[[], str] | None = None,
+        credential: Callable[[Any], str] | None = None,
         event_log: Any = None,
     ) -> None:
         self.path = Path(path)
@@ -259,12 +259,21 @@ class CoverMemory:
             return
         self.event_log.append("success", "窗帘位置记忆", "故障恢复", message, context={"code": f"{code}_RECOVERED"})
 
-    def connection_scope(self) -> str:
-        """由凭据派生的作用域：不同 HA 连接的同一 ``entity_id`` 不能共用历史。"""
-        if self.credential is None:
-            return self.scope
+    def connection_scope(self, connection: Any = None) -> str:
+        """由连接身份与凭据派生的作用域：不同 HA 连接的同一 ``entity_id`` 不能共用历史。"""
+        if connection is None or not all(
+            getattr(connection, key, None)
+            for key in ("id", "base_url", "encrypted_access_token")
+        ):
+            return ""
         try:
-            secret = str(self.credential() or "")
+            secret = (
+                self.credential(connection)
+                if self.credential is not None
+                else getattr(connection, "encrypted_access_token", "")
+            )
+            if not str(secret or ""):
+                return ""
         except Exception as error:
             self._diagnostic(
                 self.IDENTITY_FAILED,
@@ -273,14 +282,15 @@ class CoverMemory:
                 error,
                 "检查 Home Assistant 连接凭据是否可用；位置记忆不提供设备控制权限。",
             )
-            secret = ""
-        if not secret:
             return ""
-        return hashlib.sha256(secret.encode("utf-8")).hexdigest()[:32]
+        self._recovered(self.IDENTITY_FAILED, "Home Assistant 身份已恢复，位置记忆可以继续使用。")
+        base_url = str(getattr(connection, "base_url", "") or "").strip().rstrip("/")
+        payload = [getattr(connection, "id", None), base_url, str(secret)]
+        return hashlib.sha256(json.dumps(payload, separators=(",", ":")).encode("utf-8")).hexdigest()
 
-    def activate(self) -> None:
-        """在当前作用域下重新加载历史（凭据变化时会自动清空）。"""
-        self.activate_scope(self.connection_scope())
+    def activate(self, connection: Any = None) -> None:
+        """在指定连接的作用域下重新加载历史（凭据变化时会自动清空）。"""
+        self.activate_scope(self.connection_scope(connection))
 
     def activate_scope(self, scope: str) -> None:
         if scope == self.scope and self.entries:

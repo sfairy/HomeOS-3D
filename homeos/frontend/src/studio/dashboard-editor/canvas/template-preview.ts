@@ -14,6 +14,7 @@ import {
   PAGE_BACKGROUND_TYPE,
   pageBackgroundPresetSource,
 } from '@/studio/shared/page-background'
+import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
 /**
  * 往预览容器里放缩略图（`preview` 已带 `component-template-preview` 类）。
  *
@@ -26,7 +27,9 @@ export function appendTemplatePreview(preview: HTMLElement, template: { id: stri
     return
   }
   const thumbnail = document.createElement('img')
-  thumbnail.src = `/static/component-thumbnails/${encodeURIComponent(template.thumbnailId || template.id)}.jpg`
+  thumbnail.src = versionedAssetUrl(
+    `/static/component-thumbnails/${encodeURIComponent(template.thumbnailId || template.id)}.jpg`,
+  )
   thumbnail.alt = ''
   preview.append(thumbnail)
 }

@@ -10,6 +10,7 @@ import { transform as minifyCss } from 'lightningcss'
 import { defineConfig, type Plugin } from 'vite'
 import { createChunkNameAllocator, quietLogger } from '../../ops/vite/build.ts'
 import { THREE_VENDOR, frontendRoot, isRuntimeExternal, studioRoot } from './vite-studio.ts'
+import { writeResourceVersion } from '../../ops/vite/resource-version.ts'
 
 const runtimeSrc = path.join(studioRoot, 'runtime')
 // 产物落在工作区根 dist/（源码树不留），由 ops/build.py / Dockerfile 统一打包。
@@ -157,7 +158,7 @@ function publishRuntimeDir(from: string, to: string): void {
 function manifestPlugin(): Plugin {
   return {
     name: 'homeos-runtime-manifest',
-    closeBundle() {
+    async closeBundle() {
       const files: string[] = []
       const stack = [outDir]
       while (stack.length) {
@@ -221,6 +222,13 @@ function manifestPlugin(): Plugin {
       )
       if (!isWatchBuild && outDir !== finalOutDir) {
         publishRuntimeDir(outDir, finalOutDir)
+      }
+      // 运行时模块同样是稳定 URL（`/api/v1/modules/interaction3d/core/stage.js` 等），
+      // 构建/重建后立刻重算整棵前端产物的逐文件哈希，让 index.html、stage.css 的
+      // `@import` 查询串与后端 `versioned_runtime_url` 对齐到同一份内容哈希。
+      const liveFrontendDir = path.resolve(finalOutDir, '../..')
+      if (fs.existsSync(path.join(liveFrontendDir, 'index.html'))) {
+        await writeResourceVersion({ outDir: liveFrontendDir, spaEntry: 'index.html' })
       }
     },
   }

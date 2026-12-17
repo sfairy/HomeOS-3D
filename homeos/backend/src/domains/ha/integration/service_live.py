@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from .client import HAClientError
+from .control_pool import ControlCatalog
 from .errors import connection_diagnostic_context
 from .handshake_capture import LIVE_BOOTSTRAP_MAX_FRAMES, HandshakeCapture
 from .live_entities import CompressedStateDecoder, ShadowStateTracker
@@ -328,6 +329,11 @@ class HALiveMixin(HAConnectorHost):
           与快照合并回放（旧于快照的丢弃，见 ``live_events.superseded_by_snapshot``）。
         """
         connection = await self._run_database(self._load_connection, connection_id)
+        source = self._catalog_source(connection)
+        # 新连接代次：让上一轮残留的同步、注册表读取和控制准入全部失效。
+        self._state_fetch_generation += 1
+        self._control_pool.catalog = ControlCatalog(source)
+        self.state_hub.source_key = self.cover_memory.connection_scope(connection)
         client = await self.client_for(connection)
         websocket = await client.connect_websocket()
         # 状态事件先合批再落地：HA 场景切换 / 全屋开关会一次推几十上百条 state_changed，
@@ -389,7 +395,7 @@ class HALiveMixin(HAConnectorHost):
             self._connected = True
             # 连上之后按这条连接的凭据重新激活姿态历史：换了 HA 实例就得换一份历史视图，
             # 同时把作用域同步给 StateHub，迟到的旧连接状态会被 observe 丢弃。
-            await asyncio.to_thread(self.refresh_cover_memory_scope)
+            await asyncio.to_thread(self.refresh_cover_memory_scope, connection)
             self._runtime_error = None
             # 真正连上才算恢复：同步成功但 WebSocket 被反代挡住时，失败原因并没有变，
             # 不该因此每轮都重新打一遍完整说明。
@@ -450,6 +456,8 @@ class HALiveMixin(HAConnectorHost):
                     reconcile_at = time.monotonic() + self.settings.ha_reconcile_interval_seconds
         finally:
             self._connected = False
+            self._state_fetch_generation += 1
+            self._control_pool.catalog = ControlCatalog(source)
             cancelled = False
             try:
                 await self._stop_handshake_capture(capture_task)
@@ -771,10 +779,30 @@ class HALiveMixin(HAConnectorHost):
         notify_items: list[dict[str, Any]] = []
         states: list[dict[str, Any]] = []
         removed_entity_ids: list[str] = []
+        tracked_changes = getattr(self, "_catalog_fetch_changes", {}).get(connection_id)
         for change in changes:
             removed_entity_id = str(change.get("removed_entity_id") or "")
+            entity_id = str(change.get("entity_id") or "")
             new_state = change.get("new_state")
             self._record_deferred_dwell(change, flushed_at)
+            if isinstance(new_state, dict) and entity_id:
+                if tracked_changes is not None and tracked_changes.present_entities is not None:
+                    if not tracked_changes.applying_full_snapshot:
+                        tracked_changes.present_entities.add(entity_id)
+                    self.state_hub.invalidate_pending_read(entity_id)
+                old_state = change.get("old_state")
+                old_attrs = (old_state.get("attributes") or {}) if isinstance(old_state, dict) else {}
+                new_attrs = new_state.get("attributes") or {}
+                metadata: dict[str, Any] = {}
+                for field in ("friendly_name", "icon"):
+                    if old_attrs.get(field) != new_attrs.get(field):
+                        metadata[field] = new_attrs.get(field)
+                if metadata:
+                    if tracked_changes is not None:
+                        tracked_changes.state_metadata.setdefault(entity_id, {}).update(metadata)
+                    catalog = self.control_catalog
+                    if catalog is not None:
+                        self._control_pool.catalog = catalog.invalidate(entity_id)
             # 删除事件必须把 id 一并下发：``removed_entity_id`` 原本只在本模块内部使用，
             # 于是消费端只看到 ``entity_id=None`` 就 return，删除分支永远走不到 ——
             # HA 里删掉的实体在 L1 / ``/api/state`` / 前端实体表里永久残留。
@@ -958,7 +986,7 @@ class HALiveMixin(HAConnectorHost):
                 return
 
     async def _handle_live_event(self, connection_id: str, message: dict[str, Any]) -> None:
-        """非状态类事件（三类注册表变更）：只入队，落库交给 worker。"""
+        """非状态类事件（三类注册表变更）：更新控制目录并只入队，落库交给 worker。"""
         if message.get("type") != "event":
             return
         event = message.get("event") or {}
@@ -966,6 +994,33 @@ class HALiveMixin(HAConnectorHost):
         event_data = event.get("data") or {}
         if event_type not in {"entity_registry_updated", "device_registry_updated", "area_registry_updated"}:
             return
+        tracked = getattr(self, "_catalog_fetch_changes", {}).get(connection_id)
+        action = str(event_data.get("action") or "update")
+        changes = event_data.get("changes")
+        changes = changes if isinstance(changes, dict) else {}
+        if event_type == "entity_registry_updated":
+            entity_id = str(event_data.get("entity_id") or "")
+            old_id = str(changes.get("entity_id") or "")
+            catalog = self.control_catalog
+            if catalog is not None:
+                self._control_pool.catalog = catalog.invalidate(old_id, entity_id)
+            if tracked is not None:
+                tracked.entities.update({entity_id, old_id} - {""})
+            if old_id and old_id != entity_id:
+                await self.state_hub.remove(old_id)
+            disabled = ("disabled_by" in event_data and event_data.get("disabled_by") is not None) or (
+                "disabled_by" not in event_data and "disabled_by" in changes and changes.get("disabled_by") is None
+            )
+            if action == "remove" or disabled:
+                await self.state_hub.remove(entity_id)
+        elif event_type == "device_registry_updated":
+            device_id = str(event_data.get("device_id") or event_data.get("id") or "")
+            if tracked is not None and device_id:
+                tracked.devices.add(device_id)
+        else:
+            area_id = str(event_data.get("area_id") or event_data.get("id") or "")
+            if tracked is not None and area_id:
+                tracked.areas.add(area_id)
         if self._registry_event_queue is None:
             # 未启动 worker（测试 / 旧调用点）：退回同步单条路径。
             await self._apply_registry_batch(connection_id, [(str(event_type), event_data)])

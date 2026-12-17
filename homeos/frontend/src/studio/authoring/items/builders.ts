@@ -10,6 +10,7 @@ import {
   lampItemTypeSet,
   roundTableTypeSet,
   stairItemTypeSet,
+  stairStepCount,
 } from './item-catalog'
 import { isTurntableRoundTable } from '../editor-ui/naming'
 import { TV_FLOOR_STAND, computeTelevisionProportions, tvFloorStandLegs, tvScreenLayout } from './models'
@@ -20,6 +21,7 @@ import { buildPillarSolidGeometry, normalizePillarShape } from './item-posture'
 import { setWallGradientHeight } from '../materials/wall'
 import { tagMaterialThemeSlot } from '../materials/material-theme-batches'
 import { beamCapGeometry, beamSideGeometry, pillarBeamJoint } from '../plan/structure-geometry'
+import { activeNaturalWoodLibrary } from '../materials/natural-wood/model-theme'
 
 /**
  * 物品模型分派族：bath。
@@ -2765,6 +2767,7 @@ function buildMisc(scope: ItemModelScope): boolean {
     itemHeight,
     furniture,
     appliance,
+    backgroundSettingsSnapshot,
     furnitureSoft,
     furnitureLight,
     furnitureDark,
@@ -2916,6 +2919,47 @@ function buildMisc(scope: ItemModelScope): boolean {
         })
     return true
   } else if (stairItemTypeSet.has(modelItem.type)) {
+    if (modelItem.type === 'module-steps') {
+      // 模块台阶：不使用外部 GLB，按总高和进深自动分级生成实心阶梯盒体。
+      const stepCount = stairStepCount(modelItem),
+        stepDepth = depth / stepCount,
+        naturalWoodLibrary = backgroundSettingsSnapshot.naturalWood === true ? activeNaturalWoodLibrary() : null,
+        sharedWoodMaterial = naturalWoodLibrary
+          ? Object.assign(naturalWoodLibrary.create({ kind: 'wood', color: furniture, localCoordinates: true }), {
+              userData: {},
+            })
+          : null
+      if (sharedWoodMaterial) {
+        sharedWoodMaterial.userData = {
+          ...(sharedWoodMaterial.userData || {}),
+          naturalWoodLocalCoordinates: true,
+        }
+      }
+      for (let stepIndex = 0; stepIndex < stepCount; stepIndex += 1) {
+        const stepTop = (itemHeight * (stepIndex + 1)) / stepCount,
+          stepCenterZ = -depth * 0.5 + stepDepth * (stepIndex + 0.5)
+        if (sharedWoodMaterial) {
+          // 盒体平移烘焙进几何顶点，保证局部坐标木纹跨踏板连续。
+          const geometry = new THREE.BoxGeometry(itemWidth, stepTop, stepDepth)
+          geometry.translate(0, stepTop * 0.5, stepCenterZ)
+          naturalWoodLibrary!.prepareGeometry({ geometry, material: sharedWoodMaterial })
+          const stepMesh = new THREE.Mesh(geometry, sharedWoodMaterial)
+          stepMesh.castShadow = true
+          stepMesh.receiveShadow = true
+          stepMesh.userData.architectureSharedMaterial = true
+          stepMesh.userData.preserveDetailedSurface = true
+          itemModelNode.add(stepMesh)
+        } else {
+          box(itemModelNode, [itemWidth, stepTop, stepDepth], [0, stepTop * 0.5, stepCenterZ], furniture, {
+            rounded: false,
+            roughness: 0.82,
+          })
+        }
+      }
+      itemModelNode.userData.architectureSharedMaterial = true
+      itemModelNode.userData.preserveDetailedSurface = true
+      return true
+    }
     const slatStep = depth / 10
     for (let modelShadowIdsSlatIndex = 0; modelShadowIdsSlatIndex < 10; modelShadowIdsSlatIndex += 1) {
       const slatY = (itemHeight * (modelShadowIdsSlatIndex + 1)) / 10,

@@ -100,12 +100,18 @@ test -f dist/homeos-store/frontend/static/store-home.css
 #   ② 模板不能又把它写回去 —— 那等于每页都重新付 28 KB，构建不会报错；
 #   ③ 注入点必须排在 store.css 之后 —— 同优先级下后加载者赢，否则首页样式被 store.css 盖掉。
 # 「首页确实拿到这张表」由 `check:selftests` 的 store_selftest 断言（跑的是真函数）。
-store_line=$(grep -n '/store-static/store.css' dist/homeos-store/frontend/index.html | head -1 | cut -d: -f1)
+store_line=$(grep -n '<link[^>]*href="/store-static/store.css' dist/homeos-store/frontend/index.html | head -1 | cut -d: -f1)
 route_styles_line=$(grep -n 'ROUTE_STYLES' dist/homeos-store/frontend/index.html | head -1 | cut -d: -f1)
 test -n "$store_line"
 test -n "$route_styles_line"
 test "$store_line" -lt "$route_styles_line"
-if grep -q '/store-static/store-home.css' dist/homeos-store/frontend/index.html; then
+# 商店外壳的稳定样式 URL 与主应用同口径：构建期逐文件内容哈希 + `<meta name="homeos-asset-hashes">`，
+# 后端据此对带正确 `?v=` 的请求下发 immutable。
+grep -q 'href="/store-static/store.css?v=' dist/homeos-store/frontend/index.html
+grep -q 'href="/store-static/theme.css?v=' dist/homeos-store/frontend/index.html
+grep -q 'name="homeos-asset-hashes"' dist/homeos-store/frontend/index.html
+test -f dist/homeos-store/frontend/resource-version.json
+if grep -Eq '<link[^>]*store-home\.css' dist/homeos-store/frontend/index.html; then
     echo "产物模板里又出现了无条件的 store-home.css：首页专属样式必须由服务端按路径注入。" >&2
     exit 1
 fi

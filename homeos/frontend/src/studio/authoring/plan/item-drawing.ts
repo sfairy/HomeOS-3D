@@ -20,7 +20,13 @@ import {
   pillarIsLying,
   tracePillarPlanPath,
 } from '../items/item-posture'
-import { itemTypeCatalog, lampItemTypeSet, roundTableTypeSet, stairItemTypeSet } from '../items/item-catalog'
+import {
+  itemTypeCatalog,
+  lampItemTypeSet,
+  roundTableTypeSet,
+  stairItemTypeSet,
+  stairStepCount,
+} from '../items/item-catalog'
 import { solarSettings } from '../items/solar-panel'
 import { applySuspendedItemStyle, drawStripLightPlanGlyph, type PlanSuspendStyleDeps } from './item-overlays'
 import { planLabelThemeColors } from '../scene/payload/scene-payload'
@@ -1638,8 +1644,10 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                                   }
                                 } else {
                                   if (stairItemTypeSet.has(planItem.type)) {
-                                    for (let stripeIndex = 1; stripeIndex < 10; stripeIndex += 1) {
-                                      const stripeY = -itemPixelDepth / 2 + (itemPixelDepth * stripeIndex) / 10
+                                    const planStepCount = stairStepCount(planItem)
+                                    for (let stripeIndex = 1; stripeIndex < planStepCount; stripeIndex += 1) {
+                                      const stripeY =
+                                        -itemPixelDepth / 2 + (itemPixelDepth * stripeIndex) / planStepCount
                                       planCanvasRenderer.beginPath(),
                                         planCanvasRenderer.moveTo(-itemPixelWidth / 2, stripeY),
                                         planCanvasRenderer.lineTo(itemPixelWidth / 2, stripeY),

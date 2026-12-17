@@ -25,6 +25,8 @@ import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 import { onBeforeRouteLeave, useRouter } from "vue-router";
 import { useChromeStore } from "../../kernel/ui/chrome-store";
 import pkg from "../../../package.json";
+import { versionedAssetUrl } from "@/studio/shared/util/asset-revision";
+const logoSrc = versionedAssetUrl("/static/assets/icons/homeos-mark-white-orange.svg");
 import { useStudioEditorStore } from "@/studio/state/editor.store";
 import {
   EDITOR_SHORTCUT_ROWS,
@@ -221,7 +223,7 @@ watch(
     <!-- 隐藏的 DOM 契约：引擎查询 .editor-header / #save，视觉由 Vue 顶栏接管 -->
     <header class="editor-header sc-legacy-hidden" aria-hidden="true">
         <div class="brand-lockup"><img class="brand-icon"
-                src="/static/assets/icons/homeos-mark-white-orange.svg" alt=""><strong>HomeOS</strong><span
+                :src="logoSrc" alt=""><strong>HomeOS</strong><span
                 class="version">{{ pkg.version }}</span></div>
         <button id="save" class="primary editor-save" type="button" disabled>保存</button>
     </header>

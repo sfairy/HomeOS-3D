@@ -2,6 +2,7 @@
 
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
+import { versionedAssetUrl } from "@homeos/shared/utils/asset-version";
 import { api } from "@store/shared/api/http";
 import { logAndIgnore, reportBestEffort } from "@store/shared/best-effort";
 import type { PaymentChannel, StoreSiteConfig, StoreConfiguration } from "@store/shared/store-types";
@@ -18,7 +19,7 @@ export const useSiteStore = defineStore("site", () => {
   const store = computed<StoreSiteConfig | undefined>(() => configuration.value?.store as StoreSiteConfig | undefined);
   const siteName = computed(() => store.value?.siteName || "HomeOS");
   const siteTitle = computed(() => store.value?.siteTitle || "HomeOS 授权中心");
-  const logoUrl = computed(() => store.value?.logoUrl || "/store-static/homeos-mark.svg");
+  const logoUrl = computed(() => versionedAssetUrl(store.value?.logoUrl || "/store-static/homeos-mark.svg"));
   const announcement = computed(() => store.value?.announcement || "");
   const maintenanceMode = computed(() => Boolean(store.value?.maintenanceMode));
   const maintenanceMessage = computed(() => store.value?.maintenanceMessage || "系统正在升级维护，请稍后再试。");

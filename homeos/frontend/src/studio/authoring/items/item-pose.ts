@@ -58,7 +58,7 @@ export function supportsItemThreeRotation(item: ItemPoseLike | null | undefined)
 }
 
 /** 是否有非零倾斜（用于「是否需要重设枢轴」的快速判断）。 */
-function hasItemThreeTilt(item: ItemPoseLike | null | undefined): boolean {
+export function hasItemThreeTilt(item: ItemPoseLike | null | undefined): boolean {
   if (!supportsItemThreeRotation(item)) return false
   return normalizeDegrees(item?.verticalRotation) !== 0 || normalizeDegrees(item?.rollRotation) !== 0
 }

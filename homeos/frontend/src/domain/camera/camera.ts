@@ -291,6 +291,7 @@ export function normalizeGo2rtcTarget(
   projectId?: string,
   componentId?: string,
   cameraId?: string,
+  lens: number = 1,
 ): string {
   const rawTarget = String(rawValue || '').trim()
   if (!rawTarget) return ''
@@ -305,6 +306,7 @@ export function normalizeGo2rtcTarget(
   if (!parsedTarget.searchParams.get('src')?.trim()) throw new Error('go2rtc 地址必须包含有效的 src')
   if (parsedTarget.username || parsedTarget.password) throw new Error('go2rtc 地址不能包含账号或密码')
   const relayUrl = new URL(GO2RTC_WS_PATH, window.location.href)
+  if (cameraId && lens === 2) relayUrl.searchParams.set('lens', '2')
   if (cameraId) relayUrl.searchParams.set('cameraId', String(cameraId))
   relayUrl.protocol = relayUrl.protocol === 'https:' ? 'wss:' : 'ws:'
   relayUrl.searchParams.set('projectId', String(projectId || ''))
@@ -320,6 +322,8 @@ interface Go2RtcMseTransportOptions {
   projectId?: string
   componentId?: string
   cameraId?: string
+  /** 摄像头画面序号（1 主画面 / 2 第二画面），仅第二画面写入 ``lens=2``。 */
+  lens?: number
   /** 状态变化（connecting/reconnecting/ready/unavailable），用于驱动占位文案与视觉类。 */
   onStateChange?: (state: CameraVisualState, message?: string) => void
   /** 首帧到达并开始播放。 */
@@ -353,6 +357,7 @@ export function createGo2RtcMseTransport(options: Go2RtcMseTransportOptions): Go
     projectId,
     componentId,
     cameraId,
+    lens = 1,
     onStateChange = () => {},
     onReady = () => {},
     onUnavailable = () => {},
@@ -467,7 +472,7 @@ export function createGo2RtcMseTransport(options: Go2RtcMseTransportOptions): Go
   const startPlayback = (generation: number) => {
     let relayUrl = ''
     try {
-      relayUrl = normalizeGo2rtcTarget(rawGo2rtcUrl, projectId, componentId, cameraId)
+      relayUrl = normalizeGo2rtcTarget(rawGo2rtcUrl, projectId, componentId, cameraId, lens)
     } catch (error) {
       fail(generation, error instanceof Error ? error.message : 'go2rtc 地址无效', { retry: false })
       return

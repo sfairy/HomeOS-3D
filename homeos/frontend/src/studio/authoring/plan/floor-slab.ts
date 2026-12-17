@@ -22,6 +22,7 @@
  */
 
 import { canonicalPolygonKey } from './geometry'
+import { floorSlabWithoutTop } from './floor-finish'
 
 /** 世界坐标环（与场景里的平面环同构：只读 `x` / `y`）。 */
 type SlabLoop = Array<{ x: number; y: number }>
@@ -49,16 +50,18 @@ export function floorSlabGeometry(
   loops: readonly SlabLoop[],
   depth: number,
   cache: SlabGeometryCache | null | undefined,
-  { stepCount = 1 }: { stepCount?: number } = {},
+  { stepCount = 1, stripTop = false }: { stepCount?: number; stripTop?: boolean } = {},
 ): any {
-  const build = () =>
-    new three.ExtrudeGeometry(shapes as any[], {
+  const build = () => {
+    const geometry = new three.ExtrudeGeometry(shapes as any[], {
       depth,
       bevelEnabled: false,
       steps: stepCount,
     })
+    return stripTop ? floorSlabWithoutTop(three, geometry) : geometry
+  }
   if (!cache || !shapes.length) return build()
-  const key = `${slabLoopKey(loops)}#${Math.round(depth * 1e4)}#${stepCount}#${shapes.length}`
+  const key = `${slabLoopKey(loops)}#${Math.round(depth * 1e4)}#${stepCount}#${shapes.length}#${stripTop ? 'body' : 'full'}`
   try {
     return cache.geometry(three, 'floor-slab', key, build)
   } catch {

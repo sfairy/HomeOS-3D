@@ -78,6 +78,11 @@ CAMERA_COMPONENT_TYPE = "camera"
 CAMERA_SOURCE_KEY = "cameraSource"
 GO2RTC_CAMERA_SOURCE = "go2rtc"
 GO2RTC_URL_KEY = "go2rtcUrl"
+SECOND_SOURCE_KEY = "secondSource"
+ALLOWED_LENSES = frozenset({"1", "2"})
+#: 摄像头取址缓存（key 含 revision 与 lens，草稿保存后自动失效）。
+_CAMERA_TARGET_CACHE: dict[tuple[Any, ...], tuple[bool, tuple[bool, bool, str] | None]] = {}
+_CAMERA_TARGET_CACHE_LIMIT = 256
 #: 组件名兜底：中文引号与标签都可能缺失，最后退到组件 id。
 COMPONENT_LABEL_KEY = "label"
 
@@ -229,11 +234,18 @@ def validate_camera_source_addresses(document: Any) -> None:
             continue
         if properties.get(CAMERA_SOURCE_KEY) != GO2RTC_CAMERA_SOURCE:
             continue
-        try:
-            normalize_go2rtc_target(properties.get(GO2RTC_URL_KEY, ""))
-        except ValueError as error:
-            label = properties.get(COMPONENT_LABEL_KEY) or component.get("id")
-            raise ValueError(f"摄像头“{label}”的{error}") from error
+        label = properties.get(COMPONENT_LABEL_KEY) or component.get("id")
+        sources = [properties]
+        second = properties.get(SECOND_SOURCE_KEY)
+        if isinstance(second, dict):
+            sources.append(second)
+        for source in sources:
+            if source.get(CAMERA_SOURCE_KEY) != GO2RTC_CAMERA_SOURCE:
+                continue
+            try:
+                normalize_go2rtc_target(source.get(GO2RTC_URL_KEY, ""))
+            except ValueError as error:
+                raise ValueError(f"摄像头“{label}”的{error}") from error
 
 
 def _layout_camera_go2rtc_url(cameras: Any, camera_id: str) -> str | None:
@@ -286,60 +298,112 @@ def _saved_layout_camera_target(
     return normalize_go2rtc_target(raw_url)
 
 
-def saved_camera_target(websocket: WebSocket, viewer: Any) -> str:
-    project_id = websocket.query_params.get("projectId", "")
-    component_id = websocket.query_params.get("componentId", "")
-    camera_id = websocket.query_params.get("cameraId", "")
-    require_viewer_project(viewer, project_id)
+def _camera_config_from_document(
+    document: Any, component_id: str, camera_id: str, lens: str
+) -> tuple[bool, tuple[bool, bool, str] | None] | None:
+    """从仪表盘文档解析 ``(是否 3D 组件, (隐藏, 已选 go2rtc, 地址))``。
 
-    with websocket.app.state.database.session_factory() as database:
-        draft = database.get(ProjectDraft, project_id)
-        document = json.loads(draft.document_json) if draft else {}
+    3D 组件在 ``lens == "2"`` 时解析 ``secondSource``；结构缺失返回 ``(True, None)``，
+    由调用方按终态拒绝。未找到匹配组件返回 ``None``，允许继续回退布局方案。
+    """
 
-    def walk(items: Any) -> str | None:
+    def walk(items: Any, ancestor_hidden: bool = False) -> tuple[bool, tuple[bool, bool, str] | None] | None:
         for item in items:
+            if not isinstance(item, dict):
+                continue
+            item_hidden = ancestor_hidden or (item.get("style") or {}).get("visible") is False
             if item.get("id") == component_id and item.get("type") in RELAY_COMPONENT_TYPES:
-                properties = item.get("properties", {})
-                if item.get("type") == "interaction3d":
-                    service = websocket.app.state.license_service
-                    if not (
-                        service.allows(feature_codes.FEATURE_EDITOR)
-                        or service.allows(feature_codes.FEATURE_INTERACTION_3D)
-                    ):
-                        raise ValueError("3D 交互授权不可用。")
-                    properties = next(
-                        (
-                            camera
-                            for camera in properties.get("security", {}).get("cameras", [])
-                            if camera.get("id") == camera_id
-                        ),
-                        {},
+                interaction = item.get("type") == "interaction3d"
+                properties = item.get("properties") or {}
+                if interaction:
+                    cameras = (properties.get("security") or {}).get("cameras") or []
+                    camera = next(
+                        (entry for entry in cameras if entry.get("id") == camera_id),
+                        None,
                     )
-                    if properties.get("visible") is False:
-                        raise ValueError("摄像头已隐藏。")
-                elif camera_id:
-                    # 2D 摄像头控件没有「标记 id」这一层，前端不该传 cameraId。
-                    raise ValueError("摄像头目标类型不匹配。")
-                if properties.get("cameraSource") != "go2rtc":
-                    raise ValueError("摄像头未选择 go2rtc 来源。")
-                return normalize_go2rtc_target(properties.get("go2rtcUrl", ""))
-            child = walk(item.get("children", []))
-            if child:
+                    if camera is None:
+                        return (True, None)
+                    properties = camera
+                if interaction and lens == "2":
+                    source = properties.get(SECOND_SOURCE_KEY)
+                else:
+                    source = properties
+                if not isinstance(source, dict):
+                    return (interaction, None)
+                url = source.get(GO2RTC_URL_KEY, "")
+                return (
+                    interaction,
+                    (
+                        item_hidden
+                        or (interaction and properties.get("visible") is False),
+                        source.get(CAMERA_SOURCE_KEY) == GO2RTC_CAMERA_SOURCE,
+                        url if isinstance(url, str) else "",
+                    ),
+                )
+            child = walk(item.get("children") or [], item_hidden)
+            if child is not None:
                 return child
         return None
 
     for items in [
-        document.get("sharedComponents", []),
-        *(page.get("components", []) for page in document.get("pages", [])),
+        document.get("sharedComponents") or [],
+        *[page.get("components") or [] for page in document.get("pages") or []],
     ]:
-        target = walk(items)
-        if target:
-            return target
-    # 仪表盘文档里没有：Vue 安防页的绑定在布局方案里。
-    layout_target = _saved_layout_camera_target(websocket, project_id, camera_id)
-    if layout_target:
-        return layout_target
-    raise ValueError("请先保存 go2rtc 摄像头配置。")
+        saved = walk(items)
+        if saved is not None:
+            return saved
+    return None
+
+
+def saved_camera_target(websocket: WebSocket, viewer: Any) -> str:
+    project_id = websocket.query_params.get("projectId", "")
+    component_id = websocket.query_params.get("componentId", "")
+    camera_id = websocket.query_params.get("cameraId", "")
+    lens = websocket.query_params.get("lens", "1")
+    if lens not in ALLOWED_LENSES or (lens == "2" and not camera_id):
+        raise ValueError("摄像头画面参数无效。")
+    require_viewer_project(viewer, project_id)
+
+    with websocket.app.state.database.session_factory() as database:
+        draft = database.get(ProjectDraft, project_id)
+        revision = getattr(draft, "revision", None)
+        document = json.loads(draft.document_json) if draft else {}
+
+    cache_key = ("go2rtc", project_id, revision, component_id, camera_id, lens)
+    saved = _CAMERA_TARGET_CACHE.get(cache_key) if revision is not None else None
+    if saved is None:
+        saved = _camera_config_from_document(document, component_id, camera_id, lens)
+        if revision is not None and saved is not None:
+            if len(_CAMERA_TARGET_CACHE) >= _CAMERA_TARGET_CACHE_LIMIT:
+                _CAMERA_TARGET_CACHE.clear()
+            _CAMERA_TARGET_CACHE[cache_key] = saved
+
+    if saved is None:
+        # 仪表盘文档里没有：Vue 安防页的绑定在布局方案里。
+        layout_target = _saved_layout_camera_target(websocket, project_id, camera_id)
+        if layout_target:
+            return layout_target
+        raise ValueError("请先保存 go2rtc 摄像头配置。")
+
+    interaction, config = saved
+    if interaction:
+        service = websocket.app.state.license_service
+        if not (
+            service.allows(feature_codes.FEATURE_EDITOR)
+            or service.allows(feature_codes.FEATURE_INTERACTION_3D)
+        ):
+            raise ValueError("3D 交互授权不可用。")
+    elif camera_id:
+        # 2D 摄像头控件没有「标记 id」这一层，前端不该传 cameraId。
+        raise ValueError("摄像头目标类型不匹配。")
+    if config is None:
+        raise ValueError("请先保存 go2rtc 摄像头配置。")
+    hidden, enabled, url = config
+    if hidden:
+        raise ValueError("摄像头已隐藏。")
+    if not enabled:
+        raise ValueError("摄像头未选择 go2rtc 来源。")
+    return normalize_go2rtc_target(url)
 
 
 def _resolve_camera_target(websocket: WebSocket, viewer: Any) -> str | None:

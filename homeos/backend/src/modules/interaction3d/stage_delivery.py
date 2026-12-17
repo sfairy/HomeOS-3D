@@ -25,6 +25,7 @@ from ...config import Settings
 from ...platform.core.http.frontend_resources import frontend_resource_url
 from ...platform.core.http.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
 from ...platform.core.http.precompressed_static import fresh_sidecar
+from ...platform.core.http.revision_cache import RevisionCache
 
 LOGGER = logging.getLogger(__name__)
 
@@ -35,6 +36,9 @@ IMMUTABLE_PRIVATE_CACHE = "private, max-age=31536000, immutable"
 STAGE_CONTROLS_CSS = "/static/modules/interaction3d/controls.css"
 
 SAVE_PENDING_DETAIL = "户型保存尚未完成，稍后自动重试。"
+
+#: ``(绝对路径, mtime_ns, size) -> 文件内容哈希``；重建产物换身份自然失效。
+_runtime_file_version_cache: RevisionCache[tuple[str, int, int], str] = RevisionCache(limit=64)
 
 
 def scene_cache_scope(light_scope: str, viewer, project_id: str) -> str:
@@ -131,16 +135,28 @@ def serve_current_scene(
 
 
 def runtime_file_version(settings: Settings, filename: str) -> str:
-    """运行时稳定 URL 文件（``core/stage.js`` 等）自身的指纹：重建即变。
+    """运行时稳定 URL 文件（``core/stage.js`` 等）自身的**内容哈希**（16 位 hex）：重建即变。
 
-    不能用前端 ``resource-version``：那是主应用构建写的，单独重建 3D runtime 时它不变。
+    与构建期 ``ops/vite/resource-version.ts`` 的逐文件哈希同算法（sha256 前 16 位），
+    前端 meta 表、外壳 HTML、stage.css 的 ``@import`` 与后端拼出的 URL 才能逐字一致。
+    不能用全局 revision：那会因无关文件改动导致 URL 抖动，也让缓存无法精准复用。
     """
+    path = settings.runtime_dir / filename
     try:
-        stat = (settings.runtime_dir / filename).stat()
+        stat = path.stat()
     except OSError:
         LOGGER.debug("3D 运行时文件不可读，退回构建版本：%s", filename, exc_info=True)
         return ""
-    return hashlib.sha256(f"{filename}:{stat.st_mtime_ns}:{stat.st_size}".encode()).hexdigest()[:16]
+    cache_key = (str(path), stat.st_mtime_ns, stat.st_size)
+    cached = _runtime_file_version_cache.get(cache_key)
+    if cached is not None:
+        return cached
+    try:
+        version = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+    except OSError:
+        LOGGER.debug("3D 运行时文件读取失败，退回构建版本：%s", filename, exc_info=True)
+        return ""
+    return _runtime_file_version_cache.put(cache_key, version)
 
 
 def versioned_runtime_url(settings: Settings, filename: str) -> str:

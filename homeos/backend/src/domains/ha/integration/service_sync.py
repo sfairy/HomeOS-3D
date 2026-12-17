@@ -6,6 +6,8 @@ import asyncio
 import json
 import time
 import traceback
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import (
@@ -17,7 +19,9 @@ from sqlalchemy import (
 from .client import (
     HAClientError,
     HASnapshot,
+    IncompleteStateSnapshot,
 )
+from .control_pool import ControlCatalog
 from .live_entities import build_state_seed
 from .service_contract import HAConnectorHost
 from .service_retry import (
@@ -40,6 +44,24 @@ from ....platform.core.db.models import (
 )
 from ....platform.core.entity.refs import document_entity_ids
 from ....platform.core.runtime.observability import record_ha_counter, record_ha_sync_latency
+
+
+@dataclass
+class CatalogFetchChanges:
+    """一次目录/状态抓取窗口内并发到达的实时变更。
+
+    全量快照可能持续数秒，期间的注册表事件、状态属性变更（名称/图标）和实体出现
+    都必须合并进这次抓取的结果，否则快照会把更新后的目录回退成旧值。
+    """
+
+    present_entities: set[str] | None = None
+    entities: set[str] = field(default_factory=set)
+    devices: set[str] = field(default_factory=set)
+    areas: set[str] = field(default_factory=set)
+    state_metadata: dict[str, dict[str, Any]] = field(default_factory=dict)
+    applying_full_snapshot: bool = False
+    snapshot_ids: set[str] = field(default_factory=set)
+
 
 #: 单次 ``IN (...)`` 参数上限：SQLite 旧版本变量上限 999，取 400 留出其余条件的位置。
 _SQL_IN_CHUNK = 400
@@ -76,6 +98,70 @@ class HASyncMixin(HAConnectorHost):
     #: 当前连接的 HA 版本号。由 ``HAConnectorService.__init__`` 初始化、本 mixin 的
     # 同步流程刷新；类体声明只是为了满足 pyright 的实例变量检查（跨 mixin 共享字段）。
     ha_version: str | None = None
+
+    @asynccontextmanager
+    async def _track_catalog_fetch(self, connection_id: str, *, full: bool = False):
+        changes = CatalogFetchChanges(present_entities=set() if full else None)
+        self._catalog_fetch_changes[connection_id] = changes
+        try:
+            yield changes
+        finally:
+            self._catalog_fetch_changes.pop(connection_id, None)
+
+    def _report_registry_gaps(
+        self,
+        entities: list[dict[str, Any]] | None,
+        devices: list[dict[str, Any]] | None,
+        areas: list[dict[str, Any]] | None,
+    ) -> None:
+        missing = [
+            label
+            for value, label in ((entities, "实体"), (devices, "设备"), (areas, "区域"))
+            if value is None
+        ]
+        if missing:
+            LOGGER.warning("Home Assistant 注册表读取不完整，已跳过缺失目录的清理：%s", "、".join(missing))
+
+    def _confirm_registry(
+        self,
+        connection: HAConnection,
+        generation: int,
+        entities: list[dict[str, Any]] | None,
+        changes: CatalogFetchChanges | None,
+    ) -> None:
+        if generation != self._state_fetch_generation:
+            return
+        source = self.state_hub.runtime_source_identity
+        if source and source != self._catalog_source(connection):
+            return
+        catalog = self.control_catalog or ControlCatalog(source or self._catalog_source(connection))
+        if catalog.unavailable and entities is None:
+            return
+        excluded = frozenset(changes.entities) if changes else frozenset()
+        self._control_pool.catalog = catalog.with_registry(entities, excluded)
+
+    async def _merge_observations(
+        self,
+        connection: HAConnection,
+        generation: int,
+        invalidated,
+        rows: list[dict[str, Any]],
+        baseline_ids: set[str] | None,
+    ) -> None:
+        if generation != self._state_fetch_generation or invalidated.replaced:
+            return
+        if self.state_hub.source_key not in {"", self.cover_memory.connection_scope(connection)}:
+            return
+        targets = await self.watched_entity_ids()
+        if baseline_ids is not None:
+            targets = targets - baseline_ids
+        if not targets:
+            return
+        await self.state_hub.merge(
+            (row for row in rows if row.get("entity_id") in targets),
+            invalidated=invalidated,
+            missing_only=baseline_ids is not None,
+        )
 
     def _load_persistent_entity_ids(self) -> set[str]:
         result: set[str] = set()
@@ -228,6 +314,7 @@ class HASyncMixin(HAConnectorHost):
 
     async def sync_once(self, connection_id: str | None = None, reconciled: bool = False) -> dict[str, int]:
         async with self._sync_lock:
+            generation = self._state_fetch_generation
             if connection_id:
                 connection = await self._run_database(self._load_connection, connection_id)
             else:
@@ -239,36 +326,49 @@ class HASyncMixin(HAConnectorHost):
             try:
                 # 整段对账都在「变更追踪」窗口内：期间实时事件带来的状态更新会被记下，
                 # 让 replace 知道哪些实体的内存值比这份快照新，从而不被旧值覆盖。
-                async with self.state_hub.track_fetch_changes() as invalidated:
-                    snapshot = await (await self.client_for(connection)).fetch_snapshot()
-                    # 版本号只有 ``/api/config``（快照里的 ``config``）会带：诊断接口和
-                    # ``ha_status`` 广播读的都是这个内存镜像，不在这里刷新就一直是空串。
+                async with (
+                    self.state_hub.track_fetch_changes() as invalidated,
+                    self._track_catalog_fetch(connection.id, full=True) as catalog_changes,
+                ):
+                    client = await self.client_for(connection)
+                    try:
+                        snapshot = await client.fetch_snapshot()
+                    except IncompleteStateSnapshot as error:
+                        # 不完整快照只能修复已观察到的状态，不能清空目录或触发全量清扫。
+                        await self._merge_observations(connection, generation, invalidated, error.valid, None)
+                        raise
+                    self._report_registry_gaps(snapshot.entities, snapshot.devices, snapshot.areas)
+                    if generation != self._state_fetch_generation:
+                        raise HAClientError("Home Assistant 连接已切换，请重新同步。")
                     version = str(snapshot.config.get("version") or "").strip()
                     if version:
                         self.ha_version = version
-                    # 给 subscribe_entities 解码器留一份「刚同步过什么」的轻量基线：
-                    # 重连后的首帧全量里，与它一致的实体不再重复派发，避免一次全屋广播。
+                    catalog_changes.snapshot_ids = {
+                        str(state.get("entity_id") or "") for state in snapshot.states if state.get("entity_id")
+                    }
+                    catalog_changes.applying_full_snapshot = True
                     self._live_seed = build_state_seed(snapshot.states)
                     counts = await self._run_database(
-                        self._apply_snapshot, connection.id, snapshot, reconciled=reconciled
+                        self._apply_snapshot,
+                        connection.id,
+                        snapshot,
+                        reconciled=reconciled,
+                        changes=catalog_changes,
                     )
-                    # homeos 读模型的全量来源：StateHub 只保留 3D「watched」实体
-                    # （见 refresh_persistent_entity_ids 的 retain），拿不到全量；
-                    # 所以全量直接交给 homeos 状态监听去 set_all。
-                    # ``preserve`` 必须一起带上：``fetch_snapshot()`` + 一次 SQLite 事务
-                    # 期间的实时变更已经写进 L1，整表替换会把它们回退成快照时刻的旧值，
-                    # 而且不广播、不 resync（表现为「状态每隔几分钟跳回一次」）。
-                    #
-                    # 顺序必须是「先 Hub.replace，再 L1 set_all」：
-                    # ``_apply_initial_snapshot`` 在 set_all 后立刻做漂移采样，若 Hub 还停在
-                    # 上一轮值，高频传感器（``sensor.fnnas_*``）几乎必报假阳性 stateMismatch
-                    # （L1 已是快照新值、Hub 仍是旧值，且 Hub 时间戳更早 → pendingApply=0）。
+                    self._confirm_registry(connection, generation, snapshot.entities, catalog_changes)
+                    if self._connected and self.control_catalog is not None and self.control_catalog.unavailable:
+                        self._schedule_registry_refresh(connection.id)
                     await self.refresh_persistent_entity_ids(ensure_states=False)
                     watched = await self.watched_entity_ids()
-                    await self.state_hub.replace(
-                        (raw for raw in snapshot.states if str(raw.get("entity_id") or "") in watched),
-                        invalidated=invalidated,
-                    )
+                    if generation != self._state_fetch_generation:
+                        raise HAClientError("Home Assistant 连接已切换，请重新同步。")
+                    source = self.cover_memory.connection_scope(connection)
+                    same_source = self.state_hub.source_key in {"", source}
+                    self.state_hub.source_key = source
+                    states = [
+                        raw for raw in snapshot.states if str(raw.get("entity_id") or "") in watched
+                    ]
+                    await self.state_hub.replace(states, invalidated=invalidated if same_source else None)
                     await self._notify_state(
                         "initial",
                         {
@@ -293,6 +393,11 @@ class HASyncMixin(HAConnectorHost):
                 record_ha_sync_latency("full_sync", (self._last_full_sync_at - started) * 1000)
                 return counts
             except Exception as error:
+                if generation == self._state_fetch_generation:
+                    if self._connected and self.control_catalog is not None:
+                        self._control_pool.catalog = self.control_catalog.with_registry(None)
+                    if isinstance(error, IncompleteStateSnapshot):
+                        self._schedule_registry_refresh(connection.id)
                 await self._run_database(self._safe_record_error, connection.id, str(error))
                 raise
 
@@ -397,9 +502,9 @@ class HASyncMixin(HAConnectorHost):
         else:
             desired["name"] = record.name or attributes.get("friendly_name")
             desired["icon"] = attributes.get("icon") or record.icon
-        for field, value in desired.items():
-            if getattr(record, field) != value:
-                setattr(record, field, value)
+        for attribute, value in desired.items():
+            if getattr(record, attribute) != value:
+                setattr(record, attribute, value)
                 changed = True
         if registry:
             # 精度是 HA options 的派生值，走同一个「变了才算」的判定。
@@ -418,6 +523,7 @@ class HASyncMixin(HAConnectorHost):
         state_by_id: dict[str, dict],
         registry_by_id: dict[str, dict],
         now,
+        excluded: frozenset[str] | set[str] = frozenset(),
     ) -> None:
         """按快照 upsert 实体并标记缺失；只把真正变化的行标脏。"""
         existing_entities = {
@@ -426,6 +532,8 @@ class HASyncMixin(HAConnectorHost):
         }
         unchanged_ids: list[str] = []
         for entity_id in seen_entities:
+            if entity_id in excluded:
+                continue
             registry = registry_by_id.get(entity_id, {})
             state = state_by_id.get(entity_id, {})
             attributes = state.get("attributes") or {}
@@ -457,7 +565,7 @@ class HASyncMixin(HAConnectorHost):
                 .execution_options(synchronize_session=False)
             )
         for entity_id, record in existing_entities.items():
-            if entity_id not in seen_entities:
+            if entity_id not in seen_entities and entity_id not in excluded:
                 if record.sync_status != "missing":
                     record.sync_status = "missing"
                     record.missing_since = now
@@ -582,7 +690,13 @@ class HASyncMixin(HAConnectorHost):
         database.add(sync_state)
         database.commit()
 
-    def _apply_snapshot(self, connection_id: str, snapshot: HASnapshot, reconciled: bool) -> dict[str, int]:
+    def _apply_snapshot(
+        self,
+        connection_id: str,
+        snapshot: HASnapshot,
+        reconciled: bool,
+        changes: CatalogFetchChanges | None = None,
+    ) -> dict[str, int]:
         now = utc_now()
         state_by_id = {
             str(state_entry.get("entity_id")): state_entry
@@ -594,6 +708,15 @@ class HASyncMixin(HAConnectorHost):
             for registry_entry in snapshot.entities or []
             if registry_entry.get("entity_id")
         }
+        if changes is not None:
+            # 抓取期间实时状态带的名称/图标比快照更新，覆盖快照里的旧值。
+            for entity_id, metadata in changes.state_metadata.items():
+                state_entry = state_by_id.get(entity_id)
+                if state_entry is None or not isinstance(metadata, dict):
+                    continue
+                merged_attrs = dict(state_entry.get("attributes") or {})
+                merged_attrs.update(metadata)
+                state_by_id[entity_id] = {**state_entry, "attributes": merged_attrs}
         seen_entities = set(state_by_id) | set(registry_by_id)
         with self.database.session_factory() as database:
             self._sync_snapshot_entities(
@@ -603,6 +726,7 @@ class HASyncMixin(HAConnectorHost):
                 state_by_id=state_by_id,
                 registry_by_id=registry_by_id,
                 now=now,
+                excluded=changes.entities if changes is not None else frozenset(),
             )
             seen_devices = self._sync_snapshot_devices(
                 database, connection_id=connection_id, snapshot=snapshot, now=now
@@ -617,7 +741,10 @@ class HASyncMixin(HAConnectorHost):
                 seen_counts=(seen_entities, seen_devices, seen_areas),
             )
         self._known_entity_ids = {key for key in self._known_entity_ids if key[0] != connection_id}
-        self._known_entity_ids.update((connection_id, entity_id) for entity_id in seen_entities)
+        excluded_ids = changes.entities if changes is not None else frozenset()
+        self._known_entity_ids.update(
+            (connection_id, entity_id) for entity_id in seen_entities if entity_id not in excluded_ids
+        )
         return {"entities": len(seen_entities), "devices": len(seen_devices), "areas": len(seen_areas)}
 
     def _apply_incremental_state(self, connection_id: str, raw_state: dict[str, Any]) -> bool:

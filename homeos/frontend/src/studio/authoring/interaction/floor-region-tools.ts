@@ -25,6 +25,7 @@ import {
   compactRegionTones,
   hasNonZeroTone,
   normalizeRegionTones,
+  validFloorLevelCm,
   regionToneForStyle,
 } from '../plan/floor-finish'
 import {
@@ -33,6 +34,7 @@ import {
   paintFloorRegionInspector,
 } from '../plan/floor-region-inspector'
 import { closedWallPolygons, pointInPolygon, polygonArea, subtractPolygonLoops } from '../plan/geometry'
+import { validateLevelsScene } from '../plan/levels-trial'
 import { patchStudioFacadeState } from '@/studio/engine/facades'
 import type { StudioAppRuntime } from '../app-runtime/contract'
 
@@ -316,23 +318,31 @@ function isPlanPoint(value: FloorPoint | undefined): value is FloorPoint {
 
 function applySplitToFloorRegions(
   regions: readonly FloorRegion[],
-  selected: { recordId: string | null; area: Pick<FloorRegion, 'finish'> },
+  selected: { recordId: string | null; area: Pick<FloorRegion, 'finish' | 'tones' | 'levelCm'> },
   pieces: { left: FloorRegionSplitSide; right: FloorRegionSplitSide },
   createId: (prefix: string) => string,
 ): FloorRegion[] {
   const originalIndex = selected.recordId ? regions.findIndex((region) => region.id === selected.recordId) : -1
-  const finish = originalIndex >= 0 ? regions[originalIndex]!.finish : selected.area.finish
+  const source = originalIndex >= 0 ? regions[originalIndex]! : selected.area
+  const finish = source.finish
+  const inherited = {
+    ...(validFloorLevelCm(source.levelCm) && source.levelCm ? { levelCm: source.levelCm } : {}),
+    ...(source.tones ? { tones: { ...source.tones } } : {}),
+  }
   const left: FloorRegion = {
     id: createId('floor-region'),
     finish,
     outline: pieces.left.outline,
     holes: pieces.left.holes,
+    ...inherited,
   }
   const right: FloorRegion = {
     id: createId('floor-region'),
     finish,
     outline: pieces.right.outline,
     holes: pieces.right.holes,
+    ...(inherited.levelCm ? { levelCm: inherited.levelCm } : {}),
+    ...(inherited.tones ? { tones: { ...inherited.tones } } : {}),
   }
   if (originalIndex >= 0) return [...regions.slice(0, originalIndex), left, right, ...regions.slice(originalIndex + 1)]
   return [...regions, left, right]
@@ -522,6 +532,12 @@ type FloorRegionCommitHost = {
   activeFloorId: string
   floors: Array<{
     id?: string
+    scene?: {
+      settings?: { previewFloorGap?: number; exportFloorGap?: number }
+      walls?: unknown[]
+      doors?: unknown[]
+      items?: unknown[]
+    }
     floorRegions?: FloorRegion[]
     floorFinishTones?: Partial<Record<FloorToneKind, number>>
   }>
@@ -585,6 +601,72 @@ function commitSelectedFloorRegionFinish(host: FloorRegionCommitHost, finish: Fl
  * `0` 会从 `tones` 里删掉该主题键：`0` 与缺省等价，写满三键会把文档撑大
  * （与 `normalizeRegionTones` 的读取口径一致）。
  */
+/** 提交选中分区的地面高差（厘米整数，-300..300；0 归零并删除字段）。 */
+function commitFloorRegionLevel(host: FloorRegionCommitHost, levelCm: number): boolean {
+  const activeFloor = host.floors.find((floorRecord) => floorRecord.id === host.activeFloorId)
+  const selection = state.selection
+  if (!activeFloor || !selection) {
+    host.notify('请先在平面上点选一块地面。', 'warning')
+    return false
+  }
+  if (selection.floorId && selection.floorId !== host.activeFloorId) {
+    clearFloorRegionSelection()
+    host.notify('已切换楼层，请在新楼层重新点选一块地面。', 'warning')
+    return false
+  }
+  if (!validFloorLevelCm(levelCm)) {
+    host.notify('地面下沉和上抬最多 3 米，最多两位小数。', 'warning')
+    return false
+  }
+  const storedRegion = selection.recordId
+    ? activeFloor.floorRegions?.find((region) => region.id === selection.recordId)
+    : undefined
+  const previousLevel = storedRegion?.levelCm
+  if (storedRegion && (storedRegion.levelCm || 0) === levelCm) return false
+  const target: FloorRegion = storedRegion
+    ? storedRegion
+    : {
+        id: host.createId ? host.createId('floor-region') : `floor-region-${Date.now()}`,
+        finish: selection.area.finish || 'theme',
+        outline: selection.area.outline.map((vertex) => ({ x: vertex.x, y: vertex.y })),
+        holes: (selection.area.holes || []).map((hole) => hole.map((vertex) => ({ x: vertex.x, y: vertex.y }))),
+      }
+  if (!storedRegion && !host.createId) {
+    host.notify('无法创建地面分区，请刷新后重试。', 'error')
+    return false
+  }
+  const applyLevel = (region: FloorRegion, value: number) => {
+    if (value === 0) delete region.levelCm
+    else region.levelCm = value
+  }
+  applyLevel(target, levelCm)
+  const candidateRegions = storedRegion ? activeFloor.floorRegions || [] : [...(activeFloor.floorRegions || []), target]
+  const conflict = validateLevelsScene(
+    candidateRegions,
+    activeFloor.scene,
+    activeFloor.scene,
+    Number((activeFloor.scene as any)?.calibration?.pixelsPerMeter) || 100,
+  )
+  if (conflict) {
+    if (storedRegion) applyLevel(target, previousLevel || 0)
+    host.notify(conflict, 'error')
+    refreshFloorRegionInspector(host as FloorRegionInspectorHost)
+    return false
+  }
+  host.pushUndoEntry()
+  if (!storedRegion) {
+    activeFloor.floorRegions = candidateRegions
+    state.selection = { recordId: target.id, area: target, floorId: host.activeFloorId }
+    state.display = { index: candidateRegions.length - 1, count: candidateRegions.length }
+    state.interaction = { phase: 'select', splitStart: null, selectedIndex: state.display.index }
+    syncFloorRegionFacade(patchStudioFacadeState)
+  } else {
+    state.selection = { recordId: target.id, area: target, floorId: host.activeFloorId }
+  }
+  host.markDocumentDirty()
+  return true
+}
+
 function commitFloorRegionTone(host: FloorRegionCommitHost, style: FloorToneStyle, tone: number): boolean {
   const activeFloor = host.floors.find((floorRecord) => floorRecord.id === host.activeFloorId)
   if (!activeFloor) {
@@ -676,9 +758,17 @@ function currentFloorRegionInspectorView(
     tone = region ? regionToneForStyle(region, sceneStyle, activeFloor?.floorFinishTones ?? {}) : 0
   return floorRegionInspectorView(
     // 未落盘的房间没有 record 可删：此时「移除分区」应禁用（删它等于删空气）。
-    region ? { finish: region.finish, canRemove: !!state.selection?.recordId } : null,
+    region ? { finish: region.finish, canRemove: !!state.selection?.recordId, levelCm: region.levelCm } : null,
     tone,
     sceneStyle,
+    {
+      floorGap:
+        typeof activeFloor?.scene?.settings?.previewFloorGap === 'number'
+          ? activeFloor.scene.settings.previewFloorGap
+          : typeof activeFloor?.scene?.settings?.exportFloorGap === 'number'
+            ? activeFloor.scene.settings.exportFloorGap
+            : undefined,
+    },
   )
 }
 
@@ -714,6 +804,10 @@ export function bindFloorRegionInspector(host: FloorRegionInspectorHost): () => 
       commitAndRefresh(() => commitFloorRegionTone(host, currentFloorRegionToneStyle(host), 0))()
       return
     }
+    if (clickTarget.closest('[data-floor-level-reset]')) {
+      commitAndRefresh(() => commitFloorRegionLevel(host, 0))()
+      return
+    }
     if (clickTarget.closest('[data-floor-region-remove]')) {
       const selection = state.selection,
         activeFloor = host.floors.find((floorRecord) => floorRecord.id === host.activeFloorId)
@@ -746,21 +840,49 @@ export function bindFloorRegionInspector(host: FloorRegionInspectorHost): () => 
     commitAndRefresh(() => commitFloorRegionTone(host, currentFloorRegionToneStyle(host), parsedTone))()
   }
 
+  /** 高差输入：以米显示，内部换算为整数厘米；非法/超限/超过两位小数拒绝并还原。 */
+  const commitLevelFromInput = () => {
+    const levelInput = document.querySelector<HTMLInputElement>('#floor-level-input')
+    if (!levelInput) return
+    const raw = levelInput.value.trim()
+    if (!/^-?\d+(?:\.\d{1,2})?$/.test(raw)) {
+      host.notify('地面下沉和上抬最多 3 米，最多两位小数。', 'warning')
+      refreshFloorRegionInspector(host)
+      return
+    }
+    const meters = Number(raw)
+    if (!Number.isFinite(meters) || Math.abs(meters) > 3) {
+      host.notify('地面下沉和上抬最多 3 米，最多两位小数。', 'warning')
+      refreshFloorRegionInspector(host)
+      return
+    }
+    const levelCm = Math.round(meters * 100)
+    commitAndRefresh(() => commitFloorRegionLevel(host, levelCm))()
+  }
+
   const handleChange = (changeEvent: Event) => {
-    ;(changeEvent.target as HTMLElement | null)?.id === 'floor-tone-input' && commitToneFromInput()
+    const target = changeEvent.target as HTMLElement | null
+    if (target?.id === 'floor-tone-input') commitToneFromInput()
+    else if (target?.id === 'floor-level-input') commitLevelFromInput()
   }
 
   const handleKeydown = (keyEvent: KeyboardEvent) => {
     if (keyEvent.key === 'Escape') {
+      const target = keyEvent.target as HTMLElement | null
+      if (target?.id === 'floor-level-input') {
+        refreshFloorRegionInspector(host)
+        target.blur()
+        return
+      }
       // Esc：画线中放弃第一个点；否则清空选中（与勾选态一致）。
       isAwaitingFloorRegionSplit()
         ? (cancelFloorRegionSplit(), refreshFloorRegionInspector(host), host.refresh())
         : (clearFloorRegionSelection(), syncFloorRegionFacade(patchStudioFacadeState))
       return
     }
-    keyEvent.key === 'Enter' &&
-      (keyEvent.target as HTMLElement | null)?.id === 'floor-tone-input' &&
-      commitToneFromInput()
+    const target = keyEvent.target as HTMLElement | null
+    if (keyEvent.key === 'Enter' && target?.id === 'floor-tone-input') commitToneFromInput()
+    else if (keyEvent.key === 'Enter' && target?.id === 'floor-level-input') commitLevelFromInput()
   }
 
   inspectorSection.addEventListener('click', handleClick)

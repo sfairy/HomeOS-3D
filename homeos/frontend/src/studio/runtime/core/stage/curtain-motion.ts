@@ -51,15 +51,24 @@ export function rebuildCurtainMotionCore(deps: StageCurtainMotionDeps) {
     revision: sceneRevision,
     source: mountedDocument,
   }
-  const coverBindings = [...deps.collectCoverBindings(), ...deps.collectPreviewCovers()]
+  const coverBindings = [...deps.collectCoverBindings(), ...deps.collectPreviewCovers()],
+    curtainBindings = coverBindings.filter(
+      (curtainBinding) => !curtainBinding.airer && !curtainBinding.windowOpener && !curtainBinding.doorOpener,
+    )
   ;(deps.trackedCoverBindings = coverBindings),
     (deps.list = [...new Set(coverBindings.map((coverBinding) => coverBinding.floorId).filter(Boolean))]),
-    deps.curtainMotion.setBindings(
-      modelRoot,
-      coverBindings.filter((airerFilterBinding) => !airerFilterBinding.airer),
-      sceneRevision,
-    ),
-    deps.coverFeedback.retain(coverBindings.map(deps.computeCoverKey))
+    deps.curtainMotion.setBindings(modelRoot, curtainBindings, sceneRevision)
+  // 首次加载 / 配置切换 / 绑定重建后立即用设备当前状态重放帘布开度，
+  // 不依赖反馈回调首次触发，避免首帧停在预览位置。
+  for (const curtainBinding of curtainBindings) {
+    const initialCoverSnapshot = coverState(
+      curtainBinding.entityId,
+      deps.deviceStates[curtainBinding.entityId],
+      curtainBinding,
+    )
+    deps.curtainMotion.setState(curtainBinding.id, initialCoverSnapshot, { immediate: true })
+  }
+  deps.coverFeedback.retain(coverBindings.map(deps.computeCoverKey))
   const dreamCoverKeys = coverBindings
     .filter((dreamBinding) => dreamBinding.coverKind === 'dream')
     .map(deps.computeCoverKey)

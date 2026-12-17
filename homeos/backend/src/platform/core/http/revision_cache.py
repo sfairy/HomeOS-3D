@@ -86,9 +86,9 @@ class RevisionCache(Generic[_KeyT, _ValueT]):
             return len(self._entries)
 
 
-#: 前端资源版本：``(绝对路径, st_mtime_ns, st_size) -> revision``。
+#: 前端资源版本：``(绝对路径, st_mtime_ns, st_size) -> FrontendResourceVersion``。
 #: 这是本仓库当前唯一的使用者（``platform.core.http.frontend_resources``）。
-frontend_revision_cache: RevisionCache[Any, str] = RevisionCache()
+frontend_revision_cache: RevisionCache[Any, Any] = RevisionCache()
 
 
 __all__ = ["DEFAULT_LIMIT", "RevisionCache", "frontend_revision_cache"]

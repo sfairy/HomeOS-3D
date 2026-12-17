@@ -6,6 +6,7 @@ import { createScenePersistentCache, scenePreparationKey } from './cache'
 import { isLegacyEmbedStageLighting } from './scene/stage-lighting-mode'
 import { createLoadTiming } from '@/studio/bridge/scene/load-timing'
 import { createDashboardFonts } from '@/studio/shared/dashboard-fonts'
+import { onPermanentPageHide } from '@/studio/runtime/core/page-disposal'
 
 const STAGE_MODULE_PATH = '/api/v1/modules/interaction3d/core/stage.js'
 
@@ -42,6 +43,8 @@ function loadStageFonts(env: typeof globalThis, searchParams: URLSearchParams): 
   const root = env.document?.documentElement
   if (!searchParams.has('fontChinese') || !root) return Promise.resolve()
   const fonts = createDashboardFonts(root, { env, onError: (error) => env.console?.warn?.(error.message) })
+  // 永久离页时主动释放字体控制器：中止尚未完成的字体下载，避免主动取消被误判为加载失败。
+  onPermanentPageHide(env as unknown as EventTarget, () => fonts.dispose())
   return Promise.resolve(
     fonts.apply({
       chinese: searchParams.get('fontChinese') || 'device',

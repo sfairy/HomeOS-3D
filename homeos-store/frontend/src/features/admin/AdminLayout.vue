@@ -25,6 +25,7 @@ import { errorMessage } from "@store/shared/store-types";
 import { localZoneLabel } from "@store/features/admin/format";
 import { useToastStore } from "@store/shared/toast";
 import { isPasswordPolicyCompliant, PASSWORD_POLICY_MESSAGE } from "@homeos/shared/security/password-policy";
+import { versionedAssetUrl } from "@homeos/shared/utils/asset-version";
 
 /**
  * 关掉属性自动继承。
@@ -38,6 +39,8 @@ import { isPasswordPolicyCompliant, PASSWORD_POLICY_MESSAGE } from "@homeos/shar
  * 父级（`App.vue` 的裸 `<router-view />`）也不透传任何 class / style。
  */
 defineOptions({ inheritAttrs: false });
+
+const brandMarkSrc = versionedAssetUrl("/store-static/homeos-mark-light.svg");
 
 interface NavItem {
   page: string;
@@ -420,7 +423,7 @@ onBeforeUnmount(() => {
   <div v-else class="admin-shell" @keydown.esc="closeMobileNav(true)">
     <aside class="admin-side" :class="{ 'mobile-nav-open': mobileNavOpen }">
       <div class="brand">
-        <span class="brand__mark"><img src="/store-static/homeos-mark-light.svg" alt="" /></span>
+        <span class="brand__mark"><img :src="brandMarkSrc" alt="" /></span>
         <div class="brand__text"><strong>HomeOS</strong><small>授权商店后台</small></div>
       </div>
       <nav id="admin-nav" class="admin-nav" aria-label="后台主导航">

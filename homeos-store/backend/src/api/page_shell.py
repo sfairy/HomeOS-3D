@@ -32,6 +32,25 @@ AUTH_STATE_ATTR = 'data-auth'
 
 HTML_OPEN_TAG = '<html lang="zh-CN">'
 
+#: 首页专属样式表路径（与前端 vite dev 注入的片段逐字一致）。
+HOME_ROUTE_STYLE_PATH = '/store-static/store-home.css'
+
+
+def _app_state(request):
+    """取 ``request.app.state``；测试里的最小替身没有 app 时返回 ``None``。"""
+    return getattr(getattr(request, 'app', None), 'state', None)
+
+
+def store_asset_url(request, url: str) -> str:
+    """给已知稳定资源补上构建期 ``?v=<内容哈希>``；清单缺失时原样返回。"""
+    settings = getattr(_app_state(request), 'settings', None)
+    frontend_dir = getattr(settings, 'shell_dir', None)
+    if frontend_dir is None:
+        return url
+    from ..security.resource_version import versioned_store_asset_url
+
+    return versioned_store_asset_url(frontend_dir, url)
+
 
 def inject_auth_state(text: str, account) -> str:
     """把服务端已知的登录态写成 ``<html ... data-auth="guest|user|admin">``。
@@ -53,18 +72,22 @@ def inject_auth_state(text: str, account) -> str:
 
 
 def inject_scene(text: str, request: Request, *, session=None) -> str:
-    """把 ``text`` 里的配色插入点换成实际的 ``<link>``。
+    """把 ``text`` 里的配色插入点换成带当前 revision 版本戳的 ``<link>``。
 
-    样式表是稳定 URL：不再带 ``?v=`` 版本戳，改由响应的 ``no-cache`` + ``ETag`` 回源校验。
+    配色样式表是动态路由（内容随管理员配置变化），版本戳取 ``appearance.revision``：
+    与当前 revision 一致时后端下发一年期 immutable，过期 / 缺失则回 ``no-cache`` + ETag。
     """
-    del session, request
+    del session
     if APPEARANCE_PLACEHOLDER not in text:
         raise RuntimeError(
             '模板缺少 ' + APPEARANCE_PLACEHOLDER + ' 占位符，页面不会跟随站点配色'
         )
+    appearance = getattr(_app_state(request), 'appearance', None)
+    revision = getattr(appearance, 'revision', None)
+    href = f'{APPEARANCE_PATH}?v={revision}' if isinstance(revision, str) and revision else APPEARANCE_PATH
     return text.replace(
         APPEARANCE_PLACEHOLDER,
-        f'<link rel="stylesheet" href="{APPEARANCE_PATH}">',
+        f'<link rel="stylesheet" href="{href}">',
     )
 
 
@@ -82,5 +105,12 @@ def inject_route_styles(text: str, request: Request) -> str:
         return text
     path = request.url.path or '/'
     styles = HOME_ROUTE_STYLES if path in HOME_ROUTE_PATHS else ''
+    if styles:
+        versioned = store_asset_url(request, HOME_ROUTE_STYLE_PATH)
+        if versioned != HOME_ROUTE_STYLE_PATH:
+            styles = styles.replace(
+                f'href="{HOME_ROUTE_STYLE_PATH}"',
+                f'href="{versioned}"',
+            )
     return text.replace(ROUTE_STYLES_PLACEHOLDER, styles)
 

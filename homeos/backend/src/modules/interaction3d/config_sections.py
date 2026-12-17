@@ -509,6 +509,7 @@ from .config_ctx import (
     POSITION_BOUNDS,
     SIZE_FIELDS,
     WidgetRules,
+    validate_camera_source,
     validate_layout_widget,
 )
 from .device import DEVICE_PROFILES, GENERIC_DEVICE_COLLECTIONS, validate_device_bindings
@@ -1084,6 +1085,9 @@ class ApplianceRules:
     device_id_relaxes_entity: bool = False
 
 
+#: 地暖动画跟随允许的附加功能实体域。
+FLOOR_HEATING_ENTITY = re.compile(r'(?:switch|input_boolean|binary_sensor|sensor|climate)\.[a-z0-9_]+')
+
 #: ``集合名 → 判定表``；字典顺序即校验顺序。新增一类家电只加一行。
 APPLIANCE_RULES: dict[str, ApplianceRules] = {
     'airers': ApplianceRules(
@@ -1123,13 +1127,24 @@ APPLIANCE_RULES: dict[str, ApplianceRules] = {
     ),
     'waterHeaters': ApplianceRules(
         re.compile(r'water_heater\.[a-z0-9_]+'),
-        APPLIANCE_FIELDS | frozenset({'deviceId', 'deviceName', 'statusRules', 'workingState'}),
+        APPLIANCE_FIELDS | frozenset({'deviceId', 'deviceName', 'statusRules', 'workingState', 'floorHeating'}),
     ),
-    # 取暖壁挂炉：主实体**必须**是 climate（壁挂炉在 HA 里是 climate + 水阀组合）。
-    # 它的附加功能里会带「制热时显示本层地暖盘管」的开关，因此额外允许 `underfloorHeating`。
+    # 取暖壁挂炉：主实体可以是 climate 或 water_heater；允许仅绑定 deviceId。
+    # 它的附加功能里会带地暖动画跟随配置（`floorHeating`），旧版 `underfloorHeating` 继续兼容。
     'heatingBoilers': ApplianceRules(
-        re.compile(r'climate\.[a-z0-9_]+'),
-        APPLIANCE_FIELDS | frozenset({'deviceId', 'deviceName', 'underfloorHeating', 'heatingPanelStyle', 'panelStyle'}),
+        re.compile(r'(?:climate|water_heater)\.[a-z0-9_]+'),
+        APPLIANCE_FIELDS
+        | frozenset(
+            {
+                'deviceId',
+                'deviceName',
+                'underfloorHeating',
+                'floorHeating',
+                'heatingPanelStyle',
+                'panelStyle',
+            }
+        ),
+        device_id_relaxes_entity=True,
     ),
 }
 
@@ -1446,6 +1461,7 @@ class EnvironmentSectionValidator:
         if status_rules and not water_heater.get('entityId') and not water_heater.get('deviceId'):
             self.ctx.fail()
         validate_device_status_rules(status_rules, self.ctx.fail)
+        self.validate_floor_heating(water_heater)
 
     def validate_heating_boiler_bindings(self, boiler: Any) -> None:
         """取暖壁挂炉的主实体与地暖开关。
@@ -1465,6 +1481,39 @@ class EnvironmentSectionValidator:
             self.ctx.fail()
         if boiler.get('panelStyle', 'thermostat') not in {'thermostat', 'air-conditioner'}:
             self.ctx.fail()
+        self.validate_floor_heating(boiler)
+
+    def validate_floor_heating(self, item: dict) -> None:
+        """地暖动画跟随来源：``false`` 关闭，或从已添加的附加功能中选择实体。"""
+        if 'floorHeating' not in item:
+            return
+        rule = item['floorHeating']
+        if rule is False:
+            return
+        source = rule.get('entityId') if isinstance(rule, dict) else None
+        extra_entity_ids = {
+            control.get('entityId')
+            for control in item.get('extraControls', [])
+            if isinstance(control, dict)
+        }
+        if (
+            not isinstance(source, str)
+            or FLOOR_HEATING_ENTITY.fullmatch(source) is None
+            or source not in extra_entity_ids
+        ):
+            self.ctx.fail('请从已添加的附加功能中选择地暖动画来源。')
+        if source.startswith('sensor.'):
+            active = rule.get('active')
+            if (
+                set(rule) != {'entityId', 'active'}
+                or not isinstance(active, str)
+                or not active.strip()
+                or len(active) > 120
+                or active.strip().lower() in {'unknown', 'unavailable'}
+            ):
+                self.ctx.fail('请填写有效的地暖运行状态值。')
+        elif set(rule) != {'entityId'}:
+            self.ctx.fail('只有传感器需要填写运行状态值。')
 
     def validate_working_state(self, appliance: Any) -> None:
         """热水器工作状态指示（``workingState``）。"""
@@ -1971,7 +2020,6 @@ from itertools import pairwise
 
 from .config_ctx import MDI_ICON_PATTERN, EnumSpec
 from .lock import validate_lock_bindings
-from ...domains.proxy.go2rtc_target import normalize_go2rtc_target
 
 # ── 白名单与判定表 ─────────────────────────────────────────────────────────
 
@@ -2072,6 +2120,7 @@ CAMERA_FIELDS = frozenset(
         'focusCamera',
         'buttonHidden',
         'cameraSource',
+        'secondSource',
         'fit',
         'go2rtcUrl',
         'backgroundOpacity',
@@ -2256,23 +2305,21 @@ class SecuritySectionValidator:
             camera, CAMERA_IDENTITY_FIELDS
         ):
             ctx.fail()
-        camera_entity = camera.get('entityId', '')
-        if not isinstance(camera_entity, str) or not ctx.pattern(camera_entity, CAMERA_ENTITY_PATTERN):
-            ctx.fail()
         if (
             not ctx.require_text(camera, ('label', 'icon'))
             or not ctx.enum(camera, CAMERA_SOURCE)
             or not ctx.enum(camera, CAMERA_FIT)
         ):
             ctx.fail()
-        camera_url = camera.get('go2rtcUrl', '')
-        if not ctx.text(camera_url, MAX_GO2RTC_URL_LENGTH):
-            ctx.fail()
-        if camera.get('cameraSource', 'entity') == 'go2rtc' and camera_url.strip():
-            try:
-                normalize_go2rtc_target(camera_url)
-            except ValueError:
+        validate_camera_source(camera, ctx.fail, required='secondSource' in camera)
+        if 'secondSource' in camera:
+            second = camera['secondSource']
+            if (
+                not isinstance(second, dict)
+                or set(second) - {'entityId', 'go2rtcUrl', 'cameraSource'}
+            ):
                 ctx.fail()
+            validate_camera_source(second, ctx.fail, required=True)
         if not ctx.numbers_within(camera, CAMERA_NUMBER_BOUNDS):
             ctx.fail()
         if not ctx.positive_fields(camera, CAMERA_SIZE_FIELDS) or not ctx.flag_fields(camera, CAMERA_FLAG_FIELDS):

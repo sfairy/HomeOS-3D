@@ -6,7 +6,10 @@ import { RoundedBoxGeometry } from '/static/vendor/three/0.187.0/RoundedBoxGeome
 import {
   axisLockedPoint as axisLockedPointImpl,
   clamp,
+  closedWallFloorPolygons,
+  closedWallRoomPolygons,
   distance as distanceImpl,
+  pointInPolygon,
   polygonArea,
   snapPoint,
   subtractPolygonLoops,
@@ -25,6 +28,7 @@ import {
   buildInteriorScene as buildInteriorSceneCore,
   buildShapesWithHoles as buildShapesWithHolesCore,
   createOutlinePath as createOutlinePathCore,
+  createWallContactShadowGeometry as createWallContactShadowGeometryCore,
   createSceneWallSideMaterial as createWallSideMaterialCore,
   createWallTopMaterial as createWallTopMaterialCore,
   expandPolygonOutward as expandPolygonOutwardCore,
@@ -38,6 +42,7 @@ import { courtyardGateModelId, isCourtyardGate } from '../shared/courtyard-gates
 import {
   courtyardBoundaryPoints,
   courtyardFootprintLoops as courtyardFootprintLoopsImpl,
+  enclosedDrawing,
   outerPerimeterLine,
   sceneContentBounds,
   sceneModelOrigin,
@@ -61,7 +66,22 @@ import { STORAGE_SECTION_TYPES, storageSectionModelType } from './items/storage-
 import { minPointDistance, normalizeMaterialSurfaceOverrides } from './scene/payload/scene-payload'
 import { createFloorRecord, normalizeStudioDocument } from './scene/payload/document-payload'
 import { validGeometryLoops } from './cache'
-import { floorOpeningPolygon, resolveFloorRegionPlates } from './plan/floor-finish'
+import {
+  createFloorFinishMaterial,
+  floorOpeningPolygon,
+  floorRegionTone,
+  floorRegionVoids,
+  floorTopGeometry,
+} from './plan/floor-finish'
+import {
+  layoutFromRegionsInMeters,
+  levelPipes,
+  sceneFloorFinishLayers,
+  trialLayout,
+  trialPlacements,
+  trialRisers,
+  type TrialLayout,
+} from './plan/levels-trial'
 import { createFloorBuildContext, createFloorSlabAssembler, floorSlabGeometry } from './plan/floor-slab'
 import type { FloorRenderRecord } from './plan/floor-finish'
 import { mergeWallBands } from './materials/wall'
@@ -595,6 +615,94 @@ export function updateExternalModelDataset(runtime: StudioAppRuntime) {
     ))
 }
 
+type SceneFloorCap = {
+  kind?: string
+  regionId?: string
+  loops: Array<Array<{ x: number; y: number }>>
+  offset?: number
+}
+
+type SceneFloorStructure = {
+  caps: SceneFloorCap[]
+  levels: TrialLayout | null
+  base: number
+  voids: { openings: Array<Array<{ x: number; y: number }>>; courtyards: Array<Array<{ x: number; y: number }>> }
+}
+
+/**
+ * 场景级地面结构（对齐上游 `FD` 的 `Zc` + `floorFinishLayers` + `Bw`）：
+ * 先按墙体楼板轮廓、房间、洞口、庭院裁切分区铺面，再仅在存在高差分区时推导高差布局。
+ * caps 已换算到世界米制；layout 使用裁切后的 cap，而非未经裁切的原始分区轮廓。
+ */
+function sceneFloorStructureForRuntime(
+  appCtx: StudioAppContext,
+  ppm: number,
+  toWorld: (point: { x: number; y: number }) => { x: number; z: number },
+  floorRegions: any,
+  wallPolygons?: any[],
+): SceneFloorStructure {
+  const regions: any[] = Array.isArray(floorRegions) ? floorRegions : [],
+    wallFootprints = wallPolygons ?? closedWallFloorPolygonsForScene(appCtx, ppm),
+    visibleItems = (appCtx.studioState?.items || []).filter(
+      (item: any) => item && !isPlacedItemHidden(appCtx, item.id),
+    ),
+    finish = sceneFloorFinishLayers({
+      floorPolygons: wallFootprints,
+      walls: appCtx.studioState?.walls || [],
+      items: visibleItems,
+      floorRegions: regions,
+      ppm,
+      toWorld: (point) => {
+        const world = toWorld(point)
+        return { x: world.x, y: world.z }
+      },
+    }),
+    hasLevels = regions.some((region: any) => region?.levelCm)
+  let levels: TrialLayout | null = null
+  if (finish.caps.length && hasLevels) {
+    try {
+      levels = trialLayout(finish.caps, regions)
+    } catch {
+      levels = null
+    }
+  }
+  const caps: SceneFloorCap[] = levels
+    ? levels.caps.map((cap) => ({
+        kind: cap.kind || cap.finish || 'theme',
+        regionId: cap.regionId,
+        loops: cap.loops,
+        offset: cap.offset,
+      }))
+    : finish.caps.map((cap) => ({
+        kind: cap.kind,
+        regionId: cap.regionId,
+        loops: cap.loops,
+        offset: 0,
+      }))
+  return {
+    caps,
+    levels,
+    base: levels?.base || 0,
+    voids: { openings: finish.openings, courtyards: finish.courtyards },
+  }
+}
+
+/** 场景楼板轮廓（与 `cachedWallPolygons` 同源：`closedWallFloorPolygons(walls, tolerance)`）。 */
+function closedWallFloorPolygonsForScene(appCtx: StudioAppContext, ppm: number): any[] {
+  return closedWallFloorPolygons(appCtx.studioState?.walls || [], Math.max(1, ppm * 0.01))
+}
+
+/** 写入住户户型地面元数据，供选择作用域判定（`getDefaultSelectionScope`）对比院落变更。 */
+function syncFloorFinishCourtyards(appCtx: StudioAppContext, ppm: number, wallPolygons: any[], floorRegions: any) {
+  const sceneRoot = appCtx.sceneRootNode
+  if (!sceneRoot) return
+  sceneRoot.userData.floorFinishCourtyards = '[]'
+  if (!(Array.isArray(floorRegions) && floorRegions.length && wallPolygons.length)) return
+  const rooms = closedWallRoomPolygons(appCtx.studioState.walls, Math.max(1, ppm * 0.01)),
+    visibleItems = appCtx.studioState.items.filter((item: any) => !isPlacedItemHidden(appCtx, item.id))
+  sceneRoot.userData.floorFinishCourtyards = JSON.stringify(floorRegionVoids(visibleItems, rooms, ppm).courtyards)
+}
+
 export function previewTransformContext(runtime: StudioAppRuntime) {
   const previewTransformOrigin =
     runtime.appCtx.sceneModelOrigin || sceneModelOrigin(runtime.appCtx.studioState, runtime.getActiveFloor())
@@ -610,6 +718,7 @@ export function previewTransformContext(runtime: StudioAppRuntime) {
       runtime.backgroundSettings(),
       runtime.appCtx.baseLightingSettings,
       runtime.appCtx.studioState.settings,
+      runtime.getActiveFloor()?.floorRegions || [],
       runtime.appCtx.studioState.background,
       runtime.appCtx.studioState.walls,
       runtime.appCtx.studioState.windows,
@@ -646,9 +755,30 @@ export function applyPreviewTransforms(
     runtime.previewTransformContext(),
   )
   if (!movedTransforms) return false
+  const previewLayout =
+      worldMapper.levels ??
+      sceneFloorStructureForRuntime(
+        runtime.appCtx,
+        worldMapper.ppm,
+        worldMapper.toWorld,
+        runtime.getActiveFloor()?.floorRegions,
+        worldMapper.floorPolygons,
+      ).levels ??
+      layoutFromRegionsInMeters([], 100),
+    previewPlacements = trialPlacements(previewLayout, runtime.appCtx.studioState.items, (item) => {
+      const worldPoint = worldMapper.toWorld({
+        x: Number(item.x) || 0,
+        y: Number(item.y) || 0,
+      })
+      return { x: worldPoint.x, z: worldPoint.z }
+    })
   for (const { item: movedItem, group: movedGroup } of movedTransforms) {
     const world = worldMapper.toWorld(movedItem)
-    movedGroup.position.set(world.x, movedItem.elevation || 0, world.z),
+    movedGroup.position.set(
+      world.x,
+      (Number(movedItem.elevation) || 0) + (previewPlacements.get(movedItem.id)?.offset ?? 0),
+      world.z,
+    ),
       applyItemOrientation(movedGroup, movedItem),
       applyItemTiltPivot(movedGroup, movedItem)
   }
@@ -698,7 +828,24 @@ export function buildLayerGroup(
   runtime.buildSceneLayers(layerKey)
   const isLightsLayer = layerKey === 'lights',
     lightsLayerSpecs = isLightsLayer ? runtime.collectLightSourceSpecs() : null,
-    layerItemRecords: any[] = []
+    layerItemRecords: any[] = [],
+    layerLayout =
+      floorWorldMapper.levels ??
+      sceneFloorStructureForRuntime(
+        runtime.appCtx,
+        floorWorldMapper.ppm,
+        floorWorldMapper.toWorld,
+        runtime.getActiveFloor()?.floorRegions,
+        floorWorldMapper.floorPolygons,
+      ).levels ??
+      layoutFromRegionsInMeters([], 100),
+    layerPlacements = trialPlacements(layerLayout, runtime.appCtx.studioState.items, (item) => {
+      const worldPoint = floorWorldMapper.toWorld({
+        x: Number(item.x) || 0,
+        y: Number(item.y) || 0,
+      })
+      return { x: worldPoint.x, z: worldPoint.z }
+    })
   for (const layerItem of runtime.appCtx.studioState.items) {
     if (lampItemTypeSet.has(layerItem.type) !== isLightsLayer) continue
     const world = floorWorldMapper.toWorld(layerItem)
@@ -766,7 +913,11 @@ export function buildLayerGroup(
               (openingPartNode.userData.environmentModelId = layerItemModel.userData.environmentModelId),
               (openingPartNode.userData.environmentFloorId = layerItemModel.userData.environmentFloorId))
           })),
-      layerItemModel.position.set(world.x, layerItem.elevation || 0, world.z),
+      layerItemModel.position.set(
+        world.x,
+        (Number(layerItem.elevation) || 0) + (layerPlacements.get(layerItem.id)?.offset ?? 0),
+        world.z,
+      ),
       applyItemOrientation(layerItemModel, layerItem),
       applyItemTiltPivot(layerItemModel, layerItem),
       /*
@@ -819,34 +970,48 @@ export function buildArchitectureLayer(
   } = {},
 ) {
   const floorMergeMapper = runtime.createFloorWorldMapper()
-  !runtime.appCtx.sceneRootNode ||
-    !floorMergeMapper ||
-    (runtime.buildSceneLayers('architecture'),
-    runtime.buildInteriorScene(floorMergeMapper),
-    // 地面分区 / 铺面色档 / 地暖盘管：在整板建好之后覆盖，幂等（自己会清上一轮）。
-    mountFloorRegionVisualsForScene({
-      appCtx: runtime.appCtx,
-      toWorld: floorMergeMapper.toWorld,
-      floorSurfaceY: floorMergeMapper.floorSurfaceY,
-      floorColor: runtime.backgroundSettings().floor,
-    }),
-    // 材质主题：墙体 / 墙顶 / 地面分区是按「槽位标记 + 统一套用」上色的，
-    // 模型材质在 `resolveSharedMaterial` 里已经逐材质套过，这里只补建筑层。
-    applyMaterialThemeToTree(
-      three,
-      runtime.appCtx.sceneRootNode,
-      materialThemeController(),
-      runtime.backgroundSettings(),
+  if (!runtime.appCtx.sceneRootNode || !floorMergeMapper) return
+  const architectureFloorRegions = runtime.getActiveFloor()?.floorRegions || [],
+    architectureFloorStructure = floorMergeMapper.floorStructure
+  syncFloorFinishCourtyards(
+    runtime.appCtx,
+    floorMergeMapper.ppm,
+    floorMergeMapper.floorPolygons,
+    architectureFloorRegions,
+  )
+  runtime.buildSceneLayers('architecture')
+  runtime.buildInteriorScene({
+    ...floorMergeMapper,
+    levels: architectureFloorStructure.levels,
+  })
+  // 铺面盖板 / 高差立板 / 地暖盘管：轮廓统一走 `floorFinishLayers` 裁切后的 cap。
+  mountFloorFinishVisualsForScene({
+    appCtx: runtime.appCtx,
+    toWorld: floorMergeMapper.toWorld,
+    floorSurfaceY: floorMergeMapper.floorSurfaceY,
+    sceneStyle: String(runtime.appCtx.sceneStyle || runtime.backgroundSettings().sceneStyle || 'default'),
+    naturalWood: runtime.backgroundSettings().naturalWood === true,
+    floorRegions: architectureFloorRegions,
+    caps: architectureFloorStructure.caps,
+    layout: architectureFloorStructure.levels,
+    createSlabMaterial: (slot) => runtime.createFloorMaterial(slot),
+    floorRecord: runtime.appCtx.studioProject?.floors?.find(
+      (floorCandidate: { id?: string }) => floorCandidate.id === runtime.appCtx.activeFloorId,
     ),
-    preserveArchitectureLightCache || runtime.appCtx.contactShadowController?.invalidate(),
-    runtime.setupSceneShadows(architectureShadowRoot, {
-      rebuildAtlas: !preserveArchitectureLightCache,
-    }),
-    runtime.refreshSceneRender({
-      shadows: !preserveArchitectureLightCache,
-      scene: true,
-      preserveLightCache: preserveArchitectureLightCache,
-    }))
+    slabStripped: false,
+  })
+  // 材质主题：墙体 / 墙顶 / 地面分区是按「槽位标记 + 统一套用」上色的，
+  // 模型材质在 `resolveSharedMaterial` 里已经逐材质套过，这里只补建筑层。
+  applyMaterialThemeToTree(three, runtime.appCtx.sceneRootNode, materialThemeController(), runtime.backgroundSettings())
+  preserveArchitectureLightCache || runtime.appCtx.contactShadowController?.invalidate()
+  runtime.setupSceneShadows(architectureShadowRoot, {
+    rebuildAtlas: !preserveArchitectureLightCache,
+  })
+  runtime.refreshSceneRender({
+    shadows: !preserveArchitectureLightCache,
+    scene: true,
+    preserveLightCache: preserveArchitectureLightCache,
+  })
 }
 
 export function buildItemsLayer(runtime: StudioAppRuntime, itemsLayerOptions: Record<string, any> = {}) {
@@ -1443,6 +1608,26 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
       x: (buildStudioScenePlanPoint.x - planOriginX) / buildStudioSceneScenePixelsPerMeter,
       z: (buildStudioScenePlanPoint.y - planOriginY) / buildStudioSceneScenePixelsPerMeter,
     }),
+    buildStudioSceneFloorRegions = getActiveFloor()?.floorRegions || [],
+    wallPolygons = cachedWallPolygons(buildStudioSceneScenePixelsPerMeter),
+    floorStructure = sceneFloorStructureForRuntime(
+      appCtx,
+      buildStudioSceneScenePixelsPerMeter,
+      planPointToWorld,
+      buildStudioSceneFloorRegions,
+      wallPolygons,
+    ),
+    floorLevels = floorStructure.levels,
+    floorLevelBase = floorStructure.base,
+    floorPlacements = floorLevels
+      ? trialPlacements(floorLevels, appCtx.studioState.items, (floorPlacementItem: any) => {
+          const floorPlacementWorldPoint = planPointToWorld({
+            x: Number(floorPlacementItem.x) || 0,
+            y: Number(floorPlacementItem.y) || 0,
+          })
+          return { x: floorPlacementWorldPoint.x, z: floorPlacementWorldPoint.z }
+        })
+      : null,
     planWidth = Math.max(sceneContentBounds.width / buildStudioSceneScenePixelsPerMeter + 1, 3),
     planHeight = Math.max(sceneContentBounds.height / buildStudioSceneScenePixelsPerMeter + 1, 3),
     groundPlaneY = -0.008,
@@ -1464,15 +1649,15 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
       }),
     )
   ;(groundPlane.rotation.x = -Math.PI / 2),
-    (groundPlane.position.y = groundShadowPlaneY),
+    (groundPlane.position.y = groundShadowPlaneY + floorLevelBase),
     (groundPlane.receiveShadow = false),
     (groundPlane.userData.exportRole = 'background'),
     (groundPlane.userData.groundReflectionReceiver = true),
     (groundPlane.userData.regionFloorId = appCtx.activeFloorId),
     appCtx.sceneRootNode.add(groundPlane),
-    createGroundGrid(appCtx, groundPlaneSize, backgroundSettingsSnapshot, groundShadowPlaneY)
-  const floorMaterial = createFloorMaterial(),
-    wallPolygons = cachedWallPolygons(buildStudioSceneScenePixelsPerMeter)
+    createGroundGrid(appCtx, groundPlaneSize, backgroundSettingsSnapshot, groundShadowPlaneY + floorLevelBase)
+  const floorMaterial = createFloorMaterial(floorStructure.caps.length ? 'wallTop' : 'floorWood')
+  syncFloorFinishCourtyards(appCtx, buildStudioSceneScenePixelsPerMeter, wallPolygons, buildStudioSceneFloorRegions)
   ;(appCtx.sceneRootNode.userData.floorEdgeIndoorLoops = []), delete appCtx.sceneRootNode.userData.floorEdgeKey
   const floorOpeningLoops = appCtx.studioState.items
     .filter(
@@ -1491,7 +1676,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
     )
   appCtx.sceneRootNode.userData.floorEdgeOpenings = floorOpeningLoops
   const addFloorIndoorLoop = (floorOpeningIndoorLoop: any) => {
-      buildGroundShadow(floorOpeningIndoorLoop, groundShadowPlaneY),
+      buildGroundShadow(floorOpeningIndoorLoop, groundShadowPlaneY + floorLevelBase),
         appCtx.sceneRootNode.userData.floorEdgeIndoorLoops.push(floorOpeningIndoorLoop)
     },
     addGroundPlateMesh = (floorPlateGeometry: any, groundPlateGeometry: any, isVerticalFloorPlate: any) => {
@@ -1550,14 +1735,23 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
       ? addGroundPlateMesh(
           [],
           // 楼板几何按「轮廓规范键 + 深度」复用：全楼预览下同户型楼层不再重复挤出。
-          buildFloorSlab(floorOpeningShapes, floorOpeningSubtractLoops, groundPlaneGap) ??
-            floorSlabGeometry(
-              THREE,
-              floorOpeningShapes,
-              floorOpeningSubtractLoops,
-              groundPlaneGap,
-              geometryCacheHandle,
-            ),
+          floorStructure.caps.length
+            ? floorSlabGeometry(
+                THREE,
+                floorOpeningShapes,
+                floorOpeningSubtractLoops,
+                groundPlaneGap,
+                geometryCacheHandle,
+                { stripTop: true },
+              )
+            : (buildFloorSlab(floorOpeningShapes, floorOpeningSubtractLoops, groundPlaneGap) ??
+                floorSlabGeometry(
+                  THREE,
+                  floorOpeningShapes,
+                  floorOpeningSubtractLoops,
+                  groundPlaneGap,
+                  geometryCacheHandle,
+                )),
           true,
         )
       : floorMaterial.dispose()
@@ -1568,7 +1762,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
         x: differenceLoopPoint.x,
         z: differenceLoopPoint.y,
       }))
-      buildGroundShadow(openingDifferenceWorldLoop, groundShadowPlaneY, floorOpeningLoops),
+      buildGroundShadow(openingDifferenceWorldLoop, groundShadowPlaneY + floorLevelBase, floorOpeningLoops),
         appCtx.sceneRootNode.userData.floorEdgeIndoorLoops.push(openingDifferenceWorldLoop)
     }
   } else {
@@ -1589,8 +1783,12 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
       addGroundPlateMesh(
         modelWorldLoops[0],
         // 同上：多环楼板也走「规范键 + 深度」缓存。
-        buildFloorSlab(modelShapeList, modelWorldLoops.flat(), groundPlaneGap) ??
-          floorSlabGeometry(THREE, modelShapeList, modelWorldLoops.flat(), groundPlaneGap, geometryCacheHandle),
+        floorStructure.caps.length
+          ? floorSlabGeometry(THREE, modelShapeList, modelWorldLoops.flat(), groundPlaneGap, geometryCacheHandle, {
+              stripTop: true,
+            })
+          : (buildFloorSlab(modelShapeList, modelWorldLoops.flat(), groundPlaneGap) ??
+              floorSlabGeometry(THREE, modelShapeList, modelWorldLoops.flat(), groundPlaneGap, geometryCacheHandle)),
         true,
       )
       for (const extraModelLoop of modelWorldLoops.slice(1)) addFloorIndoorLoop(extraModelLoop)
@@ -1628,20 +1826,41 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
   buildCourtyardFoundation({
     ppm: buildStudioSceneScenePixelsPerMeter,
     toWorld: planPointToWorld,
+    levels: floorLevels,
   }),
     buildInteriorScene({
       ppm: buildStudioSceneScenePixelsPerMeter,
       toWorld: planPointToWorld,
       floorSurfaceY: groundPlaneY,
+      levels: floorLevels,
     })
-  // 地面分区 / 铺面色档 / 地暖盘管：单层模式下整板刚建好，这里覆盖成按分区的板。
-  // 只是一行调用、不带分支（`buildStudioScene` 的复杂度是 80+，不能加条件）。
-  mountFloorRegionVisualsForScene({
+  // 铺面盖板 / 高差立板 / 地暖盘管：轮廓来自裁切后的 cap，与上游 0.9.8 一致。
+  mountFloorFinishVisualsForScene({
     appCtx,
     toWorld: planPointToWorld,
     floorSurfaceY: groundPlaneY,
-    floorColor: backgroundSettingsSnapshot.floor,
+    sceneStyle: String(appCtx.sceneStyle || backgroundSettingsSnapshot.sceneStyle || 'default'),
+    naturalWood: backgroundSettingsSnapshot.naturalWood === true,
+    floorRegions: buildStudioSceneFloorRegions,
+    caps: floorStructure.caps,
+    layout: floorLevels,
+    createSlabMaterial: (slot) => createFloorMaterial(slot),
+    slabMaterial: floorMaterial,
+    floorRecord: getActiveFloor(),
+    slabStripped: floorStructure.caps.length > 0,
   })
+  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('render-stats-test')) {
+    const diagnosticsElement = appCtx.threeRenderer?.domElement
+    if (diagnosticsElement?.dataset && floorStructure.caps.length) {
+      diagnosticsElement.dataset.levelsTrial = JSON.stringify({
+        floor: appCtx.activeFloorId,
+        base: floorLevelBase,
+        edges: floorLevels?.sides.length || 0,
+        caps: floorStructure.caps.map((cap) => Number(cap.offset) || 0),
+        placements: Object.fromEntries(floorPlacements || new Map()),
+      })
+    }
+  }
   const lightSourceSpecs = collectLightSourceSpecs(),
     placedItemRecords: Array<{ item: { id: string }; group: unknown }> = [],
     // 建场景时逐个跳过 `!En(item)`（`if (type==='flooropening' ||!En(item)) continue`）：
@@ -1733,7 +1952,11 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
               (openingPartNode.userData.environmentModelId = itemModel.userData.environmentModelId),
               (openingPartNode.userData.environmentFloorId = itemModel.userData.environmentFloorId))
           })),
-      itemModel.position.set(placedItemWorldPoint.x, placedItem.elevation || 0, placedItemWorldPoint.z),
+      itemModel.position.set(
+        placedItemWorldPoint.x,
+        (placedItem.elevation || 0) + (floorPlacements?.get(placedItem.id)?.offset ?? 0),
+        placedItemWorldPoint.z,
+      ),
       applyItemOrientation(itemModel, placedItem),
       // 三轴倾斜：朝向量完再按包围盒中心补偿位置（否则会绕地面锚点甩出去）。
       applyItemTiltPivot(itemModel, placedItem),
@@ -1989,13 +2212,24 @@ export function formatMeasurement(runtime: StudioAppRuntime, measurementRecord =
 
 export function buildCourtyardFoundation(
   runtime: StudioAppRuntime,
-  { ppm: courtyardPixelsPerMeter, toWorld: courtyardToWorld }: any,
+  { ppm: courtyardPixelsPerMeter, toWorld: courtyardToWorld, levels: courtyardLevels }: any,
 ) {
   const floorEdgeIndoorLoops = runtime.appCtx.sceneRootNode.userData.floorEdgeIndoorLoops
   if (!floorEdgeIndoorLoops) return
-  const courtyardDrawingList = runtime.appCtx.studioState.items.filter(
+  const resolvedLevels =
+      courtyardLevels === undefined
+        ? sceneFloorStructureForRuntime(
+            runtime.appCtx,
+            courtyardPixelsPerMeter,
+            courtyardToWorld,
+            runtime.getActiveFloor()?.floorRegions,
+          ).levels
+        : courtyardLevels,
+    roomLoops = closedWallRoomPolygons(runtime.appCtx.studioState.walls, Math.max(1, courtyardPixelsPerMeter * 0.01)),
+    courtyardDrawingList = runtime.appCtx.studioState.items.filter(
       (courtyardDrawingItem) =>
-        courtyardDrawingItem.type === 'courtyard-area' || courtyardDrawingItem.type === 'courtyard-fence',
+        (courtyardDrawingItem.type === 'courtyard-area' || courtyardDrawingItem.type === 'courtyard-fence') &&
+        !enclosedDrawing(courtyardDrawingItem, roomLoops, courtyardPixelsPerMeter),
     ),
     floorEdge = runtime.backgroundSettings().floorEdge,
     courtyardSignature = JSON.stringify([
@@ -2016,6 +2250,7 @@ export function buildCourtyardFoundation(
       courtyardPixelsPerMeter,
       floorEdge,
       runtime.appCtx.studioState.settings.floorEdgeVisible,
+      resolvedLevels?.base,
     ])
   if (runtime.appCtx.sceneRootNode.userData.floorEdgeKey === courtyardSignature) return
   for (const foundationChildObject of [...runtime.appCtx.sceneRootNode.children])
@@ -2037,6 +2272,7 @@ export function buildCourtyardFoundation(
           })),
         ),
     outerFootprintLoops = courtyardFootprintLoops.filter((footprintLoop: any) => polygonArea(footprintLoop) > 0)
+  runtime.appCtx.sceneRootNode.userData.courtyardBaseLoops = []
   if (courtyardDrawingList.length && outerFootprintLoops.length) {
     const cutoutLoops = [
         ...floorEdgeIndoorLoops.map((cutoutIndoorLoopGroup: any) =>
@@ -2057,7 +2293,7 @@ export function buildCourtyardFoundation(
           bevelEnabled: false,
           steps: 1,
         }),
-        runtime.createFloorMaterial(),
+        runtime.createFloorMaterial('wallTop'),
       )
       ;(foundationMesh.rotation.x = Math.PI / 2),
         (foundationMesh.position.y = -0.008),
@@ -2068,10 +2304,40 @@ export function buildCourtyardFoundation(
           regionReceiverKind: 'floor',
           regionFloorId: runtime.appCtx.activeFloorId,
         }),
+        runtime.backgroundSettings().naturalWood && (foundationMesh.userData.architectureSharedMaterial = true),
+        (runtime.appCtx.sceneRootNode.userData.courtyardBaseLoops = holedFootprintLoops),
         runtime.appCtx.sceneRootNode.add(foundationMesh)
     }
   }
+  if (resolvedLevels) {
+    const contactShadowMesh = runtime.appCtx.sceneRootNode.children.find(
+      (childObject: any) => childObject.userData?.levelContactPolygons,
+    )
+    if (contactShadowMesh) {
+      const previousContactGeometry = contactShadowMesh.geometry
+      ;(contactShadowMesh.geometry = createWallContactShadowGeometryCore(
+        runtime.studioWallsDeps(),
+        contactShadowMesh.userData.levelContactPolygons,
+        contactShadowMesh.userData.contactY,
+        resolvedLevels,
+      )),
+        previousContactGeometry?.dispose?.()
+    }
+  }
   if (runtime.appCtx.studioState.settings.floorEdgeVisible !== false) {
+    if (!courtyardDrawingList.length && resolvedLevels?.base) {
+      for (const closedFootprintLoop of outerFootprintLoops)
+        buildFloorEdgeOutline(
+          runtime.appCtx,
+          closedFootprintLoop.map((perimeterPoint: any) => ({
+            x: perimeterPoint.x,
+            z: perimeterPoint.y,
+          })),
+          floorEdge,
+          resolvedLevels.base - 0.168,
+        )
+      return
+    }
     for (const closedFootprintLoop of outerFootprintLoops)
       buildFloorEdgeOutline(
         runtime.appCtx,
@@ -2242,7 +2508,9 @@ export function* buildFloorsAsync(
   for (const [floorSortIndex, preserveLightCacheSnapshotFloorRecord] of floorsByElevation.entries()) {
     const floorGroupContainer = new THREE.Group()
     ;(floorGroupContainer.name = 'floor-' + preserveLightCacheSnapshotFloorRecord.id),
-      (floorGroupContainer.userData.floorId = preserveLightCacheSnapshotFloorRecord.id)
+      (floorGroupContainer.userData.floorId = preserveLightCacheSnapshotFloorRecord.id),
+      (floorGroupContainer.userData.floorUnderfloorHeating =
+        preserveLightCacheSnapshotFloorRecord.underfloorHeating === true)
     try {
       ;(runtime.appCtx.sceneRootNode = floorGroupContainer),
         (runtime.appCtx.studioState = preserveLightCacheSnapshotFloorRecord.scene),
@@ -2372,17 +2640,49 @@ export function createFloorWorldMapper(runtime: StudioAppRuntime) {
       runtime.appCtx.sceneModelOrigin || sceneModelOrigin(runtime.appCtx.studioState, runtime.getActiveFloor()),
     floorMapperOriginX = sceneOrigin.x,
     floorMapperOriginY = sceneOrigin.y
+  const floorMapper = {
+      ppm: floorMapperPpm,
+      // 3D 视口编辑要在地图像素与世界米之间来回换算，原点必须一起返回，
+      // 否则调用方只能再推导一遍（两处推导迟早会漂移）。
+      origin: { x: floorMapperOriginX, y: floorMapperOriginY },
+      floorSurfaceY: -0.008,
+      floorPolygons: runtime.cachedWallPolygons(floorMapperPpm),
+      toWorld: (mapperPoint: any) => ({
+        x: (mapperPoint.x - floorMapperOriginX) / floorMapperPpm,
+        z: (mapperPoint.y - floorMapperOriginY) / floorMapperPpm,
+      }),
+    },
+    floorRegions = runtime.getActiveFloor()?.floorRegions || [],
+    floorStructure = sceneFloorStructureForRuntime(
+      runtime.appCtx,
+      floorMapperPpm,
+      floorMapper.toWorld,
+      floorRegions,
+      floorMapper.floorPolygons,
+    ),
+    levels = floorStructure.levels,
+    placements = levels
+      ? trialPlacements(levels, runtime.appCtx.studioState.items, (placementItem: any) => {
+          const placementWorldPoint = floorMapper.toWorld({
+            x: Number(placementItem.x) || 0,
+            y: Number(placementItem.y) || 0,
+          })
+          return { x: placementWorldPoint.x, z: placementWorldPoint.z }
+        })
+      : null
   return {
-    ppm: floorMapperPpm,
-    // 3D 视口编辑要在地图像素与世界米之间来回换算，原点必须一起返回，
-    // 否则调用方只能再推导一遍（两处推导迟早会漂移）。
-    origin: { x: floorMapperOriginX, y: floorMapperOriginY },
-    floorSurfaceY: -0.008,
-    floorPolygons: runtime.cachedWallPolygons(floorMapperPpm),
-    toWorld: (mapperPoint: any) => ({
-      x: (mapperPoint.x - floorMapperOriginX) / floorMapperPpm,
-      z: (mapperPoint.y - floorMapperOriginY) / floorMapperPpm,
-    }),
+    ...floorMapper,
+    floorRegions,
+    floorStructure,
+    levels,
+    levelState: levels
+      ? {
+          levels,
+          placements,
+          toWorld: floorMapper.toWorld,
+          origin: floorMapper.origin,
+        }
+      : undefined,
   }
 }
 
@@ -2755,190 +3055,182 @@ type ThreeNamespace = {
 const three = THREE as unknown as ThreeNamespace
 
 /** 分区板材质参数（由 `plan/floor-finish.ts` 产出）。 */
-type FloorRegionMaterialParams = { brightness: number; roughness: number }
+type FloorFinishCapVisual = SceneFloorCap
 
-/**
- * 分区板材质工厂。
- *
- * 用整板同款基础色乘上分区的明度系数 —— 换贴图会在相邻分区之间错位（木纹对不上），
- * 只调明度在视觉上等价于「同一批木料的不同深浅」。
- *
- * 明度当**比值**用并逐通道夹到 1。纯 `multiplyScalar` 在亮基色（瓷砖）上会把
- * 砖缝一起推成白色、纹理消失；夹取后亮基色在 +20 档只是「不再更亮」，砖缝保留。
- * 贴图仍然参与（`color` 与 `map` 相乘），所以木纹/砖缝不会丢。
- */
-function createFloorRegionMaterialFactory(baseColor: unknown) {
-  const color = new three.Color(baseColor)
-  return (params: FloorRegionMaterialParams) => {
-    // three 的 shim 只声明了 Color 的构造，取通道要放宽到结构类型；这里不引入 any。
-    const tonedColor = color.clone().multiplyScalar(params.brightness) as unknown as {
-      r: number
-      g: number
-      b: number
+/** 环列表 → `THREE.Shape`（正面积外环，负面积洞口挂到包含它的外环上；对齐上游 `shapesFromUnionLoops`）。 */
+function floorShapesFromLoops(loops: ReadonlyArray<ReadonlyArray<PlanPt>>): any[] {
+  const outerEntries: Array<{ loop: readonly PlanPt[]; area: number; holes: PlanPt[][] }> = [],
+    holeQueue: PlanPt[][] = []
+  for (const loop of loops || []) {
+    const area = polygonArea(loop as any) as number
+    if (area > 0) outerEntries.push({ loop, area, holes: [] })
+    else if (area < 0) holeQueue.push([...loop])
+  }
+  if (!outerEntries.length)
+    for (const holeLoop of holeQueue.splice(0)) {
+      const reversed = [...holeLoop].reverse()
+      outerEntries.push({ loop: reversed, area: Math.abs(polygonArea(reversed as any) as number), holes: [] })
     }
-    tonedColor.r = Math.min(1, tonedColor.r)
-    tonedColor.g = Math.min(1, tonedColor.g)
-    tonedColor.b = Math.min(1, tonedColor.b)
-    return new three.MeshStandardMaterial({
-      color: tonedColor as unknown as ThreeColor,
-      roughness: params.roughness,
-      metalness: 0,
+  for (const holeLoop of holeQueue) {
+    const host = outerEntries
+      .filter((entry) => pointInPolygon(holeLoop[0]!, entry.loop as any, 1e-6))
+      .sort((left, right) => left.area - right.area)[0]
+    host?.holes.push(holeLoop)
+  }
+  return outerEntries.map((entry) => {
+    const shape = new THREE.Shape()
+    entry.loop.forEach((point, pointIndex) => {
+      pointIndex === 0 ? shape.moveTo(point.x, point.y) : shape.lineTo(point.x, point.y)
     })
+    shape.closePath()
+    for (const holeLoop of entry.holes) {
+      const holePath = new THREE.Path()
+      holeLoop.forEach((holePoint, holePointIndex) => {
+        holePointIndex === 0 ? holePath.moveTo(holePoint.x, holePoint.y) : holePath.lineTo(holePoint.x, holePoint.y)
+      })
+      holePath.closePath()
+      shape.holes.push(holePath)
+    }
+    return shape
+  })
+}
+
+/** 释放本模块挂载的地面盖板 / 立板 / 盘管节点（几何与材质均为本模块新建）。 */
+function disposeFloorFinishVisual(node: any): void {
+  node.traverse?.((child: any) => {
+    child.geometry?.dispose?.()
+    const material = child.material
+    if (Array.isArray(material)) material.forEach((entry: any) => entry?.dispose?.())
+    else material?.dispose?.()
+  })
+}
+
+function disposePreviousFloorFinishVisuals(root: any): void {
+  for (const staleNode of [...root.children]) {
+    if (
+      staleNode.userData?.floorFinishCap !== true &&
+      staleNode.userData?.floorRegionRiser !== true &&
+      staleNode.userData?.underfloorHeating !== true &&
+      staleNode.userData?.floorRegionPlates !== true
+    )
+      continue
+    root.remove(staleNode)
+    disposeFloorFinishVisual(staleNode)
   }
 }
 
-type MountFloorRegionOptions = {
-  /** 场景根（通常 `appCtx.sceneRootNode`）。 */
-  root: ThreeObject | null | undefined
-  /** 当前楼层记录（含 `floorRegions` / `floorFinishTones` / `underfloorHeating`）。 */
-  floorRecord: FloorRenderRecord | null | undefined
-  /** 场景风格（只影响 `theme` 铺面的明度）。 */
-  sceneStyle?: string
-  /** 平面点 → 世界坐标。 */
+type SceneFloorVisualMountOptions = {
+  appCtx: StudioAppContext
   toWorld: (point: PlanPt) => { x: number; z: number }
-  /** 地面板顶面的世界高度（米）。 */
   floorSurfaceY: number
-  /** 材质工厂：给参数、出 MeshStandardMaterial（由宿主注入，复用其基础色）。 */
-  createMaterial: (params: FloorRegionMaterialParams) => unknown
-}
-
-/** 宿主上下文里本模块用到的部分。 */
-type FloorSceneAppCtx = {
-  sceneRootNode?: ThreeObject | null
-  activeFloorId?: string
-  sceneStyle?: unknown
-  studioProject?: { floors?: ReadonlyArray<{ id?: string } & FloorRenderRecord> }
+  sceneStyle: string
+  naturalWood: boolean
+  floorRegions: ReadonlyArray<any>
+  caps: ReadonlyArray<FloorFinishCapVisual>
+  layout: TrialLayout | null
+  createSlabMaterial: (slot?: 'floorWood' | 'wallTop') => any
+  slabMaterial?: any
+  floorRecord?: any
+  /** 整层重建时主楼板已按 cap 去顶，不需要旧式「隐藏整板」兜底。 */
+  slabStripped?: boolean
 }
 
 /**
- * 宿主适配：从编辑器上下文取「当前楼层记录 + 场景根 + 风格」。
- *
- * 两个调用点（`buildStudioScene` 单层 / `buildArchitectureLayer` 多层）都用它，
- * 避免各自推导一遍楼层记录 —— 推导写两遍必然会在某次重构后不一致。
+ * 挂载 0.9.8 地面铺面盖板 / 高差立板 / 地暖盘管（对齐上游 `FD` + `z7`）：
+ * - 盖板轮廓来自 `floorFinishLayers` 裁切后的 cap（不是原始分区轮廓）；
+ * - `theme` 盖板用独立 `floorWood` 材质，`wood`/`tile` 用 `createFloorFinishMaterial`（色档走分区 tones）；
+ * - 有高差时盖板加 `trialLevel`，相邻高差立板用 `wallTop` 材质并挂 `regionReceiverKind = 'wall'`。
  */
-function mountFloorRegionVisualsForScene(options: {
-  appCtx: FloorSceneAppCtx
-  toWorld: (point: PlanPt) => { x: number; z: number }
-  floorSurfaceY: number
-  floorColor: unknown
-}): ThreeObject | null {
-  const { appCtx, toWorld, floorSurfaceY, floorColor } = options
-  const floorRecord = (appCtx.studioProject?.floors || []).find(
-    (floorCandidate) => floorCandidate.id === appCtx.activeFloorId,
-  )
-  return mountFloorRegionVisuals({
-    root: appCtx.sceneRootNode,
-    floorRecord,
-    sceneStyle: String(appCtx.sceneStyle || 'default'),
+function mountFloorFinishVisualsForScene(options: SceneFloorVisualMountOptions): void {
+  const {
+      appCtx,
+      toWorld,
+      floorSurfaceY,
+      sceneStyle,
+      naturalWood,
+      floorRegions,
+      caps,
+      layout,
+      createSlabMaterial,
+      floorRecord,
+    } = options,
+    root = appCtx.sceneRootNode
+  if (!root) return
+  disposePreviousFloorFinishVisuals(root)
+  const activeFloorId = appCtx.activeFloorId,
+    hasOffset = caps.some((cap) => Boolean(cap.offset)),
+    regionsList = Array.isArray(floorRegions) ? floorRegions : [],
+    baseMaterial = options.slabMaterial || createSlabMaterial('wallTop')
+  for (const cap of caps) {
+    const kind = (cap.kind || 'theme') as 'theme' | 'wood' | 'tile',
+      region = cap.regionId ? regionsList.find((entry: any) => entry?.id === cap.regionId) : undefined
+    let material: any
+    if (kind === 'theme') {
+      material = createSlabMaterial('floorWood')
+    } else {
+      const toneKind = kind === 'tile' ? 'tile' : 'wood',
+        tone = floorRegionTone(floorRecord, sceneStyle, toneKind, region?.tones)
+      material = createFloorFinishMaterial(THREE, toneKind, sceneStyle, baseMaterial, tone)
+    }
+    tagMaterialThemeSlot(material, kind === 'tile' ? 'floorTile' : 'floorWood')
+    const shapes = floorShapesFromLoops(cap.loops)
+    if (!shapes.length) {
+      material?.dispose?.()
+      continue
+    }
+    const geometry = floorTopGeometry(THREE, shapes),
+      mesh = new THREE.Mesh(geometry, material)
+    ;(mesh.rotation.x = Math.PI / 2),
+      (mesh.position.y = floorSurfaceY + (Number(cap.offset) || 0)),
+      (mesh.castShadow = false),
+      (mesh.receiveShadow = true)
+    Object.assign(mesh.userData, {
+      exportRole: 'plan',
+      regionReceiverKind: 'floor',
+      regionFloorId: activeFloorId,
+      floorFinishKind: kind,
+      floorRegionId: cap.regionId,
+      floorFinishCap: true,
+      ...(hasOffset ? { trialLevel: true } : {}),
+      ...(material.userData?.naturalWoodKind ? { preserveDetailedSurface: true } : {}),
+      ...(kind === 'theme' && naturalWood ? { architectureSharedMaterial: true } : {}),
+    })
+    root.add(mesh)
+  }
+  if (layout?.sides.length) {
+    const riserMaterial = createSlabMaterial('wallTop'),
+      risers = new THREE.Mesh(trialRisers(THREE, layout.sides), riserMaterial)
+    ;(risers.position.y = floorSurfaceY), (risers.receiveShadow = true)
+    Object.assign(risers.userData, {
+      exportRole: 'plan',
+      regionReceiverKind: 'wall',
+      regionFloorId: activeFloorId,
+      floorRegionRiser: true,
+      ...(naturalWood ? { architectureSharedMaterial: true } : {}),
+    })
+    root.add(risers)
+  }
+  const heating = buildHeatingGroup(
+    floorRecord ?? { underfloorHeating: activeFloorId ? false : undefined },
     toWorld,
     floorSurfaceY,
-    createMaterial: createFloorRegionMaterialFactory(floorColor),
-  })
-}
-
-/**
- * 挂载分区板与盘管。
- *
- * 返回挂上的分组（没有手工分区时返回 `null`，调用方什么都不要做）。
- * 挂之前会清掉上一轮的同类节点 —— 重建楼层时不能叠加。
- */
-function mountFloorRegionVisuals(options: MountFloorRegionOptions): ThreeObject | null {
-  const { root, floorRecord, sceneStyle = 'default', toWorld, floorSurfaceY, createMaterial } = options
-  if (!root) return null
-
-  disposePreviousVisuals(root)
-
-  const plates = resolveFloorRegionPlates(floorRecord, sceneStyle)
-  if (!plates) {
-    // 关键：没有手工分区时把整板**显回来**。只藏不显会让「删掉全部分区」变成地面消失。
-    setWholeFloorPlateVisible(root, true)
-    return null
-  }
-
-  // 整板退场：分区板会覆盖同一块地面，留着就是闪烁。
-  setWholeFloorPlateVisible(root, false)
-
-  const group = new three.Group()
-  group.userData.floorRegionPlates = true
-  group.name = 'floor-region-plates'
-  for (const plate of plates) {
-    const mesh = buildPlateMesh(plate, toWorld, floorSurfaceY, createMaterial)
-    if (mesh) {
-      // 地面分区按铺面类型挂主题槽：木地板 / 瓷砖石材各一槽。
-      // 单块板一份材质（`createMaterial` 每板新建），所以按板打标记不会串色。
-      tagMaterialThemeSlot(
-        (mesh as unknown as { material?: object }).material,
-        plate.finish === 'tile' ? 'floorTile' : 'floorWood',
+    layout ?? layoutFromRegionsInMeters([], 100),
+  )
+  if (heating) root.add(heating)
+  // 旧式增量路径（未重建主楼板）在出现 cap 时仍需隐藏未去顶的整板，避免共面闪烁。
+  if (!options.slabStripped) {
+    for (const child of root.children) {
+      if (
+        child.userData?.regionReceiverKind !== 'floor' ||
+        child.userData?.floorFinishCap === true ||
+        child.userData?.courtyardFoundation === true ||
+        child.userData?.floorSlabStripped === true
       )
-      group.add(mesh)
+        continue
+      child.visible = caps.length ? false : true
     }
   }
-  const coils = buildHeatingGroup(floorRecord, toWorld, floorSurfaceY)
-  if (coils) group.add(coils)
-  root.add(group)
-  return group
-}
-
-/** 拆掉上一轮挂的节点（分层重建 / 切楼层都会走到这里）。 */
-function disposePreviousVisuals(root: ThreeObject): void {
-  for (const staleNode of [...root.children]) {
-    const isOurs = staleNode.userData?.floorRegionPlates === true || staleNode.userData?.underfloorHeating === true
-    if (!isOurs) continue
-    root.remove(staleNode)
-    disposeOwnedResources(staleNode)
-  }
-}
-
-/** 只释放本模块自己 new 的几何 / 材质（分区板材质可能共享贴图）。 */
-function disposeOwnedResources(node: ThreeObject): void {
-  node.traverse((child) => {
-    ;(child as unknown as { geometry?: ThreeGeometry }).geometry?.dispose?.()
-    if (child.userData?.floorRegionPlate !== true && child.userData?.underfloorHeating !== true) return
-    ;(child as unknown as { material?: { dispose?: () => void } }).material?.dispose?.()
-  })
-}
-
-/** 整板显隐（保留节点：关掉分区后要能原样显回来）。 */
-function setWholeFloorPlateVisible(root: ThreeObject, visible: boolean): void {
-  for (const node of root.children) {
-    if (node.userData?.regionReceiverKind === 'floor') node.visible = visible
-  }
-  root.userData.floorRegionPlatesActive = !visible
-}
-
-function buildPlateMesh(
-  plate: { outline: PlanPt[]; holes: PlanPt[][]; params: FloorRegionMaterialParams },
-  toWorld: (point: PlanPt) => { x: number; z: number },
-  floorSurfaceY: number,
-  createMaterial: (params: FloorRegionMaterialParams) => unknown,
-): ThreeObject | null {
-  const shape = ringToShape(plate.outline, toWorld)
-  if (!shape) return null
-  for (const hole of plate.holes) {
-    const holePath = ringToShape(hole, toWorld)
-    if (holePath) shape.holes.push(holePath)
-  }
-  const mesh = new three.Mesh(new three.ShapeGeometry(shape, 1), createMaterial(plate.params))
-  // 与整板同姿态：XZ 平面、顶面抬到地面高度。
-  mesh.rotation.x = Math.PI / 2
-  mesh.position.set(0, floorSurfaceY, 0)
-  mesh.userData.regionReceiverKind = 'floor'
-  mesh.userData.exportRole = 'plan'
-  mesh.userData.floorRegionPlate = true
-  return mesh
-}
-
-/** 平面环 → three.Shape（`Shape` 用 xy，映射到世界 xz）。 */
-function ringToShape(ring: readonly PlanPt[], toWorld: (point: PlanPt) => { x: number; z: number }): ThreeShape | null {
-  if (!Array.isArray(ring) || ring.length < 3) return null
-  const shape = new three.Shape()
-  ring.forEach((point, index) => {
-    const world = toWorld(point)
-    if (index === 0) shape.moveTo(world.x, world.z)
-    else shape.lineTo(world.x, world.z)
-  })
-  shape.closePath()
-  return shape
+  root.userData.floorRegionPlatesActive = caps.length > 0
 }
 
 /** 盘管分组（没有可画的段时返回 `null`）。 */
@@ -2946,33 +3238,58 @@ function buildHeatingGroup(
   floorRecord: FloorRenderRecord | null | undefined,
   toWorld: (point: PlanPt) => { x: number; z: number },
   floorSurfaceY: number,
+  layout: TrialLayout,
 ): ThreeObject | null {
   const polylines = resolveHeatingPolylines(floorRecord, toWorld)
-  // 盘管节点始终预留（只要分区能算出折线）：运行态按壁挂炉制热状态显隐，
-  // 初始显隐沿用楼层开关；配置编辑器预览里它就是楼层开关的直接预览。
   if (polylines.length === 0) return null
-  const positions = heatingPositions(polylines, floorSurfaceY)
+  const positions = heatingPositions(polylines, floorSurfaceY, layout)
   if (positions.length === 0) return null
-  const geometry = new three.BufferGeometry()
-  geometry.setAttribute('position', new three.Float32BufferAttribute(positions, 3))
-  const lines = new three.LineSegments(
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  const lines = new THREE.LineSegments(
     geometry,
-    new three.LineBasicMaterial({ color: HEATING_COLOR, transparent: true, opacity: 0.72 }),
+    new THREE.LineBasicMaterial({ color: HEATING_COLOR, transparent: true, opacity: 0.72 }),
   )
   lines.userData.underfloorHeating = true
   lines.userData.exportRole = 'plan'
   lines.name = 'underfloor-heating'
   lines.visible = floorRecord?.underfloorHeating === true
-  return lines
+  return lines as unknown as ThreeObject
 }
 
-/** 折线 → 顶点数组（每两段一条线段）。 */
-function heatingPositions(polylines: readonly HeatingPolyline[], floorSurfaceY: number): number[] {
+/** 折线 → 顶点数组（按分区高差分段并抬升；高差边界补一段竖直立管）。 */
+function heatingPositions(polylines: readonly HeatingPolyline[], floorSurfaceY: number, layout: TrialLayout): number[] {
   const positions: number[] = []
-  for (const polyline of polylines) {
-    const [start, end] = polyline.points
-    if (!start || !end) continue
-    positions.push(start.x, floorSurfaceY + HEATING_LIFT, start.z, end.x, floorSurfaceY + HEATING_LIFT, end.z)
+  const planPolylines = polylines.map((polyline) => ({
+    points: polyline.points.map((point) => ({ x: point.x, y: point.z })),
+  }))
+  if (!layout.caps.length) {
+    for (const polyline of polylines) {
+      for (let pointIndex = 1; pointIndex < polyline.points.length; pointIndex += 1) {
+        const start = polyline.points[pointIndex - 1]!,
+          end = polyline.points[pointIndex]!
+        positions.push(start.x, floorSurfaceY + HEATING_LIFT, start.z, end.x, floorSurfaceY + HEATING_LIFT, end.z)
+      }
+    }
+    return positions
+  }
+  for (const run of levelPipes(
+    planPolylines.map((polyline) => polyline.points),
+    layout,
+    0.019,
+  )) {
+    for (let pointIndex = 1; pointIndex < run.length; pointIndex += 1) {
+      const start = run[pointIndex - 1]!,
+        end = run[pointIndex]!
+      positions.push(
+        start.x,
+        floorSurfaceY + HEATING_LIFT + start.offset,
+        start.y,
+        end.x,
+        floorSurfaceY + HEATING_LIFT + end.offset,
+        end.y,
+      )
+    }
   }
   return positions
 }
@@ -3371,7 +3688,7 @@ export function computeCourtyardBounds(runtime: StudioAppRuntime, { physicalStac
   )
 }
 
-export function createFloorMaterial(runtime: StudioAppRuntime) {
+export function createFloorMaterial(runtime: StudioAppRuntime, slot: 'floorWood' | 'wallTop' = 'floorWood') {
   const backgroundSettingsSnapshot = runtime.backgroundSettings(),
     floorMaterial = new THREE.MeshStandardMaterial({
       color: backgroundSettingsSnapshot.floor,
@@ -3384,8 +3701,8 @@ export function createFloorMaterial(runtime: StudioAppRuntime) {
   // 没有手工分区的户型只有这一块整板，而文档里并不存在「整层铺面类型」这个字段，
   // 所以按「主槽 floorWood + 备选 floorTile」标记，由主题里实际改过的那个槽决定
   // （见 `material-theme-batches` 的备选槽选择）。只标 floorWood 会让选瓷砖地面完全没反应。
-  tagMaterialThemeSlot(floorMaterial, 'floorWood')
-  floorMaterial.userData.hbMaterialSlotAlternatives = ['floorTile']
+  tagMaterialThemeSlot(floorMaterial, slot)
+  slot === 'floorWood' && (floorMaterial.userData.hbMaterialSlotAlternatives = ['floorTile'])
   return (decorateWarmFloor(floorMaterial, backgroundSettingsSnapshot), floorMaterial)
 }
 

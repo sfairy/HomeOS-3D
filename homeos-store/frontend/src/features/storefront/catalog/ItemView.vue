@@ -13,6 +13,7 @@ import { reportBestEffort } from "@store/shared/best-effort";
 import { errorMessage, type StoreLicense } from "@store/shared/store-types";
 import { copyText } from "@store/shared/clipboard";
 import { createLatestGuard } from "@store/features/storefront/catalog/async-guard";
+import { versionedAssetUrl } from "@homeos/shared/utils/asset-version";
 
 /** 优惠码试算的防抖窗口：停手之后才发请求，避免每敲一个字符都打一发。 */
 const COUPON_DEBOUNCE_MS = 450;
@@ -25,6 +26,7 @@ const order = useOrderStore();
 const site = useSiteStore();
 const confirm = useConfirmStore();
 const toast = useStoreToast();
+const fallbackProductImage = versionedAssetUrl("/store-static/homeos-mark.svg");
 
 const CATALOG_TIMEOUT_MS = 12000;
 const catalogTimedOut = ref(false);
@@ -480,7 +482,7 @@ async function share() {
 
         <aside class="hb-product-summary">
           <div class="hb-product-cover">
-            <img :src="product.imageUrl || '/store-static/homeos-mark.svg'" :alt="product.name || '授权商品'" />
+            <img :src="product.imageUrl || fallbackProductImage" :alt="product.name || '授权商品'" />
           </div>
           <div class="hb-product-summary__content">
             <div class="hb-product-summary__badges">

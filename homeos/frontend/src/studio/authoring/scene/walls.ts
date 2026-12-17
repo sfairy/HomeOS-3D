@@ -17,6 +17,7 @@ import {
   clamp,
   clampWindowT,
   closedWallFloorPolygons,
+  cornerWallOpeningCuts,
   doorHingePlacement,
   doorInteriorSide,
   doorLeafRotation,
@@ -36,6 +37,7 @@ import { addCustomWindow } from '../window-designer/model'
 import { isCustomWindow } from '@/studio/shared/scene/window/layout'
 import { windowModelId } from '@/studio/shared/scene/window/models'
 import { collectExhaustFanOpenings } from '../items/models'
+import { layoutFromRegions, threshold, wallBottom, wallContactLayers } from '../plan/levels-trial'
 
 /**
  * 墙体分层 solo（仅开发期）。
@@ -532,6 +534,7 @@ interface StudioWallsDeps {
   sceneRootNode: any
   sceneStyle: any
   studioState: any
+  floorRegions?: any[]
   wallOpacityValue: any
 }
 
@@ -771,26 +774,57 @@ export function expandPolygonOutward(_deps: StudioWallsDeps, polygonPointList: a
   })
 }
 
-function createWallContactShadowMesh(deps: StudioWallsDeps, wallPolygonList: any, contactShadowHeight: any) {
-  if (!wallPolygonList.length || isWallTrialShaderEnabled(deps)) return
-  const wallShapes = wallPolygonList.map((wallPolygon: any) => {
-      const expandedPolygon = expandPolygonOutward(deps, wallPolygon, 0.028),
-        orientedPolygon = polygonArea(expandedPolygon) >= 0 ? expandedPolygon : [...expandedPolygon].reverse()
-      return createOutlinePath(deps, THREE.Shape, orientedPolygon)
-    }),
-    wallShapeGeometries = wallShapes.map((wallShape: any) => {
-      const wallShapeGeometry = new THREE.ShapeGeometry(wallShape, 1)
+export function createWallContactShadowGeometry(
+  deps: StudioWallsDeps,
+  wallPolygonList: any,
+  contactShadowHeight: any,
+  levels: any = null,
+) {
+  const expandedPolygonLoops = wallPolygonList.map((wallPolygon: any) =>
+      expandPolygonOutward(deps, wallPolygon, 0.028),
+    ),
+    courtyardBaseLoops = deps.sceneRootNode.userData?.courtyardBaseLoops || [],
+    layerEntries: Array<{ shape: any; offset: number }> = levels
+      ? [...wallContactLayers(expandedPolygonLoops, levels, courtyardBaseLoops)].flatMap(([layerOffset, layerLoops]) =>
+          buildShapesWithHoles(deps, layerLoops).map((layerShape: any) => ({
+            shape: layerShape,
+            offset: layerOffset,
+          })),
+        )
+      : expandedPolygonLoops.map((expandedPolygon: any) => ({
+          shape: createOutlinePath(
+            deps,
+            THREE.Shape,
+            polygonArea(expandedPolygon) >= 0 ? expandedPolygon : [...expandedPolygon].reverse(),
+          ),
+          offset: 0,
+        }))
+  if (!layerEntries.length) return new THREE.BufferGeometry()
+  const layerGeometries = layerEntries.map(({ shape, offset }) => {
+      const layerGeometry = new THREE.ShapeGeometry(shape)
       return (
-        wallShapeGeometry.rotateX(Math.PI / 2),
-        wallShapeGeometry.translate(0, contactShadowHeight, 0),
-        wallShapeGeometry
+        layerGeometry.rotateX(Math.PI / 2),
+        layerGeometry.translate(0, contactShadowHeight, 0),
+        offset && layerGeometry.translate(0, offset, 0),
+        layerGeometry
       )
     }),
-    mergedContactGeometry = mergeGeometries(wallShapeGeometries)
-  if ((wallShapeGeometries.forEach((disposableGeometry: any) => disposableGeometry.dispose()), !mergedContactGeometry))
-    return
+    mergedContactGeometry = mergeGeometries(layerGeometries)
+  for (const disposableGeometry of layerGeometries) disposableGeometry.dispose()
+  return mergedContactGeometry || new THREE.BufferGeometry()
+}
+
+function createWallContactShadowMesh(
+  deps: StudioWallsDeps,
+  wallPolygonList: any,
+  contactShadowHeight: any,
+  levels: any = null,
+) {
+  if (!wallPolygonList.length || isWallTrialShaderEnabled(deps)) return
+  const contactGeometry = createWallContactShadowGeometry(deps, wallPolygonList, contactShadowHeight, levels)
+  if (!contactGeometry) return
   const wallContactShadowMesh = new THREE.Mesh(
-    mergedContactGeometry,
+    contactGeometry,
     new THREE.MeshBasicMaterial({
       color: 527122,
       transparent: true,
@@ -804,7 +838,12 @@ function createWallContactShadowMesh(deps: StudioWallsDeps, wallPolygonList: any
     }),
   )
   ;(wallContactShadowMesh.renderOrder = 1),
-    (wallContactShadowMesh.userData.batchedWallContactShadowCount = wallShapes.length),
+    (wallContactShadowMesh.userData.batchedWallContactShadowCount = wallPolygonList.length),
+    levels &&
+      Object.assign(wallContactShadowMesh.userData, {
+        levelContactPolygons: wallPolygonList,
+        contactY: contactShadowHeight,
+      }),
     (wallContactShadowMesh.userData.exportRole = 'background'),
     (wallContactShadowMesh.visible = deps.sceneStyle !== 'warm-wood'),
     deps.sceneRootNode.add(wallContactShadowMesh)
@@ -817,9 +856,33 @@ export function buildInteriorScene(
     toWorld: interiorToWorld,
     floorSurfaceY: interiorFloorSurfaceY,
     floorPolygons: interiorFloorPolygons,
+    levels: interiorLevels = null,
   }: any,
 ) {
-  const backgroundSettingsSnapshot = deps.backgroundSettings(),
+  const floorRegionList = deps.floorRegions || [],
+    regionsHaveLevels = floorRegionList.some((region: any) => region?.levelCm),
+    floorLayout =
+      interiorLevels ??
+      (regionsHaveLevels
+        ? layoutFromRegions(
+            floorRegionList.map((region: any) => ({
+              ...region,
+              outline: (region.outline || []).map((point: any) => {
+                const worldPoint = interiorToWorld(point)
+                return { x: worldPoint.x, y: worldPoint.z }
+              }),
+              holes: (region.holes || []).map((hole: any[]) =>
+                hole.map((point: any) => {
+                  const worldPoint = interiorToWorld(point)
+                  return { x: worldPoint.x, y: worldPoint.z }
+                }),
+              ),
+            })),
+          )
+        : null),
+    hasFloorLevels = Boolean(interiorLevels) || regionsHaveLevels,
+    planPointToMeters = interiorToWorld,
+    backgroundSettingsSnapshot = deps.backgroundSettings(),
     activeFloorId = typeof deps.activeFloorId == 'string' ? deps.activeFloorId : '',
     buildInteriorSceneIsEmbeddedStage =
       typeof window < 'u' && window.location.pathname === '/api/v1/modules/interaction3d/stage.html',
@@ -846,12 +909,22 @@ export function buildInteriorScene(
                   ? 'roller'
                   : 'static',
     existingChildSet = new Set(deps.sceneRootNode.children),
+    cornerOpeningCutsByWall = cornerWallOpeningCuts(deps.studioState, interiorPixelsPerMeter),
+    doorThresholdByKey = new Map<string, number>(),
     floorOpenings = [
       ...deps.studioState.windows,
-      ...deps.studioState.doors.map((doorEntry: any) => ({
-        ...doorEntry,
-        sill: 0,
-      })),
+      ...deps.studioState.doors.map((doorEntry: any) => {
+        const doorWall = deps.studioState.walls.find((candidateWall: any) => candidateWall.id === doorEntry.wallId),
+          doorThresholdOffset =
+            hasFloorLevels && doorWall && floorLayout
+              ? threshold(floorLayout, doorWall, doorEntry, interiorPixelsPerMeter, planPointToMeters)
+              : 0
+        hasFloorLevels && doorThresholdByKey.set('door:' + doorEntry.id, doorThresholdOffset)
+        return {
+          ...doorEntry,
+          sill: doorThresholdOffset,
+        }
+      }),
       ...deps.studioState.railings.map((railingEntry: any) => {
         const railingWall = deps.studioState.walls.find(
           (candidateWall: any) => candidateWall.id === railingEntry.wallId,
@@ -869,21 +942,31 @@ export function buildInteriorScene(
         interiorPixelsPerMeter,
         deps.studioState.settings.wallHeight,
       ).map((exhaustOpeningEntry) => exhaustOpeningEntry.installation.opening),
+      ...[...cornerOpeningCutsByWall.values()].flat(),
     ],
     wallVolumes: WallVolumeSlice[] = [],
     wallVolumeKeySet = new Set(),
     wallJoinExtensions = deps.cachedWallJoinExtensions(interiorPixelsPerMeter)
   for (const currentWall of deps.studioState.walls) {
     const wallOpacity =
-      deps.wallOpacityValue ??
-      (currentWall.opacity === null || currentWall.opacity === undefined
-        ? deps.studioState.settings.wallOpacity
-        : clamp(finite(currentWall.opacity, deps.studioState.settings.wallOpacity), 0, 1))
+        deps.wallOpacityValue ??
+        (currentWall.opacity === null || currentWall.opacity === undefined
+          ? deps.studioState.settings.wallOpacity
+          : clamp(finite(currentWall.opacity, deps.studioState.settings.wallOpacity), 0, 1)),
+      wallBottomOffset = hasFloorLevels
+        ? wallBottom(floorLayout, currentWall, interiorPixelsPerMeter, planPointToMeters)
+        : 0,
+      wallOpenings = wallBottomOffset
+        ? floorOpenings.map((wallOpening: any) => ({
+            ...wallOpening,
+            sill: (wallOpening.sill || 0) - wallBottomOffset,
+          }))
+        : floorOpenings
     for (const wallSolidPiece of wallSolidPieces(
       currentWall,
-      floorOpenings,
+      wallOpenings,
       interiorPixelsPerMeter,
-      currentWall.height,
+      currentWall.height - wallBottomOffset,
     )) {
       const spanFootprint = buildWallSpanFootprint(
         currentWall,
@@ -893,20 +976,24 @@ export function buildInteriorScene(
         wallJoinExtensions[currentWall.id],
       )
       if (!spanFootprint) continue
-      const volumeKey = [
-        currentWall.id,
-        canonicalPolygonKey(spanFootprint, 4),
-        wallSolidPiece.bottom.toFixed(5),
-        wallSolidPiece.top.toFixed(5),
-        wallOpacity.toFixed(4),
-      ].join('|')
+      const sliceBottom = wallBottomOffset
+          ? wallSolidPiece.bottom + wallBottomOffset + (wallSolidPiece.bottom === 0 ? interiorFloorSurfaceY : 0)
+          : wallSolidPiece.bottom,
+        sliceTop = wallBottomOffset ? wallSolidPiece.top + wallBottomOffset : wallSolidPiece.top,
+        volumeKey = [
+          currentWall.id,
+          canonicalPolygonKey(spanFootprint, 4),
+          sliceBottom.toFixed(5),
+          sliceTop.toFixed(5),
+          wallOpacity.toFixed(4),
+        ].join('|')
       wallVolumeKeySet.has(volumeKey) ||
         (wallVolumeKeySet.add(volumeKey),
         wallVolumes.push({
           wallId: currentWall.id,
           footprint: spanFootprint,
-          bottom: wallSolidPiece.bottom,
-          top: wallSolidPiece.top,
+          bottom: sliceBottom,
+          top: sliceTop,
           opacity: wallOpacity,
           wallHeight: currentWall.height,
         }))
@@ -927,6 +1014,7 @@ export function buildInteriorScene(
       .filter((bottomWallVolume) => bottomWallVolume.bottom <= 0.000001)
       .map((lowWallVolume) => lowWallVolume.footprint),
     interiorFloorSurfaceY + 0.0025,
+    hasFloorLevels ? floorLayout : null,
   )
   /**
    * 按高度层画墙：每层一次性交给 `buildWallLevelLayers`（墙带 / 顶盖 / 过梁底面 /
@@ -1149,13 +1237,18 @@ export function buildInteriorScene(
           y: openingWall.start.y + openingWallDeltaZ * doorPositionT,
         },
         doorWorldPoint = interiorToWorld(doorCenterPlanPoint),
-        doorGroup = new THREE.Group()
+        doorGroup = new THREE.Group(),
+        doorThresholdOffset =
+          doorThresholdByKey.get('door:' + currentDoor.id) ??
+          (hasFloorLevels && floorLayout
+            ? threshold(floorLayout, openingWall, currentDoor, interiorPixelsPerMeter, planPointToMeters)
+            : 0)
       buildInteriorSceneIsEmbeddedStage &&
         Object.assign(doorGroup.userData, {
           editorModelId: 'door:' + currentDoor.id,
           editorFloorId: activeFloorId,
         }),
-        doorGroup.position.set(doorWorldPoint.x, 0, doorWorldPoint.z),
+        doorGroup.position.set(doorWorldPoint.x, doorThresholdOffset, doorWorldPoint.z),
         (doorGroup.rotation.y = openingWallAngle),
         buildInteriorSceneIsEmbeddedStage &&
           ((doorGroup.userData.environmentModelId = 'door:' + currentDoor.id),
@@ -1168,7 +1261,7 @@ export function buildInteriorScene(
           currentDoor.width,
           wallLengthMeters(openingWall, interiorPixelsPerMeter),
         ),
-        buildInteriorSceneDoorHeight = Math.min(currentDoor.height, openingWall.height)
+        buildInteriorSceneDoorHeight = Math.min(currentDoor.height, openingWall.height - doorThresholdOffset)
       buildInteriorSceneIsEmbeddedStage &&
         Object.assign(doorGroup.userData, doorHingePlacement(currentDoor, buildInteriorSceneDoorWidth), {
           doorInteriorSide: doorInteriorSide(openingWall, currentDoor, doorFloorPolygons, interiorPixelsPerMeter),

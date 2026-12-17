@@ -177,6 +177,10 @@ const ENTITY_PICKER_DEVICE_WORDING: Readonly<Record<string, { title: string; emp
     title: '选择热水器实体',
     emptyText: '没有匹配的热水器（water_heater）实体，请先在 Home Assistant 接入设备',
   },
+  'heating-boiler': {
+    title: '选择采暖主实体（climate 或 water_heater）',
+    emptyText: '没有匹配的 climate 或 water_heater 主实体，可返回直接绑定设备并选择附加功能',
+  },
   fan: {
     title: '选择风扇主实体（可不选）',
     // 风扇 / 净化器都允许「不选主实体，直接绑设备 + 选附加功能」。
@@ -1036,27 +1040,29 @@ export function createInteraction3dEditorPickers({
                         ? /^[a-z_]+\.[a-z0-9_]+$/
                         : entityDeviceKind === 'water-heater'
                           ? /^water_heater\.[a-z0-9_]+$/
-                          : entityDeviceKind === 'exhaust-fan'
-                            ? /^(switch|fan)\.[a-z0-9_]+$/
-                            : ['fan', 'purifier'].includes(entityDeviceKind)
-                              ? /^fan\.[a-z0-9_]+$/
-                              : isLightEntity || isMediaPowerEntity || entityDeviceKind === 'presence'
-                                ? /^[a-z_]+\.[a-z0-9_]+$/
-                                : entityDeviceKind === 'camera'
-                                  ? /^camera\.[a-z0-9_]+$/
-                                  : entityDeviceKind === 'vacuum'
-                                    ? /^vacuum\.[a-z0-9_]+$/
-                                    : entityDeviceKind === 'vacuum-map'
-                                      ? /^(camera|image)\.[a-z0-9_]+$/
-                                      : isMediaDeviceEntity || isSpeakerEntity
-                                        ? /^media_player\.[a-z0-9_]+$/
-                                        : entityDeviceKind === 'nas'
-                                          ? /^(binary_sensor|switch|input_boolean)\.[a-z0-9_]+$/
-                                          : isCoverEntity
-                                            ? /^cover\.[a-z0-9_]+$/
-                                            : isClimateEntity
-                                              ? /^climate\.[a-z0-9_]+$/
-                                              : /^(light|switch)\.[a-z0-9_]+$/,
+                          : entityDeviceKind === 'heating-boiler'
+                            ? /^(?:climate|water_heater)\.[a-z0-9_]+$/
+                            : entityDeviceKind === 'exhaust-fan'
+                              ? /^(switch|fan)\.[a-z0-9_]+$/
+                              : ['fan', 'purifier'].includes(entityDeviceKind)
+                                ? /^fan\.[a-z0-9_]+$/
+                                : isLightEntity || isMediaPowerEntity || entityDeviceKind === 'presence'
+                                  ? /^[a-z_]+\.[a-z0-9_]+$/
+                                  : entityDeviceKind === 'camera'
+                                    ? /^camera\.[a-z0-9_]+$/
+                                    : entityDeviceKind === 'vacuum'
+                                      ? /^vacuum\.[a-z0-9_]+$/
+                                      : entityDeviceKind === 'vacuum-map'
+                                        ? /^(camera|image)\.[a-z0-9_]+$/
+                                        : isMediaDeviceEntity || isSpeakerEntity
+                                          ? /^media_player\.[a-z0-9_]+$/
+                                          : entityDeviceKind === 'nas'
+                                            ? /^(binary_sensor|switch|input_boolean)\.[a-z0-9_]+$/
+                                            : isCoverEntity
+                                              ? /^cover\.[a-z0-9_]+$/
+                                              : isClimateEntity
+                                                ? /^climate\.[a-z0-9_]+$/
+                                                : /^(light|switch)\.[a-z0-9_]+$/,
         { editorEntityMatches: entityMatches } = createEditorPickerQueries({
           entityPickerConfig: () => ({
             recommended: (candidateEntity: any) => {
@@ -1106,23 +1112,25 @@ export function createInteraction3dEditorPickers({
                         ? candidateEntity.entityId.startsWith('switch.')
                           ? 2
                           : 1
-                        : candidateEntity.entityId.startsWith(
-                            entityDeviceKind === 'water-heater'
-                              ? 'water_heater.'
-                              : ['fan', 'purifier'].includes(entityDeviceKind)
-                                ? 'fan.'
-                                : isMediaDeviceEntity || isMediaPowerEntity
-                                  ? 'media_player.'
-                                  : entityDeviceKind === 'presence'
-                                    ? 'binary_sensor.'
-                                    : isCoverEntity
-                                      ? 'cover.'
-                                      : isClimateEntity
-                                        ? 'climate.'
-                                        : entityDeviceKind === 'camera'
-                                          ? 'camera.'
-                                          : 'light.',
-                          )
+                        : entityDeviceKind === 'heating-boiler'
+                          ? /^(?:climate|water_heater)\./.test(candidateEntity.entityId)
+                          : candidateEntity.entityId.startsWith(
+                              entityDeviceKind === 'water-heater'
+                                ? 'water_heater.'
+                                : ['fan', 'purifier'].includes(entityDeviceKind)
+                                  ? 'fan.'
+                                  : isMediaDeviceEntity || isMediaPowerEntity
+                                    ? 'media_player.'
+                                    : entityDeviceKind === 'presence'
+                                      ? 'binary_sensor.'
+                                      : isCoverEntity
+                                        ? 'cover.'
+                                        : isClimateEntity
+                                          ? 'climate.'
+                                          : entityDeviceKind === 'camera'
+                                            ? 'camera.'
+                                            : 'light.',
+                            )
             },
           }),
           pickerEntitiesForComponentType: () =>

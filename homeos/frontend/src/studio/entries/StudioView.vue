@@ -24,6 +24,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useStudioFloorplanStore } from "@/studio/state/floorplan.store";
 import { useChromeStore } from "../../kernel/ui/chrome-store";
+import { versionedAssetUrl } from "@/studio/shared/util/asset-revision";
+const logoSrc = versionedAssetUrl("/static/assets/icons/homeos-mark-white-orange.svg");
 import {
   STUDIO_SHORTCUT_ROWS,
   StudioShortcutsOverlay,
@@ -343,7 +345,7 @@ onBeforeUnmount(() => {
     <!-- 保留旧 header 供引擎查询 id（project-name / save-state / studio-back-link / workflow） -->
     <header class="studio-header sc-legacy-hidden" aria-hidden="true">
         <div class="header-leading"> <img class="brand-logo"
-                src="/static/assets/icons/homeos-mark-white-orange.svg" alt="HomeOS">
+                :src="logoSrc" alt="HomeOS">
             <div class="header-title">
                 <p>HOMEOS · DESKTOP CREATOR</p>
                 <div class="header-title-row">
@@ -2023,6 +2025,13 @@ onBeforeUnmount(() => {
                                         aria-describedby="floor-region-instruction">
                                     <button type="button" data-floor-tone-reset aria-label="恢复默认" title="恢复默认">默认</button>
                                 </div>
+                                <div class="floor-region-tone floor-region-level">
+                                    <label for="floor-level-input">高差（米）</label>
+                                    <input id="floor-level-input" type="number" value="0" step="0.01" min="-3" max="3"
+                                        aria-describedby="floor-level-hint">
+                                    <button type="button" data-floor-level-reset aria-label="归零" title="归零">归零</button>
+                                </div>
+                                <p id="floor-level-hint" class="floor-region-level-hint" data-floor-level-hint>高差正值上抬，负值下沉。归零保留铺面。</p>
                             </div>
                             <div class="floor-region-controls">
                                 <button type="button" data-floor-region-cut @click="startFloorRegionSplit">画分割线</button>

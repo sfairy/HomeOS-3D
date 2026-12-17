@@ -13,9 +13,11 @@ from __future__ import annotations
 
 import asyncio
 import ssl
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Callable, Mapping
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from types import MappingProxyType
+from typing import Any
 
 import httpx
 
@@ -47,6 +49,143 @@ class HAControlConfiguration:
     trust_env: bool = True
 
 
+class ControlCatalogChanged(Exception):
+    """控制请求在等待准入期间，实体目录已经变化。"""
+
+    def __init__(self) -> None:
+        super().__init__("Control admission expired before the request was sent.")
+
+
+@dataclass(frozen=True)
+class ControlCatalog:
+    """One immutable view of the entity registry for control admission."""
+
+    source: str
+    confirmed: frozenset[str] = frozenset()
+    unavailable: bool = False
+    bindings: Mapping[str, tuple[Any, ...]] | None = None
+    session: object = field(default_factory=object, repr=False)
+    pending_events: Mapping[str, object] = field(default_factory=dict, repr=False)
+
+    @staticmethod
+    def _identity(row: Mapping[str, Any]) -> tuple[Any, Any, Any, Any]:
+        return (
+            row.get("device_id"),
+            row.get("unique_id"),
+            row.get("platform"),
+            row.get("disabled_by"),
+        )
+
+    @staticmethod
+    def _expected(entity: Any) -> tuple[Any, Any, Any, None]:
+        return (
+            getattr(entity, "device_id", None),
+            getattr(entity, "unique_id", None),
+            getattr(entity, "platform", None),
+            None,
+        )
+
+    def matches_entry(self, entity: Any, row: Mapping[str, Any]) -> bool:
+        return (
+            row.get("entity_id") == entity.entity_id
+            and "disabled_by" in row
+            and self._identity(row) == self._expected(entity)
+        )
+
+    def with_registry(
+        self,
+        rows: list[dict[str, Any]] | None,
+        excluded: frozenset[str] = frozenset(),
+    ) -> ControlCatalog:
+        if rows is None:
+            if self.unavailable:
+                return self
+            return replace(
+                self,
+                bindings=None,
+                confirmed=frozenset(),
+                unavailable=True,
+            )
+        bindings: dict[str, tuple[Any, ...]] = {}
+        confirmed: set[str] = set()
+        for row in rows:
+            key = row.get("entity_id")
+            if not key or key in excluded:
+                continue
+            bindings[key] = (
+                self._identity(row),
+                row.get("translation_key"),
+                row.get("name"),
+                row.get("original_name"),
+                row.get("icon"),
+            )
+            if row.get("disabled_by") is None:
+                confirmed.add(key)
+        if (
+            not self.pending_events
+            and self.bindings == bindings
+            and self.confirmed == confirmed
+        ):
+            return self
+        return replace(
+            self,
+            bindings=MappingProxyType(bindings),
+            confirmed=frozenset(confirmed),
+            unavailable=False,
+            pending_events={},
+        )
+
+    def invalidate(self, *entity_ids: str) -> ControlCatalog:
+        affected = {key for key in entity_ids if key}
+        stamps = dict(self.pending_events)
+        stamps.update(dict.fromkeys(affected, object()))
+        return replace(
+            self,
+            confirmed=self.confirmed - affected,
+            pending_events=MappingProxyType(stamps),
+        )
+
+    def same_lookup(self, current: ControlCatalog | None, key: str) -> bool:
+        return self is current or (
+            self.same_session(current)
+            and self.bindings is current.bindings
+            and self.unavailable == current.unavailable
+            and self.pending_events.get(key) is current.pending_events.get(key)
+        )
+
+    def same_session(self, current: ControlCatalog | None) -> bool:
+        return (
+            current is not None
+            and self.session is current.session
+            and self.source == current.source
+        )
+
+    def still_matches(self, current: ControlCatalog | None, entity: Any) -> bool:
+        if self.same_lookup(current, entity.entity_id):
+            return True
+        if not (
+            self.same_session(current)
+            and current is not None
+            and current.bindings is not None
+            and current.bindings is not self.bindings
+        ):
+            return False
+        key = entity.entity_id
+        identity = self._expected(entity)
+        before = (self.bindings or {}).get(key)
+        if before and before[0] != identity:
+            return False
+        if key not in current.bindings:
+            # A refreshed list may confirm a pending read, never retarget it.
+            return not before and not any(identity)
+        return key in current.confirmed and current.bindings[key][0] == identity
+
+    def needs_confirmation(self, entity: Any) -> bool:
+        return entity.entity_id not in self.confirmed and bool(
+            entity.device_id or entity.unique_id or entity.platform
+        )
+
+
 class HAControlPool:
     """某一代连接配置的 HTTP 传输层；从不重试指令。
 
@@ -76,6 +215,8 @@ class HAControlPool:
         self._close_lock = asyncio.Lock()
         self._loop = None
         self.closed = False
+        #: 当前一代连接对应的实体目录准入快照（见 ``ControlCatalog``）。
+        self.catalog: ControlCatalog | None = None
         #: 慢服务专用配额（与普通控制分开计数，见 ``SLOW_SERVICE_MAX_CONCURRENCY``）。
         self._slow_slots = asyncio.Semaphore(max(1, slow_max_concurrency))
 
@@ -127,6 +268,7 @@ class HAControlPool:
         self,
         configuration: HAControlConfiguration,
         *,
+        after_wait: Callable[[], Any] | None = None,
         slow: bool = False,
     ) -> AsyncGenerator[httpx.AsyncClient]:
         """借出一条控制连接；并发超上限时排队等待，超时抛 ``httpx.PoolTimeout``。
@@ -138,29 +280,56 @@ class HAControlPool:
         if slow:
             await self._slow_slots.acquire()
         try:
-            async with self._lease(configuration) as client:
+            async with self._lease(configuration, after_wait=after_wait) as client:
                 yield client
         finally:
             if slow:
                 self._slow_slots.release()
 
+    async def _run_after_wait(self, callback: Callable[[], Any] | None) -> None:
+        if callback is None:
+            return
+        result = callback()
+        if asyncio.iscoroutine(result):
+            await result
+
     @asynccontextmanager
-    async def _lease(self, configuration: HAControlConfiguration) -> AsyncGenerator[httpx.AsyncClient]:
+    async def _lease(
+        self,
+        configuration: HAControlConfiguration,
+        *,
+        after_wait: Callable[[], Any] | None = None,
+    ) -> AsyncGenerator[httpx.AsyncClient]:
         rebuild = False
+        catalog = self.catalog
+        waited = False
         try:
             async with asyncio.timeout(configuration.timeout):
                 while True:
                     if self._check_configuration(configuration):
                         rebuild = True
+                    if catalog is not self.catalog and after_wait is None:
+                        raise ControlCatalogChanged()
                     if self._active < self._max_connections:
                         self._active += 1
                         self._idle.clear()
                         break
+                    waited = True
                     # 先清再等：避免刚判断完就漏掉释放通知。
                     self._capacity_changed.clear()
                     await self._capacity_changed.wait()
         except TimeoutError as error:
             raise httpx.PoolTimeout("Home Assistant 控制请求等待连接超时。") from error
+        # 等待过容量时，发送前让调用方重新确认控制准入仍然有效。
+        if waited and after_wait is not None:
+            try:
+                await self._run_after_wait(after_wait)
+            except BaseException:
+                self._active -= 1
+                self._capacity_changed.set()
+                if self._active == 0:
+                    self._idle.set()
+                raise
 
         try:
             if rebuild:

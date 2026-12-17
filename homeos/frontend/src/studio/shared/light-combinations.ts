@@ -214,7 +214,7 @@ export interface CombinationLightCard {
   heading: HTMLElement
   controls: HTMLElement
   error: HTMLElement
-  update: () => void
+  update: () => number
   lightMode: { close: () => void }
   colorPicker: { cancel: () => void; refreshPosition: () => void }
   dispose: () => void
@@ -253,7 +253,7 @@ export function createCombinationPanel<Item extends LightEntryLike>({
   const summary = create('small')
   const titleWrap = create('div')
   const listElement = create('div', 'i3d-combination-list')
-  const cards = new Map<number, { card: CombinationLightCard; item: Item; slot: HTMLElement }>()
+  const cards = new Map<number, { card: CombinationLightCard; item: Item; slot: HTMLElement; height: number }>()
   const errorsByEntity = new Map<string, string>()
   const pendingBatch = new Map<string, { item: Item; value: boolean }>()
   let activeCombination: LightCombinationEntry<Item> | null = null
@@ -261,7 +261,9 @@ export function createCombinationPanel<Item extends LightEntryLike>({
   let resizeObserver: ResizeObserver | null = null
   let batching = false
   let pageIndex = 0
-  let estimatedHeight = 0
+  let availableHeight = 506
+  let measuredPageHeight = 0
+  let measuredScale = 1
 
   const layout = create('div', 'i3d-combination-layout')
   const pager = create('div', 'i3d-combination-pager')
@@ -332,6 +334,7 @@ export function createCombinationPanel<Item extends LightEntryLike>({
   function clear() {
     if (!activeCombination) return
     activeCombination = null
+    measuredPageHeight = 0
     resetGesture?.()
     resizeObserver?.disconnect()
     resizeObserver = null
@@ -344,10 +347,10 @@ export function createCombinationPanel<Item extends LightEntryLike>({
     for (const { card } of renderedCards) card.dispose()
   }
 
-  function refreshCardError(entry: { item: Item; card: CombinationLightCard }) {
+  function refreshCard(entry: { item: Item; card: CombinationLightCard; height: number }) {
     const errorText = errorsByEntity.get(entry.item.entityId || '') || ''
     if (entry.card.error.textContent !== errorText) entry.card.error.textContent = errorText
-    entry.card.update()
+    entry.height = entry.card.update()
   }
 
   function ensureCard(index: number) {
@@ -367,11 +370,11 @@ export function createCombinationPanel<Item extends LightEntryLike>({
         control(serviceName, serviceValue, memberItem)
       },
     )
-    const record = { card: lightCard, item: memberItem, slot }
+    const record = { card: lightCard, item: memberItem, slot, height: 0 }
     cards.set(index, record)
     slot.append(lightCard.heading, lightCard.controls, lightCard.error)
     listElement.append(slot)
-    refreshCardError(record)
+    refreshCard(record)
   }
 
   function updatePage() {
@@ -402,16 +405,36 @@ export function createCombinationPanel<Item extends LightEntryLike>({
     listElement.dataset.direction = direction === 1 ? 'next' : 'previous'
     pageIndex += direction
     updatePage()
+    measure()
+    cards.get(pageIndex)?.card.colorPicker.refreshPosition()
   }
 
-  function measure() {
-    if (!activeCombination || !estimatedHeight) return
-    const availableHeight = root.clientHeight
-    if (!availableHeight) return
-    const isShort = availableHeight < 264 && estimatedHeight >= 360
+  function measure(nextAvailableHeight = availableHeight) {
+    const previousAvailableHeight = availableHeight
+    availableHeight = nextAvailableHeight
+    if (!activeCombination) return
+    const currentEntry = cards.get(pageIndex)
+    if (!currentEntry) return
+    const errorOffset = currentEntry.card.error.textContent ? 40 : 0,
+      headerHeight = 26,
+      contentSpace = availableHeight - headerHeight,
+      isShort = contentSpace < 264,
+      standardHeight = isShort ? 324 : 480,
+      activeHeight =
+        currentEntry.height >= 384
+          ? standardHeight
+          : isShort && currentEntry.height > 160
+            ? 296
+            : currentEntry.height + 74,
+      scale = Math.min(1, contentSpace / Math.max(standardHeight, activeHeight + errorOffset)),
+      pageHeight = headerHeight + (activeHeight + errorOffset) * scale
+    if (pageHeight === measuredPageHeight && nextAvailableHeight === previousAvailableHeight && scale === measuredScale)
+      return
+    measuredScale = scale
+    measuredPageHeight = pageHeight
+    root.style.setProperty('--i3d-combination-page-height', `${pageHeight}px`)
     root.classList.toggle('is-short', isShort)
-    const targetHeight = isShort ? 324 + (errorsByEntity.size ? 40 : 0) : estimatedHeight
-    root.style.setProperty('--i3d-page-scale', String(Math.min(1, availableHeight / targetHeight)))
+    root.style.setProperty('--i3d-page-scale', String(scale))
   }
 
   function activate(combination: LightCombinationEntry<Item>) {
@@ -424,7 +447,7 @@ export function createCombinationPanel<Item extends LightEntryLike>({
     delete listElement.dataset.direction
     updatePage()
     if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(measure)
+      resizeObserver = new ResizeObserver(() => measure())
       resizeObserver.observe(root)
     }
   }
@@ -434,22 +457,10 @@ export function createCombinationPanel<Item extends LightEntryLike>({
     if (changed) activate(combination)
     let availableCount = 0
     let onCount = 0
-    let maxHeight = 158
     for (const member of combination.memberItems) {
       const state = lightPanelState(member)
       if (state.available) availableCount++
       if (state.on) onCount++
-      const memberHeight =
-        state.temperatureSupported && state.brightnessSupported
-          ? 400
-          : state.colorSupported
-            ? state.brightnessSupported
-              ? 384
-              : 304
-            : state.temperatureSupported || state.brightnessSupported
-              ? 320
-              : 158
-      maxHeight = Math.max(maxHeight, memberHeight)
     }
     if (!enabled()) pendingBatch.clear()
     const total = combination.memberItems.length
@@ -461,13 +472,9 @@ export function createCombinationPanel<Item extends LightEntryLike>({
       (errorsByEntity.size ? ` · ${errorsByEntity.size} 失败` : '')
     if (pendingBatch.size) summary.textContent += ` · 待发送 ${pendingBatch.size}`
     for (const button of batchButtons) button.disabled = !availableCount || !enabled()
-    const nextHeight = maxHeight + 64 + (errorsByEntity.size ? 40 : 0)
-    if (nextHeight !== estimatedHeight) {
-      estimatedHeight = nextHeight
-      measure()
-    }
+    if (!changed) for (const entry of cards.values()) refreshCard(entry)
+    measure()
     if (changed) cards.get(pageIndex)?.card.colorPicker.refreshPosition()
-    else for (const entry of cards.values()) refreshCardError(entry)
   }
 
   return {

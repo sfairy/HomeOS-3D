@@ -7,6 +7,7 @@
  *   - page-background-impl.ts（预设表 / 归一化 / 取图地址）
  */
 import { clampNumberWithFallback } from './format/numeric'
+import { versionedAssetUrl } from './core/asset-version'
 
 /**
  * 页面背景的**纯类型契约**。
@@ -150,7 +151,7 @@ export function pageBackgroundPresetSource(presetId: unknown, width = 1600, heig
   const ratio = Number(width) / Math.max(1, Number(height))
   const variant = ratio > 1.33 ? 'landscape' : ratio < 0.75 ? 'portrait' : 'square'
   const [, , stem] = pageBackgroundPreset(presetId)
-  return `/static/page-backgrounds/${stem}-${variant}.webp`
+  return versionedAssetUrl(`/static/page-backgrounds/${stem}-${variant}.webp`)
 }
 
 /** 安全取对象（非对象一律当空对象，避免调用点各写一次 `&& typeof`）。 */

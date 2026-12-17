@@ -1,5 +1,7 @@
 import { pointInPolygon } from './geometry'
-import { type FloorPoint, type FloorRegion } from './floor-finish'
+import { type FloorPoint, type FloorRegion, validFloorLevelCm } from './floor-finish'
+
+export { validFloorLevelCm }
 
 /**
  * 地面分区工具的**全部用户文案**（`studio-floor-region-editor.js`）。

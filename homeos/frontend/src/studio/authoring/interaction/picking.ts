@@ -1,11 +1,12 @@
 import { hitDrawing, buildingFootprints, surfaceExclusions, isCourtyardGate } from '../plan/courtyard-geometry'
-import { pointInRotatedRectangle, projectPointToSegment } from '../plan/geometry'
+import { closedWallRoomPolygons, pointInRotatedRectangle, projectPointToSegment } from '../plan/geometry'
 import { isCourtyardDrawing } from '../loaders/normalization'
 import { itemWithPlanFootprint } from '../items/item-posture'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'
 import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { isCourtyardPlanItem } from '../plan/courtyard-palette'
+import { floorRegionVoids } from '../plan/floor-finish'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { classifyLightingScope } from '../editor-ui/lighting'
 import { itemPreviewScope, selectionPreviewScope, type PreviewScopeOptions } from '../scene/preview-scope'
@@ -443,6 +444,26 @@ export function selectSceneObject(runtime: StudioAppRuntime, objectKind: any, ob
 }
 
 export function getDefaultSelectionScope(runtime: StudioAppRuntime) {
+  const pixelsPerMeter = runtime.getPixelsPerMeter(),
+    floorRegions = runtime.getActiveFloor()?.floorRegions || []
+  if (floorRegions.length && pixelsPerMeter) {
+    const sceneRootNode = runtime.appCtx.sceneRootNode,
+      activeSceneRoot =
+        sceneRootNode?.userData?.floorId === runtime.appCtx.activeFloorId
+          ? sceneRootNode
+          : sceneRootNode?.children?.find(
+              (floorChild: any) => floorChild.userData?.floorId === runtime.appCtx.activeFloorId,
+            ) || sceneRootNode,
+      rooms = closedWallRoomPolygons(runtime.appCtx.studioState.walls, Math.max(1, pixelsPerMeter * 0.01)),
+      visibleItems = runtime.appCtx.studioState.items.filter(
+        (sceneItem: any) => !isPlacedItemHidden(runtime.appCtx, sceneItem.id),
+      )
+    if (
+      activeSceneRoot?.userData?.floorFinishCourtyards !==
+      JSON.stringify(floorRegionVoids(visibleItems, rooms, pixelsPerMeter).courtyards)
+    )
+      return 'all'
+  }
   return runtime.appCtx.studioState.walls?.length >= 3 && runtime.cachedWallPolygons(runtime.getPixelsPerMeter()).length
     ? 'items'
     : 'all'

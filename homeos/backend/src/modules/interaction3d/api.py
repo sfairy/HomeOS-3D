@@ -60,6 +60,7 @@ from ...platform.core.http.frontend_resources import (
     MODIFIED_FRONTEND,
     FrontendIntegrityError,
     frontend_integrity_for,
+    frontend_resource_url,
     verify_frontend_asset,
 )
 from ...platform.core.http.frontend_static import strip_auth_scene_assets
@@ -1604,9 +1605,12 @@ def get_stage(request: Request, viewer: LicensedViewer, sceneId: str, projectId:
     script_integrity_attr = f' integrity="{stage_script_integrity}"' if stage_script_integrity else ''
     # stage.css 头部 ``@import`` 主应用的 controls.css（另一条构建，不能展开）：同 URL 预加载，
     # 与 stage.css 并行下载，而不是等 stage.css 解析完再串行发起。
+    # 构建期会给 stage.css 的 @import 追加 ``?v=<controls.css 内容哈希>``，预载 URL 必须
+    # 走同一份逐文件版本，否则浏览器把两条当成不同 URL、预载白费。
+    controls_css_url = frontend_resource_url(settings.frontend_dir, delivery.STAGE_CONTROLS_CSS)
     html = html.replace(
         '</head>',
-        f'<link rel="preload" as="style" href="{delivery.STAGE_CONTROLS_CSS}">'
+        f'<link rel="preload" as="style" href="{controls_css_url}">'
         f'<link rel="stylesheet" href="{visible_stage_urls[0]}"{style_integrity_attr}>'
         f'<link rel="modulepreload" href="{visible_stage_urls[1]}"{script_integrity_attr}>'
         '</head>',
@@ -1744,11 +1748,10 @@ def _cover_memory_for(request: Request, connection) -> CoverMemory:
         settings: Settings = request.app.state.settings
         memory = CoverMemory(
             settings.data_dir / 'modules' / 'interaction3d' / 'cover-memory' / 'history.json',
-            credential=lambda: str(getattr(connection, 'encrypted_access_token', '') or ''),
+            credential=lambda target: str(getattr(target, 'encrypted_access_token', '') or ''),
         )
         request.app.state.cover_memory = memory
-    memory.credential = lambda: str(getattr(connection, 'encrypted_access_token', '') or '')
-    memory.activate()
+    memory.activate(connection)
     return memory
 
 

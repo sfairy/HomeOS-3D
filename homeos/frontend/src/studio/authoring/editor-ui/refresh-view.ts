@@ -6,6 +6,7 @@ import {
   roundTableTypeSet,
   tvMountStyleSet,
 } from '../items/item-catalog'
+import { stairStepCount } from '../items/item-catalog'
 import { doorTypeCatalog, normalizePlanLabelColor } from '../scene/payload/scene-payload'
 import { type StudioAppContext } from '../app-context'
 import { refreshPlacedItemsPanel } from './placed-items-panel'
@@ -529,9 +530,11 @@ function doorOpeningInputValue(door: { defaultOpening?: number }) {
  * 类型化的离地值（「光源安装高度 2.70 m」）。
  */
 function itemHeightExplanation(
-  item: { id?: unknown; type?: string; elevation?: unknown },
+  item: { id?: unknown; type?: string; elevation?: unknown; depth?: unknown; height?: unknown },
   heightBoundsOf?: (id: string) => { min: number; max: number; exact: boolean } | null,
 ): string {
+  if (item.type === 'module-steps')
+    return `共 ${stairStepCount(item)} 级，按总高和进深自动分级。拖边拉伸，按住 Shift 拖角等比缩放。`
   const bounds = item.id ? heightBoundsOf?.(String(item.id)) : null
   const reading = bounds?.exact
     ? `实际高度 ${editNumberText(bounds.min)}–${editNumberText(bounds.max)} m`

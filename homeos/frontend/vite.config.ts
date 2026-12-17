@@ -86,7 +86,7 @@ const publishLockPath = `${finalOutDir}.publish.lock`
  */
 async function publishStagingToLive(): Promise<void> {
   if (!fs.existsSync(outDir)) return
-  await withFileLock(publishLockPath, () => {
+  await withFileLock(publishLockPath, async () => {
     fs.mkdirSync(finalOutDir, { recursive: true })
     // 发布时排除两类目录：
     //   - ``modules``：运行期模块由 vite.runtime.config.ts 独立写入，不归本构建管；
@@ -107,6 +107,9 @@ async function publishStagingToLive(): Promise<void> {
       if (dirent.name === 'modules' || publishedTop.has(dirent.name)) continue
       fs.rmSync(resolve(finalOutDir, dirent.name), { recursive: true, force: true })
     }
+    // 资源版本必须在线产物上计算：旁路目录不含 `modules/runtime`（独立构建），
+    // 在旁路里算出的映射会漏掉 3D 运行时入口，主应用单重建还会覆盖掉它们的版本。
+    await writeResourceVersion({ outDir: finalOutDir, spaEntry: SPA_ENTRY })
     fs.rmSync(outDir, { recursive: true, force: true })
   })
 }
@@ -419,8 +422,8 @@ function finalizeBuildPlugin(): Plugin {
       classicIifeOutputs: CLASSIC_IIFE_OUTPUTS,
       anonymousVendorDirs: ANONYMOUS_VENDOR_DIRS,
     })
-    // 资源版本必须在白名单之后：public-static.json 也要参与哈希。
-    writeResourceVersion({ outDir, spaEntry: SPA_ENTRY })
+    // 资源版本在发布到线上目录后统一计算（见 `publishStagingToLive`）：
+    // 需同时覆盖主应用与已存在的 `modules/runtime`，且 `public-static.json` 已在白名单之后定稿。
     await publishStagingToLive()
   }
 

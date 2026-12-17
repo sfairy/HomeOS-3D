@@ -1,7 +1,7 @@
 import { remapCourtyardAttachments } from './courtyard-geometry'
 
 type CopyableRecord = { id: string }
-type CopyableItem = CopyableRecord & { lightGroupId?: string }
+type CopyableItem = CopyableRecord & { lightGroupId?: string; trialSupport?: string }
 type CopyableOpening = CopyableRecord & { wallId?: string }
 type CopyableFloor = {
   id: string
@@ -14,6 +14,7 @@ type CopyableFloor = {
     railings?: CopyableOpening[]
     lightGroups?: CopyableRecord[]
     items?: CopyableItem[]
+    floorRegions?: CopyableRecord[]
   }
 }
 
@@ -25,6 +26,7 @@ const COPY_COLLECTIONS = [
   ['railings', 'railing'],
   ['lightGroups', 'light-group'],
   ['items', 'item'],
+  ['floorRegions', 'floor-region'],
 ] as const
 
 const COPY_NAME_LIMIT = 24
@@ -52,6 +54,7 @@ function remapFloorIds(floor: CopyableFloor, newId: (kind: string) => string) {
     railings: new Map(),
     lightGroups: new Map(),
     items: new Map(),
+    floorRegions: new Map(),
   }
   for (const [collectionName, idKind] of COPY_COLLECTIONS)
     for (const record of floor.scene[collectionName] || []) {
@@ -59,6 +62,14 @@ function remapFloorIds(floor: CopyableFloor, newId: (kind: string) => string) {
       idMap[collectionName].set(record.id, nextId)
       record.id = nextId
     }
+  // 复制楼层时把台面支撑关联重映射到复制出来的支撑物；失效关联直接清除。
+  for (const item of floor.scene.items || []) {
+    const supportId = item?.trialSupport
+    if (!supportId) continue
+    const nextSupportId = idMap.items.get(supportId)
+    if (nextSupportId) item.trialSupport = nextSupportId
+    else delete item.trialSupport
+  }
   return idMap
 }
 

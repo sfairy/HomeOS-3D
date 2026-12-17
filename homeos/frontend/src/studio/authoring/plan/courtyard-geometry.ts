@@ -96,6 +96,64 @@ export function drawingPlanPoints(planDrawing: any, pixelScale: any, drawingPoin
     y: planDrawing.y + (localPoint.x * rotationSin + localPoint.y * rotationCos) * pixelScale,
   }))
 }
+function triangulatePlanLoops(outlinePoints: any, holeLoops: any[] = []) {
+  const vectorLoops = [outlinePoints, ...holeLoops].map((loopToVectorize: any) =>
+      loopToVectorize.map((loopPoint: any) => new Vector2(loopPoint.x, loopPoint.y)),
+    ),
+    flatVertexList = vectorLoops.flat()
+  return ShapeUtils.triangulateShape(vectorLoops[0], vectorLoops.slice(1)).map((triangle: any) =>
+    triangle.map((triangleVertexIndex: any) => flatVertexList[triangleVertexIndex]),
+  )
+}
+export function enclosedDrawing(
+  enclosureDrawing: any,
+  enclosureRoomLoops: any,
+  enclosurePixelsPerMeter: any,
+  enclosurePlanPoints: any = drawingPlanPoints(enclosureDrawing, enclosurePixelsPerMeter),
+) {
+  return !enclosureRoomLoops.length || !enclosurePlanPoints.length
+    ? false
+    : enclosureRoomLoops.some(
+        (roomLoop: any) =>
+          enclosurePlanPoints.every((candidatePoint: any) => inside(candidatePoint, roomLoop)) &&
+          !enclosurePlanPoints.some((candidatePoint: any, pointIndex: any) => {
+            const nextCandidatePoint = enclosurePlanPoints[(pointIndex + 1) % enclosurePlanPoints.length]
+            return roomLoop.some((roomPoint: any, roomIndex: any) => {
+              const nextRoomPoint = roomLoop[(roomIndex + 1) % roomLoop.length]
+              return (
+                crossProduct2d(candidatePoint, nextCandidatePoint, roomPoint) *
+                  crossProduct2d(candidatePoint, nextCandidatePoint, nextRoomPoint) <
+                  -1e-10 &&
+                crossProduct2d(roomPoint, nextRoomPoint, candidatePoint) *
+                  crossProduct2d(roomPoint, nextRoomPoint, nextCandidatePoint) <
+                  -1e-10
+              )
+            })
+          }),
+      )
+}
+export function enclosedCourtyardPolygons(
+  enclosureSceneItems: any,
+  enclosureRoomLoops: any,
+  enclosurePixelsPerMeter: any,
+) {
+  if (!enclosureRoomLoops.length) return []
+  const enclosedPolygons: any[] = []
+  for (const enclosureItem of enclosureSceneItems) {
+    if (enclosureItem.type !== 'courtyard-area' || !(enclosureItem.drawing?.points?.length >= 3)) continue
+    const enclosureOutline = drawingPlanPoints(enclosureItem, enclosurePixelsPerMeter)
+    if (!enclosedDrawing(enclosureItem, enclosureRoomLoops, enclosurePixelsPerMeter, enclosureOutline)) continue
+    const enclosureHoles: any[] = []
+    for (const enclosureHole of enclosureItem.drawing.holes || []) {
+      const plannedHole = drawingPlanPoints(enclosureItem, enclosurePixelsPerMeter, enclosureHole)
+      validHole(plannedHole, enclosureOutline, enclosureHoles) && enclosureHoles.push(plannedHole)
+    }
+    enclosedPolygons.push(
+      ...(enclosureHoles.length ? triangulatePlanLoops(enclosureOutline, enclosureHoles) : [enclosureOutline]),
+    )
+  }
+  return enclosedPolygons
+}
 export function packDrawingPoints(planPoints: any, pixelsPerMeter: any, holePointLists: any[] = []) {
   const xValues = planPoints.map((pointForX: any) => pointForX.x),
     yValues = planPoints.map((pointForY: any) => pointForY.y),
@@ -718,78 +776,133 @@ export function anchorGate(
       true)
     : (delete anchorGateItem.courtyardGate, false)
 }
-export function syncCourtyardGates(syncSceneItems: any, syncPixelsPerMeter: any) {
-  for (const syncedGate of syncSceneItems.filter(isCourtyardGate)) {
-    if (!syncedGate.courtyardGate) continue
-    const linkedFence = syncSceneItems.find(
-      (candidateItem: any) =>
-        candidateItem.id === syncedGate.courtyardGate.fenceId && candidateItem.type === 'courtyard-fence',
-    )
-    if (!linkedFence) {
-      delete syncedGate.courtyardGate
-      continue
-    }
-    const linkedFencePoints = drawingPlanPoints(linkedFence, syncPixelsPerMeter)
-    linkedFence.drawing.closed && linkedFencePoints.push(linkedFencePoints[0])
-    const segmentLengths = linkedFencePoints
-      .slice(1)
-      .map((pathSegmentEnd: any, segmentStartIndex: any) =>
-        Math.hypot(
-          pathSegmentEnd.x - linkedFencePoints[segmentStartIndex].x,
-          pathSegmentEnd.y - linkedFencePoints[segmentStartIndex].y,
-        ),
+export function courtyardPerimeterLoops(
+  perimeterBaseLoops: any,
+  perimeterSceneItems: any,
+  perimeterPixelsPerMeter: any,
+  perimeterToGroundPoint: any,
+  perimeterWalls: any[] = [],
+) {
+  return perimeterSceneItems.some(
+    (perimeterItem: any) => perimeterItem.type === 'courtyard-area' || perimeterItem.type === 'courtyard-fence',
+  )
+    ? courtyardFootprintLoops(
+        perimeterBaseLoops,
+        perimeterSceneItems,
+        perimeterPixelsPerMeter,
+        perimeterToGroundPoint,
+        perimeterWalls,
       )
-    let targetDistance =
-      segmentLengths.reduce((sumLength: any, lengthSummand: any) => sumLength + lengthSummand, 0) *
-      syncedGate.courtyardGate.fraction
-    for (let segmentCursor = 0; segmentCursor < segmentLengths.length; segmentCursor++) {
-      if (targetDistance > segmentLengths[segmentCursor] && segmentCursor < segmentLengths.length - 1) {
-        targetDistance -= segmentLengths[segmentCursor]
-        continue
-      }
-      const fenceSegmentStart = linkedFencePoints[segmentCursor],
-        fenceSegmentEnd = linkedFencePoints[segmentCursor + 1],
-        positionRatio = clamp(targetDistance / (segmentLengths[segmentCursor] || 1), 0, 1)
-      ;(syncedGate.x = fenceSegmentStart.x + (fenceSegmentEnd.x - fenceSegmentStart.x) * positionRatio),
-        (syncedGate.y = fenceSegmentStart.y + (fenceSegmentEnd.y - fenceSegmentStart.y) * positionRatio),
-        (syncedGate.rotation =
-          (Math.atan2(fenceSegmentEnd.y - fenceSegmentStart.y, fenceSegmentEnd.x - fenceSegmentStart.x) * 180) /
-          Math.PI),
-        (syncedGate.elevation = linkedFence.elevation || 0)
-      break
-    }
+        .filter((perimeterLoop: any) => polygonArea(perimeterLoop) > 0)
+        .map((perimeterLoop: any) =>
+          perimeterLoop.map((perimeterPoint: any) => ({
+            x: perimeterPoint.x,
+            z: perimeterPoint.y,
+          })),
+        )
+    : perimeterBaseLoops
+}
+function fenceGateLegs(fenceDrawing: any) {
+  const gateFencePoints = pathPoints(fenceDrawing)
+  let runningOffset = 0
+  const legs: any[] = []
+  for (let legIndex = 1; legIndex < gateFencePoints.length; legIndex++) {
+    const legStart = gateFencePoints[legIndex - 1],
+      legEnd = gateFencePoints[legIndex],
+      deltaX = legEnd.x - legStart.x,
+      deltaY = legEnd.y - legStart.y,
+      length = Math.hypot(deltaX, deltaY)
+    if (length < 1e-8) continue
+    legs.push({ start: legStart, dx: deltaX, dy: deltaY, length, offset: runningOffset })
+    runningOffset += length
+  }
+  return { legs, total: runningOffset }
+}
+function gatePlacementOnLegs(gateItem: any, fenceGeometry: { legs: any[]; total: number }) {
+  const targetDistance = clamp(gateItem.courtyardGate.fraction, 0, 1) * fenceGeometry.total,
+    activeLeg = fenceGeometry.legs.find(
+      (legCandidate: any) => targetDistance <= legCandidate.offset + legCandidate.length,
+    )
+  if (!activeLeg || !(gateItem.width > 0) || activeLeg.length + 1e-8 < gateItem.width) return null
+  const halfWidth = gateItem.width / 2,
+    alongLeg = clamp(targetDistance - activeLeg.offset, halfWidth, Math.max(halfWidth, activeLeg.length - halfWidth)),
+    segmentRatio = alongLeg / activeLeg.length
+  return {
+    x: activeLeg.start.x + activeLeg.dx * segmentRatio,
+    y: activeLeg.start.y + activeLeg.dy * segmentRatio,
+    angle: Math.atan2(activeLeg.dy, activeLeg.dx),
+    offset: activeLeg.offset + alongLeg - halfWidth,
+    width: gateItem.width,
+    clamped: Math.abs(alongLeg - (targetDistance - activeLeg.offset)) > 1e-8,
   }
 }
-export function fenceOpenings(openingFence: any, openingSceneItems: any) {
-  const openingFencePoints = pathPoints(openingFence),
-    openingFenceLength = openingFencePoints
-      .slice(1)
-      .reduce(
-        (runningLength: any, openingPathPoint: any, openingPointIndex: any) =>
-          runningLength +
-          Math.hypot(
-            openingPathPoint.x - openingFencePoints[openingPointIndex].x,
-            openingPathPoint.y - openingFencePoints[openingPointIndex].y,
-          ),
-        0,
-      )
-  return openingSceneItems
-    .filter(
-      (candidateGate: any) =>
-        isCourtyardGate(candidateGate) && candidateGate.courtyardGate?.fenceId === openingFence.id,
+export function syncCourtyardGates(
+  syncSceneItems: any,
+  syncPixelsPerMeter: any,
+  { onlyClamped = false }: { onlyClamped?: boolean } = {},
+) {
+  const unresolvedGateIds = new Set(),
+    syncedGateList = syncSceneItems.filter(
+      (candidateGate: any) => isCourtyardGate(candidateGate) && candidateGate.courtyardGate,
     )
-    .map((openingGate: any) => ({
-      offset: Math.max(0, openingFenceLength * openingGate.courtyardGate.fraction - openingGate.width / 2),
-      width: openingGate.width,
-    }))
+  if (!syncedGateList.length) return unresolvedGateIds
+  const fenceById = new Map<string, any>(
+      syncSceneItems
+        .filter((candidateFence: any) => candidateFence.type === 'courtyard-fence')
+        .map((candidateFence: any) => [candidateFence.id, candidateFence]),
+    ),
+    fenceGeometryCache = new Map()
+  for (const syncedGate of syncedGateList) {
+    const linkedFence = fenceById.get(syncedGate.courtyardGate.fenceId)
+    if (!linkedFence) {
+      onlyClamped || delete syncedGate.courtyardGate
+      continue
+    }
+    fenceGeometryCache.has(linkedFence.id) || fenceGeometryCache.set(linkedFence.id, fenceGateLegs(linkedFence))
+    const placement = gatePlacementOnLegs(syncedGate, fenceGeometryCache.get(linkedFence.id))
+    if (!placement) {
+      unresolvedGateIds.add(syncedGate.id)
+      continue
+    }
+    if (onlyClamped && !placement.clamped) continue
+    const fenceRotationRad = ((linkedFence.rotation || 0) * Math.PI) / 180,
+      fenceRotationCos = Math.cos(fenceRotationRad),
+      fenceRotationSin = Math.sin(fenceRotationRad)
+    ;(syncedGate.x =
+      linkedFence.x + (placement.x * fenceRotationCos - placement.y * fenceRotationSin) * syncPixelsPerMeter),
+      (syncedGate.y =
+        linkedFence.y + (placement.x * fenceRotationSin + placement.y * fenceRotationCos) * syncPixelsPerMeter)
+    const worldAngle = placement.angle + fenceRotationRad
+    ;(syncedGate.rotation = (Math.atan2(Math.sin(worldAngle), Math.cos(worldAngle)) * 180) / Math.PI),
+      (syncedGate.elevation = linkedFence.elevation || 0)
+  }
+  return unresolvedGateIds
+}
+export function fenceOpenings(openingFence: any, openingSceneItems: any) {
+  const openingGates = openingSceneItems.filter(
+    (candidateGate: any) => isCourtyardGate(candidateGate) && candidateGate.courtyardGate?.fenceId === openingFence.id,
+  )
+  if (!openingGates.length) return []
+  const fenceGeometry = fenceGateLegs(openingFence)
+  return openingGates.flatMap((openingGate: any) => {
+    const placement = gatePlacementOnLegs(openingGate, fenceGeometry)
+    return placement ? [{ offset: placement.offset, width: placement.width }] : []
+  })
 }
 export function surfaceExclusions(
   exclusionSurfaceDrawing: any,
   exclusionSceneItems: any,
-  buildingLoops: any,
+  buildingLoopsOrMasks: any,
   exclusionPixelsPerMeter: any,
 ) {
-  const exclusionFootprints = localBuildingFootprints(exclusionSurfaceDrawing, buildingLoops, exclusionPixelsPerMeter),
+  const surfaceMasks = Array.isArray(buildingLoopsOrMasks) ? null : buildingLoopsOrMasks,
+    isEnclosedSurface = surfaceMasks?.rooms
+      ? enclosedDrawing(exclusionSurfaceDrawing, surfaceMasks.rooms, exclusionPixelsPerMeter)
+      : false,
+    footprintLoops = isEnclosedSurface
+      ? surfaceMasks.walls
+      : (surfaceMasks?.exterior ?? (Array.isArray(buildingLoopsOrMasks) ? buildingLoopsOrMasks : [])),
+    exclusionFootprints = localBuildingFootprints(exclusionSurfaceDrawing, footprintLoops, exclusionPixelsPerMeter),
     surfaceIndex = exclusionSceneItems.findIndex((indexedItem: any) => indexedItem.id === exclusionSurfaceDrawing.id)
   for (const otherSurface of exclusionSceneItems.slice(surfaceIndex + 1)) {
     if (
@@ -799,7 +912,10 @@ export function surfaceExclusions(
           courtyardSurfaceRise(otherSurface) -
           (exclusionSurfaceDrawing.elevation || 0) -
           courtyardSurfaceRise(exclusionSurfaceDrawing),
-      ) > 0.003
+      ) > 0.003 ||
+      (isEnclosedSurface &&
+        surfaceMasks?.rooms &&
+        !enclosedDrawing(otherSurface, surfaceMasks.rooms, exclusionPixelsPerMeter))
     )
       continue
     const otherOutlinePoints = drawingPlanPoints(otherSurface, exclusionPixelsPerMeter),
@@ -816,16 +932,7 @@ export function surfaceExclusions(
           ),
         ),
       ),
-      exclusionVectorLoops = [otherOutlinePoints, ...validHoleLoops].map((exclusionLoopToVectorize) =>
-        exclusionLoopToVectorize.map(
-          (exclusionLoopPoint: any) => new Vector2(exclusionLoopPoint.x, exclusionLoopPoint.y),
-        ),
-      ),
-      exclusionFlatVertices = exclusionVectorLoops.flat(),
-      triangulatedTriangles = ShapeUtils.triangulateShape(exclusionVectorLoops[0], exclusionVectorLoops.slice(1)).map(
-        (exclusionTriangle: any) =>
-          exclusionTriangle.map((exclusionVertexIndex: any) => exclusionFlatVertices[exclusionVertexIndex]),
-      )
+      triangulatedTriangles = triangulatePlanLoops(otherOutlinePoints, validHoleLoops)
     exclusionFootprints.push(
       ...localBuildingFootprints(exclusionSurfaceDrawing, triangulatedTriangles, exclusionPixelsPerMeter),
     )

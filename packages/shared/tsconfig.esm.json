@@ -3,8 +3,8 @@
   "compilerOptions": {
     "module": "ES2020",
     "moduleResolution": "bundler",
-    "outDir": "./dist",
-    "declaration": true,
-    "declarationMap": true
+    "declaration": false,
+    "declarationMap": false,
+    "noEmit": true
   }
 }

@@ -5,8 +5,9 @@ URL 变了内容才变，缓存天然安全。但还有一批**稳定 URL** —�
 浏览器都得靠 ``ETag``/``Last-Modified`` 回源协商。协商本身没错，问题是：升级之后，如果某个中间
 层（Service Worker、共享缓存、代理）拿旧响应顶了回来，页面就会「新外壳 + 旧资源」混着跑。
 
-做法：构建期写一份 ``resource-version.json``（内容哈希，16 位小写十六进制），后端在拼 URL 时
-把它作为一个 ``?v=`` 参数补上。升级换 revision → URL 变了 → 旧缓存条目自然不会被命中。
+做法：构建期写一份 ``resource-version.json``（全局 revision + 逐文件内容哈希，16 位小写
+十六进制），后端在拼 URL 时把**目标文件自己的哈希**作为 ``?v=`` 参数补上。只改一个 CSS/JSON
+只会换它自己的 URL，不再整站 cache busting；升级后 URL 变了 → 旧缓存条目自然不会被命中。
 
 与上游 ``app/frontend_resources.py`` 的差异只有一处：按 ``(路径, mtime_ns, size)`` 记忆化，
 避免每个请求都读一次盘。本项目的 ``get_stage`` 是同步 ``def``（跑在线程池）且每个 3D iframe
@@ -37,15 +38,23 @@ RESOURCE_VERSION_FILE = "resource-version.json"
 #: 16 位小写十六进制。上游同一格式，不要放宽 —— 它是「构建期一定写得出来」的断言。
 _REVISION_PATTERN = re.compile(r"[0-9a-f]{16}")
 
-#: ``(绝对路径, mtime_ns, size) -> revision``。
+@dataclass(frozen=True)
+class FrontendResourceVersion:
+    """``resource-version.json`` 的只读视图：全局 revision + 逐文件内容哈希。"""
+
+    revision: str
+    files: Mapping[str, str]
+
+
+#: ``(绝对路径, mtime_ns, size) -> FrontendResourceVersion``。
 #: 重建产物会换 mtime 与 size，键自然失效；不需要额外的失效信号。
 #: 共用 `revision_cache` 的有界 LRU：这里是个不设上限的 dict，
 #: 长期运行会随产物轮换只涨不落（同一个进程跑多次热更新时尤其明显）。
-_revision_cache: RevisionCache[Any, str] = frontend_revision_cache
+_revision_cache: RevisionCache[Any, FrontendResourceVersion] = frontend_revision_cache
 
 
-def read_resource_revision(frontend_dir: Path) -> str:
-    """读 ``<frontend_dir>/resource-version.json`` 里的 ``revision`` 并校验格式。
+def read_resource_version(frontend_dir: Path) -> FrontendResourceVersion:
+    """读 ``<frontend_dir>/resource-version.json`` 并校验格式。
 
     异常取舍（照上游，不要在这里「顺手容错」）：
 
@@ -64,18 +73,42 @@ def read_resource_revision(frontend_dir: Path) -> str:
     revision = payload["revision"]
     if not isinstance(revision, str) or not _REVISION_PATTERN.fullmatch(revision):
         raise ValueError("Invalid frontend resource revision")
-    return _revision_cache.put(cache_key, revision)
+    raw_files = payload.get("files", {})
+    if raw_files is None:
+        raw_files = {}
+    if not isinstance(raw_files, dict):
+        raise ValueError("Invalid frontend resource version files")
+    files: dict[str, str] = {}
+    for key, value in raw_files.items():
+        if not isinstance(key, str) or not key.startswith("/") or not isinstance(value, str):
+            raise ValueError("Invalid frontend resource version entry")
+        if not _REVISION_PATTERN.fullmatch(value):
+            raise ValueError("Invalid frontend resource version entry")
+        files[key] = value
+    version = FrontendResourceVersion(revision=revision, files=files)
+    return _revision_cache.put(cache_key, version)
+
+
+def read_resource_revision(frontend_dir: Path) -> str:
+    """只返回全局 revision（兼容既有调用方，如全局日志导出头）。"""
+    return read_resource_version(frontend_dir).revision
+
+
+def read_resource_asset_versions(frontend_dir: Path) -> Mapping[str, str]:
+    """返回逐文件内容哈希映射（``公开 URL 路径 -> 16 位哈希``）。"""
+    return read_resource_version(frontend_dir).files
 
 
 def frontend_resource_url(frontend_dir: Path, url: str) -> str:
-    """给 ``url`` 补上构建期 revision，并去掉它原有的所有 ``v`` 参数。
+    """给 ``url`` 补上目标文件的构建期内容哈希，并去掉它原有的所有 ``v`` 参数。
 
-    为什么是「去掉」而不是「覆盖」：同一条 URL 上叠着多个 ``v`` 时（上游
-    ``stage.css?v=2026…-2026…`` 有 59 段），浏览器会把每一种组合当成不同 URL。把旧 tag
-    链留着、再追加一个新 ``v``，等于**制造**缓存碎片。整条链丢掉、只留新 revision 才是收敛。
+    优先用 ``files[path]``（逐文件内容哈希）；未登记 / 旧清单退回全局 ``revision``。
+    为什么是「去掉」而不是「覆盖」：同一条 URL 上叠着多个 ``v`` 时，浏览器会把每一种组合
+    当成不同 URL。把旧 tag 链留着、再追加一个新 ``v``，等于**制造**缓存碎片。整条链丢掉、
+    只留当前版本才是收敛。
     """
     try:
-        revision = read_resource_revision(frontend_dir)
+        resource_version = read_resource_version(frontend_dir)
     except FileNotFoundError as exc:
         # 没走构建的开发形态（或产物尚未就绪）：原样返回，不报错也不加参数。
         # 仍然留一条 debug：线上看到「URL 少了 ?v=」时，能一眼分辨是「没构建」而不是
@@ -83,12 +116,13 @@ def frontend_resource_url(frontend_dir: Path, url: str) -> str:
         logger.debug("未找到资源版本清单，URL 原样返回：%s", exc)
         return url
     parts = urlsplit(url)
+    version = resource_version.files.get(parts.path, resource_version.revision)
     query = [
         (key, value)
         for key, value in parse_qsl(parts.query, keep_blank_values=True)
         if key != "v"
     ]
-    query.append(("v", revision))
+    query.append(("v", version))
     return urlunsplit(parts._replace(query=urlencode(query)))
 
 

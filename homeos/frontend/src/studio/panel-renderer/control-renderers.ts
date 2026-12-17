@@ -70,6 +70,7 @@ import {
 import { showRuntimeDialog } from './popups'
 import { cameraPopupLayout as cameraPopupLayoutImpl, cameraPreviewRatio, popupPlacement } from '../bridge/presets'
 import { mountCameraMedia } from '@/studio/panel-renderer/registry/camera-media'
+import { mountCameraPages } from '@/studio/platform/camera/camera-pages'
 import { createCameraAudio, mountCameraAudioButton } from '@/studio/shared/camera'
 import type { CameraAudioHandle } from '@/studio/shared/camera'
 import {
@@ -3286,7 +3287,11 @@ export function openInteraction3dCameraPreview(
       },
     },
     {
-      interaction3d: cameraPreviewOptions,
+      interaction3d: {
+        ...cameraPreviewOptions,
+        cameraId: cameraControlComponent.id || '',
+        secondSource: cameraControlComponent.secondSource,
+      },
       // 中继取址要「interaction3d 组件 id + 标记 id」这一对，弹窗自己没有，得由舞台传下来。
       projectId: cameraPreviewOptions.projectId || '',
       componentId: cameraPreviewOptions.componentId || '',
@@ -3463,6 +3468,8 @@ export function showCameraPreview(
         cameraPreviewStage.classList.remove('is-connecting', 'is-revealing'),
         cameraPreviewStage.classList.add('is-unavailable')
     }
+  const secondCameraSource = cameraInteractionConfig?.secondSource
+  const hasSecondCameraSource = !!secondCameraSource && hasLiveVideo
   let cameraMediaRatio = isContainRatio ? cameraPreviewRatio(cameraEntityId) : 16 / 9
   const layoutCameraPreview = () => {
     if (cameraInteractionConfig) {
@@ -3476,27 +3483,76 @@ export function showCameraPreview(
       (cameraPreviewStage.style.aspectRatio = String(cameraMediaRatio)),
       (cameraPreviewStage.style.borderRadius = '16px')
   }
-  if (isMediaVisible && !isCameraPreview) {
+  const mountCameraPage = (page: number) => {
+    const pageSource = page === 1 ? secondCameraSource : null
+    const pageIsGo2rtc = pageSource
+      ? pageSource.cameraSource === 'go2rtc'
+      : cameraComponent.properties?.cameraSource === 'go2rtc'
+    const pageEntityId = pageSource ? (pageIsGo2rtc ? '' : String(pageSource.entityId || '')) : cameraEntityId
+    const pageGo2rtcUrl = pageSource ? (pageIsGo2rtc ? String(pageSource.go2rtcUrl || '').trim() : '') : cameraGo2rtcUrl
+    const pageCleanups: Array<() => void> = []
+    let isPageActive = true
+    isCameraReady = false
+    if (hasSecondCameraSource) {
+      cameraAudio?.dispose()
+      cameraAudio = null
+      cameraPreviewStatus.textContent = '正在加载画面'
+      cameraPreviewStatus.classList.remove('is-live', 'is-unavailable')
+      cameraPreviewStatus.classList.add('is-connecting')
+      cameraPreviewStage.classList.remove('is-ready', 'is-unavailable', 'is-suspended', 'is-revealing')
+      cameraPreviewStage.classList.add('is-connecting')
+      for (const stateKey of ['cameraError', 'cameraTransport', 'cameraHlsSource', 'cameraVisualState'])
+        delete cameraPreviewStage.dataset[stateKey]
+    }
     const cameraLoadingHint = document.createElement('span')
-    ;(cameraLoadingHint.textContent = '正在载入摄像头实时预览'), cameraPreviewStage.append(cameraLoadingHint)
+    cameraLoadingHint.textContent = '正在载入摄像头实时预览'
+    cameraPreviewStage.append(cameraLoadingHint)
     const cameraMediaMount = mountCameraMedia({
         container: cameraPreviewStage,
-        entityId: cameraEntityId,
+        entityId: pageEntityId,
         label: cameraPreviewTitle.textContent,
         objectFit: isContainRatio ? 'contain' : 'fill',
         placeholder: cameraLoadingHint,
+        lens: page + 1,
         onStateChange: (cameraVisualState: string) => {
-          // 重连/挂起要能在状态标签上看出来，否则断线期间标签会一直挂「正在连接」。
-          if (cameraVisualState === 'reconnecting') cameraPreviewStatus.textContent = '正在重连'
-          else if (cameraVisualState === 'suspended') cameraPreviewStatus.textContent = '后台已暂停'
+          if (!isPageActive) return
+          if (cameraVisualState === 'snapshot-stale') {
+            isCameraReady = false
+            cameraPreviewStatus.textContent = '快照刷新失败'
+            cameraPreviewStatus.classList.remove('is-live')
+            return
+          }
+          if (['connecting', 'reconnecting', 'suspended', 'paused'].includes(cameraVisualState)) {
+            isCameraReady = false
+            cameraPreviewStatus.textContent =
+              cameraVisualState === 'paused'
+                ? '画面已暂停'
+                : cameraVisualState === 'suspended'
+                  ? '后台已暂停'
+                  : cameraVisualState === 'reconnecting'
+                    ? '正在重连'
+                    : '正在连接'
+            cameraPreviewStatus.classList.remove('is-live', 'is-unavailable')
+            cameraPreviewStatus.classList.toggle(
+              'is-connecting',
+              cameraVisualState !== 'suspended' && cameraVisualState !== 'paused',
+            )
+            cameraPreviewStage.classList.remove('is-live', 'is-unavailable')
+            cameraPreviewStage.classList.toggle('is-suspended', cameraVisualState === 'suspended')
+          }
         },
-        onReady: handleCameraReady,
-        onUnavailable: handleCameraUnavailable,
+        onReady: () => {
+          if (isPageActive) handleCameraReady()
+        },
+        onUnavailable: () => {
+          if (isPageActive) handleCameraUnavailable()
+        },
         // 视频元素一建好就绑定声音控制器；音轨探测结果随后通过 setMedia 回填。
         onVideoReady: (videoElement: HTMLVideoElement) => {
+          if (!isPageActive) return
           cameraAudio = createCameraAudio({
             video: videoElement,
-            isCurrent: () => cameraPreviewDialog.isConnected,
+            isCurrent: () => isPageActive && cameraPreviewDialog.isConnected,
             onError: () => {
               // 文案：把「怎么办」一起说出来，否则用户只会反复点同一个按钮。
               if (cameraPreviewDialog.isConnected)
@@ -3506,30 +3562,31 @@ export function showCameraPreview(
           mountCameraAudioButton({
             host: cameraPreviewHeading,
             audio: cameraAudio,
-            cleanup: (register: () => void) => cameraCleanupCallbacks.push(register),
+            cleanup: (register: () => void) => pageCleanups.push(register),
           })
         },
         onAudioAvailability: (supported: boolean, hasAudio: boolean | null) => {
           cameraAudio?.setMedia(supported, hasAudio)
         },
-        go2rtcUrl: cameraGo2rtcUrl,
+        go2rtcUrl: pageGo2rtcUrl,
         // 显式传入优先：3D 场景里 componentId 是 interaction3d 组件、cameraId 是标记 id。
         projectId: cameraPreviewProjectId || self.document?.projectId || '',
         componentId: cameraPreviewComponentId || cameraComponent.id || '',
         cameraId: cameraPreviewCameraId || '',
         cleanup: (cleanupRegistration: any) => {
-          cameraCleanupCallbacks.push(cleanupRegistration)
+          pageCleanups.push(cleanupRegistration)
         },
       }),
       syncCameraMediaSize = (mediaWidth: any, mediaHeight: any) => {
         // 「压缩 16:9」不跟随视频原始比例，固定 16:9。
-        !isContainRatio ||
+        !isPageActive ||
+          !isContainRatio ||
           !Number.isFinite(mediaWidth) ||
           !Number.isFinite(mediaHeight) ||
           mediaWidth <= 0 ||
           mediaHeight <= 0 ||
           ((cameraMediaRatio = mediaWidth / mediaHeight),
-          cameraPreviewRatio(cameraEntityId, cameraMediaRatio),
+          cameraPreviewRatio(pageEntityId || cameraEntityId, cameraMediaRatio),
           layoutCameraPreview())
       },
       handleVideoMetadata = () =>
@@ -3539,11 +3596,33 @@ export function showCameraPreview(
     cameraMediaMount.video.addEventListener('loadedmetadata', handleVideoMetadata),
       cameraMediaMount.video.addEventListener('resize', handleVideoMetadata),
       cameraMediaMount.image.addEventListener('load', handleImageLoad),
-      cameraCleanupCallbacks.push(() =>
-        cameraMediaMount.video.removeEventListener('loadedmetadata', handleVideoMetadata),
-      ),
-      cameraCleanupCallbacks.push(() => cameraMediaMount.video.removeEventListener('resize', handleVideoMetadata)),
-      cameraCleanupCallbacks.push(() => cameraMediaMount.image.removeEventListener('load', handleImageLoad))
+      pageCleanups.push(() => cameraMediaMount.video.removeEventListener('loadedmetadata', handleVideoMetadata)),
+      pageCleanups.push(() => cameraMediaMount.video.removeEventListener('resize', handleVideoMetadata)),
+      pageCleanups.push(() => cameraMediaMount.image.removeEventListener('load', handleImageLoad)),
+      pageCleanups.push(() => {
+        cameraMediaMount.video.remove()
+        cameraMediaMount.image.remove()
+        cameraLoadingHint.remove()
+      })
+    return () => {
+      if (!isPageActive) return
+      isPageActive = false
+      for (const cleanupFn of pageCleanups.splice(0)) cleanupFn()
+      cameraAudio?.dispose()
+      cameraAudio = null
+    }
+  }
+  if (isMediaVisible && !isCameraPreview) {
+    if (hasSecondCameraSource) {
+      cameraCleanupCallbacks.push(
+        mountCameraPages(cameraPreviewStage, (page) => {
+          const disposePage = mountCameraPage(page)
+          return disposePage
+        }),
+      )
+    } else {
+      cameraCleanupCallbacks.push(mountCameraPage(0))
+    }
   } else {
     if (isCameraPreview) {
       ;(cameraPreviewStatus.textContent = '预览模式'),

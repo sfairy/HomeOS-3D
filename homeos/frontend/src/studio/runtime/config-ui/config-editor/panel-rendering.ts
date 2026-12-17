@@ -16,6 +16,7 @@ import {
 } from './rendering/panel-sections'
 import { ensureInteraction3dSelectControls } from '../select-controls'
 import { renderBoilerSection as renderBoilerSectionCore } from './rendering/boiler-section'
+import { floorHeatingSensorError } from './rendering/floor-heating-section'
 import { renderPanelImpl as renderPanelCore } from './rendering/panel-assembly'
 import {
   openAddDialog as openAddDialogCore,
@@ -424,6 +425,17 @@ export function attachEditorPanelRendering(editorHost: any) {
         configurationFeedback.failed(new Error(chargingErrorMessage))
         return
       }
+    }
+    const draftEnvironment = editorHost.draftProperties.environment || {}
+    const invalidFloorHeatingItem = [
+      ...(draftEnvironment.heatingBoilers || []),
+      ...(draftEnvironment.waterHeaters || []),
+    ].find((floorHeatingItem: any) => floorHeatingSensorError(floorHeatingItem))
+    if (invalidFloorHeatingItem) {
+      const floorHeatingError = floorHeatingSensorError(invalidFloorHeatingItem) as string
+      editorHost.errorMessageElement.textContent = floorHeatingError
+      configurationFeedback.failed(new Error(floorHeatingError))
+      return
     }
     const savedSnapshot = configurationFeedback.capture()
     ;(editorHost.isSaving = true),

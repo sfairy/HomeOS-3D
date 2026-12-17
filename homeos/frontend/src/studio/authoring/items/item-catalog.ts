@@ -583,6 +583,14 @@ const furnitureCatalog = {
     height: 3.72,
     color: '#8b95a6',
   },
+  'module-steps': {
+    name: '模块台阶',
+    glyph: '⇧',
+    width: 1.5,
+    depth: 1.2,
+    height: 0.6,
+    color: '#c5b6a2',
+  },
   chair: {
     name: '椅子',
     glyph: '◇',
@@ -2289,7 +2297,23 @@ export const applianceItemTypeSet = new Set([
 
 export const lampItemTypeSet = new Set(['downlight', 'ceilinglight', 'striplight'])
 
-export const stairItemTypeSet = new Set(['stairs', 'steelstairs', 'glassstairs', 'floatingstairs', 'spiral-stairs'])
+export const stairItemTypeSet = new Set([
+  'stairs',
+  'steelstairs',
+  'glassstairs',
+  'floatingstairs',
+  'spiral-stairs',
+  'module-steps',
+])
+
+/** 模块台阶按总高和进深自动分级（1..64）；其它楼梯固定 10 级绘制。 */
+export function stairStepCount(item: { type?: unknown; depth?: unknown; height?: unknown } | null | undefined): number {
+  if (!item || item.type !== 'module-steps') return 10
+  const depth = Number(item.depth),
+    height = Number(item.height)
+  if (!Number.isFinite(depth) || !Number.isFinite(height)) return 1
+  return Math.max(1, Math.min(64, Math.round((depth / 0.3 + height / 0.15) / 2)))
+}
 
 export const openStairTypeSet = new Set(['steelstairs', 'glassstairs', 'floatingstairs'])
 

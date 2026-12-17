@@ -8,6 +8,8 @@
  * （同为 :root 令牌，后加载的赢）。
  */
 
+import { versionedAssetUrl } from './shared/util/asset-revision'
+
 export interface PageAssets {
   /** document.title。 */
   title: string
@@ -154,18 +156,6 @@ function hrefKey(href: string): string {
 }
 
 /**
- * 当前外壳的资源版本查询串（如 `?v=f1422416e0cb9c82`），没有则空串。
- *
- * 从 `spa-shell.css` 那条链接上取：它是 index.html 里必定存在、且构建期一定会被打上
- * revision 的稳定 URL。运行时新挂的样式表沿用同一个查询串 —— 同一份 CSS 全站只有一个
- * URL，否则「预装的那张」和「运行时挂的那张」会被浏览器当成两份资源。
- */
-function shellRevisionQuery(): string {
-  const href = document.head.querySelector<HTMLLinkElement>(ANCHOR_SELECTOR)?.getAttribute('href') || ''
-  const cut = href.indexOf('?')
-  return cut === -1 ? '' : href.slice(cut)
-}
-/**
  * 锚点缺失时的兜底落点：第一张**非受管**样式表（即 Vite 打包进来的那张）。
  *
  * 路线由外观（app.css / display.css / 3d-studio/studio.css…）必须排在打包 CSS **之前**：
@@ -242,12 +232,11 @@ function placeManagedStylesheet(el: HTMLLinkElement, cursor: Element | null): El
 
 /** 让受管样式表按 `urls` 的顺序、紧跟在 SPA 外壳样式之后挂载（已在位则一条 DOM 变更都不产生）。 */
 function applyStylesheets(urls: readonly string[]): void {
-  const revision = shellRevisionQuery()
   const anchor: Element | null = document.head.querySelector(ANCHOR_SELECTOR)
-  // 期望集合按**路径**比对，并带上外壳的 revision：预装的 `<link>` 已经带 `?v=`，
+  // 期望集合按**路径**比对：预装的 `<link>` 已经带逐文件 `?v=<hash>`，
   // 裸路径比对会把它们判成多余、摘掉再挂（首帧闪烁 + 二次下载）。
   const desired = new Set(urls.map((url) => hrefKey(url)))
-  const targetHref = (url: string) => (revision ? `${url}${revision}` : url)
+  const targetHref = (url: string) => versionedAssetUrl(url)
   for (const el of [...document.head.querySelectorAll<HTMLLinkElement>(`link[${MANAGED_ATTR}]`)]) {
     if (!desired.has(hrefKey(el.getAttribute('href') || ''))) el.remove()
   }
@@ -339,7 +328,7 @@ export function applyPageAssets(assets: PageAssets | undefined, options?: ApplyP
   setMeta('spa-viewport', 'content', assets.viewport)
   setMeta('spa-theme-color', 'content', assets.themeColor)
   const manifest = document.getElementById('spa-manifest')
-  if (manifest) manifest.setAttribute('href', assets.manifest)
+  if (manifest) manifest.setAttribute('href', versionedAssetUrl(assets.manifest))
   const keep = options?.keepStylesheets ?? []
   applyStylesheets(keep.length > 0 ? [...new Set([...keep, ...assets.stylesheets])] : assets.stylesheets)
 }
@@ -476,7 +465,6 @@ export function stagePageStylesheets(
   timeoutMs = PAGE_SWAP_STYLES_TIMEOUT_MS,
 ): Promise<boolean> {
   if (typeof document === 'undefined' || !assets) return Promise.resolve(true)
-  const revision = shellRevisionQuery()
   const anchor: Element | null = document.head.querySelector(ANCHOR_SELECTOR)
   /**
    * 预装节点**一次性摆到位**（紧跟 `spa-shell.css`、按清单顺序）。
@@ -500,7 +488,7 @@ export function stagePageStylesheets(
     // `not all` = 永不匹配：下载与解析照常，层叠不参与。
     el.media = 'not all'
     el.setAttribute(STAGED_ATTR, 'css')
-    el.setAttribute('href', revision ? `${url}${revision}` : url)
+    el.setAttribute('href', versionedAssetUrl(url))
     cursor = placeManagedStylesheet(el, cursor)
   }
   return whenStylesheetsApplied(assets.stylesheets, timeoutMs)

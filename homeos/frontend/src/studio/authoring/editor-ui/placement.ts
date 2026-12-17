@@ -10,6 +10,7 @@ import {
 } from '../loaders/external-models/user-decoration-models'
 import { isPlacedItemHidden, isPlacedItemLocked } from '../items/placement/placed-item-state'
 import { cachePanelRatios } from './workspace'
+import { validateLevelsScene } from '../plan/levels-trial'
 
 /**
  * 平面画布的 2D 上下文（从 `boot.ts` 切出）。
@@ -129,6 +130,25 @@ export function commitWallHeight(runtime: StudioAppRuntime) {
       )
     )
   ) {
+    const candidateScene = {
+        ...runtime.appCtx.studioState,
+        walls: runtime.appCtx.studioState.walls.map((candidateWall: any) => ({
+          ...candidateWall,
+          height: committedWallHeight,
+        })),
+      },
+      pixelsPerMeter = runtime.getPixelsPerMeter() || 100,
+      conflict = validateLevelsScene(
+        (runtime.appCtx.studioState as any).floorRegions || [],
+        runtime.appCtx.studioState as any,
+        candidateScene as any,
+        pixelsPerMeter,
+      )
+    if (conflict) {
+      runtime.showToast(conflict, 'error')
+      syncControlValue(runtime.globalWallHeightInput, runtime.appCtx.studioState.settings.wallHeight.toFixed(2))
+      return
+    }
     runtime.applyWallHeightInput(runtime.globalWallHeightInput),
       (runtime.appCtx.studioState.settings.wallHeight = committedWallHeight)
     for (const heightUpdateWall of runtime.appCtx.studioState.walls) heightUpdateWall.height = committedWallHeight
@@ -150,6 +170,25 @@ export function commitWallThickness(runtime: StudioAppRuntime) {
       )
     )
   ) {
+    const candidateScene = {
+        ...runtime.appCtx.studioState,
+        walls: runtime.appCtx.studioState.walls.map((candidateWall: any) => ({
+          ...candidateWall,
+          thickness: committedWallThickness,
+        })),
+      },
+      pixelsPerMeter = runtime.getPixelsPerMeter() || 100,
+      conflict = validateLevelsScene(
+        (runtime.appCtx.studioState as any).floorRegions || [],
+        runtime.appCtx.studioState as any,
+        candidateScene as any,
+        pixelsPerMeter,
+      )
+    if (conflict) {
+      runtime.showToast(conflict, 'error')
+      syncControlValue(runtime.globalWallThicknessInput, runtime.appCtx.studioState.settings.wallThickness.toFixed(2))
+      return
+    }
     runtime.applyWallHeightInput(runtime.globalWallThicknessInput),
       (runtime.appCtx.studioState.settings.wallThickness = committedWallThickness)
     for (const thicknessUpdateWall of runtime.appCtx.studioState.walls)
@@ -299,7 +338,10 @@ function surfaceElevationOf(resolved: { elevation?: number } | null): number | n
  * `explicit`（见文件头）与「没变就不动」。
  */
 export function placeSelectedItemOnSurface(deps: PlaceSurfaceDeps): void {
-  const item = deps.getSelectedObject() as { id?: string; elevation?: number } | null | undefined
+  const item = deps.getSelectedObject() as
+    | { id?: string; elevation?: number; trialSupport?: unknown }
+    | null
+    | undefined
   if (!item?.id || deps.appCtx.selectedItem?.kind !== 'item') return
   if (!isPlaceable(deps, item.id)) return
   if (isModelLoading(deps)) {
@@ -309,29 +351,34 @@ export function placeSelectedItemOnSurface(deps: PlaceSurfaceDeps): void {
   const previousElevation = Number(item.elevation) || 0
   // 快照必须在吸附解析**之前**取：解析本身会写 `item.elevation`，之后再拍就撤不回去了。
   const snapshot = deps.captureUndoSnapshot()
+  const previousSupport = item.trialSupport
   const nextElevation = surfaceElevationOf(
     deps.finalizeAddedItem(item, [item.id], true) as {
       elevation?: number
     } | null,
   )
   if (nextElevation === null) {
-    // 解析失败时把可能被写过的离地高度还原，宁可不动也不要留下半截状态。
+    // 解析失败时把可能被写过的离地高度与支撑关联还原，宁可不动也不要留下半截状态。
     item.elevation = previousElevation
+    item.trialSupport = previousSupport
     deps.showToast(NO_SURFACE_MESSAGE)
     return
   }
-  if (Math.abs(nextElevation - previousElevation) < ELEVATION_EPSILON) {
+  if (Math.abs(nextElevation - previousElevation) < ELEVATION_EPSILON && item.trialSupport) {
     // 已经在台面上：不记历史、不标脏、不提示（同上）。
     item.elevation = previousElevation
     return
   }
   item.elevation = nextElevation
+  const nextSupport = item.trialSupport
   if (!deps.validateSelectionChange(snapshot)) {
     item.elevation = previousElevation
+    item.trialSupport = previousSupport
     deps.refreshScopeItems(deps.resolvePreviewScope(item))
     deps.refreshStudioView()
     return
   }
+  void nextSupport
   deps.applyPlacementChange(snapshot)
   deps.refreshScopeItems(deps.resolvePreviewScope(item))
   deps.markDocumentDirty()

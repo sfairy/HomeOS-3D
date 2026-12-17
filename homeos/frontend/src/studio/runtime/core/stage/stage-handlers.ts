@@ -17,6 +17,7 @@ import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from 
 import { nasDeviceState } from '../../nas/nas'
 import { coverState as coverStateImpl, coverIconIsOn } from '../../cover/cover'
 import { climateState as climateStateImpl } from '../../climate/climate'
+import { floorHeatingState } from '../../climate/underfloor-heating-state'
 import {
   resolveMarkerIconSize,
   configuredModuleKinds,
@@ -871,16 +872,21 @@ export function createSyncMarkers(host: StageHandlersHost) {
                                   syncMarkerItem,
                                 )
                               : syncMarkerItem.modelId
-                                ? syncMarkerItem.waterHeater && !syncMarkerItem.entityId
-                                  ? host.readDeviceStatus(syncMarkerItem, host.deviceStates)
-                                  : syncMarkerItem.airPurifier
-                                    ? purifierState(syncMarkerItem, host.deviceStates)
-                                    : syncMarkerItem.climateType === 'bath-heater'
-                                      ? bathHeaterState(syncMarkerItem, host.deviceStates)
-                                      : climateStateImpl(
-                                          syncMarkerItem.entityId,
-                                          (host.deviceStates as any)[syncMarkerItem.entityId],
-                                        )
+                                ? syncMarkerItem.heatingBoiler &&
+                                  !syncMarkerItem.entityId &&
+                                  syncMarkerItem.floorHeating
+                                  ? floorHeatingState(syncMarkerItem, host.deviceStates)
+                                  : (syncMarkerItem.waterHeater || syncMarkerItem.heatingBoiler) &&
+                                      !syncMarkerItem.entityId
+                                    ? host.readDeviceStatus(syncMarkerItem, host.deviceStates)
+                                    : syncMarkerItem.airPurifier
+                                      ? purifierState(syncMarkerItem, host.deviceStates)
+                                      : syncMarkerItem.climateType === 'bath-heater'
+                                        ? bathHeaterState(syncMarkerItem, host.deviceStates)
+                                        : climateStateImpl(
+                                            syncMarkerItem.entityId,
+                                            (host.deviceStates as any)[syncMarkerItem.entityId],
+                                          )
                                 : host.readLightState(syncMarkerItem.entityId),
         size =
           Number.isFinite(syncMarkerItem.size) && syncMarkerItem.size > 0 ? syncMarkerItem.size : defaultButtonSize,

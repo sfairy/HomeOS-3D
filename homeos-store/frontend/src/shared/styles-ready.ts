@@ -1,3 +1,5 @@
+import { versionedAssetUrl } from "@homeos/shared/utils/asset-version";
+
 /** 内联脚本置位的就绪属性（`html[data-styles-ready="1"]`）。 */
 const READY_ATTR = "data-styles-ready";
 
@@ -96,7 +98,7 @@ export function ensureAdminStylesheet(): Promise<void> {
   if (!link) {
     link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href = "/store-static/admin.css";
+    link.href = versionedAssetUrl("/store-static/admin.css");
     link.dataset.adminStylesheet = "1";
     document.head.appendChild(link);
   }

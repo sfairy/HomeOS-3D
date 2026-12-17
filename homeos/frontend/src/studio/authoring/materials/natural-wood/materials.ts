@@ -14,6 +14,8 @@
  * 均为 PolyHaven CC0（归属与派生记录见同目录 `sources.json`）。
  */
 
+import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
+
 /** 自然木语主色板（与同名同值）。 */
 export const NATURAL_WOOD_PALETTE = Object.freeze({
   cream: 0xe9dfce,
@@ -202,6 +204,7 @@ const NATURAL_WOOD_MODEL_TYPES = new Set([
   'switch-console',
   'umbrella-stand',
   'xbox-series-x',
+  'module-steps',
 ])
 
 export function naturalWoodModelCoverage(itemType: string): boolean {
@@ -418,7 +421,7 @@ function loadTexturesInto(state: NaturalWoodState): Promise<void> {
       ([key, file]) =>
         new Promise<void>((resolve, reject) => {
           loader.load(
-            `${TEXTURE_BASE}/${file}`,
+            versionedAssetUrl(`${TEXTURE_BASE}/${file}`),
             (texture: any) => {
               state.textures[key] = texture
               resolve()

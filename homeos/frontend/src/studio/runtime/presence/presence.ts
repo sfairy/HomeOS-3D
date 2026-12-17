@@ -2,6 +2,7 @@ import { mountInteraction3d } from '/api/v1/modules/interaction3d/core/runtime.j
 import { randomUUID } from '@/kernel/core/random-uuid'
 import { domElement } from '@/studio/shared/util/dom'
 import { createSvgElement as createSvgNode } from '@/studio/shared/util/dom'
+import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
 import { interaction3dPreviewSize, observeInteraction3dPreview } from '@/studio/bridge/presets'
 
 const DESIGNS = {
@@ -347,7 +348,7 @@ export async function openPresenceEditor({
       createSvgNode(svgTagName, svgAttributes, null, ownerDocument),
     stylesheetLink = createDomElement('link')
   ;(stylesheetLink.rel = 'stylesheet'),
-    (stylesheetLink.href = '/api/v1/modules/interaction3d/presence/presence-editor.css')
+    (stylesheetLink.href = versionedAssetUrl('/api/v1/modules/interaction3d/presence/presence-editor.css'))
   const dialogElement = createDomElement('dialog', '', 'i3d-editor i3d-presence-editor')
   dialogElement.setAttribute('aria-label', manageBindings ? '配置安防' : '人物与行走路线')
   const previouslyFocusedElement = ownerDocument.activeElement

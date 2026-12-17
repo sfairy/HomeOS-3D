@@ -51,6 +51,10 @@ _EXTRA_CONTROL_FIELDS = frozenset(
 # ── 正则（模块级预编译：避免在每件控件上重复编译同一条模式） ────────────────────
 #: 通用实体 id：``domain.object_id``。
 ENTITY_ID_PATTERN = re.compile(r'[a-z_]+\.[a-z0-9_]+')
+#: 摄像头实体：只接受 ``camera.*``。
+CAMERA_ENTITY_PATTERN = re.compile(r'camera\.[a-z0-9_]+')
+#: go2rtc 地址长度上限。
+MAX_GO2RTC_URL_LENGTH = 2048
 #: 图标（严格式）：``mdi:`` + 数字/字母开头。
 MDI_ICON_PATTERN = re.compile(r'mdi:[a-z0-9][a-z0-9-]{0,119}')
 #: 图标（宽松式：电视 / 扫地机 / 门锁等控件沿用）。
@@ -121,6 +125,34 @@ def validate_appliance_extras(ctx: ValidationContext, widget: dict, bound_entity
     # 多设备实体：``extraDevices`` 与 ``extraControls.sourceDeviceId`` 必须对得上。
     # 放在循环之后，因为它要同时看两边；单条控制无法判断「来源是否已声明」。
     validate_extra_sources(widget, ctx.fail)
+
+
+def validate_camera_source(
+    source: dict, fail: Any, *, required: bool = False
+) -> None:
+    """校验摄像头主画面或第二画面来源（与上游 0.9.8 同口径）。
+
+    ``entityId`` 为空视为未绑定；只有 ``required=True``（主画面存在第二画面时，
+    或第二画面自身）才要求来源必须配置完整。
+    """
+    entity = source.get('entityId', '')
+    if not isinstance(entity, str) or (
+        entity and CAMERA_ENTITY_PATTERN.fullmatch(entity) is None
+    ):
+        fail()
+    kind = source.get('cameraSource', 'entity')
+    url = source.get('go2rtcUrl', '')
+    if kind not in ('entity', 'go2rtc') or not isinstance(url, str) or len(url) > MAX_GO2RTC_URL_LENGTH:
+        fail()
+    if required and ((kind == 'go2rtc' and not url) or (kind != 'go2rtc' and not entity)):
+        fail()
+    if kind == 'go2rtc' and url:
+        from ...api.proxy.go2rtc import normalize_go2rtc_target
+
+        try:
+            normalize_go2rtc_target(url)
+        except ValueError:
+            fail()
 
 
 def validate_panel_extras(

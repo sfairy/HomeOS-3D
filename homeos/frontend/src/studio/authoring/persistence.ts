@@ -1,3 +1,4 @@
+import { validateLevelsScene } from './plan/levels-trial'
 import { normalizeStudioDocument } from './scene/payload/document-payload'
 import { normalizeBaseLightingByTheme } from './loaders/normalization'
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
@@ -1254,11 +1255,16 @@ function resolveHistoryPreviewScope(
 }
 
 export function validateSelectionChange(runtime: StudioAppRuntime, placementChange: any) {
-  const placementError = validatePlacementChange(
-    placementChange,
-    runtime.appCtx.studioState,
-    runtime.getPixelsPerMeter() || 100,
-  )
+  const pixelsPerMeter = runtime.getPixelsPerMeter() || 100,
+    currentScene = runtime.appCtx.studioState as any,
+    placementError =
+      validatePlacementChange(placementChange, runtime.appCtx.studioState, pixelsPerMeter) ||
+      validateLevelsScene(
+        currentScene.floorRegions || [],
+        placementChange || currentScene,
+        currentScene,
+        pixelsPerMeter,
+      )
   return placementError
     ? (runtime.showToast(placementError, 'error'),
       runtime.appCtx.selectedItem && !runtime.getSelectedObject() && runtime.refreshSelection(),

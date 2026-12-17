@@ -451,6 +451,9 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
               vehicleChargingIndex = isVehicleModelType(rawItemRecord?.type) ? ++vehicleChargingCount : 0
             return {
               ...normalizeCourtyardDrawing(rawItemRecord),
+              ...(typeof rawItemRecord?.trialSupport === 'string' && rawItemRecord.trialSupport
+                ? { trialSupport: rawItemRecord.trialSupport }
+                : {}),
               ...(rawItemRecord?.type === 'mural'
                 ? {
                     muralStyle: normalizeMuralArtStyle(rawItemRecord?.muralStyle),

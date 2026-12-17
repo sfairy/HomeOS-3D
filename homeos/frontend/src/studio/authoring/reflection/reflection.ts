@@ -1,4 +1,5 @@
 import { stableModelTextureKey } from '../cache'
+import { addApplicationDisposeListener } from '../app-resources'
 import {
   GROUND_REFLECTION_FADE_HEIGHT,
   groundReflectionQuality,
@@ -344,12 +345,22 @@ function createReflectionCulling(THREE: any, planeCullThreshold = 0) {
     scratchProjectionMatrix = new THREE.Matrix4(),
     scratchFrustum = new THREE.Frustum(),
     scratchInstanceMatrix = new THREE.Matrix4(),
-    scratchInstanceBox = new THREE.Box3()
-  let reflectionPlane: any = null
+    scratchInstanceBox = new THREE.Box3(),
+    scratchCaptureBounds = new THREE.Box3(),
+    scratchTrialMatrix = new THREE.Matrix4(),
+    scratchTrialPoints = [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()],
+    /** InstancedMesh 动态子集代理缓存：仅共享裁剪捕获下启用（见 `addInstanceSubset`）。 */
+    instanceProxyByMesh = new Map(),
+    activeInstanceProxies: any[] = []
+  let reflectionPlane: any = null,
+    activeFrustum: any = scratchFrustum,
+    cropPixels: number[] | null = null
   const stats = {
       tested: 0,
       culled: 0,
       skippedCaptures: 0,
+      instancesTested: 0,
+      instancesSkipped: 0,
     },
     isUnsupportedMaterial = (material: any) => !material || material.isShaderMaterial || material.displacementMap
   function getGeometryBounds(geometry: any) {
@@ -406,8 +417,191 @@ function createReflectionCulling(THREE: any, planeCullThreshold = 0) {
     }
     return cachedBox.box
   }
+  /** 共享裁剪捕获下把 InstancedMesh 中与裁剪视锥相交的实例拷进动态子集代理，源网格隐藏。 */
+  function addInstanceSubset(candidateMesh: any) {
+    const material = candidateMesh.material
+    if (
+      !cropPixels ||
+      !candidateMesh.isInstancedMesh ||
+      !candidateMesh.parent ||
+      candidateMesh.count < 4 ||
+      candidateMesh.count > 4096 ||
+      candidateMesh.instanceColor ||
+      candidateMesh.isBatchedMesh ||
+      candidateMesh.geometry.isInstancedBufferGeometry ||
+      Array.isArray(material) ||
+      material.transparent ||
+      material.displacementMap ||
+      material.isShaderMaterial ||
+      candidateMesh.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender ||
+      candidateMesh.onAfterRender !== THREE.Object3D.prototype.onAfterRender
+    )
+      return
+    const localBounds = getGeometryBounds(candidateMesh.geometry)
+    if (!localBounds || localBounds.isEmpty()) return
+    let proxyEntry = instanceProxyByMesh.get(candidateMesh)
+    if (
+      proxyEntry &&
+      (proxyEntry.proxy.instanceMatrix.count < candidateMesh.count || proxyEntry.geometry !== candidateMesh.geometry)
+    ) {
+      proxyEntry.release()
+      proxyEntry = null
+    }
+    if (!proxyEntry) {
+      const proxy = new THREE.InstancedMesh(candidateMesh.geometry, material, candidateMesh.count)
+      proxy.matrixAutoUpdate = proxy.matrixWorldAutoUpdate = false
+      proxy.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+      const release = () => {
+        candidateMesh.removeEventListener('dispose', release)
+        proxy.geometry.removeEventListener('dispose', release)
+        proxy.removeFromParent()
+        proxy.dispose()
+        instanceProxyByMesh.delete(candidateMesh)
+      }
+      addApplicationDisposeListener(candidateMesh, release)
+      addApplicationDisposeListener(candidateMesh.geometry, release)
+      proxyEntry = {
+        proxy,
+        release,
+        geometry: candidateMesh.geometry,
+        boxes: [] as any[],
+        matrix: new THREE.Matrix4(),
+      }
+      instanceProxyByMesh.set(candidateMesh, proxyEntry)
+    }
+    const { proxy, boxes } = proxyEntry
+    if (
+      proxyEntry.version !== candidateMesh.instanceMatrix.version ||
+      proxyEntry.source !== candidateMesh.instanceMatrix ||
+      proxyEntry.count !== candidateMesh.count ||
+      !proxyEntry.matrix.equals(candidateMesh.matrixWorld) ||
+      !proxyEntry.bounds?.equals(localBounds)
+    ) {
+      proxyEntry.bounds = localBounds.clone()
+      proxyEntry.matrix.copy(candidateMesh.matrixWorld)
+      proxyEntry.count = candidateMesh.count
+      proxyEntry.version = candidateMesh.instanceMatrix.version
+      proxyEntry.source = candidateMesh.instanceMatrix
+      for (let instanceIndex = 0; instanceIndex < candidateMesh.count; instanceIndex++)
+        candidateMesh.getMatrixAt(instanceIndex, scratchInstanceMatrix),
+          (boxes[instanceIndex] ??= new THREE.Box3())
+            .copy(localBounds)
+            .applyMatrix4(scratchInstanceMatrix.premultiply(candidateMesh.matrixWorld))
+            .expandByScalar(2e-4)
+    }
+    let keptCount = 0
+    for (let instanceIndex = 0; instanceIndex < candidateMesh.count; instanceIndex++)
+      if (activeFrustum.intersectsBox(boxes[instanceIndex])) {
+        const sourceArray = candidateMesh.instanceMatrix.array,
+          proxyArray = proxy.instanceMatrix.array
+        for (let elementIndex = 0; elementIndex < 16; elementIndex++)
+          proxyArray[keptCount * 16 + elementIndex] = sourceArray[instanceIndex * 16 + elementIndex]
+        keptCount++
+      }
+    stats.instancesTested += candidateMesh.count
+    stats.instancesSkipped += candidateMesh.count - keptCount
+    if (keptCount !== candidateMesh.count) {
+      hiddenMeshes.push(candidateMesh)
+      candidateMesh.visible = false
+      if (keptCount) {
+        proxy.material = material
+        proxy.count = keptCount
+        proxy.instanceMatrix.clearUpdateRanges()
+        proxy.instanceMatrix.addUpdateRange(0, keptCount * 16)
+        proxy.instanceMatrix.needsUpdate = true
+        proxy.matrix.copy(candidateMesh.matrix)
+        proxy.matrixWorld.copy(candidateMesh.matrixWorld)
+        proxy.layers.mask = candidateMesh.layers.mask
+        proxy.renderOrder = candidateMesh.renderOrder
+        proxy.receiveShadow = candidateMesh.receiveShadow
+        proxy.userData.reflectionInstanceSubset = true
+        proxy.frustumCulled = false
+        candidateMesh.boundingSphere || candidateMesh.computeBoundingSphere()
+        proxy.boundingSphere = candidateMesh.boundingSphere
+        candidateMesh.parent.add(proxy)
+        activeInstanceProxies.push(proxy)
+      }
+    }
+  }
+  /** 共享窗口裁剪时，检查是否有高差台面（trialLevel）覆盖视口中心需要整窗保留。 */
+  const isOutsideTriangleEdge = (edgeStart: any, edgeEnd: any, point: any, tolerance: number) => {
+    const edgeX = edgeEnd.x - edgeStart.x,
+      edgeY = edgeEnd.y - edgeStart.y,
+      startCross = edgeX * edgeStart.y - edgeY * edgeStart.x,
+      toleranceScaled = tolerance * (Math.abs(edgeX) + Math.abs(edgeY)),
+      pointCross = edgeX * point.y - edgeY * point.x
+    return (
+      (startCross > toleranceScaled && pointCross > toleranceScaled) ||
+      (startCross < -toleranceScaled && pointCross < -toleranceScaled)
+    )
+  }
+  function needsFullSharedCapture(capture: any, padding: number) {
+    const tolerance = 0.5 + padding
+    let vertexBudget = 3072
+    const trialPoints = scratchTrialPoints
+    for (const { source, eligible } of capture.receivers || []) {
+      if (!eligible) continue
+      const geometry = source.geometry,
+        positionAttribute = geometry?.attributes.position,
+        indexAttribute = geometry?.index,
+        vertexCount = indexAttribute?.count ?? positionAttribute?.count
+      if (
+        !source.userData.trialLevel ||
+        !positionAttribute ||
+        !vertexCount ||
+        vertexCount % 3 ||
+        source.isInstancedMesh ||
+        source.isSkinnedMesh ||
+        source.morphTargetInfluences?.length ||
+        (vertexBudget -= vertexCount) < 0
+      )
+        return true
+      scratchTrialMatrix.multiplyMatrices(capture.matrix, source.matrixWorld)
+      for (let vertexIndex = 0; vertexIndex < vertexCount; vertexIndex += 3) {
+        for (let cornerIndex = 0; cornerIndex < 3; cornerIndex++) {
+          const attributeIndex = indexAttribute
+            ? indexAttribute.getX(vertexIndex + cornerIndex)
+            : vertexIndex + cornerIndex
+          if (
+            (scratchClipVector
+              .set(
+                positionAttribute.getX(attributeIndex),
+                positionAttribute.getY(attributeIndex),
+                positionAttribute.getZ(attributeIndex),
+                1,
+              )
+              .applyMatrix4(scratchTrialMatrix),
+            !(scratchClipVector.w > 1e-5) ||
+              !Number.isFinite(scratchClipVector.x + scratchClipVector.y + scratchClipVector.w))
+          )
+            return true
+          const viewportX = scratchClipVector.x / scratchClipVector.w - 0.5,
+            viewportY = scratchClipVector.y / scratchClipVector.w - 0.5
+          if (Math.abs(viewportX) <= tolerance && Math.abs(viewportY) <= tolerance) return true
+          trialPoints[cornerIndex].set(viewportX, viewportY)
+        }
+        const triangleA = trialPoints[0],
+          triangleB = trialPoints[1],
+          triangleC = trialPoints[2]
+        if (
+          !(
+            Math.max(triangleA.x, triangleB.x, triangleC.x) < -tolerance ||
+            Math.min(triangleA.x, triangleB.x, triangleC.x) > tolerance ||
+            Math.max(triangleA.y, triangleB.y, triangleC.y) < -tolerance ||
+            Math.min(triangleA.y, triangleB.y, triangleC.y) > tolerance
+          ) &&
+          !isOutsideTriangleEdge(triangleA, triangleB, triangleC, tolerance) &&
+          !isOutsideTriangleEdge(triangleB, triangleC, triangleA, tolerance) &&
+          !isOutsideTriangleEdge(triangleC, triangleA, triangleB, tolerance)
+        )
+          return true
+      }
+    }
+    return false
+  }
   function reset() {
     restore(),
+      (stats.instancesTested = stats.instancesSkipped = 0),
       (candidateEntries.length = 0),
       entriesByGroupKey.clear(),
       (stats.tested = stats.culled = stats.skippedCaptures = 0)
@@ -454,8 +648,23 @@ function createReflectionCulling(THREE: any, planeCullThreshold = 0) {
     }
   }
   function prepare(capture: any, camera: any) {
-    restore(), (reflectionPlane = capture.plane)
-    const sourceBounds = getWorldBounds(capture.source)
+    restore(),
+      (activeFrustum =
+        capture.sharedCapture && !capture.nativeCapture
+          ? (capture.clipFrustum ??= new THREE.Frustum())
+          : scratchFrustum),
+      (cropPixels = null),
+      (reflectionPlane = capture.plane)
+    let sourceBounds: any
+    if (capture.receivers?.length > 1) {
+      scratchCaptureBounds.makeEmpty()
+      for (const receiver of capture.receivers) {
+        if (!receiver.eligible) continue
+        const receiverBounds = getWorldBounds(receiver.source)
+        receiverBounds && scratchCaptureBounds.union(receiverBounds)
+      }
+      sourceBounds = scratchCaptureBounds.isEmpty() ? null : scratchCaptureBounds
+    } else sourceBounds = getWorldBounds(capture.source)
     let minU = Infinity,
       minV = Infinity,
       maxU = -Infinity,
@@ -485,7 +694,8 @@ function createReflectionCulling(THREE: any, planeCullThreshold = 0) {
           (maxV = Math.max(maxV, projectedY))
       }
     if ((scratchProjectionMatrix.copy(camera.projectionMatrix), isInsideFrustum)) {
-      const edgePadding = 0.013671875 + 2 / capture.map.width
+      const edgePadding = 0.013671875 + 2 / capture.map.width,
+        wasClipped = minU < 0 || minV < 0 || maxU > 1 || maxV > 1
       if (
         ((minU = Math.max(0, minU - edgePadding)),
         (minV = Math.max(0, minV - edgePadding)),
@@ -494,6 +704,21 @@ function createReflectionCulling(THREE: any, planeCullThreshold = 0) {
         maxU <= minU || maxV <= minV)
       )
         return (stats.skippedCaptures++, false)
+      if (capture.sharedCapture && !capture.nativeCapture) {
+        if (wasClipped && capture.receivers?.length && !needsFullSharedCapture(capture, edgePadding))
+          return (stats.skippedCaptures++, false)
+        const mapWidth = capture.map.width,
+          mapHeight = capture.map.height,
+          blurMargin = Math.ceil(((BLUR_TEXEL_RADIUS * 3.230769) / BLUR_REFERENCE_RESOLUTION) * mapWidth) + 3,
+          cropX = Math.max(0, Math.floor(minU * mapWidth) - blurMargin),
+          cropY = Math.max(0, Math.floor(minV * mapHeight) - blurMargin)
+        cropPixels = [
+          cropX,
+          cropY,
+          Math.min(mapWidth, Math.ceil(maxU * mapWidth) + blurMargin) - cropX,
+          Math.min(mapHeight, Math.ceil(maxV * mapHeight) + blurMargin) - cropY,
+        ]
+      }
       const uSpan = maxU - minU,
         vSpan = maxV - minV
       scratchNdcMatrix.set(
@@ -516,21 +741,22 @@ function createReflectionCulling(THREE: any, planeCullThreshold = 0) {
       ),
         scratchProjectionMatrix.premultiply(scratchNdcMatrix)
     }
-    return (scratchFrustum.setFromProjectionMatrix(scratchProjectionMatrix.multiply(camera.matrixWorldInverse)), true)
+    return (activeFrustum.setFromProjectionMatrix(scratchProjectionMatrix.multiply(camera.matrixWorldInverse)), true)
   }
   function cullEntries(entries: any) {
     for (const { object: entryObject, box: entryBounds } of entries || []) {
       stats.tested++
       const planeNormal = reflectionPlane?.normal
-      ;((planeCullThreshold > 0 &&
+      ;(planeCullThreshold > 0 &&
         planeNormal &&
         planeNormal.x * (planeNormal.x >= 0 ? entryBounds.min.x : entryBounds.max.x) +
           planeNormal.y * (planeNormal.y >= 0 ? entryBounds.min.y : entryBounds.max.y) +
           planeNormal.z * (planeNormal.z >= 0 ? entryBounds.min.z : entryBounds.max.z) +
           reflectionPlane.constant >
           planeCullThreshold + 0.0001) ||
-        !scratchFrustum.intersectsBox(entryBounds)) &&
-        (hiddenMeshes.push(entryObject), (entryObject.visible = false), stats.culled++)
+      !activeFrustum.intersectsBox(entryBounds)
+        ? (hiddenMeshes.push(entryObject), (entryObject.visible = false), stats.culled++)
+        : entryObject.isInstancedMesh && addInstanceSubset(entryObject)
     }
   }
   function apply(applyGroupKey: any = null) {
@@ -546,8 +772,14 @@ function createReflectionCulling(THREE: any, planeCullThreshold = 0) {
     return prepare(targetCapture, targetCamera) && apply(beginGroupKey)
   }
   function restore() {
+    for (const proxy of activeInstanceProxies) proxy.removeFromParent()
+    activeInstanceProxies.length = 0
     for (const hiddenMesh of hiddenMeshes) hiddenMesh.visible = true
     hiddenMeshes.length = 0
+  }
+  function dispose() {
+    reset()
+    for (const proxyEntry of [...instanceProxyByMesh.values()]) proxyEntry.release()
   }
   return {
     reset: reset,
@@ -557,6 +789,10 @@ function createReflectionCulling(THREE: any, planeCullThreshold = 0) {
     begin: begin,
     restore: restore,
     stats: stats,
+    dispose: dispose,
+    get cropPixels() {
+      return cropPixels
+    },
   }
 }
 
@@ -573,6 +809,7 @@ export function createGroundReflections({
   getStateKey: getStateKey = () => '',
   getSceneRevision: getSceneRevision = null,
   persistentCache: persistentCache = null,
+  canSettle: canSettle = () => true,
   getPersistentState: getPersistentState = (_floorId: any) => null,
   getPersistentMaterialState: getPersistentMaterialState = (_material: any = null) => null,
   floorLighting: floorLighting = false,
@@ -609,6 +846,7 @@ export function createGroundReflections({
     stats = {
       captures: 0,
       renders: 0,
+      filterPasses: 0,
       lastMs: 0,
       totalMs: 0,
       allocations: 0,
@@ -622,6 +860,10 @@ export function createGroundReflections({
       programPreparations: 0,
       lastDrawCalls: 0,
       lastTriangles: 0,
+      windowPixels: 0,
+      windowImages: 0,
+      motionReuses: 0,
+      trial: null as unknown,
       culling: null as unknown,
 
       persistenceRetainedBytes: 0,
@@ -654,7 +896,26 @@ export function createGroundReflections({
     scratchSignVector = new three.Vector4(),
     scratchProjectionMatrix = new three.Matrix4(),
     receiverViewTest = createReceiverViewTest(three),
-    _reflectionClearColor = new three.Color()
+    _reflectionClearColor = new three.Color(),
+    /** 幕帘模型 key → 节点：`movedModels` 用局部包围盒做共享捕获的增量脏区判断。 */
+    curtainByModelKey = new Map<any, any>(),
+    movedMotionObjects = new Set<any>(),
+    scratchMovedBounds = new three.Box3()
+  let sharedCaptureTarget: any = null,
+    blurScratchTarget: any = null,
+    movedMotionBoundsByObject = new WeakMap<object, any>()
+  /** 共享裁剪/滤镜用的无深度无 MSAA 目标（与上游 `Ve(res, true)` 对齐）。 */
+  function ensureCaptureScratchTarget(existing: any, targetSize: ReflectionTargetSize): any {
+    if (!existing) return createPlainRenderTarget(targetSize)
+    ensureReflectionTargetSize(existing, targetSize)
+    return existing
+  }
+  function disposeCaptureScratchTargets() {
+    blurScratchTarget?.dispose?.()
+    blurScratchTarget = null
+    sharedCaptureTarget?.dispose?.()
+    sharedCaptureTarget = null
+  }
   /** 取「捕获这一帧该用哪个材质」：先去掉折射，再按需要叠一层高度淡出。 */
   function resolveFadeMaterial(baseMaterial: any) {
     const refractionFreeMaterialNode = getRefractionFreeMaterial(baseMaterial)
@@ -788,6 +1049,7 @@ export function createGroundReflections({
     persistenceByteBudget = 64 * 1024 * 1024
   let insideExpiryTimer: any = null,
     isPersistenceSettled = false,
+    persistenceStartupRequested = false,
     propagationCount = 0,
     persistenceRetainedBytes = 0
   let heightByFloorId = new Map(),
@@ -805,11 +1067,18 @@ export function createGroundReflections({
     )
       return
     ;(nodeEntries = []),
+      curtainByModelKey.clear(),
+      movedMotionObjects.clear(),
+      (movedMotionBoundsByObject = new WeakMap()),
       (cachedTreeRoot = treeRoot),
       (cachedTreeFirstChild = treeRoot.children[0]),
       (cachedTreeRevision = treeRevision)
     const collectNodeEntry = (treeNode: any, parentEntryIndex = -1) => {
       if (treeNode.userData.reflectionOverlay) return
+      if (treeNode.userData.environmentModelType === 'curtain') {
+        const curtainKey = JSON.stringify([treeNode.userData.environmentFloorId, treeNode.userData.environmentModelId])
+        curtainByModelKey.set(curtainKey, curtainByModelKey.has(curtainKey) ? null : treeNode)
+      }
       const selfIndex = nodeEntries.length,
         sceneEntry = {
           object: treeNode,
@@ -904,15 +1173,30 @@ export function createGroundReflections({
   function disposeRecord(recordToDispose: any) {
     if (!recordToDispose || recordToDispose.dead) return
     recordToDispose.dead = true
-    try {
-      recordToDispose.geometry?.removeEventListener?.('dispose', recordToDispose.onSourceDispose)
-    } catch {
-      /* geometry 可能已销毁 */
+    const disposedReceivers = recordToDispose.receivers?.length
+      ? recordToDispose.receivers
+      : [
+          {
+            source: recordToDispose.source,
+            geometry: recordToDispose.geometry,
+            overlay: recordToDispose.overlay,
+          },
+        ]
+    for (const receiver of disposedReceivers) {
+      try {
+        receiver.geometry?.removeEventListener?.('dispose', recordToDispose.onSourceDispose)
+      } catch {
+        /* geometry 可能已销毁 */
+      }
+      receiver.overlay?.removeFromParent?.(),
+        receiver.overlay?.geometry?.dispose?.(),
+        // 同一条记录的多块铺面共用一份 overlay 材质：只释放一次。
+        receiver.overlay !== recordToDispose.overlay && (receiver.overlay.material = null)
     }
     recordToDispose.pendingSnapshot?.release(),
       recordToDispose.overlay?.removeFromParent?.(),
       recordToDispose.overlay?.geometry?.dispose?.(),
-      recordToDispose.overlay?.material?.dispose?.(),
+      (recordToDispose.material || recordToDispose.overlay?.material)?.dispose?.(),
       recordToDispose.restoredTexture?.dispose?.(),
       recordToDispose.map?.dispose?.(),
       recordsBySource.delete(recordToDispose.source)
@@ -1042,15 +1326,29 @@ export function createGroundReflections({
   }
   const drawingBufferScratch = new three.Vector2(),
     resolveTargetSize = (resolutionPx: number) =>
-      resolveReflectionTargetSize(renderer, resolutionPx, drawingBufferScratch)
-  // 记录贴图只存解析后的颜色；MSAA + 深度只在共享捕获目标上（见 reflection-resolve）。
-  const createReflectionTarget = (targetSize: { width: number; height: number }, { capture = false } = {}) =>
-    new three.WebGLRenderTarget(targetSize.width, targetSize.height, {
-      type: three.HalfFloatType,
-      depthBuffer: capture,
-      samples: capture ? Math.min(4, renderer.capabilities.maxSamples || 0) : 0,
-    })
-  const reflectionResolve = createReflectionResolve(three, renderer, createReflectionTarget)
+      resolveReflectionTargetSize(renderer, resolutionPx, drawingBufferScratch),
+    createPlainRenderTarget = (targetSize: ReflectionTargetSize) =>
+      new three.WebGLRenderTarget(targetSize.width, targetSize.height, {
+        type: three.HalfFloatType,
+        depthBuffer: false,
+        samples: 0,
+      }),
+    /** 与上游 `Ve(res, sharedCapture)` 对齐：共享高差捕获用无深度无 MSAA 目标，其余带深度 + 2×MSAA。 */
+    createRecordRenderTarget = (targetSize: ReflectionTargetSize, sharedCapture: boolean) =>
+      new three.WebGLRenderTarget(targetSize.width, targetSize.height, {
+        type: three.HalfFloatType,
+        depthBuffer: !sharedCapture,
+        samples: sharedCapture ? 0 : Math.min(2, renderer.capabilities.maxSamples || 0),
+      }),
+    reflectionResolve = createReflectionBlur(three, renderer),
+    renderTargetWithScissor = (target: any, cropPixels: number[] | null) => {
+      cropPixels && (target.scissor.set(...cropPixels), (target.scissorTest = true))
+      try {
+        renderer.setRenderTarget(target)
+      } finally {
+        cropPixels && ((target.scissorTest = false), target.scissor.set(0, 0, target.width, target.height))
+      }
+    }
   function disposeAllRecords() {
     cancelInsideExpiry(), (resumeRecordSet = null)
     for (const storedRecord of [...recordsBySource.values()]) disposeRecord(storedRecord)
@@ -1084,13 +1382,17 @@ export function createGroundReflections({
       currentRoot === resolvedRoot &&
       rootFirstChild === resolvedRoot.children[0] &&
       receiverSignature === lastReceiverSignature &&
-      activeRecords.every(
-        (knownRecord: any) => knownRecord.source.parent && !knownRecord.dead && isEligibleReceiver(knownRecord.source),
+      activeRecords.every((knownRecord: any) =>
+        knownRecord.receivers?.every(
+          (receiver: any) => receiver.source.parent && !knownRecord.dead && isEligibleReceiver(receiver.source),
+        ),
       )
     )
       return
-    for (const staleRecord of activeRecords)
-      (staleRecord.overlay.visible = false), staleRecord.overlay.removeFromParent()
+    for (const staleRecord of activeRecords) {
+      for (const staleReceiver of staleRecord.receivers || [{ overlay: staleRecord.overlay }])
+        (staleReceiver.overlay.visible = false), staleReceiver.overlay.removeFromParent()
+    }
     ;(activeRecords = []),
       (lastSceneRevision = sceneRevision),
       (currentRoot = resolvedRoot),
@@ -1123,8 +1425,11 @@ export function createGroundReflections({
               : Infinity
       heightByFloorId.set(traversedFloorId, Math.max(heightByFloorId.get(traversedFloorId) ?? -Infinity, topWorldY))
     })
-    const eligibleReceivers = receiverMeshes.filter(isEligibleReceiver)
-    for (const sourceMesh of eligibleReceivers) {
+    // 同层同姿态的铺面盖板（`floorFinishKind`）合并成一条记录：共享一次捕获与材质，
+    // 高差台面（trialLevel）的裁剪共享捕获依赖这个分组（对齐上游）。
+    const receiverGroups = new Map<any, { sources: any[]; kind: string }>()
+    for (const sourceMesh of receiverMeshes) {
+      if (!isEligibleReceiver(sourceMesh)) continue
       const receiverKind = sourceMesh.userData.exportRole === 'background' ? 'outside' : 'inside'
       if (
         isFloorTransitionLeaving(sourceMesh) ||
@@ -1134,13 +1439,34 @@ export function createGroundReflections({
         (receiverKind === 'outside' && !isOnOutsideFloor(sourceMesh))
       )
         continue
-      const sourceBounds = new three.Box3().setFromObject(sourceMesh),
+      const receiverGroupKey =
+        receiverKind === 'inside' && sourceMesh.userData.floorFinishKind != null
+          ? [
+              sourceMesh.parent?.uuid,
+              resolveFloorId(sourceMesh),
+              sourceMesh.position.y,
+              ...sourceMesh.quaternion.toArray(),
+              ...sourceMesh.scale.toArray(),
+            ].join('|')
+          : sourceMesh
+      receiverGroups.has(receiverGroupKey) || receiverGroups.set(receiverGroupKey, { sources: [], kind: receiverKind })
+      receiverGroups.get(receiverGroupKey)!.sources.push(sourceMesh)
+    }
+    for (const { sources, kind: receiverKind } of receiverGroups.values()) {
+      const sourceMesh = sources[0],
+        sourceBounds = new three.Box3().setFromObject(sourceMesh),
         sourceHeight = sourceBounds.max.y,
-        sourceKey = geometrySignature(sourceMesh)
+        sourceKey = sources.map((groupSource: any) => geometrySignature(groupSource)).join(';')
       let record = recordsBySource.get(sourceMesh)
       if (
         (record &&
-          (record.dead || record.key !== sourceKey || record.geometry !== sourceMesh.geometry) &&
+          (record.dead ||
+            record.key !== sourceKey ||
+            record.geometry !== sourceMesh.geometry ||
+            record.receivers?.length !== sources.length ||
+            record.receivers?.some(
+              (receiver: any, receiverIndex: number) => receiver.source !== sources[receiverIndex],
+            )) &&
           (disposeRecord(record), (record = null)),
         record)
       ) {
@@ -1148,18 +1474,19 @@ export function createGroundReflections({
         if (reflectionUniform && record.map?.texture && reflectionUniform.value !== record.map.texture) {
           reflectionUniform.value = record.map.texture
         }
-        ;(record.height = sourceHeight),
-          (record.used = ++usageCounter),
-          (record.hasCapture = false),
-          record.overlay.position.copy(sourceMesh.position),
-          record.overlay.quaternion.copy(sourceMesh.quaternion),
-          record.overlay.scale.copy(sourceMesh.scale),
-          sourceMesh.parent.add(record.overlay),
-          activeRecords.push(record),
-          stats.reuses++
+        ;(record.height = sourceHeight), (record.used = ++usageCounter), (record.hasCapture = false)
+        for (const receiver of record.receivers) {
+          receiver.overlay.position.copy(receiver.source.position)
+          receiver.overlay.quaternion.copy(receiver.source.quaternion)
+          receiver.overlay.scale.copy(receiver.source.scale)
+          receiver.source.parent?.add(receiver.overlay)
+        }
+        activeRecords.push(record), stats.reuses++
         continue
       }
-      const reflectionTarget = createReflectionTarget(resolveTargetSize(settings.resolution)),
+      const targetSize = resolveTargetSize(settings.resolution),
+        sharedCapture = usesReflectionBlur() && !!sourceMesh.userData.trialLevel,
+        reflectionTarget = createRecordRenderTarget(targetSize, sharedCapture),
         reflectionMatrix = new three.Matrix4(),
         reflectionMaterial = createReflectionOverlayMaterial(three, {
           texture: reflectionTarget.texture,
@@ -1167,39 +1494,59 @@ export function createGroundReflections({
           strength: settings.strength,
           size: reflectionTarget,
         }),
-        overlayMesh = new three.Mesh(sourceMesh.geometry.clone(), reflectionMaterial)
-      overlayMesh.position.copy(sourceMesh.position),
-        overlayMesh.quaternion.copy(sourceMesh.quaternion),
-        overlayMesh.scale.copy(sourceMesh.scale),
-        (overlayMesh.renderOrder = 1),
-        (overlayMesh.userData.environmentEffect = true),
-        (overlayMesh.userData.reflectionOverlay = true),
-        (overlayMesh.userData.externalModelSharedGeometry =
-          overlayMesh.userData.externalModelSharedMaterial =
-          overlayMesh.userData.externalModelSharedTextures =
-            true),
-        (record = {
-          source: sourceMesh,
-          geometry: sourceMesh.geometry,
-          kind: receiverKind,
-          height: sourceHeight,
-          overlay: overlayMesh,
-          map: reflectionTarget,
-          matrix: reflectionMatrix,
-          key: sourceKey,
-          used: ++usageCounter,
-          state: '',
-          dead: false,
-          hasCapture: false,
-        }),
+        receiverOverlays = sources.map(
+          (groupSource: any) => new three.Mesh(groupSource.geometry.clone(), reflectionMaterial),
+        ),
+        receivers = sources.map((groupSource: any, receiverIndex: number) => {
+          const overlayMesh = receiverOverlays[receiverIndex]
+          return (
+            overlayMesh.position.copy(groupSource.position),
+            overlayMesh.quaternion.copy(groupSource.quaternion),
+            overlayMesh.scale.copy(groupSource.scale),
+            (overlayMesh.renderOrder = 1),
+            (overlayMesh.userData.environmentEffect = true),
+            (overlayMesh.userData.reflectionOverlay = true),
+            (overlayMesh.userData.externalModelSharedGeometry =
+              overlayMesh.userData.externalModelSharedMaterial =
+              overlayMesh.userData.externalModelSharedTextures =
+                true),
+            {
+              source: groupSource,
+              geometry: groupSource.geometry,
+              overlay: overlayMesh,
+              eligible: false,
+            }
+          )
+        })
+      ;(record = {
+        source: sourceMesh,
+        receivers: receivers,
+        geometry: sourceMesh.geometry,
+        kind: receiverKind,
+        height: sourceHeight,
+        overlay: receiverOverlays[0],
+        material: reflectionMaterial,
+        map: reflectionTarget,
+        matrix: reflectionMatrix,
+        key: sourceKey,
+        used: ++usageCounter,
+        state: '',
+        dead: false,
+        hasCapture: false,
+        sharedCapture: sharedCapture,
+        nativeCapture: !floorLighting,
+        clipFrustum: null,
+        motionDirty: false,
+        offscreenPose: null,
+      }),
         (record.onSourceDispose = () => {
           // 源几何被销毁时立刻释放整条记录，避免贴图/克隆几何悬空。
           disposeRecord(record)
-        }),
-        sourceMesh.geometry.addEventListener('dispose', record.onSourceDispose),
-        recordsBySource.set(sourceMesh, record),
+        })
+      for (const receiver of receivers) receiver.geometry.addEventListener('dispose', record.onSourceDispose)
+      recordsBySource.set(sourceMesh, record),
         stats.allocations++,
-        sourceMesh.parent.add(overlayMesh),
+        receivers.forEach((receiver: any) => receiver.source.parent?.add(receiver.overlay)),
         activeRecords.push(record)
     }
     activeRecords.length && (isDetailEnabled() && detail.prepare(currentRoot), passes?.prepare(currentRoot)),
@@ -1296,32 +1643,45 @@ export function createGroundReflections({
   function buildPersistenceKey(persistenceRecord: any, persistenceCamera: any) {
     if (!reflectionSignature) return null
     try {
-      const persistenceSignature = reflectionSignature({
-        scene: scene,
-        renderer: renderer,
-        camera: persistenceCamera,
-        state: getPersistentState(recordStateKey(persistenceRecord)),
-        insideOnly: persistenceRecord.kind === 'inside',
-        scope: recordStateKey(persistenceRecord),
-        materialState: getPersistentMaterialState,
-        captureGeometry: (captureSource: any) => detail?.get(captureSource) || captureSource.geometry,
-        settings: [
-          settings,
-          passes?.options,
-          passes ? [passes.stats.batches, passes.stats.bytes, passes.stats.pending] : null,
-          floorLighting,
-          blur,
-          fadeHeight,
-          cull,
-          visibleFloorId,
-          outsideFloorId,
-          persistenceRecord.kind,
-          persistenceRecord.source.matrixWorld.toArray(),
-          [...persistenceRecord.plane.normal.toArray(), persistenceRecord.plane.constant],
-          getFloorCamera(persistenceCamera, persistenceRecord.source).matrixWorld.toArray(),
-          getFloorCamera(persistenceCamera, persistenceRecord.source).projectionMatrix.toArray(),
-        ],
-      })
+      const receiverGeometrySignature =
+          persistenceRecord.source.userData.floorFinishKind == null
+            ? []
+            : [
+                (persistenceRecord.receivers || [])
+                  .filter((receiver: any) => receiver.eligible)
+                  .map((receiver: any) => [
+                    receiver.source.geometry.boundingBox?.min.toArray(),
+                    receiver.source.geometry.boundingBox?.max.toArray(),
+                    receiver.source.matrixWorld.toArray(),
+                  ]),
+              ],
+        persistenceSignature = reflectionSignature({
+          scene: scene,
+          renderer: renderer,
+          camera: persistenceCamera,
+          state: getPersistentState(recordStateKey(persistenceRecord)),
+          insideOnly: persistenceRecord.kind === 'inside',
+          scope: recordStateKey(persistenceRecord),
+          materialState: getPersistentMaterialState,
+          captureGeometry: (captureSource: any) => detail?.get(captureSource) || captureSource.geometry,
+          settings: [
+            settings,
+            passes?.options,
+            passes ? [passes.stats.batches, passes.stats.bytes, passes.stats.pending] : null,
+            floorLighting,
+            blur,
+            fadeHeight,
+            cull,
+            visibleFloorId,
+            outsideFloorId,
+            persistenceRecord.kind,
+            persistenceRecord.source.matrixWorld.toArray(),
+            [...persistenceRecord.plane.normal.toArray(), persistenceRecord.plane.constant],
+            getFloorCamera(persistenceCamera, persistenceRecord.source).matrixWorld.toArray(),
+            getFloorCamera(persistenceCamera, persistenceRecord.source).projectionMatrix.toArray(),
+            ...receiverGeometrySignature,
+          ],
+        })
       return persistenceSignature && persistenceSignature.length <= 1024 * 1024 ? persistenceSignature : null
     } catch {
       return null
@@ -1379,6 +1739,79 @@ export function createGroundReflections({
       snapshotHandle.release,
     )
   }
+  function canUseIncrementalMotion(floorIds: any, movedObjectSet: Set<any> | null): boolean {
+    if (
+      !movedObjectSet?.size ||
+      !Array.isArray(floorIds) ||
+      !floorIds.length ||
+      !floorLighting ||
+      !cull ||
+      shouldRefresh ||
+      isSuspended ||
+      !isPersistenceSettled ||
+      resumeRecordSet ||
+      activeRecords.length < 2 ||
+      !activeRecords.every(
+        (motionRecord: any) =>
+          motionRecord.sharedCapture &&
+          !motionRecord.nativeCapture &&
+          motionRecord.clipFrustum &&
+          (motionRecord.hasCapture || motionRecord.offscreenPose === lastCameraSignature),
+      )
+    )
+      return false
+    for (const movedObject of movedObjectSet)
+      if (!movedObject?.isObject3D || !movedObject.parent || !floorIds.includes(resolveFloorId(movedObject)))
+        return false
+    for (const movedObject of movedObjectSet) movedMotionObjects.add(movedObject)
+    return true
+  }
+  /** 模型移动后的共享捕获增量脏区：只重捕与移动包围盒相交（或首次追踪）的裁剪视锥。 */
+  function processMovedMotion(currentPose: number) {
+    let allBoxesTracked = true
+    for (const movedObject of movedMotionObjects) {
+      let attachedAncestor = movedObject
+      while (attachedAncestor && attachedAncestor !== currentRoot) attachedAncestor = attachedAncestor.parent
+      if (!attachedAncestor) {
+        movedMotionBoundsByObject.delete(movedObject)
+        allBoxesTracked = false
+        continue
+      }
+      movedObject.updateWorldMatrix(true, true)
+      scratchMovedBounds.setFromObject(movedObject, movedObject.userData.environmentModelType === 'curtain')
+      if (
+        scratchMovedBounds.isEmpty() ||
+        !Number.isFinite(scratchMovedBounds.min.lengthSq() + scratchMovedBounds.max.lengthSq())
+      ) {
+        movedMotionBoundsByObject.delete(movedObject)
+        allBoxesTracked = false
+        continue
+      }
+      const previousBounds = movedMotionBoundsByObject.get(movedObject)
+      if (!previousBounds)
+        movedMotionBoundsByObject.set(movedObject, scratchMovedBounds.clone().expandByScalar(2e-3)),
+          (allBoxesTracked = false)
+      else {
+        scratchMovedBounds.expandByScalar(2e-3)
+        for (const activeRecord of activeRecords) {
+          if (activeRecord.offscreenPose === currentPose || activeRecord.motionDirty) continue
+          const clipFrustum = activeRecord.clipFrustum
+          ;(!clipFrustum ||
+            clipFrustum.intersectsBox(previousBounds) ||
+            clipFrustum.intersectsBox(scratchMovedBounds)) &&
+            (activeRecord.motionDirty = true)
+        }
+        previousBounds.copy(scratchMovedBounds)
+      }
+    }
+    movedMotionObjects.clear()
+    for (const activeRecord of activeRecords)
+      activeRecord.offscreenPose !== currentPose &&
+        (allBoxesTracked
+          ? activeRecord.motionDirty || (stats.motionReuses = (stats.motionReuses || 0) + 1)
+          : (activeRecord.motionDirty = true))
+  }
+
   function render(camera: any, { worldMatricesCurrent: worldMatricesCurrent = false } = {}) {
     if (isDisposed || stats.inCapture || !camera) return
     if (isSuspended) {
@@ -1391,6 +1824,9 @@ export function createGroundReflections({
             isUnderRoot = true
             break
           }
+        const fadingReceivers = fadingRecord.receivers || [
+          { source: fadingRecord.source, overlay: fadingRecord.overlay, fadeOutVisible: true },
+        ]
         if (
           fadeOutProgress === 1 ||
           !isUnderRoot ||
@@ -1398,7 +1834,9 @@ export function createGroundReflections({
           !fadingRecord.hasCapture ||
           !fadingRecord.fadeOutStrength
         ) {
-          ;(fadingRecord.overlay.visible = false), fadingRecord.overlay.removeFromParent()
+          fadingReceivers.forEach((fadingReceiver: any) => {
+            ;(fadingReceiver.overlay.visible = false), fadingReceiver.overlay.removeFromParent()
+          })
           continue
         }
         fadingRecord.source.updateWorldMatrix(true, false),
@@ -1406,17 +1844,22 @@ export function createGroundReflections({
             .copy(fadingRecord.fadeOutMatrix)
             .multiply(fadingRecord.fadeOutFrame)
             .multiply(new three.Matrix4().copy(fadingRecord.source.matrixWorld).invert()),
-          fadingRecord.overlay.position.copy(fadingRecord.source.position),
-          fadingRecord.overlay.quaternion.copy(fadingRecord.source.quaternion),
-          fadingRecord.overlay.scale.copy(fadingRecord.source.scale),
-          fadingRecord.overlay.parent !== fadingRecord.source.parent &&
-            fadingRecord.source.parent.add(fadingRecord.overlay),
-          fadingRecord.overlay.updateWorldMatrix(true, false),
-          (fadingRecord.overlay.material.uniforms.strength.value =
-            fadingRecord.fadeOutStrength * (1 - fadeOutProgress)),
-          (fadingRecord.overlay.visible = isVisibleWithin(
-            fadingRecord.kind === 'outside' ? fadingRecord.source.parent : fadingRecord.source,
-          ))
+          (fadingRecord.overlay.material.uniforms.strength.value = fadingRecord.fadeOutStrength * (1 - fadeOutProgress))
+        for (const fadingReceiver of fadingReceivers) {
+          if (fadingReceiver.fadeOutVisible === false) {
+            fadingReceiver.overlay.visible = false
+            continue
+          }
+          fadingReceiver.overlay.position.copy(fadingReceiver.source.position)
+          fadingReceiver.overlay.quaternion.copy(fadingReceiver.source.quaternion)
+          fadingReceiver.overlay.scale.copy(fadingReceiver.source.scale)
+          fadingReceiver.overlay.parent !== fadingReceiver.source.parent &&
+            fadingReceiver.source.parent.add(fadingReceiver.overlay)
+          fadingReceiver.overlay.updateWorldMatrix(true, false)
+          fadingReceiver.overlay.visible = isVisibleWithin(
+            fadingRecord.kind === 'outside' ? fadingReceiver.source.parent : fadingReceiver.source,
+          )
+        }
       }
       fadeOutProgress < 1 ? requestFrame() : (suspendStartedAtMs = null)
       return
@@ -1473,13 +1916,25 @@ export function createGroundReflections({
           (activeRecord.height = new three.Box3().copy(geometryBounds).applyMatrix4(activeRecord.sourceFrame).max.y),
           (shouldRefresh = true)
       }
-      ;(activeRecord.eligible =
-        !isFloorTransitionLeaving(activeRecord.source) &&
-        isVisibleWithin(activeRecord.kind === 'outside' ? activeRecord.source.parent : activeRecord.source) &&
-        shouldShowRecord(activeRecord) &&
-        activeRecord.plane.distanceToPoint(getFloorCamera(camera, activeRecord.source).position) > 0),
+      const planeCaptureAllowed =
+          shouldShowRecord(activeRecord) &&
+          activeRecord.plane.distanceToPoint(getFloorCamera(camera, activeRecord.source).position) > 0,
+        recordReceivers = activeRecord.receivers || [
+          { source: activeRecord.source, overlay: activeRecord.overlay, eligible: false },
+        ]
+      let recordEligible = false
+      for (const receiver of recordReceivers) {
+        const receiverEligible =
+          planeCaptureAllowed &&
+          !isFloorTransitionLeaving(receiver.source) &&
+          isVisibleWithin(activeRecord.kind === 'outside' ? receiver.source.parent : receiver.source)
+        receiverEligible && !receiver.eligible && (shouldRefresh = true)
+        receiver.eligible = receiverEligible
+        receiver.overlay.visible = receiverEligible && activeRecord.hasCapture
+        recordEligible ||= receiverEligible
+      }
+      ;(activeRecord.eligible = recordEligible),
         (activeRecord.onScreen = receiverViewTest.includes(activeRecord)),
-        (activeRecord.overlay.visible = activeRecord.eligible && activeRecord.hasCapture),
         (activeRecord.presentationBaseStrength = settings.strength * resumeProgress),
         (activeRecord.overlay.material.uniforms.strength.value =
           activeRecord.presentationBaseStrength * presentationGain),
@@ -1516,6 +1971,9 @@ export function createGroundReflections({
     // 屏幕外的记录不进本轮捕获：capturedPose 保持旧值，回到视野时按位姿不一致补捕。
     // 整批失效时把 state 清空：被预算推迟的记录靠 state 不一致留在脏集里，捕获后才回写，
     // 轮转一圈就收敛；否则只能把「还要续帧」当成「状态变了」，每帧整批重标脏、永不静置。
+    for (const offscreenRecord of activeRecords)
+      offscreenRecord.eligible && !offscreenRecord.onScreen && (offscreenRecord.offscreenPose = cameraSignature)
+    movedMotionObjects.size && processMovedMotion(cameraSignature)
     let dirtyRecords = activeRecords.filter((eligibleRecord: any) => {
       if (!eligibleRecord.eligible || !eligibleRecord.onScreen) return false
       const stateKey = recordLightingSignature(eligibleRecord, lightingSignatureByFloor)
@@ -1523,7 +1981,8 @@ export function createGroundReflections({
       return (
         stateKeyByRecord.set(eligibleRecord, stateKey),
         eligibleRecord.state !== stateKey ||
-          (eligibleRecord.hasCapture && eligibleRecord.capturedPose !== cameraSignature)
+          (eligibleRecord.hasCapture && eligibleRecord.capturedPose !== cameraSignature) ||
+          eligibleRecord.motionDirty
       )
     })
     if (
@@ -1567,7 +2026,7 @@ export function createGroundReflections({
       floorNodeEntries: any = [],
       allInside = dirtyRecords.every((allInsideRecord: any) => allInsideRecord.kind === 'inside')
     const persistenceKeyByRecord = new Map()
-    if (persistentCache && !isPersistenceSettled && (persistentCache.available?.() ?? true)) {
+    if (persistentCache && !isPersistenceSettled && canSettle() && (persistentCache.available?.() ?? true)) {
       for (const persistenceRecord of dirtyRecords)
         if (!persistenceRecord.persistenceCaptured) {
           const persistenceStamp = buildReflectionPersistenceStamp([
@@ -1593,7 +2052,9 @@ export function createGroundReflections({
       hasCaptured = false
     culling.reset()
     const captureStartMs = performance.now()
-    ;(stats.inCapture = true), (stats.lastDrawCalls = stats.lastTriangles = 0)
+    ;(stats.inCapture = true),
+      (stats.lastDrawCalls = stats.lastTriangles = 0),
+      (stats.windowPixels = stats.windowImages = 0)
     try {
       const materialCache = new Map(),
         prepareNode = (candidateNode: any, nodeId: any, ancestorId: any) => {
@@ -1638,8 +2099,9 @@ export function createGroundReflections({
         prepareFloorNodes = (subtreeRoot: any, enclosingFloorId = '', fallbackFloorId = '') => {
           if (subtreeRoot === currentRoot) {
             for (const hideRecord of activeRecords)
-              hideRecord.overlay.visible &&
-                (visibilityRestores.push([hideRecord.overlay, true]), (hideRecord.overlay.visible = false))
+              for (const hideReceiver of hideRecord.receivers || [{ overlay: hideRecord.overlay }])
+                hideReceiver.overlay.visible &&
+                  (visibilityRestores.push([hideReceiver.overlay, true]), (hideReceiver.overlay.visible = false))
             for (let entryIndex = 0; entryIndex < nodeEntries.length; ) {
               const nodeEntry = nodeEntries[entryIndex],
                 parentEntry = nodeEntries[nodeEntry.parent]
@@ -1664,6 +2126,23 @@ export function createGroundReflections({
       beginReflectionCaptureState(renderer, scene, rendererDiff)
       for (const captureRecord of dirtyRecords) {
         captureRecord.hasCapture = false
+        captureRecord.motionDirty = false
+        captureRecord.offscreenPose = null
+        const nextSharedCapture = usesReflectionBlur() && !!captureRecord.source.userData.trialLevel
+        if (captureRecord.sharedCapture !== nextSharedCapture || captureRecord.nativeCapture !== !floorLighting) {
+          captureRecord.sharedCapture = nextSharedCapture
+          captureRecord.nativeCapture = !floorLighting
+          // 从共享无深度目标切回原生捕获时，记录贴图必须带深度/MSAA；重建一次并在本轮重捕。
+          if (!nextSharedCapture && (!captureRecord.map.depthBuffer || captureRecord.map.samples === 0)) {
+            captureRecord.pendingSnapshot?.release()
+            captureRecord.restoredTexture?.dispose()
+            captureRecord.restoredTexture = null
+            const previousTarget = captureRecord.map
+            captureRecord.map = createRecordRenderTarget(resolveTargetSize(settings.resolution), false)
+            previousTarget?.dispose?.()
+            captureRecord.overlay.material.uniforms.reflection.value = captureRecord.map.texture
+          }
+        }
         const capturedCamera = updateReflectionCamera(
           getFloorCamera(camera, captureRecord.source),
           captureRecord.plane,
@@ -1681,7 +2160,8 @@ export function createGroundReflections({
         ) {
           // 本轮没有内容可画（overlay 不显示），顺手对齐尺寸，否则尺寸过期会让每帧都判定需要刷新。
           ensureReflectionTargetSize(captureRecord.map, currentTargetSize)
-          ;(captureRecord.state = stateKeyByRecord.get(captureRecord)),
+          ;(captureRecord.offscreenPose = cameraSignature),
+            (captureRecord.state = stateKeyByRecord.get(captureRecord)),
             (captureRecord.preparedPose = cameraSignature),
             (captureRecord.preparedStateKey = lightingSignature),
             resumeRecordSet?.add(captureRecord)
@@ -1718,10 +2198,11 @@ export function createGroundReflections({
             cachedSnapshot && persistentCache.discard(persistenceQueueKey)
           }
         }
-        captureRecord.pendingSnapshot?.map === captureRecord.map &&
-          ((captureRecord.map = createReflectionTarget(currentTargetSize)),
-          (captureRecord.overlay.material.uniforms.reflection.value =
-            captureRecord.restoredTexture || captureRecord.map.texture)),
+        ensureReflectionTargetSize(captureRecord.map, currentTargetSize),
+          captureRecord.pendingSnapshot?.map === captureRecord.map &&
+            ((captureRecord.map = createRecordRenderTarget(currentTargetSize, captureRecord.sharedCapture)),
+            (captureRecord.overlay.material.uniforms.reflection.value =
+              captureRecord.restoredTexture || captureRecord.map.texture)),
           captureRecord.restoredTexture &&
             captureRecord.map &&
             !captureRecord.pendingSnapshot &&
@@ -1745,27 +2226,66 @@ export function createGroundReflections({
             for (const wallNode of wallMeshes)
               wallNode.visible && (temporarilyHidden.push(wallNode), (wallNode.visible = false))
           }
+          const shouldBeginPasses =
+              !!passes &&
+              (!captureRecord.sharedCapture ||
+                captureRecord.nativeCapture ||
+                passes.options?.small !== false ||
+                passes.stats?.batches !== 0),
+            sharedCaptureTargetForRecord = captureRecord.sharedCapture
+              ? (sharedCaptureTarget = ensureCaptureScratchTarget(sharedCaptureTarget, currentTargetSize))
+              : null
           if (
             (ensureReflectionTargetSize(captureRecord.map, currentTargetSize),
-            passes?.begin(scene, capturedCamera, currentTargetSize.height, requiredFloorId),
+            shouldBeginPasses && passes.begin(scene, capturedCamera, currentTargetSize.height, requiredFloorId),
             syncLighting(capturedCamera),
-            renderer.setRenderTarget(reflectionResolve.captureTarget(currentTargetSize)),
+            renderTargetWithScissor(
+              sharedCaptureTargetForRecord || captureRecord.map,
+              cull ? culling.cropPixels : null,
+            ),
             (rendererDiff.changedTarget = true),
             !tryPrepareProgram(captureRecord, capturedCamera))
           ) {
             ;(isCaptureDeferred = true), (captureRecord.state = null)
             continue
           }
-          renderer.clear(),
+          ;(!captureRecord.sharedCapture ||
+            captureRecord.nativeCapture ||
+            !renderer.autoClearColor ||
+            !renderer.autoClearDepth) &&
+            renderer.clear(),
             renderer.render(scene, capturedCamera),
-            stats.renders++,
+            stats.renders++
+          const renderedCrop = cull ? culling.cropPixels : null
+          ;(stats.windowPixels =
+            (stats.windowPixels || 0) +
+            (renderedCrop ? renderedCrop[2] * renderedCrop[3] : currentTargetSize.width * currentTargetSize.height)),
+            (stats.windowImages = (stats.windowImages || 0) + 1),
             (stats.lastDrawCalls += renderer.info?.render.calls || 0),
             (stats.lastTriangles += renderer.info?.render.triangles || 0)
         } finally {
           passes?.restore(), culling.restore()
           for (const restoredNode of temporarilyHidden) restoredNode.visible = true
         }
-        reflectionResolve.resolve(captureRecord.map, currentTargetSize, usesReflectionBlur())
+        if (usesReflectionBlur()) {
+          blurScratchTarget = ensureCaptureScratchTarget(blurScratchTarget, currentTargetSize)
+          const blurCrop = cull ? culling.cropPixels : null,
+            blurSource = captureRecord.sharedCapture ? sharedCaptureTarget : captureRecord.map,
+            shouldClearBlur = !captureRecord.sharedCapture || captureRecord.nativeCapture || !renderer.autoClearColor
+          reflectionResolve.pass(blurSource, blurScratchTarget, currentTargetSize, true, blurCrop, shouldClearBlur),
+            (rendererDiff.changedTarget = true),
+            (stats.filterPasses = (stats.filterPasses || 0) + 1),
+            reflectionResolve.pass(
+              blurScratchTarget,
+              captureRecord.map,
+              currentTargetSize,
+              false,
+              blurCrop,
+              shouldClearBlur,
+            ),
+            (rendererDiff.changedTarget = true),
+            (stats.filterPasses = (stats.filterPasses || 0) + 1)
+        }
         adoptLiveCapture(captureRecord)
         stats.captures++,
           (captureRecord.hasCapture = true),
@@ -1813,13 +2333,26 @@ export function createGroundReflections({
         culling.restore(),
         (stats.culling = {
           ...culling.stats,
-        })
+        }),
+        (sharedCaptureTarget || stats.trial) &&
+          (stats.trial = {
+            shared: activeRecords.filter((sharedRecord: any) => sharedRecord.sharedCapture).length,
+            depth:
+              activeRecords.filter((depthRecord: any) => depthRecord.map.depthBuffer).length +
+              +(sharedCaptureTarget ? 1 : 0),
+            samples: sharedCaptureTarget?.samples || 0,
+          })
       for (const [geometryMesh, savedGeometry] of geometryRestores) geometryMesh.geometry = savedGeometry
       for (const [visibilityObject, previousVisible] of visibilityRestores) visibilityObject.visible = previousVisible
       for (const [materialMesh, savedMaterial] of materialRestores) materialMesh.material = savedMaterial
-      for (const restoredRecord of activeRecords)
-        (restoredRecord.overlay.visible = restoredRecord.eligible && restoredRecord.hasCapture),
-          syncRecordOverlaySampling(restoredRecord)
+      for (const restoredRecord of activeRecords) {
+        for (const restoredReceiver of restoredRecord.receivers || [
+          { overlay: restoredRecord.overlay, eligible: restoredRecord.eligible },
+        ])
+          restoredReceiver.overlay.visible =
+            restoredReceiver.eligible && restoredRecord.hasCapture && restoredRecord.capturedPose === cameraSignature
+        syncRecordOverlaySampling(restoredRecord)
+      }
       restoreReflectionRendererDiff(renderer, scene, rendererDiff),
         syncLighting(camera),
         (stats.inCapture = false),
@@ -1833,11 +2366,18 @@ export function createGroundReflections({
     render: render,
     configure: configure,
     allowPersistence() {
-      isDisposed ||
-        isPersistenceSettled ||
-        shouldRefresh ||
-        hasFollowUp ||
-        ((isPersistenceSettled = true), persistentCache?.presented())
+      if (isDisposed || isPersistenceSettled || !canSettle()) return
+      if (!persistenceStartupRequested && persistentCache?.available?.()) {
+        const hasStartupReceiver = activeRecords.some(
+          (startupRecord: any, startupIndex: number) =>
+            startupIndex < 8 && startupRecord.eligible && !startupRecord.persistenceCaptured,
+        )
+        if (hasStartupReceiver) {
+          ;(persistenceStartupRequested = true), (shouldRefresh = true), requestFrame()
+          return
+        }
+      }
+      ;(isPersistenceSettled = true), persistentCache?.presented?.()
     },
     setInsideEnabled(enabled: any) {
       const nextInsideEnabled = enabled !== false
@@ -1845,10 +2385,11 @@ export function createGroundReflections({
         if (((insideEnabled = nextInsideEnabled), cancelInsideExpiry(), !nextInsideEnabled)) {
           for (const insideRecord of recordsBySource.values())
             insideRecord.kind === 'inside' &&
-              ((insideRecord.overlay.visible = false),
-              insideRecord.overlay.removeFromParent(),
+              (insideRecord.receivers || [{ overlay: insideRecord.overlay }]).forEach((insideReceiver: any) => {
+                ;(insideReceiver.overlay.visible = false), insideReceiver.overlay.removeFromParent()
+              }),
               (insideRecord.fadeOutStrength = 0),
-              insideRecord.pendingSnapshot?.release())
+              insideRecord.pendingSnapshot?.release()
         }
         ;(rootFirstChild = null),
           (shouldRefresh = true),
@@ -1863,7 +2404,9 @@ export function createGroundReflections({
         visibleFloorId = normalizedFloorId
         for (const floorRecord of activeRecords)
           isOnVisibleFloor(floorRecord.source) ||
-            ((floorRecord.overlay.visible = false), floorRecord.overlay.removeFromParent())
+            (floorRecord.receivers || [{ overlay: floorRecord.overlay }]).forEach((floorReceiver: any) => {
+              ;(floorReceiver.overlay.visible = false), floorReceiver.overlay.removeFromParent()
+            })
         ;(rootFirstChild = null), (shouldRefresh = true), requestFrame()
       }
     },
@@ -1874,7 +2417,9 @@ export function createGroundReflections({
         for (const outsideRecord of activeRecords)
           outsideRecord.kind === 'outside' &&
             !isOnOutsideFloor(outsideRecord.source) &&
-            (outsideRecord.overlay.visible = false)
+            (outsideRecord.receivers || [{ overlay: outsideRecord.overlay }]).forEach((outsideReceiver: any) => {
+              outsideReceiver.overlay.visible = false
+            })
         ;(rootFirstChild = null), (shouldRefresh = true), requestFrame()
       }
     },
@@ -1907,7 +2452,9 @@ export function createGroundReflections({
       if (isSuspended === shouldSuspend) {
         if (shouldSuspend) {
           for (const hiddenRecord of activeRecords)
-            (hiddenRecord.overlay.visible = false), hiddenRecord.overlay.removeFromParent()
+            (hiddenRecord.receivers || [{ overlay: hiddenRecord.overlay }]).forEach((hiddenReceiver: any) => {
+              ;(hiddenReceiver.overlay.visible = false), hiddenReceiver.overlay.removeFromParent()
+            })
         }
         shouldSuspend && !fade && (suspendStartedAtMs = null)
         return
@@ -1918,17 +2465,27 @@ export function createGroundReflections({
         (isResumePending = !isSuspended && fadeIn),
         (resumeRecordSet = !isSuspended && Number.isFinite(maxResumeCapturesPerFrame) ? new Set() : null),
         (suspendStartedAtMs = isSuspended && fade ? performance.now() : null)
-      for (const suspendRecord of activeRecords)
-        isSuspended &&
-          fade &&
-          ((suspendRecord.fadeOutStrength = suspendRecord.overlay.visible
+      for (const suspendRecord of activeRecords) {
+        const suspendReceivers = suspendRecord.receivers || [
+          { overlay: suspendRecord.overlay, eligible: suspendRecord.eligible },
+        ]
+        if (isSuspended && fade) {
+          let hasVisibleReceiver = false
+          for (const suspendReceiver of suspendReceivers) {
+            suspendReceiver.fadeOutVisible = suspendReceiver.overlay.visible
+            hasVisibleReceiver ||= suspendReceiver.fadeOutVisible
+          }
+          ;(suspendRecord.fadeOutStrength = hasVisibleReceiver
             ? suspendRecord.overlay.material.uniforms.strength.value
             : 0),
-          (suspendRecord.fadeOutMatrix = suspendRecord.matrix.clone()),
-          suspendRecord.source.updateWorldMatrix(true, false),
-          (suspendRecord.fadeOutFrame = suspendRecord.source.matrixWorld.clone())),
-          (suspendRecord.overlay.visible = false),
-          suspendRecord.overlay.removeFromParent()
+            (suspendRecord.fadeOutMatrix = suspendRecord.matrix.clone()),
+            suspendRecord.source.updateWorldMatrix(true, false),
+            (suspendRecord.fadeOutFrame = suspendRecord.source.matrixWorld.clone())
+        }
+        suspendReceivers.forEach((suspendReceiver: any) => {
+          ;(suspendReceiver.overlay.visible = false), suspendReceiver.overlay.removeFromParent()
+        })
+      }
       ;(shouldRefresh = true), isSuspended || (rootFirstChild = null), requestFrame()
     },
     get records() {
@@ -1939,13 +2496,21 @@ export function createGroundReflections({
     },
     invalidateContext() {
       if (!isDisposed) {
-        propagationCount++, (isPersistenceSettled = true), clearTimeout(throttleTimer), (throttleTimer = null)
-        for (const cachedRecord of recordsBySource.values())
+        propagationCount++,
+          (isPersistenceSettled = true),
+          disposeCaptureScratchTargets(),
+          persistentCache?.presented?.(),
+          clearTimeout(throttleTimer),
+          (throttleTimer = null)
+        for (const cachedRecord of recordsBySource.values()) {
           cachedRecord.pendingSnapshot?.release(),
             (cachedRecord.hasCapture = false),
             (cachedRecord.state = null),
-            (cachedRecord.overlay.visible = false),
             (cachedRecord.programWork = null)
+          ;(cachedRecord.receivers || [{ overlay: cachedRecord.overlay }]).forEach((cachedReceiver: any) => {
+            cachedReceiver.overlay.visible = false
+          })
+        }
         ;(resumeRecordSet = !isSuspended && Number.isFinite(maxResumeCapturesPerFrame) ? new Set() : null),
           (suspendStartedAtMs = null),
           (shouldRefresh = true),
@@ -1953,8 +2518,32 @@ export function createGroundReflections({
           requestFrame()
       }
     },
-    changed(changedFloorIds: any = null) {
+    movedModels(changedFloorIds: any = null, movedModelEntries: any = []) {
+      if (!floorLighting || !activeRecords.some((motionRecord: any) => motionRecord.sharedCapture))
+        return this.changed(changedFloorIds)
+      const movedObjectSet = new Set<any>(
+        (movedModelEntries || []).map((modelEntry: any) =>
+          curtainByModelKey.get(JSON.stringify([modelEntry.floorId, modelEntry.modelId])),
+        ),
+      )
+      this.changed(changedFloorIds, movedObjectSet)
+    },
+    mayReflect(targetObject: any) {
+      if (isDisposed || isSuspended || settings.mode === 'off') return false
+      const targetFloorId = resolveFloorId(targetObject)
+      return activeRecords.some(
+        (reflectionRecord: any) =>
+          shouldShowRecord(reflectionRecord) &&
+          !isFloorTransitionLeaving(reflectionRecord.source) &&
+          (recordStateKey(reflectionRecord) === null || recordStateKey(reflectionRecord) === targetFloorId),
+      )
+    },
+    changed(changedFloorIds: any = null, movedObjectSet: Set<any> | null = null) {
+      if (isDisposed) return
       propagationCount++
+      if (canUseIncrementalMotion(changedFloorIds, movedObjectSet)) return
+      if (movedObjectSet)
+        for (const movedObject of movedObjectSet) movedObject && movedMotionBoundsByObject.delete(movedObject)
       if (changedFloorIds == null) changeRevisionCount++
       else
         for (const changedFloorId of new Set(changedFloorIds)) {
@@ -1970,8 +2559,11 @@ export function createGroundReflections({
     },
     dispose() {
       ;(isDisposed = true), (nodeEntries = []), (cachedTreeRoot = null)
+      movedMotionObjects.clear(), curtainByModelKey.clear()
       for (const fadedRecord of [...fadeRecordByMaterial.values()]) fadedRecord.release()
-      passes?.dispose(),
+      culling.dispose(),
+        disposeCaptureScratchTargets(),
+        passes?.dispose(),
         detail?.dispose(),
         clearTimeout(throttleTimer),
         disposeAllRecords(),
@@ -3093,8 +3685,6 @@ const BLUR_REFERENCE_RESOLUTION = 512,
   BLUR_TEXEL_RADIUS = 2
 
 const QUAD_VERTEX_SHADER = 'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}'
-const COPY_FRAGMENT_SHADER =
-  'uniform sampler2D source; varying vec2 vUv; void main(){ gl_FragColor=texture2D(source,vUv); }'
 const BLUR_FRAGMENT_SHADER = `uniform sampler2D source; uniform vec2 step; varying vec2 vUv;
 void main(){ gl_FragColor=texture2D(source,vUv)*.227027;
 gl_FragColor+=(texture2D(source,vUv+step*1.384615)+texture2D(source,vUv-step*1.384615))*.316216;
@@ -3104,6 +3694,10 @@ type ResolveTarget = {
   width: number
   height: number
   texture: unknown
+  depthBuffer?: boolean
+  samples?: number
+  scissorTest?: boolean
+  scissor?: { set: (...values: number[]) => unknown }
   setSize: (width: number, height: number) => void
   dispose: () => void
 }
@@ -3128,72 +3722,51 @@ type ResolveRenderer = {
   render: (scene: unknown, camera: unknown) => void
 }
 
-function createReflectionResolve(
-  three: ResolveNamespace,
-  renderer: ResolveRenderer,
-  createTarget: (size: ReflectionTargetSize, options: { capture: boolean }) => ResolveTarget,
-) {
+/**
+ * 双向高斯模糊 pass（与上游 0.9.8 捕获后处理一致）：先横后纵，支持共享捕获的窗口
+ * scissor 与「共享非 native 时依赖 renderer.autoClear」的跳过清屏条件。
+ */
+function createReflectionBlur(three: ResolveNamespace, renderer: ResolveRenderer) {
   const scene = new three.Scene(),
     camera = new three.OrthographicCamera(-1, 1, 1, -1, 0, 1),
-    quadMaterial = (fragmentShader: string, uniforms: Record<string, unknown>) =>
-      new three.ShaderMaterial({
-        depthTest: false,
-        depthWrite: false,
-        uniforms: { source: { value: null }, ...uniforms },
-        vertexShader: QUAD_VERTEX_SHADER,
-        fragmentShader,
-      }),
-    copyMaterial = quadMaterial(COPY_FRAGMENT_SHADER, {}),
-    blurMaterial = quadMaterial(BLUR_FRAGMENT_SHADER, { step: { value: new three.Vector2() } }),
-    mesh = new three.Mesh(new three.PlaneGeometry(2, 2), copyMaterial)
+    blurMaterial = new three.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      uniforms: { source: { value: null }, step: { value: new three.Vector2() } },
+      vertexShader: QUAD_VERTEX_SHADER,
+      fragmentShader: BLUR_FRAGMENT_SHADER,
+    }),
+    mesh = new three.Mesh(new three.PlaneGeometry(2, 2), blurMaterial)
   scene.add(mesh)
-  let captureTarget: ResolveTarget | null = null,
-    blurScratch: ResolveTarget | null = null
-  const sizedTarget = (target: ResolveTarget | null, size: ReflectionTargetSize, capture: boolean) => {
-    if (!target) return createTarget(size, { capture })
-    ensureReflectionTargetSize(target, size)
-    return target
-  }
-  function draw(material: QuadMaterial, source: ResolveTarget, destination: ResolveTarget) {
-    material.uniforms.source.value = source.texture
-    mesh.material = material
-    renderer.setRenderTarget(destination)
-    renderer.clear()
-    renderer.render(scene, camera)
-  }
   return {
-    /** 本轮捕获要渲染进去的共享 MSAA 目标（带深度）。 */
-    captureTarget(size: ReflectionTargetSize) {
-      return (captureTarget = sizedTarget(captureTarget, size, true))
-    },
-    /** 把共享捕获目标解析进记录贴图；blur 时走横、纵两趟高斯。调用方负责事后恢复渲染目标。 */
-    resolve(destination: ResolveTarget, size: ReflectionTargetSize, blur: boolean) {
-      if (!captureTarget) return
-      if (!blur) {
-        draw(copyMaterial, captureTarget, destination)
-        return
-      }
-      blurScratch = sizedTarget(blurScratch, size, false)
+    pass(
+      source: ResolveTarget,
+      destination: ResolveTarget,
+      size: ReflectionTargetSize,
+      horizontal: boolean,
+      cropPixels: number[] | null,
+      clearBefore: boolean,
+    ) {
       const shortSide = Math.min(size.width, size.height),
         baseStep = BLUR_TEXEL_RADIUS / BLUR_REFERENCE_RESOLUTION
-      for (const [source, target, horizontal] of [
-        [captureTarget, blurScratch, 1],
-        [blurScratch, destination, 0],
-      ] as const) {
-        blurMaterial.uniforms.step?.value.set(
-          horizontal * baseStep * (shortSide / size.width),
-          (1 - horizontal) * baseStep * (shortSide / size.height),
-        )
-        draw(blurMaterial, source, target)
+      blurMaterial.uniforms.source.value = source.texture
+      blurMaterial.uniforms.step?.value.set(
+        horizontal ? baseStep * (shortSide / size.width) : 0,
+        horizontal ? 0 : baseStep * (shortSide / size.height),
+      )
+      cropPixels && (destination.scissor?.set(...cropPixels), (destination.scissorTest = true))
+      try {
+        renderer.setRenderTarget(destination)
+        clearBefore && renderer.clear()
+        renderer.render(scene, camera)
+      } finally {
+        cropPixels &&
+          ((destination.scissorTest = false), destination.scissor?.set(0, 0, destination.width, destination.height))
       }
     },
     dispose() {
       mesh.geometry.dispose()
-      copyMaterial.dispose()
       blurMaterial.dispose()
-      captureTarget?.dispose()
-      blurScratch?.dispose()
-      captureTarget = blurScratch = null
     },
   }
 }

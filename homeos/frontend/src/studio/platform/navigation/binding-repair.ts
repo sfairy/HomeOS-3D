@@ -58,6 +58,7 @@ const INSPECTOR_FIELD_LABELS: Readonly<Record<string, string>> = Object.freeze({
   powerEntityId: '电量实体',
   lightEntityId: '光照实体',
   airflowSourceId: '出风动画来源',
+  floorHeating: '地暖动画来源',
   popupDeviceId: '弹窗关联设备',
   alarmCard: '报警卡片',
   masterCard: '主控卡片',

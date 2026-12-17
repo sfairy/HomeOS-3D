@@ -3,14 +3,13 @@
   "version": "0.9.7",
   "private": true,
   "type": "module",
-  "main": "./dist/cjs/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/cjs/index.js",
-      "default": "./dist/index.js"
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
     },
     "./components/PasswordField.vue": "./src/components/PasswordField.vue",
     "./components/SceneStage.vue": "./src/components/SceneStage.vue",
@@ -29,12 +28,13 @@
     "./utils/retry-after": "./src/utils/retry-after.ts",
     "./utils/storage": "./src/utils/storage.ts",
     "./utils/uuid": "./src/utils/uuid.ts",
+    "./utils/asset-version": "./src/utils/asset-version.ts",
     "./contracts/artifact-versions": "./src/contracts/artifact-versions.ts"
   },
   "scripts": {
     "sync:scene": "bun scripts/sync-scene-static.mjs",
     "check:scene": "bun scripts/sync-scene-static.mjs --check",
-    "build": "bun run sync:scene && tsc -p tsconfig.esm.json && bun scripts/build-cjs.mjs",
+    "build": "bun run sync:scene && tsc -p tsconfig.esm.json && bun scripts/build-dist.mjs",
     "lint": "bun run --cwd ../.. lint && node ../../ops/lib/check-css-syntax.mjs scene/static",
     "check:css": "node ../../ops/lib/check-css-syntax.mjs scene/static",
     "typecheck": "tsc -p tsconfig.esm.json --noEmit"

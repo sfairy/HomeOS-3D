@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +33,10 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from homeos_shared.http_cache import etag_matches
 
-from ..platform.core.http.frontend_resources import read_resource_revision
+from ..platform.core.http.frontend_resources import (
+    read_resource_asset_versions,
+    read_resource_revision,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -227,21 +230,33 @@ def _is_model_batch_pinned(request: Request) -> bool:
     )
 
 
-#: ``resource-version.json`` 的 revision 按这些扩展名的**内容**哈希（见 ``vite.config.ts``
-#: ``computeResourceRevision``）；其它二进制只取尺寸，不能据 ``?v=`` 判定为内容寻址。
+#: 旧版清单只覆盖这些扩展名的内容哈希；当前清单已逐文件按内容哈希（见
+#: ``ops/vite/resource-version.ts``），这里仅保留作为无 ``files`` 映射时的兼容兜底。
 _REVISION_HASHED_STATIC = re.compile(r"^/static/.+\.(?:js|css|json|html)$")
 
 
-def _is_revision_pinned(request: Request, revision: str | None) -> bool:
-    """``/static/<文本资源>?v=<当前构建 revision>``：revision 覆盖该文件内容，URL 即内容寻址。
+def _is_revision_pinned(
+    request: Request,
+    revision: str | None,
+    asset_versions: Mapping[str, str] | None = None,
+) -> bool:
+    """``/static/<资源>?v=<当前版本>``：版本覆盖该文件内容，URL 即内容寻址。
 
-    外壳页面每次都是 ``no-store``，总是带着最新 revision；文件一变 revision 就变、URL 跟着变。
-    ``v`` 缺失或与当前 revision 不符（旧壳、手写 URL）仍回源校验。
+    优先比对 ``files[path]``（目标文件自己的内容哈希，任何扩展名都成立）；老清单没有
+    ``files`` 时退回全局 revision + 文本扩展名口径。``v`` 缺失、与当前版本不符（旧壳、
+    手写 URL）或文件内容已被改写时仍回源校验。
     """
+    version = request.query_params.get("v")
+    if not version:
+        return False
+    path = request.url.path
+    file_version = (asset_versions or {}).get(path)
+    if file_version:
+        return version == file_version
     return bool(
         revision
-        and request.query_params.get("v") == revision
-        and _REVISION_HASHED_STATIC.match(request.url.path)
+        and version == revision
+        and _REVISION_HASHED_STATIC.match(path)
     )
 
 
@@ -383,7 +398,10 @@ def _apply_security_headers(request: Request, response: Response) -> None:
 
 
 def _apply_cache_headers(
-    request: Request, response: Response, resource_revision: str | None = None
+    request: Request,
+    response: Response,
+    resource_revision: str | None = None,
+    asset_versions: Mapping[str, str] | None = None,
 ) -> None:
     path = request.url.path
     interaction_module = is_interaction_module(path)
@@ -404,7 +422,7 @@ def _apply_cache_headers(
         response.headers["Cache-Control"] = (
             IMMUTABLE_PRIVATE_CACHE
             if _is_immutable_asset(path)
-            or _is_revision_pinned(request, resource_revision)
+            or _is_revision_pinned(request, resource_revision, asset_versions)
             or _is_model_batch_pinned(request)
             else "private, no-cache"
         )
@@ -436,11 +454,13 @@ class ProtectAssetsMiddleware:
         load_public_static_files: Callable[[], frozenset[str]],
         is_authorized: Callable[[Request], Awaitable[bool]],
         load_resource_revision: Callable[[], str | None] = lambda: None,
+        load_resource_asset_versions: Callable[[], Mapping[str, str]] = dict,
     ) -> None:
         self.app = app
         self._load_public_static_files = load_public_static_files
         self._is_authorized = is_authorized
         self._load_resource_revision = load_resource_revision
+        self._load_resource_asset_versions = load_resource_asset_versions
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -468,12 +488,12 @@ class ProtectAssetsMiddleware:
                 response.raw_headers = list(message.get("headers", []))
                 if is_app_surface(path):
                     _apply_security_headers(request, response)
-                revision = (
-                    self._load_resource_revision()
-                    if "v" in request.query_params and path.startswith("/static/")
-                    else None
-                )
-                _apply_cache_headers(request, response, revision)
+                revision = None
+                asset_versions = None
+                if "v" in request.query_params and path.startswith("/static/"):
+                    revision = self._load_resource_revision()
+                    asset_versions = self._load_resource_asset_versions()
+                _apply_cache_headers(request, response, revision, asset_versions)
                 if _etag_matches(request, response) and response.headers.get(
                     "cache-control", ""
                 ).startswith("private, no-cache"):
@@ -534,11 +554,21 @@ def install(
             logger.debug("读取前端资源版本失败，静态资源按协商缓存处理", exc_info=True)
             return None
 
+    def load_resource_asset_versions() -> Mapping[str, str]:
+        if frontend_dir is None:
+            return {}
+        try:
+            return read_resource_asset_versions(Path(frontend_dir))
+        except (OSError, ValueError, KeyError):
+            logger.debug("读取前端逐文件版本失败，静态资源按协商缓存处理", exc_info=True)
+            return {}
+
     app.add_middleware(
         ProtectAssetsMiddleware,
         load_public_static_files=load_public_static_files_now,
         is_authorized=is_authorized,
         load_resource_revision=load_resource_revision,
+        load_resource_asset_versions=load_resource_asset_versions,
     )
     return load_public_static_files_now()
 

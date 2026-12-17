@@ -630,6 +630,7 @@ export function createRegionLightController({
     resultMaterials: any,
     isDetailedSurface = false,
     isFloorTone = false,
+    isTrialCap = false,
   ) {
     const trackedSourceMaterial = findTrackedSourceMaterial(sourceMaterial)
     if (trackedSourceMaterial) return (resultMaterials.add(trackedSourceMaterial), sourceMaterial)
@@ -642,7 +643,11 @@ export function createRegionLightController({
     clonesByVariantKey || ((clonesByVariantKey = new Map()), clonesByMaterial.set(sourceMaterial, clonesByVariantKey))
     const materialGroupKey = materialFloorId + '\0' + materialKind,
       variantKey =
-        materialGroupKey + '\0' + (isDetailedSurface ? 'detailed' : 'simple') + (isFloorTone ? '-floor-tone' : '')
+        materialGroupKey +
+        '\0' +
+        (isDetailedSurface ? 'detailed' : 'simple') +
+        (isFloorTone ? '-floor-tone' : '') +
+        (isTrialCap ? '-trial-cap' : '')
     let cloneMaterial = clonesByVariantKey.get(variantKey)
     const materialGroup = groupsByKey.get(materialGroupKey)
     if (!cloneMaterial) {
@@ -739,10 +744,10 @@ export function createRegionLightController({
               shader.fragmentShader),
             (shader.fragmentShader = shader.fragmentShader.replace(
               '#include <opaque_fragment>',
-              '\n            float plan2ContactTransmission = 1.0;\n            vec3 contactPosition = (plan2ContactTransform * vec4(vPlan2WorldPosition, 1.0)).xyz;\n            // Derivatives must be evaluated outside the height/tile branches.\n            float contactFaceUp = abs(normalize(cross(dFdx(contactPosition), dFdy(contactPosition))).y);\n            float contactNormalUp = normalize(mat3(plan2ContactTransform) * mat3(plan2ContactViewToWorld) * normal).y;\n            vec2 contactUv = (contactPosition.xz - plan2ContactBounds.xy) / plan2ContactBounds.zw;\n            float contactHeight = contactPosition.y - plan2ContactY;\n            if (contactHeight >= -0.015 && contactHeight < 0.12' +
-                (isFloorTone ? ' && contactHeight <= 0.015' : '') +
+              '\n            float plan2ContactTransmission = 1.0;\n            vec3 contactPosition = (plan2ContactTransform * vec4(vPlan2WorldPosition, 1.0)).xyz;\n            // Derivatives must be evaluated outside the height/tile branches.\n            float contactFaceUp = abs(normalize(cross(dFdx(contactPosition), dFdy(contactPosition))).y);\n            float contactNormalUp = normalize(mat3(plan2ContactTransform) * mat3(plan2ContactViewToWorld) * normal).y;\n            vec2 contactUv = (contactPosition.xz - plan2ContactBounds.xy) / plan2ContactBounds.zw;\n            float contactHeight = contactPosition.y - plan2ContactY;\n            if (contactHeight >= -0.015 && ' +
+                (isTrialCap ? 'true' : isFloorTone ? 'contactHeight <= 0.015' : 'contactHeight < 0.12') +
                 '\n                && all(greaterThanEqual(contactUv, vec2(0.0))) && all(lessThanEqual(contactUv, vec2(1.0)))) {\n              // Rugs and the lowest furniture surfaces also receive contact\n              // shading. Fade it over the first 12cm; upper surfaces stay lit.\n              float contactWeight = 1.0 - smoothstep(0.035, 0.12, max(contactHeight, 0.0));\n              plan2ContactTransmission *= 1.0 - plan2ContactCoverage(texture2D(plan2ContactMap, contactUv).r, 1.0) * plan2ContactOpacity * contactWeight * plan2ShadowPresentation;\n            }\n            ' +
-                (usesSurfaceCaptureLookup(materialKind, sourceMaterial)
+                (!isTrialCap && usesSurfaceCaptureLookup(materialKind, sourceMaterial)
                   ? ''
                   : 'if (contactHeight > ' +
                     (isFloorTone ? '0.015' : '0.12') +
@@ -782,6 +787,7 @@ export function createRegionLightController({
         Number(isDetailedSurface) +
         '|' +
         Number(isFloorTone) +
+        (isTrialCap ? '-trial-cap' : '') +
         '|' +
         materialKind +
         '|' +
@@ -880,6 +886,7 @@ export function createRegionLightController({
                 liveMaterialSet,
                 shouldPreserveDetailed,
                 isFloorReceiver,
+                Boolean(mesh.userData.trialLevel),
               ),
             )
           : getRegionMaterial(
@@ -889,6 +896,7 @@ export function createRegionLightController({
               liveMaterialSet,
               shouldPreserveDetailed,
               isFloorReceiver,
+              Boolean(mesh.userData.trialLevel),
             )
       ;(Array.isArray(material)
         ? assignedMaterial.some(

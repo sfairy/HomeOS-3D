@@ -1,6 +1,8 @@
 import { moveStepMeters, planDirectionForScreenArrow } from './edit-metrics'
+import { validateLevelsScene } from './plan/levels-trial'
 import { resolveStageLightingPipeline } from './scene/stage-lighting-mode'
 import { courtyardPlanColor } from './plan/courtyard-palette'
+import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
 
 import {
   buildingFootprints,
@@ -3319,7 +3321,7 @@ export function bootStudio(): void {
           import('/static/vendor/three/0.187.0/GLTFLoader.js').then((loaderModule: any) => loaderModule.GLTFLoader),
         createDracoLoader(loaderConfig: any) {
           const dracoLoader = new SameOriginDRACOLoader(
-            '/static/3d-studio/export/draco-decoder-worker.js',
+            versionedAssetUrl('/static/3d-studio/export/draco-decoder-worker.js'),
             loaderConfig,
           )
           return (
@@ -4239,6 +4241,7 @@ export function bootStudio(): void {
         sceneRootNode: appCtx.sceneRootNode,
         sceneStyle: appCtx.sceneStyle,
         studioState: appCtx.studioState,
+        floorRegions: getActiveFloor()?.floorRegions || [],
         wallOpacityValue: appCtx.wallOpacityValue,
       })
 
@@ -5281,13 +5284,34 @@ export function bootStudio(): void {
             return
           }
           deselectAll(),
-            (appCtx.studioState.calibration = {
-              pixelsPerMeter: floorReferenceDistance / floorOffsetValue,
-              reference: {
-                ...appCtx.measureSpan,
-                meters: floorOffsetValue,
-              },
-            }),
+            (() => {
+              const nextPpm = floorReferenceDistance / floorOffsetValue,
+                candidateScene = {
+                  ...appCtx.studioState,
+                  calibration: {
+                    pixelsPerMeter: nextPpm,
+                    reference: { ...appCtx.measureSpan, meters: floorOffsetValue },
+                  },
+                },
+                conflict = validateLevelsScene(
+                  (appCtx.studioState as any).floorRegions || [],
+                  appCtx.studioState as any,
+                  candidateScene as any,
+                  nextPpm,
+                )
+              if (conflict) {
+                showToast(conflict, 'error')
+                scaleDialogElement.close()
+                return
+              }
+              appCtx.studioState.calibration = {
+                pixelsPerMeter: nextPpm,
+                reference: {
+                  ...appCtx.measureSpan,
+                  meters: floorOffsetValue,
+                },
+              }
+            })(),
             (appCtx.measureSpan = null),
             scaleDialogElement.close(),
             selectStudioTool('wall'),

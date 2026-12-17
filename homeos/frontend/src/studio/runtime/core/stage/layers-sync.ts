@@ -435,7 +435,9 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     deps.lightPanelSection.style.setProperty('--i3d-control-scale', String(popupPlacement.scale)),
     deps.lightPanelSection.style.setProperty('--i3d-control-max-height', popupPlacement.maxHeight + 'px'),
     (deps.lightPanelSection.style.right = popupPlacement.right + 'px'),
-    deps.combinationPanel?.measure?.(),
+    deps.combinationPanel?.measure?.(
+      Math.min(popupPlacement.maxHeight, isDefaultLightCombination ? combinationPanelHeight : 460),
+    ),
     Object.assign(deps.presentationLayerElement.style, {
       width: presentationWidth + 'px',
       height: presentationHeight + 'px',

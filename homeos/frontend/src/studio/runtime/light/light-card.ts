@@ -201,9 +201,9 @@ export function createStageLightCard({
     powerButton.style.setProperty('--i3d-lamp-scale', String(0.62 + (brightnessPercent / 100) * 1.05))
   }
 
-  function update() {
+  function update(): number {
     const item = current()
-    if (!item) return
+    if (!item) return 0
     const isEditing = editing(),
       lightState = lightPanelState(item)
     title.textContent = item.label || lightState.name
@@ -311,6 +311,7 @@ export function createStageLightCard({
       preset.button.setAttribute('aria-pressed', String(isPresetActive))
       preset.detail.textContent = lightState.brightnessSupported ? `${preset.brightness}%` : '开启'
     }
+    return 160 + controlsHeight
   }
 
   return {

@@ -7,6 +7,8 @@
  * 必须摘掉，否则每进出一次就多一套引导条，且弹窗会残留到其它路由。
  */
 
+import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
+
 /** Apple 移动端判定：iPhone/iPad/iPod，或伪装成 Mac 的触屏 iPad。 */
 function isAppleMobile(navigatorObject: Navigator = navigator) {
   return (
@@ -64,7 +66,7 @@ export function bootAppleInstallGuide(): void {
     ;(dialogElement.className = 'apple-install-dialog'),
       dialogElement.setAttribute('aria-labelledby', 'apple-install-title'),
       (dialogElement.innerHTML = `
-    <img class="apple-install-icon" src="/static/assets/icons/homeos-icon-180-h5.png" alt="">
+    <img class="apple-install-icon" src="${versionedAssetUrl('/static/assets/icons/homeos-icon-180-h5.png')}" alt="">
     <p class="apple-install-eyebrow">IPHONE \xB7 IPAD</p>
     <h2 id="apple-install-title">\u628A HomeOS \u653E\u5230\u4E3B\u5C4F\u5E55</h2>
     <p class="apple-install-intro">\u6DFB\u52A0\u540E\u50CF App \u4E00\u6837\u4ECE\u684C\u9762\u5168\u5C4F\u6253\u5F00\uFF0C\u9762\u677F\u529F\u80FD\u4E0E App \u76F8\u540C\u3002</p>

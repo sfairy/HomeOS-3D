@@ -5,11 +5,12 @@
  * 文案是各域内容，留在本文件。
  */
 import { resolveSceneValues, type SceneValues } from "@homeos/shared/scene/scene-values";
+import { versionedAssetUrl } from "@homeos/shared/utils/asset-version";
 
 const SHARED = {
   SHELL_TITLE: "HomeOS 授权服务中心",
   SHELL_NAME: "授权中心",
-  LOGO_SRC: "/store-static/homeos-mark.svg",
+  LOGO_SRC: versionedAssetUrl("/store-static/homeos-mark.svg"),
 };
 
 const VALUES: Record<string, SceneValues> = {

@@ -164,6 +164,220 @@ export function subtractPolygonLoops(targetLoops: any, holeLoops: any, loopToler
 function unionPolygonLoops(sourceLoops: any, unionTolerance = 0.000001, additionalLoops: any[] = []) {
   return unionLoops(sourceLoops, unionTolerance, additionalLoops)
 }
+/**
+ * 按分类函数切分多边形并分别追踪闭合外环（`geometry.js#tracePartitionedPolygonLoops`）。
+ * 返回 `Map<classKey, loops>`，`classKey === null` 的片段被丢弃。
+ */
+export function tracePartitionedPolygonLoops(
+  sourceLoops: any,
+  classify: (point: { x: number; y: number }) => unknown,
+  loopTolerance = 0.000001,
+): Map<any, any[]> {
+  const epsilon = Math.max(Number(loopTolerance) || 0, 1e-7)
+  const primaryLoops = (sourceLoops || [])
+    .filter((loopCandidate: any) => Array.isArray(loopCandidate) && loopCandidate.length >= 3)
+    .map((loop: any) =>
+      loop.map((rawVertex: any) => ({
+        x: Number(rawVertex.x) || 0,
+        y: Number(rawVertex.y) || 0,
+      })),
+    )
+    .filter((areaLoop: any) => Math.abs(polygonArea(areaLoop)) > epsilon * epsilon)
+  const result = new Map<any, any[]>()
+  if (!primaryLoops.length) return result
+  const edges: any[] = []
+  for (const sourceLoop of primaryLoops)
+    for (let edgeIndex = 0; edgeIndex < sourceLoop.length; edgeIndex += 1) {
+      const edgeStart = sourceLoop[edgeIndex],
+        edgeEnd = sourceLoop[(edgeIndex + 1) % sourceLoop.length]
+      distance(edgeStart, edgeEnd) > epsilon &&
+        edges.push({
+          start: edgeStart,
+          end: edgeEnd,
+        })
+    }
+  const splitParamsByEdge = edges.map(() => [0, 1])
+  for (let firstEdgeIndex = 0; firstEdgeIndex < edges.length; firstEdgeIndex += 1) {
+    const firstEdge = edges[firstEdgeIndex],
+      firstEdgeVector = pointDelta(firstEdge.end, firstEdge.start),
+      firstEdgeLengthSquared = firstEdgeVector.x * firstEdgeVector.x + firstEdgeVector.y * firstEdgeVector.y
+    for (let secondEdgeIndex = firstEdgeIndex + 1; secondEdgeIndex < edges.length; secondEdgeIndex += 1) {
+      const secondEdge = edges[secondEdgeIndex],
+        secondEdgeVector = pointDelta(secondEdge.end, secondEdge.start),
+        secondEdgeLengthSquared = secondEdgeVector.x * secondEdgeVector.x + secondEdgeVector.y * secondEdgeVector.y,
+        edgeStartDelta = pointDelta(secondEdge.start, firstEdge.start),
+        edgeCross = cross2d(firstEdgeVector, secondEdgeVector),
+        crossTolerance = epsilon * Math.max(Math.sqrt(firstEdgeLengthSquared * secondEdgeLengthSquared), 1)
+      if (Math.abs(edgeCross) > crossTolerance) {
+        const secondEdgeSplitT = cross2d(edgeStartDelta, secondEdgeVector) / edgeCross,
+          firstEdgeSplitT = cross2d(edgeStartDelta, firstEdgeVector) / edgeCross
+        if (
+          secondEdgeSplitT < -epsilon ||
+          secondEdgeSplitT > 1 + epsilon ||
+          firstEdgeSplitT < -epsilon ||
+          firstEdgeSplitT > 1 + epsilon
+        )
+          continue
+        pushClampedT(splitParamsByEdge, firstEdgeIndex, secondEdgeSplitT, epsilon),
+          pushClampedT(splitParamsByEdge, secondEdgeIndex, firstEdgeSplitT, epsilon)
+        continue
+      }
+      if (Math.abs(cross2d(edgeStartDelta, firstEdgeVector)) > epsilon * Math.max(Math.sqrt(firstEdgeLengthSquared), 1))
+        continue
+      const firstEdgeProjectionT =
+          (edgeStartDelta.x * firstEdgeVector.x + edgeStartDelta.y * firstEdgeVector.y) / firstEdgeLengthSquared,
+        secondEdgeEndDelta = pointDelta(secondEdge.end, firstEdge.start),
+        firstEdgeEndProjectionT =
+          (secondEdgeEndDelta.x * firstEdgeVector.x + secondEdgeEndDelta.y * firstEdgeVector.y) / firstEdgeLengthSquared
+      pushClampedT(splitParamsByEdge, firstEdgeIndex, firstEdgeProjectionT, epsilon),
+        pushClampedT(splitParamsByEdge, firstEdgeIndex, firstEdgeEndProjectionT, epsilon)
+      const firstEdgeStartDelta = pointDelta(firstEdge.start, secondEdge.start),
+        secondEdgeProjectionT =
+          (firstEdgeStartDelta.x * secondEdgeVector.x + firstEdgeStartDelta.y * secondEdgeVector.y) /
+          secondEdgeLengthSquared,
+        firstEdgeEndDelta = pointDelta(firstEdge.end, secondEdge.start),
+        secondEdgeEndProjectionT =
+          (firstEdgeEndDelta.x * secondEdgeVector.x + firstEdgeEndDelta.y * secondEdgeVector.y) /
+          secondEdgeLengthSquared
+      pushClampedT(splitParamsByEdge, secondEdgeIndex, secondEdgeProjectionT, epsilon),
+        pushClampedT(splitParamsByEdge, secondEdgeIndex, secondEdgeEndProjectionT, epsilon)
+    }
+  }
+  const quantizeStep = epsilon * 8,
+    quantizedPointMap = new Map(),
+    quantizePoint = (inputVertex: any) => {
+      const quantizedX = Math.round(inputVertex.x / quantizeStep) * quantizeStep,
+        quantizedY = Math.round(inputVertex.y / quantizeStep) * quantizeStep,
+        quantizedKey = Math.round(quantizedX / quantizeStep) + ',' + Math.round(quantizedY / quantizeStep)
+      if (!quantizedPointMap.has(quantizedKey))
+        quantizedPointMap.set(quantizedKey, {
+          key: quantizedKey,
+          point: {
+            x: inputVertex.x,
+            y: inputVertex.y,
+          },
+        })
+      return quantizedPointMap.get(quantizedKey)
+    },
+    edgesByClass = new Map<any, { segments: any[]; keys: Set<string> }>()
+  const emitSegment = (classKey: any, startPoint: any, endPoint: any) => {
+    if (classKey === null || classKey === undefined) return
+    const startPointKey = quantizePoint(startPoint),
+      endPointKey = quantizePoint(endPoint)
+    if (startPointKey.key === endPointKey.key) return
+    let classBucket = edgesByClass.get(classKey)
+    if (!classBucket) {
+      classBucket = { segments: [], keys: new Set() }
+      edgesByClass.set(classKey, classBucket)
+    }
+    const segmentKey = [startPointKey.key, endPointKey.key].sort().join('|')
+    if (classBucket.keys.has(segmentKey)) return
+    classBucket.keys.add(segmentKey)
+    classBucket.segments.push({ start: startPointKey, end: endPointKey })
+  }
+  edges.forEach((sourceEdge, sourceEdgeIndex) => {
+    const splitParams = [...splitParamsByEdge[sourceEdgeIndex]]
+      .sort((leftSplitParam: any, rightSplitParam: any) => leftSplitParam - rightSplitParam)
+      .filter(
+        (nextSplitParam: any, splitParamIndex: any, splitParamList: any[]) =>
+          splitParamIndex === 0 || nextSplitParam - splitParamList[splitParamIndex - 1] > epsilon,
+      )
+    for (let paramCursor = 0; paramCursor < splitParams.length - 1; paramCursor += 1) {
+      const segmentStartPoint = lerpPoint(sourceEdge.start, sourceEdge.end, splitParams[paramCursor]),
+        segmentEndPoint = lerpPoint(sourceEdge.start, sourceEdge.end, splitParams[paramCursor + 1]),
+        segmentDistance = distance(segmentStartPoint, segmentEndPoint)
+      if (segmentDistance <= epsilon) continue
+      const edgeNormal = {
+          x: (segmentEndPoint.x - segmentStartPoint.x) / segmentDistance,
+          y: (segmentEndPoint.y - segmentStartPoint.y) / segmentDistance,
+        },
+        segmentMidpoint = lerpPoint(segmentStartPoint, segmentEndPoint, 0.5),
+        offsetDistance = Math.min(segmentDistance * 0.2, epsilon * 8),
+        offsetPointA = {
+          x: segmentMidpoint.x - edgeNormal.y * offsetDistance,
+          y: segmentMidpoint.y + edgeNormal.x * offsetDistance,
+        },
+        offsetPointB = {
+          x: segmentMidpoint.x + edgeNormal.y * offsetDistance,
+          y: segmentMidpoint.y - edgeNormal.x * offsetDistance,
+        }
+      const classA = classify(offsetPointA),
+        classB = classify(offsetPointB)
+      if (classA === classB) continue
+      emitSegment(classA, segmentStartPoint, segmentEndPoint)
+      emitSegment(classB, segmentEndPoint, segmentStartPoint)
+    }
+  })
+  for (const [classKey, { segments: outputEdges }] of edgesByClass) {
+    const edgesByStartKey = new Map()
+    outputEdges.forEach((outputEdge: any, outputEdgeIndex: any) => {
+      if (!edgesByStartKey.has(outputEdge.start.key)) edgesByStartKey.set(outputEdge.start.key, [])
+      edgesByStartKey.get(outputEdge.start.key).push(outputEdgeIndex)
+    })
+    const remainingEdgeIndexSet = new Set(outputEdges.map((_edgeEntry: any, outputIndex: any) => outputIndex)),
+      mergedLoops: any[] = []
+    while (remainingEdgeIndexSet.size) {
+      const startEdgeIndex: any = remainingEdgeIndexSet.values().next().value,
+        startEdge = outputEdges[startEdgeIndex],
+        chainPoints = [startEdge.start.point]
+      let currentIndex = startEdgeIndex,
+        isClosed = false
+      for (let stepLimit = 0; stepLimit <= outputEdges.length; stepLimit += 1) {
+        const currentEdge = outputEdges[currentIndex]
+        remainingEdgeIndexSet.delete(currentIndex)
+        if (currentEdge.end.key === startEdge.start.key) {
+          isClosed = true
+          break
+        }
+        chainPoints.push(currentEdge.end.point)
+        const candidateEdges = (edgesByStartKey.get(currentEdge.end.key) || []).filter((candidateEdgeIndex: any) =>
+          remainingEdgeIndexSet.has(candidateEdgeIndex),
+        )
+        if (!candidateEdges.length) break
+        if (candidateEdges.length === 1) {
+          currentIndex = candidateEdges[0]
+          continue
+        }
+        const currentEdgeVector = pointDelta(currentEdge.end.point, currentEdge.start.point)
+        currentIndex = candidateEdges
+          .map((turnCandidateIndex: any) => {
+            const turnEdge = outputEdges[turnCandidateIndex],
+              turnEdgeVector = pointDelta(turnEdge.end.point, turnEdge.start.point)
+            return {
+              index: turnCandidateIndex,
+              turn: Math.atan2(
+                cross2d(currentEdgeVector, turnEdgeVector),
+                currentEdgeVector.x * turnEdgeVector.x + currentEdgeVector.y * turnEdgeVector.y,
+              ),
+            }
+          })
+          .sort(
+            (leftTurnCandidate: any, rightTurnCandidate: any) => rightTurnCandidate.turn - leftTurnCandidate.turn,
+          )[0].index
+      }
+      if (!isClosed) return new Map()
+      const cleanedLoop = clampT(chainPoints, epsilon * 8)
+      cleanedLoop.length >= 3 && Math.abs(polygonArea(cleanedLoop)) > epsilon * epsilon && mergedLoops.push(cleanedLoop)
+    }
+    mergedLoops.sort(
+      (firstAreaLoop, secondAreaLoop) => Math.abs(polygonArea(secondAreaLoop)) - Math.abs(polygonArea(firstAreaLoop)),
+    )
+    if (mergedLoops.length) result.set(classKey, mergedLoops)
+  }
+  return result
+}
+
+/** 追踪带洞填充轮廓（`geometry.js#traceFilledPolygonLoops`）：按源多边形判定内部并合并成外环。 */
+export function traceFilledPolygonLoops(sourceLoops: any, loopTolerance = 0.000001) {
+  return (
+    tracePartitionedPolygonLoops(
+      sourceLoops,
+      (candidatePoint) => (pointInPolygon(candidatePoint, sourceLoops?.[0] || [], 1e-6) ? true : null),
+      loopTolerance,
+    ).get(true) || []
+  )
+}
+
 function unionLoops(firstLoopSet: any, mergeDistance: any, extraLoops: any[] = [], shouldSkipUnion = false) {
   const epsilon = Math.max(Number(mergeDistance) || 0, 1e-7),
     primaryLoops = (firstLoopSet || [])
@@ -571,6 +785,7 @@ function wallPolygonFaces(polygonWalls: any, faceTolerance: any) {
         existingFace = faceByKey.get(canonicalLoopKey)
       if (existingFace) {
         existingFace.outer ||= signedLoopArea < 0
+        existingFace.room ||= signedLoopArea > 0
         return
       }
       const simplifiedLoop = clampT(
@@ -584,6 +799,7 @@ function wallPolygonFaces(polygonWalls: any, faceTolerance: any) {
           polygon: simplifiedLoop,
           area: Math.abs(signedLoopArea),
           outer: signedLoopArea < 0,
+          room: signedLoopArea > 0,
         })
     }
   for (let seedEdgeSlot = 0; seedEdgeSlot < edgeRecords.length; seedEdgeSlot += 1) {
@@ -605,6 +821,12 @@ function wallPolygonFaces(polygonWalls: any, faceTolerance: any) {
     walkNodeIndex === seedEdgeSlot && traverseFaceLoop(edgeRecords[seedEdgeSlot].start)
   }
   return [...faceByKey.values()].sort((faceA, faceB) => faceB.area - faceA.area)
+}
+export function closedWallRoomPolygons(closedWalls: any, closedTolerance = 1) {
+  const closedWallTolerance = Math.max(Number(closedTolerance) || 0, 1e-7)
+  return wallPolygonFaces(closedWalls, closedWallTolerance)
+    .filter((face) => face.room)
+    .map((face) => face.polygon)
 }
 export function closedWallPolygons(closedWalls: any, closedTolerance = 1) {
   const closedWallTolerance = Math.max(Number(closedTolerance) || 0, 1e-7)
@@ -1542,6 +1764,146 @@ export function clampWindowT(windowWall: any, windowOpening: any, openingUnitSca
 }
 export function doorLeafRotation(doorLeaf: any, swingRadians = Math.PI / 2) {
   return -(doorLeaf?.swing === -1 ? -1 : 1) * swingRadians
+}
+
+const CORNER_OPENING_GAP_TOLERANCE = 0.005,
+  CORNER_ENDPOINT_TOLERANCE = 0.001
+
+export interface CornerWallOpeningCut {
+  wallId: string
+  width: number
+  t: number
+  sill: number
+  height: number
+}
+
+/**
+ * 转角洞口补切（`cornerWallOpeningCuts`）。
+ *
+ * 窗 / 栏杆贴到墙端时（间隙 ≤ 5mm），相邻正交墙在这条端部也会被窗框或栏杆占掉一条窄缝；
+ * 不补切的话两面墙各自保留实体，转角会出现墙垛穿窗框。与上游 `mt` / `cn` 一致：
+ * 只配正交墙对、两端同一节点、且该节点不能是其它墙的端点。
+ */
+export function cornerWallOpeningCuts(scene: any, pixelsPerMeter: number): Map<string, CornerWallOpeningCut[]> {
+  const windows = scene?.windows || [],
+    railings = scene?.railings || []
+  if (windows.length + railings.length < 2) return new Map()
+  const walls = scene?.walls || [],
+    wallById = new Map<string, any>(walls.map((wall: any) => [wall.id, wall])),
+    endpointCandidates: Array<{
+      key: string
+      wall: any
+      end: 'start' | 'end'
+      gap: number
+      length: number
+      angle: number
+      bottom: number
+      top: number
+    }> = []
+  for (const openingCollectionKey of ['windows', 'railings'] as const)
+    for (const openingEntry of scene?.[openingCollectionKey] || []) {
+      const openingWall = wallById.get(openingEntry?.wallId)
+      if (!openingWall) continue
+      const wallLength = wallLengthMeters(openingWall, pixelsPerMeter)
+      if (!(wallLength > 1e-7)) continue
+      const openingWidth = Math.min(Number(openingEntry.width) || 0, wallLength)
+      if (!(openingWidth > 0)) continue
+      const openingCenter = clampWindowT(openingWall, openingEntry, pixelsPerMeter) * wallLength,
+        openingAngle = Math.atan2(openingWall.end.y - openingWall.start.y, openingWall.end.x - openingWall.start.x),
+        openingWallHeight = Number(openingWall.height) || Number(scene?.settings?.wallHeight) || 2.8,
+        openingBottom = openingCollectionKey === 'windows' ? Math.max(0, Number(openingEntry.sill) || 0) : 0,
+        openingTop =
+          openingCollectionKey === 'windows'
+            ? Math.min(openingWallHeight, openingBottom + (Number(openingEntry.height) || 0))
+            : openingWallHeight
+      if (!(openingTop > openingBottom)) continue
+      for (const openingEnd of ['start', 'end'] as const) {
+        const cornerGap = Math.max(
+          0,
+          (openingEnd === 'start' ? openingCenter : wallLength - openingCenter) - openingWidth / 2,
+        )
+        cornerGap <= CORNER_OPENING_GAP_TOLERANCE &&
+          endpointCandidates.push({
+            key: `${openingCollectionKey}:${openingEntry.id}`,
+            wall: openingWall,
+            end: openingEnd,
+            gap: cornerGap,
+            length: wallLength,
+            angle: openingAngle,
+            bottom: openingBottom,
+            top: openingTop,
+          })
+      }
+    }
+  if (endpointCandidates.length < 2) return new Map()
+  const samePlanPoint = (firstPoint: any, secondPoint: any) =>
+      Math.hypot(firstPoint.x - secondPoint.x, firstPoint.y - secondPoint.y) <= CORNER_ENDPOINT_TOLERANCE,
+    cornerPairs: Array<{
+      a: (typeof endpointCandidates)[number]
+      b: (typeof endpointCandidates)[number]
+      bottom: number
+      top: number
+    }> = []
+  for (let firstIndex = 0; firstIndex < endpointCandidates.length; firstIndex += 1)
+    for (let secondIndex = firstIndex + 1; secondIndex < endpointCandidates.length; secondIndex += 1) {
+      const firstCandidate = endpointCandidates[firstIndex]!,
+        secondCandidate = endpointCandidates[secondIndex]!,
+        cornerPoint = firstCandidate.wall[firstCandidate.end]
+      if (
+        firstCandidate.wall === secondCandidate.wall ||
+        !samePlanPoint(cornerPoint, secondCandidate.wall[secondCandidate.end]) ||
+        Math.abs(Math.sin(firstCandidate.angle - secondCandidate.angle)) < 0.5 - 1e-8 ||
+        walls.some(
+          (otherWall: any) =>
+            otherWall !== firstCandidate.wall &&
+            otherWall !== secondCandidate.wall &&
+            (samePlanPoint(cornerPoint, otherWall.start) || samePlanPoint(cornerPoint, otherWall.end)),
+        )
+      )
+        continue
+      const sharedBottom = Math.max(firstCandidate.bottom, secondCandidate.bottom),
+        sharedTop = Math.min(firstCandidate.top, secondCandidate.top)
+      sharedTop > sharedBottom + 1e-7 &&
+        cornerPairs.push({ a: firstCandidate, b: secondCandidate, bottom: sharedBottom, top: sharedTop })
+    }
+  const cutsByWall = new Map<string, CornerWallOpeningCut[]>()
+  for (const { a: firstCandidate, b: secondCandidate, bottom, top } of cornerPairs)
+    for (const cutCandidate of [firstCandidate, secondCandidate]) {
+      if (cutCandidate.gap <= 1e-7) continue
+      const cutWallId = cutCandidate.wall.id,
+        cutOffsetT = cutCandidate.gap / (2 * cutCandidate.length)
+      cutsByWall.has(cutWallId) || cutsByWall.set(cutWallId, [])
+      cutsByWall.get(cutWallId)!.push({
+        wallId: cutWallId,
+        width: cutCandidate.gap,
+        t: cutCandidate.end === 'start' ? cutOffsetT : 1 - cutOffsetT,
+        sill: bottom,
+        height: top - bottom,
+      })
+    }
+  return cutsByWall
+}
+
+/**
+ * 门扇几何规格（`geometry.js#doorLeafSpec`）：门框宽、门扇长/枢轴、是否双开、默认开角和厚度。
+ * 高差校验里的门扇扫掠碰撞直接复用这套尺寸，避免和门模型画出两套门。
+ */
+export function doorLeafSpec(doorLeaf: any, doorWidth: number) {
+  const doorType = doorLeaf?.doorType || 'solid'
+  const frame = 0.065
+  const isDouble = doorType === 'double'
+  const length = isDouble
+    ? Math.max((doorWidth - frame) / 2 - 0.003, 0.25)
+    : Math.max(doorWidth - frame - 0.006, doorType === 'entry' ? 0.4 : 0.2)
+  const pivot = isDouble ? (doorWidth - frame) / 2 : length / 2
+  return {
+    frame,
+    length,
+    pivot,
+    double: isDouble,
+    angle: doorLeafRotation(doorLeaf, Math.PI * 0.42),
+    thickness: doorType === 'entry' ? 0.065 : doorType === 'glass' ? 0.045 : 0.04,
+  }
 }
 
 /** 门的展示开度（0–100）。显式值优先；否则玻璃推拉门常开 200/3，入户/卷帘/仅门框常闭，其余全开。 */

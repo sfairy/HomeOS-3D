@@ -6,8 +6,9 @@
  * 两个开关」，缺 `id` / `floorId` / `modelId` / `label` 等身份字段，保存会直接 422。
  * 这里统一补齐标准条目形状，并接入模型选择、主实体选择与附加功能分区。
  */
-import { BOILER_COPY, extraTypes } from '../../../climate/climate'
+import { BOILER_COPY, extraTypes, floorHeatingSourceAllowed } from '../../../climate/climate'
 import { catalogEntityLabel } from './catalog-entity-label'
+import { appendFloorHeatingSection, pruneFloorHeating } from './floor-heating-section'
 import { bindPickerRow } from './picker-row'
 import { openConfigurationPicker } from '../../configuration-picker'
 
@@ -30,6 +31,8 @@ export type BoilerBinding = {
   heatingPanelStyle: string
   /** 制热时显示本层地暖盘管（布尔，`=== true` 判定）。 */
   underfloorHeating: boolean
+  /** 地暖动画跟随：`false` 关闭，或从附加功能中选择来源实体。 */
+  floorHeating?: false | { entityId: string; active?: string }
   extraControls: any[]
   extraDevices: any[]
   [key: string]: any
@@ -77,9 +80,17 @@ type BoilerEditorHost = {
       trigger: unknown
       current: string
       deviceKind: string
-      domain: string
+      domain?: string
       title: string
       onSelect: (entityId: string) => void
+    }) => Promise<{ close?: () => void } | null | undefined>
+    device?: (options: {
+      trigger: unknown
+      current: string
+      deviceKind: string
+      deviceIcon?: string
+      title: string
+      onSelect: (deviceProfile: { deviceId?: string; name?: string } | null) => void
     }) => Promise<{ close?: () => void } | null | undefined>
   }
   createElement: <K extends keyof HTMLElementTagNameMap>(
@@ -265,7 +276,29 @@ function normalizeBoilerBinding(
     normalizedControls.push(control)
   }
   boiler.extraControls = normalizedControls
+  normalizeBoilerFloorHeating(boiler)
   return boiler
+}
+
+/** 规整 `floorHeating`：非法来源/已从附加功能移除的来源自动降级为 `false`。 */
+function normalizeBoilerFloorHeating(boiler: BoilerBinding): void {
+  const rule = boiler.floorHeating
+  if (rule === undefined || rule === false) return
+  const source = rule && typeof rule === 'object' ? rule.entityId : ''
+  if (
+    typeof source !== 'string' ||
+    !floorHeatingSourceAllowed(source) ||
+    !(boiler.extraControls || []).some((control: any) => control?.entityId === source)
+  ) {
+    boiler.floorHeating = false
+    return
+  }
+  if (source.startsWith('sensor.'))
+    boiler.floorHeating = {
+      entityId: source,
+      active: typeof rule.active === 'string' ? rule.active.trim().slice(0, 120) : '',
+    }
+  else boiler.floorHeating = { entityId: source }
 }
 
 /**
@@ -352,9 +385,18 @@ export function renderBoilerSection(deps: BoilerSectionDeps): BoilerBinding | nu
   const { environment, floorId, boiler } = context
   appendModelRow(deps, sectionElement, environment, floorId, boiler)
   appendPrimaryEntityRow(deps, sectionElement, environment, floorId, boiler)
+  appendDeviceBindingRow(deps, sectionElement, environment, floorId, boiler)
   appendUnderfloorToggle(deps, sectionElement, environment, floorId, boiler)
   appendPanelStyleRow(deps, sectionElement, environment, floorId, boiler)
   deps.createConfigRow(sectionElement)
+  appendFloorHeatingSection({
+    editorHost: deps.editorHost as any,
+    item: boiler as any,
+    refreshEditorPreview: deps.refreshEditorPreview,
+    createConfigSection: deps.createConfigSection,
+    createSettingRow: deps.createSettingRow,
+    createSelectRow: deps.createSelectRow,
+  })
   return boiler
 }
 
@@ -479,6 +521,82 @@ function appendPrimaryEntityRow(
   sectionElement.append(editorHost.createElement('p', 'i3d-note', BOILER_COPY.primaryEntityHint))
 }
 
+/** 绑定设备行：支持仅绑定设备（`deviceId` + `deviceName`）后由附加功能驱动。 */
+function appendDeviceBindingRow(
+  deps: BoilerSectionDeps,
+  sectionElement: HTMLElement,
+  environment: BoilerEnvironment,
+  floorId: string,
+  boiler: BoilerBinding,
+): void {
+  const { editorHost, createSettingRow } = deps
+  const deviceButton = editorHost.createButton(
+    boiler.deviceName || boiler.deviceId || '选择壁挂炉设备',
+    () => void openDevicePicker(deps, deviceButton, environment, floorId, boiler),
+  )
+  deviceButton.className = 'i3d-picker-button'
+  deviceButton.title = boiler.deviceId || '选择壁挂炉设备'
+  createSettingRow(sectionElement, '绑定设备', deviceButton)
+  sectionElement.append(
+    editorHost.createElement(
+      'p',
+      'i3d-note',
+      '壁挂炉可绑定 climate 或 water_heater 主实体；也可以不选主实体，仅绑定设备后在附加功能中添加开关、温控等附加控制。',
+    ),
+  )
+}
+
+async function openDevicePicker(
+  deps: BoilerSectionDeps,
+  trigger: HTMLElement,
+  environment: BoilerEnvironment,
+  floorId: string,
+  boiler: BoilerBinding,
+): Promise<void> {
+  const { editorHost, refreshEditorPreview } = deps
+  const pickerGeneration = ++editorHost.pickerGeneration
+  editorHost.errorMessageElement.textContent = ''
+  try {
+    if (!editorHost.pickers?.device) throw new Error('设备选择器尚未准备好，请刷新页面。')
+    editorHost.pickerHandle?.close?.()
+    const pickerHandle = await editorHost.pickers.device({
+      trigger,
+      current: boiler.deviceId || '',
+      deviceKind: 'heating-boiler',
+      deviceIcon: 'mdi:water-boiler',
+      title: '选择壁挂炉设备',
+      onSelect(deviceProfile: { deviceId?: string; name?: string } | null) {
+        if (editorHost.isDisposed || !editorHost.isAccessAllowed) return
+        if (pickerGeneration !== editorHost.pickerGeneration) return
+        const liveBoiler = ensureBoilerBinding(editorHost, environment, floorId)
+        const previousDeviceId = String(liveBoiler.deviceId || '')
+        const nextDeviceId = String(deviceProfile?.deviceId || '')
+        const nextName = String(deviceProfile?.name || '')
+        liveBoiler.deviceId = nextDeviceId
+        liveBoiler.deviceName = nextName
+        if (previousDeviceId && previousDeviceId !== nextDeviceId) {
+          const entityDeviceId = catalogDeviceIdOf(catalogEntityFor(editorHost, liveBoiler.entityId))
+          if (liveBoiler.entityId && entityDeviceId && entityDeviceId !== nextDeviceId) liveBoiler.entityId = ''
+          liveBoiler.extraControls = (liveBoiler.extraControls || []).filter(
+            (control: any) =>
+              control?.independent === true || !control?.sourceDeviceId || control.sourceDeviceId === nextDeviceId,
+          )
+          pruneFloorHeating(liveBoiler)
+        }
+        refreshEditorPreview()
+        deps.renderPanel()
+      },
+    })
+    editorHost.isDisposed || !editorHost.isAccessAllowed || pickerGeneration !== editorHost.pickerGeneration
+      ? pickerHandle?.close?.()
+      : (editorHost.pickerHandle = pickerHandle ?? null)
+  } catch (pickerFailure: unknown) {
+    if (editorHost.isDisposed) return
+    editorHost.errorMessageElement.textContent =
+      pickerFailure instanceof Error ? pickerFailure.message : String(pickerFailure)
+  }
+}
+
 /** 打开实体选择器并写回绑定（单独成函数：一次点击的完整流程不该挤在渲染里）。 */
 async function openPrimaryEntityPicker(
   deps: BoilerSectionDeps,
@@ -497,8 +615,6 @@ async function openPrimaryEntityPicker(
       trigger,
       current: legacyClimateEntityId(boiler) || '',
       deviceKind: 'heating-boiler',
-      // 壁挂炉在 HA 里一定是 climate 域：选错域会让后端保存直接 422。
-      domain: 'climate',
       title: BOILER_COPY.pickPrimaryEntity,
       onSelect(pickedEntityId: string) {
         if (editorHost.isDisposed || !editorHost.isAccessAllowed) return
@@ -513,6 +629,7 @@ async function openPrimaryEntityPicker(
         liveBoiler.extraControls = (liveBoiler.extraControls || []).filter(
           (control: any) => control.entityId !== liveBoiler.entityId,
         )
+        pruneFloorHeating(liveBoiler)
         refreshEditorPreview()
         deps.renderPanel()
       },

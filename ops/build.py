@@ -10,6 +10,7 @@
     homeos-store/
       frontend/
       backend/linux-<arch>/
+    packages/shared/          # @homeos/shared 的 ESM / CJS 压缩哈希产物（不含声明与 map，不进镜像）
 
 子命令：
 

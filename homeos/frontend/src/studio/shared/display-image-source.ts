@@ -140,8 +140,8 @@ export function displayImageSource(url: string, sizing: DisplayImageSizing): str
  * 与网页里的 `<img>` 不同，屏幕贴图的尺寸由模型屏幕面决定，且画布本身就是纹理像素
  * （已经乘过倍率），所以这里 `devicePixelRatio` 固定为 1，避免二次放大。
  *
- * - `fit: 'cover'` 用于电视（画面铺满，宁可裁边也不留黑边）；
- * - `fit: 'contain'` 用于电脑屏（桌面截图不能裁，留边由画布底色承担）；
+ * - `fit: 'cover'` 用于电视与电脑屏（画面铺满，宁可裁边也不留黑边）；
+ * - `fit: 'contain'` 仅用于仍需完整显示整张图的场景；
  * - `still: true` 让后端只出静帧 —— 纹理每帧重传一张动图既没意义也浪费带宽。
  */
 export function screenUploadSource(
@@ -183,7 +183,7 @@ function drawScreenImage(
   )
 }
 
-/** 等比内嵌（contain，留边）：电脑屏 / 摄像头截图。 */
+/** 等比内嵌（contain，留边）：仅用于需要完整显示整张图的场景。 */
 export function drawContainedScreenImage(
   context: CanvasRenderingContext2D,
   image: { naturalWidth: number; naturalHeight: number },
@@ -193,7 +193,7 @@ export function drawContainedScreenImage(
   drawScreenImage(context, image, width, height, 'contain')
 }
 
-/** 铺满（cover，超出裁掉）：电视 / 宣传画。 */
+/** 铺满（cover，超出裁掉）：电视 / 电脑屏 / 宣传画。 */
 export function drawCoveredScreenImage(
   context: CanvasRenderingContext2D,
   image: { naturalWidth: number; naturalHeight: number },

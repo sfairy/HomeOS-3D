@@ -4728,7 +4728,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   flex-shrink: 1;
 }
 .interaction3d-stage .i3d-light-panel.is-light-combination {
-  height: var(--i3d-combination-height, 460px);
+  height: min(var(--i3d-combination-height, 460px), var(--i3d-combination-page-height, 506px));
   padding: 12px;
   overflow: hidden;
 }
@@ -4736,7 +4736,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   display: none;
 }
 .interaction3d-stage .i3d-light-panel.is-light-combination.has-light-controls {
-  height: var(--i3d-combination-height, 460px);
+  height: min(var(--i3d-combination-height, 460px), var(--i3d-combination-page-height, 506px));
   overflow: hidden;
 }
 .interaction3d-stage .i3d-combination:not([hidden]) {

@@ -3,6 +3,7 @@ import type { PopupPlacement, PopupPlacementSettings } from '@/studio/bridge/pre
 import { popupPlacement } from '@/studio/bridge/presets'
 import { cameraPopupLayout } from '@/studio/bridge/presets'
 import { createDashboardFonts, type DashboardFontDocument } from '@/studio/shared/dashboard-fonts'
+import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
 interface PopupPreviewOptions {
   /** 是否按「画布最大高度」收口并在标题上标出百分比；默认 `true`。 */
   showHeightLimit?: boolean
@@ -201,7 +202,7 @@ function mountFocusPopupPreview(
   const previewFonts = createDashboardFonts(previewRootElement)
   previewFonts.apply(panelDocument?.theme?.fonts)
   const stylesheetLink = popupOwnerDocument.createElement('link')
-  ;(stylesheetLink.rel = 'stylesheet'), (stylesheetLink.href = '/static/renderer/renderer.css')
+  ;(stylesheetLink.rel = 'stylesheet'), (stylesheetLink.href = versionedAssetUrl('/static/renderer/renderer.css'))
   const rendererHostElement = popupOwnerDocument.createElement('div')
   ;(rendererHostElement.className = 'i3d-focus-popup-host'),
     previewRootElement.append(stylesheetLink, rendererHostElement),

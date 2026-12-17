@@ -103,10 +103,19 @@ const snappableTypesSet = new Set<string>(SNAPPABLE_TYPES)
 const supportTypesSet = new Set<string>(SUPPORT_TYPES)
 
 /** 能否落台：表内类型，或**桌面款**智能屏（壁挂款不上台面）。 */
-function isSnappableItem(item: { type?: unknown; smartDisplayMount?: unknown }): boolean {
-  if (typeof item.type !== 'string') return false
+export function canSitOnSurface(item: { type?: unknown; smartDisplayMount?: unknown }): boolean {
+  if (typeof item?.type !== 'string') return false
   if (snappableTypesSet.has(item.type)) return true
   return item.type === 'smart-display' && item.smartDisplayMount !== 'wall'
+}
+
+/** 谁算支撑面：桌、柜、岛台等可承托落台物件的家具类型。 */
+export function canSupportItems(item: { type?: unknown }): boolean {
+  return typeof item?.type === 'string' && supportTypesSet.has(item.type)
+}
+
+function isSnappableItem(item: { type?: unknown; smartDisplayMount?: unknown }): boolean {
+  return canSitOnSurface(item)
 }
 
 /**
@@ -127,6 +136,8 @@ export function snapItemToSurface({
   enabled: isEnabled = true,
   movingIds: movingIds = [snapItem.id],
   modelCache: modelCache = null,
+  floorLevelOf = (_item: any) => 0,
+  effectiveElevationOf = (item: any) => floorLevelOf(item) + (Number(item?.elevation) || 0),
 }: any): { elevation: number; supportId: string } | null {
   if (
     !isEnabled ||
@@ -181,7 +192,7 @@ export function snapItemToSurface({
     if (Math.hypot(deltaX, deltaY) > Math.hypot(supportItem.width, supportItem.depth) / 2) continue
     const supportGroup = supportModelOf(supportItem)
     if (!supportGroup) continue
-    supportGroup.position.set(deltaX, supportItem.elevation || 0, deltaY),
+    supportGroup.position.set(deltaX, effectiveElevationOf(supportItem), deltaY),
       (supportGroup.rotation.y = (-(supportItem.rotation || 0) * Math.PI) / 180),
       supportGroup.updateMatrixWorld(true)
     const supportMeshes: any = []
@@ -214,5 +225,6 @@ export function snapItemToSurface({
           supportId: supportItem.id,
         }))
   }
-  return (surfaceCandidate && (snapItem.elevation = surfaceCandidate.elevation), surfaceCandidate)
+  if (surfaceCandidate) snapItem.elevation = surfaceCandidate.elevation - floorLevelOf(snapItem)
+  return surfaceCandidate
 }

@@ -23,7 +23,6 @@ const dryRun = process.argv.includes('--dry-run')
 
 const DIRS = [
   'dist',
-  'packages/shared/dist',
   // Vite 缓存；homeos/data 是运行期数据，刻意不在这里。
   'homeos/frontend/.vite',
   // GraphFlow 的本地索引 / 会话缓存（各子项目各一份，全部 gitignored）。

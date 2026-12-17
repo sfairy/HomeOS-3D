@@ -117,6 +117,30 @@ function releaseDispatcherPatch(activePatch: DispatcherPatch) {
 }
 
 /**
+ * 在渲染期登记之外挂 `dispose` 监听（与上游 `addApplicationDisposeListener` 一致）。
+ *
+ * 反射裁剪的实例代理在 `apply`（可能仍处于渲染记账 owner 下）挂 `dispose` 监听，
+ * 若直接 `addEventListener` 会被上下文资源追踪误登记，导致上下文丢失时重复 dispose。
+ */
+export function addApplicationDisposeListener(
+  target: { addEventListener: (type: string, listener: any) => unknown },
+  listener: any,
+): void {
+  const activePatch = dispatcherPatch
+  if (!activePatch) {
+    target.addEventListener('dispose', listener)
+    return
+  }
+  const previousOwner = activePatch.owner
+  activePatch.owner = null
+  try {
+    target.addEventListener('dispose', listener)
+  } finally {
+    activePatch.owner = activePatch.users > 0 ? previousOwner : null
+  }
+}
+
+/**
  * 为一个 `WebGLRenderer` 建立上下文资源追踪。
  *
  * 只包装渲染入口（存在才包），这样其它 three 用法（离屏烘焙、缩略图渲染）不会被误记账。

@@ -5,6 +5,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ArrowLeft, Keyboard, PanelLeft, PanelRight } from '@lucide/vue'
+import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
+
+const logoSrc = versionedAssetUrl('/static/assets/icons/homeos-mark-white-orange.svg')
 
 const props = defineProps<{
   title: string
@@ -44,7 +47,7 @@ const saveClass = computed(() => {
   <header class="sc-topbar">
     <div class="sc-topbar__brand">
       <img
-        src="/static/assets/icons/homeos-mark-white-orange.svg"
+        :src="logoSrc"
         alt=""
         width="36"
         height="28"

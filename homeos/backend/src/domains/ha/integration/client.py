@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import inspect
 import json
 import logging
 import ssl
-from collections.abc import AsyncGenerator
+import time
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from ipaddress import ip_address
@@ -16,16 +18,16 @@ from urllib.parse import quote, urlparse, urlunparse
 
 import httpx
 
-from .control_pool import HAControlConfiguration, HAControlPool
+from .control_pool import ControlCatalogChanged, HAControlConfiguration, HAControlPool
 from .errors import endpoint_failure_reason
 from .exceptions import HAAuthError, HAClientError, HAProtocolError
 from .http_pool import HAHttpClientPool, HAHttpConfiguration
 from .service_retry import (
+    SLOW_SERVICE_TIMEOUT,
     _service_call_retry_safe,
     fetch_all_states_single_flight,
     is_slow_service,
     remote_learning_timeout,
-    slow_service_timeout,
 )
 from ....platform.core.ha import errors as ha_errors
 from ....platform.core.ha.response_states import iter_response_states
@@ -189,6 +191,44 @@ GENERATED_IMAGE_PREFIXES = ("/ai_task/", "/media/", "/api/ai_task/")
 _remote_learning_timeout = remote_learning_timeout
 
 
+class IncompleteStateSnapshot(HAClientError):
+    """Valid observations may repair state, but cannot authorize a catalog sweep."""
+
+    def __init__(self, valid: list[dict[str, Any]]) -> None:
+        super().__init__("Home Assistant 返回了不完整的状态快照，已暂停更新实体目录。")
+        self.valid = valid
+
+
+@dataclass
+class ControlDeadline:
+    """单次控制请求的发送截止时间：排队或建连过久时不再继续下发。"""
+
+    expires: float
+    dispatched: bool = False
+
+    def remaining(self) -> float:
+        seconds = self.expires - time.monotonic()
+        if seconds <= 0:
+            raise TimeoutError
+        return seconds
+
+    def begin_send(self) -> None:
+        self.remaining()
+        self.dispatched = True
+
+
+def extended_service_timeout(domain: str, service: str, data: dict[str, Any]) -> float | None:
+    """需要延长等待的服务返回其超时秒数；普通控制返回 ``None``。"""
+    if (domain, service) == ("remote", "learn_command"):
+        return remote_learning_timeout(data)
+    if domain == "ai_task" or (domain, service) in {
+        ("update", "install"),
+        ("assist_satellite", "ask_question"),
+    }:
+        return SLOW_SERVICE_TIMEOUT
+    return None
+
+
 class HAClient:
     def __init__(
         self,
@@ -234,6 +274,10 @@ class HAClient:
         # http_pool 非空时，读取类请求（探测 / 状态 / 历史）复用共享 client（keep-alive）；
         # 缺省 None 表示每次新建，保持测试与一次性脚本的既有语义。
         self._http_pool = http_pool
+        #: 单次控制请求的总截止时间（由 API 入口按请求预算注入）；None 表示不限制。
+        self.control_deadline: ControlDeadline | None = None
+        #: 等待连接池容量后、真正发送前的控制准入复核回调（由 API 入口注入）。
+        self.after_control_wait: Callable[[], Awaitable[None] | None] | None = None
 
     @property
     def headers(self) -> dict[str, str]:
@@ -643,32 +687,81 @@ class HAClient:
         finally:
             await websocket.close()
 
-    async def fetch_snapshot(self) -> HASnapshot:
+    async def fetch_snapshot(
+        self,
+        *,
+        on_states: Callable[[list[dict[str, Any]]], Any] | None = None,
+    ) -> HASnapshot:
         websocket = await self.connect_websocket()
         try:
             states = await self.command(websocket, 1, "get_states")
-            optional_results = []
-            for message_id, command_type in (
-                (2, "config/entity_registry/list"),
-                (3, "config/device_registry/list"),
-                (4, "config/area_registry/list"),
-            ):
-                try:
-                    optional_results.append(await self.command(websocket, message_id, command_type))
-                except HAClientError:
-                    optional_results.append(None)
-            entities, devices, areas = optional_results
+            if not isinstance(states, list):
+                raise HAClientError("Home Assistant 返回了无效的实体状态快照。")
+            valid = [
+                row
+                for row in states
+                if isinstance(row, dict)
+                and isinstance(row.get("entity_id"), str)
+                and bool(row.get("entity_id"))
+                and isinstance(str(row.get("state")), str)
+                and isinstance(row.get("attributes", {}), dict)
+            ]
+            if on_states is not None and (valid or not states):
+                result = on_states(valid)
+                if inspect.isawaitable(result):
+                    await result
+            if len(valid) != len(states):
+                raise IncompleteStateSnapshot(valid)
+            entities, devices, areas = await self._read_registries(websocket)
         finally:
             await websocket.close()
         config = await self.test_connection()
         return HASnapshot(
             config=config,
-            states=list(states or []),
-            entities=list(entities or []) if entities is not None else None,
-            devices=list(devices or []) if devices is not None else None,
-            areas=list(areas or []) if areas is not None else None,
+            states=list(states),
+            entities=entities,
+            devices=devices,
+            areas=areas,
             services=None,
         )
+
+    async def _read_registries(
+        self,
+        websocket,
+    ) -> tuple[
+        list[dict[str, Any]] | None,
+        list[dict[str, Any]] | None,
+        list[dict[str, Any]] | None,
+    ]:
+        results: list[Any] = []
+        for message_id, command_type in (
+            (2, "config/entity_registry/list"),
+            (3, "config/device_registry/list"),
+            (4, "config/area_registry/list"),
+        ):
+            try:
+                results.append(await self.command(websocket, message_id, command_type))
+            except HAClientError:
+                results.append(None)
+        entities, devices, areas = results
+        return (
+            list(entities or []) if entities is not None else None,
+            list(devices or []) if devices is not None else None,
+            list(areas or []) if areas is not None else None,
+        )
+
+    async def fetch_registry_entry(self, entity_id: str) -> dict[str, Any] | None:
+        websocket = await self.connect_websocket()
+        try:
+            result = await self.command(
+                websocket,
+                1,
+                "config/entity_registry/get",
+                entity_id=entity_id,
+            )
+        finally:
+            await websocket.close()
+        return result if isinstance(result, dict) else None
 
     async def fetch_registries(
         self,
@@ -678,25 +771,10 @@ class HAClient:
         list[dict[str, Any]] | None,
     ]:
         websocket = await self.connect_websocket()
-        results = []
         try:
-            for message_id, command_type in (
-                (2, "config/entity_registry/list"),
-                (3, "config/device_registry/list"),
-                (4, "config/area_registry/list"),
-            ):
-                try:
-                    results.append(await self.command(websocket, message_id, command_type))
-                except HAClientError:
-                    results.append(None)
+            return await self._read_registries(websocket)
         finally:
             await websocket.close()
-        entities, devices, areas = results
-        return (
-            list(entities or []) if entities is not None else None,
-            list(devices or []) if devices is not None else None,
-            list(areas or []) if areas is not None else None,
-        )
 
     async def fetch_entity_translations(
         self,
@@ -762,7 +840,11 @@ class HAClient:
         ``slow=True`` 让连接池额外占用慢服务配额（见 ``HAControlPool.lease``）。
         """
         if self._control_pool is not None:
-            async with self._control_pool.lease(self.control_configuration, slow=slow) as client:
+            async with self._control_pool.lease(
+                self.control_configuration,
+                after_wait=self.after_control_wait,
+                slow=slow,
+            ) as client:
                 yield client
             return
         async with httpx.AsyncClient(
@@ -806,6 +888,8 @@ class HAClient:
         if (domain, service) == ("calendar", "list_events"):
             # 日历查询在 HA 里是 REST 端点（``/api/calendars/<entity>``），不是服务。
             async with self._control_http_client() as client:
+                if self.control_deadline is not None:
+                    self.control_deadline.begin_send()
                 response = await client.get(f"{self.base_url}/api/calendars/{entity_id}", params=data)
                 response.raise_for_status()
                 return response.json()
@@ -814,9 +898,8 @@ class HAClient:
         payload["agent_id" if domain == "conversation" else "entity_id"] = entity_id
         suffix = "?return_response" if return_response or (domain, service) in RESPONSE_SERVICES else ""
         url = f"{self.base_url}/api/services/{domain}/{service}{suffix}"
-        timeout: float = slow_service_timeout(domain, service, self.timeout)
-        if (domain, service) == ("remote", "learn_command"):
-            timeout = max(self.timeout, _remote_learning_timeout(data))
+        extended = extended_service_timeout(domain, service, data)
+        timeout: float = extended if extended is not None else self.timeout
         # 重试循环里 ``result`` 只在成功分支赋值；用显式标记让「循环结束但没赋值」
         # 成为可判定的失败路径（静态检查也能看到），而不是疑似未绑定变量。
         result: Any = None
@@ -829,6 +912,8 @@ class HAClient:
             for attempt in range(2):
                 try:
                     async with self._control_http_client(slow=is_slow_service(domain, service)) as client:
+                        if self.control_deadline is not None:
+                            self.control_deadline.begin_send()
                         response = await client.post(url, json=payload, timeout=timeout)
                         response.raise_for_status()
                         result = response.json()
@@ -845,6 +930,8 @@ class HAClient:
             raise self._service_status_error(error, domain, service, entity_id) from error
         except TimeoutError as error:
             raise HAClientError(ha_errors.operation_timeout()) from error
+        except (ControlCatalogChanged):
+            raise
         except (httpx.HTTPError, ValueError) as error:
             raise HAClientError(ha_errors.service_call_failed(error)) from error
         # HA 对不可用实体同样返回 HTTP 200（只是把该实体跳过），仅看状态码会把
@@ -910,8 +997,19 @@ class HAClient:
                 }
         # ``stt`` / ``radio_frequency`` 的列表命令返回整张表，需要按实体筛出一行。
         scoped = domain not in {"stt", "radio_frequency"}
+        catalog = self._control_pool.catalog if self._control_pool is not None else None
         websocket = await self.connect_websocket()
         try:
+            if self.after_control_wait is not None:
+                checked = self.after_control_wait()
+                if inspect.isawaitable(checked):
+                    await checked
+            elif self._control_pool is not None and self._control_pool.catalog is not catalog:
+                raise ControlCatalogChanged()
+            if self._control_pool is not None and self._control_pool.closed:
+                raise ControlCatalogChanged()
+            if self.control_deadline is not None:
+                self.control_deadline.begin_send()
             async with asyncio.timeout(self.timeout):
                 result = await self.command(
                     websocket,

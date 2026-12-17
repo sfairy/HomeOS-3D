@@ -1,4 +1,4 @@
-import { drawContainedScreenImage, screenUploadSource } from '@/studio/shared/display-image-source'
+import { drawCoveredScreenImage, screenUploadSource } from '@/studio/shared/display-image-source'
 import { createPurifierExtras } from '../climate/climate'
 import { carState } from '../vehicle/vehicle'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
@@ -100,12 +100,12 @@ export function createComputerScreens({
     ;(loadingImage.onerror = handleFailure),
       (screenRecord.timeout = setTimeout(handleFailure, LOAD_TIMEOUT_MS)),
       screenRecord.timeout?.['unref']?.(),
-      // 桌面截图不能裁（留边由画布底色承担），所以 `fit: 'contain'`；纹理只要静帧。
+      // 电脑屏自定义图片与电视一致按 cover 铺满，宁可裁边也不留黑边；纹理只要静帧。
       (loadingImage.src = screenUploadSource(
         screenRecord.source,
         screenRecord.canvas.width,
         screenRecord.canvas.height,
-        { fit: 'contain', still: true },
+        { fit: 'cover', still: true },
       ))
   }
 
@@ -127,13 +127,13 @@ export function createComputerScreens({
     ownerWindow?.addEventListener?.('offline', handleOffline),
     ownerDocument?.addEventListener?.('visibilitychange', refreshLoadQueue)
 
-  /** 重绘屏幕贴图：黑底 + 等比居中的屏幕图。 */
+  /** 重绘屏幕贴图：黑底 + 满屏铺满的屏幕图。 */
   function redrawScreen(screenRecord: any) {
     if (isDisposed || screenRecord.removed || !screenRecord.screen || !isAvailable) return
     const { canvas, context } = screenRecord
     paintOffScreen(canvas, context)
     if (screenRecord.on && screenRecord.image) {
-      drawContainedScreenImage(context, screenRecord.image, canvas.width, canvas.height)
+      drawCoveredScreenImage(context, screenRecord.image, canvas.width, canvas.height)
     }
     ;(screenRecord.texture.needsUpdate = true), requestFrame([screenRecord.floorId])
   }

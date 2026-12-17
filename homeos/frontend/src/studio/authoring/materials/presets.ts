@@ -1299,6 +1299,7 @@ const PRESET_GROUP_BY_MODEL_TYPE: Readonly<Record<string, string>> = Object.free
   mural: '',
   featurewall: '',
   stairs: '',
+  'module-steps': '',
   steelstairs: '',
   glassstairs: '',
   floatingstairs: '',

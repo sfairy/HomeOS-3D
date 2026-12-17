@@ -37,6 +37,12 @@ type FloorRegionInspectorView = {
   toneResetDisabled: boolean
   /** 「移除分区」是否可用（只剩一块时不可用）。 */
   canRemove: boolean
+  /** 高差输入值（米，最多两位小数）。 */
+  levelValue: number
+  /** 高差复位按钮是否禁用（已经为 0）。 */
+  levelResetDisabled: boolean
+  /** 高差提示（层间距重叠警告优先）。 */
+  levelHint: string
 }
 
 /** 该场景风格是否使用自然木语那套木纹 / 瓷砖配方。 */
@@ -73,9 +79,10 @@ function floorFinishButtonHidden(finish: FloorFinish, sceneStyle: string | null 
  * @param tone 当前主题下该分区实际生效的档位
  */
 export function floorRegionInspectorView(
-  selected: { finish: FloorFinish; canRemove: boolean } | null,
+  selected: { finish: FloorFinish; canRemove: boolean; levelCm?: number } | null,
   tone: number,
   sceneStyle: string | null | undefined,
+  levelOptions: { floorGap?: number } = {},
 ): FloorRegionInspectorView {
   const finish = selected?.finish ?? 'theme',
     toneKind = floorFinishToneKind(finish, String(sceneStyle || 'default')),
@@ -97,6 +104,15 @@ export function floorRegionInspectorView(
     toneStyle,
     toneResetDisabled: toneValue === 0,
     canRemove: selected?.canRemove === true,
+    levelValue: (selected?.levelCm || 0) / 100,
+    levelResetDisabled: !selected?.levelCm,
+    levelHint:
+      selected &&
+      selected.levelCm &&
+      Number.isFinite(levelOptions.floorGap) &&
+      Math.abs(selected.levelCm) / 100 >= (levelOptions.floorGap as number)
+        ? '当前高差已达到或超过层间距，预览或导出时上下楼层可能重叠。'
+        : '高差正值上抬，负值下沉。归零保留铺面。',
   }
 }
 
@@ -119,7 +135,10 @@ export function paintFloorRegionInspector(root: ParentNode, view: FloorRegionIns
     toneInput = root.querySelector<HTMLInputElement>('#floor-tone-input'),
     toneReset = root.querySelector<HTMLButtonElement>('[data-floor-tone-reset]'),
     toneLabel = root.querySelector<HTMLElement>('[data-floor-tone-label]'),
-    removeButton = root.querySelector<HTMLButtonElement>('[data-floor-region-remove]')
+    removeButton = root.querySelector<HTMLButtonElement>('[data-floor-region-remove]'),
+    levelInput = root.querySelector<HTMLInputElement>('#floor-level-input'),
+    levelReset = root.querySelector<HTMLButtonElement>('[data-floor-level-reset]'),
+    levelHint = root.querySelector<HTMLElement>('[data-floor-level-hint]')
   if (toneFields) toneFields.hidden = !view.toneVisible
   if (toneInput) {
     // 只在值真的变了才写：正在输入的中间态（例如只打下「-」）不该被覆盖。
@@ -134,4 +153,18 @@ export function paintFloorRegionInspector(root: ParentNode, view: FloorRegionIns
   const toneFieldsElement = toneFields
   if (toneFieldsElement) toneFieldsElement.dataset.floorToneStyle = view.toneStyle
   if (removeButton) removeButton.disabled = !view.canRemove
+  if (levelInput) {
+    const formatted = String(Number(view.levelValue.toFixed(2)))
+    if (levelInput !== root.ownerDocument?.activeElement && Number(levelInput.value) !== view.levelValue)
+      levelInput.value = formatted
+    levelInput.disabled = !selectedVisible(root)
+  }
+  if (levelReset) levelReset.disabled = view.levelResetDisabled || !selectedVisible(root)
+  if (levelHint) levelHint.textContent = view.levelHint
+}
+
+/** 检查器动作区可见时表示当前有选中分区。 */
+function selectedVisible(root: ParentNode): boolean {
+  const actions = root.querySelector<HTMLElement>('[data-floor-region-actions]')
+  return !!actions && !actions.hidden
 }

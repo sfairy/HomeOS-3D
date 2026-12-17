@@ -295,8 +295,11 @@ function ensureFrontendBuild() {
   const ready =
     hasJsAssets(path.join(APP_FRONTEND, 'static', 'assets')) &&
     fs.existsSync(path.join(APP_FRONTEND, 'modules', 'runtime', 'manifest.json')) &&
+    fs.existsSync(path.join(APP_FRONTEND, 'resource-version.json')) &&
+    fs.existsSync(path.join(APP_FRONTEND, 'frontend-integrity.json')) &&
     anonymousWhitelistComplete() &&
     hasJsAssets(path.join(STORE_FRONTEND, 'static', 'assets')) &&
+    fs.existsSync(path.join(STORE_FRONTEND, 'resource-version.json')) &&
     appFrontendBuildCurrent() &&
     storeFrontendBuildCurrent()
   if (ready) return
@@ -315,9 +318,15 @@ function finalizeDistInBackground(dir) {
   finalizeChain = finalizeChain.then(
     () =>
       new Promise((done) => {
+        // 主应用 / 商店产物共用：minify → 逐文件资源版本 → 预压缩（主应用再加完整性清单）。
+        const versionTarget = dir === APP_FRONTEND ? 'app' : 'store'
         const steps = [
           [path.join(ROOT, 'ops', 'scripts', 'minify-dist-assets.mjs'), ['--dir', dir]],
+          [path.join(ROOT, 'ops', 'scripts', 'resource-version.mjs'), ['--target', versionTarget]],
           [path.join(ROOT, 'ops', 'scripts', 'precompress-static.mjs'), ['--dir', dir]],
+          ...(dir === APP_FRONTEND
+            ? [[path.join(ROOT, 'ops', 'scripts', 'frontend-integrity.mjs'), ['--dir', dir]]]
+            : []),
         ]
         const runStep = (stepIndex) => {
           if (stepIndex >= steps.length) {
@@ -367,7 +376,9 @@ function startFrontendWatchBuild() {
       sources: [studioRuntimeSrc],
       buildArgs: ['run', '--cwd', path.join(HOMEOS_APP, 'frontend'), 'build:runtime'],
       refreshPort: APP_PORT,
-      precompressDir: path.join(APP_FRONTEND, 'modules', 'runtime'),
+      // 运行时重建会重写整棵前端产物的资源版本（index.html / stage.css / sw.js），
+      // 收尾必须覆盖主应用根目录，而不是只压 modules/runtime。
+      precompressDir: APP_FRONTEND,
     },
     {
       label: '授权商店',

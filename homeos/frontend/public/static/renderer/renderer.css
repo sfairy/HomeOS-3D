@@ -12901,3 +12901,68 @@
   opacity: 0.45;
   pointer-events: none;
 }
+
+/* 摄像头双画面分页：右侧圆点 + 上下滑动切换（0.9.8）。 */
+.hb-camera-preview-stage.has-camera-pages {
+  --lens-hit: clamp(22px, calc(36px / var(--hb-camera-control-scale, 1)), 60px);
+  touch-action: pan-x;
+  outline: none;
+}
+.i3d-camera-details .hb-camera-preview-stage.has-camera-pages > span:not([hidden]) {
+  box-sizing: border-box;
+  padding-inline: 8px calc(var(--lens-hit) + 4px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.has-camera-pages > .hb-camera-pages {
+  position: absolute;
+  z-index: 8;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+  display: grid;
+  height: min(100%, calc(2 * var(--lens-hit)));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  isolation: isolate;
+}
+.hb-camera-pages:before {
+  content: "";
+  position: absolute;
+  inset: 8% 25%;
+  z-index: -1;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 99px;
+  background: #0a0f148f;
+}
+.hb-camera-pages > button {
+  display: grid;
+  place-items: center;
+  width: var(--lens-hit);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.hb-camera-pages > button:before {
+  content: "";
+  width: calc(var(--lens-hit) * 0.18);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffffff7a;
+  transition: transform 0.18s ease, background-color 0.18s ease;
+}
+.hb-camera-pages > button[aria-pressed="true"]:before {
+  background: #fff;
+  transform: scale(1.32);
+}
+.hb-camera-pages > button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-camera-pages > button:before {
+    transition: none;
+  }
+}

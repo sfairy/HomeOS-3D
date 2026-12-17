@@ -69,6 +69,19 @@ def _parse_ts(raw: Any) -> float | None:
         return None
 
 
+def _newer_hydration(existing: dict[str, Any] | None, incoming: dict[str, Any]) -> bool:
+    """缺失补拉模式下，判断 ``incoming`` 是否比内存里已有的记录更新。"""
+    if existing is None:
+        return True
+    incoming_ts = _parse_ts(incoming.get("updatedAt") or incoming.get("lastChanged"))
+    existing_ts = _parse_ts(existing.get("updatedAt") or existing.get("lastChanged"))
+    if incoming_ts is None:
+        return False
+    if existing_ts is None:
+        return True
+    return incoming_ts > existing_ts
+
+
 @dataclass
 class StateFetchChanges:
     """批量取状态窗口内的并发变更记录。
@@ -133,6 +146,12 @@ class StateHub:
         finally:
             # 用 id() 而不是对象本身：这个对象只在本窗口内有意义。
             self._fetch_changes.pop(id(changes), None)
+
+    def invalidate_pending_read(self, entity_id: str) -> None:
+        """登记一个 pending read 实体已由事件或目录变化改写，避免旧补拉覆盖新值。"""
+        key = str(entity_id or "")
+        if key:
+            self._mark_fetch_changes({key})
 
     def _mark_fetch_changes(self, entity_ids: set[str]) -> None:
         """把一批实体的变更登记到所有进行中的取数窗口里。
@@ -254,10 +273,18 @@ class StateHub:
         for entity_id in removed:
             await self.publish({"type": "state_removed", "entityId": entity_id})
 
-    async def merge(self, states: Iterable[dict[str, Any]], *, invalidated: StateFetchChanges | None = None) -> None:
+    async def merge(
+        self,
+        states: Iterable[dict[str, Any]],
+        *,
+        invalidated: StateFetchChanges | None = None,
+        missing_only: bool = False,
+    ) -> None:
         """把若干状态合并进内存表，不删除任何已有实体，也不发通知。
 
         ``invalidated`` 里被改写过的实体会被跳过，只写回没被别人改过的值。
+        ``missing_only=True`` 时只补齐内存里缺少的实体，或时间戳更新的补水记录，
+        避免重连/部分快照的增量把已有状态回退成旧值。
         """
         normalized = {item["entityId"]: item for item in (self.normalize(raw) for raw in states) if item["entityId"]}
         async with self._lock:
@@ -266,6 +293,12 @@ class StateHub:
                 # 这批量取回来的值是 HA 直接给的，比任何窗口内已有的记录都权威，
                 # 登记给其它窗口，避免它们随后用更旧的值覆盖。
                 self._mark_fetch_changes(set(normalized))
+            if missing_only:
+                normalized = {
+                    key: value
+                    for key, value in normalized.items()
+                    if _newer_hydration(self._states.get(key), value)
+                }
             self._states.update(normalized)
         self._notify_observe(normalized.values())
 

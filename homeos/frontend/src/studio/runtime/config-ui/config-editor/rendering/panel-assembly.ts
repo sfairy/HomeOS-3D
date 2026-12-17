@@ -31,6 +31,7 @@ import {
 } from '@/studio/shared/user-image-upload'
 import { configurationProgress } from '../../configuration-progress'
 import { appendLightLongPressSettings } from './light-long-press-section'
+import { appendFloorHeatingSection, pruneFloorHeating } from './floor-heating-section'
 import { appendBackgroundOpacityControl } from '../../../core/label-appearance'
 import { bathEffectEditor } from '../../../bath-heater/bath-heater-editor'
 import {
@@ -177,6 +178,7 @@ function renderHeatingBoilerPanel(
         boiler.extraControls = (boiler.extraControls || []).filter(
           (control: any) => control.entityId !== removedEntityId,
         )
+        pruneFloorHeating(boiler)
       },
     })
     deps.editorHost.panelElement.append(extraSourcesSectionElement)
@@ -1176,6 +1178,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                                       (removedExtraControlProbe: any) =>
                                         removedExtraControlProbe.entityId !== pickedDevice,
                                     )),
+                                    pruneFloorHeating(vector),
                                     refreshEditorPreview(),
                                     renderPanel()
                                 }
@@ -1218,6 +1221,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                                     vector.extraControls = (vector.extraControls || []).filter(
                                       (otherControlProbe: any) => otherControlProbe.entityId !== pickedDevice,
                                     )
+                                    pruneFloorHeating(vector)
                                     delete vector.workingState
                                     delete vector.statusRules
                                     refreshEditorPreview()
@@ -1241,7 +1245,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                                   ].includes(editorHost.deviceKind) &&
                                     (vector.extraControls = (vector.extraControls || []).filter(
                                       (otherControlProbe: any) => otherControlProbe.entityId !== pickedDevice,
-                                    ))
+                                    )),
+                                  pruneFloorHeating(vector)
                             }
                           }
                         }
@@ -2257,6 +2262,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               vector.bathEffects = (vector.bathEffects || []).filter(
                 (bathEffectProbe: any) => bathEffectProbe.entityId !== removedEntityId,
               )
+            pruneFloorHeating(vector)
             isBathHeaterMode && editorHost.redrawBathEffects()
             isPurifierMode && editorHost.renderAirflowSection()
             editorHost.redrawDeviceMistSection()
@@ -2266,6 +2272,15 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         })
         currentContainer = extraSourcesSectionElement
       }
+      if (isWaterHeaterMode)
+        appendFloorHeatingSection({
+          editorHost,
+          item: vector,
+          refreshEditorPreview,
+          createConfigSection,
+          createSettingRow,
+          createSelectRow,
+        })
       if (isBathHeaterMode) {
         const bathAirflowSectionElement = createConfigSection('出风动画'),
           bathEffectHostElement = editorHost.createElement('div')

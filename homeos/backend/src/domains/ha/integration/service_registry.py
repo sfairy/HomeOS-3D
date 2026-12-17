@@ -9,6 +9,7 @@ from typing import Any
 
 from sqlalchemy import select
 
+from .client import HAClientError
 from .service_contract import HAConnectorHost
 from .service_retry import (
     LOGGER,
@@ -198,28 +199,60 @@ class HARegistryMixin(HAConnectorHost):
         database.commit()
         return counts
 
-    def _apply_registry_snapshot(self, connection_id: str, entities: list[dict[str, Any]] | None, devices: list[dict[str, Any]] | None, areas: list[dict[str, Any]] | None) -> dict[str, int] | None:
+    def _apply_registry_snapshot(
+        self,
+        connection_id: str,
+        entities: list[dict[str, Any]] | None,
+        devices: list[dict[str, Any]] | None,
+        areas: list[dict[str, Any]] | None,
+        changes: Any = None,
+    ) -> dict[str, int] | None:
         """全量注册表快照：三类各自 upsert，再统一收尾。"""
         if entities is None and devices is None and areas is None:
             return None
         now = utc_now()
         with self.database.session_factory() as database:
             if entities:
-                self._upsert_snapshot_entities(database, connection_id, entities, now)
+                self._upsert_snapshot_entities(
+                    database,
+                    connection_id,
+                    entities,
+                    now,
+                    excluded=changes.entities if changes is not None else frozenset(),
+                )
             if devices:
-                self._upsert_snapshot_devices(database, connection_id, devices, now)
+                self._upsert_snapshot_devices(
+                    database,
+                    connection_id,
+                    devices,
+                    now,
+                    excluded=changes.devices if changes is not None else frozenset(),
+                )
             if areas:
-                self._upsert_snapshot_areas(database, connection_id, areas, now)
+                self._upsert_snapshot_areas(
+                    database,
+                    connection_id,
+                    areas,
+                    now,
+                    excluded=changes.areas if changes is not None else frozenset(),
+                )
             return self._commit_registry_state(database, connection_id, now)
 
-    def _upsert_snapshot_entities(self, database, connection_id: str, entities: list[dict[str, Any]], now) -> None:
+    def _upsert_snapshot_entities(
+        self,
+        database,
+        connection_id: str,
+        entities: list[dict[str, Any]],
+        now,
+        excluded: frozenset[str] | set[str] = frozenset(),
+    ) -> None:
         existing_entities = {
             record.entity_id: record
             for record in database.scalars(select(HAEntity).where(HAEntity.connection_id == connection_id))
         }
         for item in entities:
             entity_id = str(item.get('entity_id') or '')
-            if not entity_id:
+            if not entity_id or entity_id in excluded:
                 continue
             record = existing_entities.get(entity_id)
             if record is None:
@@ -243,14 +276,21 @@ class HARegistryMixin(HAConnectorHost):
             record.missing_since = None
             self._known_entity_ids.add((connection_id, entity_id))
 
-    def _upsert_snapshot_devices(self, database, connection_id: str, devices: list[dict[str, Any]], now) -> None:
+    def _upsert_snapshot_devices(
+        self,
+        database,
+        connection_id: str,
+        devices: list[dict[str, Any]],
+        now,
+        excluded: frozenset[str] | set[str] = frozenset(),
+    ) -> None:
         existing_devices = {
             record.device_id: record
             for record in database.scalars(select(HADevice).where(HADevice.connection_id == connection_id))
         }
         for item in devices:
             device_id = str(item.get('id') or '')
-            if not device_id:
+            if not device_id or device_id in excluded:
                 continue
             record = existing_devices.get(device_id)
             if record is None:
@@ -268,14 +308,21 @@ class HARegistryMixin(HAConnectorHost):
             record.last_seen_at = now
             record.missing_since = None
 
-    def _upsert_snapshot_areas(self, database, connection_id: str, areas: list[dict[str, Any]], now) -> None:
+    def _upsert_snapshot_areas(
+        self,
+        database,
+        connection_id: str,
+        areas: list[dict[str, Any]],
+        now,
+        excluded: frozenset[str] | set[str] = frozenset(),
+    ) -> None:
         existing_areas = {
             record.area_id: record
             for record in database.scalars(select(HAArea).where(HAArea.connection_id == connection_id))
         }
         for item in areas:
             area_id = str(item.get('area_id') or item.get('id') or '')
-            if not area_id:
+            if not area_id or area_id in excluded:
                 continue
             record = existing_areas.get(area_id)
             if record is None:
@@ -298,9 +345,22 @@ class HARegistryMixin(HAConnectorHost):
         try:
             await asyncio.sleep(REGISTRY_REFRESH_DEBOUNCE_SECONDS)
             async with self._sync_lock:
+                generation = self._state_fetch_generation
                 connection = await self._run_database(self._load_connection, connection_id)
-                entities, devices, areas = await (await self.client_for(connection)).fetch_registries()
-                counts = await self._run_database(self._apply_registry_snapshot, connection_id, entities, devices, areas)
+                async with self._track_catalog_fetch(connection_id) as catalog_changes:
+                    entities, devices, areas = await (await self.client_for(connection)).fetch_registries()
+                    self._report_registry_gaps(entities, devices, areas)
+                    if generation != self._state_fetch_generation:
+                        raise HAClientError("Home Assistant 连接已切换，请重新同步。")
+                    counts = await self._run_database(
+                        self._apply_registry_snapshot,
+                        connection_id,
+                        entities,
+                        devices,
+                        areas,
+                        changes=catalog_changes,
+                    )
+                    self._confirm_registry(connection, generation, entities, catalog_changes)
             if counts is not None:
                 await self._publish_catalog_changed(connection_id, 'metadata_refreshed', counts)
 
@@ -313,3 +373,61 @@ class HARegistryMixin(HAConnectorHost):
             current = self._registry_refresh_tasks.get(connection_id)
             if current is asyncio.current_task():
                 self._registry_refresh_tasks.pop(connection_id, None)
+
+    async def _read_registry_target(self, catalog: Any, connection: Any, entity_id: str) -> Any:
+        """读取单个实体的注册表条目；失败返回带 code 的字典供调用方区分不支持。"""
+        try:
+            async with asyncio.timeout(min(5.0, float(self.settings.ha_request_timeout_seconds or 10))):
+                client = await self.client_for(connection)
+                return await client.fetch_registry_entry(entity_id)
+        except TimeoutError:
+            return {"code": "timeout"}
+        except HAClientError as error:
+            code = str(getattr(error, "code", "") or "error")
+            return {"code": code}
+        except Exception:
+            LOGGER.debug("读取控制目标注册表失败", exc_info=True)
+            return {"code": "error"}
+
+    async def confirm_control_target(
+        self, catalog: Any, connection: Any, entity: Any, *, direct: bool = False
+    ) -> bool:
+        """发送前确认控制目标仍与目录准入一致，避免把指令发给已改名/禁用的实体。"""
+        if not self.connected:
+            return False
+        current = self.control_catalog
+        if not catalog.same_lookup(current, entity.entity_id):
+            return bool(catalog.still_matches(current, entity))
+        key = (id(catalog), entity.entity_id)
+        task = self._registry_reads.get(key)
+        if task is None or task.done():
+            task = asyncio.create_task(
+                self._read_registry_target(catalog, connection, entity.entity_id),
+                name=f"ha-registry-read-{entity.entity_id}",
+            )
+            self._registry_reads[key] = task
+            task.add_done_callback(lambda _task, k=key: self._registry_reads.pop(k, None))
+        try:
+            row = await asyncio.shield(task)
+        except asyncio.CancelledError:
+            if task.cancelled():
+                raise
+            raise
+        current = self.control_catalog
+        if not self.connected or not catalog.still_matches(current, entity):
+            return False
+        if current is None:
+            return False
+        code = str(row.get("code") or "") if isinstance(row, dict) else ""
+        unsupported = code in {"unauthorized", "unknown_command"}
+        if isinstance(row, dict) and catalog.matches_entry(entity, row):
+            return True
+        if not catalog.same_lookup(current, entity.entity_id):
+            return bool(row is None or unsupported) and entity.entity_id in current.confirmed
+        if direct and (unsupported or code == "not_found") and (catalog.unavailable or catalog.bindings is None):
+            states = await self.state_hub.snapshot({entity.entity_id})
+            if not self.connected or not catalog.same_lookup(self.control_catalog, entity.entity_id):
+                return False
+            state = states[0] if states else None
+            return bool(state) and state.get("available") is not False and state.get("availabilityReason") != "unknown"
+        return False

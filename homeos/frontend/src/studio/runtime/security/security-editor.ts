@@ -127,9 +127,8 @@ export async function openSecurityEditor({
     viewElement = createElement('div', 'i3d-editor-view'),
     panelElement = createElement('aside')
   let currentContainerElement = panelElement
-  /** 当前展开的功能分区序号（DOM 重建时留在闭包里避免被收起；undefined=未选过，0=无分区展开） */
-  let openSectionKey: number | undefined
-  let sectionSerial = 0
+  /** 当前展开的功能分区键（按标题稳定标识；undefined=未选过，''=无分区展开） */
+  let openSectionKey: string | undefined
   const aspectBoxElement = createElement('div', 'i3d-editor-aspect'),
     stageHostElement = createElement('div', 'i3d-editor-stage'),
     errorMessageElement = createElement('p', 'i3d-error')
@@ -799,8 +798,28 @@ export async function openSecurityEditor({
       try {
         // 保存前先跑一遍 go2rtc 地址校验：地址输入框不需要先失焦，点「保存配置」就能拿到
         // 最新值并给出准确提示（权威校验仍在后端 normalize_go2rtc_target）。
-        for (const cameraItem of draftProperties.security?.cameras || [])
-          cameraItem?.cameraSource === 'go2rtc' && validateGo2rtcUrl(cameraItem?.go2rtcUrl)
+        for (const cameraItem of draftProperties.security?.cameras || []) {
+          for (const cameraSource of [cameraItem, cameraItem?.secondSource]) {
+            if (!cameraSource) continue
+            const viewSuffix = cameraItem?.secondSource
+              ? cameraSource === cameraItem
+                ? ' · 第一画面'
+                : ' · 第二画面'
+              : ''
+            try {
+              if (cameraSource.cameraSource === 'go2rtc') validateGo2rtcUrl(cameraSource.go2rtcUrl)
+              else if (cameraItem?.secondSource && !cameraSource.entityId) throw new Error('请选择摄像头实体。')
+            } catch (cameraValidationError: any) {
+              const floorLabel =
+                sceneMetadata?.floors?.find((floor: any) => floor.id === cameraItem.floorId)?.name ||
+                cameraItem.floorId ||
+                '未知楼层'
+              throw new Error(
+                `${floorLabel} · ${cameraItem.label || cameraItem.id || '摄像头'}${viewSuffix}：${cameraValidationError?.message || String(cameraValidationError)}`,
+              )
+            }
+          }
+        }
         if ((await requestInteraction3dAccess(), isDisposed || !isAccessAllowed)) return
         const savedSnapshot = configurationFeedback.capture()
         await onSaveConfig(structuredClone(savedSnapshot)), isDisposed || configurationFeedback.saved(savedSnapshot)
@@ -968,17 +987,17 @@ export async function openSecurityEditor({
         ? sectionElement.classList.add('i3d-untitled-section')
         : sectionElement.append(createElement('h4', '', sectionTitle))
     } else {
-      const sectionKey = ++sectionSerial,
+      const sectionKey = String(sectionOptions.sectionKey ?? sectionTitle),
         sectionToggleElement = createElement('h4', 'i3d-collapsible-section-toggle', sectionTitle)
       sectionElement.classList.add('i3d-collapsible-section', 'is-collapsed')
-      sectionElement.dataset.i3dConfigSectionKey = String(sectionKey)
+      sectionElement.dataset.i3dConfigSectionKey = sectionKey
       sectionToggleElement.setAttribute('role', 'button')
       sectionToggleElement.setAttribute('tabindex', '0')
       sectionToggleElement.setAttribute('aria-expanded', 'false')
       const toggleSection = () => {
         const willOpen = sectionElement.classList.contains('is-collapsed')
-        // 再点一次当前展开的分区 = 全部收起（`0` 是「用户主动收起」的哨兵值）。
-        openSectionKey = willOpen ? sectionKey : 0
+        // 再点一次当前展开的分区 = 全部收起（`''` 是「用户主动收起」的哨兵值）。
+        openSectionKey = willOpen ? sectionKey : ''
         syncSectionOpenState()
       }
       sectionToggleElement.addEventListener('click', toggleSection)
@@ -995,11 +1014,11 @@ export async function openSecurityEditor({
   function syncSectionOpenState() {
     const sectionElements = Array.from(panelElement.querySelectorAll('.i3d-collapsible-section')) as HTMLElement[]
     if (!sectionElements.length) return
-    const sectionKeys = sectionElements.map((sectionElement: any) => Number(sectionElement.dataset.i3dConfigSectionKey))
-    // 序号从 1 开始，`0` 永远不会命中，因此「全收起」状态会原样保留。
-    if (openSectionKey === undefined || !sectionKeys.includes(openSectionKey)) openSectionKey = 0
+    const sectionKeys = sectionElements.map((sectionElement: any) => sectionElement.dataset.i3dConfigSectionKey)
+    // 键按标题稳定标识，`''` 永远不会命中，因此「全收起」状态会原样保留。
+    if (openSectionKey === undefined || !sectionKeys.includes(openSectionKey)) openSectionKey = ''
     for (const sectionElement of sectionElements) {
-      const isOpen = Number((sectionElement as any).dataset.i3dConfigSectionKey) === openSectionKey
+      const isOpen = (sectionElement as any).dataset.i3dConfigSectionKey === openSectionKey
       sectionElement.classList.toggle('is-collapsed', !isOpen)
       sectionElement
         .querySelector(':scope > .i3d-collapsible-section-toggle')
@@ -1186,7 +1205,6 @@ export async function openSecurityEditor({
   }
   /** 面板总装：序号按「本次渲染」重新编号，重绘完再把折叠状态落到新节点上。 */
   function renderPanel() {
-    sectionSerial = 0
     renderPanelContent()
     syncSectionOpenState()
   }
@@ -2406,47 +2424,127 @@ export async function openSecurityEditor({
         // 与原版一致：名称、关联模型之后，来源 / 实体（或地址）/ 画面比例依次排在
         // 「基础绑定」里，不额外拆「视频来源」分区。
         currentContainerElement = bindingSectionElement
-        // 视频来源：默认沿用 HA 实体；切成 go2rtc 后填局域网地址，走同源 MSE 中继出画。
-        createSegmentedField(
-          '摄像头来源',
-          [
-            ['entity', 'HA 实体'],
-            ['go2rtc', 'go2rtc'],
-          ],
-          selectedItem.cameraSource === 'go2rtc' ? 'go2rtc' : 'entity',
-          (nextCameraSource: any) => {
-            // 切来源会重建面板，先关掉指向旧节点的选择器；主来源变化会清理旧主设备卡片。
-            closeActivePicker(), changeCameraPrimary(selectedItem, { cameraSource: nextCameraSource })
-          },
-        )
-        if (selectedItem.cameraSource === 'go2rtc') {
-          // go2rtc 不需要 HA 实体，地址即配置；ha 实体选择器整块不渲染。
+        const createSecondEntityPicker = (secondSource: any) => {
+          const secondPickerButton = createButton(
+            entityLabelOf(secondSource.entityId) || (secondSource.entityId ? '已绑定实体' : '选择第二画面摄像头实体'),
+            async () => {
+              const secondPickerGeneration = ++pickerGeneration
+              activePickerHandle?.close()
+              try {
+                const secondPickerHandle = await pickers.entity({
+                  trigger: secondPickerButton,
+                  current: secondSource.entityId,
+                  deviceKind: 'camera',
+                  onSelect(pickedEntityId: any) {
+                    if (
+                      isDisposed ||
+                      !isAccessAllowed ||
+                      secondPickerGeneration !== pickerGeneration ||
+                      findSelectedItem() !== selectedItem ||
+                      selectedItem.secondSource !== secondSource
+                    )
+                      return
+                    entities = pickers?.entityCatalog?.() || securityEntityCatalog()
+                    secondSource.entityId = pickedEntityId
+                    markPropertiesDirty()
+                    renderPanel()
+                  },
+                })
+                isDisposed || secondPickerGeneration !== pickerGeneration
+                  ? secondPickerHandle?.close()
+                  : (activePickerHandle = secondPickerHandle)
+              } catch (secondPickerError: any) {
+                showError(secondPickerError)
+              }
+            },
+          )
+          const secondLabelText = secondPickerButton.textContent
+          secondPickerButton.textContent = ''
+          secondPickerButton.append(createElement('span', 'i3d-security-entity-label', secondLabelText))
+          secondPickerButton.title = secondSource.entityId || secondLabelText
+          secondPickerButton.className = 'i3d-picker-button'
+          secondPickerButton.setAttribute('aria-label', '选择第二画面摄像头实体')
+          return secondPickerButton
+        }
+        const renderCameraSourceField = (sourceItem: any, isSecond: boolean) => {
+          createSegmentedField(
+            isSecond ? '第二画面' : selectedItem.secondSource ? '第一画面' : '摄像头来源',
+            [
+              ['entity', 'HA 实体'],
+              ['go2rtc', 'go2rtc'],
+            ],
+            sourceItem.cameraSource === 'go2rtc' ? 'go2rtc' : 'entity',
+            (nextCameraSource: any) => {
+              closeActivePicker()
+              if (isSecond) {
+                sourceItem.cameraSource = nextCameraSource
+                markPropertiesDirty()
+                renderPanel()
+                return
+              }
+              // 主来源变化会清理旧主设备卡片；第二画面不受影响。
+              changeCameraPrimary(selectedItem, { cameraSource: nextCameraSource })
+            },
+          )
+          if (sourceItem.cameraSource !== 'go2rtc') {
+            currentContainerElement.append(isSecond ? createSecondEntityPicker(sourceItem) : entityPickerButtonElement)
+            return
+          }
           const cameraGo2rtcUrlLabelElement = createElement('label'),
             cameraGo2rtcUrlInputElement = createElement('input')
           Object.assign(cameraGo2rtcUrlInputElement, {
             type: 'url',
-            value: String(selectedItem.go2rtcUrl || ''),
+            value: String(sourceItem.go2rtcUrl || ''),
             maxLength: 2048,
-            placeholder: 'http://192.168.1.100:1984/stream.html?src=camera1',
+            placeholder: `http://192.168.1.100:1984/stream.html?src=camera${isSecond ? 2 : 1}`,
           }),
-            cameraGo2rtcUrlInputElement.setAttribute('aria-label', 'go2rtc 网页播放地址'),
+            cameraGo2rtcUrlInputElement.setAttribute(
+              'aria-label',
+              isSecond ? '第二画面 go2rtc 网页播放地址' : 'go2rtc 网页播放地址',
+            ),
             // 用 input：边输边写进草稿，保存时不必先让输入框失焦。
             cameraGo2rtcUrlInputElement.addEventListener('input', () => {
-              ;(selectedItem.go2rtcUrl = cameraGo2rtcUrlInputElement.value.trim()), markPropertiesDirty()
+              sourceItem.go2rtcUrl = cameraGo2rtcUrlInputElement.value.trim()
+              markPropertiesDirty()
             }),
             cameraGo2rtcUrlLabelElement.append(
               createElement('span', '', 'go2rtc 网页播放地址'),
               cameraGo2rtcUrlInputElement,
             ),
-            currentContainerElement.append(
-              cameraGo2rtcUrlLabelElement,
-              createElement(
-                'p',
-                'i3d-note',
-                '请填写 go2rtc 的 stream.html 网页播放地址。将示例 IP 换成 go2rtc 所在设备的局域网 IP，camera1 换成 go2rtc 中配置的流名称。视频经 HomeOS 中转，保存仪表盘后播放。',
-              ),
-            )
-        } else currentContainerElement.append(entityPickerButtonElement)
+            currentContainerElement.append(cameraGo2rtcUrlLabelElement)
+        }
+        renderCameraSourceField(selectedItem, false)
+        if (selectedItem.secondSource) renderCameraSourceField(selectedItem.secondSource, true)
+        if (
+          [selectedItem, selectedItem.secondSource].some((sourceItem: any) => sourceItem?.cameraSource === 'go2rtc')
+        ) {
+          currentContainerElement.append(
+            createElement(
+              'p',
+              'i3d-note',
+              '请填写 go2rtc 的 stream.html 网页播放地址。将示例 IP 换成 go2rtc 所在设备的局域网 IP，camera1 换成实际流名称。视频经 HomeOS 中转，保存仪表盘后播放。',
+            ),
+          )
+        }
+        const cameraSecondSourceToggleButton = createButton(
+          selectedItem.secondSource ? '移除第二画面' : '＋ 添加第二画面',
+          () => {
+            closeActivePicker()
+            if (selectedItem.secondSource) delete selectedItem.secondSource
+            else
+              selectedItem.secondSource = {
+                cameraSource: selectedItem.cameraSource === 'go2rtc' ? 'go2rtc' : 'entity',
+              }
+            markPropertiesDirty()
+            renderPanel()
+          },
+        )
+        cameraSecondSourceToggleButton.className = 'i3d-camera-source-toggle'
+        cameraSecondSourceToggleButton.setAttribute(
+          'aria-label',
+          selectedItem.secondSource ? '移除第二个摄像头画面' : '添加第二个摄像头画面',
+        )
+        currentContainerElement.append(cameraSecondSourceToggleButton)
         // 画面比例决定摄像头弹窗是原始比例还是压成 16:9。
         createSegmentedField(
           '画面比例',
@@ -2460,14 +2558,21 @@ export async function openSecurityEditor({
           },
         )
         currentContainerElement.append(
-          createElement('p', 'i3d-note', '点击标签聚焦并连接视频，退出时断开。可拖动标签调整位置。'),
+          createElement(
+            'p',
+            'i3d-note',
+            selectedItem.secondSource
+              ? '上下滑动视频或点击右侧圆点切换画面。只连接当前画面，重新打开时显示第一画面。'
+              : '点击标签聚焦并连接视频，退出时断开。可拖动标签调整位置。',
+          ),
         )
         {
           // 视野范围：动态视野示意只在编辑预览与安防分类生效，字段默认值与后端一致。
-          currentContainerElement = createSectionHeading('视野范围')
-          const viewToggleGridElement = createElement('div', 'i3d-security-scope-grid'),
+          const viewSectionElement = createSectionHeading('视野范围'),
+            viewToggleGridElement = createElement('div', 'i3d-security-scope-grid'),
             viewNumberGridElement = createElement('div', 'i3d-coordinate-grid')
-          currentContainerElement.append(viewToggleGridElement, viewNumberGridElement)
+          viewSectionElement.append(viewToggleGridElement, viewNumberGridElement)
+          currentContainerElement = viewSectionElement
           for (const cameraViewField of cameraViewFields) {
             const viewFieldKey = cameraViewField.key,
               viewFieldValue = selectedItem[viewFieldKey] ?? cameraViewField.fallback
@@ -2505,7 +2610,8 @@ export async function openSecurityEditor({
           if (selectedItem.viewEnabled === false)
             for (const viewNumberInputElement of viewNumberGridElement.querySelectorAll('input'))
               viewNumberInputElement.disabled = true
-          currentContainerElement.append(createElement('p', 'i3d-note', '视野跟随模型朝向，仅示意覆盖范围。'))
+          viewSectionElement.append(createElement('p', 'i3d-note', '视野跟随模型朝向，仅示意覆盖范围。'))
+          currentContainerElement = viewSectionElement
         }
         // 摄像头弹窗附加卡片（关联设备 / 独立实体）：与上游一致挂在视野范围之后、
         // 标签设置之前，支持在配置阶段实时预览弹窗并拖拽卡片布局。

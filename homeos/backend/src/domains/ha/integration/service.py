@@ -15,7 +15,7 @@ from typing import Any
 
 from sqlalchemy import select
 
-from .control_pool import HAControlPool
+from .control_pool import ControlCatalog, HAControlPool
 from .cover_memory import CoverMemory
 from .crypto import CredentialCipher
 from .endpoints import HAEndpoint
@@ -66,7 +66,7 @@ class HAConnectorService(
         self.cipher = CredentialCipher(settings.credential_key_path)
         self.cover_memory = CoverMemory(
             settings.data_dir / 'modules' / 'interaction3d' / 'cover-memory' / 'history.json',
-            credential=self._active_credential,
+            credential=lambda connection: self.cipher.decrypt(connection.encrypted_access_token),
             event_log=event_log,
         )
         self.state_hub = StateHub(observe=self._observe_states)
@@ -75,6 +75,12 @@ class HAConnectorService(
         self._lifecycle_lock = asyncio.Lock()
         #: 设备控制请求的连接池（按连接隔离，见 HAControlPool）。
         self._control_pool = HAControlPool(self._control_configuration)
+        #: 连接代次/取数代次：换连接或重新建连后自增，用于丢弃过期的同步与控制准入。
+        self._state_fetch_generation = 0
+        #: 进行中的目录/状态抓取窗口，记录期间的实时事件变化（见 CatalogFetchChanges）。
+        self._catalog_fetch_changes: dict[str, Any] = {}
+        #: 控制目标的单飞注册表读取任务（按实体去重）。
+        self._registry_reads: dict[tuple[str, str], asyncio.Task[Any]] = {}
         #: 读取类请求的共享 HTTP 池。
         self._http_pool = HAHttpClientPool()
         #: 重连抖动专用随机源（可注入测试断言）。
@@ -165,25 +171,23 @@ class HAConnectorService(
         """
         self.cover_memory.observe_states(states, source=self.state_hub.source_key)
 
-    def refresh_cover_memory_scope(self) -> str:
-        """按当前活跃连接重新激活历史，并同步到 ``StateHub.source_key``。
+    def refresh_cover_memory_scope(self, connection: Any = None) -> str:
+        """按指定（缺省为当前活跃）连接重新激活历史，并同步到 ``StateHub.source_key``。
 
         连上 HA 之后（以及换连接之后）必须调用：作用域变了就要换一份历史文件视图，
         否则新连接的墙屏会读到上一台机器的位置。
         """
+        if connection is None:
+            connection = self._active_connection_row()
         memory = self.cover_memory
-        # ``credential`` 是「取当前凭据」的回调（见 CoverMemory.__init__），不是凭据值：
-        # 赋值 ``self._active_credential()`` 会把回调覆盖成字符串，下一次
-        # ``connection_scope()`` 调它时直接抛 'str' object is not callable，
-        # 作用域退回空串 → 位置记忆被暂停且每次重连都清空一次。
-        # 这里只 activate：回调会在每次取作用域时重新读库，换连接天然生效。
-        memory.activate()
+        memory.activate(connection)
         self.state_hub.source_key = memory.scope
         # 同时刷新「面向浏览器的连接身份」。身份只由 base_url + 凭据指纹决定，
         # 因此同一台 HA 断连重连不会换身份（前端缓存继续有效），换 HA 才会换（旧页面失效）。
-        base_url = str(getattr(self._active_connection_row(), 'base_url', '') or '')
+        base_url = str(getattr(connection, 'base_url', '') or '')
+        credential = str(getattr(connection, 'encrypted_access_token', '') or '')
         identity = (
-            self.state_hub.browser_source_identity(base_url, self._active_credential())
+            self.state_hub.browser_source_identity(base_url, credential)
             if base_url
             else ''
         )
@@ -241,6 +245,21 @@ class HAConnectorService(
 
     def connected(self) -> bool:
         return self._connected
+
+    @property
+    def control_catalog(self) -> ControlCatalog | None:
+        """当前控制准入使用的实体目录快照。"""
+        return self._control_pool.catalog
+
+    def _catalog_source(self, connection: HAConnection) -> str:
+        """控制目录身份：与浏览器侧连接身份一致，换 HA 必然变化。"""
+        base_url = str(getattr(connection, 'base_url', '') or '')
+        credential = str(getattr(connection, 'encrypted_access_token', '') or '')
+        if base_url:
+            identity = self.state_hub.browser_source_identity(base_url, credential)
+            if identity:
+                return identity
+        return str(getattr(connection, 'id', '') or '')
 
     @property
 

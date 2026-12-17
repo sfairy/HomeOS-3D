@@ -1,21 +1,26 @@
-"""静态 / 素材响应的缓存头（商店侧）。
+"""静态 / 素材响应的缓存头（商店侧，与主应用同一套 URL 内容寻址口径）。
 
-商店侧不再使用 ``?v=`` 版本戳：``/store-static/**``、``/fonts/**``、``/store-appearance.css``
-与 ``/store/v1/product-images/**`` 这类**稳定 URL** 统一下发 ``Cache-Control: no-cache``，
-由响应上的 ETag / Last-Modified 回源校验，命中条件请求即 304。
+- 带内容哈希的构建产物（``/store-static/assets/**/*-<hash>.*``）→ 一年 ``immutable``；
+- 稳定 URL 带 ``?v=<resource-version.json 中该文件的当前哈希>`` → 同样一年 ``immutable``；
+- 稳定 URL 缺 ``?v=`` / 版本过期 → ``no-cache`` + ETag 回源校验（命中条件请求即 304）。
 
-``StaticFiles`` 自己协商 ``If-None-Match`` / ``If-Modified-Since`` 并回 304；``FileResponse``
-（商品图）与 ``/store-appearance.css`` 走普通路由，缺这一步协商，由本中间件补齐。
+``/store-static/**``、``/fonts/**``、``/store-appearance.css`` 与
+``/store/v1/product-images/**`` 都走这套协商。``StaticFiles`` 自己协商
+``If-None-Match`` / ``If-Modified-Since`` 并回 304；``FileResponse``（商品图）与
+``/store-appearance.css`` 走普通路由，缺这一步协商，由本中间件补齐。
 """
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from starlette.requests import Request
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from homeos_shared.http_cache import etag_matches
+
+from .resource_version import is_store_asset_revision_pinned
 
 #: 走「no-cache + ETag 回源校验」的稳定 URL 前缀。
 STATIC_ASSET_PREFIXES = ('/store-static/', '/fonts/', '/store/v1/product-images/')
@@ -24,9 +29,10 @@ STATIC_ASSET_PREFIXES = ('/store-static/', '/fonts/', '/store/v1/product-images/
 STATIC_ASSET_PATHS = frozenset({'/store-appearance.css'})
 
 #: 构建产物里的内容哈希文件名：`index-a1b2c3d4.js` / `theme-1a2b3c4d.css`。
+#: 哈希是 base64url（可含 `-` / `_`，如 `SettingsView--SbKJ3Xb.js`），必须按 8 位全字符集匹配。
 #: 这类 URL 变内容必变名字，可以下发 immutable 长缓存；对它们用 `no-cache`
 #: 会让每次导航都重发十几个 304（WAN 下累计 60–200ms 的串行往返）。
-_HASHED_BUILD_ASSET = re.compile(r'-[0-9a-zA-Z_]{8,}\.(?:js|css|woff2?|svg|webp|avif|png|jpg|jpeg)$')
+_HASHED_BUILD_ASSET = re.compile(r'-[0-9a-zA-Z_-]{8}\.(?:js|css|woff2?|ttf|svg|webp|avif|png|jpg|jpeg)$')
 
 
 def is_hashed_build_asset(path: str) -> bool:
@@ -43,11 +49,21 @@ def _etag_matches(request: Request, response: Response) -> bool:
     """GET/HEAD 条件请求的校验器是否命中此可缓存响应（实现见 ``homeos_shared.http_cache``）。"""
     return etag_matches(request, response)
 
-class StaticAssetCacheMiddleware:
-    """给稳定 URL 的静态 / 素材响应补 ``no-cache``，并把命中的条件请求转成 304。"""
 
-    def __init__(self, app: ASGIApp) -> None:
+class StaticAssetCacheMiddleware:
+    """给静态 / 素材响应按「URL 是否内容寻址」选择缓存头，并补齐 ETag → 304。"""
+
+    def __init__(self, app: ASGIApp, *, shell_dir: str | Path | None = None) -> None:
         self.app = app
+        self.shell_dir = Path(shell_dir) if shell_dir is not None else None
+
+    def _frontend_dir(self, scope: Scope) -> Path | None:
+        if self.shell_dir is not None:
+            return self.shell_dir
+        app = scope.get('app')
+        settings = getattr(getattr(app, 'state', None), 'settings', None)
+        shell_dir = getattr(settings, 'shell_dir', None)
+        return Path(shell_dir) if shell_dir is not None else None
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope['type'] != 'http':
@@ -59,15 +75,23 @@ class StaticAssetCacheMiddleware:
             return
 
         suppress_body = False
-        # 内容哈希产物 → 一年 immutable；稳定 URL → no-cache + ETag 回源。
-        is_immutable_asset = is_hashed_build_asset(request.url.path)
+        frontend_dir = self._frontend_dir(scope)
+        # 哈希构建产物 / 带正确 `?v=` 的稳定资源 → 一年 immutable；其余稳定 URL → no-cache + ETag 回源。
+        is_immutable_asset = is_hashed_build_asset(request.url.path) or (
+            frontend_dir is not None
+            and is_store_asset_revision_pinned(
+                frontend_dir,
+                request.url.path,
+                request.query_params.get('v'),
+            )
+        )
 
         async def send_wrapper(message: Message) -> None:
             nonlocal suppress_body
             if message['type'] == 'http.response.start':
                 response = Response(status_code=int(message['status']))
                 response.raw_headers = list(message.get('headers') or [])
-                if response.status_code == 200 and is_immutable_asset:
+                if response.status_code in {200, 304} and is_immutable_asset:
                     response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
                 elif response.status_code in {200, 304}:
                     response.headers.setdefault('Cache-Control', 'no-cache')

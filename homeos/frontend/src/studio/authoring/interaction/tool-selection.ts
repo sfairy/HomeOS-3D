@@ -36,6 +36,7 @@ import { doorTypeCatalog, normalizePlanLabelColor } from '../scene/payload/scene
 import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { snapItemToSurface } from '../items/placement/surface-snap'
+import { layoutFromRegionsInMeters, remapSupports, trialPlacements } from '../plan/levels-trial'
 import { snapExhaustFan } from '../items/models'
 import { isCourtyardPlanItem, courtyardToolAllowed } from '../plan/courtyard-palette'
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
@@ -763,8 +764,23 @@ export function finalizeAddedItem(
   }
   // 量高度用的支撑物模型只活这一笔操作：不传缓存时每个候选都会 clone 一份且无人释放。
   const surfaceModels = new Map<string, unknown>()
+  const floorRegions = runtime.getActiveFloor()?.floorRegions || []
+  const pixelsPerMeter = runtime.getPixelsPerMeter() || 100
+  const layout = layoutFromRegionsInMeters(floorRegions, pixelsPerMeter)
+  const hasLevels = floorRegions.some((region: any) => region?.levelCm)
+  const centerOf = (item: any) => ({
+    x: (Number(item?.x) || 0) / pixelsPerMeter,
+    z: (Number(item?.y) || 0) / pixelsPerMeter,
+  })
+  const floorLevelOf = (item: any) =>
+    hasLevels && item && Number.isFinite(item.x) && Number.isFinite(item.y)
+      ? (layout.at(item.x / pixelsPerMeter, item.y / pixelsPerMeter) ?? 0)
+      : 0
+  const placements = hasLevels ? trialPlacements(layout, runtime.appCtx.studioState.items, centerOf) : null
+  const effectiveElevationOf = (item: any) => (Number(item?.elevation) || 0) + (placements?.get(item?.id)?.offset ?? 0)
+  const previousSupport = addedItem?.trialSupport
   try {
-    return snapItemToSurface({
+    const snapped = snapItemToSurface({
       THREE,
       item: addedItem,
       items: runtime.appCtx.studioState.items,
@@ -772,6 +788,8 @@ export function finalizeAddedItem(
       enabled: explicit || (runtime.isSnapEnabled() && runtime.appCtx.studioState.settings.snapSurfaces !== false),
       movingIds: movingIds,
       modelCache: surfaceModels,
+      floorLevelOf,
+      effectiveElevationOf,
       mountModel: (mountedModelItem: any, externalModel: any) =>
         runtime.externalModelRegistry.addExternalItemModel(
           mountedModelItem,
@@ -779,6 +797,13 @@ export function finalizeAddedItem(
           runtime.materialLoadOptionsForItem(mountedModelItem),
         ),
     })
+    if (snapped && hasLevels && snapped.supportId) {
+      addedItem.trialSupport = snapped.supportId
+    } else if (snapped || previousSupport) {
+      // 拖离台面回到地面（或本层无高差）：清除旧的支撑关联。
+      delete addedItem.trialSupport
+    }
+    return snapped
   } finally {
     for (const surfaceModel of surfaceModels.values()) {
       surfaceModel && runtime.disposeObjectTree?.(surfaceModel)
@@ -811,6 +836,7 @@ export function duplicateSelection(runtime: StudioAppRuntime) {
       y: sourceItem.y + duplicateOffset,
     }))
   remapCourtyardAttachments(duplicateItems, duplicateClones),
+    duplicateClones.some((clonedItem) => clonedItem.trialSupport) && remapSupports(duplicateItems, duplicateClones),
     runtime.pushUndoEntry(duplicateClones),
     runtime.appCtx.studioState.items.push(...duplicateClones),
     runtime.validateSelectionChange(undoSnapshot) &&
@@ -929,6 +955,8 @@ export function rotateSelection(runtime: StudioAppRuntime) {
         : {}),
     }))
   remapCourtyardAttachments(runtime.appCtx.clipboardItems, movedClones),
+    movedClones.some((clonedItem: any) => clonedItem.trialSupport) &&
+      remapSupports(runtime.appCtx.clipboardItems, movedClones),
     runtime.pushUndoEntry(movedClones),
     runtime.appCtx.studioState.items.push(...movedClones),
     runtime.validateSelectionChange(undoSnapshot) &&

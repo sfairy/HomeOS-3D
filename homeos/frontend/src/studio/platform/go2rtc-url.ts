@@ -95,12 +95,17 @@ export function validateGo2rtcUrl(value: any): void {
 export function validateGo2rtcDocument(document: any): void {
   const walk = (items: any): void => {
     for (const component of items || []) {
-      if (component?.type === 'camera' && component?.properties?.cameraSource === 'go2rtc') {
-        try {
-          validateGo2rtcUrl(component?.properties?.go2rtcUrl)
-        } catch (error: any) {
-          const label = String(component?.properties?.label || component?.id || '摄像头').trim()
-          throw new Error(`摄像头“${label}”的${error?.message || String(error)}`)
+      if (component?.type === 'camera') {
+        const properties = component?.properties || {}
+        for (const source of [properties, properties?.secondSource]) {
+          if (!source || source?.cameraSource !== 'go2rtc') continue
+          try {
+            validateGo2rtcUrl(source?.go2rtcUrl)
+          } catch (error: any) {
+            const label = String(properties?.label || component?.id || '摄像头').trim()
+            const suffix = source === properties ? '' : '（第二画面）'
+            throw new Error(`摄像头“${label}”${suffix}的${error?.message || String(error)}`)
+          }
         }
       }
       walk(component?.children)

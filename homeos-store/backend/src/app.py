@@ -392,12 +392,20 @@ def _install_appearance_stylesheet(app: FastAPI) -> None:
 
     @app.get("/store-appearance.css", include_in_schema=False)
     def appearance_stylesheet(request: Request) -> Response:
-        """商店站点配色样式表：内容就是当前配置展开出的 ``:root{…}``。"""
+        """商店站点配色样式表：内容就是当前配置展开出的 ``:root{…}``。
+
+        外壳注入的 ``?v=<revision>`` 与当前配色版本一致时，URL 即内容寻址 → 一年 immutable；
+        缺失 / 过期（后台刚保存新配色）仍回 ``no-cache`` + ETag 校验。
+        """
         revision = app.state.appearance.revision
+        pinned = request.query_params.get("v") == revision
+        cache_control = (
+            "public, max-age=31536000, immutable" if pinned else "no-cache"
+        )
         return Response(
             content=app.state.appearance.css(),
             media_type="text/css",
-            headers={"ETag": f'"{revision}"', "Cache-Control": "no-cache"},
+            headers={"ETag": f'"{revision}"', "Cache-Control": cache_control},
         )
 
 
@@ -468,7 +476,7 @@ def create_app(settings: StoreSettings | None = None) -> FastAPI:
     _install_write_guard(app, runtime)
 
     app.add_middleware(RequestBodyGuard)
-    app.add_middleware(StaticAssetCacheMiddleware)
+    app.add_middleware(StaticAssetCacheMiddleware, shell_dir=runtime.settings.shell_dir)
     app.add_middleware(SelectiveGZipMiddleware)
 
     _install_security_headers(app)

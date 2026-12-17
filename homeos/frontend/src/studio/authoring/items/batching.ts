@@ -326,6 +326,7 @@ const indexCompactionTypeSet = new Set([
     'drawer-chest',
     'steelstairs',
     'spiral-stairs',
+    'module-steps',
     'tea_bar_machine',
     'pipelinewaterpurifier',
     'bunk-bed',

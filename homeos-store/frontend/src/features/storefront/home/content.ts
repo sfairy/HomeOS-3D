@@ -10,6 +10,8 @@
  * 排列；因此每个能力域多了一个 `summary`，供左侧索引在一行内讲完这一域。
  */
 
+import { versionedAssetUrl } from "@homeos/shared/utils/asset-version";
+
 /** 语义色档位，与 `theme.css` 的 `[data-tone]` 一一对应。 */
 export type Tone = "accent" | "lumen" | "aura" | "eco" | "heat" | "cool" | "sensor";
 
@@ -396,7 +398,7 @@ export const STAGE = {
       ],
     },
   ] satisfies StageModuleFrame[],
-  planImage: "/store-static/media/stage-plan.svg",
+  planImage: versionedAssetUrl("/store-static/media/stage-plan.svg"),
   /** 坐标由 frontend/scripts/stage-plan.mjs 从同一份平面数据算出，改户型时重新跑一遍即可。 */
   anchors: [
     { id: "light", module: "light", label: "主灯", x: 35.7, y: 46.35 },

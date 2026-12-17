@@ -13,6 +13,7 @@ import {
   reportDashboardFontError,
   type DashboardFontsController,
 } from '@/studio/shared/dashboard-fonts'
+import { onPermanentPageHide } from '@/studio/runtime/core/page-disposal'
 import { prepareSceneDocument } from '../cache'
 import { stageStartup } from '../stage-startup'
 import { describeStageFailure } from '@/studio/shared/util/stage-failure-message'
@@ -75,6 +76,8 @@ export function disposeStudioFonts() {
   studioFonts?.dispose()
   studioFonts = null
 }
+
+if (typeof window !== 'undefined') onPermanentPageHide(window, disposeStudioFonts)
 
 /**
  * 兼容模式是**自动**触发的（近期反复出现 GPU 故障），必须让用户知道画质为什么变低、

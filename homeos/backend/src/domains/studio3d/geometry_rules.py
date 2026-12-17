@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import re
+from itertools import pairwise
 from typing import Any, TypeVar
 
 from fastapi import HTTPException, status
@@ -44,6 +45,9 @@ FLOOR_FINISHES = frozenset({"theme", "wood", "tile"})
 #: 色档上下限。与前端 `FLOOR_TONE_LIMIT` 一致（从 ±5 扩到 ±20）。
 #: 前端在 +5 以上会按基色剩余亮度压缩明度，后端只管范围，不复制压缩曲线。
 FLOOR_TONE_LIMIT = 20
+
+#: 地面高差上下限（厘米）。与前端 `validFloorLevelCm` 一致：整数且 |levelCm| <= 300。
+FLOOR_LEVEL_LIMIT_CM = 300
 
 #: 色档挂载的风格。与前端 `FLOOR_TONE_STYLES` 逐项一致。
 #:
@@ -132,6 +136,10 @@ def _validate_region(region: object, index: int) -> None:
     for ring in holes:
         if not _valid_ring(ring):
             raise _invalid(f"第 {index + 1} 块地面分区有无效的洞口轮廓。")
+    if "levelCm" in region:
+        level = region.get("levelCm")
+        if isinstance(level, bool) or not isinstance(level, int) or not -FLOOR_LEVEL_LIMIT_CM <= level <= FLOOR_LEVEL_LIMIT_CM:
+            raise HTTPException(422, "地面高差应为 -300 至 300 厘米的整数。")
     _validate_region_tones(region.get("tones"), "", index)
 
 
@@ -202,11 +210,99 @@ def _copy_with(floor: dict, key: str, value: Any) -> dict:
     return merged
 
 
-def _retain_region_tones(previous_regions: object, regions: list[Any]) -> tuple[list[Any], bool]:
-    """把「新写入省略了、但上一版同 id 分区有」的 ``tones`` 补回去。
+def _ring_points(region: dict) -> tuple[tuple[float, float], ...]:
+    return tuple((float(point["x"]), float(point["y"])) for point in region.get("outline", []))
 
-    与楼层级字段同一语义：**缺失才补，显式存在（含 ``{}``）尊重写入方**。
-    分区按 ``id`` 对齐；新分区不补。
+
+def _ring_signed_area(points: list[tuple[float, float]]) -> float:
+    return sum(x * v - y * u for (x, y), (u, v) in zip(points, points[1:] + points[:1], strict=False))
+
+
+def _region_holes(region: dict) -> list[tuple[tuple[float, float], ...]]:
+    return sorted(
+        tuple((float(point["x"]), float(point["y"])) for point in hole)
+        for hole in region.get("holes", [])
+    )
+
+
+def _legacy_split_level(parent: dict, first: dict, second: dict) -> bool:
+    """识别旧版编辑器的两段切分，不按面积或质心猜测。
+
+    原 id 留在第一块；第二块与第一块共享的切割边方向相反，拼接后
+    只剩原外环与至多两个共线端点。任何无关改动、歧义弦或重分配的洞都失败关闭。
+    """
+    if _region_holes(parent) != sorted(_region_holes(first) + _region_holes(second)):
+        return False
+    original, a, b = [_ring_points(row) for row in (parent, first, second)]
+    if not (_ring_signed_area(list(a)) * _ring_signed_area(list(original)) > 0):
+        return False
+    if not (_ring_signed_area(list(b)) * _ring_signed_area(list(original)) > 0):
+        return False
+    reverse = {
+        (end, start): j for j, (start, end) in enumerate(zip(b, b[1:] + b[:1], strict=False))
+    }
+    cuts = [
+        (i, reverse[edge])
+        for i, edge in enumerate(zip(a, a[1:] + a[:1], strict=False))
+        if edge in reverse
+    ]
+    if len(cuts) != 1:
+        return False
+    i, j = cuts[0]
+    path_a = list(a[i + 1 :]) + list(a[: i + 1])
+    path_b = list(b[j + 1 :]) + list(b[: j + 1])
+    merged = path_a[:-1] + path_b[:-1]
+    if len(original) > len(merged) + 2 or len(merged) > len(original) + 2:
+        return False
+    for k in (len(path_a) - 1, 0):
+        x, y = merged[k]
+        if (x, y) in original:
+            continue
+        u, v = merged[k - 1]
+        w, z = merged[(k + 1) % len(merged)]
+        if (x - u) * (x - w) + (y - v) * (y - z) >= 0:
+            return False
+        if abs((w - u) * (y - v) - (z - v) * (x - u)) > 1e-6:
+            return False
+        merged.pop(k)
+    if len(merged) != len(original) or original[0] not in merged:
+        return False
+    begin = merged.index(original[0])
+    return merged[begin:] + merged[:begin] == list(original)
+
+
+def _inherit_legacy_split_levels(old_regions: list[Any], regions: list[Any]) -> None:
+    """旧版切分写入的新分区若省略 levelCm，则确认几何后继承原分区的 levelCm。"""
+    if len(regions) <= len(old_regions) or any(
+        isinstance(region, dict) and "levelCm" in region for region in regions
+    ):
+        return
+    old = {
+        region["id"]: region
+        for region in old_regions
+        if isinstance(region, dict) and isinstance(region.get("id"), str)
+    }
+    for first, second in pairwise(regions):
+        if not isinstance(first, dict) or not isinstance(second, dict):
+            continue
+        parent = old.get(first.get("id"))
+        if (
+            not parent
+            or not parent.get("levelCm")
+            or second.get("id") in old
+            or first.get("outline") == parent.get("outline")
+        ):
+            continue
+        if not _legacy_split_level(parent, first, second):
+            raise HTTPException(422, "旧版绘制无法确认分割后的地面高差，请刷新后重新分割。")
+        second["levelCm"] = parent["levelCm"]
+
+
+def _retain_region_fields(previous_regions: object, regions: list[Any]) -> tuple[list[Any], bool]:
+    """把「新写入省略了、但上一版同 id 分区有」的 ``tones`` / ``levelCm`` 补回去。
+
+    与楼层级字段同一语义：**缺失才补，显式存在（含 ``{}`` / ``0``）尊重写入方**。
+    分区按 ``id`` 对齐；新分区不补，但若是旧版切分的第二块则按几何确认后继承高差。
     """
     if not isinstance(previous_regions, list):
         return regions, False
@@ -217,20 +313,36 @@ def _retain_region_tones(previous_regions: object, regions: list[Any]) -> tuple[
     }
     if not previous:
         return regions, False
+    levels = {
+        region["id"]: region["levelCm"]
+        for region in previous_regions
+        if isinstance(region, dict)
+        and isinstance(region.get("id"), str)
+        and region.get("levelCm")
+    }
+    if levels:
+        _inherit_legacy_split_levels(previous_regions, regions)
     changed = False
     retained: list[Any] = []
     for region in regions:
-        if not isinstance(region, dict) or "tones" in region:
+        if not isinstance(region, dict) or not isinstance(region.get("id"), str):
             retained.append(region)
             continue
+        updated = region
         source = previous.get(str(region.get("id")))
-        tones = source.get("tones") if source is not None else None
-        if not isinstance(tones, dict) or not tones:
-            retained.append(region)
-            continue
-        retained.append({**region, "tones": tones})
-        changed = True
-    return retained, changed
+        if source is not None:
+            if "tones" not in updated:
+                tones = source.get("tones")
+                if isinstance(tones, dict) and tones:
+                    updated = {**updated, "tones": tones}
+                    changed = True
+            if "levelCm" not in updated and region.get("id") in levels:
+                updated = {**updated, "levelCm": levels[region["id"]]}
+                changed = True
+        retained.append(updated)
+    if not changed:
+        return regions, bool(levels)
+    return retained, True
 
 
 def retain_omitted_floor_finishes(previous_scene: object, scene: dict) -> dict:
@@ -264,7 +376,7 @@ def retain_omitted_floor_finishes(previous_scene: object, scene: dict) -> dict:
             # 分区本身显式存在：只补「同一分区缺 tones」的情况（见 `_retain_region_tones`）。
             regions = merged.get("floorRegions")
             if isinstance(regions, list):
-                retained_regions, regions_changed = _retain_region_tones(source.get("floorRegions"), regions)
+                retained_regions, regions_changed = _retain_region_fields(source.get("floorRegions"), regions)
                 if regions_changed:
                     merged = _copy_with(merged, "floorRegions", retained_regions)
                     changed = True

@@ -403,6 +403,7 @@ export function mountCameraMedia({
   projectId: cameraProjectId = '',
   componentId: cameraComponentId = '',
   cameraId: cameraMarkerId = '',
+  lens: cameraLens = 1,
   onVideoReady: onVideoElementReady = (_video: HTMLVideoElement) => {},
   onAudioAvailability: onAudioAvailability = (_supported: boolean, _hasAudio: boolean | null) => {},
 }: any) {
@@ -819,6 +820,7 @@ export function mountCameraMedia({
       projectId: cameraProjectId,
       componentId: cameraComponentId,
       cameraId: cameraMarkerId,
+      lens: cameraLens,
       onStateChange: (visualState, stateMessage) => {
         if (isTransportDisposed || generation !== transportGeneration) return
         cameraVisualState.setState(visualState)

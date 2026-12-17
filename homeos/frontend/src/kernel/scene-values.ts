@@ -7,12 +7,13 @@
  * 文案是各域的内容，留在本文件。
  */
 import { resolveSceneValues, type SceneValues } from '@homeos/shared/scene/scene-values'
+import { versionedAssetUrl } from './core/asset-version'
 
 /** 所有入户页共享的壳信息。 */
 const SHARED = {
   SHELL_TITLE: 'HomeOS 本机中控',
   SHELL_NAME: '本机中控',
-  LOGO_SRC: '/static/assets/icons/homeos-mark-white-orange.svg',
+  LOGO_SRC: versionedAssetUrl('/static/assets/icons/homeos-mark-white-orange.svg'),
 } as const
 
 const VALUES: Record<string, SceneValues> = {

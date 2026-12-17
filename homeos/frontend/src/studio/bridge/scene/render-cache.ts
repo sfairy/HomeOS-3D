@@ -69,7 +69,7 @@ export function sha256(text: any) {
 
 // SHA-256 由独立模块提供，渲染缓存只做再导出（保持既有 import 路径可用）。
 
-export const RENDER_CACHE_VERSION = 'i3d-light-delta-20260916-warm-refine-v6'
+export const RENDER_CACHE_VERSION = 'i3d-light-delta-20260916-warm-refine-v6-floor-levels'
 export function stableCacheJSON(payload: any) {
   return JSON.stringify(payload, (_key, rawValue) =>
     rawValue && typeof rawValue == 'object' && !Array.isArray(rawValue)

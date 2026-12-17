@@ -28,12 +28,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
+from types import SimpleNamespace
 from typing import Any
 
 from sqlalchemy import select
 
-from .client import HAClientError
-from ....platform.core.db.models import HAConnection
+from .client import ControlCatalogChanged, ControlDeadline, HAClientError, extended_service_timeout
+from ....platform.core.db.models import HAConnection, HAEntity
 from ....platform.core.http.errors import BusinessException, ErrorCode, api_error
 
 logger = logging.getLogger("homeos.ha.facade")
@@ -174,6 +176,23 @@ class HomeOSFacadeMixin:
             raise BusinessException(ErrorCode.SERVICE_UNAVAILABLE, api_error("HA_NOT_CONNECTED"))
 
     # 服务调用
+    def _control_entity_identity(self, connection_id: str, entity_id: str) -> Any:
+        with self._host.database.session_factory() as database:
+            row = database.scalar(
+                select(HAEntity).where(
+                    HAEntity.connection_id == connection_id,
+                    HAEntity.entity_id == entity_id,
+                )
+            )
+            if row is None:
+                return None
+            return SimpleNamespace(
+                entity_id=row.entity_id,
+                device_id=row.device_id,
+                unique_id=row.unique_id,
+                platform=row.platform,
+            )
+
     async def call_service(
         self,
         domain: str,
@@ -184,17 +203,48 @@ class HomeOSFacadeMixin:
         request_id: str | None = None,
     ) -> Any:
         del request_id  # 请求 id 由连接器内部管理（REST 语义无对应概念）
-        client = await self._facade_client()
-        if client is None:
+        connection = await asyncio.to_thread(self._active_connection)
+        if connection is None:
             raise BusinessException(ErrorCode.SERVICE_UNAVAILABLE, api_error("HA_NOT_CONNECTED"))
+        client = await self._host.client_for(connection)
+        data = dict(service_data or {})
+        host = self._host
+        catalog = host.control_catalog
+        entity = (
+            await asyncio.to_thread(self._control_entity_identity, connection.id, entity_id)
+            if catalog is not None and entity_id
+            else None
+        )
+        if catalog is not None and entity is not None:
+            if catalog.bindings is not None and not catalog.unavailable and entity_id not in catalog.bindings:
+                raise BusinessException(ErrorCode.CONFLICT, "实体目录已变化，请重新操作。")
+            if catalog.needs_confirmation(entity) or entity_id not in catalog.confirmed:
+                confirmed = await host.confirm_control_target(catalog, connection, entity, direct=True)
+                if not confirmed:
+                    raise BusinessException(ErrorCode.CONFLICT, "实体目录已变化，请重新操作。")
+            client.after_control_wait = lambda: self._assert_control_catalog(catalog, entity)
+        timeout_seconds = float(
+            extended_service_timeout(domain, service, data)
+            or max(float(getattr(self._host.settings, "ha_request_timeout_seconds", 10) or 10), 1.0)
+        )
+        deadline = ControlDeadline(time.monotonic() + timeout_seconds)
+        client.control_deadline = deadline
         try:
-            return await client.call_service(
-                domain,
-                service,
-                entity_id,
-                dict(service_data or {}),
-                return_response=bool(return_response),
-            )
+            async with asyncio.timeout(deadline.remaining()):
+                return await client.call_service(
+                    domain,
+                    service,
+                    entity_id,
+                    data,
+                    return_response=bool(return_response),
+                )
+        except ControlCatalogChanged as exc:
+            raise BusinessException(ErrorCode.CONFLICT, "实体目录已变化，请重新操作。") from exc
+        except TimeoutError as exc:
+            raise BusinessException(
+                ErrorCode.EXTERNAL_ERROR,
+                f"Home Assistant 控制请求超时（{int(timeout_seconds * 1000)}ms）。",
+            ) from exc
         except HAClientError as exc:
             # 控制通道唯一出口只抛不记：异常继续往上变成 502，调用方只看到一句
             # 「服务调用失败」。这里补上 domain / service / entity —— 上游 5xx 的 body
@@ -207,6 +257,18 @@ class HomeOSFacadeMixin:
                 exc,
             )
             raise BusinessException(ErrorCode.EXTERNAL_ERROR, str(exc)) from exc
+        finally:
+            client.after_control_wait = None
+            client.control_deadline = None
+
+    def _assert_control_catalog(self, catalog: Any, entity: Any) -> None:
+        if not self._host.connected:
+            raise ControlCatalogChanged()
+        current = self._host.control_catalog
+        if not catalog.still_matches(current, entity):
+            raise ControlCatalogChanged()
+        if current is not None and not current.still_matches(current, entity):
+            raise ControlCatalogChanged()
 
     async def call_service_via_rest(
         self,

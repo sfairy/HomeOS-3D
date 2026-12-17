@@ -160,8 +160,8 @@ def event_hint(category: str) -> str:
     """按日志分类给一句排查建议（与前端 `global-log.js` 的分类词表同源）。"""
     if category in {"连接", "实体同步"}:
         return "检查 Home Assistant 的运行状态、连接地址、访问令牌及网络连接。"
-    if category == "实时连接":
-        return "检查浏览器到 HomeOS 的网络，以及 Home Assistant 连接状态；重复出现时导出日志。"
+    if category in {"实时连接", "展示端连接"}:
+        return "检查浏览器到 HomeOS 的网络、页面是否进入后台，以及反向代理的 WebSocket 连接。"
     if category == "设备操作":
         return "先确认设备实际状态，再检查 Home Assistant 连接和实体；本次命令可能已经执行。"
     if category == "摄像头":

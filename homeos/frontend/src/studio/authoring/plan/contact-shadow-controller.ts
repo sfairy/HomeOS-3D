@@ -46,7 +46,8 @@ function computeSurfaceLevels(threeApi: any, meshList: any, floorY: any, levelLi
     const geometry = mesh.geometry,
       positionAttribute = geometry?.attributes?.position
     if (!positionAttribute) continue
-    const index = geometry.index,
+    const isFloorReceiver = mesh.userData?.regionReceiverKind === 'floor',
+      index = geometry.index,
       count = index?.count ?? positionAttribute.count,
       start = geometry.drawRange.start,
       min = Math.min(count, start + geometry.drawRange.count)
@@ -66,17 +67,19 @@ function computeSurfaceLevels(threeApi: any, meshList: any, floorY: any, levelLi
           faceNormal.crossVectors(edgeAB.subVectors(vertexB, vector), edgeAC.subVectors(vertexC, vector))
         const triangleArea = faceNormal.length() * 0.5,
           surfaceHeight = (vector.y + vertexB.y + vertexC.y) / 3 - floorY,
-          minSurfaceHeight = mesh.userData?.regionReceiverKind === 'floor' ? 0.015 : 0.12
+          minSurfaceHeight = isFloorReceiver ? 0.015 : 0.12
         if (triangleArea < 0.004 || faceNormal.y < triangleArea * 1.9998 || surfaceHeight <= minSurfaceHeight) continue
         const round = Math.round(surfaceHeight * 100),
           options = map.get(round) || {
             height: 0,
             area: 0,
             top: -Infinity,
+            raisedFloor: false,
           }
         ;(options.height += surfaceHeight * triangleArea),
           (options.area += triangleArea),
           (options.top = Math.max(options.top, vector.y - floorY, vertexB.y - floorY, vertexC.y - floorY)),
+          (options.raisedFloor ||= isFloorReceiver),
           map.set(round, options)
       }
     }
@@ -90,6 +93,7 @@ function computeSurfaceLevels(threeApi: any, meshList: any, floorY: any, levelLi
       // 面积要留给上层做「保底 + 权重」选层：丢掉它就只能按高度一刀切，
       // 桌面摆件（面积极小、位置最高）会被地面家具的阴影挤掉。
       area: levelEntry.area,
+      raisedFloor: levelEntry.raisedFloor === true,
     }))
     .sort((levelLeft, levelRight) => levelLeft.height - levelRight.height)
 }
@@ -99,12 +103,13 @@ type ContactShadowPersistentCache = ReturnType<typeof createContactShadowPersist
 
 /** 平面扫描只关心 caster 的几何/材质，缓存表也只需要对象身份。 */
 type SurfaceCaster = { material?: unknown }
-type SurfaceLevel = { height: number; top: number; area?: number }
+type SurfaceLevel = { height: number; top: number; area?: number; raisedFloor?: boolean }
 type SurfaceLevelsMemoEntry = {
   floorBaseY: number
   levelLimit: number
   meshes: SurfaceCaster[]
   levels: SurfaceLevel[]
+  candidates: SurfaceLevel[]
 }
 
 /** 缓存的 uniform 槽位。 */
@@ -534,9 +539,12 @@ export function createContactShadowController({
    * 扫描是顶点级的（模型越复杂越贵），但落地高度只跟 caster 集合、地面高度、
    * 层数上限有关；这三项没变就直接复用上一次结果。
    */
-  function resolveSurfaceLevels(casterMeshes: SurfaceCaster[], floorBaseY: number): SurfaceLevel[] {
+  function resolveSurfaceLevels(
+    casterMeshes: SurfaceCaster[],
+    floorBaseY: number,
+  ): { levels: SurfaceLevel[]; candidates: SurfaceLevel[] } {
     const memoKey = casterMeshes[0]
-    if (!memoKey) return []
+    if (!memoKey) return { levels: [], candidates: [] }
     const cachedLevels = surfaceLevelsMemo.get(memoKey)
     if (
       cachedLevels &&
@@ -546,23 +554,22 @@ export function createContactShadowController({
       cachedLevels.meshes.every((memoMesh, meshIndex) => memoMesh === casterMeshes[meshIndex])
     ) {
       stats.surfaceReuses++
-      return cachedLevels.levels
+      return { levels: cachedLevels.levels, candidates: cachedLevels.candidates }
     }
     // 先把候选放宽到 3 倍，再交给「保底 + 权重」选层：`computeSurfaceLevels` 自己按
     // 面积切会让桌面摆件（面积极小、位置最高）直接出局；保底名额必须在这里留出来。
-    const candidateLimit = Math.max(settings.maxSurfaceLevels, settings.maxSurfaceLevels * 3)
-    const levels = selectSurfacePlanes(
-      computeSurfaceLevels(THREE, casterMeshes, floorBaseY, candidateLimit),
-      settings.maxSurfaceLevels,
-    )
+    const candidateLimit = Math.max(settings.maxSurfaceLevels, settings.maxSurfaceLevels * 3),
+      candidates = computeSurfaceLevels(THREE, casterMeshes, floorBaseY, candidateLimit),
+      levels = selectSurfacePlanes(candidates, settings.maxSurfaceLevels)
     stats.surfaceScans++,
       surfaceLevelsMemo.set(memoKey, {
         floorBaseY: floorBaseY,
         levelLimit: settings.maxSurfaceLevels,
         meshes: [...casterMeshes],
         levels: levels,
+        candidates: candidates,
       })
-    return levels
+    return { levels, candidates }
   }
   function* bakeSurfaceLevels(
     surfaceEntry: any,
@@ -573,9 +580,22 @@ export function createContactShadowController({
     floorBaseY: any,
     fallbackMaterial: any,
     refreshCasterVisibility: any,
+    receivers: any[] = [],
   ) {
-    const surfaceLevels: SurfaceLevel[] = resolveSurfaceLevels(casterMeshes, floorBaseY),
+    const { levels: surfaceLevels, candidates: candidateLevels } = resolveSurfaceLevels(casterMeshes, floorBaseY),
       levelHeights = surfaceLevels.map((surfaceLevel) => surfaceLevel.height)
+    if (receivers.some((receiver: any) => receiver.userData?.trialLevel)) {
+      const describeLevels = (levels: SurfaceLevel[]) =>
+        levels.map((surfaceLevel) => [
+          Math.round((surfaceLevel.height + floorBaseY) * 1e3),
+          surfaceLevel.raisedFloor === true,
+        ])
+      ;(stats as any).trial = {
+        base: floorBaseY,
+        candidates: describeLevels(candidateLevels),
+        used: describeLevels(surfaceLevels),
+      }
+    }
     if (((surfaceEntry.uniforms.plan2SurfaceOpacity.value = 0), !levelHeights.length)) {
       surfaceEntry.surface?.dispose(),
         surfaceEntry.lookup?.dispose(),
@@ -734,11 +754,21 @@ export function createContactShadowController({
       (blurMaterial.uniforms.spread.value = 0)
   }
   function buildContactMap(contactEntry: any, receivers: any, casters: any) {
-    const boundsBox = new THREE.Box3()
+    const boundsBox = new THREE.Box3(),
+      trialReceiverGroups = new Map<number, any[]>()
     let floorTopY = Infinity
     for (const receiverMesh of receivers) {
-      const setFromObject = new THREE.Box3().setFromObject(receiverMesh)
-      boundsBox.union(setFromObject), setFromObject.isEmpty() || (floorTopY = Math.min(floorTopY, setFromObject.max.y))
+      const receiverBounds = new THREE.Box3().setFromObject(receiverMesh)
+      boundsBox.union(receiverBounds)
+      if (!receiverBounds.isEmpty()) {
+        floorTopY = Math.min(floorTopY, receiverBounds.max.y)
+        if (receiverMesh.userData?.trialLevel) {
+          const levelY = Math.round(receiverBounds.max.y * 1e6) / 1e6,
+            levelReceivers = trialReceiverGroups.get(levelY)
+          if (levelReceivers) levelReceivers.push(receiverMesh)
+          else trialReceiverGroups.set(levelY, [receiverMesh])
+        }
+      }
     }
     if (boundsBox.isEmpty() || !casters.length) {
       disposeFloorState(contactEntry)
@@ -870,26 +900,89 @@ export function createContactShadowController({
       captureScene.clear()
     }
     try {
-      ;(renderer.xr.enabled = false),
-        (renderer.shadowMap.enabled = false),
-        (renderer.autoClear = true),
-        renderer.setScissorTest(false),
-        renderer.setClearColor(0, 1),
-        applyCasterVisibility(captureCamera),
-        renderer.setRenderTarget(contactTarget),
-        renderer.render(captureScene, captureCamera),
-        (stats.capturePasses += 1)
-      const blurOnce = (blurScale: any) => {
-        ;(blurMaterial.uniforms.source.value = contactTarget.texture),
-          blurMaterial.uniforms.stepSize.value.set((settings.blurMeters * blurScale) / boundsWidth, 0),
-          renderer.setRenderTarget(contactPingTarget),
-          renderer.render(blurScene, blurCamera),
-          (blurMaterial.uniforms.source.value = contactPingTarget.texture),
-          blurMaterial.uniforms.stepSize.value.set(0, (settings.blurMeters * blurScale) / boundsDepth),
-          renderer.setRenderTarget(contactTarget),
-          renderer.render(blurScene, blurCamera)
+      ;(renderer.xr.enabled = false), (renderer.shadowMap.enabled = false)
+      const renderCaptureTarget = (target: any) => {
+          ;(renderer.autoClear = true),
+            renderer.setScissorTest(false),
+            renderer.setClearColor(0, 1),
+            renderer.setRenderTarget(target),
+            renderer.render(captureScene, captureCamera),
+            (stats.capturePasses += 1)
+        },
+        blurTarget = (target: any, blurScale: any) => {
+          ;(blurMaterial.uniforms.source.value = target.texture),
+            blurMaterial.uniforms.stepSize.value.set((settings.blurMeters * blurScale) / boundsWidth, 0),
+            renderer.setRenderTarget(contactPingTarget),
+            renderer.render(blurScene, blurCamera),
+            (blurMaterial.uniforms.source.value = contactPingTarget.texture),
+            blurMaterial.uniforms.stepSize.value.set(0, (settings.blurMeters * blurScale) / boundsDepth),
+            renderer.setRenderTarget(target),
+            renderer.render(blurScene, blurCamera)
+        }
+      if (!trialReceiverGroups.size) {
+        applyCasterVisibility(captureCamera)
+        renderCaptureTarget(contactTarget)
+        blurTarget(contactTarget, 1)
+        blurTarget(contactTarget, 0.4)
+      } else {
+        const levelTarget = new THREE.WebGLRenderTarget(captureSizePx, captureSizePx, {
+            format: THREE.RedFormat,
+            depthBuffer: false,
+            generateMipmaps: false,
+          }),
+          compositeScene = new THREE.Scene(),
+          compositeMaterial = new THREE.ShaderMaterial({
+            uniforms: {
+              density: {
+                value: levelTarget.texture,
+              },
+              span: {
+                value: captureSizePx,
+              },
+            },
+            side: THREE.DoubleSide,
+            depthTest: false,
+            depthWrite: false,
+            blending: THREE.NoBlending,
+            vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+            fragmentShader:
+              'uniform sampler2D density; uniform float span; void main(){gl_FragColor=texture2D(density,gl_FragCoord.xy/span);}',
+          })
+        try {
+          renderer.setRenderTarget(contactTarget)
+          renderer.setScissorTest(false)
+          renderer.setClearColor(0, 1)
+          renderer.clear()
+          for (const [levelY, levelReceivers] of trialReceiverGroups) {
+            captureCamera.position.y = levelY - 0.06
+            captureCamera.updateMatrixWorld(true)
+            applyCasterVisibility(captureCamera)
+            renderCaptureTarget(levelTarget)
+            blurTarget(levelTarget, 1)
+            blurTarget(levelTarget, 0.4)
+            compositeMaterial.uniforms.density.value = levelTarget.texture
+            for (const levelReceiver of levelReceivers) {
+              const compositeMesh = new THREE.Mesh(levelReceiver.geometry, compositeMaterial)
+              ;(compositeMesh.matrixAutoUpdate = false),
+                compositeMesh.matrix.copy(levelReceiver.matrixWorld),
+                compositeScene.add(compositeMesh)
+            }
+            ;(renderer.autoClear = false),
+              renderer.setRenderTarget(contactTarget),
+              renderer.render(compositeScene, captureCamera)
+            compositeScene.clear()
+          }
+          ;(stats as any).trialGround = [...trialReceiverGroups.keys()]
+        } finally {
+          captureCamera.position.y = floorTopY - 0.06
+          captureCamera.updateMatrixWorld(true)
+          compositeScene.clear()
+          compositeMaterial.dispose()
+          levelTarget.dispose()
+          renderer.autoClear = true
+        }
       }
-      if ((blurOnce(1), blurOnce(0.4), settings.surfaceEnabled)) {
+      if (settings.surfaceEnabled) {
         const surfaceBakeIterator = bakeSurfaceLevels(
           contactEntry,
           casters,
@@ -899,6 +992,7 @@ export function createContactShadowController({
           floorTopY,
           fallbackDepthMaterial,
           applyCasterVisibility,
+          receivers,
         )
         if (isSurfaceBakeDeferred || shouldDeferSurfaceBake)
           disposePendingSurfaceBakes(new Set([contactEntry.id])),
@@ -1022,6 +1116,8 @@ export function createContactShadowController({
       settings,
       normalizeEntries(
         layout.receivers.map((receiver: any) => {
+          if (receiver.userData?.trialLevel)
+            return ['trial-cap-v1', computeGeometryKey(receiver.geometry, detail), describeObjectMatrix(receiver)]
           const receiverGeometry = receiver.geometry,
             position = receiverGeometry.attributes.position,
             cachedEntry = receiverBoundsCacheByGeometry.get(receiverGeometry)
