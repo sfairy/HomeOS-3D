@@ -28,6 +28,10 @@ BEHAVIOR_FIELDS = frozenset(
 #: 弹窗/导航放置字段。
 PLACEMENT_FIELDS = frozenset({'x', 'y', 'scale'})
 
+#: 导航放置额外支持字号（px，与前端输入框 min/max 一致）。
+NAVIGATION_PLACEMENT_FIELDS = PLACEMENT_FIELDS | {'fontSize'}
+NAVIGATION_FONT_SIZE_RANGE = (8.0, 48.0)
+
 #: 弹窗放置的**额外**字段：`custom` 显式标记「自定义大小与位置」，`maxHeight` 是面板最大高度占画布的百分比（内容超出时面板内部滚动）。前端 `bridge/editor.ts` 一直是把这两个键一起写进来的，这里不收就等于「一勾选就 422」。
 POPUP_PLACEMENT_FIELDS = PLACEMENT_FIELDS | {'custom', 'maxHeight'}
 
@@ -237,14 +241,16 @@ def _validate_navigation(ctx: ValidationContext, properties: dict) -> None:
     for key, placement in navigation.items():
         if key == 'followOffset':
             continue
-        ctx.require_mapping(placement, PLACEMENT_FIELDS)
+        ctx.require_mapping(placement, NAVIGATION_PLACEMENT_FIELDS)
         if any(
             not ctx.number(axis_value, 0, 100)
             for axis, axis_value in placement.items()
-            if axis != 'scale'
+            if axis in {'x', 'y'}
         ):
             ctx.fail()
-        if 'scale' in placement and not ctx.number(placement['scale'], 0.5, 2):
+        if 'scale' in placement and not ctx.number(placement['scale'], 0.5, 10):
+            ctx.fail()
+        if 'fontSize' in placement and not ctx.number(placement['fontSize'], *NAVIGATION_FONT_SIZE_RANGE):
             ctx.fail()
 
 

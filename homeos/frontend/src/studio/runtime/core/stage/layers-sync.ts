@@ -306,11 +306,12 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
   const navigationConfig = deps.options.navigation || {},
     normalizeNavigationScale = (navigationScaleConfig: any) =>
       Number.isFinite(navigationScaleConfig?.scale) ? Math.max(0.5, Math.min(10, navigationScaleConfig.scale)) : 1,
+    normalizeNavigationFontSize = (navigationFontConfig: any) =>
+      Number.isFinite(navigationFontConfig?.fontSize) ? Math.max(8, Math.min(48, navigationFontConfig.fontSize)) : 12,
     categoryScaleFactor = Math.min(2 * normalizeNavigationScale(navigationConfig.categories), categoryFitScale),
     floorScaleFactor = 2 * normalizeNavigationScale(navigationConfig.floors),
+    floorFontSize = normalizeNavigationFontSize(navigationConfig.floors),
     navigationLayerHeight = deps.navigationLayerElement.offsetHeight || 36,
-    floorTabsWidth = deps.floorTabsElement.offsetWidth || 80,
-    floorTabsHeight = deps.floorTabsElement.offsetHeight || 120,
     toolbarHeight = deps.toolbarElement.offsetHeight || 30,
     lightPanelWidth = deps.lightPanelSection.offsetWidth || 360,
     lightPanelHeight = deps.lightPanelSection.scrollHeight || 400,
@@ -331,10 +332,14 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     deps.presentationLayerElement.style.setProperty('--i3d-media-scale-y', String(uiScaleY)),
     deps.presentationLayerElement.style.setProperty('--i3d-navigation-scale', String(categoryScaleFactor)),
     deps.presentationLayerElement.style.setProperty('--i3d-floor-scale', String(floorScaleFactor)),
+    deps.presentationLayerElement.style.setProperty('--i3d-floor-font-size', floorFontSize + 'px'),
     deps.presentationLayerElement.style.setProperty(
       '--i3d-help-scale',
       String(Math.min(4, Math.max(1, 1 / Math.max(deps.mediaScale, 0.01)))),
     )
+  // 必须在字号 CSS 变量写入之后再量楼层栏尺寸，否则首帧仍按旧字号计算居中偏移。
+  const floorTabsWidth = deps.floorTabsElement.offsetWidth || 80,
+    floorTabsHeight = deps.floorTabsElement.offsetHeight || 120
   const placeNavigationGroup = (
       navigationTargetElement: any,
       placementConfig: any,

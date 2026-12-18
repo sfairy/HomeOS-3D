@@ -2001,6 +2001,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   /* gap 由下方槽位几何规则统一给出（--i3d-tab-gap），这里不要再写死，否则两处数值会打架。 */
 }
 .interaction3d-stage .i3d-floor-tabs {
+  --i3d-floor-button-height: max(28px, calc(var(--i3d-floor-font-size, 12px) + 16px));
   position: absolute;
   z-index: 15;
   display: flex;
@@ -2021,13 +2022,13 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   position: relative;
   isolation: isolate;
   min-width: 32px;
-  height: 28px;
+  height: var(--i3d-floor-button-height, 28px);
   padding: 0 7px;
   border: 0;
   border-radius: 7px;
   color: #ffffff7a;
   background: transparent;
-  font: 500 12px / 28px sans-serif;
+  font: 500 var(--i3d-floor-font-size, 12px) / var(--i3d-floor-button-height, 28px) sans-serif;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: color 0.22s ease;

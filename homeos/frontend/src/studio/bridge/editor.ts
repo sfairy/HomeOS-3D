@@ -1353,6 +1353,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         x: 96,
         y: 50,
         ...properties.navigation?.floors,
+        fontSize: properties.navigation?.floors?.fontSize ?? 12,
       },
       followOffset: properties.navigation?.followOffset ?? 16,
     },
@@ -1431,6 +1432,30 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       createLabeledField(navigationScaleRowElement, scaleGroupLabel + '缩放（%）', navigationScaleInput),
       scaleInputRefs.push(navigationScaleInput)
   }
+  const navigationFontRowElement = createElement('div', 'i3d-finishing-row')
+  navigationSection.append(navigationFontRowElement)
+  const navigationFontSizeInput = createElement('input')
+  Object.assign(navigationFontSizeInput, {
+    name: 'i3d-navigation-floors-font-size',
+    type: 'number',
+    min: '8',
+    max: '48',
+    step: '1',
+    value: String(navigationSettings.floors.fontSize),
+    disabled: isViewEditing,
+  })
+  navigationFontSizeInput.addEventListener('change', () => {
+    if (isViewEditing) return
+    if (Number.isFinite(navigationFontSizeInput.valueAsNumber))
+      (navigationSettings.floors.fontSize = Math.max(8, Math.min(48, navigationFontSizeInput.valueAsNumber))),
+        commitChange({
+          properties: {
+            navigation: structuredClone(navigationSettings),
+          },
+        })
+    navigationFontSizeInput.value = String(navigationSettings.floors.fontSize)
+  })
+  createLabeledField(navigationFontRowElement, '楼层栏字体大小（px）', navigationFontSizeInput)
   const resetNavigationButton = createElement('button', 'secondary-button', '恢复默认位置与大小')
   ;(resetNavigationButton.type = 'button'),
     (resetNavigationButton.disabled = isViewEditing),
@@ -1444,11 +1469,13 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
           floors: {
             x: 96,
             y: 50,
+            fontSize: 12,
           },
         })
         for (const [positionAxisControl, positionGroupKey, positionAxisKey] of positionInputRefs)
           positionAxisControl.value = String(navigationSettings[positionGroupKey][positionAxisKey])
         for (const scaleControl of scaleInputRefs) scaleControl.value = '100'
+        navigationFontSizeInput.value = '12'
         commitChange({
           properties: {
             navigation: structuredClone(navigationSettings),
