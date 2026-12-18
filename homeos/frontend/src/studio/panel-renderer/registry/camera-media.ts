@@ -385,6 +385,7 @@ export function mountCameraMedia({
   componentId: cameraComponentId = '',
   cameraId: cameraMarkerId = '',
   lens: cameraLens = 1,
+  preferNativeHls: cameraPreferNativeHls = false,
   onVideoReady: onVideoElementReady = (_video: HTMLVideoElement) => {},
   onAudioAvailability: onAudioAvailability = (_supported: boolean, _hasAudio: boolean | null) => {},
 }: any) {
@@ -640,7 +641,11 @@ export function mountCameraMedia({
   const startHlsPlayback = async (playbackGeneration: number) => {
     // hls.js 脚本按需加载：与流地址换票并行启动，避免首帧多等一个 RTT；失败时按原逻辑走快照/MJPEG。原生能播 HLS 的浏览器（Safari / iOS）直接走 `<video src>`，不加载播放器脚本。
     const supportsNativeHls = canPlayNativeHls(cameraVideoElement)
-    const hlsRuntimePromise = supportsNativeHls ? Promise.resolve(null as HlsRuntime | null) : ensureHls()
+    // 0.9.8 `is(video, preferNativeHls)`：仅显式偏好时让原生 HLS 短路 hls.js 脚本；不支持 MSE 的浏览器同样返回 null。
+    const hlsRuntimePromise =
+      supportsNativeHls && cameraPreferNativeHls
+        ? Promise.resolve(null as HlsRuntime | null)
+        : ensureHls(cameraVideoElement, cameraPreferNativeHls)
     try {
       const hlsSourceUrl = await resolveCameraStreamSource(legacySnapshotEntityId)
       if (isTransportDisposed || isPageHidden || playbackGeneration !== transportGeneration) return

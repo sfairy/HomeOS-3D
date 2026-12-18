@@ -1,17 +1,21 @@
-/** 「开门器」配置段（环境 → 开门器）。**点动型**：脉冲触发、开关自动复位 —— 只能开门，且复位前禁止再发。 */
+/** 「门扇动画」配置段（环境 → 开门器）。开关型门（`switch.*`）只配置开关动作与开度；其余绑定走位置估算结构。 */
 
 import {
   appendEstimateMotionRow,
   appendMotionSourceSelect,
+  appendOpenPercentRow,
   appendTravelAndOpenPercent,
   buildOpenerPreviewControls,
   contactPresenceNote,
+  findOpenerModelEntry,
+  openerModelIdSet,
   type OpenerSectionChrome,
 } from './opener-section-shared'
 
 /** 一条安防门磁记录（只声明本段读到的字段）。 */
 type DoorContactRecord = {
   floorId?: string
+  modelId?: string
   label?: string
   doorEntityId?: string
   doorOpenEntityId?: string
@@ -21,7 +25,11 @@ type DoorContactRecord = {
 /** 本段真正用到的宿主能力（窄接口，避免把整个编辑器上下文传进来）。 */
 type DoorOpenerEditorHost = OpenerSectionChrome['editorHost'] & {
   draftProperties: { environment?: { security?: { locks?: DoorContactRecord[] } } & Record<string, unknown> }
-  /** 舞台下发的「预览开 / 关」动作；没有就禁用预览按钮。 */
+  sceneMetadata?: { floors?: ReadonlyArray<Record<string, any>> } | null
+  editorRuntime?: {
+    previewLockMotion?: (itemId: string, opening: boolean) => unknown
+  } | null
+  /** 兼容旧宿主注入的舞台动作；新宿主统一走 `editorRuntime.previewLockMotion`。 */
   previewDoorMotion?: (itemId: string, opening: boolean) => unknown
 }
 
@@ -29,6 +37,7 @@ type DoorOpenerEditorHost = OpenerSectionChrome['editorHost'] & {
 type DoorOpenerItem = {
   id?: string
   floorId?: string
+  modelId?: string
   entityId?: string
   switchMode?: string
   switchOpenState?: string
@@ -43,38 +52,38 @@ type DoorOpenerSectionDeps = OpenerSectionChrome & {
   createConfigSection: (sectionTitle: string) => HTMLElement
 }
 
-/** 本层已配置门磁的门（按楼层过滤；与安防 `security.locks` 同口径）。 */
+/** 本层已配置门磁的门（按楼层 + 本模型/旧模型 id 过滤；与安防 `security.locks` 同口径）。 */
 export function floorDoorContacts(
   environment: { security?: { locks?: DoorContactRecord[] } } | null | undefined,
   floorId: string,
+  modelIdSet?: ReadonlySet<string> | ReadonlyArray<string>,
 ): DoorContactRecord[] {
+  const modelIds = modelIdSet ? new Set(modelIdSet) : null
   return (environment?.security?.locks || []).filter(
     (contact) =>
       (contact.doorEntityId || contact.doorOpenEntityId || contact.doorEventEntityId) &&
-      (contact.floorId || '') === (floorId || ''),
+      (contact.floorId || '') === (floorId || '') &&
+      (!modelIds || modelIds.has(String(contact.modelId || ''))),
+  )
+}
+
+/** 门磁显示名：优先备注名，其次实体 id（与 0.9.8 一致）。 */
+function doorContactLabel(contact: DoorContactRecord): string {
+  return (
+    String(contact.label || '').trim() ||
+    String(contact.doorEntityId || contact.doorEventEntityId || contact.doorOpenEntityId || '').trim()
   )
 }
 
 /** 首行说明：已有门磁时列出名字，否则说明可以单用开门器。 */
 export function doorContactNote(contacts: ReadonlyArray<DoorContactRecord>): string {
-  return contactPresenceNote(contacts, {
-    empty: '可单独使用开门器；需要独立确认开关时，可在安防中为此门配置门磁。',
+  const named = contacts.map((contact) => ({ label: doorContactLabel(contact) })).filter((contact) => contact.label)
+  return contactPresenceNote(named, {
+    empty: '可单独使用开门器。需要独立确认开关时，可在安防中为此门配置门磁。',
     namedPrefix: '已在安防配置门磁：',
     unnamed: '已在安防配置门磁（门未命名）。',
     suffix: '开门器负责控制，同一模型使用一路动画反馈。',
   })
-}
-
-/** 开关方式的说明文案（第二行提示，随模式变化）。 */
-function doorSwitchModeNote(switchMode: string): string {
-  return switchMode === 'momentary'
-    ? '触发门机后，由设备自动复位开关。点动型只用于开门，等待复位期间不能再次触发。'
-    : '门扇跟随安防门磁回报。配置门磁后可以确认门是否已关上。'
-}
-
-/** 该绑定是否 `cover` 域（此时没有「开关方式」可选）。 */
-function isCoverDoorOpener(entityId: unknown): boolean {
-  return typeof entityId === 'string' && entityId.startsWith('cover.')
 }
 
 /** 归一化开关方式（未知值按保持型，与后端默认一致）。 */
@@ -82,24 +91,29 @@ export function normalizeDoorSwitchMode(switchMode: unknown): 'maintained' | 'mo
   return switchMode === 'momentary' ? 'momentary' : 'maintained'
 }
 
-/** 渲染「开门器」分区，返回分区元素。顺序刻意与开窗器一致（说明 → 动画来源 → 估算 → 行程 → 开度 → 预览），只在「点动型」这一档上分叉：那档不显示「开门对应状态」。 */
+/** 该绑定是否为 `switch.*` 开关型门（0.9.8：只有这类门显示「开关动作」并跳过位置估算项）。 */
+function isSwitchDoorOpener(entityId: unknown): boolean {
+  return typeof entityId === 'string' && entityId.startsWith('switch.')
+}
+
+/** 渲染「门扇动画」分区，返回主分区元素（开关型门的「开关动作」作为紧邻分区追加）。 */
 export function renderDoorOpenerSection(deps: DoorOpenerSectionDeps, item: DoorOpenerItem): HTMLElement {
   const { editorHost, createConfigSection, createConfigRow, createSelectRow } = deps,
-    sectionElement = createConfigSection('开门器'),
-    settingsRow = createConfigRow(sectionElement),
+    sectionElement = createConfigSection('门扇动画'),
+    modelEntry = findOpenerModelEntry(editorHost, item.floorId, item.modelId, 'door'),
+    floorContacts = floorDoorContacts(
+      editorHost.draftProperties.environment,
+      String(item.floorId || ''),
+      openerModelIdSet(item.modelId, modelEntry),
+    ),
     switchMode = normalizeDoorSwitchMode(item.switchMode),
-    floorContacts = floorDoorContacts(editorHost.draftProperties.environment, String(item.floorId || ''))
+    isSwitchDoor = isSwitchDoorOpener(item.entityId)
   sectionElement.append(editorHost.createElement('p', 'i3d-note', doorContactNote(floorContacts)))
-  // 开关动作：方式 + 极性。
-  const switchRow = createConfigRow(sectionElement),
-    isCoverDoor = isCoverDoorOpener(item.entityId)
-  if (isCoverDoor)
-    sectionElement.append(
-      editorHost.createElement('p', 'i3d-note', '当前绑定的是 cover 实体：按行程直接开合，不需要设置开关方式。'),
-    )
-  else {
+  if (isSwitchDoor) {
+    // 开关型门：开关动作单独一段（开关方式 + 开门对应状态），不显示位置估算项。
+    const switchActionSection = createConfigSection('开关动作')
     createSelectRow(
-      switchRow,
+      createConfigRow(switchActionSection),
       '开关方式',
       [
         ['maintained', '保持型：开和关分别控制门'],
@@ -116,10 +130,10 @@ export function renderDoorOpenerSection(deps: DoorOpenerSectionDeps, item: DoorO
       },
     )
     if (switchMode === 'momentary')
-      sectionElement.append(editorHost.createElement('p', 'i3d-note', doorSwitchModeNote('momentary')))
+      switchActionSection.append(editorHost.createElement('p', 'i3d-note', '触发门机后，由设备自动复位开关。'))
     else
       createSelectRow(
-        switchRow,
+        createConfigRow(switchActionSection),
         '开门对应状态',
         [
           ['on', '开启（on）'],
@@ -131,30 +145,34 @@ export function renderDoorOpenerSection(deps: DoorOpenerSectionDeps, item: DoorO
           deps.refreshEditorPreview()
         },
       )
+    sectionElement.append(
+      editorHost.createElement('p', 'i3d-note', '门扇跟随安防门磁回报。配置门磁后可以确认门是否已关上。'),
+    )
+    appendOpenPercentRow(deps, createConfigRow(sectionElement), item)
+  } else {
+    const settingsRow = createConfigRow(sectionElement)
+    appendMotionSourceSelect(deps, settingsRow, item, [
+      ['auto', '自动：有位置用开门器，无位置用门磁'],
+      ['opener', '开门器'],
+      ['contact', '安防门磁'],
+    ])
+    appendEstimateMotionRow(deps, sectionElement, item, {
+      hasContactOnFloor: floorContacts.length > 0,
+      missingContactNote: '尚未配置门磁，动画会保留当前姿态。',
+    })
+    appendTravelAndOpenPercent(deps, settingsRow, item)
+    sectionElement.append(
+      editorHost.createElement('p', 'i3d-note', '全行程时间用于估算动画。设备回报用于确认实际位置。'),
+    )
   }
-  appendMotionSourceSelect(deps, settingsRow, item, [
-    ['auto', '自动：有位置用开门器，无位置用门磁'],
-    ['opener', '开门器'],
-    ['contact', '安防门磁'],
-  ])
-  appendEstimateMotionRow(deps, sectionElement, item, {
-    hasContactOnFloor: floorContacts.length > 0,
-    missingContactNote: '尚未配置门磁，动画会保留当前姿态。',
-    trailingHint: switchMode === 'momentary' ? ' 点动型只发脉冲，关门需等复位后重新触发。' : undefined,
-  })
-  appendTravelAndOpenPercent(deps, settingsRow, item)
-  sectionElement.append(
-    editorHost.createElement(
-      'p',
-      'i3d-note',
-      '全行程时间用于估算动画。设备回报用于确认实际位置。最大显示开度只调整模型，不改变发给设备的目标。',
-    ),
-  )
   sectionElement.append(
     ...buildOpenerPreviewControls(deps, item, {
       openLabel: '预览开门',
       closeLabel: '预览关门',
-      preview: editorHost.previewDoorMotion,
+      preview: (itemId: string, opening: boolean) =>
+        editorHost.editorRuntime?.previewLockMotion?.(itemId, opening) ??
+        editorHost.previewDoorMotion?.(itemId, opening),
+      modelAvailable: !!modelEntry,
     }),
   )
   return sectionElement

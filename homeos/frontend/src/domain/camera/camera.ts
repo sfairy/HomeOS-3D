@@ -99,10 +99,21 @@ function injectHlsScript(): Promise<HlsCtor | null> {
   })
 }
 
-/** 确保 hls.js 可用；永不 reject（失败解析为 null，调用方自行降级）。 */
-export function ensureHls(): Promise<HlsCtor | null> {
+/**
+ * 确保 hls.js 可用；永不 reject（失败解析为 null，调用方自行降级）。
+ * `preferNativeHls` 与 0.9.8 `is(video, preferNativeHls)` 同为短路开关：为真且原生可播时直接返回 null。
+ */
+export function ensureHls(videoElement?: HTMLVideoElement | null, preferNativeHls = false): Promise<HlsCtor | null> {
   const runtime = readGlobalHls()
   if (runtime) return Promise.resolve(runtime)
+  if (preferNativeHls && canPlayNativeHls(videoElement)) return Promise.resolve(null)
+  const runtimeWindow = window as Window & {
+    ManagedMediaSource?: unknown
+    MediaSource?: unknown
+    WebKitMediaSource?: unknown
+  }
+  if (!(runtimeWindow.ManagedMediaSource || runtimeWindow.MediaSource || runtimeWindow.WebKitMediaSource))
+    return Promise.resolve(null)
   if (loadPromise) return loadPromise
   const existingScript = document.querySelector<HTMLScriptElement>(HLS_SCRIPT_SELECTOR)
   const scriptPromise = existingScript ? waitForExistingScript(existingScript) : injectHlsScript()

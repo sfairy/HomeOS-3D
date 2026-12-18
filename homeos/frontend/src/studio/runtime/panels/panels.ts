@@ -35,8 +35,8 @@ type CameraExtraPanelOptions = {
 function cameraPowerState(state: any) {
   const attributes = attributesOf(state)
   if (typeof attributes.is_on == 'boolean') return attributes.is_on
-  if (state?.state === 'off') return true
-  if (state?.state === 'on') return false
+  if (state?.state === 'off') return false
+  if (state?.state === 'on') return true
   return null
 }
 
@@ -154,6 +154,7 @@ function createCameraExtraPanel(
       }
       media.mountCameraMedia({
         ...shared,
+        preferNativeHls: true,
         onReady: () => cameraAudio?.setReady(true),
         onUnavailable: () => cameraAudio?.setReady(false),
       })

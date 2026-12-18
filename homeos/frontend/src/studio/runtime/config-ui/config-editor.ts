@@ -436,6 +436,14 @@ export async function openInteraction3dEditor({
     })
     const __gs = (k: string, getValue: () => any, setValue: (value: any) => void) =>
       Object.defineProperty(__editorHost, k, { get: getValue, set: setValue, enumerable: true, configurable: true })
+    // 附加设备选择器会把该设备的实体合并进目录（上游 `added(nextEntities, deviceId)`）；闭合变量同步更新。
+    __gs(
+      'entities',
+      () => entities,
+      (value) => {
+        entities = value
+      },
+    )
     __gs(
       'deviceKind',
       () => deviceKind,

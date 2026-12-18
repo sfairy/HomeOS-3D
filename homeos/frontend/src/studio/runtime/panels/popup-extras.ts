@@ -64,7 +64,7 @@ export function createPopupExtras({
       } finally {
         if (tracksBusy) {
           busyEntityIds.delete(control.entityId)
-          if (!isDisposed && viewModel) extras.update(viewModel)
+          if (!isDisposed) extras.refreshActions()
         }
       }
     },

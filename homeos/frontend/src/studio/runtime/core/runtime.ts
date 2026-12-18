@@ -5,7 +5,7 @@ import { createPopupExtras } from '../panels/popup-extras'
 import { createCoverMemoryClient } from '../cover/cover'
 import { interaction3dControlTimeout } from '@/studio/shared/util/control-timeout'
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../device/device'
-import { MEDIA_DEVICE_KINDS, mediaDeviceBindings, mediaDeviceProfile } from '@/studio/bridge/presets'
+import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceBindings, mediaDeviceProfile } from '@/studio/bridge/presets'
 import { createSecurityAlarmOverlay, overlayEligibleAlarms, securityAlarmReadings } from '../security/security'
 import { cameraSourceConfigured } from '../camera/camera'
 import { carTireEntities, carTireModelType } from '../vehicle/vehicle'
@@ -31,6 +31,7 @@ import { stageFontParams } from '@/studio/shared/dashboard-fonts'
 import { describeStageFailure } from '@/studio/shared/util/stage-failure-message'
 import { loadDiagnosticText } from '@/studio/shared/util/load-diagnostics'
 import { controlErrorText } from '@/studio/shared/util/control-error'
+import { extraSourceDevices } from '@/studio/shared/extra-sources'
 import { hasControlBinding } from './control-bindings'
 
 type HostLogger = HomeOSLog & {
@@ -1023,6 +1024,8 @@ export function mountInteraction3d(
         // 排气扇与窗帘也有附加控制卡：不在这里列出来的话，附加卡恒「不可用」。
         ...(componentProperties.environment?.exhaustFans || []),
         ...(componentProperties.environment?.curtains || []),
+        ...(componentProperties.environment?.windowOpeners || []),
+        ...(componentProperties.environment?.doorOpeners || []),
       ].flatMap((environmentEntry) => environmentEntry.extraControls || []),
     collectLockEntities = () =>
       (componentProperties.security?.locks || []).flatMap((lockEntry: any) =>
@@ -1136,6 +1139,17 @@ export function mountInteraction3d(
       })),
       ...(componentProperties.devices?.nas || []),
       ...(componentProperties.devices?.speakers || []),
+      // 弹窗里的附加功能卡片实体（上游 `Li()`）：只订阅主实体会让附加卡恒「正在读取… / 设备不可用」。
+      ...mediaDeviceBindings(componentProperties.devices).flatMap(
+        (mediaExtraEntry: any) => mediaExtraEntry.extraControls || [],
+      ),
+      ...(componentProperties.devices?.speakers || []).flatMap(
+        (speakerExtraEntry: any) => speakerExtraEntry.extraControls || [],
+      ),
+      ...collectVacuumEntries().flatMap((vacuumExtraEntry: any) => vacuumExtraEntry.extraControls || []),
+      ...(componentProperties.security?.cameras || []).flatMap(
+        (cameraExtraEntry: any) => cameraExtraEntry.extraControls || [],
+      ),
       ...mediaDeviceBindings(componentProperties.devices),
       ...mediaDeviceBindings(componentProperties.devices)
         .filter((mediaEntry) => typeof mediaEntry.powerEntityId === 'string' && mediaEntry.powerEntityId)
@@ -1152,12 +1166,116 @@ export function mountInteraction3d(
         )
       }),
     ]
+  // 上游 `Sr(e)`：编辑器里选中的对象，其设备（含主设备、`extraDevices` 关联设备与 `statusSource.metrics`）的全部实体即时订阅。
+  // 新勾选的附加功能实体在 `entityMetadata` 里已经存在，但设备配置还没保存成 `extraControls`；
+  // 不把同设备实体并入订阅流，附加卡片就会一直停在「正在读取… / 设备不可用」。
+  const environmentCollectionByEditingModule: Record<string, string> = {
+      climate: 'airConditioners',
+      'bath-heater': 'airConditioners',
+      'heating-boiler': 'heatingBoilers',
+      fan: 'fans',
+      'exhaust-fan': 'exhaustFans',
+      purifier: 'airPurifiers',
+      'water-heater': 'waterHeaters',
+      airer: 'airers',
+      'window-opener': 'windowOpeners',
+      'door-opener': 'doorOpeners',
+    },
+    collectSelectedDeviceEntities = (selectionId: string, moduleName: string) => {
+      if (!selectionId || !moduleName) return []
+      const metadata = runtimeContext.entityMetadata
+      if (!metadata || typeof metadata.get != 'function' || typeof metadata.values != 'function') return []
+      const plainId = selectionId.includes(':') ? selectionId.slice(selectionId.lastIndexOf(':') + 1) : selectionId
+      let candidates: any[] = []
+      if (moduleName === 'security') {
+        candidates = editingSecurityKind === 'camera' ? componentProperties.security?.cameras || [] : []
+      } else if (moduleName === 'cover') {
+        candidates = [
+          ...(componentProperties.environment?.curtains || []),
+          ...(componentProperties.environment?.airers || []),
+        ]
+      } else if (moduleName === 'light') {
+        candidates = componentProperties.lights || []
+      } else if (moduleName === 'speaker') {
+        candidates = componentProperties.devices?.speakers || []
+      } else if (moduleName === 'vacuum' || moduleName === 'vacuum-shortcut') {
+        candidates = componentProperties.devices?.vacuums || []
+      } else if (moduleName === 'nas') {
+        candidates = componentProperties.devices?.nas || []
+      } else if (isMediaDeviceKind(moduleName)) {
+        candidates = componentProperties.devices?.[(mediaDeviceProfile(moduleName) as any)?.collection] || []
+      } else if (genericDeviceProfile(moduleName)) {
+        candidates = componentProperties.devices?.[genericDeviceProfile(moduleName).collection] || []
+      } else {
+        const environmentCollection = environmentCollectionByEditingModule[moduleName]
+        candidates = environmentCollection ? componentProperties.environment?.[environmentCollection] || [] : []
+      }
+      const matchSelected = (candidateList: any[]) =>
+        candidateList.find(
+          (candidateItem: any) =>
+            candidateItem &&
+            (candidateItem.id === selectionId || candidateItem.id === plainId) &&
+            (!candidateItem.floorId || candidateItem.floorId === componentProperties.floorSelection),
+        )
+      // 有的编辑器（如开窗器/开门器）仍以 `light` 模块挂载预览；按模块取不到时兜底扫一遍全部产品集合。
+      const selectedItem =
+        matchSelected(candidates) ||
+        matchSelected([
+          ...(componentProperties.lights || []),
+          ...(componentProperties.security?.cameras || []),
+          ...(Object.values(componentProperties.environment || {}).flat() as any[]),
+          ...(Object.values(componentProperties.devices || {}).flat() as any[]),
+        ])
+      if (!selectedItem || !selectedItem.entityId) return []
+      const selectedEntityMetadata = metadata.get(selectedItem.entityId),
+        // go2rtc 视频源没有主设备：上游此时主设备 id 为空，不能再用实体目录的 deviceId 兜底。
+        primaryDeviceId =
+          selectedItem.cameraSource === 'go2rtc'
+            ? ''
+            : selectedItem.deviceId ||
+              selectedItem.statusSource?.deviceId ||
+              selectedEntityMetadata?.deviceId ||
+              selectedEntityMetadata?.device_id ||
+              '',
+        deviceIds = new Set<string>(
+          [
+            primaryDeviceId,
+            ...extraSourceDevices(selectedItem, metadata as any).map((sourceEntry) => sourceEntry.deviceId),
+          ].filter(Boolean),
+        )
+      return [
+        ...(deviceIds.size
+          ? [...metadata.values()]
+              .filter(
+                (metadataEntry: any) =>
+                  deviceIds.has(metadataEntry?.deviceId || metadataEntry?.device_id) &&
+                  !metadataEntry.disabledBy &&
+                  !metadataEntry.disabled_by &&
+                  metadataEntry.enabled !== false &&
+                  !['disabled', 'missing'].includes(metadataEntry.status || metadataEntry.syncStatus),
+              )
+              .map((metadataEntry: any) => ({
+                entityId: metadataEntry.entityId || metadataEntry.entity_id,
+              }))
+              .filter((mappedEntry: any) => mappedEntry.entityId)
+          : []),
+        ...(selectedItem.statusSource?.metrics || []).map((metricEntry: any) => ({
+          entityId: metricEntry.entityId,
+        })),
+      ]
+    }
   function isKnownSelectionId(selectionId: any) {
     return typeof selectionId != 'string' || !selectionId
       ? false
       : (componentProperties.lights || []).some((lightEntry: any) => lightEntry.id === selectionId) ||
+          (componentProperties.lightCombinations || []).some(
+            (lightCombinationEntry: any) => lightCombinationEntry.id === selectionId,
+          ) ||
           (componentProperties.security?.locks || []).some(
             (lockConfigEntry: any) => selectionId === 'lock:' + lockConfigEntry.id,
+          ) ||
+          (componentProperties.security?.windows || []).some(
+            (windowSecurityEntry: any) => selectionId === 'window:' + windowSecurityEntry.id,
           ) ||
           (componentProperties.security?.cameras || []).some(
             (cameraEntry: any) => selectionId === 'camera:' + cameraEntry.id,
@@ -1171,9 +1289,14 @@ export function mountInteraction3d(
           }) ||
           (componentProperties.environment?.curtainGroups || []).some(
             (curtainGroupEntry: any) => selectionId === 'cover:curtain-group:' + curtainGroupEntry.id,
+          ) ||
+          // 舞台的开门器标记沿用配置条目的原始 id（不额外加前缀），也要能通过已知选择校验。
+          (componentProperties.environment?.doorOpeners || []).some(
+            (doorOpenerEntry: any) => doorOpenerEntry.id === selectionId,
           )
         ? true
         : [
+            ['heating-boiler', componentProperties.environment?.heatingBoilers],
             [
               'climate',
               [
@@ -1192,6 +1315,12 @@ export function mountInteraction3d(
                 ...(componentProperties.environment?.airers || []),
               ],
             ],
+            // 开窗器 / 开门器：舞台里开窗器默认 id 为 `window-opener:<id>`，开门器为原始 id；
+            // 上游同时使用 `cover:window-opener` / `cover:door-opener` 前缀，这里都接受，否则聚焦弹窗会被判为未知选择。
+            ['cover:window-opener', componentProperties.environment?.windowOpeners],
+            ['window-opener', componentProperties.environment?.windowOpeners],
+            ['cover:door-opener', componentProperties.environment?.doorOpeners],
+            ['door-opener', componentProperties.environment?.doorOpeners],
             ...GENERIC_DEVICE_KINDS.map((genericDeviceKind) => [
               genericDeviceKind,
               componentProperties.devices?.[genericDeviceProfile(genericDeviceKind).collection],
@@ -1413,15 +1542,31 @@ export function mountInteraction3d(
   }
   const registeredStateEntityIdsSet = new Set()
   function configureStateSubscriptions() {
+    const selectedDeviceEntityIds = collectSelectedDeviceEntities(selectedId, editingModuleKind).map(
+      (selectedDeviceEntity: any) => selectedDeviceEntity.entityId,
+    )
     if (lightStream) {
       lightStream.configure(
-        collectTrackedEntities().map((subscribedEntry) => subscribedEntry.entityId),
+        [...collectTrackedEntities().map((subscribedEntry) => subscribedEntry.entityId), ...selectedDeviceEntityIds],
         {
           additionalEntityIds: [
+            ...selectedDeviceEntityIds,
             ...collectLockEntities().map((lockedEntity: any) => lockedEntity.entityId),
             ...collectGenericDeviceEntities().map((genericDeviceEntity) => genericDeviceEntity.entityId),
             ...collectWaterHeaterEntities().map((waterHeaterEntity: any) => waterHeaterEntity.entityId),
             ...collectEnvironmentExtraEntities().map((environmentExtraEntity) => environmentExtraEntity.entityId),
+            ...mediaDeviceBindings(componentProperties.devices).flatMap((mediaExtraEntry: any) =>
+              (mediaExtraEntry.extraControls || []).map((extraEntity: any) => extraEntity.entityId),
+            ),
+            ...(componentProperties.devices?.speakers || []).flatMap((speakerExtraEntry: any) =>
+              (speakerExtraEntry.extraControls || []).map((extraEntity: any) => extraEntity.entityId),
+            ),
+            ...collectVacuumEntries().flatMap((vacuumExtraEntry: any) =>
+              (vacuumExtraEntry.extraControls || []).map((extraEntity: any) => extraEntity.entityId),
+            ),
+            ...(componentProperties.security?.cameras || []).flatMap((cameraExtraEntry: any) =>
+              (cameraExtraEntry.extraControls || []).map((extraEntity: any) => extraEntity.entityId),
+            ),
             ...findCurtainMotorReverseEntities().map((motorReverseEntity: any) => motorReverseEntity.entityId),
             ...(componentProperties.lights || []).map((lightEntity: any) => lightEntity.entityId),
             ...(componentProperties.security?.presenceSensors || []).map(
@@ -1461,7 +1606,10 @@ export function mountInteraction3d(
         syncLightStreamActive()
       return
     }
-    for (const registeredEntry of collectTrackedEntities())
+    for (const registeredEntry of [
+      ...collectTrackedEntities(),
+      ...collectSelectedDeviceEntities(selectedId, editingModuleKind),
+    ])
       registeredEntry.entityId &&
         !registeredStateEntityIdsSet.has(registeredEntry.entityId) &&
         (registeredStateEntityIdsSet.add(registeredEntry.entityId),
@@ -2442,11 +2590,16 @@ export function mountInteraction3d(
             [
               'light',
               'climate',
+              'bath-heater',
+              'heating-boiler',
               'fan',
+              'exhaust-fan',
               'purifier',
               'water-heater',
               'airer',
               'cover',
+              'window-opener',
+              'door-opener',
               'nas',
               ...MEDIA_DEVICE_KINDS,
               'speaker',

@@ -1,4 +1,5 @@
 import { bathHeaterState } from './bath-heater'
+import { primaryDeviceId, primaryExtraIds } from '@/studio/shared/extra-sources'
 export function bathEffectEditor({
   item: item,
   entities: entities,
@@ -16,10 +17,12 @@ export function bathEffectEditor({
       '有主实体时默认自动跟随。DIY 选择代表浴霸运行的开关，开启就出风，关闭就停止。照明在附加功能中控制。',
     ),
   )
-  const set = new Set((item.extraControls || []).map((control: any) => control.entityId)),
+  const set = primaryExtraIds(item),
+    deviceId = primaryDeviceId(item, entities),
     filter = entities.filter(
       (candidateEntity: any) =>
         set.has(candidateEntity.entityId) &&
+        (candidateEntity.deviceId || candidateEntity.device_id) === deviceId &&
         /^(switch|fan|binary_sensor|input_boolean)\./.test(candidateEntity.entityId),
     ),
     list = item.bathEffects || [],

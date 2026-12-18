@@ -2616,6 +2616,7 @@ export function createCoverPanel({
       instanceId++,
       (isRailUnconfirmed = false),
       clearPendingIntent(),
+      purifierExtrasController.resetActions(),
       (doorSwitchPending = null),
       (draftPosition = null),
       (draftTiltPosition = null),
@@ -2732,6 +2733,9 @@ export function createCoverPanel({
       root: rootElement,
       update: update,
       dispose: dispose,
+      setVisible(nextVisible: any) {
+        purifierExtrasController.setVisible(!!nextVisible)
+      },
       deactivate() {
         ;(draftTiltPosition = null), tiltTicketCounter++, isDragging ? cancelPreview() : syncTiltSection()
       },

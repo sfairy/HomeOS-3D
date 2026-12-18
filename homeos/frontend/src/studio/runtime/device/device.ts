@@ -346,11 +346,14 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
     (powerButton.className = 'i3d-device-power'),
     (powerButton.type = 'button'),
     (powerButton.hidden = true)
-  let powerRequest: { desired: boolean; accepted: boolean } | null = null,
-    powerTimer: any = null,
-    powerSignature = '',
+  let powerSignature = '',
     isDisposed = false,
-    lastItem: any = null
+    lastItem: any = null,
+    powerGeneration = 0
+  const extraPressPending = new Map<string, any>(),
+    pendingPower = new Map<string, any>(),
+    isSharedSwitch = (entityId: any) =>
+      lastItem?.item?.deviceKind === 'computer' && entityId === lastItem.item.powerEntityId
   const extraErrorElement = document.createElement('p')
   ;(extraErrorElement.className = 'i3d-extra-error'), extraErrorElement.setAttribute('role', 'status')
   const headingElement = domElement(document, 'div', 'i3d-climate-heading i3d-nas-heading i3d-popup-heading')
@@ -381,67 +384,132 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
     element: extraGridElement,
     feedbackSlot,
     onLayout: onLayout,
-    onControl: (controlEvent: any) =>
-      onControl({
-        ...controlEvent,
-        deviceKind: 'device-extra',
-      }),
+    sharedSwitch: (entityId: any) => isSharedSwitch(entityId),
+    actionBusy: (controlEvent: any) =>
+      extraPressPending.has(String(controlEvent?.entityId || '')) ||
+      pendingPower.has(String(controlEvent?.entityId || '')),
+    onControl: handleExtraControl,
   })
-  const readPower = () =>
-      lastItem?.item?.deviceKind === 'computer' ? computerPower(lastItem.item, lastItem.states) : null,
-    clearPowerRequest = () => {
-      clearTimeout(powerTimer), (powerTimer = null), (powerRequest = null)
+  async function handleExtraControl(controlEvent: any) {
+    const wrappedControl = {
+      ...controlEvent,
+      deviceKind: 'device-extra',
     }
+    if (isSharedSwitch(controlEvent?.entityId)) return sendPowerCommand(wrappedControl)
+    if (!(controlEvent?.domain === 'scene' && controlEvent?.service === 'turn_on') && controlEvent?.service !== 'press')
+      return onControl(wrappedControl)
+    const entityId = String(controlEvent.entityId),
+      pendingToken = {}
+    if (extraPressPending.has(entityId)) return
+    extraPressPending.set(entityId, pendingToken)
+    try {
+      return await onControl(wrappedControl)
+    } finally {
+      extraPressPending.get(entityId) === pendingToken &&
+        (extraPressPending.delete(entityId), !isDisposed && purifierExtras.refreshActions())
+    }
+  }
+  const readPower = () =>
+    lastItem?.item?.deviceKind === 'computer' ? computerPower(lastItem.item, lastItem.states) : null
+  function clearPendingPower(entityId?: string) {
+    if (entityId === undefined) {
+      for (const pendingRequest of pendingPower.values()) clearTimeout(pendingRequest.timer)
+      pendingPower.clear()
+      return
+    }
+    clearTimeout(pendingPower.get(entityId)?.timer)
+    pendingPower.delete(entityId)
+  }
+  function resetPendingState() {
+    extraPressPending.clear()
+    clearPendingPower()
+    extraErrorElement.textContent = ''
+    extraErrorElement.hidden = true
+  }
   /**
-   * 电源键只服务电脑（`device-panel.js`）：实体可用、支持开关机、
+   * 电源键与共享开关只服务电脑（`device-panel.js`）：实体可用、支持开关机、
    * 非编辑预览时才可点；等待回执期间显示「开机中… / 关机中…」。
    */
   function refreshPower() {
     if (isDisposed || !lastItem) return
-    const power = readPower()
-    if (powerRequest && !power?.available) {
-      clearPowerRequest(), (extraErrorElement.textContent = '设备已离线')
+    const currentPower = readPower()
+    for (const [pendingEntityId, pendingRequest] of [...pendingPower]) {
+      const isCurrent = currentPower?.entityId === pendingEntityId
+      if (
+        !isCurrent &&
+        !lastItem.item?.extraControls?.some((controlEntry: any) => controlEntry.entityId === pendingEntityId)
+      )
+        continue
+      const pendingState = isCurrent ? currentPower : computerPower({ powerEntityId: pendingEntityId }, lastItem.states)
+      if (!pendingState?.available || (pendingRequest.accepted && pendingRequest.desired !== pendingState.on)) {
+        clearTimeout(pendingRequest.timer)
+        pendingPower.delete(pendingEntityId)
+        if (isCurrent && pendingRequest.owner === powerGeneration)
+          extraErrorElement.textContent = pendingState?.available ? '' : '设备已离线'
+      }
     }
-    if (powerRequest?.accepted && powerRequest.desired === power?.on) {
-      clearPowerRequest(), (extraErrorElement.textContent = '')
-    }
-    powerButton.hidden = !power || !lastItem.item?.powerEntityId
-    powerButton.disabled = !!lastItem.editing || !!powerRequest || !power?.available || !power?.supported
-    powerButton.setAttribute('aria-pressed', String(power?.on === true)),
-      (powerButton.textContent = powerRequest
-        ? powerRequest.desired
-          ? '开机中…'
-          : '关机中…'
-        : power?.on
-          ? '关机'
-          : '开机'),
-      (powerButton.title = lastItem.editing ? '编辑预览不可控制设备' : power?.reason || ''),
-      (extraErrorElement.hidden = !extraErrorElement.textContent),
-      rootElement.setAttribute('aria-busy', String(!!powerRequest))
+    const pendingRequest = currentPower ? pendingPower.get(currentPower.entityId) : null
+    powerButton.hidden = lastItem.item?.deviceKind !== 'computer' || !lastItem.item?.powerEntityId
+    powerButton.disabled =
+      !!lastItem.editing || !!pendingRequest || !currentPower?.available || !currentPower?.supported
+    powerButton.setAttribute('aria-pressed', String(currentPower?.on === true))
+    powerButton.textContent = pendingRequest
+      ? pendingRequest.desired
+        ? '开机中…'
+        : '关机中…'
+      : currentPower?.on
+        ? '关机'
+        : '开机'
+    powerButton.title = lastItem.editing ? '编辑预览不可控制设备' : currentPower?.reason || ''
+    extraErrorElement.hidden = !extraErrorElement.textContent
+    rootElement.setAttribute('aria-busy', String(!!pendingRequest))
   }
-  powerButton.addEventListener('click', async () => {
-    if (!lastItem || isDisposed || powerButton.disabled || powerButton.hidden || powerRequest) return
-    const power = readPower()
-    if (!power) return
-    const nextRequest = { desired: !power.on, accepted: false }
-    ;(powerRequest = nextRequest),
-      (extraErrorElement.textContent = ''),
-      refreshPower(),
-      (powerTimer = setTimeout(() => {
-        if (isDisposed || powerRequest !== nextRequest) return
-        clearPowerRequest(), (extraErrorElement.textContent = '设备未响应，请重试'), refreshPower()
-      }, POWER_RESPONSE_TIMEOUT_MS)),
-      powerTimer.unref?.()
-    try {
-      await onControl(power.command)
-      if (isDisposed || powerRequest !== nextRequest) return
-      ;(nextRequest.accepted = true), refreshPower()
-    } catch (powerError: any) {
-      if (isDisposed || powerRequest !== nextRequest) return
-      clearPowerRequest(),
-        (extraErrorElement.textContent = powerError?.message || '开关机失败，请重试。'),
-        refreshPower()
+  async function sendPowerCommand(command: any) {
+    const entityId = command?.entityId
+    if (
+      !lastItem ||
+      isDisposed ||
+      powerButton.disabled ||
+      powerButton.hidden ||
+      !isSharedSwitch(entityId) ||
+      pendingPower.has(entityId)
+    )
+      return
+    const nextRequest = {
+      owner: powerGeneration,
+      desired: command.service === 'turn_on',
+      accepted: false,
+      timer: null as any,
     }
+    pendingPower.set(entityId, nextRequest)
+    extraErrorElement.textContent = ''
+    refreshPower()
+    purifierExtras.refreshActions()
+    const settle = (message?: string) => {
+      if (pendingPower.get(entityId) !== nextRequest) return
+      clearTimeout(nextRequest.timer)
+      pendingPower.delete(entityId)
+      if (nextRequest.owner === powerGeneration && isSharedSwitch(entityId) && message)
+        extraErrorElement.textContent = message
+      refreshPower()
+      purifierExtras.refreshActions()
+    }
+    nextRequest.timer = setTimeout(() => settle('设备未响应，请重试'), POWER_RESPONSE_TIMEOUT_MS)
+    nextRequest.timer.unref?.()
+    try {
+      await onControl(command)
+      if (pendingPower.get(entityId) !== nextRequest) return
+      nextRequest.accepted = true
+      refreshPower()
+      purifierExtras.refreshActions()
+    } catch (powerError: any) {
+      settle(powerError?.message || '开关机失败，请重试。')
+    }
+  }
+  powerButton.addEventListener('click', () => {
+    if (!lastItem || isDisposed) return
+    const currentPower = readPower()
+    currentPower && sendPowerCommand(currentPower.command)
   })
   return {
     root: rootElement,
@@ -457,7 +525,7 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
         !!incomingState.editing,
       ])
       nextPowerSignature !== powerSignature &&
-        ((powerSignature = nextPowerSignature), clearPowerRequest(), (extraErrorElement.textContent = ''))
+        ((powerSignature = nextPowerSignature), powerGeneration++, (extraErrorElement.textContent = ''))
       refreshPower()
       // 游戏机：惰性建主屏（只为主机类设备付这份开销），状态行改用它归一后的 label / 颜色。
       const isGameConsole = isGameConsoleKind(incomingState.item.deviceKind)
@@ -471,14 +539,6 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
             gameConsoleMain.update(incomingState),
             gameConsoleMain.setVisible(true))
           : gameConsoleMain?.setVisible(false)
-      if (isGameConsole) {
-        const gameConsoleView = gameConsoleState(incomingState.item, incomingState.states)
-        ;(statusElement.hidden = false),
-          (statusElement.textContent = gameConsoleView.label),
-          (statusElement.style.color = gameConsoleView.color),
-          (hintElement.hidden = true)
-      }
-      ;(titleElement.title = titleElement.textContent || ''), (statusElement.title = statusElement.textContent || '')
       titleElement.textContent =
         incomingState.item.label ||
         incomingState.item.deviceName ||
@@ -511,6 +571,15 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
           (statusElement.textContent = '电量 ' + carStatus.batteryText + ' · ' + carStatus.status),
           (hintElement.hidden = true)
       }
+      // 游戏机状态行覆盖通用状态：文案 / 颜色取归一后的主机视图（上游在通用状态之后覆盖）。
+      if (isGameConsole) {
+        const gameConsoleView = gameConsoleState(incomingState.item, incomingState.states)
+        ;(statusElement.hidden = false),
+          (statusElement.textContent = gameConsoleView.label),
+          (statusElement.style.color = gameConsoleView.color),
+          (hintElement.hidden = true)
+      }
+      ;(titleElement.title = titleElement.textContent || ''), (statusElement.title = statusElement.textContent || '')
       purifierExtras.update(incomingState)
       // 冰箱用专属图形（对开门 + 两层抽屉），开口开合由门磁实时驱动；其余通用设备仍是通用图形。
       const isFridge = incomingState.item.deviceKind === 'fridge'
@@ -526,8 +595,13 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
         fridgeOpenings: isFridge ? resolveFridgeOpenings(incomingState.item, incomingState.states) : null,
       })
     },
+    switchSource() {
+      resetPendingState()
+      !isDisposed && purifierExtras.resetActions()
+    },
     setVisible(nextVisible: any) {
-      purifierExtras.setVisible?.(nextVisible), gameConsoleMain?.setVisible(!!nextVisible && !gameMainElement.hidden)
+      !nextVisible && lastItem && (powerGeneration++, (extraErrorElement.textContent = ''))
+      purifierExtras.setVisible?.(!!nextVisible), gameConsoleMain?.setVisible(!!nextVisible && !gameMainElement.hidden)
     },
     clearFeedback() {
       feedbackSlot.clear()
@@ -535,7 +609,8 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
     dispose() {
       isDisposed ||
         ((isDisposed = true),
-        clearTimeout(powerTimer),
+        clearPendingPower(),
+        extraPressPending.clear(),
         gameConsoleMain?.dispose(),
         releaseExtraError(),
         feedbackSlot.dispose(),
@@ -2130,7 +2205,7 @@ const MODE_COLORS: Record<string, string> = {
  * @param gameConfig 舞台上的设备项（`deviceKind` / `mainEntityId`）
  * @param stateSource HA 实体状态（Map 或普通对象）
  */
-function gameConsoleState(gameConfig: any, stateSource: any = {}) {
+export function gameConsoleState(gameConfig: any, stateSource: any = {}) {
   const deviceKind = gameConfig.deviceKind,
     mainState = readMainState(gameConfig, stateSource),
     stateAttributes = mainState.attributes || {},
@@ -2181,13 +2256,15 @@ function gameConsoleState(gameConfig: any, stateSource: any = {}) {
         ((title = gameName),
         readText(stateAttributes['Game Image URL']) &&
           (artwork = gameImageUrl(gameConfig.mainEntityId, 'game', [stateAttributes['Game Image URL'], title])))
-    const totalPlayTime = stateAttributes['Total Play Time']
-    hours =
-      (typeof totalPlayTime == 'number' || (typeof totalPlayTime == 'string' && totalPlayTime.trim())) &&
-      Number.isFinite(Number(totalPlayTime)) &&
-      Number(totalPlayTime) >= 0
-        ? Number(totalPlayTime)
-        : null
+    if (mode === 'running') {
+      const totalPlayTime = stateAttributes['Total Play Time']
+      hours =
+        (typeof totalPlayTime == 'number' || (typeof totalPlayTime == 'string' && totalPlayTime.trim())) &&
+        Number.isFinite(Number(totalPlayTime)) &&
+        Number(totalPlayTime) >= 0
+          ? Number(totalPlayTime)
+          : null
+    }
   }
   const isAvailableMode = isAvailable && mode !== 'unknown',
     isOn = isAvailableMode && mode !== 'offline',
@@ -2227,7 +2304,16 @@ function gameConsoleState(gameConfig: any, stateSource: any = {}) {
   }
 }
 
-/** 舞台图标用的指示灯视图。 */
+/** 舞台图标用的指示灯视图（`gameConsoleIndicator`）：仅选了主实体且可用时显示，状态取归一后的 mode。 */
+export function gameConsoleIndicator(gameConfig: any, stateSource: any = {}) {
+  const consoleState = gameConsoleState(gameConfig, stateSource)
+  return {
+    ...consoleState,
+    visible: !!gameConfig?.mainEntityId && consoleState.available,
+    status: consoleState.mode,
+    steady: true,
+  }
+}
 
 /**
  * 生成一条主机控制指令（`turn_on` / `turn_off` / `select_source`）。
@@ -2235,7 +2321,12 @@ function gameConsoleState(gameConfig: any, stateSource: any = {}) {
  * `enabled` 同时校验：类型是 PlayStation（只有它有 `supported_features`）、实体可用、
  * 对应位图位已打开、本次调用没有多余参数、以及「开关」方向与当前状态相反。
  */
-function gameConsoleCommand(gameConfig: any, stateSource: any, service: any, serviceData: Record<string, any> = {}) {
+export function gameConsoleCommand(
+  gameConfig: any,
+  stateSource: any,
+  service: any,
+  serviceData: Record<string, any> = {},
+) {
   const consoleState = gameConsoleState(gameConfig, stateSource),
     featureBit = ({ turn_on: 0x80, turn_off: 0x100, select_source: 0x800 } as Record<string, number>)[service],
     hasValidData =

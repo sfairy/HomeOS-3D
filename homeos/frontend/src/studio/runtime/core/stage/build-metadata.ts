@@ -100,6 +100,15 @@ export function buildMetadata(
             doorLabel: doorModel.doorLabel,
             // 开合方向随模型进舞台元数据，运行时按铰链侧算旋转方向。
             hinge: doorModel.hinge === 'right' ? 'right' : 'left',
+            // 合并前的旧模型身份：开合器 / 安防门磁按它匹配同一扇门（0.9.8 同口径）。
+            ...(Array.isArray(doorModel.legacyModels) && doorModel.legacyModels.length
+              ? {
+                  legacyModels: doorModel.legacyModels.map((legacyDoorModel: any) => ({
+                    id: legacyDoorModel.modelId || legacyDoorModel.id,
+                    modelId: legacyDoorModel.modelId || legacyDoorModel.id,
+                  })),
+                }
+              : {}),
           }))
         return {
           id: metadataFloorItem.id,

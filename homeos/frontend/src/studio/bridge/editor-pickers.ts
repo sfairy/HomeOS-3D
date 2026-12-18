@@ -478,7 +478,7 @@ export function createInteraction3dEditorPickers({
       subtitle: entityPickerSubtitle = '无需设备归属，直接选择弹窗要展示的 HA 实体',
       entityFilter: entityFilterFn = (_entity: any) => true,
       valid: selectionValid = () => true,
-      onSelect: onEntitiesSelect = (_ids: string[]) => {},
+      onSelect: onEntitiesSelect = (_ids: string[], _catalog?: any[]) => {},
     }: any) {
       await ensureEntities!()
       if (!entityTrigger?.isConnected) return null
@@ -571,7 +571,8 @@ export function createInteraction3dEditorPickers({
         const pickedIds = [...selectedIds]
         if (!pickedIds.length || !selectionValid()) return
         closePicker()
-        onEntitiesSelect(pickedIds)
+        // 上游 `m(s, b())`：把最新实体目录一并回传，调用方据此合并目录。
+        onEntitiesSelect(pickedIds, buildEntityCatalog())
       })
       dialog.showModal?.()
       return { close: closePicker }
@@ -607,6 +608,8 @@ export function createInteraction3dEditorPickers({
       onVerifyError: onDeviceVerifyError,
       title: devicePickerTitle = '选择设备',
       deviceFilter: deviceFilterFn = (_deviceRecord: any, _deviceEntities: any[]) => true,
+      allowClear: allowDeviceClear = true,
+      nameLimit: deviceNameLimit = 128,
     }: any) {
       await ensureEntities!()
       const deviceProfiles = await loadDeviceProfiles()
@@ -656,7 +659,7 @@ export function createInteraction3dEditorPickers({
         searchPlaceholder: '搜索设备、房间或集成',
         triggerButton: deviceTrigger,
         pageSize: EDITOR_PICKER_PAGE_SIZES.entity,
-        itemClass: 'entity-list',
+        itemClass: allowDeviceClear ? 'entity-list' : 'entity-list i3d-extra-device-picker',
         emptyText: '暂无设备，请先同步 Home Assistant 设备目录。',
         getPage: ({ query: deviceQuery, page: devicePage }: any) =>
           editorEntityPickerPage(
@@ -670,7 +673,8 @@ export function createInteraction3dEditorPickers({
             null,
           ),
         renderSelectedContent: () => [createCurrentDeviceOption(currentDeviceOption)],
-        renderSelectedActions: () => [elements.editorPickerClearAction('不绑定设备', !currentDeviceId)],
+        renderSelectedActions: () =>
+          allowDeviceClear ? [elements.editorPickerClearAction('不绑定设备', !currentDeviceId)] : [],
         renderItem: (deviceOptionItem: any) => createDeviceOption(deviceOptionItem, currentDeviceId),
         onSelect: async (selectedDeviceId: any) => {
           const selectedDeviceOption = deviceOptions.find(
@@ -723,7 +727,10 @@ export function createInteraction3dEditorPickers({
             }
             selectedProfile = {
               deviceId: selectedDeviceId,
-              name: selectedDeviceOption.name,
+              name:
+                typeof selectedDeviceOption.name === 'string'
+                  ? [...selectedDeviceOption.name].slice(0, deviceNameLimit).join('')
+                  : '',
               entities: deviceEntities,
             }
           }

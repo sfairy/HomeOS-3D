@@ -41,7 +41,7 @@ import { speakerIndicator } from '../speaker/speaker'
 import { SPEAKER_MODEL_TYPES, speakerModelProfile } from '../speaker/speaker'
 import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
 import { createDevicePanel } from '../device/device'
-import { createDeviceStatusReader } from '../device/device'
+import { createDeviceStatusReader, gameConsoleIndicator, isGameConsoleKind } from '../device/device'
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from '../device/device'
 import { createNasPanel } from '../nas/nas'
 import { createNasStatus } from '../nas/nas'
@@ -1242,7 +1242,11 @@ export function mountStage(mountOptions: any) {
   // 舞台内的状态指示灯自己算迟滞：reader 持有 memory，数值落在恢复区间时保持上一次状态。渲染路径始终读 `states`；`status-history-states` 只用历史快照**预热迟滞记忆**（`_0x71f4b0` 分支：仅调用 reader，不参与渲染），也不触发重算。
   const deviceStatusHistoryStates: Record<string, any> = {},
     deviceStatusReader = createDeviceStatusReader(),
-    readDeviceStatus = (device: any, entityStates: any = {}) => deviceStatusReader(device, entityStates || {}),
+    /** 舞台图标指示灯：游戏机走 `gameConsoleIndicator`（mode → status，steady），其余走迟滞 reader。 */
+    readDeviceStatus = (device: any, entityStates: any = {}) =>
+      isGameConsoleKind(device?.deviceKind)
+        ? gameConsoleIndicator(device, entityStates || {})
+        : deviceStatusReader(device, entityStates || {}),
     /** 历史快照覆盖的设备集合：排除计量表的通用设备集合 + 热水器。 */
     indicatorHistoryDevices = () => [
       ...GENERIC_DEVICE_KINDS.filter(

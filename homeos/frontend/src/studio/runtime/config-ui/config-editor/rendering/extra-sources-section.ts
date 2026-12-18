@@ -1,7 +1,12 @@
 /** 「附加功能」分区（上游 `mountExtraSourcesEditor`）。 */
 
 import { extraLabels, extraTypes, purifierRelatedEntities } from '../../../climate/climate'
-import { extraSourceId, removeExtraDevice, selectableExtraEntity } from '@/studio/shared/extra-sources'
+import {
+  extraSourceId,
+  extraSourceDevices,
+  removeExtraDevice,
+  selectableExtraEntity,
+} from '@/studio/shared/extra-sources'
 import { deviceEntityCatalog } from '../../device-entity-config'
 
 /** 每页实体数（上游 `0x28`）。 */
@@ -68,6 +73,8 @@ type ExtraSourcesEditorHost = {
 }
 
 /** 舞台条目：只声明本段读写的字段。 */
+type StatusRuleRef = { entityId?: string }
+
 type ExtraSourcesItem = {
   id?: string
   entityId?: string
@@ -75,6 +82,10 @@ type ExtraSourcesItem = {
   deviceId?: string
   deviceName?: string
   cameraSource?: string
+  statusRules?: {
+    power?: StatusRuleRef
+    health?: StatusRuleRef | StatusRuleRef[]
+  }
   extraDevices?: ExtraSourceDevice[]
   extraControls?: ExtraControlRecord[]
 }
@@ -87,6 +98,8 @@ type ExtraSourcesSectionOptions = {
   primaryDeviceId: string
   /** `true`：按「主设备 + 关联设备」分桶；`false`：净化器的关联实体。 */
   usesDeviceCatalog: boolean
+  /** `true`：净化器等 meter 场景，独立实体允许选择 `statusRules` 用到的实体（上游 `meter`）。 */
+  meter?: boolean
   refreshEditorPreview: () => void
   renderPanel: () => void
   /** 勾选变化后的联动（浴霸出风 / 净化器气流 / 喷雾 / 油烟机）。 */
@@ -113,13 +126,7 @@ type GroupState = {
   query: () => string
 }
 
-const isDisabledEntity = (entity: EntityEntry): boolean =>
-  !!(
-    entity.disabledBy ||
-    entity.disabled_by ||
-    entity.enabled === false ||
-    ['disabled', 'missing'].includes(String(entity.status || ''))
-  )
+const isEntitySelectable = (entity: EntityEntry): boolean => selectableExtraEntity(entity as never)
 
 /** 实体当前状态（兼容「状态中枢 Map」与「普通对象」两种来源）。 */
 function stateOf(host: ExtraSourcesEditorHost, entityId: string): Record<string, unknown> | undefined {
@@ -132,7 +139,7 @@ function stateOf(host: ExtraSourcesEditorHost, entityId: string): Record<string,
 /** 状态行文字：可用实体给「域 · 状态」，失效条目给专门说明。 */
 function entityStateText(host: ExtraSourcesEditorHost, entity: EntityEntry, type: string, duplicate = false): string {
   if (duplicate) return '已在其他分组添加'
-  if (isDisabledEntity(entity)) return entity.sourceMissing ? '实体已移除或归属已改变，可取消选择' : '已禁用或移除'
+  if (!isEntitySelectable(entity)) return entity.sourceMissing ? '实体已移除或归属已改变，可取消选择' : '已禁用或移除'
   const snapshot = stateOf(host, entity.entityId),
     unavailable = snapshot?.available === false || snapshot?.state === 'unavailable'
   return (
@@ -149,7 +156,7 @@ function isStateLineHidden(
   type: string,
   duplicate = false,
 ): boolean {
-  if (duplicate || isDisabledEntity(entity) || type !== 'button') return false
+  if (duplicate || !isEntitySelectable(entity) || type !== 'button') return false
   const snapshot = stateOf(host, entity.entityId)
   return snapshot?.available !== false && snapshot?.state !== 'unavailable'
 }
@@ -165,9 +172,18 @@ function isDuplicateInOtherGroup(
   return sourceDeviceOf(options, existingControl) !== (device.independent ? null : device.deviceId)
 }
 
+/** 统一来源判定的绑定对象：`primaryDeviceId` 作为 `item.deviceId` 缺失时的回退（与宿主传入口径一致）。 */
+function sourceBindingOf(options: ExtraSourcesSectionOptions): Record<string, unknown> {
+  return { ...options.item, deviceId: options.item.deviceId || options.primaryDeviceId || '' }
+}
+
 /** 一条附加功能归属哪台设备（独立实体返回 null）。 */
 function sourceDeviceOf(options: ExtraSourcesSectionOptions, control: ExtraControlRecord): string | null {
-  return extraSourceId(control, options.item as never, (options.editorHost.entities || []) as never)
+  return extraSourceId(
+    control as never,
+    sourceBindingOf(options) as never,
+    (options.editorHost.entities || []) as never,
+  )
 }
 
 /** 该控件是否属于这个分组。 */
@@ -180,23 +196,31 @@ function controlBelongsToDevice(
   return device.independent ? sourceId === null : sourceId === device.deviceId
 }
 
+/** 独立实体分组的内部键（与真实设备 id 不会撞车）。 */
+const INDEPENDENT_GROUP_KEY = '\u0000independent'
+
 /** 分组在页码 / 展开状态表里的键（独立实体与空设备 id 的孤儿分组不能撞车）。 */
 function groupKeyOf(device: ExtraSourceDevice): string {
-  return device.independent ? '\u0000independent' : device.deviceId
+  return device.independent ? INDEPENDENT_GROUP_KEY : device.deviceId
 }
 
 /** 设备清单：独立实体 → 主设备 → 关联设备 → （有孤儿条目时）「原设备暂不可用」。 */
 function buildExtraSourceList(options: ExtraSourcesSectionOptions): ExtraSourceDevice[] {
-  const { item, primaryDeviceId } = options,
-    linkedDevices = Array.isArray(item.extraDevices) ? item.extraDevices : [],
+  const { item } = options,
     list: ExtraSourceDevice[] = [],
     extraControls = item.extraControls || []
   if (extraControls.some((control) => control.independent))
     list.push({ deviceId: '', deviceName: '独立实体', independent: true })
-  if (primaryDeviceId)
-    list.push({ deviceId: primaryDeviceId, deviceName: item.deviceName || '当前设备', primary: true })
-  for (const device of linkedDevices)
-    if (device.deviceId && device.deviceId !== primaryDeviceId) list.push({ ...device, primary: false })
+  for (const device of extraSourceDevices(
+    sourceBindingOf(options) as never,
+    (options.editorHost.entities || []) as never,
+  ))
+    if (device.deviceId)
+      list.push({
+        deviceId: device.deviceId,
+        deviceName: device.deviceName,
+        primary: !!device.primary,
+      })
   const hasOrphanControl = extraControls.some((control) => {
     const sourceId = sourceDeviceOf(options, control)
     return sourceId !== null && !list.some((device) => !device.independent && device.deviceId === sourceId)
@@ -206,39 +230,47 @@ function buildExtraSourceList(options: ExtraSourcesSectionOptions): ExtraSourceD
   return list
 }
 
-/** 某台设备可勾选的实体（已排除主实体与条目自身）。 */
+/** 失效/跨设备条目的占位行：保留已选条目，目录里有同名记录时复用其名字。 */
+function missingEntityRow(options: ExtraSourcesSectionOptions, entityId: string): EntityEntry {
+  const catalogEntry = (options.editorHost.entities || []).find((entity) => entity.entityId === entityId)
+  return {
+    entityId,
+    name: catalogEntry?.name || '已失效或不属于当前设备',
+    status: 'missing',
+    sourceMissing: true,
+  }
+}
+
+/** 某台设备可勾选的实体（已排除主实体与条目自身；禁用/失效条目保留展示，由勾选框禁用表达）。 */
 function entitiesForDevice(options: ExtraSourcesSectionOptions, device: ExtraSourceDevice): EntityEntry[] {
-  const { item, editorHost, primaryDeviceId } = options
+  const { item, editorHost } = options
   if (device.independent) {
     const catalogById = new Map((editorHost.entities || []).map((entity) => [entity.entityId, entity]))
     return (item.extraControls || [])
       .filter((control) => control.independent && control.entityId)
-      .map(
-        (control) =>
-          catalogById.get(control.entityId!) || {
-            entityId: control.entityId || '',
-            name: '已失效或不属于当前设备',
-            status: 'missing',
-            sourceMissing: true,
-          },
-      )
+      .map((control) => catalogById.get(control.entityId!) || missingEntityRow(options, control.entityId || ''))
   }
   const deviceId = device.deviceId,
-    catalog = primaryDeviceId
+    catalog = deviceId
       ? options.usesDeviceCatalog
         ? deviceEntityCatalog(
             editorHost.entities as never[],
-            deviceId || primaryDeviceId,
+            deviceId,
             (editorHost.latestStates || editorHost.states || new Map()) as never,
           )
-        : purifierRelatedEntities(editorHost.entities as never[], item.entityId || '')
-      : [],
-    isLinkedDevice = !!deviceId && deviceId !== primaryDeviceId
+        : device.primary
+          ? purifierRelatedEntities(editorHost.entities as never[], item.entityId || '')
+          : deviceEntityCatalog(
+              editorHost.entities as never[],
+              deviceId,
+              (editorHost.latestStates || editorHost.states || new Map()) as never,
+            )
+      : []
   return (catalog as EntityEntry[]).filter(
     (entity) =>
-      entity.entityId !== item.entityId &&
-      entity.entityId !== item.mainEntityId &&
-      (!isLinkedDevice || selectableExtraEntity(entity as never)),
+      !!entity.entityId &&
+      !(item.cameraSource !== 'go2rtc' && entity.entityId === item.entityId) &&
+      entity.entityId !== item.mainEntityId,
   )
 }
 
@@ -260,12 +292,7 @@ function deviceEntityRows(options: ExtraSourcesSectionOptions, device: ExtraSour
           .filter(
             (control) => controlBelongsToDevice(options, control, device) && !knownIds.has(control.entityId || ''),
           )
-          .map((control) => ({
-            entityId: control.entityId || '',
-            name: '已失效或不属于当前设备',
-            status: 'missing',
-            sourceMissing: true,
-          }))
+          .map((control) => missingEntityRow(options, control.entityId || ''))
   return [...known, ...orphans]
 }
 
@@ -308,13 +335,13 @@ function createEntityRow(
   const { editorHost } = options,
     type = extraTypes(entity.entityId)[0],
     checked = (options.item.extraControls || []).some((control) => control.entityId === entity.entityId),
-    disabled = isDisabledEntity(entity),
+    selectable = isEntitySelectable(entity),
     duplicate = !checked && isDuplicateInOtherGroup(options, device, entity.entityId),
     rowElement = editorHost.createElement('label', 'i3d-extra-entity-row'),
     checkboxElement = editorHost.createElement('input')
   checkboxElement.type = 'checkbox'
   checkboxElement.checked = checked
-  checkboxElement.disabled = !checked && (disabled || duplicate)
+  checkboxElement.disabled = !checked && (!selectable || duplicate)
   checkboxElement.setAttribute('aria-label', entity.name || '未命名实体')
   const detailElement = editorHost.createElement('span'),
     stateLineElement = editorHost.createElement('small', '', entityStateText(editorHost, entity, type, duplicate))
@@ -329,6 +356,13 @@ function createEntityRow(
   state.rendered.push({ entity, stateLine: stateLineElement, type, duplicate })
   checkboxElement.addEventListener('change', () => {
     if (editorHost.isDisposed) return
+    if (
+      checkboxElement.checked &&
+      (!selectable || (options.item.extraControls || []).some((control) => control.entityId === entity.entityId))
+    ) {
+      state.rerender()
+      return
+    }
     toggleExtraControl(options, device, entity, checkboxElement.checked)
     state.rerender()
   })
@@ -364,13 +398,18 @@ function createPager(
 }
 
 /** 「移除设备」：没有附加功能直接移除，否则行内二次确认（上游 `i3d-extra-remove-confirm`）。 */
-function createRemoveDeviceControl(options: ExtraSourcesSectionOptions, device: ExtraSourceDevice): HTMLElement {
+function createRemoveDeviceControl(
+  options: ExtraSourcesSectionOptions,
+  device: ExtraSourceDevice,
+  onRemoved?: () => void,
+): HTMLElement {
   const { editorHost } = options,
     actionsElement = editorHost.createElement('div', 'i3d-extra-source-actions'),
     removeDevice = () => {
       removeExtraDevice(options.item as never, device.deviceId)
       options.refreshEditorPreview()
-      options.renderPanel()
+      options.onExtraControlChanged?.(null)
+      onRemoved ? onRemoved() : options.renderPanel()
     },
     removeButton = editorHost.createButton('移除设备', () => {
       if (editorHost.isDisposed || !editorHost.isAccessAllowed) return
@@ -421,7 +460,13 @@ function createSourceGroup(
     pageCount = Math.max(1, Math.ceil(matchedEntities.length / EXTRA_PAGE_SIZE)),
     page = Math.min(state.pageByDevice.get(groupKeyOf(device)) || 1, pageCount)
   groupElement.append(editorHost.createElement('summary', '', deviceSummaryLabel(options, device)))
-  if (!device.primary && !device.independent) groupElement.append(createRemoveDeviceControl(options, device))
+  if (!device.primary && !device.independent)
+    groupElement.append(
+      createRemoveDeviceControl(options, device, () => {
+        state.openSet.delete(groupKeyOf(device))
+        state.rerender()
+      }),
+    )
   state.pageByDevice.set(groupKeyOf(device), page)
   if (!matchedEntities.length)
     listElement.append(
@@ -448,32 +493,55 @@ function createSourceGroup(
   return groupElement
 }
 
-/** 打开 HA 设备选择器并把选中的设备挂到 `extraDevices`。 */
-async function pickExtraDevice(options: ExtraSourcesSectionOptions, trigger: HTMLElement): Promise<void> {
+/** 打开 HA 设备选择器并把选中的设备挂到 `extraDevices`，同时合并该设备的实体目录。 */
+async function pickExtraDevice(
+  options: ExtraSourcesSectionOptions,
+  trigger: HTMLElement,
+  afterAdd?: (deviceId: string) => void,
+): Promise<void> {
   const { editorHost, item } = options
   editorHost.errorMessageElement.textContent = ''
   const pickerGeneration = ++editorHost.pickerGeneration,
-    linkedIds = new Set((item.extraDevices || []).map((device) => device.deviceId)),
+    excludedDeviceIds = () =>
+      new Set(
+        extraSourceDevices(sourceBindingOf(options) as never, (editorHost.entities || []) as never).map(
+          (device) => device.deviceId,
+        ),
+      ),
     devicePicker = editorHost.pickers?.device
   if (!devicePicker) throw new Error('选择器尚未准备好，请保存后刷新页面。')
   editorHost.pickerHandle?.close?.()
   const pickerHandle = await devicePicker({
     trigger,
     title: '添加弹窗关联设备',
-    // 已关联的设备不再出现在候选里（上游 `deviceFilter` 同一口径）。
+    allowClear: false,
+    nameLimit: 256,
+    // 主设备与已关联设备都不再出现在候选里（上游 `extraSourceDevices` 同一口径）。
     deviceFilter: (candidate: { deviceId?: string; id?: string }) =>
-      !linkedIds.has(String(candidate.deviceId || candidate.id || '')),
+      !excludedDeviceIds().has(String(candidate.deviceId || candidate.id || '')),
     current: '',
-    onSelect(selectedDevice?: { deviceId?: string; id?: string; name?: string }) {
+    onSelect(selectedDevice?: {
+      deviceId?: string
+      id?: string
+      name?: string
+      entities?: ReadonlyArray<EntityEntry>
+    }) {
       const deviceId = String(selectedDevice?.deviceId || selectedDevice?.id || '')
-      if (!deviceId || linkedIds.has(deviceId) || editorHost.isDisposed || !editorHost.isAccessAllowed) return
-      if (pickerGeneration !== editorHost.pickerGeneration) return
+      if (!deviceId || editorHost.isDisposed || !editorHost.isAccessAllowed) return
+      if (pickerGeneration !== editorHost.pickerGeneration || excludedDeviceIds().has(deviceId)) return
       item.extraDevices = [
         ...(item.extraDevices || []),
         { deviceId, deviceName: String(selectedDevice?.name || deviceId) },
       ]
+      const selectedEntities = Array.isArray(selectedDevice?.entities) ? selectedDevice.entities : [],
+        previousEntities = editorHost.entities || []
+      ;(editorHost as { entities: ReadonlyArray<EntityEntry> }).entities = [
+        ...previousEntities.filter((entity) => (entity.deviceId || entity.device_id) !== deviceId),
+        ...selectedEntities,
+      ]
       options.refreshEditorPreview()
-      options.renderPanel()
+      if (afterAdd) afterAdd(deviceId)
+      else options.renderPanel()
     },
   })
   editorHost.isDisposed || !editorHost.isAccessAllowed || pickerGeneration !== editorHost.pickerGeneration
@@ -482,7 +550,11 @@ async function pickExtraDevice(options: ExtraSourcesSectionOptions, trigger: HTM
 }
 
 /** 打开独立 HA 实体多选选择器，把选中的实体挂成 `independent: true` 的卡片。 */
-async function pickExtraEntities(options: ExtraSourcesSectionOptions, trigger: HTMLElement): Promise<void> {
+async function pickExtraEntities(
+  options: ExtraSourcesSectionOptions,
+  trigger: HTMLElement,
+  afterAdd?: () => void,
+): Promise<void> {
   const { editorHost, item } = options
   editorHost.errorMessageElement.textContent = ''
   const pickerGeneration = ++editorHost.pickerGeneration,
@@ -491,8 +563,18 @@ async function pickExtraEntities(options: ExtraSourcesSectionOptions, trigger: H
   editorHost.pickerHandle?.close?.()
   const excludedIds = () => {
     const excluded = new Set<string>((item.extraControls || []).map((control) => control.entityId || ''))
-    item.entityId && excluded.add(item.entityId)
+    item.cameraSource !== 'go2rtc' && item.entityId && excluded.add(item.entityId)
     item.mainEntityId && excluded.add(item.mainEntityId)
+    // 非 meter 场景排除状态判断用到的实体，避免同一实体既做判断又做弹窗卡片（0.9.8 同口径）。
+    if (!options.meter) {
+      const statusRules = item.statusRules,
+        healthRules = Array.isArray(statusRules?.health)
+          ? statusRules.health
+          : statusRules?.health
+            ? [statusRules.health]
+            : []
+      for (const rule of [statusRules?.power, ...healthRules]) rule?.entityId && excluded.add(rule.entityId)
+    }
     return excluded
   }
   const pickerHandle = await entityPicker({
@@ -501,21 +583,24 @@ async function pickExtraEntities(options: ExtraSourcesSectionOptions, trigger: H
     valid: () => !editorHost.isDisposed && editorHost.isAccessAllowed,
     entityFilter: (entity: EntityEntry) =>
       selectableExtraEntity(entity as never) && !excludedIds().has(entity.entityId),
-    onSelect(selectedIds: string[]) {
+    onSelect(selectedIds: string[], nextCatalog?: ReadonlyArray<EntityEntry>) {
       if (editorHost.isDisposed || !editorHost.isAccessAllowed || pickerGeneration !== editorHost.pickerGeneration)
         return
+      if (Array.isArray(nextCatalog)) (editorHost as { entities: ReadonlyArray<EntityEntry> }).entities = nextCatalog
       const excluded = excludedIds(),
-        nextControls = [...new Set(selectedIds)]
-          .filter((entityId) => entityId && !excluded.has(entityId))
-          .map((entityId) => ({
-            entityId,
-            type: extraTypes(entityId)[0],
-            independent: true,
-          }))
+        seen = new Set<string>(),
+        nextControls: ExtraControlRecord[] = []
+      for (const entityId of selectedIds) {
+        if (!entityId || seen.has(entityId) || excluded.has(entityId)) continue
+        seen.add(entityId)
+        nextControls.push({ entityId, type: extraTypes(entityId)[0], independent: true })
+      }
       if (!nextControls.length) return
       item.extraControls = [...(item.extraControls || []), ...nextControls]
       options.refreshEditorPreview()
-      options.renderPanel()
+      options.onExtraControlChanged?.(null)
+      if (afterAdd) afterAdd()
+      else options.renderPanel()
     },
   })
   editorHost.isDisposed || !editorHost.isAccessAllowed || pickerGeneration !== editorHost.pickerGeneration
@@ -527,7 +612,7 @@ async function pickExtraEntities(options: ExtraSourcesSectionOptions, trigger: H
 export function createExtraSourcesSection(options: ExtraSourcesSectionOptions): HTMLElement {
   const { editorHost, item } = options,
     sectionElement = options.createConfigSection('附加功能'),
-    previewButton = editorHost.createButton('实时预览弹窗', async () => {
+    previewPopup = async () => {
       try {
         await editorHost.editorRuntime?.focusCommand?.('preview-device-panel', options.previewItemId || item.id)
       } catch (previewError) {
@@ -535,20 +620,23 @@ export function createExtraSourcesSection(options: ExtraSourcesSectionOptions): 
           (editorHost.errorMessageElement.textContent =
             previewError instanceof Error ? previewError.message : String(previewError))
       }
-    }),
+    },
+    previewButton = editorHost.createButton('实时预览弹窗', () => previewPopup()),
     addDeviceButton = editorHost.createButton('添加关联设备', () => {
-      pickExtraDevice(options, addDeviceButton).catch((pickerError: unknown) => {
+      pickExtraDevice(options, addDeviceButton, (deviceId) => refresh(deviceId)).catch((pickerError: unknown) => {
         editorHost.isDisposed ||
           (editorHost.errorMessageElement.textContent =
             pickerError instanceof Error ? pickerError.message : String(pickerError))
       })
     }),
     addEntityButton = editorHost.createButton('添加实体', () => {
-      pickExtraEntities(options, addEntityButton).catch((pickerError: unknown) => {
-        editorHost.isDisposed ||
-          (editorHost.errorMessageElement.textContent =
-            pickerError instanceof Error ? pickerError.message : String(pickerError))
-      })
+      pickExtraEntities(options, addEntityButton, () => refresh(INDEPENDENT_GROUP_KEY)).catch(
+        (pickerError: unknown) => {
+          editorHost.isDisposed ||
+            (editorHost.errorMessageElement.textContent =
+              pickerError instanceof Error ? pickerError.message : String(pickerError))
+        },
+      )
     }),
     rowElement = editorHost.createElement('div', 'i3d-config-row'),
     chooserElement = editorHost.createElement('details', 'i3d-extra-chooser'),
@@ -558,6 +646,7 @@ export function createExtraSourcesSection(options: ExtraSourcesSectionOptions): 
     rendered: RenderedEntity[] = [],
     pageByDevice = new Map<string, number>(),
     openSet = new Set<string>()
+  let autoOpened = false
   addDeviceButton.classList.add('i3d-extra-add-device')
   addEntityButton.setAttribute('aria-haspopup', 'dialog')
   rowElement.append(previewButton, addDeviceButton, addEntityButton)
@@ -585,7 +674,11 @@ export function createExtraSourcesSection(options: ExtraSourcesSectionOptions): 
     renderGroups = () => {
       const query = searchElement.value.trim().toLowerCase(),
         allSources = buildExtraSourceList(options)
-      allSources[0] && openSet.add(groupKeyOf(allSources[0]))
+      // 首次渲染自动展开第一组（上游 `M||(M=!0,...)`）；之后保留用户的展开状态。
+      if (!autoOpened) {
+        autoOpened = true
+        allSources[0] && openSet.add(groupKeyOf(allSources[0]))
+      }
       // 搜索时隐藏完全没有匹配实体的设备分组（上游同口径）。
       const sources = query
         ? allSources.filter((device) =>
@@ -602,22 +695,43 @@ export function createExtraSourcesSection(options: ExtraSourcesSectionOptions): 
         )
       else for (const device of sources) groupsElement.append(createSourceGroup(options, device, state))
       state.refreshSummary()
+    },
+    /** 上游 `refresh(deviceId)`：清空搜索、只展开目标分组并打开选择器；`undefined` 保持原展开集合。 */
+    refresh = (groupKey?: string) => {
+      if (editorHost.isDisposed) return
+      if (groupKey !== undefined) {
+        searchElement.value = ''
+        autoOpened = true
+        pageByDevice.clear()
+        openSet.clear()
+        if (groupKey) openSet.add(groupKey)
+      }
+      const wasOpen = chooserElement.open
+      chooserElement.open = true
+      renderGroups()
+      // 上游 `refresh(null)`（独立实体添加）在选择器已展开时顺带刷新弹窗预览。
+      if (wasOpen && groupKey === INDEPENDENT_GROUP_KEY) void previewPopup()
+    },
+    refreshStates = () => {
+      if (editorHost.isDisposed || !chooserElement.open) return
+      for (const row of rendered) {
+        if (!row.stateLine.isConnected) continue
+        row.stateLine.hidden = isStateLineHidden(editorHost, row.entity, row.type, row.duplicate)
+        row.stateLine.textContent = entityStateText(editorHost, row.entity, row.type, row.duplicate)
+      }
     }
   searchElement.addEventListener('input', () => {
     pageByDevice.clear()
     renderGroups()
   })
   chooserElement.addEventListener('toggle', () => {
-    chooserElement.open && !editorHost.isDisposed && renderGroups()
+    editorHost.isDisposed || !chooserElement.open || renderGroups()
   })
-  ;(editorHost as { refreshExtraControlStates?: () => void }).refreshExtraControlStates = () => {
-    if (editorHost.isDisposed) return
-    for (const row of rendered) {
-      if (!row.stateLine.isConnected) continue
-      row.stateLine.hidden = isStateLineHidden(editorHost, row.entity, row.type, row.duplicate)
-      row.stateLine.textContent = entityStateText(editorHost, row.entity, row.type, row.duplicate)
-    }
-  }
+  Object.assign(editorHost as Record<string, unknown>, {
+    refreshExtraControlStates: refreshStates,
+    refreshExtraSourceStates: refreshStates,
+    refreshExtraSources: refresh,
+  })
   renderGroups()
   return sectionElement
 }

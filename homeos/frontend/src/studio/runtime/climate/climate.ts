@@ -18,7 +18,8 @@ import {
 } from '../device/device'
 import * as climateRendererModule from '@/studio/shared/device'
 import * as waterHeaterRendererModule from '@/studio/shared/device'
-import { formatEntityNumber } from '@/studio/shared/util/ha-number'
+import { formatEntityNumber, formatHANumber } from '@/studio/shared/util/ha-number'
+import { bindRangeGesture } from '@/studio/shared/util/range-gesture'
 import { createNativeExtraPanel, nativeExtraKind, nativeExtraMinimumWidth } from '../panels/panels'
 export {
   floorHeatingSourceAllowed,
@@ -1709,6 +1710,27 @@ function entityUsable(entityId: any, state: any) {
     (state.state !== 'unknown' || /^(button|input_button|scene)\./.test(entityId))
   )
 }
+/** 附加卡片标题去噪（上游 `purifier-extras.js` 的 `re`）：去掉域名后缀 `(switch)`，再去掉设备名前缀。 */
+function formatExtraEntityTitle(entityId: any, friendlyName: string, deviceNames: any[]) {
+  const domain = String(entityId).split('.')[0],
+    stripDomainSuffix = (label: string) => {
+      if (!/^[a-z_]+$/.test(domain)) return label
+      const stripped = label.replace(new RegExp(`\\s*(?:\\(${domain}\\)|（${domain}）)\\s*$`), '')
+      return stripped === label ? label : stripped.trim() || label
+    },
+    candidates = deviceNames
+      .filter((candidateName: any) => typeof candidateName == 'string' && candidateName.trim())
+      .map((candidateName: string) => candidateName.trim())
+      .sort((leftName: string, rightName: string) => rightName.length - leftName.length)
+  for (const deviceName of candidates) {
+    if (!friendlyName.startsWith(deviceName)) continue
+    const remainder = friendlyName.slice(deviceName.length)
+    if (!/^[\s·•:：_—–-]/u.test(remainder)) continue
+    const cleanedRemainder = remainder.replace(/^[\s·•:：_—–-]+/u, '')
+    if (cleanedRemainder.trim()) return stripDomainSuffix(cleanedRemainder)
+  }
+  return stripDomainSuffix(friendlyName)
+}
 function extraStateLabel(entityId: any, state: any, displayPrecision: number | null = null) {
   const liveState = state?.newState || state
   return liveState?.state === 'unknown' && !/^(button|input_button|scene)\./.test(entityId)
@@ -1928,6 +1950,15 @@ type PurifierCard = {
   rangePending?: boolean
   rangeExpected?: any
   rangeTimer?: any
+  rangeGeneration?: number
+  controlGeneration?: number
+  expectedUnit?: any
+  awaitingReselect?: boolean
+  numberEditing?: boolean
+  numberGesture?: any
+  cancelNumber?: () => void
+  available?: boolean
+  releaseFeedback?: () => void
   native?: any
   nativeRoot?: any
   /** 状态类卡片（NAS 指标）的百分比条。 */
@@ -1940,6 +1971,40 @@ function numberConstraints(state: any) {
     max: haNumber(attributes.max),
     step: haNumber(Object.hasOwn(attributes, 'step') ? attributes.step : 1),
   }
+}
+/** 数值是否落在设备 min/max/step 约束内；合法返回空串（上游 `qt`）。 */
+function numberRangeError(state: any, rawValue: any) {
+  const { min, max, step } = numberConstraints(state),
+    numericValue = haNumber(rawValue)
+  if (numericValue === null || min === null || max === null || !(step! > 0) || numericValue < min || numericValue > max)
+    return '数值超出设备范围'
+  if (step === null) return '数值超出设备范围'
+  const stepPosition = (numericValue - min) / step
+  return !Number.isFinite(stepPosition) || Math.abs(stepPosition - Math.round(stepPosition)) > 1e-5
+    ? '数值不符合设备步长'
+    : ''
+}
+/** 乐观确认仍可继续等待：选项仍在设备列表、数值仍合法且单位未变（上游 `oe`）。 */
+function pendingSelectionStillValid(card: any, entityState: any) {
+  if (card.item.type === 'select') return stringOptions(attributesOf(entityState).options).includes(card.expected)
+  if (card.item.type === 'number')
+    return (
+      haNumber(entityState?.state) !== null &&
+      !numberRangeError(entityState, card.expected) &&
+      card.expectedUnit === attributesOf(entityState).unit_of_measurement
+    )
+  return true
+}
+/** 状态回报与期望一致：数值走容差比较，避免浮点误差让 pending 永不清除（上游 `se`）。 */
+function expectedStateMatches(type: any, actual: any, expected: any) {
+  if (type !== 'number') return String(actual) === String(expected)
+  const left = haNumber(actual),
+    right = haNumber(expected)
+  return (
+    left !== null &&
+    right !== null &&
+    Math.abs(left - right) <= Number.EPSILON * Math.max(1, Math.abs(left), Math.abs(right)) * 8
+  )
 }
 function extraCommand(controlItem: any, controlState: any, controlValue: any) {
   const controlLiveState = controlState?.newState || controlState
@@ -2032,6 +2097,10 @@ function purifierResizeLiveRegion(doc: Document): HTMLElement {
 export function createPurifierExtras({
   element: hostElement,
   onControl: onControl,
+  // 外部在途动作（主弹窗电源键 / press / scene / popup 宿主）占用时禁用卡片并阻止重复下发。
+  actionBusy = (_control: any) => false as boolean,
+  // 主弹窗正在控制的实体（电脑电源键）由主面板负责 pending，卡片只透传请求。
+  sharedSwitch = undefined as undefined | ((entityId: any) => boolean),
   feedbackSlot = undefined,
   onLayout = (..._args: any[]) => {},
   // NAS 等「状态类」卡片由调用方决定状态文案与进度条（`nasMetricValue`）。
@@ -2050,13 +2119,18 @@ export function createPurifierExtras({
   const resizeLiveElement = purifierResizeLiveRegion(doc)
   let viewModel: PurifierExtrasViewModel = {},
     layoutSignature = '',
+    previousLayoutSignature = '',
     // 面板可见性；隐藏期间跳过重排，重新可见时按最新 viewModel 重算。
     isVisible = true,
     cards: any = [],
     generation = 0,
     dragState: any = null,
     resizeLiveTimer: any = null,
-    selectedEntityId: any = null
+    selectedEntityId: any = null,
+    /** 最近一次可用状态缓存：状态短暂变 unknown 时布局/范围仍沿用上次读数（上游 `Y`）。 */
+    availableStateByEntityId = new Map<string, any>(),
+    /** 清洗后的标题缓存（上游 `pt`）：状态里暂时缺 `friendly_name` 时仍沿用上次标题，不退回实体 ID / 正在读取。 */
+    extraTitleByEntityId = new Map<string, string>()
   const createEl = (tag: any, text = '') => domElement(doc, tag, '', text)
   let openSelect: any = null,
     rafId: any = null
@@ -2287,6 +2361,12 @@ export function createPurifierExtras({
       (resizeLiveTimer = setTimeout(clearResizeLive, 2000)),
       resizeLiveTimer?.unref?.()
   }
+  /** 拖拽自动滚动容器：显式传入优先，其次弹窗体 / 扫地机弹窗 / 整卡滚动 / 灯光面板（上游 `Mt`）。 */
+  const resolveScrollContainer = () =>
+    scrollContainer ||
+    hostElement.closest?.('.i3d-popup-body, .i3d-vacuum-popup-body, .scroll-whole-card') ||
+    hostElement.closest?.('.i3d-attached-cards') ||
+    hostElement.closest?.('.i3d-light-panel')
   function finishDrag(cancelled = false) {
     if (!dragState) return
     const drag = dragState
@@ -2313,11 +2393,31 @@ export function createPurifierExtras({
         onLayout(appliedLayout)
   }
   const onEscapeKeydown = (escapeEvent: any) => {
-    escapeEvent.key === 'Escape' &&
-      dragState &&
-      (escapeEvent.preventDefault(), escapeEvent.stopPropagation(), finishDrag(true))
+    if (escapeEvent.key !== 'Escape') return
+    if (dragState) {
+      escapeEvent.preventDefault()
+      escapeEvent.stopPropagation()
+      finishDrag(true)
+      return
+    }
+    if (cards.some((card: any) => card.numberGesture?.active?.() || card.numberEditing)) {
+      escapeEvent.preventDefault()
+      escapeEvent.stopPropagation()
+      cards.forEach((card: any) => card.cancelNumber?.())
+    }
+  }
+  /** 窗口失焦 / 页面隐藏：结束拖拽并取消正在编辑的数值滑杆（上游 `It` / `Gt`）。 */
+  const cancelActiveGestures = () => {
+    finishDrag(true)
+    cards.forEach((card: any) => card.cancelNumber?.())
+  }
+  const onWindowBlur = () => cancelActiveGestures()
+  const onVisibilityChange = () => {
+    doc.hidden && cancelActiveGestures()
   }
   doc.addEventListener?.('keydown', onEscapeKeydown, true)
+  defaultView?.addEventListener?.('blur', onWindowBlur)
+  doc.addEventListener?.('visibilitychange', onVisibilityChange)
   function bindDrag(handle: any, section: any, dragItem: any, resize: any) {
     handle.addEventListener('pointerdown', (pointerEvent: any) => {
       if (!viewModel.editing || (pointerEvent.button != null && pointerEvent.button !== 0)) return
@@ -2335,7 +2435,7 @@ export function createPurifierExtras({
       const metrics = measureElement(section),
         sectionRect = metrics.rect,
         gridRect = measureElement(hostElement),
-        scroller = hostElement.closest?.('.i3d-light-panel')
+        scroller = resolveScrollContainer()
       ;(dragState = {
         handle: handle,
         section: section,
@@ -2387,8 +2487,7 @@ export function createPurifierExtras({
         )
           return
         moveEvent.preventDefault(), (gesture.active = true), section.classList.toggle('is-dragging', true)
-        const dragScrollContainer =
-          scrollContainer || hostElement.closest?.('.i3d-popup-body') || hostElement.closest?.('.i3d-light-panel')
+        const dragScrollContainer = resolveScrollContainer()
         if (dragScrollContainer) {
           const scrollBounds = dragScrollContainer.getBoundingClientRect()
           moveEvent.clientY > scrollBounds.bottom - 32
@@ -2516,47 +2615,94 @@ export function createPurifierExtras({
     const stateEntry = viewModel.states?.[trackedEntityId]
     return stateEntry?.newState || stateEntry
   }
+  /** 优先使用当前可用状态，否则回落到最近一次可用读数或当前原始状态（上游 `lt`）。 */
+  function latestAvailableState(trackedEntityId: any) {
+    const entityState = readState(trackedEntityId)
+    return entityState && entityState.available !== false && !['unknown', 'unavailable'].includes(entityState.state)
+      ? entityState
+      : availableStateByEntityId.get(String(trackedEntityId)) || entityState
+  }
   function refreshRows() {
+    const numberFormats = viewModel.numberFormats || {},
+      primaryTitleDeviceNames = [
+        viewModel.item?.deviceName,
+        viewModel.item?.label,
+        attributesOf(readState(viewModel.item?.entityId)).friendly_name,
+      ],
+      extraDeviceNameById = new Map<string, any>(
+        (viewModel.item?.extraDevices || []).map((extraDeviceEntry: any) => [
+          extraDeviceEntry.deviceId,
+          extraDeviceEntry.deviceName,
+        ]),
+      )
     for (const row of cards) {
       const entityState = readState(row.item.entityId),
         stateAttributes = attributesOf(entityState),
-        available = entityUsable(row.item.entityId, entityState)
-      if (
-        (row.pending &&
-          row.expected != null &&
-          String(entityState?.state) === String(row.expected) &&
-          (clearTimeout(row.timer), (row.pending = false), (row.expected = null), (row.error.textContent = '')),
-        row.pending &&
-          !available &&
-          (clearTimeout(row.timer),
-          (row.pending = false),
+        numberFormat = numberFormats[row.item.entityId],
+        available = viewModel.item?.modelAvailable !== false && entityUsable(row.item.entityId, entityState)
+      // 可用性变化（离线/恢复）时丢弃所有在途请求与草稿，避免旧响应落到新状态上。
+      if (row.available !== available) {
+        const wasPending = !!(row.pending || row.rangePending)
+        row.controlGeneration = (row.controlGeneration || 0) + 1
+        row.rangeGeneration = (row.rangeGeneration || 0) + 1
+        clearTimeout(row.timer)
+        clearTimeout(row.rangeTimer)
+        ;(row.pending = false),
+          (row.rangePending = false),
           (row.expected = null),
-          (row.error.textContent = '设备已离线')),
-        // 标题只印名字：实体 ID 对用户没有语义。
-        (row.title.textContent = row.item.label || stateAttributes.friendly_name || '未命名设备'),
-        (row.title.title = row.title.textContent),
+          (row.rangeExpected = null),
+          (row.numberEditing = false)
+        for (const rangeEntry of row.ranges || []) rangeEntry.draft = null
+        row.error.textContent = !available && wasPending ? '设备已离线' : ''
+        row.available = available
+      }
+      // 乐观确认：选项失效/数值超范围或单位变化立即结束等待；状态回报命中期望值才确认完成。
+      if (
+        row.pending &&
+        row.expected != null &&
+        (!pendingSelectionStillValid(row, entityState) ||
+          (!row.awaitingReselect && expectedStateMatches(row.item.type, entityState?.state, row.expected)))
+      ) {
+        row.controlGeneration = (row.controlGeneration || 0) + 1
+        clearTimeout(row.timer)
+        ;(row.pending = false), (row.expected = null), (row.error.textContent = '')
+      }
+      const rawFriendlyName = stateAttributes.friendly_name
+      if (typeof rawFriendlyName == 'string' && rawFriendlyName.trim()) {
+        const sourceDeviceName = row.item.sourceDeviceId ? extraDeviceNameById.get(row.item.sourceDeviceId) : undefined,
+          titleDeviceNames = row.item.independent
+            ? []
+            : row.item.sourceDeviceId
+              ? [sourceDeviceName]
+              : primaryTitleDeviceNames
+        extraTitleByEntityId.set(
+          row.item.entityId,
+          formatExtraEntityTitle(row.item.entityId, rawFriendlyName, titleDeviceNames),
+        )
+      }
+      const configuredLabel = typeof row.item.label === 'string' && row.item.label.trim() ? row.item.label : null
+      // 标题只印名字：实体 ID 对用户没有语义，缺名字时才回退到实体 ID。
+      if (
+        ((row.title.textContent =
+          configuredLabel ||
+          extraTitleByEntityId.get(row.item.entityId) ||
+          (entityState ? row.item.entityId : '正在读取…')),
+        (row.title.title = (rawFriendlyName || row.title.textContent) + '\n' + row.item.entityId),
         row.presentationBar
           ? // 状态类卡片（NAS 指标）由调用方给出文案、告警与百分比条。
             (() => {
-              const presentation = statePresentation(
-                row.item,
-                entityState,
-                (viewModel.numberFormats || {})[row.item.entityId] ?? null,
-              )
+              const presentation = statePresentation(row.item, entityState, numberFormat ?? null)
               ;(row.status.textContent = presentation.text),
                 row.section.classList.toggle('is-warning', !!presentation.warning),
                 row.section.classList.toggle('is-unavailable', presentation.available === false),
                 (row.presentationBar.hidden = presentation.percent == null),
                 (row.presentationBar.style.width = (presentation.percent ?? 0) + '%')
             })()
-          : (row.status.textContent = available
-              ? '' +
-                extraStateLabel(row.item.entityId, entityState, (viewModel.numberFormats || {})[row.item.entityId]) +
-                (stateAttributes.unit_of_measurement ? ' ' + stateAttributes.unit_of_measurement : '')
-              : '不可用'),
-        (row.status.hidden =
-          !!available &&
-          (row.item.type === 'select' || (row.item.type === 'number' && !stateAttributes.unit_of_measurement))),
+          : (row.status.textContent =
+              extraStateLabel(row.item.entityId, entityState, numberFormat) +
+              (available && stateAttributes.unit_of_measurement ? ' ' + stateAttributes.unit_of_measurement : '')),
+        (row.status.title = row.status.textContent),
+        (row.status.hidden = ['select', 'button'].includes(row.item.type)),
         row.native &&
           ((row.status.hidden = true),
           row.native.update({
@@ -2569,7 +2715,7 @@ export function createPurifierExtras({
             state: entityState,
             states: viewModel.states || {},
             editing: !!viewModel.editing,
-            numberFormats: viewModel.numberFormats || {},
+            numberFormats: numberFormats,
           }),
           syncCardMetrics(row)),
         row.native || !row.control)
@@ -2577,19 +2723,23 @@ export function createPurifierExtras({
         syncCardMetrics(row)
         continue
       }
-      if (
-        ((row.control.disabled = !!(viewModel.editing || row.pending || !available)),
+      ;(row.control.disabled = !!(viewModel.editing || row.pending || !available || actionBusy(row.item))),
+        row.item.type === 'button' &&
+          (row.control.textContent = available
+            ? row.item.entityId.startsWith('scene.')
+              ? '运行场景'
+              : '执行'
+            : '不可用'),
         row.item.type === 'switch' &&
-          ((row.control.textContent = entityState?.state === 'on' ? '已开启' : '已关闭'),
+          ((row.control.textContent = extraStateLabel(row.item.entityId, entityState, numberFormat)),
           row.control.setAttribute('role', 'switch'),
           row.control.setAttribute('aria-checked', String(entityState?.state === 'on')),
           row.control.setAttribute('aria-pressed', String(entityState?.state === 'on'))),
         row.item.type === 'switch' &&
           row.item.entityId.startsWith('fan.') &&
           (row.control.disabled ||=
-            !fanCapabilities(stateAttributes)[entityState?.state === 'on' ? 'canTurnOff' : 'canTurnOn']),
-        row.item.type === 'select')
-      ) {
+            !fanCapabilities(stateAttributes)[entityState?.state === 'on' ? 'canTurnOff' : 'canTurnOn'])
+      if (row.item.type === 'select') {
         const options = stringOptions(stateAttributes.options)
         row.options !== JSON.stringify(options) &&
           (openSelect === row && closeSelect(),
@@ -2606,74 +2756,150 @@ export function createPurifierExtras({
               button
             )
           })),
-          row.menu.replaceChildren(...row.choices)),
-          (row.control.value = row.pending && row.expected != null ? row.expected : available ? entityState.state : ''),
+          row.menu.replaceChildren(...row.choices))
+        ;(row.control.value = row.pending && row.expected != null ? row.expected : available ? entityState.state : ''),
           (row.control.disabled ||= !options.length),
           (row.control.textContent =
-            row.pending && row.expected != null ? String(row.expected) : available ? entityState.state : '不可用')
+            row.pending && row.expected != null
+              ? String(row.expected)
+              : available
+                ? entityState.state
+                : extraStateLabel(row.item.entityId, entityState, numberFormat))
         for (const choiceButton of row.choices)
           choiceButton.setAttribute('aria-selected', String(choiceButton.value === row.control.value))
         row.control.disabled && openSelect === row && closeSelect()
       }
       if (row.item.type === 'number') {
-        const { min: min, max: max, step: step } = numberConstraints(entityState)
+        const { min: min, max: max, step: step } = numberConstraints(entityState),
+          numericState = haNumber(entityState?.state)
         ;(row.control.min = min ?? ''),
           (row.control.max = max ?? ''),
           (row.control.step = step ?? ''),
-          doc.activeElement !== row.control &&
-            (row.control.value =
-              row.pending && row.expected != null ? row.expected : available ? entityState.state : ''),
-          (row.control.disabled ||= min === null || max === null || min > max || step === null || step <= 0)
+          (row.control.disabled ||= min === null || max === null || min > max || !(step! > 0) || numericState === null)
+        row.numberGesture?.active?.() || (row.numberEditing = false)
+        if (!row.numberEditing)
+          row.control.value =
+            row.pending && row.expected != null
+              ? row.expected
+              : available && numericState !== null
+                ? numericState
+                : (min ?? 0)
+        const displayedValue = row.numberEditing ? row.control.value : row.pending ? row.expected : numericState
+        ;(row.status.textContent =
+          available && numericState !== null
+            ? formatHANumber(displayedValue, numberFormat) +
+              (stateAttributes.unit_of_measurement ? ' ' + stateAttributes.unit_of_measurement : '')
+            : extraStateLabel(row.item.entityId, entityState, numberFormat)),
+          row.control.setAttribute('aria-valuetext', row.status.textContent)
       }
       for (const rangeEntry of row.ranges || []) {
         const rangeInfo = extraRanges(row.item.entityId, entityState).find(
           (rangeCandidate) => rangeCandidate.key === rangeEntry.key,
         )
-        row.rangeExpected?.key === rangeEntry.key &&
-          (Math.abs((rangeInfo?.value ?? Infinity) - row.rangeExpected.value) < 1 || !available) &&
-          (clearTimeout(row.rangeTimer),
-          (row.rangePending = false),
-          (row.rangeExpected = null),
-          (row.error.textContent = available ? '' : '实体已离线，调节结果未确认')),
-          (rangeEntry.input.disabled = !!(viewModel.editing || row.rangePending || !available || !rangeInfo)),
-          rangeInfo &&
-            doc.activeElement !== rangeEntry.input &&
-            ((rangeEntry.input.value = String(
-              row.rangeExpected?.key === rangeEntry.key ? row.rangeExpected.value : rangeInfo.value,
-            )),
-            syncHtmlRangeProgress(rangeEntry.input)),
-          (rangeEntry.output.textContent = rangeInfo ? rangeInfo.label + ' ' + rangeInfo.value : '')
+        if (
+          row.rangeExpected?.key === rangeEntry.key &&
+          (Math.abs((rangeInfo?.value ?? Infinity) - row.rangeExpected.value) < 1 || !available)
+        ) {
+          row.rangeGeneration = (row.rangeGeneration || 0) + 1
+          clearTimeout(row.rangeTimer)
+          ;(row.rangePending = false),
+            (row.rangeExpected = null),
+            (row.error.textContent = available ? '' : '设备已离线')
+        }
+        rangeEntry.input.disabled = !!(viewModel.editing || row.rangePending || !available || !rangeInfo)
+        const displayedRange =
+          rangeEntry.draft ?? (row.rangeExpected?.key === rangeEntry.key ? row.rangeExpected.value : rangeInfo?.value)
+        if (rangeInfo) {
+          rangeEntry.input.value = String(displayedRange ?? rangeInfo.min)
+          syncHtmlRangeProgress(rangeEntry.input)
+        }
+        rangeEntry.output.textContent = rangeInfo
+          ? rangeEntry.labelText + ' ' + (displayedRange ?? '暂无读数')
+          : rangeEntry.labelText + ' —'
       }
       syncCardMetrics(row)
     }
   }
+  /** 清空所有卡片与在途交互（上游 `yt`）：切换来源设备 / 隐藏弹窗 / 配置变更时调用。 */
+  function resetActions() {
+    if (rafId !== null) {
+      defaultView?.cancelAnimationFrame?.(rafId)
+      rafId = null
+    }
+    closeSelect()
+    finishDrag(true)
+    clearResizeLive()
+    resizeObserver?.disconnect()
+    for (const cleanupCard of cards as any[]) {
+      cleanupCard.numberGesture?.cancel?.()
+      clearTimeout(cleanupCard.timer)
+      clearTimeout(cleanupCard.rangeTimer)
+      cleanupCard.native?.dispose?.()
+      cleanupCard.releaseFeedback?.()
+    }
+    layoutSignature = ''
+    generation++
+    cards = []
+    hostElement.replaceChildren()
+  }
   function update(nextViewModel: any) {
+    const contextSignature = (candidate: any) =>
+      JSON.stringify([
+        candidate?.item?.id,
+        candidate?.item?.deviceId,
+        candidate?.item?.floorId,
+        candidate?.item?.modelId,
+      ])
+    if (contextSignature(viewModel) !== contextSignature(nextViewModel)) {
+      availableStateByEntityId.clear()
+      extraTitleByEntityId.clear()
+    }
     viewModel = nextViewModel
     // 面板不可见时不重排卡片，避免隐藏状态下的无谓布局与测量
     if (!isVisible) return
     const layout = extraLayout(nextViewModel.item?.extraControls || []),
-      signature = JSON.stringify([
-        nextViewModel.item?.id,
-        layout,
-        layout.map((layoutEntry: any) =>
-          extraRanges(layoutEntry.entityId, readState(layoutEntry.entityId)).map(
-            ({ value: optionValue, ...restEntry }) => restEntry,
-          ),
-        ),
+      activeEntityIds = new Set(layout.map((layoutEntry: any) => layoutEntry.entityId))
+    for (const cachedEntityId of [...availableStateByEntityId.keys()])
+      activeEntityIds.has(cachedEntityId) || availableStateByEntityId.delete(cachedEntityId)
+    for (const layoutEntry of layout) {
+      const entityState = readState(layoutEntry.entityId)
+      if (
+        entityState &&
+        (entityState.available !== false || entityState.availabilityReason === 'unknown') &&
+        entityState.state !== 'unavailable' &&
+        (entityState.state !== 'unknown' || !availableStateByEntityId.has(String(layoutEntry.entityId)))
+      )
+        availableStateByEntityId.set(String(layoutEntry.entityId), {
+          ...entityState,
+          attributes: { ...attributesOf(entityState) },
+        })
+    }
+    const signature = JSON.stringify([
+        contextSignature(nextViewModel),
+        layout
+          .map((layoutEntry: any) => {
+            const { columns: _columns, rows: _rows, ...restEntry } = layoutEntry
+            return [
+              restEntry,
+              nativeExtraKind(restEntry.entityId, latestAvailableState(restEntry.entityId)),
+              extraRanges(restEntry.entityId, latestAvailableState(restEntry.entityId)).map(
+                ({ value: optionValue, ...restEntryRange }: any) => restEntryRange,
+              ),
+            ]
+          })
+          .sort((leftEntry: any, rightEntry: any) => leftEntry[0].entityId.localeCompare(rightEntry[0].entityId)),
         !!nextViewModel.editing,
-      ])
-    if (((hostElement.hidden = !layout.length), signature !== layoutSignature)) {
-      closeSelect(),
-        finishDrag(true),
-        resizeObserver?.disconnect(),
-        resizeObserver?.observe(hostElement),
-        cards.forEach((staleCard: any) => {
-          clearTimeout(staleCard.timer), clearTimeout(staleCard.rangeTimer), staleCard.native?.dispose?.()
-        }),
-        (layoutSignature = signature),
-        generation++,
-        hostElement.replaceChildren(),
-        (cards = [])
+      ]),
+      controlSignature = JSON.stringify(layout),
+      layoutChanged = controlSignature !== previousLayoutSignature
+    if (dragState && layoutChanged) finishDrag(true)
+    const scroller = resolveScrollContainer(),
+      scrollTopSnapshot = layoutChanged ? scroller?.scrollTop : null
+    hostElement.hidden = !layout.length
+    if (signature !== layoutSignature) {
+      resetActions()
+      layoutSignature = signature
+      resizeObserver?.observe(hostElement)
       for (const control of layout) {
         const cardSection = createEl('section')
         if (
@@ -2780,7 +3006,7 @@ export function createPurifierExtras({
           errorElement = createEl('p')
         errorElement.setAttribute('role', 'status'), (errorElement.className = 'i3d-climate-error')
         const configuredType = extraTypes(control.entityId).includes(control.type) ? control.type : 'state',
-          nativeKind = nativeExtraKind(control.entityId, readState(control.entityId)),
+          nativeKind = nativeExtraKind(control.entityId, latestAvailableState(control.entityId)),
           controlType = nativeKind ? 'panel' : configuredType,
           controlElement =
             nativeKind || controlType === 'state'
@@ -2801,6 +3027,9 @@ export function createPurifierExtras({
             error: errorElement,
             control: controlElement,
             pending: false,
+            controlGeneration: 0,
+            rangeGeneration: 0,
+            numberEditing: false,
           }
         cards.push(cardState)
         const descriptionElement = createEl('div')
@@ -2834,66 +3063,91 @@ export function createPurifierExtras({
           })
         }
         if (controlElement) {
-          if (
-            ((controlElement.className = 'i3d-climate-choice'),
-            controlElement.setAttribute('aria-label', control.label || '控制项'),
-            controlType === 'number' ? (controlElement.type = 'number') : (controlElement.type = 'button'),
-            (cardState.submit = async () => {
-              if (viewModel.editing || cardState.pending) return
-              const generationAtSend = generation
-              try {
-                const command = extraCommand(cardState.item, readState(control.entityId), controlElement.value)
-                if (
-                  ((cardState.expected =
-                    controlType === 'switch'
-                      ? command.service === 'turn_on'
-                        ? 'on'
-                        : 'off'
-                      : controlType === 'select'
-                        ? command.data.option
-                        : controlType === 'number'
-                          ? command.data.value
-                          : null),
-                  (cardState.pending = true),
-                  (errorElement.textContent = ''),
-                  refreshRows(),
-                  await onControl(command),
-                  generationAtSend !== generation)
-                )
-                  return
-                controlType === 'button'
-                  ? ((cardState.pending = false), (errorElement.textContent = '指令已发送'))
-                  : cardState.pending &&
-                    ((errorElement.textContent = ''),
-                    (cardState.timer = setTimeout(() => {
-                      generationAtSend === generation &&
-                        ((cardState.pending = false),
-                        (cardState.expected = null),
-                        (errorElement.textContent = '设备未响应，请重试'),
-                        refreshRows())
-                    }, 10000)),
-                    cardState.timer.unref?.())
-              } catch (error: any) {
-                generationAtSend === generation &&
-                  ((cardState.pending = false),
-                  (cardState.expected = null),
-                  (errorElement.textContent = error.message || '操作失败'))
-              } finally {
-                generationAtSend === generation && refreshRows()
+          const cardGeneration = generation
+          controlElement.setAttribute('aria-label', control.label || control.entityId)
+          if (controlType === 'number') {
+            controlElement.type = 'range'
+          } else {
+            controlElement.className = 'i3d-climate-choice'
+            controlElement.type = 'button'
+          }
+          cardState.submit = async () => {
+            if (
+              cardGeneration !== generation ||
+              controlElement.disabled ||
+              actionBusy(cardState.item) ||
+              !isVisible ||
+              viewModel.editing ||
+              viewModel.item?.modelAvailable === false ||
+              cardState.pending
+            )
+              return
+            cardState.numberEditing = false
+            const generationAtSend = generation,
+              requestGeneration = (cardState.controlGeneration = (cardState.controlGeneration || 0) + 1)
+            try {
+              const liveState = readState(control.entityId),
+                command = extraCommand(cardState.item, liveState, controlElement.value)
+              // 共享开关（主弹窗电源键）由主面板维护 pending；卡片只透传并等待结果。
+              if (controlType === 'switch' && sharedSwitch?.(control.entityId)) {
+                errorElement.textContent = ''
+                await onControl(command)
+                return
               }
-            }),
-            controlType === 'select')
-          ) {
-            controlElement.classList.add('i3d-extra-select-trigger'),
-              controlElement.setAttribute('aria-haspopup', 'listbox'),
-              controlElement.setAttribute('aria-expanded', 'false')
+              ;(cardState.expected =
+                controlType === 'switch'
+                  ? command.service === 'turn_on'
+                    ? 'on'
+                    : 'off'
+                  : controlType === 'select'
+                    ? command.data.option
+                    : controlType === 'number'
+                      ? command.data.value
+                      : null),
+                controlType === 'number' &&
+                  ((cardState.expectedUnit = attributesOf(liveState).unit_of_measurement), undefined),
+                (cardState.awaitingReselect = controlType === 'select' && cardState.expected === liveState?.state),
+                (cardState.pending = true),
+                (errorElement.textContent = ''),
+                refreshRows(),
+                await onControl(command)
+              if (generationAtSend !== generation || requestGeneration !== cardState.controlGeneration) return
+              cardState.awaitingReselect = false
+              if (controlType === 'button') {
+                cardState.pending = false
+                errorElement.textContent = ''
+              } else if (cardState.pending) {
+                errorElement.textContent = ''
+                cardState.timer = setTimeout(() => {
+                  if (generationAtSend !== generation || requestGeneration !== cardState.controlGeneration) return
+                  ;(cardState.pending = false),
+                    (cardState.expected = null),
+                    (errorElement.textContent = '设备未响应，请重试'),
+                    refreshRows()
+                }, 10000)
+                cardState.timer.unref?.()
+              }
+            } catch (error: any) {
+              generationAtSend === generation &&
+                requestGeneration === cardState.controlGeneration &&
+                ((cardState.pending = false),
+                (cardState.expected = null),
+                (errorElement.textContent = error.message || '操作失败'))
+            } finally {
+              generationAtSend === generation && requestGeneration === cardState.controlGeneration && refreshRows()
+            }
+          }
+          if (controlType === 'select') {
+            controlElement.classList.add('i3d-extra-select-trigger')
+            controlElement.setAttribute('aria-haspopup', 'listbox')
+            controlElement.setAttribute('aria-expanded', 'false')
             const menuElement = createEl('div')
             ;(cardState.menu = menuElement),
               (cardState.choices = []),
               (menuElement.className = 'i3d-extra-select-menu'),
               menuElement.setAttribute('popover', 'auto'),
               menuElement.setAttribute('role', 'listbox'),
-              menuElement.setAttribute('aria-label', (control.label || '控制项') + ' 选项'),
+              menuElement.setAttribute('aria-label', (control.label || control.entityId) + ' 选项'),
               (menuElement.hidden = true),
               cardSection.append(menuElement),
               controlElement.addEventListener('click', () => openSelectMenu(cardState)),
@@ -2925,39 +3179,79 @@ export function createPurifierExtras({
                         : (activeIndex + (menuKeyEvent.key === 'ArrowDown' ? 1 : -1) + choiceCount) % choiceCount
                 cardState.choices[nextIndex]?.focus?.()
               })
-          } else {
-            if (controlType === 'button') {
-              const confirmElement = createEl('div')
-              ;(confirmElement.className = 'i3d-extra-confirm'), (confirmElement.hidden = true)
-              const confirmText = createEl('span', '确认执行此操作？'),
-                confirmButton = createEl('button', '确认'),
-                cancelButton = createEl('button', '取消')
-              ;(confirmButton.type = cancelButton.type = 'button'),
-                confirmButton.addEventListener('click', () => {
-                  ;(confirmElement.hidden = true), cardState.submit()
-                }),
-                cancelButton.addEventListener('click', () => {
-                  ;(confirmElement.hidden = true), syncCardMetrics(cardState), controlElement.focus?.()
-                }),
-                confirmElement.append(confirmText, confirmButton, cancelButton),
-                (cardState.confirm = confirmElement),
-                controlElement.addEventListener('click', () => {
-                  !viewModel.editing &&
-                    !controlElement.disabled &&
-                    ((confirmElement.hidden = false), syncCardMetrics(cardState))
-                })
-            } else controlElement.addEventListener(controlType === 'number' ? 'change' : 'click', cardState.submit)
-          }
-          cardSection.append(controlElement), cardState.confirm && cardSection.append(cardState.confirm)
+          } else if (controlType === 'button') {
+            const confirmElement = createEl('div')
+            ;(confirmElement.className = 'i3d-extra-confirm'), (confirmElement.hidden = true)
+            const confirmText = createEl('span', '确认执行此操作？'),
+              confirmButton = createEl('button', '确认'),
+              cancelButton = createEl('button', '取消')
+            ;(confirmButton.type = cancelButton.type = 'button'),
+              confirmButton.addEventListener('click', () => {
+                ;(confirmElement.hidden = true), cardState.submit()
+              }),
+              cancelButton.addEventListener('click', () => {
+                ;(confirmElement.hidden = true), syncCardMetrics(cardState), controlElement.focus?.()
+              }),
+              confirmElement.append(confirmText, confirmButton, cancelButton),
+              (cardState.confirm = confirmElement),
+              controlElement.addEventListener('click', () => {
+                !viewModel.editing &&
+                  !controlElement.disabled &&
+                  ((confirmElement.hidden = false), syncCardMetrics(cardState))
+              })
+            cardSection.append(controlElement, cardState.confirm)
+          } else if (controlType === 'number') {
+            const captureNumberSignature = () => {
+                const liveState = readState(control.entityId)
+                return JSON.stringify([
+                  control.entityId,
+                  numberConstraints(liveState),
+                  attributesOf(liveState).unit_of_measurement,
+                ])
+              },
+              restoreNumber = () => {
+                cardState.numberEditing = false
+                refreshRows()
+              }
+            cardState.numberGesture = bindRangeGesture(controlElement, {
+              enabled: () => isVisible && cardGeneration === generation && !controlElement.disabled,
+              capture: () => {
+                const signature = captureNumberSignature()
+                return () => signature === captureNumberSignature()
+              },
+              preview: () => {
+                cardState.numberEditing = true
+                refreshRows()
+              },
+              restore: restoreNumber,
+              commit: cardState.submit,
+            })
+            cardState.cancelNumber = () => {
+              if (!cardState.numberGesture?.active?.() && !cardState.numberEditing) return
+              cardState.numberGesture?.cancel?.()
+              restoreNumber()
+            }
+            const rangeRailElement = createEl('span')
+            ;(rangeRailElement.className = 'i3d-aligned-range hb-rail-shell i3d-compact-rail'),
+              rangeRailElement.append(controlElement),
+              cardSection.append(rangeRailElement)
+          } else cardSection.append(controlElement)
         }
         if (((cardState.ranges = []), controlType === 'switch'))
-          for (const rangeSpec of extraRanges(control.entityId, readState(control.entityId))) {
+          for (const rangeSpec of extraRanges(control.entityId, latestAvailableState(control.entityId))) {
             const rangeLabel = createEl('label'),
               rangeOutput = createEl('span'),
-              rangeInput = createEl('input')
-            ;(rangeLabel.className = 'i3d-extra-range'),
+              rangeInput = createEl('input'),
+              rangeEntry: any = {
+                key: rangeSpec.key,
+                labelText: rangeSpec.label,
+                label: rangeLabel,
+                output: rangeOutput,
+                input: rangeInput,
+                draft: null,
+              }
+            ;(rangeLabel.className = 'i3d-extra-range i3d-aligned-range i3d-compact-rail'),
               (rangeInput.type = 'range'),
-              rangeInput.classList.add('i3d-control-range'),
               (rangeInput.min = rangeSpec.min),
               (rangeInput.max = rangeSpec.max),
               (rangeInput.step = rangeSpec.step),
@@ -2965,53 +3259,66 @@ export function createPurifierExtras({
               syncHtmlRangeProgress(rangeInput),
               rangeInput.setAttribute('aria-label', control.entityId + ' ' + rangeSpec.label),
               rangeInput.addEventListener('input', () => {
-                syncHtmlRangeProgress(rangeInput), (rangeOutput.textContent = rangeSpec.label + ' ' + rangeInput.value)
-              }),
-              rangeInput.addEventListener('change', async () => {
-                if (viewModel.editing || cardState.rangePending) return
-                const rangeGenerationAtSend = generation
-                try {
-                  const rangeCommand = extraRangeCommand(
-                    cardState.item,
-                    readState(control.entityId),
-                    rangeSpec.key,
-                    rangeInput.value,
-                  )
-                  ;(cardState.rangePending = true),
-                    (cardState.rangeExpected = {
-                      key: rangeSpec.key,
-                      value: Number(rangeInput.value),
-                    }),
-                    (errorElement.textContent = ''),
-                    refreshRows(),
-                    await onControl(rangeCommand),
+                if (rangeInput.disabled) return
+                rangeEntry.draft = Number(rangeInput.value)
+                syncHtmlRangeProgress(rangeInput)
+                rangeOutput.textContent = rangeSpec.label + ' ' + rangeInput.value
+              })
+            for (const resetEvent of ['blur', 'pointercancel'])
+              rangeInput.addEventListener(resetEvent, () => {
+                rangeEntry.draft = null
+                refreshRows()
+              })
+            rangeInput.addEventListener('change', async () => {
+              if (!isVisible || viewModel.editing || viewModel.item?.modelAvailable === false || cardState.rangePending)
+                return
+              const rangeGenerationAtSend = generation,
+                rangeRequestGeneration = (cardState.rangeGeneration = (cardState.rangeGeneration || 0) + 1)
+              try {
+                const rangeCommand = extraRangeCommand(
+                  cardState.item,
+                  readState(control.entityId),
+                  rangeSpec.key,
+                  rangeInput.value,
+                )
+                ;(cardState.rangePending = true),
+                  (cardState.rangeExpected = {
+                    key: rangeSpec.key,
+                    value: Number(rangeInput.value),
+                  }),
+                  (rangeEntry.draft = null),
+                  (errorElement.textContent = ''),
+                  refreshRows(),
+                  await onControl(rangeCommand)
+                rangeGenerationAtSend === generation &&
+                  rangeRequestGeneration === cardState.rangeGeneration &&
+                  cardState.rangePending &&
+                  ((errorElement.textContent = ''),
+                  (cardState.rangeTimer = setTimeout(() => {
                     rangeGenerationAtSend === generation &&
-                      cardState.rangePending &&
-                      ((errorElement.textContent = ''),
-                      (cardState.rangeTimer = setTimeout(() => {
-                        rangeGenerationAtSend === generation &&
-                          ((cardState.rangePending = false),
-                          (cardState.rangeExpected = null),
-                          (errorElement.textContent = '设备未响应，请重试'),
-                          refreshRows())
-                      }, 10000)))
-                } catch (rangeError: any) {
-                  rangeGenerationAtSend === generation &&
-                    ((cardState.rangePending = false),
-                    (cardState.rangeExpected = null),
-                    (errorElement.textContent = rangeError.message || '调节失败'))
-                } finally {
-                  rangeGenerationAtSend === generation && refreshRows()
-                }
-              }),
+                      rangeRequestGeneration === cardState.rangeGeneration &&
+                      ((cardState.rangePending = false),
+                      (cardState.rangeExpected = null),
+                      (errorElement.textContent = '设备未响应，请重试'),
+                      refreshRows())
+                  }, 10000)),
+                  cardState.rangeTimer.unref?.())
+              } catch (rangeError: any) {
+                rangeGenerationAtSend === generation &&
+                  rangeRequestGeneration === cardState.rangeGeneration &&
+                  ((rangeEntry.draft = null),
+                  (cardState.rangePending = false),
+                  (cardState.rangeExpected = null),
+                  (errorElement.textContent = rangeError.message || '调节失败'))
+              } finally {
+                rangeGenerationAtSend === generation &&
+                  rangeRequestGeneration === cardState.rangeGeneration &&
+                  refreshRows()
+              }
+            }),
               rangeLabel.append(rangeOutput, rangeInput),
               cardSection.append(rangeLabel),
-              cardState.ranges.push({
-                key: rangeSpec.key,
-                label: rangeLabel,
-                output: rangeOutput,
-                input: rangeInput,
-              })
+              cardState.ranges.push(rangeEntry)
           }
         cardSection.append(errorElement), hostElement.append(cardSection)
         for (const observedNode of [
@@ -3023,30 +3330,54 @@ export function createPurifierExtras({
         ])
           observedNode && resizeObserver?.observe(observedNode)
       }
+    } else if (layoutChanged) {
+      // 仅顺序 / 列宽 / 行数变化时复用既有卡片，保留在途 pending 与输入焦点（上游 Kt 的复用分支）。
+      const cardsByEntityId = new Map<string, any>(
+          cards.map((existingCard: any): [string, any] => [String(existingCard.item.entityId), existingCard]),
+        ),
+        activeElement = doc.activeElement
+      cards = layout
+        .map((control: any, index: number) => {
+          const existingCard: any = cardsByEntityId.get(String(control.entityId))
+          if (!existingCard) return null
+          existingCard.item = control
+          hostElement.children[index] !== existingCard.section &&
+            hostElement.insertBefore(existingCard.section, hostElement.children[index] || null)
+          existingCard.section.style.order = index
+          return existingCard
+        })
+        .filter(Boolean) as any[]
+      activeElement &&
+        doc.activeElement !== activeElement &&
+        hostElement.contains?.(activeElement) &&
+        activeElement.focus?.({ preventScroll: true })
     }
+    previousLayoutSignature = controlSignature
     refreshRows()
+    if (layoutChanged && scrollTopSnapshot != null && scroller) scroller.scrollTop = scrollTopSnapshot
   }
   return {
     update: update,
+    refreshActions: refreshRows,
+    resetActions: resetActions,
     /** 弹窗隐藏时暂停卡片重排；重新可见时立即按最新状态重算。 */
     setVisible(nextVisible: boolean) {
-      isVisible !== nextVisible && ((isVisible = nextVisible), isVisible ? update(viewModel) : closeSelect())
+      if (isVisible === nextVisible) return
+      isVisible = nextVisible
+      if (isVisible) update(viewModel)
+      else closeSelect(), cancelActiveGestures()
     },
     dispose() {
-      defaultView?.removeEventListener?.('resize', positionSelectMenu),
-        (isVisible = false),
-        closeSelect(),
-        finishDrag(true),
-        resizeObserver?.disconnect(),
-        cards.forEach((cleanupCard: any) => {
-          clearTimeout(cleanupCard.timer), clearTimeout(cleanupCard.rangeTimer), cleanupCard.native?.dispose?.()
-        }),
-        doc.removeEventListener?.('pointerdown', onDocumentPointerDown),
-        doc.removeEventListener?.('scroll', onDocumentScroll, true),
-        doc.removeEventListener?.('keydown', onEscapeKeydown, true),
-        generation++,
-        (cards = []),
-        hostElement.replaceChildren()
+      defaultView?.removeEventListener?.('resize', positionSelectMenu)
+      defaultView?.removeEventListener?.('blur', onWindowBlur)
+      doc.removeEventListener?.('visibilitychange', onVisibilityChange)
+      doc.removeEventListener?.('pointerdown', onDocumentPointerDown)
+      doc.removeEventListener?.('scroll', onDocumentScroll, true)
+      doc.removeEventListener?.('keydown', onEscapeKeydown, true)
+      isVisible = false
+      availableStateByEntityId.clear()
+      extraTitleByEntityId.clear()
+      resetActions()
     },
   }
 }

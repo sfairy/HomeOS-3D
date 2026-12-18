@@ -1168,14 +1168,43 @@ async def _runtime_subscribe_and_stream(
         subscription.entity_ids = next_ids
         # set_subscription_entities 会顺带清空握手期残留帧：随后的快照才是权威数据。
         studio_ha.state_hub.set_subscription_entities(subscription.queue, next_ids)
-        if removed:
-            await studio_ha.remove_runtime_entity_watch(removed)
+        # 先登记新增、再移除旧项：remove_runtime_entity_watch 会触发 state_hub.retain，
+        # 顺序反了会把同批新增实体在 hub 里已有的缓存状态一起清掉。
         if added:
             await studio_ha.add_runtime_entity_watch(added, ensure_states=False)
+        if removed:
+            await studio_ha.remove_runtime_entity_watch(removed)
         runtime_queue_put(
             subscription.queue,
             _runtime_snapshot_frame(studio_ha.state_hub, await studio_ha.state_hub.snapshot(next_ids)),
         )
+        # 增量订阅的新增实体往往不在 state_hub 缓存里（编辑器刚勾选的附加功能实体等）：
+        # 上游 0.9.8 换订阅会新建连接并在握手后 `ensure_entity_states` 补全；
+        # 这里走 `update_subscription` 原地换订阅，必须同样异步补全并回推补全快照，
+        # 否则新实体在 HA 下次状态变化前会一直缺失（卡片停在「正在读取… / 设备不可用」）。
+        if added:
+
+            async def hydrate_added(connector: Any, added_ids: set[str]) -> None:
+                try:
+                    await connector.ensure_entity_states(added_ids)
+                    hydrated = await connector.state_hub.snapshot(added_ids)
+                    if hydrated:
+                        runtime_queue_put(
+                            subscription.queue,
+                            _runtime_snapshot_frame(connector.state_hub, hydrated),
+                        )
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    await _runtime_log(
+                        websocket,
+                        "warning",
+                        "实时订阅增量状态补全失败，继续转发事件",
+                        {**context, "phase": "subscribe_update_hydrate"},
+                        details=traceback.format_exc(),
+                    )
+
+            tasks.start_soon(hydrate_added, studio_ha, set(added))
         await _runtime_log(
             websocket,
             "info",

@@ -18,12 +18,50 @@ export type OpenerSectionChrome = {
   renderPanel: () => unknown
 }
 
-type OpenerMotionFields = {
+export type OpenerModelRecord = {
   id?: string
+  modelId?: string
+  legacyModels?: ReadonlyArray<{ id?: string; modelId?: string }>
+}
+
+export type OpenerMotionFields = {
+  id?: string
+  modelId?: string
   motionSource?: string
   estimateMotion?: boolean
   travelSeconds?: number
   openPercent?: number
+}
+
+/** 本层模型身份集合：当前模型 id + 合并前的 `legacyModels`（与 0.9.8 的 `Set([modelId, ...legacyModels])` 同口径）。 */
+export function openerModelIdSet(modelId: unknown, modelEntry?: OpenerModelRecord | null): Set<string> {
+  const ids = new Set<string>()
+  const primary = String(modelEntry?.id || modelEntry?.modelId || modelId || '')
+  if (primary) ids.add(primary)
+  if (modelId != null && String(modelId)) ids.add(String(modelId))
+  for (const legacyModel of modelEntry?.legacyModels || []) {
+    const legacyId = String(legacyModel?.id || legacyModel?.modelId || '')
+    if (legacyId) ids.add(legacyId)
+  }
+  return ids
+}
+
+/** 从楼层元数据里找当前条目绑定的模型（门 / 窗各自走自己的模型集合）。 */
+export function findOpenerModelEntry(
+  editorHost: { sceneMetadata?: { floors?: ReadonlyArray<Record<string, any>> } | null },
+  floorId: unknown,
+  modelId: unknown,
+  kind: 'door' | 'window',
+): OpenerModelRecord | undefined {
+  const floor = editorHost.sceneMetadata?.floors?.find(
+    (candidate) => String(candidate?.id || '') === String(floorId || ''),
+  )
+  if (!floor) return undefined
+  const models =
+    kind === 'door'
+      ? (floor.doors || []).filter((door: OpenerModelRecord & { doorType?: string }) => door.doorType !== 'frame-only')
+      : floor.windowOpeners || floor.windows || floor.windowSashes || []
+  return models.find((model: OpenerModelRecord) => String(model?.id || model?.modelId || '') === String(modelId || ''))
 }
 
 /** 首行说明：已有接触传感器时列名字，否则给「可单独使用」文案。 */
@@ -56,8 +94,8 @@ export function appendMotionSourceSelect(
   )
 }
 
-/** 全行程时间 + 最大显示开度。 */
-export function appendTravelAndOpenPercent(
+/** 全行程时间（只在有位置估算的绑定上显示）。 */
+export function appendTravelSecondsRow(
   deps: OpenerSectionChrome,
   settingsRow: HTMLElement,
   item: OpenerMotionFields,
@@ -74,6 +112,14 @@ export function appendTravelAndOpenPercent(
       deps.refreshEditorPreview()
     },
   )
+}
+
+/** 最大显示开度（开关型门与有位置估算的绑定都会显示）。 */
+export function appendOpenPercentRow(
+  deps: OpenerSectionChrome,
+  settingsRow: HTMLElement,
+  item: OpenerMotionFields,
+): void {
   deps.createNumberRow(
     settingsRow,
     '最大显示开度（%）',
@@ -88,7 +134,17 @@ export function appendTravelAndOpenPercent(
   )
 }
 
-/** 「无位置回报时显示估算动画」；`motionSource=contact` 且本层无接触传感器时提示保留姿态。`trailingHint` 给门点动型补一句说明。 */
+/** 全行程时间 + 最大显示开度。 */
+export function appendTravelAndOpenPercent(
+  deps: OpenerSectionChrome,
+  settingsRow: HTMLElement,
+  item: OpenerMotionFields,
+): void {
+  appendTravelSecondsRow(deps, settingsRow, item)
+  appendOpenPercentRow(deps, settingsRow, item)
+}
+
+/** 「无位置回报时显示估算动画」；`motionSource=contact` 且本层无接触传感器时提示保留姿态。 */
 export function appendEstimateMotionRow(
   deps: OpenerSectionChrome,
   sectionElement: HTMLElement,
@@ -105,13 +161,12 @@ export function appendEstimateMotionRow(
   estimateMotionInput.onchange = () => {
     item.estimateMotion = estimateMotionInput.checked
     deps.refreshEditorPreview()
-    deps.renderPanel()
   }
   estimateMotionRow.append(editorHost.createElement('span', '', '无位置回报时显示估算动画'), estimateMotionInput)
   options.trailingHint && estimateMotionRow.append(editorHost.createElement('small', '', options.trailingHint))
 }
 
-/** 预览开 / 关按钮；舞台没下发动作时禁用。 */
+/** 预览开 / 关按钮；模型缺失时禁用（与 0.9.8 一致）。 */
 export function buildOpenerPreviewControls(
   deps: OpenerSectionChrome,
   item: OpenerMotionFields,
@@ -119,6 +174,7 @@ export function buildOpenerPreviewControls(
     openLabel: string
     closeLabel: string
     preview?: (itemId: string, opening: boolean) => unknown
+    modelAvailable?: boolean
   },
 ): HTMLElement[] {
   const { editorHost } = deps,
@@ -130,7 +186,7 @@ export function buildOpenerPreviewControls(
     const previewButton = editorHost.createButton(previewLabel, () =>
       options.preview?.(String(item.id || ''), previewOpening),
     )
-    previewButton.disabled = !options.preview
+    previewButton.disabled = options.modelAvailable === false
     previewRow.append(previewButton)
   }
   return [previewRow, editorHost.createElement('p', 'i3d-note', '预览只检查模型动作，不发送设备指令。')]
