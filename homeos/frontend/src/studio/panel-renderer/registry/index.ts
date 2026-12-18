@@ -47,6 +47,8 @@ export {
   componentFamiliesForTypes,
 } from './sync-family'
 const rendererByComponentType = new Map<string, any>()
+/** 每个已渲染元素在首次渲染时记录的静态签名，用于原地 patch 前判断结构/静态样式是否变化。 */
+const staticSignatureByElement = new WeakMap<object, string>()
 
 function registerComponent(componentType: any, componentDefinition: any) {
   rendererByComponentType.set(componentType, componentDefinition)
@@ -84,7 +86,14 @@ export function ensureRegistryComponents(families?: Iterable<string>): Promise<s
 
 export function renderRegisteredComponent(componentProps: any, renderEnvironment: any) {
   const registeredRenderer = rendererByComponentType.get(componentProps.type)
-  if (registeredRenderer) return registeredRenderer.render(componentProps, renderEnvironment)
+  if (registeredRenderer) {
+    const renderedElement = registeredRenderer.render(componentProps, renderEnvironment)
+    if (renderedElement && typeof registeredRenderer.staticSignature == 'function') {
+      const staticSignature = registeredRenderer.staticSignature(componentProps, renderEnvironment)
+      if (staticSignature !== undefined) staticSignatureByElement.set(renderedElement, staticSignature)
+    }
+    return renderedElement
+  }
   const unknownComponentBox = domElement(document, 'div', 'hb-unknown-component')
   const unknownComponentTitle = domElement(document, 'strong', null, '控件尚未实现')
   const unknownComponentTypeElement = document.createElement('span')
@@ -93,4 +102,26 @@ export function renderRegisteredComponent(componentProps: any, renderEnvironment
     unknownComponentBox.append(unknownComponentTitle, unknownComponentTypeElement),
     unknownComponentBox
   )
+}
+
+/**
+ * 尝试原地增量更新已有组件 DOM。
+ * 返回 true 表示已完成 patch（调用方不应再 cleanup/replace）；false 表示需要回退整树重建。
+ */
+export function patchRegisteredComponent(
+  componentProps: any,
+  renderEnvironment: any,
+  existingElement: HTMLElement | null | undefined,
+): boolean {
+  const registeredRenderer = rendererByComponentType.get(componentProps?.type)
+  if (!existingElement || !registeredRenderer || typeof registeredRenderer.patch != 'function') return false
+  if (typeof registeredRenderer.staticSignature == 'function') {
+    const nextSignature = registeredRenderer.staticSignature(componentProps, renderEnvironment)
+    if (nextSignature === undefined || staticSignatureByElement.get(existingElement) !== nextSignature) return false
+  }
+  try {
+    return registeredRenderer.patch(existingElement, componentProps, renderEnvironment) === true
+  } catch {
+    return false
+  }
 }

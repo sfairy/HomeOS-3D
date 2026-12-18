@@ -144,6 +144,7 @@ import { controlErrorText } from '@/studio/shared/util/control-error'
 
 /** 注入依赖袋的 `getComputedStyle` 必须**钉死接收者**：消费者写成 `deps.getComputedStyle(el)` 时接收者是袋对象本身，而 WebIDL 只认 Window，普通对象直接 `TypeError: Illegal invocation`（断点会在 `syncPanelChrome → refreshStageUi → toggleModuleTabsCore` 才暴露，而`stage-handlers.ts` 里的裸调用反而没事）。 */
 const getComputedStyleForDeps = (measurementTarget: Element) => window.getComputedStyle(measurementTarget)
+const EMPTY_STAGE_BINDINGS: any[] = []
 
 export function mountStage(mountOptions: any) {
   const { THREE: three, container: element, canvas: canvasElement } = mountOptions
@@ -3122,57 +3123,138 @@ export function mountStage(mountOptions: any) {
       }
     })
   /** 窗扇动效的输入：窗磁（布尔）与开窗器（百分比）合并成绑定表；开窗器命中的窗磁要从表里摘掉。 */
+  type WindowMotionInputPlan = {
+    bindings: any[]
+    states: Record<string, any>
+    scope?: any
+    animateInitial?: boolean
+  }
+  let windowMotionInputCache: {
+    isEditing: boolean
+    securityWindows: any[]
+    configuredOpeners: any[]
+    sceneId: any
+    sceneRevision: any
+    selectedSecurityKind: any
+    selectedWindowId: string | null
+    selectedWindowOpen: boolean | null
+    deviceStates: any
+    coverRevision: number
+    plan: WindowMotionInputPlan
+  } | null = null
   function buildWindowMotionInput() {
-    const securityWindows = ctx.options.security?.windows || [],
-      configuredOpeners = ctx.options.environment?.windowOpeners || []
-    // 配置态只预览「当前选中的那一扇」：把它的窗磁换成临时实体，按开/关铺一帧目标值。上游 `_0x4bda73('window')` 同口径，其余窗扇保持几何默认开度。
-    if (ctx.isEditing) {
-      windowOpenerResolver.begin(mountOptions.document?.sceneId, [])
-      windowOpenerPreviews.clear()
-      const selectedWindowPreview = ctx.selectedLockEntry
-      if (
-        ctx.selectedSecurityKind !== 'window' ||
-        !selectedWindowPreview?.id ||
-        !String(selectedWindowPreview.id).startsWith('window:')
-      )
-        return { bindings: [] as any[], states: {} as Record<string, any> }
-      const selectedWindowBinding = securityWindows.find(
-        (securityWindowItem: any) => securityWindowItem.id === String(selectedWindowPreview.id).slice('window:'.length),
-      )
-      if (!selectedWindowBinding) return { bindings: [] as any[], states: {} as Record<string, any> }
-      const previewWindowEntityId = selectedWindowBinding.doorEntityId || '__hb_window_motion_preview__'
-      return {
-        bindings: [
-          {
-            ...selectedWindowBinding,
-            doorSource: 'sensor',
-            doorEntityId: previewWindowEntityId,
-          },
-        ],
-        states: {
-          [previewWindowEntityId]: {
-            state: selectedWindowPreview.open ? 'open' : 'closed',
-            available: true,
-          },
-        },
-        animateInitial: true,
-        scope: mountOptions.document?.sceneId,
+    const securityWindows = ctx.options.security?.windows || EMPTY_STAGE_BINDINGS,
+      configuredOpeners = ctx.options.environment?.windowOpeners || EMPTY_STAGE_BINDINGS,
+      sceneId = mountOptions.document?.sceneId,
+      sceneRevision = mountOptions.sceneRevision,
+      isEditing = ctx.isEditing === true,
+      selectedSecurityKind = isEditing ? ctx.selectedSecurityKind : null,
+      selectedWindowPreview = isEditing ? ctx.selectedLockEntry : null,
+      selectedWindowId =
+        isEditing && selectedSecurityKind === 'window' && selectedWindowPreview?.id
+          ? String(selectedWindowPreview.id)
+          : null,
+      selectedWindowOpen = selectedWindowId !== null ? selectedWindowPreview?.open === true : null,
+      deviceStates = ctx.deviceStates,
+      usesOpeners = !isEditing && configuredOpeners.length > 0,
+      coverRevision = usesOpeners ? coverFeedback.revision : 0,
+      cache = windowMotionInputCache
+    if (
+      cache &&
+      cache.isEditing === isEditing &&
+      cache.securityWindows === securityWindows &&
+      cache.configuredOpeners === configuredOpeners &&
+      cache.sceneId === sceneId &&
+      cache.sceneRevision === sceneRevision &&
+      cache.selectedSecurityKind === selectedSecurityKind &&
+      cache.selectedWindowId === selectedWindowId &&
+      cache.selectedWindowOpen === selectedWindowOpen &&
+      cache.coverRevision === coverRevision
+    ) {
+      if (isEditing) return cache.plan
+      if (!usesOpeners) {
+        if (cache.plan.states !== deviceStates) cache.plan.states = deviceStates
+        cache.deviceStates = deviceStates
+        return cache.plan
       }
+      if (cache.deviceStates === deviceStates) return cache.plan
+    }
+    // 配置态只预览「当前选中的那一扇」：把它的窗磁换成临时实体，按开/关铺一帧目标值。上游 `_0x4bda73('window')` 同口径，其余窗扇保持几何默认开度。
+    if (isEditing) {
+      windowOpenerResolver.begin(sceneId, [])
+      windowOpenerPreviews.clear()
+      let plan: WindowMotionInputPlan
+      if (!selectedWindowId || !selectedWindowId.startsWith('window:'))
+        plan = { bindings: [] as any[], states: {} as Record<string, any> }
+      else {
+        const selectedWindowBinding = securityWindows.find(
+          (securityWindowItem: any) => securityWindowItem.id === selectedWindowId.slice('window:'.length),
+        )
+        if (!selectedWindowBinding) plan = { bindings: [] as any[], states: {} as Record<string, any> }
+        else {
+          const previewWindowEntityId = selectedWindowBinding.doorEntityId || '__hb_window_motion_preview__'
+          plan = {
+            bindings: [
+              {
+                ...selectedWindowBinding,
+                doorSource: 'sensor',
+                doorEntityId: previewWindowEntityId,
+              },
+            ],
+            states: {
+              [previewWindowEntityId]: {
+                state: selectedWindowOpen ? 'open' : 'closed',
+                available: true,
+              },
+            },
+            animateInitial: true,
+            scope: sceneId,
+          }
+        }
+      }
+      windowMotionInputCache = {
+        isEditing,
+        securityWindows,
+        configuredOpeners,
+        sceneId,
+        sceneRevision,
+        selectedSecurityKind,
+        selectedWindowId,
+        selectedWindowOpen,
+        deviceStates,
+        coverRevision,
+        plan,
+      }
+      return plan
     }
     if (!configuredOpeners.length) {
-      windowOpenerResolver.begin(mountOptions.document?.sceneId, [])
+      windowOpenerResolver.begin(sceneId, [])
       windowOpenerPreviews.clear()
-      return {
+      const plan: WindowMotionInputPlan = {
         bindings: securityWindows,
-        states: ctx.deviceStates,
-        scope: mountOptions.document?.sceneId,
+        states: deviceStates,
+        scope: sceneId,
       }
+      windowMotionInputCache = {
+        isEditing,
+        securityWindows,
+        configuredOpeners,
+        sceneId,
+        sceneRevision,
+        selectedSecurityKind,
+        selectedWindowId,
+        selectedWindowOpen,
+        deviceStates,
+        coverRevision,
+        plan,
+      }
+      return plan
     }
     const openers = windowOpeners().filter(
       (openerEntry: any) => openerEntry.windowOpener && openerEntry.entityId && openerEntry.modelAvailable,
     )
     windowOpenerResolver.begin(
-      mountOptions.document?.sceneId,
+      sceneId,
       openers.map((openerEntry: any) => openerEntry.id),
     )
     windowOpenerPreviews.clear()
@@ -3180,7 +3262,7 @@ export function mountStage(mountOptions: any) {
       windowBindings: any[] = []
     for (const opener of openers) {
       const contacts = windowContacts(opener, securityWindows, stageModelIndex.window(opener.floorId, opener.modelId)),
-        openerCoverState = coverState(opener.entityId, (ctx.deviceStates as any)[opener.entityId], {
+        openerCoverState = coverState(opener.entityId, (deviceStates as any)[opener.entityId], {
           coverKind: 'window-opener',
         }),
         openerPreviewState =
@@ -3189,13 +3271,7 @@ export function mountStage(mountOptions: any) {
             moving: false,
             preview: false,
           }) || {},
-        resolved = windowOpenerResolver.resolve(
-          opener,
-          contacts,
-          ctx.deviceStates,
-          openerCoverState,
-          openerPreviewState,
-        )
+        resolved = windowOpenerResolver.resolve(opener, contacts, deviceStates, openerCoverState, openerPreviewState)
       contacts.forEach((contact) => contactBindingSet.add(contact))
       windowOpenerPreviews.set(opener.modelId + ':' + opener.floorId, resolved)
       windowBindings.push({
@@ -3207,14 +3283,28 @@ export function mountStage(mountOptions: any) {
         duration: contacts[0]?.duration ?? 0.7,
       })
     }
-    return {
+    const plan: WindowMotionInputPlan = {
       bindings: [
         ...securityWindows.filter((securityWindow: any) => !contactBindingSet.has(securityWindow)),
         ...windowBindings,
       ],
-      states: ctx.deviceStates,
-      scope: mountOptions.document?.sceneId,
+      states: deviceStates,
+      scope: sceneId,
     }
+    windowMotionInputCache = {
+      isEditing,
+      securityWindows,
+      configuredOpeners,
+      sceneId,
+      sceneRevision,
+      selectedSecurityKind,
+      selectedWindowId,
+      selectedWindowOpen,
+      deviceStates,
+      coverRevision,
+      plan,
+    }
+    return plan
   }
   const lockBindings = () =>
       (ctx.options.security?.locks || [])
@@ -3357,11 +3447,63 @@ export function mountStage(mountOptions: any) {
         )
       : securityBindingEntries
   }
+  let lockMotionInputCache: {
+    isEditing: boolean
+    hasSelectedLockEntry: boolean
+    selectedSecurityKind: any
+    selectedLockId: string | null
+    selectedLockOpen: boolean | null
+    lockBindingList: any[]
+    doorOpenerList: any[]
+    deviceStates: any
+    plan: { bindings: any[]; states: Record<string, any> }
+  } | null = null
   function buildLockMotionInput() {
-    const lockBindingList = ctx.options.security?.locks || [],
-      doorOpenerList = ctx.options.environment?.doorOpeners || [],
-      doorKey = (floorId: unknown, modelId: unknown) => JSON.stringify([floorId || '', modelId || '']),
-      openerByDoorKey = new Map<string, any>()
+    const lockBindingList = ctx.options.security?.locks || EMPTY_STAGE_BINDINGS,
+      doorOpenerList = ctx.options.environment?.doorOpeners || EMPTY_STAGE_BINDINGS,
+      isEditing = ctx.isEditing === true,
+      hasSelectedLockEntry = !!ctx.selectedLockEntry,
+      selectedSecurityKind = isEditing ? ctx.selectedSecurityKind : null,
+      selectedLockEntry = isEditing && selectedSecurityKind === 'lock' ? ctx.selectedLockEntry : null,
+      selectedLockId = selectedLockEntry?.id ? String(selectedLockEntry.id) : null,
+      selectedLockOpen = selectedLockId !== null ? selectedLockEntry?.open === true : null,
+      deviceStates = ctx.deviceStates,
+      overridesStates = selectedLockId !== null,
+      cache = lockMotionInputCache
+    if (
+      cache &&
+      cache.isEditing === isEditing &&
+      cache.hasSelectedLockEntry === hasSelectedLockEntry &&
+      cache.selectedSecurityKind === selectedSecurityKind &&
+      cache.selectedLockId === selectedLockId &&
+      cache.selectedLockOpen === selectedLockOpen &&
+      cache.lockBindingList === lockBindingList &&
+      cache.doorOpenerList === doorOpenerList
+    ) {
+      if (!overridesStates) {
+        if (cache.plan.states !== deviceStates) cache.plan.states = deviceStates
+        cache.deviceStates = deviceStates
+        return cache.plan
+      }
+      if (cache.deviceStates === deviceStates) return cache.plan
+    }
+    const doorKey = (floorId: unknown, modelId: unknown) => JSON.stringify([floorId || '', modelId || ''])
+    if (isEditing && !hasSelectedLockEntry) {
+      const plan = { bindings: EMPTY_STAGE_BINDINGS, states: {} as Record<string, any> }
+      lockMotionInputCache = {
+        isEditing,
+        hasSelectedLockEntry,
+        selectedSecurityKind,
+        selectedLockId,
+        selectedLockOpen,
+        lockBindingList,
+        doorOpenerList,
+        deviceStates,
+        plan,
+      }
+      return plan
+    }
+    const openerByDoorKey = new Map<string, any>()
     for (const doorOpenerEntry of doorOpenerList)
       openerByDoorKey.set(doorKey(doorOpenerEntry.floorId, doorOpenerEntry.modelId), doorOpenerEntry)
     /** 门锁绑定挂上同扇开门器；仅有开门器没有门磁的门也要进动画列表。 */
@@ -3391,42 +3533,54 @@ export function mountStage(mountOptions: any) {
       }
       return enriched
     }
-    if (ctx.isEditing && !ctx.selectedLockEntry)
-      return {
-        bindings: [] as any[],
-        states: {} as Record<string, any>,
-      }
-    if (!ctx.isEditing || ctx.selectedSecurityKind !== 'lock' || !ctx.selectedLockEntry?.id)
-      return {
+    let plan: { bindings: any[]; states: Record<string, any> }
+    if (!isEditing || selectedSecurityKind !== 'lock' || !selectedLockId) {
+      plan = {
         bindings: withDoorOpeners(lockBindingList),
-        states: ctx.deviceStates,
+        states: deviceStates,
       }
-    const replace = ctx.selectedLockEntry.id.replace(/^lock:/, ''),
-      selectedLockBinding = lockBindingList.find((matchedLock: any) => matchedLock.id === replace)
-    if (!selectedLockBinding)
-      return {
-        bindings: withDoorOpeners(lockBindingList),
-        states: ctx.deviceStates,
+    } else {
+      const replace = selectedLockId.replace(/^lock:/, ''),
+        selectedLockBinding = lockBindingList.find((matchedLock: any) => matchedLock.id === replace)
+      if (!selectedLockBinding)
+        plan = {
+          bindings: withDoorOpeners(lockBindingList),
+          states: deviceStates,
+        }
+      else {
+        const lockPreviewEntityId = selectedLockBinding.doorEntityId || '__hb_lock_motion_preview__',
+          lockPreviewEntry = {
+            ...selectedLockBinding,
+            doorEntityId: lockPreviewEntityId,
+          }
+        plan = {
+          bindings: withDoorOpeners(
+            lockBindingList.map((lockPreviewBinding: any) =>
+              lockPreviewBinding === selectedLockBinding ? lockPreviewEntry : lockPreviewBinding,
+            ),
+          ),
+          states: {
+            ...deviceStates,
+            [lockPreviewEntityId]: {
+              state: selectedLockOpen ? 'open' : 'closed',
+              available: true,
+            },
+          },
+        }
       }
-    const lockPreviewEntityId = selectedLockBinding.doorEntityId || '__hb_lock_motion_preview__',
-      lockPreviewEntry = {
-        ...selectedLockBinding,
-        doorEntityId: lockPreviewEntityId,
-      }
-    return {
-      bindings: withDoorOpeners(
-        lockBindingList.map((lockPreviewBinding: any) =>
-          lockPreviewBinding === selectedLockBinding ? lockPreviewEntry : lockPreviewBinding,
-        ),
-      ),
-      states: {
-        ...ctx.deviceStates,
-        [lockPreviewEntityId]: {
-          state: ctx.selectedLockEntry.open ? 'open' : 'closed',
-          available: true,
-        },
-      },
     }
+    lockMotionInputCache = {
+      isEditing,
+      hasSelectedLockEntry,
+      selectedSecurityKind,
+      selectedLockId,
+      selectedLockOpen,
+      lockBindingList,
+      doorOpenerList,
+      deviceStates,
+      plan,
+    }
+    return plan
   }
   /** 绑定 id 口径：`entryMatchesId` 薄转发（设备大类带 `<deviceKind>:` 前缀 vs 编辑器裸 id）。 */
   const matchesBindingId = (bindingEntry: any, bindingLookupId: any) => entryMatchesId(bindingEntry, bindingLookupId)

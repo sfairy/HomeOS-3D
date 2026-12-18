@@ -36,6 +36,20 @@ export interface HaEntityState extends HaEntity {
 /** 实体映射表（entity_id -> HaEntityState） */
 export type EntitiesMap = Record<string, HaEntityState>
 
+/** 派生索引 Worker 输入的紧凑实体投影：仅保留 applyEntityDerivedKey 实际消费的字段，避免整份 attributes 跨线程克隆。 */
+export interface DerivedEntityProjection {
+  state: string
+  attributes?: Record<string, unknown>
+  last_changed?: string
+}
+
+/** 派生 Worker 增量 patch 的投影载荷（old/new 只为派生所需字段）。 */
+export interface DerivedEntityPatch {
+  entity_id: string
+  oldEntity: DerivedEntityProjection | null
+  newEntity: DerivedEntityProjection | null
+}
+
 /** 实体加载阶段：ready=就绪，hydrating=从缓存水合中，rebuilding=重建派生索引中 */
 export type EntityLoadPhase = 'ready' | 'hydrating' | 'rebuilding'
 
@@ -263,7 +277,7 @@ export interface DerivedOfflineEntry {
   last_changed: string // 最近变化时间
 }
 
-/** 派生索引增量 patch（Worker 端计算、主线程增量应用）。仅携带「受影响域」的索引片段与二级索引（电池/离线）的增删，避免「全量克隆 + 全量快照往返」的 O(n) 开销。 */
+/** 派生索引增量 patch（Worker 端计算、主线程增量应用）。只携带受影响域的计数变化、成员增删与二级索引增删，避免整域数组回传和主线程重建 Set。 */
 export interface DerivedSnapshotPatch {
   epoch: number // Worker 基线版本号
   counts: {
@@ -272,8 +286,10 @@ export interface DerivedSnapshotPatch {
     climateCount: number // 空调/气候设备数
   }
   domainCounts: Record<string, number> // 受影响域 -> 新计数
-  domainEntityIndex: Record<string, string[]> // 受影响域 -> 新实体数组
-  sensorIndex: Record<string, string[]> // 受影响 sensor 域 -> 新实体数组
+  domainEntityAdded: Record<string, string[]> // 受影响域 -> 新增实体 ID
+  domainEntityRemoved: Record<string, string[]> // 受影响域 -> 移除实体 ID
+  sensorAdded: Record<string, string[]> // 受影响 sensor 域 -> 新增实体 ID
+  sensorRemoved: Record<string, string[]> // 受影响 sensor 域 -> 移除实体 ID
   batteryAdded: DerivedBatteryEntry[] // 新增电池设备
   batteryRemoved: string[] // 移除的电池设备 ID
   offlineAdded: DerivedOfflineEntry[] // 新增离线设备
@@ -295,11 +311,11 @@ export interface DerivedSnapshotTargets {
 /** 派生 Worker API（Web Worker 中执行重建/增量 patch） */
 export interface DerivedWorkerApi {
   rebuildDerivedSnapshot: (
-    entities: EntitiesMap,
+    entities: Record<string, DerivedEntityProjection>,
     opts?: { deferSecondary?: boolean },
   ) => Promise<{ epoch: number; snapshot: DerivedSnapshot }> // 全量重建派生快照（建立基线）
   patchDerivedSnapshot: (
-    patches: EntityPatch[],
+    patches: DerivedEntityPatch[],
     opts?: { deferSecondary?: boolean; expectedEpoch: number },
   ) => Promise<DerivedSnapshotPatch | null> // 增量 patch 派生索引（无基线/失步时返回 null）
 }

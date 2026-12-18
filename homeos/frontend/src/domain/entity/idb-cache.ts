@@ -4,10 +4,15 @@ import { getFrontendConfig } from '@/kernel/config/frontend-config.store'
 import { logger } from '@/kernel/core/logger'
 
 const DB_NAME = 'homeos_entity_cache'
-const DB_VERSION = 2
+const DB_VERSION = 3
 const STORE_NAME = 'snapshots'
 /** 分片键分隔符：缓存隔离键与分片域之间的连接符（读取时按此前缀过滤分片键） */
 const SHARD_SEP = '::shard::'
+/** 域内稳定桶数量：按实体 ID 哈希分桶，单实体变化只需重写其所在桶。 */
+const SHARD_BUCKET_COUNT = 64
+const SHARD_BUCKET_INFIX = '::bucket::'
+/** 单次事务最多写入的分片数；超过后拆到空闲任务，避免全量写入形成长任务。 */
+const SHARD_WRITE_CHUNK_SIZE = 16
 
 let dbPromise: Promise<IDBDatabase> | null = null
 
@@ -54,16 +59,31 @@ function resetDbPromise(): void {
   dbPromise = null
 }
 
+/** 实体 ID 的稳定桶编号（FNV-1a），与实体集合增删无关。 */
+export function entityCacheBucketOf(entityId: string): number {
+  let hash = 2166136261
+  for (let i = 0; i < entityId.length; i++) {
+    hash ^= entityId.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return (hash >>> 0) % SHARD_BUCKET_COUNT
+}
+
+/** 构造「域 + 稳定桶」分片标识，供写入方按桶聚合实体。 */
+export function entityCacheShardToken(domain: string, entityId: string): string {
+  return `${domain}${SHARD_BUCKET_INFIX}${entityCacheBucketOf(entityId).toString(36)}`
+}
+
 /**
- * 构造某缓存隔离键下指定域的分片键。
- * 分片键 = `{cacheKey}::shard::{domain}`，同一用户的缓存按域拆分存储。
+ * 构造某缓存隔离键下指定分片的分片键。
+ * 分片键 = `{cacheKey}::shard::{domain}::bucket::{bucket}`，同一用户的缓存按域内桶拆分存储。
  *
  * @param cacheKey 缓存隔离键。
- * @param domain 实体域（如 light / sensor）。
+ * @param token 分片标识（域 + 稳定桶）。
  * @returns 分片键字符串。
  */
-function buildShardKey(cacheKey: string, domain: string): string {
-  return `${cacheKey}${SHARD_SEP}${domain}`
+function buildShardKey(cacheKey: string, token: string): string {
+  return `${cacheKey}${SHARD_SEP}${token}`
 }
 
 function deleteDatabase(): Promise<void> {
@@ -113,6 +133,8 @@ function openDb(recreating = false): Promise<IDBDatabase> {
 
     req.onupgradeneeded = () => {
       ensureObjectStore(req.result)
+      // 分片格式升级（域分片 → 域 + 稳定桶）：清掉旧格式残留，避免新旧分片在读取时混用。
+      req.transaction?.objectStore(STORE_NAME).clear()
     }
 
     req.onsuccess = () => {
@@ -227,32 +249,63 @@ export async function loadEntityCache(
   }
 }
 
+function yieldShardWriteChunk(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(() => resolve(), { timeout: 200 })
+    } else {
+      setTimeout(resolve, 0)
+    }
+  })
+}
+
 /**
  * 分片增量写入 IndexedDB。
- * 仅重写传入的分片（按域分组），未涉及的域分片保持不变，
+ * 仅重写传入的分片（按「域 + 稳定桶」分组），未涉及的分片保持不变，
  * 显著降低高频状态推送下的 IDB 写入量。
+ *
+ * `fullSnapshot` 为 true 时，写入完成后会清理该 cacheKey 下不再存在的旧分片（含旧格式域分片）。
  */
 export async function saveEntityCacheShards(
   cacheKey: string,
   shards: Record<string, HaEntityState[]>,
+  options: { fullSnapshot?: boolean } = {},
 ): Promise<boolean> {
   if (!cacheKey || !isEntityCacheEnabled()) return false
-  const domains = Object.keys(shards)
-  if (!domains.length) return false
+  const tokens = Object.keys(shards)
+  if (!tokens.length) return false
   try {
     const now = Date.now()
-    await withStore('readwrite', async (store) => {
-      for (let i = 0; i < domains.length; i++) {
-        const shardKey = buildShardKey(cacheKey, domains[i])
-        const list = shards[domains[i]] || []
-        if (!list.length) {
-          // 空分片：删除残留记录（该域实体已全部移除）
-          await idbRequest(store.delete(shardKey))
-        } else {
-          await idbRequest(store.put({ savedAt: now, entities: list }, shardKey))
+    const writtenKeys = new Set<string>()
+    for (let start = 0; start < tokens.length; start += SHARD_WRITE_CHUNK_SIZE) {
+      if (start > 0) await yieldShardWriteChunk()
+      const chunkTokens = tokens.slice(start, start + SHARD_WRITE_CHUNK_SIZE)
+      await withStore('readwrite', async (store) => {
+        for (let i = 0; i < chunkTokens.length; i++) {
+          const token = chunkTokens[i]
+          const shardKey = buildShardKey(cacheKey, token)
+          const list = shards[token] || []
+          writtenKeys.add(shardKey)
+          if (!list.length) {
+            // 空分片：删除残留记录（该桶实体已全部移除）
+            await idbRequest(store.delete(shardKey))
+          } else {
+            await idbRequest(store.put({ savedAt: now, entities: list }, shardKey))
+          }
         }
-      }
-    })
+      })
+    }
+    if (options.fullSnapshot) {
+      await withStore('readwrite', async (store) => {
+        const allKeys = (await idbRequest(store.getAllKeys())) as IDBValidKey[]
+        for (let i = 0; i < allKeys.length; i++) {
+          const k = allKeys[i]
+          if (typeof k === 'string' && k.startsWith(cacheKey + SHARD_SEP) && !writtenKeys.has(k)) {
+            await idbRequest(store.delete(k))
+          }
+        }
+      })
+    }
     return true
   } catch (e: unknown) {
     const detail = e instanceof Error ? e.message : String(e)

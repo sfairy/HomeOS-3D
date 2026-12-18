@@ -53,6 +53,7 @@ import type { ControlOutcome, ControlPayload } from '@/domain/entity/store/contr
 import {
   buildEntityCacheKey,
   clearEntityCache,
+  entityCacheShardToken,
   getEntityCacheSaveDebounceMs,
   isEntityCacheEnabled,
   loadEntityCache,
@@ -1086,6 +1087,8 @@ export function createEntityCacheHelpers(deps: EntityCacheDeps) {
   let persistCacheTimer: PersistTimer = null
   let persistCacheDirty = false
   let dirtyEntityIds = new Set<string>()
+  /** 脏集合变更代数：异步写入期间若有新变更，则写入完成后不得误清空新脏标记。 */
+  let dirtyGeneration = 0
   /**
    * 最近一次真正写过 / 读过的缓存隔离键。
    *
@@ -1099,57 +1102,64 @@ export function createEntityCacheHelpers(deps: EntityCacheDeps) {
 
   function markEntityCacheDirty(entityId: string) {
     if (entityId) dirtyEntityIds.add(entityId)
+    dirtyGeneration += 1
     persistCacheDirty = true
   }
 
-  /** 收集本次需持久化的实体数据（按域分组）。增量路径写 dirty 域分片；全量路径整库按域覆盖。 */
-  function collectEntitiesForPersist(): Record<string, HaEntityState[]> | null {
+  /**
+   * 收集本次需持久化的实体数据（按「域 + 稳定桶」分片）。
+   * 增量路径只重写包含脏实体的桶；全量路径覆盖所有桶并可清理过期分片。
+   */
+  function collectEntitiesForPersist(): { shards: Record<string, HaEntityState[]>; fullSnapshot: boolean } | null {
     const raw = toRaw(deps.entities)
     const totalKeys = Object.keys(raw).length
     const dirtyRatio = totalKeys ? dirtyEntityIds.size / totalKeys : 0
-    if (dirtyEntityIds.size > 0 && dirtyRatio < FULL_SNAPSHOT_DIRTY_RATIO) {
-      const byDomain: Record<string, HaEntityState[]> = {}
-      const dirtyDomains = new Set<string>()
+    const fullSnapshot = !(dirtyEntityIds.size > 0 && dirtyRatio < FULL_SNAPSHOT_DIRTY_RATIO)
+    let targetTokens: Set<string> | null = null
+    if (!fullSnapshot) {
+      targetTokens = new Set<string>()
       for (const id of dirtyEntityIds) {
-        const d = getEntityDomain(id)
-        if (d) dirtyDomains.add(d)
+        const domain = getEntityDomain(id)
+        if (domain) targetTokens.add(entityCacheShardToken(domain, id))
       }
-      for (const key in raw) {
-        const e = raw[key]
-        if (!e || e._optimistic) continue
-        const domain = getEntityDomain(key)
-        if (!dirtyDomains.has(domain)) continue
-        ;(byDomain[domain] ??= []).push(e)
-      }
-      // dirty 域中内存已无实体的域：写入空数组以删除残留分片
-      for (const d of dirtyDomains) {
-        if (byDomain[d] === undefined) byDomain[d] = []
-      }
-      return byDomain
+      if (!targetTokens.size) return null
     }
-    const byDomain: Record<string, HaEntityState[]> = {}
+    const shards: Record<string, HaEntityState[]> = {}
     for (const key in raw) {
       const e = raw[key]
       if (!e || e._optimistic) continue
       const domain = getEntityDomain(key)
-      ;(byDomain[domain] ??= []).push(e)
+      if (!domain) continue
+      const token = entityCacheShardToken(domain, key)
+      if (targetTokens && !targetTokens.has(token)) continue
+      ;(shards[token] ??= []).push(e)
     }
-    return Object.keys(byDomain).length ? byDomain : null
+    if (targetTokens) {
+      // 脏桶中已无实体（含实体删除 / 仅剩乐观态）：写入空数组以删除该桶残留分片
+      for (const token of targetTokens) {
+        if (shards[token] === undefined) shards[token] = []
+      }
+      return { shards, fullSnapshot: false }
+    }
+    return Object.keys(shards).length ? { shards, fullSnapshot: true } : null
   }
 
   /** 立即持久化实体缓存到 IDB；失败仅调试日志，不阻塞主流程。 */
   async function persistEntityCacheNow() {
     if (!isEntityCacheEnabled()) return
     try {
-      const byDomain = collectEntitiesForPersist()
-      if (!byDomain) return
+      const snapshot = collectEntitiesForPersist()
+      if (!snapshot) return
+      const startedGeneration = dirtyGeneration
       const cacheKey = deps.currentEntityCacheKey()
       lastWrittenCacheKey = cacheKey
-      const ok = await saveEntityCacheShards(cacheKey, byDomain)
+      const ok = await saveEntityCacheShards(cacheKey, snapshot.shards, {
+        fullSnapshot: snapshot.fullSnapshot,
+      })
       if (ok) {
         deps.entitiesCacheSavedAt.value = Date.now()
         lastPersistAt = Date.now()
-        dirtyEntityIds.clear()
+        if (dirtyGeneration === startedGeneration) dirtyEntityIds.clear()
       }
     } catch (e) {
       const err = e as { message?: string }
@@ -1174,6 +1184,7 @@ export function createEntityCacheHelpers(deps: EntityCacheDeps) {
    */
   function clearDirtyEntities() {
     dirtyEntityIds = new Set<string>()
+    dirtyGeneration += 1
     persistCacheDirty = false
   }
 
@@ -1185,6 +1196,7 @@ export function createEntityCacheHelpers(deps: EntityCacheDeps) {
     const cacheKey = lastWrittenCacheKey
     lastWrittenCacheKey = null
     dirtyEntityIds = new Set<string>()
+    dirtyGeneration += 1
     persistCacheDirty = false
     if (!cacheKey) return false
     return clearEntityCache(cacheKey)
@@ -1345,6 +1357,11 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
     offlineDevices: deps.offlineDevices,
   }
 
+  // Worker patch 主线程串行队列：同一时刻只允许一个 patch 在途，期间新到的 patches 合并到下一批。
+  let workerPatchQueue = new Map<string, EntityPatch>()
+  let workerPatchDrainScheduled = false
+  let workerPatchInFlight = false
+
   /** 通过 Worker 全量重建派生索引；Worker 不可用时回退主线程。 */
   async function rebuildDerivedDataViaWorker(): Promise<void> {
     try {
@@ -1396,6 +1413,7 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
     domainCounts.clear()
     domainEntityIndex.clear()
     cachedDomains.value = []
+    workerPatchQueue.clear()
     invalidateDerivedWorkerBaseline()
   }
 
@@ -1413,6 +1431,69 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
     cachedDomains.value = nextDomains
   }
 
+  function scheduleWorkerPatchDrain(): void {
+    if (workerPatchInFlight || workerPatchDrainScheduled || !workerPatchQueue.size) return
+    workerPatchDrainScheduled = true
+    Promise.resolve().then(() => {
+      workerPatchDrainScheduled = false
+      void drainWorkerDerivedPatches()
+    })
+  }
+
+  function enqueueWorkerDerivedPatches(patches: EntityPatch[]): void {
+    for (let index = 0; index < patches.length; index++) {
+      const patch = patches[index]
+      if (!patch?.entity_id) continue
+      const previous = workerPatchQueue.get(patch.entity_id)
+      workerPatchQueue.set(patch.entity_id, {
+        entity_id: patch.entity_id,
+        // 同批合并保留最早旧值与最新新值；oldEntity === null 是有效信息（首次出现），不能用 ??
+        oldEntity: previous ? previous.oldEntity : patch.oldEntity,
+        newEntity: patch.newEntity,
+      })
+    }
+    scheduleWorkerPatchDrain()
+  }
+
+  async function drainWorkerDerivedPatches(): Promise<void> {
+    if (workerPatchInFlight) return
+    workerPatchInFlight = true
+    try {
+      while (workerPatchQueue.size) {
+        const batchResetEpoch = derivedResetEpoch
+        const batchMap = workerPatchQueue
+        workerPatchQueue = new Map()
+        const batch = [...batchMap.values()]
+        let patch: Awaited<ReturnType<typeof patchDerivedSnapshotViaWorker>> = null
+        try {
+          patch = await patchDerivedSnapshotViaWorker(batch, {
+            deferSecondary: deps.getDeferSecondaryIndexes?.() ?? false,
+          })
+        } catch {
+          patch = null
+        }
+        // reset 之后旧批次结果不再回写（与原有 epochAtStart 语义一致），并作废 Worker 基线
+        if (batchResetEpoch !== derivedResetEpoch) {
+          invalidateDerivedWorkerBaseline()
+          continue
+        }
+        if (patch) {
+          applyDerivedSnapshotPatch(patch, snapshotTargets)
+          derivedEpoch.value++
+          deps.onDerivedComplete?.()
+          refreshCachedDomains()
+        } else {
+          invalidateDerivedWorkerBaseline()
+          derivedRebuilder.patchDerivedChanges(batch)
+          refreshCachedDomains()
+        }
+      }
+    } finally {
+      workerPatchInFlight = false
+      if (workerPatchQueue.size && !workerPatchDrainScheduled) scheduleWorkerPatchDrain()
+    }
+  }
+
   /**
    * 增量应用 WS 推送的状态变更到派生索引。
    * - 域 epoch 始终递增（含被跳过派生重建的 sensor 等），供 UI 按域订阅
@@ -1426,27 +1507,7 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
     if (!filtered?.length) return
 
     if (deps.getUseWorkerDerived?.()) {
-      const epochAtStart = derivedResetEpoch
-      void (async () => {
-        try {
-          const patch = await patchDerivedSnapshotViaWorker(filtered, {
-            deferSecondary: deps.getDeferSecondaryIndexes?.() ?? false,
-          })
-          if (patch && epochAtStart === derivedResetEpoch) {
-            applyDerivedSnapshotPatch(patch, snapshotTargets)
-            derivedEpoch.value++
-            deps.onDerivedComplete?.()
-            refreshCachedDomains()
-            return
-          }
-        } catch {
-          /* 回退 */
-        }
-        if (epochAtStart !== derivedResetEpoch) return
-        invalidateDerivedWorkerBaseline()
-        derivedRebuilder.patchDerivedChanges(filtered)
-        refreshCachedDomains()
-      })()
+      enqueueWorkerDerivedPatches(filtered)
       return
     }
     derivedRebuilder.patchDerivedChanges(filtered)

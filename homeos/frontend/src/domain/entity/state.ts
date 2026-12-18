@@ -62,36 +62,70 @@ export function mergeWsStateChange(existing: HaEntityState | null, change: WsDel
     }
   }
 
-  const attributes = { ...(existing.attributes || {}) }
-  const removed = change.removed_attributes
-  if (Array.isArray(removed)) {
-    for (const key of removed) {
-      delete attributes[key]
+  const nextState = change.state !== undefined ? change.state : existing.state
+  const merged: HaEntityState = {
+    ...existing,
+    state: nextState,
+    attributes: mergeDeltaAttributes(existing.attributes, change.changed_attributes, change.removed_attributes),
+  }
+
+  // delta 也要推进时间戳：否则缓存里的 ``last_updated`` 永远停在最后一次整包同步，
+  // 既让「最近更新」显示不动，也让 ``isStaleState`` 失去比较基准（永远判不出陈旧）。
+  const at = change.changed_at
+  if (typeof at === 'string' && at) {
+    merged.last_updated = at
+    // HA 语义：状态值真的变了才推进 ``last_changed``
+    if (change.state !== undefined && change.state !== existing.state) merged.last_changed = at
+  }
+  return merged
+}
+
+/**
+ * 合并 delta 属性：纯 ``state`` 更新直接复用原 attributes 引用；
+ * 存在属性增删/变更时只做一次单遍拷贝（先剔除 removed，再覆盖 changed_attributes）。
+ */
+function mergeDeltaAttributes(
+  existingAttributes: HaEntityState['attributes'],
+  changedAttributes: Record<string, unknown> | undefined,
+  removedAttributes: string[] | undefined,
+): HaEntityState['attributes'] {
+  const source = existingAttributes || {}
+  const changedKeys = changedAttributes ? Object.keys(changedAttributes) : null
+  const hasChanged = changedKeys !== null && changedKeys.length > 0
+  const hasRemovedInput = Array.isArray(removedAttributes) && removedAttributes.length > 0
+
+  if (!hasChanged && !hasRemovedInput) {
+    return existingAttributes === undefined ? {} : existingAttributes
+  }
+
+  let removedSet: Set<string> | null = null
+  if (hasRemovedInput) {
+    for (let index = 0; index < removedAttributes.length; index++) {
+      const key = removedAttributes[index]
+      if (Object.hasOwn(source, key)) {
+        if (!removedSet) removedSet = new Set<string>()
+        removedSet.add(key)
+      }
+    }
+    // removed 里没有任何实际存在的键：等价于未变更，可继续复用原引用
+    if (!removedSet && !hasChanged) {
+      return existingAttributes === undefined ? {} : existingAttributes
     }
   }
 
-  return {
-    ...existing,
-    state: change.state !== undefined ? change.state : existing.state,
-    // delta 也要推进时间戳：否则缓存里的 ``last_updated`` 永远停在最后一次整包同步，
-    // 既让「最近更新」显示不动，也让 ``isStaleState`` 失去比较基准（永远判不出陈旧）。
-    ...deltaTimestamps(existing, change),
-    attributes: {
-      ...attributes,
-      ...(change.changed_attributes || {}),
-    },
+  const attributes: Record<string, unknown> = {}
+  for (const key in source) {
+    if (!Object.hasOwn(source, key)) continue
+    if (removedSet?.has(key)) continue
+    attributes[key] = source[key]
   }
-}
-
-/** delta 时间戳推进：状态值真的变了才动 ``last_changed``（HA 语义）。 */
-function deltaTimestamps(
-  existing: HaEntityState,
-  change: WsDeltaChange,
-): Pick<HaEntityState, 'last_updated' | 'last_changed'> | Record<string, never> {
-  const at = change.changed_at
-  if (typeof at !== 'string' || !at) return {}
-  const stateChanged = change.state !== undefined && change.state !== existing.state
-  return stateChanged ? { last_updated: at, last_changed: at } : { last_updated: at }
+  if (changedKeys !== null) {
+    for (let index = 0; index < changedKeys.length; index++) {
+      const key = changedKeys[index]
+      attributes[key] = changedAttributes?.[key]
+    }
+  }
+  return attributes
 }
 
 /** 将 WS batch 条目规范化为 applyEntityStateUpdate 所需的 old/new 结构 */

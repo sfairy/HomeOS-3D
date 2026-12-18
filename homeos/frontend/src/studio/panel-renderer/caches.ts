@@ -131,7 +131,11 @@ export class RuntimeStaticImageCache {
       for (const loadedSource of [...this.loadedSources])
         this.desiredSources.has(loadedSource) || this.loadedSources.delete(loadedSource)
       for (const decodedSourceKey of [...this.decodedImages.keys()])
-        this.desiredSources.has(decodedSourceKey) || this.decodedImages.delete(decodedSourceKey)
+        if (!this.desiredSources.has(decodedSourceKey)) {
+          const removedImage = this.decodedImages.get(decodedSourceKey)
+          removedImage?.removeAttribute?.('src')
+          this.decodedImages.delete(decodedSourceKey)
+        }
       for (const retainedPrioritySource of this.prioritySources)
         if (this.decodedImages.has(retainedPrioritySource)) {
           const retainedImage = this.decodedImages.get(retainedPrioritySource)
@@ -205,19 +209,22 @@ export class RuntimeStaticImageCache {
       hasDecodeStarted = false,
       timeoutHandle: any = null
     const finishStaticLoad = (loaded: any) => {
-        isSettled ||
-          ((isSettled = true),
-          timeoutHandle !== null && this.clearTimer(timeoutHandle),
-          staticImage.removeEventListener?.('load', handleStaticLoad),
-          staticImage.removeEventListener?.('error', handleStaticError),
-          this.activeLoads.delete(loadingSource),
-          loaded &&
-            this.desiredSources.has(loadingSource) &&
-            (this.loadedSources.add(loadingSource),
-            this.decodedImages.delete(loadingSource),
-            this.decodedImages.set(loadingSource, staticImage),
-            this.trimDecodedImages()),
-          this.drain())
+        if (isSettled) return
+        isSettled = true
+        timeoutHandle !== null && this.clearTimer(timeoutHandle)
+        staticImage.removeEventListener?.('load', handleStaticLoad)
+        staticImage.removeEventListener?.('error', handleStaticError)
+        this.activeLoads.delete(loadingSource)
+        if (loaded && this.desiredSources.has(loadingSource)) {
+          this.loadedSources.add(loadingSource)
+          this.decodedImages.delete(loadingSource)
+          this.decodedImages.set(loadingSource, staticImage)
+          this.trimDecodedImages()
+        } else {
+          // 加载失败 / 已被移出期望集合：释放已解码位图引用
+          staticImage.removeAttribute?.('src')
+        }
+        this.drain()
       },
       handleStaticLoad = () => {
         if (hasDecodeStarted) return
@@ -260,6 +267,8 @@ export class RuntimeStaticImageCache {
           (candidateDecodedSource) => !this.prioritySources.has(candidateDecodedSource),
         ) || this.decodedImages.keys().next().value
       if (!evictedSource) break
+      const evictedImage = this.decodedImages.get(evictedSource)
+      evictedImage?.removeAttribute?.('src')
       this.decodedImages.delete(evictedSource)
     }
   }
@@ -274,6 +283,7 @@ export class RuntimeStaticImageCache {
       (this.queue.length = 0)
     for (const { image: stoppedImage, cancel: cancelLoadedImage } of [...this.activeLoads.values()])
       stoppedImage.removeAttribute?.('src'), cancelLoadedImage()
+    for (const stoppedDecodedImage of this.decodedImages.values()) stoppedDecodedImage.removeAttribute?.('src')
     this.activeLoads.clear(),
       this.desiredSources.clear(),
       this.prioritySources.clear(),
@@ -283,6 +293,7 @@ export class RuntimeStaticImageCache {
 }
 export class RuntimeEffectImageLoader {
   declare maxConcurrent: number
+  declare maxLoadedSources: number
   declare idleDelay: number
   declare loadTimeout: number
   declare setTimer: CacheTimerScheduler
@@ -298,6 +309,7 @@ export class RuntimeEffectImageLoader {
 
   constructor({
     maxConcurrent: effectMaxConcurrent = 4,
+    maxLoadedSources: effectMaxLoadedSources = 256,
     idleDelay: effectIdleDelay = 160,
     loadTimeout: effectLoadTimeout = 15000,
     setTimer: effectSetTimer = (effectTimerCallback: any, effectDelayMs: any) =>
@@ -305,6 +317,7 @@ export class RuntimeEffectImageLoader {
     clearTimer: effectClearTimer = (effectTimerHandle: any) => globalThis.clearTimeout(effectTimerHandle),
   } = {}) {
     ;(this.maxConcurrent = Math.max(1, Number(effectMaxConcurrent) || 1)),
+      (this.maxLoadedSources = Math.max(16, Number(effectMaxLoadedSources) || 256)),
       (this.idleDelay = Math.max(0, Number(effectIdleDelay) || 0)),
       (this.loadTimeout = Math.max(1000, Number(effectLoadTimeout) || 15000)),
       (this.setTimer = effectSetTimer),
@@ -318,6 +331,15 @@ export class RuntimeEffectImageLoader {
       (this.loadedSources = new Set()),
       (this.stopped = false)
   }
+  ['trackLoadedSource'](effectSource: string) {
+    this.loadedSources.delete(effectSource)
+    this.loadedSources.add(effectSource)
+    for (; this.loadedSources.size > this.maxLoadedSources; ) {
+      const oldestSource = this.loadedSources.values().next().value
+      if (oldestSource === undefined) break
+      this.loadedSources.delete(oldestSource)
+    }
+  }
   ['enqueue'](imageElement: any, requestedSource: any, { active: isPriority = false } = {}) {
     const effectSource = String(requestedSource || '')
     if (this.stopped || !imageElement || !effectSource) return
@@ -330,7 +352,8 @@ export class RuntimeEffectImageLoader {
       return
     }
     if (this.loadedSources.has(effectSource)) {
-      ;(imageElement.dataset.effectLoadedSource = effectSource),
+      this.trackLoadedSource(effectSource),
+        (imageElement.dataset.effectLoadedSource = effectSource),
         delete imageElement.dataset.effectPendingSource,
         (imageElement.src = effectSource)
       return
@@ -389,21 +412,22 @@ export class RuntimeEffectImageLoader {
     let isEffectSettled = false,
       effectTimeoutHandle: any = null
     const finishEffectLoad = (effectLoaded: any) => {
-        isEffectSettled ||
-          ((isEffectSettled = true),
-          effectTimeoutHandle !== null && this.clearTimer(effectTimeoutHandle),
-          pendingImage.removeEventListener?.('load', handleEffectLoad),
-          pendingImage.removeEventListener?.('error', handleEffectError),
-          this.activeLoads.delete(pendingImage),
-          pendingImage.dataset?.effectLoadingSource === pendingSource &&
-            delete pendingImage.dataset.effectLoadingSource,
-          effectLoaded &&
-            pendingImage.dataset?.effectPendingSource === pendingSource &&
-            ((pendingImage.dataset.effectLoadedSource = pendingSource),
-            delete pendingImage.dataset.effectPendingSource,
-            this.loadedSources.add(pendingSource)),
-          (this.inFlight = Math.max(0, this.inFlight - 1)),
-          this.drain())
+        if (isEffectSettled) return
+        isEffectSettled = true
+        effectTimeoutHandle !== null && this.clearTimer(effectTimeoutHandle)
+        pendingImage.removeEventListener?.('load', handleEffectLoad)
+        pendingImage.removeEventListener?.('error', handleEffectError)
+        this.activeLoads.delete(pendingImage)
+        if (pendingImage.dataset?.effectLoadingSource === pendingSource) delete pendingImage.dataset.effectLoadingSource
+        if (effectLoaded && pendingImage.dataset?.effectPendingSource === pendingSource) {
+          pendingImage.dataset.effectLoadedSource = pendingSource
+          delete pendingImage.dataset.effectPendingSource
+          this.trackLoadedSource(pendingSource)
+        } else if (!effectLoaded) {
+          pendingImage.removeAttribute?.('src')
+        }
+        this.inFlight = Math.max(0, this.inFlight - 1)
+        this.drain()
       },
       handleEffectLoad = () => finishEffectLoad(true),
       handleEffectError = () => finishEffectLoad(false)

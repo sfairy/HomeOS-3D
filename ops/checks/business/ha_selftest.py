@@ -172,9 +172,119 @@ def _ha_live_merge() -> None:
     main()
 
 
+def _ha_runtime_hydration() -> None:
+    """实时连接状态补全只返回实际写入的实体，避免调用方二次全量 snapshot/diff。"""
+    import asyncio
+    from typing import Any, cast
+
+    from _selftest_harness import check, ensure_repo_on_path, report
+
+    ensure_repo_on_path()
+
+    from homeos.backend.src.domains.ha.integration.service_sync import HASyncMixin
+    from homeos.backend.src.domains.ha.integration.state_hub import StateHub
+
+    class FakeClient:
+        def __init__(self, handler) -> None:
+            self.handler = handler
+            self.calls: list[set[str]] = []
+
+        async def fetch_states(self, requested: set[str]) -> list[dict]:
+            self.calls.append(set(requested))
+            return await self.handler(requested)
+
+    class FakeConnector:
+        def __init__(self, hub: StateHub, client: FakeClient) -> None:
+            self.state_hub = hub
+            self.client = client
+
+        async def _run_database(self, operation):
+            return operation()
+
+        def active_connection(self):
+            return object()
+
+        async def client_for(self, connection):
+            return self.client
+
+    async def ensure(connector: FakeConnector, entity_ids: set[str]) -> set[str]:
+        return await HASyncMixin.ensure_entity_states(cast(Any, connector), entity_ids)
+
+    async def run() -> None:
+        # 1) 缺失实体补全：返回写入集合，第二次调用已完整不再请求
+        hub = StateHub()
+
+        async def climate_fetch(requested: set[str]) -> list[dict]:
+            return [
+                {
+                    "entity_id": "climate.living",
+                    "state": "heat",
+                    "attributes": {"hvac_modes": ["heat", "off"], "temperature": 23},
+                    "last_updated": "2026-12-19T00:00:00Z",
+                }
+            ]
+
+        client = FakeClient(climate_fetch)
+        connector = FakeConnector(hub, client)
+        changed = await ensure(connector, {"climate.living"})
+        check("补全返回实际写入实体", changed == {"climate.living"}, str(changed))
+        check("补全只请求缺失实体", len(client.calls) == 1 and client.calls[0] == {"climate.living"})
+        check("补全后状态已落入 hub", (await hub.snapshot({"climate.living"}))[0]["state"] == "heat")
+        again = await ensure(connector, {"climate.living"})
+        check("状态完整后补全返回空集", again == set(), str(again))
+        check("状态完整后不再访问 HA", len(client.calls) == 1, str(client.calls))
+
+        # 2) sensor unknown 视为缺失：补全后返回该实体
+        sensor_hub = StateHub()
+        await sensor_hub.merge([{"entity_id": "sensor.temp", "state": "unknown"}])
+
+        async def sensor_fetch(requested: set[str]) -> list[dict]:
+            return [
+                {
+                    "entity_id": "sensor.temp",
+                    "state": "21.5",
+                    "attributes": {"unit_of_measurement": "°C"},
+                    "last_updated": "2026-12-19T00:00:05Z",
+                }
+            ]
+
+        sensor_client = FakeClient(sensor_fetch)
+        sensor_changed = await ensure(FakeConnector(sensor_hub, sensor_client), {"sensor.temp"})
+        check("sensor 占位状态补全返回实体", sensor_changed == {"sensor.temp"}, str(sensor_changed))
+
+        # 3) 取数期间实时事件已更新：旧快照被跳过，不进入本次写入集合
+        race_hub = StateHub()
+
+        async def race_fetch(requested: set[str]) -> list[dict]:
+            await race_hub.update(
+                {
+                    "entity_id": "light.kitchen",
+                    "state": "on",
+                    "last_updated": "2026-12-19T00:01:00Z",
+                }
+            )
+            return [
+                {
+                    "entity_id": "light.kitchen",
+                    "state": "off",
+                    "last_updated": "2026-12-19T00:00:00Z",
+                }
+            ]
+
+        race_client = FakeClient(race_fetch)
+        race_changed = await ensure(FakeConnector(race_hub, race_client), {"light.kitchen"})
+        check("窗口内被事件改写的实体不算补全写入", race_changed == set(), str(race_changed))
+        race_state = (await race_hub.snapshot({"light.kitchen"}))[0]["state"]
+        check("旧补全快照未覆盖实时事件", race_state == "on", race_state)
+
+    asyncio.run(run())
+    report("实时连接状态补全")
+
+
 def main() -> int:
     _ha_discovery()
     _ha_live_merge()
+    _ha_runtime_hydration()
     report("Home Assistant")
     return 0
 

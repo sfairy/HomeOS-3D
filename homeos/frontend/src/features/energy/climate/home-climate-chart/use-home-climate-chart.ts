@@ -76,6 +76,7 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
   const legendHidden = ref<boolean[]>([])
   let chartInstance: ChartInst | null = null
   let chartAxisMode: 'dual' | 'single' | null = null
+  let disposed = false
   const chartTaskOwner: Record<string, unknown> = {}
 
   const hubConfig = computed(() => normalizeHomeClimateChartConfig(config.value))
@@ -234,7 +235,7 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
 
   /** 立即渲染图表：容器未就绪时按指数退避重试 */
   async function updateChartNow(retry = 0) {
-    if (!panelVisible.value || !hasViewSeries.value) return
+    if (disposed || !panelVisible.value || !hasViewSeries.value) return
     const el = chartRef.value
     if (!isChartContainerReady(el)) {
       if (retry < MAX_CHART_RETRIES) {
@@ -251,19 +252,23 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     }
     if (!chartInstance) {
       // 动态 import echarts vendor：保持大依赖独立分包、按需加载
-      const echarts = (await import('@/kernel/chart')).default
-      // 导入是异步的：期间面板可能隐藏或容器被替换，重新校验避免僵尸实例
+      const chartModule = await import('@/kernel/chart')
+      const target = chartRef.value
+      // 导入是异步的：期间面板可能隐藏/卸载或容器被替换，重新校验避免僵尸实例
       if (
+        disposed ||
         !panelVisible.value ||
         !hasViewSeries.value ||
-        chartRef.value !== el ||
-        !isChartContainerReady(chartRef.value)
+        !target ||
+        target !== el ||
+        !isChartContainerReady(target)
       ) {
         return
       }
-      // 并发调用可能已在 await 期间完成初始化
-      if (!chartInstance) chartInstance = echarts.init(chartRef.value)
+      // 并发调用可能已在 await 期间完成初始化；getOrInitChart 同时限制 DPR 上限
+      if (!chartInstance) chartInstance = chartModule.getOrInitChart(target)
     }
+    if (disposed || !chartInstance) return
     // `notMerge: true` 会让 ECharts 丢弃并重建所有组件与系列，同时重放 600ms 入场动画；数据刷新只是换 series，轴/图例/网格都该保留。轴模式切换走的是另一条路径（`disposeChartInstance` 重建实例），所以这里可以安全地局部合并。
     chartInstance.setOption(buildOption(), { notMerge: false, replaceMerge: ['series'], lazyUpdate: true })
     chartAxisMode = nextAxisMode
@@ -395,9 +400,13 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     chartRef,
     (el) => {
       disposeResize?.()
+      disposeResize = null
       if (el) {
         disposeResize = observeChartResize(el, onResize, chartTaskOwner)
         nextTick(() => scheduleChartUpdate())
+      } else {
+        // 图表主体被 v-if 移除（空态/卸载）：同步释放旧实例，避免持有已脱离 DOM 的 canvas
+        disposeChartInstance()
       }
     },
     { flush: 'post' },
@@ -417,8 +426,10 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
   )
 
   onUnmounted(() => {
+    disposed = true
     disposeChartInstance()
     disposeResize?.()
+    disposeResize = null
   })
 
   return {

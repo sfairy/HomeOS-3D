@@ -296,6 +296,10 @@ export function useNotificationsViewAnalytics(
     time: null,
     read: null,
   }
+  /** 组件是否已卸载：阻止在途动态 import 继续创建/更新图表 */
+  let chartsDisposed = false
+  /** 挂载后 120ms 的二次渲染兜底定时器，卸载时必须清除 */
+  let fallbackRenderTimer: number | null = null
   // 5 个 ResizeObserver 的 stop 句柄
   let stopSourceResize: (() => void) | null = null
   let stopLevelResize: (() => void) | null = null
@@ -404,10 +408,15 @@ export function useNotificationsViewAnalytics(
    * @param builder option 构建函数
    */
   async function ensureChart(key: ChartKey, el: HTMLElement | null, builder: () => EChartsCoreOption) {
-    if (!el) return
+    if (chartsDisposed || !el) return
     // getOrInitChart：data watch 深监听会紧邻首帧再次触发 renderCharts，
     // 两次调用都可能在 await 前通过 ``if (!charts[key])``，直接 init 会触发重复初始化告警
-    if (!charts[key]) charts[key] = (await import('@/kernel/chart')).getOrInitChart(el)
+    if (!charts[key]) {
+      const chartModule = await import('@/kernel/chart')
+      if (chartsDisposed) return
+      charts[key] = chartModule.getOrInitChart(el)
+    }
+    if (chartsDisposed || !charts[key]) return
     charts[key]!.setOption(builder(), true)
     charts[key]!.resize()
   }
@@ -439,11 +448,13 @@ export function useNotificationsViewAnalytics(
 
   /** 渲染 5 张图表并绑定点击下钻。 */
   async function renderCharts() {
+    if (chartsDisposed) return
     await ensureChart('time', timeChartRef.value, buildTimeOption)
     await ensureChart('read', readChartRef.value, buildReadOption)
     await ensureChart('source', sourceChartRef.value, buildSourceOption)
     await ensureChart('level', levelChartRef.value, buildLevelOption)
     await ensureChart('rank', rankChartRef.value, buildRankOption)
+    if (chartsDisposed) return
     bindChartClicks()
   }
 
@@ -452,6 +463,11 @@ export function useNotificationsViewAnalytics(
    * 在 onUnmounted 调用，避免内存泄漏。
    */
   function disposeCharts() {
+    chartsDisposed = true
+    if (fallbackRenderTimer !== null) {
+      window.clearTimeout(fallbackRenderTimer)
+      fallbackRenderTimer = null
+    }
     for (const stop of [stopSourceResize, stopLevelResize, stopRankResize, stopTimeResize, stopReadResize]) stop?.()
     stopSourceResize = stopLevelResize = stopRankResize = stopTimeResize = stopReadResize = null
     for (const key of Object.keys(charts) as ChartKey[]) {
@@ -462,6 +478,7 @@ export function useNotificationsViewAnalytics(
 
   /** 为 5 张图表绑定 ResizeObserver，容器尺寸变化时 resize 对应 echarts 实例。 */
   function bindResizeObservers() {
+    if (chartsDisposed) return
     stopTimeResize = observeChartResize(timeChartRef.value, () => charts.time?.resize())
     stopReadResize = observeChartResize(readChartRef.value, () => charts.read?.resize())
     stopSourceResize = observeChartResize(sourceChartRef.value, () => charts.source?.resize())
@@ -527,9 +544,13 @@ export function useNotificationsViewAnalytics(
   // 挂载：nextTick 等 DOM 渲染完成 → 渲染 + 绑定 resize，再延时 120ms 二次渲染兜底
   onMounted(() => {
     nextTick(() => {
+      if (chartsDisposed) return
       void renderCharts()
       bindResizeObservers()
-      window.setTimeout(() => void renderCharts(), 120)
+      fallbackRenderTimer = window.setTimeout(() => {
+        fallbackRenderTimer = null
+        if (!chartsDisposed) void renderCharts()
+      }, 120)
     })
   })
 

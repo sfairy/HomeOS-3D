@@ -65,9 +65,15 @@ export function getOrInitChart(dom: HTMLElement, theme?: string | object | null,
   // 图表 backing store 跟 `devicePixelRatio` 平方增长：一块 480×220 的画布在 DPR 2 下
   // 是 1.7MB，墙屏同时挂 5 张图（通知页）≈ 8MB，且每次动画都要填 4 倍像素。
   // 这些图表的渲染半径很小，1.5 已经足够，与 2 在视觉上不可分辨。
+  const requestedDpr =
+    typeof opts?.devicePixelRatio === 'number'
+      ? opts.devicePixelRatio
+      : typeof devicePixelRatio === 'number'
+        ? devicePixelRatio
+        : 1
   const chartOpts: EChartsInitOpts = {
-    devicePixelRatio: Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 1.5),
     ...opts,
+    devicePixelRatio: Math.min(requestedDpr, 1.5),
   }
   return echarts.init(dom, theme, chartOpts)
 }

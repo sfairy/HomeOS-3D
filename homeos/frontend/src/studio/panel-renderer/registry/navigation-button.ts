@@ -2,6 +2,125 @@ import { clampNumberWithFallback, normalizeCssColor, resolveMdiIconUrl } from '.
 import { navigationButtonIsActive, createNavigationEffectsSvg } from './navigation-effects'
 import { navigationContentUnitPx } from './sync-family'
 import { isEntityComponentActive } from './cover-climate-state'
+import { componentStaticKey, setCssVariableIfChanged, toggleClassIfChanged } from './patch-dom'
+
+export function navigationButtonStaticSignature(
+  navigationButtonComponent: any,
+  navigationButtonRenderEnvironment: any,
+) {
+  return componentStaticKey([
+    navigationButtonComponent?.type,
+    navigationButtonComponent?.id || '',
+    navigationButtonComponent?.properties || {},
+    navigationButtonComponent?.actions || null,
+    navigationButtonComponent?.bindings || null,
+    navigationButtonComponent?.position || null,
+    Number(navigationButtonRenderEnvironment?.document?.canvas?.componentScale || 1),
+  ])
+}
+
+export function patchNavigationButtonComponent(
+  navigationButtonElement: HTMLElement,
+  navigationButtonComponent: any,
+  navigationButtonRenderEnvironment: any,
+) {
+  const navigationButtonProperties = navigationButtonComponent.properties || {},
+    resolvedTargetPage =
+      ['tap', 'doubleTap', 'hold']
+        .map((actionKey) => navigationButtonComponent.actions?.[actionKey])
+        .find((navigationAction) => navigationAction?.type === 'navigate' && navigationAction.target)?.target ||
+      navigationButtonProperties.targetPage ||
+      '',
+    boundNavigationEntityId = navigationButtonComponent.bindings?.entity?.entityId || '',
+    navigationPreviewState =
+      navigationButtonRenderEnvironment.editable &&
+      ['off', 'on'].includes(navigationButtonRenderEnvironment.previewState)
+        ? navigationButtonRenderEnvironment.previewState
+        : 'auto',
+    isBoundEntityActive = !!(
+      boundNavigationEntityId &&
+      isEntityComponentActive(
+        navigationButtonComponent,
+        boundNavigationEntityId,
+        navigationButtonRenderEnvironment.states?.get(boundNavigationEntityId),
+        navigationButtonRenderEnvironment,
+      )
+    ),
+    isNavigationButtonActive = navigationButtonIsActive({
+      targetPage: resolvedTargetPage,
+      currentPagePath: navigationButtonRenderEnvironment.page?.path || '',
+      entityId: boundNavigationEntityId,
+      entityActive: isBoundEntityActive,
+      previewState: navigationPreviewState,
+    }),
+    wasActive = navigationButtonElement.classList.contains('active')
+  if (wasActive === isNavigationButtonActive) return true
+  toggleClassIfChanged(navigationButtonElement, 'active', isNavigationButtonActive)
+  setCssVariableIfChanged(
+    navigationButtonElement,
+    '--navigation-text-opacity',
+    String(
+      clampNumberWithFallback(
+        isNavigationButtonActive
+          ? (navigationButtonProperties.textActiveOpacity ?? navigationButtonProperties.activeOpacity)
+          : (navigationButtonProperties.textIdleOpacity ?? navigationButtonProperties.idleOpacity),
+        0,
+        1,
+        isNavigationButtonActive ? 0.96 : 0.3,
+      ),
+    ),
+  )
+  setCssVariableIfChanged(
+    navigationButtonElement,
+    '--navigation-icon-opacity',
+    String(
+      clampNumberWithFallback(
+        isNavigationButtonActive
+          ? (navigationButtonProperties.iconActiveOpacity ?? navigationButtonProperties.activeOpacity)
+          : (navigationButtonProperties.iconIdleOpacity ?? navigationButtonProperties.idleOpacity),
+        0,
+        1,
+        isNavigationButtonActive ? 0.96 : 0.3,
+      ),
+    ),
+  )
+  if (navigationButtonProperties.glowVisible !== false || navigationButtonProperties.frameVisible !== false) {
+    const existingEffectsSvgElement = navigationButtonElement.querySelector(':scope > .hb-navigation-effects'),
+      nextEffectsSvgElement = createNavigationEffectsSvg(
+        navigationButtonComponent,
+        navigationButtonProperties,
+        isNavigationButtonActive,
+        clampNumberWithFallback(
+          isNavigationButtonActive
+            ? navigationButtonProperties.frameActiveOpacity
+            : navigationButtonProperties.frameIdleOpacity,
+          0,
+          1,
+          isNavigationButtonActive ? 0.98 : 0.48,
+        ),
+        clampNumberWithFallback(
+          isNavigationButtonActive
+            ? navigationButtonProperties.glowActiveStrength
+            : navigationButtonProperties.glowIdleStrength,
+          0,
+          5,
+          isNavigationButtonActive ? 2.2 : 0.5,
+        ),
+        clampNumberWithFallback(
+          isNavigationButtonActive
+            ? navigationButtonProperties.glowActiveSize
+            : navigationButtonProperties.glowIdleSize,
+          0,
+          3,
+          isNavigationButtonActive ? 3 : 1.5,
+        ),
+      )
+    existingEffectsSvgElement
+      ? existingEffectsSvgElement.replaceWith(nextEffectsSvgElement)
+      : navigationButtonElement.prepend(nextEffectsSvgElement)
+  }
+  return true
+}
 
 export function navigationComponentRenderer(navigationButtonComponent: any, navigationButtonRenderEnvironment: any) {
   const navigationButtonProperties = navigationButtonComponent.properties || {},

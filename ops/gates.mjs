@@ -69,6 +69,12 @@ const GATE_GROUPS = {
     { name: 'check:legacy-scope', ...bun('run', 'check:legacy-scope') },
     // boot/teardown.ts 显式回收的顺序与幂等
     { name: 'check:editor-teardown', ...bun('run', 'check:editor-teardown') },
+    // 派生 Worker 增量协议：投影裁剪 / 新增删除修改 / 失步 / deferSecondary
+    { name: 'check:entity-derived', ...bun('run', 'check:entity-derived') },
+    // WS delta 属性合并：纯状态复用引用 / 属性单遍拷贝 / 时间戳语义
+    { name: 'check:entity-state-merge', ...bun('run', 'check:entity-state-merge') },
+    // 面板图片缓存：淘汰/移除/停止释放 src，effect loadedSources 有界
+    { name: 'check:panel-image-cache', ...bun('run', 'check:panel-image-cache') },
     // 材质链：审计快照/槽位契约/模型规格三份生成物必须与磁盘 GLB 一致
     { name: 'check:model-artifacts', ...bun('run', 'check:model-artifacts') },
     // 材质覆盖：主题槽覆盖率、角色表→主题映射同步（改角色忘同步时画面"选了没反应"）
@@ -292,6 +298,9 @@ const TAG_GROUPS = {
     'check:editor-resources',
     'check:legacy-scope',
     'check:editor-teardown',
+    'check:entity-derived',
+    'check:entity-state-merge',
+    'check:panel-image-cache',
     'check:model-artifacts',
     'check:material-coverage',
     'check:python-lock',

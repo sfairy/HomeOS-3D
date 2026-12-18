@@ -260,8 +260,10 @@ class StateHub:
         *,
         invalidated: StateFetchChanges | None = None,
         missing_only: bool = False,
-    ) -> None:
+    ) -> set[str]:
         """把若干状态合并进内存表，不删除任何已有实体，也不发通知。
+
+        返回本次实际写入的实体集合，供补全调用方只针对变化项构造增量帧。
 
         ``invalidated`` 里被改写过的实体会被跳过，只写回没被别人改过的值。
         ``missing_only=True`` 时只补齐内存里缺少的实体，或时间戳更新的补水记录，
@@ -279,8 +281,12 @@ class StateHub:
                     for key, value in normalized.items()
                     if _newer_hydration(self._states.get(key), value)
                 }
+            applied = set(normalized)
+            if not applied:
+                return set()
             self._states.update(normalized)
         self._notify_observe(normalized.values())
+        return applied
 
     async def update(self, raw: dict[str, Any]) -> dict[str, Any] | None:
         normalized = self.normalize(raw)

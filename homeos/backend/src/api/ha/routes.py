@@ -67,7 +67,6 @@ from ...domains.ha.integration.errors import connection_error_message, ha_http_d
 from ...domains.ha.integration.numeric_sources import numeric_sources
 from ...domains.ha.integration.percentage_sources import percentage_sources
 from ...domains.ha.integration.runtime_frames import (
-    diff_runtime_states,
     drain_runtime_queue,
     drain_runtime_queue_now,
     merge_runtime_state_events,
@@ -1186,8 +1185,10 @@ async def _runtime_subscribe_and_stream(
 
             async def hydrate_added(connector: Any, added_ids: set[str]) -> None:
                 try:
-                    await connector.ensure_entity_states(added_ids)
-                    hydrated = await connector.state_hub.snapshot(added_ids)
+                    hydrated_ids = await connector.ensure_entity_states(added_ids)
+                    if not hydrated_ids:
+                        return
+                    hydrated = await connector.state_hub.snapshot(hydrated_ids)
                     if hydrated:
                         runtime_queue_put(
                             subscription.queue,
@@ -1232,7 +1233,7 @@ async def _runtime_subscribe_and_stream(
             return
         # 状态补全是「尽力而为」：初始快照已经发出，补全失败不该拆掉整条实时推送。ensure_entity_states 内部已逐实体容错并带退避重试，这里再兜一层，防的是未预期的异常（如取连接 / 合并阶段出错）把 send_updates 整体带崩。
         try:
-            await websocket.app.state.studio_ha.ensure_entity_states(entity_ids)
+            hydrated_ids = await websocket.app.state.studio_ha.ensure_entity_states(entity_ids)
         except Exception:
             await _runtime_log(
                 websocket,
@@ -1241,11 +1242,14 @@ async def _runtime_subscribe_and_stream(
                 {**context, "phase": "hydrate"},
                 details=traceback.format_exc(),
             )
-        # 补全只会「新增 / 更新」少量实体：只推差异帧，不再整包重发一份快照。整包重发要前端整表替换 + 逐组件重绘，而差异通常只有个位数。
-        hydrated_snapshot = await websocket.app.state.studio_ha.state_hub.snapshot(entity_ids)
-        changed = diff_runtime_states(hydrated_snapshot, initial_snapshot)
-        if changed and not await _send_runtime_state_frames(changed, subscription, send_licensed):
-            return
+            hydrated_ids = set()
+        # 补全只会「新增 / 更新」少量实体：只对实际写入的实体取快照并推差异帧，不再整包重发一份快照，也避免第二次全量 snapshot + diff + 序列化。
+        if hydrated_ids:
+            hydrated_snapshot = await websocket.app.state.studio_ha.state_hub.snapshot(hydrated_ids)
+            if hydrated_snapshot and not await _send_runtime_state_frames(
+                hydrated_snapshot, subscription, send_licensed
+            ):
+                return
         while True:
             try:
                 event = await asyncio.wait_for(subscription.queue.get(), timeout=25)

@@ -56,6 +56,7 @@ import { useEntitiesStore } from './domain/entity/store/entities.store'
 import { useEarthquakeStore } from './domain/earthquake/earthquake.store'
 import { useHaConnectionStore } from './domain/ha/connection.store'
 import { startFpsAdaptiveMonitor } from '@/kernel/perf/adaptive-perf'
+import { resolveEffectivePerformanceMode } from '@/kernel/perf/runtime-perf-mode'
 import { useChromeStore } from './kernel/ui/chrome-store'
 import VSkeleton from './kernel/ui/primitives/VSkeleton.vue'
 import VEmptyState from './kernel/ui/primitives/VEmptyState.vue'
@@ -110,6 +111,7 @@ const EDITOR_FAMILY_ROUTES = new Set(['studio', 'studio-editor', 'stage'])
 router.afterEach((to, _from, failure) => {
   if (failure) return
   document.documentElement.setAttribute('data-homeos-ready', '1')
+  schedulePostBootIdleTasks(typeof to.name === 'string' ? to.name : undefined)
   // 按路由同步「页面档位」body class：声明了 meta.bodyClass 的页面加上，其余页面移除。SPA 下模块只加载一次、class 只加不删，离开该页后class 仍残留 —— 再导航到普通页面就会整页不可见：全黑、且零报错。
   const stageClass = 'interaction3d-stage'
   const isStageRoute = to.meta?.bodyClass === stageClass
@@ -195,6 +197,102 @@ const isEntryAuthRoute = /^\/(login|register|setup|activate|license|reset-passwo
   typeof location !== 'undefined' ? location.pathname : '',
 )
 
+/** 入户认证路由：已认证前不调度画像补全与设备控制弹窗预取。 */
+const AUTH_ENTRY_ROUTE_NAMES = new Set(['login', 'register', 'reset-password', 'activation', 'license-recovery'])
+
+interface NetworkInformationLike {
+  saveData?: boolean
+  effectiveType?: string
+}
+
+function scheduleIdleTask(task: () => void, timeout: number): void {
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(
+      () => {
+        if (typeof document === 'undefined' || document.hidden) return
+        task()
+      },
+      { timeout },
+    )
+  } else {
+    setTimeout(
+      () => {
+        if (typeof document === 'undefined' || document.hidden) return
+        task()
+      },
+      Math.min(timeout, 1500),
+    )
+  }
+}
+
+/** 按网络/设备/生效性能档位决定空闲预取范围；墙屏（整屏展示）仍保留首点控制弹窗的预热收益。 */
+function resolveIdlePrefetchBudget(): { controls: boolean; secondary: boolean } {
+  if (typeof navigator === 'undefined') return { controls: false, secondary: false }
+  const nav = navigator as Navigator & {
+    connection?: NetworkInformationLike
+    deviceMemory?: number
+  }
+  const connection = nav.connection
+  if (connection?.saveData === true) return { controls: false, secondary: false }
+  const effectiveType = String(connection?.effectiveType || '')
+  if (effectiveType === 'slow-2g' || effectiveType === '2g') {
+    return { controls: false, secondary: false }
+  }
+  const deviceMemory = Number(nav.deviceMemory)
+  const lowMemory = Number.isFinite(deviceMemory) && deviceMemory > 0 && deviceMemory < 4
+  const cores = Number(nav.hardwareConcurrency)
+  const lowCores = Number.isFinite(cores) && cores > 0 && cores < 4
+  const perfMode = resolveEffectivePerformanceMode(useLayoutStore().layoutConfig?.performanceMode)
+  const lowPerf = perfMode === 'low'
+  if (effectiveType === '3g' || lowMemory || lowCores || lowPerf) {
+    return { controls: true, secondary: false }
+  }
+  return { controls: true, secondary: true }
+}
+
+let profileKindsHydrationScheduled = false
+let postBootPrefetchScheduled = false
+
+/** 画像补全移到首帧后的空闲任务执行一次，避免与首屏资源争抢请求和主线程。 */
+function scheduleDeviceProfileHydrationOnce(): void {
+  if (profileKindsHydrationScheduled) return
+  profileKindsHydrationScheduled = true
+  scheduleIdleTask(() => {
+    void import('@/features/device/profile-kinds').then(({ hydrateDeviceProfileKinds }) => hydrateDeviceProfileKinds())
+  }, 4000)
+}
+
+/** 首个已认证非入户页面渲染完成后的空闲预取：控制弹窗优先，媒体/门铃弹窗按资源预算延后。 */
+function schedulePostBootPrefetch(): void {
+  const budget = resolveIdlePrefetchBudget()
+  if (!budget.controls && !budget.secondary) return
+  scheduleIdleTask(() => {
+    if (budget.controls) {
+      // 首点设备控制是墙屏核心交互，预取 popups 组 chunk，避免首点 150–600ms 现场加载
+      void import('@/features/entity/popups/LightControlPopup.vue')
+      void import('@/features/entity/popups/ClimateControlPopup.vue')
+      void import('@/features/entity/popups/CoverControlPopup.vue')
+    }
+    if (budget.secondary) {
+      scheduleIdleTask(() => {
+        void import('@/features/media/PlayerModal.vue')
+        void import('@/features/device/DoorbellAlertModal.vue')
+      }, 5000)
+    }
+  }, 3000)
+}
+
+function schedulePostBootIdleTasks(toName: string | undefined): void {
+  if (postBootPrefetchScheduled) return
+  if (typeof document === 'undefined' || document.hidden) return
+  if (!useAuthStore().isAuthenticated) return
+  const routeName = String(toName ?? '')
+  if (AUTH_ENTRY_ROUTE_NAMES.has(routeName)) return
+  postBootPrefetchScheduled = true
+  scheduleDeviceProfileHydrationOnce()
+  schedulePostBootPrefetch()
+}
+
 function mountApp(): void {
   app.mount('#app')
   // B22 + RUM：全局 WebGL 上下文丢失兜底与轻量性能采集，idle 时懒加载启动。入口只多一次动态 import，不为采集付首屏字节；?webgl-guard=0 / ?client-metrics=0 可回退。
@@ -207,17 +305,6 @@ function mountApp(): void {
   // 挂载后启动 FPS 自适应监控，低帧率时自动降级。3D 舞台 iframe 不起：舞台有自己的自适应DPR，这里的档位只影响 iframe 内用不到的外壳样式，却要在每次指针事件后多跑 5s rAF。
   if (!document.body.classList.contains('interaction3d-stage')) {
     startFpsAdaptiveMonitor()
-  }
-  // 空闲时段预加载大体积模态/高频控制弹窗，减少首次打开/首点设备的延迟
-  if (typeof requestIdleCallback === 'function') {
-    requestIdleCallback(() => {
-      import('@/features/media/PlayerModal.vue')
-      import('@/features/device/DoorbellAlertModal.vue')
-      // 首点设备控制是墙屏核心交互，预取 popups 组 chunk，避免首点 150–600ms 现场加载
-      import('@/features/entity/popups/LightControlPopup.vue')
-      import('@/features/entity/popups/ClimateControlPopup.vue')
-      import('@/features/entity/popups/CoverControlPopup.vue')
-    })
   }
   // 生产环境注册 PWA 更新提示（用户确认式：确认后激活新 SW 并刷新）
   if (import.meta.env.PROD) {
@@ -241,30 +328,61 @@ function mountApp(): void {
   }
 }
 
-function applyPostConfigHooks(): void {
-  // 建立配置可见性同步（控制台日志等仅在开发环境输出）
-  setupFrontendConfigVisibilitySync()
-  // 3D 面板的设备类型（空调 / 浴霸 / 热水器）来自后端画像结论：已在登录态的冷启动在这里补一次投影；未登录会静默失败，登录成功后再由 registerAuthChangeHandler 触发。
-  void import('@/features/device/profile-kinds').then(({ hydrateDeviceProfileKinds }) => hydrateDeviceProfileKinds())
+let configVisibilityTeardown: (() => void) | null = null
+let postConfigHooksInitialized = false
+
+/** 初始化一次性后置钩子：配置可见性同步、毛玻璃/性能档位同步。重复调用由守卫拦截。 */
+function initializePostConfigHooksOnce(): void {
+  if (postConfigHooksInitialized) return
+  postConfigHooksInitialized = true
+  configVisibilityTeardown?.()
+  configVisibilityTeardown = setupFrontendConfigVisibilitySync()
   // 玻璃拟态效果同步（根据布局配置开/关毛玻璃）
   setupGlassEffectSync(() => useLayoutStore().layoutConfig)
   // 智能性能模式（根据设备能力动态调整渲染策略）
   setupSmartPerformanceMode(() => useLayoutStore().layoutConfig)
 }
 
+/** 公开配置刷新/迟到后的增量同步：只刷新入口持有的视觉/性能策略，不重复挂全局监听与画像拉取。 */
+function syncPostConfigEffects(): void {
+  setupGlassEffectSync(() => useLayoutStore().layoutConfig)
+  setupSmartPerformanceMode(() => useLayoutStore().layoutConfig)
+}
+
+/** 首次访问（无配置缓存）等待公开配置的上限：超时先用内置默认值挂载，配置到达后由 applyConfig 增量生效。 */
+const FIRST_VISIT_CONFIG_BOOT_TIMEOUT_MS = 2500
+
+function mountFirstVisitAfterConfig(): void {
+  const configRequest = loadFrontendConfig()
+  let mounted = false
+  const mountOnce = (configSettled: boolean) => {
+    if (mounted) return
+    mounted = true
+    initializePostConfigHooksOnce()
+    mountApp()
+    if (!configSettled) {
+      // 配置晚到：applyConfig 已增量更新配置并通知监听器，这里补同步依赖配置到达的副作用。
+      void configRequest.then(() => syncPostConfigEffects())
+    }
+  }
+  const fallbackTimer = setTimeout(() => mountOnce(false), FIRST_VISIT_CONFIG_BOOT_TIMEOUT_MS)
+  void configRequest.then(() => {
+    clearTimeout(fallbackTimer)
+    mountOnce(true)
+  })
+}
+
 if (isEntryAuthRoute) {
   // 入户页：先挂载再拉配置，避免「深色空屏 → 场景 → 表单」的可见空窗。
+  initializePostConfigHooksOnce()
   mountApp()
-  void loadFrontendConfig().then(applyPostConfigHooks)
+  void loadFrontendConfig().then(() => syncPostConfigEffects())
 } else if (primeFrontendConfigFromCache()) {
   // 主应用 + 有上一份公开配置快照：立刻挂载，配置在后台刷新。
-  applyPostConfigHooks()
+  initializePostConfigHooksOnce()
   mountApp()
-  void loadFrontendConfig().then(applyPostConfigHooks)
+  void loadFrontendConfig().then(() => syncPostConfigEffects())
 } else {
-  // 首次访问（无快照）：仍等配置完成后再挂载，保证 stores 初始化参数正确。
-  loadFrontendConfig().then(() => {
-    applyPostConfigHooks()
-    mountApp()
-  })
+  // 首次访问（无快照）：给配置请求一个超时兜底，避免网络慢/失败时 #app 一直为空；配置到达后增量生效。
+  mountFirstVisitAfterConfig()
 }

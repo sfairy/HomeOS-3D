@@ -30,6 +30,8 @@ export function useHubChart(
   let chart: ChartInst | null = null
   /** 尺寸监听卸载函数 */
   let stopResize: (() => void) | null = null
+  /** 组件是否已卸载，避免动态 import 完成后创建僵尸实例 */
+  let disposed = false
 
   /**
    * 渲染图表：等待 DOM 更新后初始化/更新 option 并 resize。
@@ -37,14 +39,27 @@ export function useHubChart(
    */
   async function render(retry = 0) {
     await nextTick()
+    if (disposed) return
     const el = elRef.value
     if (!el || el.clientWidth <= 0 || el.clientHeight <= 0) {
       if (retry < 2) scheduleEchartsTask(owner, () => render(retry + 1))
       return
     }
-    // getOrInitChart：并发渲染（onMounted 与 watch 同帧各调度一次）时
-    // 两次调用都可能在 await 前通过 ``if (!chart)``，直接 init 会触发 ECharts 重复初始化告警
-    if (!chart) chart = (await import('@/kernel/chart')).getOrInitChart(el)
+    // 容器被替换时先释放旧 DOM 上的实例，避免后续 setOption/resize 指向脱离文档的 canvas
+    if (chart && chart.getDom() !== el) {
+      chart.dispose()
+      chart = null
+    }
+    if (!chart) {
+      const chartModule = await import('@/kernel/chart')
+      if (disposed) return
+      const target = elRef.value
+      if (!target || target !== el || target.clientWidth <= 0 || target.clientHeight <= 0) return
+      // getOrInitChart：并发渲染（onMounted 与 watch 同帧各调度一次）时
+      // 两次调用都可能在 await 前通过 ``if (!chart)``，直接 init 会触发 ECharts 重复初始化告警
+      chart = chartModule.getOrInitChart(target)
+    }
+    if (disposed || !chart) return
     chart.setOption(buildOption(), true)
     // 尺寸由 ResizeObserver 负责；`init` 时已按容器尺寸建立坐标系。
   }
@@ -72,12 +87,16 @@ export function useHubChart(
 
   onMounted(() => {
     schedule()
-    nextTick(() => bindResize(elRef.value))
+    nextTick(() => {
+      if (!disposed) bindResize(elRef.value)
+    })
   })
 
   onUnmounted(() => {
+    disposed = true
     cancelScheduledEchartsTask(owner)
     stopResize?.()
+    stopResize = null
     chart?.dispose()
     chart = null
   })

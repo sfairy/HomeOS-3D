@@ -158,7 +158,9 @@ import {
 } from './selection'
 import {
   scheduleInteraction3dPrewarm,
+  cancelInteraction3dPrewarm,
   releaseRetainedInteraction3d,
+  INTERACTION3D_RETAIN_TTL_MS,
   cleanupRenderedComponent,
   registerRuntimeStateHandler,
   registerHistoryChartRefresher,
@@ -412,6 +414,7 @@ export class PanelRenderer {
   declare appliedScaleX: number
   declare appliedScaleY: number
   declare stagePrewarmTimer: ReturnType<typeof setTimeout> | null
+  declare stagePrewarmIdleCancel: (() => void) | null
   declare retainedInteraction3d: any
   declare prewarmingStageId: string | null
   constructor(rootContainerElement: HTMLElement, rendererOptions: PanelRendererOptions = {}) {
@@ -500,6 +503,8 @@ export class PanelRenderer {
       (this.runtimeEntityLimitSignature = ''),
       (this.removedRuntimeEntityIds = new Set()),
       (this.clearTouchNavigationClick = null),
+      (this.stagePrewarmTimer = null),
+      (this.stagePrewarmIdleCancel = null),
       (this.pendingOptimisticStates = new Map()),
       (this.confirmedLightVisualStates = new Map()),
       (this.destroyed = false),
@@ -514,11 +519,14 @@ export class PanelRenderer {
       (this.boundVisibilityChange = () => {
         if (document.visibilityState === 'hidden') {
           this.suspendCameraMedia()
+          cancelInteraction3dPrewarm(this)
+          this.releaseRetainedInteraction3d()
           for (const runtimeAbortController of this.historyAbortControllers) runtimeAbortController.abort('lifecycle')
           window.clearTimeout(this.historyRetryTimer), (this.historyRetryTimer = 0)
         }
         if (document.visibilityState === 'visible') {
           this.resumeCameraMedia()
+          this.document && this.scheduleInteraction3dPrewarm()
           const now = Date.now()
           this.document &&
             now - this.lastRuntimeResumeAt >= 1500 &&
@@ -1240,7 +1248,7 @@ export class PanelRenderer {
     this.renderComponents(true)
   }
   ['cleanupComponents'](shouldPreserveSelection = false, retainedComponentIds = new Set()) {
-    clearTimeout(this.stagePrewarmTimer ?? undefined),
+    cancelInteraction3dPrewarm(this),
       this.retainedInteraction3d &&
         !retainedComponentIds.has(this.retainedInteraction3d.component.id) &&
         this.releaseRetainedInteraction3d()
@@ -1404,7 +1412,7 @@ export class PanelRenderer {
             staleHostElement.querySelector('.hb-interaction3d-host')?.setInteraction3dPageVisible?.(false),
             (retainedInteraction.timer = setTimeout(() => {
               this.retainedInteraction3d === retainedInteraction && this.releaseRetainedInteraction3d()
-            }, 120000))
+            }, INTERACTION3D_RETAIN_TTL_MS))
           break
         }
       }

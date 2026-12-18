@@ -1,14 +1,41 @@
 /** Derived 索引 Worker 主线程桥：发起 Worker 重建 / 增量 patch，并把结果回写主线程索引。 */
 import { wrap, type Remote } from 'comlink'
 import type {
+  DerivedEntityPatch,
+  DerivedEntityProjection,
   DerivedSnapshot,
   DerivedSnapshotPatch,
   DerivedSnapshotTargets,
   DerivedWorkerApi,
   EntitiesMap,
   EntityPatch,
-} from '@/kernel/entity'
-import { logger } from '@/kernel/core/logger'
+} from '../kernel/entity'
+import { projectDerivedEntity } from '../domain/entity/derived'
+import { logger } from '../kernel/core/logger'
+
+/** 主线程过滤投影：只把派生计算会消费的字段送进 Worker，避免完整 attributes 大对象跨线程克隆。 */
+export function projectDerivedEntities(entities: EntitiesMap): Record<string, DerivedEntityProjection> {
+  const projected: Record<string, DerivedEntityProjection> = {}
+  for (const entityId of Object.keys(entities)) {
+    const projectedEntity = projectDerivedEntity(entities[entityId])
+    if (projectedEntity) projected[entityId] = projectedEntity
+  }
+  return projected
+}
+
+/** 主线程过滤投影：将 old/new 实体裁剪为派生 Worker 输入 patch。 */
+export function projectDerivedPatches(patches: EntityPatch[]): DerivedEntityPatch[] {
+  const projectedPatches: DerivedEntityPatch[] = new Array(patches.length)
+  for (let index = 0; index < patches.length; index++) {
+    const patch = patches[index]
+    projectedPatches[index] = {
+      entity_id: patch.entity_id,
+      oldEntity: projectDerivedEntity(patch.oldEntity),
+      newEntity: projectDerivedEntity(patch.newEntity),
+    }
+  }
+  return projectedPatches
+}
 
 /** 将 Worker 重建快照全量写回主线程 derived 索引：覆盖在线 / 灯光 / 气候计数、电池与离线列表、传感器索引、域计数与域实体索引。 */
 export function applyDerivedSnapshot(snapshot: DerivedSnapshot, targets: DerivedSnapshotTargets): void {
@@ -46,21 +73,48 @@ export function applyDerivedSnapshotPatch(patch: DerivedSnapshotPatch, targets: 
   targets.climateCount.value = patch.counts.climateCount
 
   // 域计数：仅更新受影响域，计数归零时移除该域
-  for (const [domain, count] of Object.entries(patch.domainCounts)) {
+  for (const [domain, count] of Object.entries(patch.domainCounts || {})) {
     if (count > 0) targets.domainCounts.set(domain, count)
     else targets.domainCounts.delete(domain)
   }
 
-  // 域实体索引：仅更新受影响域，实体清空时移除该域
-  for (const [domain, ids] of Object.entries(patch.domainEntityIndex)) {
-    if (ids.length) targets.domainEntityIndex.set(domain, new Set(ids))
-    else targets.domainEntityIndex.delete(domain)
+  // 域实体索引：原地增删成员，保留既有 Set 容器身份（避免消费者引用失效与整域重建）
+  for (const [domain, ids] of Object.entries(patch.domainEntityAdded || {})) {
+    if (!ids?.length) continue
+    let entitySet = targets.domainEntityIndex.get(domain)
+    if (!entitySet) {
+      entitySet = new Set<string>()
+      targets.domainEntityIndex.set(domain, entitySet)
+    }
+    for (const id of ids) entitySet.add(id)
+  }
+  for (const [domain, ids] of Object.entries(patch.domainEntityRemoved || {})) {
+    if (!ids?.length) continue
+    const entitySet = targets.domainEntityIndex.get(domain)
+    if (!entitySet) continue
+    for (const id of ids) entitySet.delete(id)
+    if (!entitySet.size) targets.domainEntityIndex.delete(domain)
   }
 
-  // 传感器索引：仅更新受影响 sensor 域
-  for (const [domain, ids] of Object.entries(patch.sensorIndex)) {
-    if (ids.length) targets.sensorIndex.set(domain, ids)
-    else targets.sensorIndex.delete(domain)
+  // 传感器索引：原地增删 ID，避免整域数组回传与主线程重建
+  for (const [domain, ids] of Object.entries(patch.sensorAdded || {})) {
+    if (!ids?.length) continue
+    let sensorIds = targets.sensorIndex.get(domain)
+    if (!sensorIds) {
+      sensorIds = []
+      targets.sensorIndex.set(domain, sensorIds)
+    }
+    for (const id of ids) sensorIds.push(id)
+  }
+  for (const [domain, ids] of Object.entries(patch.sensorRemoved || {})) {
+    if (!ids?.length) continue
+    const sensorIds = targets.sensorIndex.get(domain)
+    if (!sensorIds) continue
+    for (const id of ids) {
+      const index = sensorIds.indexOf(id)
+      if (index >= 0) sensorIds.splice(index, 1)
+    }
+    if (!sensorIds.length) targets.sensorIndex.delete(domain)
   }
 
   // 电池 / 离线列表：按增量增删维护，避免重建
@@ -69,14 +123,14 @@ export function applyDerivedSnapshotPatch(patch: DerivedSnapshotPatch, targets: 
     const idx = batteryTarget.findIndex((x) => x.entity_id === id)
     if (idx >= 0) batteryTarget.splice(idx, 1)
   }
-  batteryTarget.push(...patch.batteryAdded)
+  for (const entry of patch.batteryAdded) batteryTarget.push(entry)
 
   const offlineTarget = targets.offlineDevices
   for (const id of patch.offlineRemoved) {
     const idx = offlineTarget.findIndex((x) => x.entity_id === id)
     if (idx >= 0) offlineTarget.splice(idx, 1)
   }
-  offlineTarget.push(...patch.offlineAdded)
+  for (const entry of patch.offlineAdded) offlineTarget.push(entry)
 }
 
 /** Worker 实例（懒加载，首次成功后复用） */
@@ -199,7 +253,11 @@ export async function rebuildDerivedSnapshotViaWorker(
   const api = await ensureDerivedWorker()
   if (!api?.rebuildDerivedSnapshot) return null
   try {
-    const res = await raceWithTimeout(api.rebuildDerivedSnapshot(entities, opts), timeoutMs, 'Worker 超时')
+    const res = await raceWithTimeout(
+      api.rebuildDerivedSnapshot(projectDerivedEntities(entities), opts),
+      timeoutMs,
+      'Worker 超时',
+    )
     // 重建成功即建立新基线，主线程记录已应用版本
     appliedEpoch = res.epoch
     return res
@@ -218,7 +276,7 @@ export async function patchDerivedSnapshotViaWorker(
   const api = await ensureDerivedWorker()
   if (!api?.patchDerivedSnapshot) return null
   // 保持同一个 Promise 引用：超时后仍要能拿到「迟到结果」里的 epoch。
-  const task = api.patchDerivedSnapshot(patches, {
+  const task = api.patchDerivedSnapshot(projectDerivedPatches(patches), {
     deferSecondary: opts.deferSecondary ?? false,
     expectedEpoch: appliedEpoch,
   })

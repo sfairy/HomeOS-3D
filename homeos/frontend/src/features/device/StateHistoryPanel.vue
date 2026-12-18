@@ -267,6 +267,7 @@ const highlightedId = ref<number | null>(null)
 let chartInstance: ChartInst | null = null
 let resizeObserver: ResizeObserver | null = null
 let renderScheduled = false
+let disposed = false
 
 const chartHint = computed(() => {
   const labels: Record<DeviceHistoryRange, string> = {
@@ -377,14 +378,22 @@ function eventChartLabel(chartEvent: DeviceStateHistoryEvent): string {
 }
 
 /** echarts vendor 通过动态 import 按需加载，保持大依赖独立分包。导入是异步的：期间组件可能隐藏/卸载或容器变化，重新校验避免僵尸实例。 */
+function disposeChartInstance() {
+  chartInstance?.dispose()
+  chartInstance = null
+}
+
 async function renderChart() {
-  if (!props.visible || !chartEventsAsc.value.length || !chartDomReady()) return
+  if (disposed || !props.visible || !chartEventsAsc.value.length || !chartDomReady()) return
 
   if (!chartInstance) {
-    const echarts = (await import('@/kernel/chart')).default
-    if (!props.visible || !chartEventsAsc.value.length || !chartDomReady()) return
-    // 并发调用可能已在 await 期间完成初始化
-    if (!chartInstance) chartInstance = echarts.init(chartRef.value)
+    const el = chartRef.value
+    if (!el) return
+    const chartModule = await import('@/kernel/chart')
+    // 导入是异步的：期间组件可能卸载/隐藏或容器变化，重新校验避免僵尸实例
+    if (disposed || !props.visible || !chartEventsAsc.value.length || !chartDomReady() || chartRef.value !== el) return
+    // 并发调用可能已在 await 期间完成初始化；getOrInitChart 同时限制 DPR 上限
+    if (!chartInstance) chartInstance = chartModule.getOrInitChart(el)
   }
 
   const categories = stateCategories.value.length ? stateCategories.value : ['—']
@@ -492,8 +501,14 @@ function handleResize() {
   chartInstance?.resize()
 }
 
-// 事件批次整体替换 / 可见性 / 时间范围变化时调度重绘。
-watch([events, () => props.visible, selectedRange], () => scheduleRender())
+// 事件批次整体替换 / 可见性 / 时间范围变化时调度重绘；隐藏子面板时释放图表实例。
+watch([events, () => props.visible, selectedRange], () => {
+  if (!props.visible) {
+    disposeChartInstance()
+    return
+  }
+  scheduleRender()
+})
 
 onMounted(() => {
   resizeObserver = new ResizeObserver(() => scheduleRender())
@@ -504,10 +519,11 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  disposed = true
   resizeObserver?.disconnect()
+  resizeObserver = null
   window.removeEventListener('resize', handleResize)
-  chartInstance?.dispose()
-  chartInstance = null
+  disposeChartInstance()
 })
 </script>
 

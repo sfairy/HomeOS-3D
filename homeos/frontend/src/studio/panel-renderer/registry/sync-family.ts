@@ -19,7 +19,11 @@ import { registerFloorplanAutoDiagramComponent } from './floorplan-auto-diagram'
 import { registerPanelFrameComponent } from './panel-frame'
 import { renderEventLogWall } from './event-log-wall'
 import { buttonComponentRenderers } from './button-renderers'
-import { navigationComponentRenderer } from './navigation-button'
+import {
+  navigationComponentRenderer,
+  navigationButtonStaticSignature,
+  patchNavigationButtonComponent,
+} from './navigation-button'
 import { renderPercentageBarControl } from './percentage-bar'
 import { formatLineChartValue } from '../controls/line-chart-runtime'
 import { doorWindowPerspectiveMatrix } from '../controls/door-window-runtime'
@@ -328,6 +332,8 @@ export function installRegistryComponents(registerComponent: (type: any, def: an
   registerComponent('device-button', buttonComponentRenderers)
   registerComponent('navigation-button', {
     render: navigationComponentRenderer,
+    staticSignature: navigationButtonStaticSignature,
+    patch: patchNavigationButtonComponent,
   })
   registerComponent('percentage-bar', {
     render: renderPercentageBarControl,

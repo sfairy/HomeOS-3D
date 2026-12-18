@@ -2030,6 +2030,71 @@ export function createHandleHostMessage(host: StageHandlersHost) {
 }
 
 export function createRunFrame(host: StageHandlersHost) {
+  const speakerTickers = Object.values<{
+      tick: (nowMs: number) => unknown
+      nextDelay: (nowMs?: number) => number
+    }>(host.speakerStatusByModelType),
+    waterHeaterTickers = Object.values(host.waterHeaterStatusByModelType) as any[],
+    genericTickers = Object.values(host.entries) as any[]
+  let vacuumActiveCache: {
+      options: any
+      vacuumList: any
+      deviceStates: any
+      active: boolean
+    } | null = null,
+    trackedVacuumCache: {
+      options: any
+      vacuumList: any
+      selectedFloorId: any
+      trackingRevision: any
+      tracked: boolean
+    } | null = null,
+    lastStageFrameChecks = -1
+  function resolveAnyVacuumActive(vacuumList: any) {
+    const options = host.options,
+      deviceStates = host.deviceStates
+    if (
+      vacuumActiveCache &&
+      vacuumActiveCache.options === options &&
+      vacuumActiveCache.vacuumList === vacuumList &&
+      vacuumActiveCache.deviceStates === deviceStates
+    )
+      return vacuumActiveCache.active
+    let isActive = false
+    if (vacuumList)
+      for (let vacuumIndex = 0; vacuumIndex < vacuumList.length; vacuumIndex++) {
+        if (vacuumStatusPresentation(vacuumList[vacuumIndex], deviceStates).active) {
+          isActive = true
+          break
+        }
+      }
+    vacuumActiveCache = { options, vacuumList, deviceStates, active: isActive }
+    return isActive
+  }
+  function resolveAnyTrackedVacuumOnFloor(vacuumList: any) {
+    const options = host.options,
+      selectedFloorId = host.selectedFloorId,
+      trackingRevision = host.vacuumMotion?.trackingRevision
+    if (
+      trackedVacuumCache &&
+      trackedVacuumCache.options === options &&
+      trackedVacuumCache.vacuumList === vacuumList &&
+      trackedVacuumCache.selectedFloorId === selectedFloorId &&
+      trackedVacuumCache.trackingRevision === trackingRevision
+    )
+      return trackedVacuumCache.tracked
+    let isTracked = false
+    if (vacuumList)
+      for (let vacuumIndex = 0; vacuumIndex < vacuumList.length; vacuumIndex++) {
+        const trackedVacuumItem = vacuumList[vacuumIndex]
+        if (host.matchesSelectedFloor(trackedVacuumItem) && host.vacuumMotion.hasTracking(trackedVacuumItem.id)) {
+          isTracked = true
+          break
+        }
+      }
+    trackedVacuumCache = { options, vacuumList, selectedFloorId, trackingRevision, tracked: isTracked }
+    return isTracked
+  }
   return function runFrame(frameTimestamp: any) {
     if (host.isControlBusy || document.hidden || host.isCameraMoving || host.startupProgress === 0) return Infinity
     // 分类过渡采样：没有采样会话时返回 null，`stage()` 会直接忽略。
@@ -2051,14 +2116,15 @@ export function createRunFrame(host: StageHandlersHost) {
         host.carOpenings.tick(frameTimestamp),
         host.nasStatus.tick(frameTimestamp),
         host.projectorStatus.tick(frameTimestamp)
-      for (const speakerTickerEntry of Object.values<{ tick: (nowMs: number) => unknown }>(
-        host.speakerStatusByModelType,
-      ))
-        speakerTickerEntry.tick(frameTimestamp)
-      for (const stateTickerEntry of Object.values(host.waterHeaterStatusByModelType) as any[])
-        stateTickerEntry.tick(frameTimestamp)
-      for (const genericTickerEntry of Object.values(host.entries) as any[]) genericTickerEntry.tick(frameTimestamp)
-      ;[host.coverFeedback.tick(frameTimestamp), host.dreamTiltFeedback.tick(frameTimestamp)].some(Boolean) &&
+      for (let tickerIndex = 0; tickerIndex < speakerTickers.length; tickerIndex++)
+        speakerTickers[tickerIndex].tick(frameTimestamp)
+      for (let tickerIndex = 0; tickerIndex < waterHeaterTickers.length; tickerIndex++)
+        waterHeaterTickers[tickerIndex].tick(frameTimestamp)
+      for (let tickerIndex = 0; tickerIndex < genericTickers.length; tickerIndex++)
+        genericTickers[tickerIndex].tick(frameTimestamp)
+      const coverFeedbackChanged = host.coverFeedback.tick(frameTimestamp),
+        dreamTiltFeedbackChanged = host.dreamTiltFeedback.tick(frameTimestamp)
+      ;(coverFeedbackChanged || dreamTiltFeedbackChanged) &&
         (host.pruneTiltPreviews(),
         host.syncCoverIconStates(),
         host.getFocusedEntry()?.deviceKind === 'cover' && host.updateDevicePanel()),
@@ -2104,9 +2170,8 @@ export function createRunFrame(host: StageHandlersHost) {
     host.layoutPresenceHitBoxes()
     const vacuumAnimating = !floorTransitionRunning && host.vacuumMotion.tick(deltaSeconds)
     vacuumAnimating && ((host.lastRenderSignature = ''), host.renderMarkerPositions(true))
-    const anyVacuumActive = (host.options.devices?.vacuums || []).some(
-        (activeVacuumItem: any) => vacuumStatusPresentation(activeVacuumItem, host.deviceStates).active,
-      ),
+    const vacuumList = host.options.devices?.vacuums,
+      anyVacuumActive = resolveAnyVacuumActive(vacuumList),
       floor = Math.floor(frameTimestamp / 7000)
     anyVacuumActive && floor !== host.lastIdleFloorId && ((host.lastIdleFloorId = floor), host.syncMarkers()),
       host.revealFollowCamera()
@@ -2135,62 +2200,56 @@ export function createRunFrame(host: StageHandlersHost) {
         (host.isIdleRotationRunning || isRotatingByPointer || frameTimestamp < host.idleIconDelayUntilMs)
     shouldHideIconsWhileRotating !== host.isIdleIconHidden &&
       ((host.isIdleIconHidden = shouldHideIconsWhileRotating), host.syncStageVisibility())
-    const anyTrackedVacuumOnFloor = (host.options.devices?.vacuums || []).some(
-      (trackedVacuumItem: any) =>
-        host.matchesSelectedFloor(trackedVacuumItem) && host.vacuumMotion.hasTracking(trackedVacuumItem.id),
-    )
+    const anyTrackedVacuumOnFloor = resolveAnyTrackedVacuumOnFloor(vacuumList)
     host.categoryDiagnostics?.stage?.(categoryFrameStartedAt, !!floorTransitionRunning)
-    return (
-      (host.followToggleButton.hidden =
-        host.isEditing || (!host.followVacuumId && (host.activeModule !== 'vacuum' || !anyTrackedVacuumOnFloor))),
-      (host.toolbarElement.hidden = host.followToggleButton.hidden),
-      (host.followToggleButton.disabled = !host.followVacuumId && !anyTrackedVacuumOnFloor),
-      host.renderMarkerPositions(),
-      (host.canvasElement.dataset.stageFrameChecks = String(host.sceneBackground?.stats?.frames ?? 0)),
-      Math.min(
-        host.carCharging.nextDelay(),
-        host.airerMotion.nextDelay(),
-        host.fanMotion.nextDelay(),
-        host.carPresence.nextDelay(),
-        host.carOpenings.nextDelay(),
-        host.speakerRings.nextDelay(),
-        lockMotionMoving ? 1000 / 30 : Infinity,
-        backgroundAnimating,
-        tick ? 1000 / 30 : Infinity,
-        host.screenOutlines.nextDelay(),
-        presenceAnimating ? 0 : Infinity,
-        vacuumAnimating || host.followVacuumId ? 1000 / 30 : Infinity,
-        host.isIdleIconHidden ? 60 : Infinity,
-        anyVacuumActive ? 7000 - (frameTimestamp % 7000) : Infinity,
-        host.cameraMotionSnapshot ||
-          environmentAnimating ||
-          vacuumMapsAnimating ||
-          tickDeviceMist ||
-          tickRangehoodAirflow
-          ? 0
-          : Infinity,
-        host.curtainMotion.isMoving() ? 1000 / 30 : Infinity,
-        Math.min(host.coverFeedback.nextDelay(frameTimestamp), host.dreamTiltFeedback.nextDelay(frameTimestamp)),
-        host.environmentAirflow.nextDelay(),
-        host.deviceMist?.nextDelay() ?? Infinity,
-        host.rangehoodAirflow?.nextDelay() ?? Infinity,
-        host.nasStatus.nextDelay(frameTimestamp),
-        host.projectorStatus.nextDelay(frameTimestamp),
-        host.cameraViews.nextDelay(frameTimestamp),
-        ...Object.values<{ nextDelay: (nowMs?: number) => number }>(host.speakerStatusByModelType).map(
-          (speakerTickerForDelay) => speakerTickerForDelay.nextDelay(frameTimestamp),
-        ),
-        ...(Object.values(host.waterHeaterStatusByModelType) as any[]).map((stateTickerForDelay) =>
-          stateTickerForDelay.nextDelay(frameTimestamp),
-        ),
-        ...(Object.values(host.entries) as any[]).map((genericTickerForDelay) =>
-          genericTickerForDelay.nextDelay(frameTimestamp),
-        ),
-        host.idleFocusExitControl.nextDelay(frameTimestamp),
-        host.idleRotationControl.nextDelay(frameTimestamp),
-        host.idleIconVisibilityControl.nextDelay(frameTimestamp),
-        host.vector.nextDelay(frameTimestamp),
-      )
+    const followHidden =
+        host.isEditing || (!host.followVacuumId && (host.activeModule !== 'vacuum' || !anyTrackedVacuumOnFloor)),
+      followDisabled = !host.followVacuumId && !anyTrackedVacuumOnFloor
+    host.followToggleButton.hidden !== followHidden && (host.followToggleButton.hidden = followHidden),
+      host.toolbarElement.hidden !== followHidden && (host.toolbarElement.hidden = followHidden),
+      host.followToggleButton.disabled !== followDisabled && (host.followToggleButton.disabled = followDisabled),
+      host.renderMarkerPositions()
+    const stageFrameCheckCount = host.sceneBackground?.stats?.frames ?? 0
+    stageFrameCheckCount !== lastStageFrameChecks &&
+      ((lastStageFrameChecks = stageFrameCheckCount),
+      (host.canvasElement.dataset.stageFrameChecks = String(stageFrameCheckCount)))
+    let nextFrameDelay = Math.min(
+      host.carCharging.nextDelay(),
+      host.airerMotion.nextDelay(),
+      host.fanMotion.nextDelay(),
+      host.carPresence.nextDelay(),
+      host.carOpenings.nextDelay(),
+      host.speakerRings.nextDelay(),
+      lockMotionMoving ? 1000 / 30 : Infinity,
+      backgroundAnimating,
+      tick ? 1000 / 30 : Infinity,
+      host.screenOutlines.nextDelay(),
+      presenceAnimating ? 0 : Infinity,
+      vacuumAnimating || host.followVacuumId ? 1000 / 30 : Infinity,
+      host.isIdleIconHidden ? 60 : Infinity,
+      anyVacuumActive ? 7000 - (frameTimestamp % 7000) : Infinity,
+      host.cameraMotionSnapshot || environmentAnimating || vacuumMapsAnimating || tickDeviceMist || tickRangehoodAirflow
+        ? 0
+        : Infinity,
+      host.curtainMotion.isMoving() ? 1000 / 30 : Infinity,
+      Math.min(host.coverFeedback.nextDelay(frameTimestamp), host.dreamTiltFeedback.nextDelay(frameTimestamp)),
+      host.environmentAirflow.nextDelay(),
+      host.deviceMist?.nextDelay() ?? Infinity,
+      host.rangehoodAirflow?.nextDelay() ?? Infinity,
+      host.nasStatus.nextDelay(frameTimestamp),
+      host.projectorStatus.nextDelay(frameTimestamp),
+      host.cameraViews.nextDelay(frameTimestamp),
+      host.idleFocusExitControl.nextDelay(frameTimestamp),
+      host.idleRotationControl.nextDelay(frameTimestamp),
+      host.idleIconVisibilityControl.nextDelay(frameTimestamp),
+      host.vector.nextDelay(frameTimestamp),
     )
+    for (let tickerIndex = 0; tickerIndex < speakerTickers.length; tickerIndex++)
+      nextFrameDelay = Math.min(nextFrameDelay, speakerTickers[tickerIndex].nextDelay(frameTimestamp))
+    for (let tickerIndex = 0; tickerIndex < waterHeaterTickers.length; tickerIndex++)
+      nextFrameDelay = Math.min(nextFrameDelay, waterHeaterTickers[tickerIndex].nextDelay(frameTimestamp))
+    for (let tickerIndex = 0; tickerIndex < genericTickers.length; tickerIndex++)
+      nextFrameDelay = Math.min(nextFrameDelay, genericTickers[tickerIndex].nextDelay(frameTimestamp))
+    return nextFrameDelay
   }
 }

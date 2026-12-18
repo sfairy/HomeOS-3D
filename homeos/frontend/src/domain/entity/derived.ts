@@ -1,11 +1,12 @@
 import type {
   DerivedBatteryEntry,
+  DerivedEntityProjection,
   DerivedOfflineEntry,
   DerivedSnapshot,
   EntitiesMap,
   HaEntityState,
   HaEntityView,
-} from '@/kernel/entity'
+} from '../../kernel/entity'
 import { getEntityDomain } from '@homeos/shared'
 
 /**
@@ -86,6 +87,33 @@ export function snapshotFromDerivedAcc(acc: EntityDerivedAccumulator): DerivedSn
 }
 
 /**
+ * 将完整 HA 实体裁剪为派生索引实际消费的紧凑投影。
+ * 派生计算只读 state / last_changed 与 attributes 中的 friendly_name / battery_level / battery，
+ * 过滤掉其余大属性对象后再送进 Worker，避免每次状态推送重复克隆整份 attributes。
+ */
+export function projectDerivedEntity(
+  entity: HaEntityState | DerivedEntityProjection | null | undefined,
+): DerivedEntityProjection | null {
+  if (!entity) return null
+  const sourceAttributes = entity.attributes
+  let projectedAttributes: Record<string, unknown> | undefined
+  if (sourceAttributes) {
+    const friendlyName = sourceAttributes.friendly_name,
+      batteryLevel = sourceAttributes.battery_level,
+      battery = sourceAttributes.battery
+    if (friendlyName !== undefined || batteryLevel !== undefined || battery !== undefined) {
+      projectedAttributes = {}
+      if (friendlyName !== undefined) projectedAttributes.friendly_name = friendlyName
+      if (batteryLevel !== undefined) projectedAttributes.battery_level = batteryLevel
+      if (battery !== undefined) projectedAttributes.battery = battery
+    }
+  }
+  return projectedAttributes
+    ? { state: entity.state, last_changed: entity.last_changed, attributes: projectedAttributes }
+    : { state: entity.state, last_changed: entity.last_changed }
+}
+
+/**
  * 判断实体是否配置了 HA friendly_name 属性。
  *
  * @param entity 实体状态。
@@ -142,22 +170,25 @@ export function getEntityDisplayName(entityId: string, entity: HaEntityView | nu
  */
 export function applyEntityDerivedKey(
   key: string,
-  entity: HaEntityState | undefined,
+  entity: DerivedEntityProjection | null | undefined,
   acc: EntityDerivedAccumulator,
+  preserveMembership = false,
 ): void {
   if (!entity) return
 
   const domain = getEntityDomain(key)
-  if (acc.domainCounts) {
-    acc.domainCounts.set(domain, (acc.domainCounts.get(domain) || 0) + 1)
-  }
-  if (acc.domainEntityIndex) {
-    let set = acc.domainEntityIndex.get(domain)
-    if (!set) {
-      set = new Set<string>()
-      acc.domainEntityIndex.set(domain, set)
+  if (!preserveMembership) {
+    if (acc.domainCounts) {
+      acc.domainCounts.set(domain, (acc.domainCounts.get(domain) || 0) + 1)
     }
-    set.add(key)
+    if (acc.domainEntityIndex) {
+      let set = acc.domainEntityIndex.get(domain)
+      if (!set) {
+        set = new Set<string>()
+        acc.domainEntityIndex.set(domain, set)
+      }
+      set.add(key)
+    }
   }
 
   if (acc.skipSecondary) {
@@ -198,7 +229,7 @@ export function applyEntityDerivedKey(
     else acc.offlineList.push(item)
   }
 
-  if (domain === 'sensor' || domain === 'binary_sensor') {
+  if (!preserveMembership && (domain === 'sensor' || domain === 'binary_sensor')) {
     const existingIds = acc.sensorIndex.get(domain) || []
     existingIds.push(key)
     acc.sensorIndex.set(domain, existingIds)
@@ -217,22 +248,25 @@ export function applyEntityDerivedKey(
  */
 export function removeEntityDerivedKey(
   key: string,
-  entity: HaEntityState | undefined,
+  entity: DerivedEntityProjection | null | undefined,
   acc: EntityDerivedAccumulator,
+  preserveMembership = false,
 ): void {
   if (!entity) return
 
   const domain = getEntityDomain(key)
-  if (acc.domainCounts) {
-    const next = (acc.domainCounts.get(domain) || 0) - 1
-    if (next <= 0) acc.domainCounts.delete(domain)
-    else acc.domainCounts.set(domain, next)
-  }
-  if (acc.domainEntityIndex) {
-    const set = acc.domainEntityIndex.get(domain)
-    if (set) {
-      set.delete(key)
-      if (!set.size) acc.domainEntityIndex.delete(domain)
+  if (!preserveMembership) {
+    if (acc.domainCounts) {
+      const next = (acc.domainCounts.get(domain) || 0) - 1
+      if (next <= 0) acc.domainCounts.delete(domain)
+      else acc.domainCounts.set(domain, next)
+    }
+    if (acc.domainEntityIndex) {
+      const set = acc.domainEntityIndex.get(domain)
+      if (set) {
+        set.delete(key)
+        if (!set.size) acc.domainEntityIndex.delete(domain)
+      }
     }
   }
 
@@ -270,7 +304,7 @@ export function removeEntityDerivedKey(
     }
   }
 
-  if (domain === 'sensor' || domain === 'binary_sensor') {
+  if (!preserveMembership && (domain === 'sensor' || domain === 'binary_sensor')) {
     const list = acc.sensorIndex.get(domain)
     if (list) {
       const idx = list.indexOf(key)
@@ -278,6 +312,28 @@ export function removeEntityDerivedKey(
       if (!list.length) acc.sensorIndex.delete(domain)
     }
   }
+}
+
+/**
+ * 增量替换同一实体的旧/新状态：状态变化不改变实体所属域与索引成员关系，
+ * 因此保留域计数、domainEntityIndex 与 sensorIndex 的成员，只更新计数与二级索引。
+ */
+export function replaceEntityDerivedKey(
+  key: string,
+  oldEntity: DerivedEntityProjection | null | undefined,
+  newEntity: DerivedEntityProjection | null | undefined,
+  acc: EntityDerivedAccumulator,
+): void {
+  if (!oldEntity) {
+    applyEntityDerivedKey(key, newEntity, acc)
+    return
+  }
+  if (!newEntity) {
+    removeEntityDerivedKey(key, oldEntity, acc)
+    return
+  }
+  removeEntityDerivedKey(key, oldEntity, acc, true)
+  applyEntityDerivedKey(key, newEntity, acc, true)
 }
 
 interface IdleDeadline {
@@ -564,8 +620,7 @@ export function createEntityDerivedRebuilder(deps: EntityDerivedRebuilderDeps) {
     }
 
     for (const [entityId, { oldEntity, newEntity }] of patches) {
-      if (oldEntity) removeEntityDerivedKey(entityId, oldEntity, acc)
-      if (newEntity) applyEntityDerivedKey(entityId, newEntity, acc)
+      replaceEntityDerivedKey(entityId, oldEntity, newEntity, acc)
     }
 
     if (acc.batteryById) {

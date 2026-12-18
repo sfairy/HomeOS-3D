@@ -159,16 +159,41 @@ function createUtilityMeterCharts(opts: {
   const dayChartRef = ref<ChartEl | null>(null)
   const monthChartRef = ref<ChartEl | null>(null)
   const yearChartRef = ref<ChartEl | null>(null)
+  // 每个容器的渲染代际：dispose / 离屏 / 换元素时递增，让仍在 await 动态 import 的渲染及时放弃
+  const chartTokens = new WeakMap<ChartEl, number>()
+
+  function invalidateChartToken(el: ChartEl | null) {
+    if (el) chartTokens.set(el, (chartTokens.get(el) || 0) + 1)
+  }
+
+  function disposeChartElement(el: ChartEl | null) {
+    if (!el) return
+    invalidateChartToken(el)
+    if (el._chart) {
+      el._chart.dispose()
+      el._chart = null
+    }
+  }
 
   async function renderChart(el: ChartEl | null, data: UtilityMeterParsedItem[], unit: string, type: string) {
     if (typeof document !== 'undefined' && document.hidden) return
     if (!el || !data.length) return
     if (el.clientWidth === 0 || el.clientHeight === 0) return
-    const echarts = (await import('@/kernel/chart')).default
+    const token = chartTokens.get(el) || 0
+    const chartModule = await import('@/kernel/chart')
+    // 导入是异步的：期间弹窗可能关闭、页面隐藏或容器离屏/被替换，重新校验避免僵尸实例
+    if (
+      chartTokens.get(el) !== token ||
+      el.isConnected === false ||
+      (typeof document !== 'undefined' && document.hidden) ||
+      el.clientWidth === 0 ||
+      el.clientHeight === 0
+    ) {
+      return
+    }
     // 复用实例，不再「先 dispose 再 init」：重建一次约 10–25ms，且会丢掉动画与
-    // 已测量好的布局（切 tab / 数据刷新都会重来一遍）。`getInstanceByDom` 与
-    // `kernel/chart` 的 `getOrInitChart` 同一口径。
-    const chart = el._chart && !el._chart.isDisposed() ? el._chart : echarts.init(el)
+    // 已测量好的布局（切 tab / 数据刷新都会重来一遍）。getOrInitChart 幂等并限制 DPR 上限。
+    const chart = el._chart && !el._chart.isDisposed() ? el._chart : chartModule.getOrInitChart(el)
     el._chart = chart
     const labels = data.map((d) => d._label || '')
     const usages = data.map((d) => d._usage || 0)
@@ -191,12 +216,7 @@ function createUtilityMeterCharts(opts: {
   }
 
   function disposeCharts() {
-    ;[dayChartRef, monthChartRef, yearChartRef].forEach((refEl) => {
-      if (refEl.value?._chart) {
-        refEl.value._chart.dispose()
-        refEl.value._chart = null
-      }
-    })
+    ;[dayChartRef, monthChartRef, yearChartRef].forEach((refEl) => disposeChartElement(refEl.value))
   }
 
   const observer = createChartVisibilityObserver({
@@ -209,6 +229,7 @@ function createUtilityMeterCharts(opts: {
     exp,
     unitLabel,
     renderChart,
+    disposeChart: disposeChartElement,
   })
 
   function onPageVisibilityChange() {
@@ -366,8 +387,20 @@ function createChartVisibilityObserver(opts: {
   exp: Ref<boolean>
   unitLabel: ComputedRef<string>
   renderChart: (el: ChartEl | null, data: UtilityMeterParsedItem[], unit: string, type: string) => Promise<void>
+  disposeChart: (el: ChartEl | null) => void
 }) {
-  const { dayChartRef, monthChartRef, yearChartRef, daylist, monthlist, yearlist, exp, unitLabel, renderChart } = opts
+  const {
+    dayChartRef,
+    monthChartRef,
+    yearChartRef,
+    daylist,
+    monthlist,
+    yearlist,
+    exp,
+    unitLabel,
+    renderChart,
+    disposeChart,
+  } = opts
   let chartVisibilityObserver: IntersectionObserver | null = null
   const observedChartEls = new WeakSet<Element>()
 
@@ -378,10 +411,7 @@ function createChartVisibilityObserver(opts: {
         for (const entry of entries) {
           const el = entry.target as ChartEl
           if (!entry.isIntersecting || entry.intersectionRatio <= 0.02) {
-            if (el._chart) {
-              el._chart.dispose()
-              el._chart = null
-            }
+            disposeChart(el)
             continue
           }
           if (el._chart || !exp.value) continue
@@ -402,12 +432,9 @@ function createChartVisibilityObserver(opts: {
     observedChartEls.add(el)
   }
   function unobserveChartEl(el: ChartEl | null) {
-    if (!el || !chartVisibilityObserver) return
-    chartVisibilityObserver.unobserve(el)
-    if (el._chart) {
-      el._chart.dispose()
-      el._chart = null
-    }
+    if (!el) return
+    if (chartVisibilityObserver) chartVisibilityObserver.unobserve(el)
+    disposeChart(el)
   }
   function disconnectChartObserver() {
     chartVisibilityObserver?.disconnect()

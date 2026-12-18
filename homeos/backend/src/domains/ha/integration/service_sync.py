@@ -220,8 +220,14 @@ class HASyncMixin(HAConnectorHost):
             retained = set(self._persistent_entity_ids) | set(self._runtime_entity_watch_counts)
         await self.state_hub.retain(retained)
 
-    async def ensure_entity_states(self, entity_ids: set[str]) -> None:
+    async def ensure_entity_states(self, entity_ids: set[str]) -> set[str]:
+        """补齐缺失/残缺实体状态，返回本次实际写入 StateHub 的实体集合。
+
+        返回值用于实时连接增量补推：只针对这些实体取快照、组帧，调用方不再需要
+        对全部订阅实体做第二次 snapshot + diff + 序列化。
+        """
         normalized = {str(entity_id) for entity_id in entity_ids if str(entity_id)}
+        changed: set[str] = set()
         existing = {
             str(state.get("entityId") or ""): state
             for state in await self.state_hub.snapshot(normalized)
@@ -231,10 +237,10 @@ class HASyncMixin(HAConnectorHost):
             entity_id for entity_id in normalized if state_requires_fetch_retry(entity_id, existing.get(entity_id))
         }
         if not pending:
-            return
+            return changed
         connection = await self._run_database(self.active_connection)
         if connection is None:
-            return
+            return changed
         client = await self.client_for(connection)
         for index, delay in enumerate((0, *STATE_FETCH_RETRY_DELAYS)):
             if delay:
@@ -255,7 +261,8 @@ class HASyncMixin(HAConnectorHost):
                     else:
                         LOGGER.debug("批量拉取实体状态失败，稍后重试：%s", error)
                     states = []
-                await self.state_hub.merge(states, invalidated=invalidated)
+                merged = await self.state_hub.merge(states, invalidated=invalidated)
+                changed.update(merged & normalized)
             # 本轮「请求了但没返回」的实体 = 网络失败，或 HA 侧暂时还没有这个实体（404）。必须保留在 pending 里，否则 pending 被清空后立刻 break，退避重试（共 3 轮）一次都跑不到——正是「HA 刚启动 / 集成未就绪」最需要重试的时刻。
             returned = {str(state.get("entity_id") or "") for state in states}
             pending = {entity_id for entity_id in requested if entity_id not in returned}
@@ -273,6 +280,7 @@ class HASyncMixin(HAConnectorHost):
                 )
             if not pending:
                 break
+        return changed
 
     # 连接生命周期外发：homeos 侧（app.py）依赖它维护 ``app.state.ha_connected``与 ``ha.connected`` / ``ha.disconnected`` / ``ha.reconnecting`` 事件。融合后本连接器是唯一 HA 连接，所以它必须是「HA 是否在线」的唯一事实源。
 

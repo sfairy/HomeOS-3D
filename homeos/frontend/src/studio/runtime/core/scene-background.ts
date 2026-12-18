@@ -67,6 +67,46 @@ function backgroundFloorAnchor(
   }
   return anchorStageOptions.presentationPoint(anchorFloor.id, ...planCenter, -0.203)
 }
+function copyMatrixValues(target: number[], source: ArrayLike<number>) {
+  for (let index = 0; index < target.length; index++) target[index] = source[index]
+}
+function sameMatrixValues(cached: ArrayLike<number>, source: ArrayLike<number>) {
+  for (let index = 0; index < cached.length; index++) if (cached[index] !== source[index]) return false
+  return true
+}
+type FloorAnchorCacheSlot = {
+  valid: boolean
+  floorRef: any
+  sceneRevision: any
+  documentRef: any
+  presentationFn: any
+  world: number[]
+  projection: number[]
+  value: any
+}
+const createFloorAnchorCacheSlot = (): FloorAnchorCacheSlot => ({
+  valid: false,
+  floorRef: undefined,
+  sceneRevision: undefined,
+  documentRef: undefined,
+  presentationFn: undefined,
+  world: new Array(16).fill(Number.NaN),
+  projection: new Array(16).fill(Number.NaN),
+  value: null,
+})
+const createCameraDerivedCache = () => ({
+  valid: false,
+  world: new Array(16).fill(Number.NaN),
+  projection: new Array(16).fill(Number.NaN),
+  targetX: 0,
+  targetY: 0,
+  targetZ: 0,
+  aspect: 0,
+  clampedAspect: 1,
+  shiftX: 0,
+  shiftY: 0,
+  distance: 0,
+})
 const WARM_MOTES_CHUNK =
   '\nfloat warmMotes(vec2 p, float size, float threshold, float time) {\n vec2 cell=floor(p), f=fract(p);\n float seed=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5453);\n float seed2=fract(sin(dot(cell,vec2(269.5,183.3)))*43758.5453);\n vec2 center=vec2(seed,seed2)*0.56+0.22;\n center+=vec2(sin(time*0.19+seed*6.28),cos(time*0.16+seed2*6.28))*0.065;\n float d=length(f-center), aa=max(length(fwidth(p)),0.0001);\n float radius=size*mix(.6,1.35,seed2);\n float core=(1.0-smoothstep(radius,radius+aa,d))*min(1.0,radius/aa);\n float halo=exp(-d*d/(radius*radius*18.0))*.11;\n return (core+halo)*step(threshold,seed)*(.66+.34*sin(time*.45+seed2*6.28));\n}'
 export function createSceneBackground(stageOptions: any, requestFrame = () => {}, { frameInterval = 50 } = {}) {
@@ -75,6 +115,10 @@ export function createSceneBackground(stageOptions: any, requestFrame = () => {}
     floorAnchorMap = new WeakMap(),
     projectedFloorAnchor = new THREE.Vector3(),
     cameraDirection = new THREE.Vector3(),
+    lerpAnchorScratch = new THREE.Vector3(),
+    currentAnchorSlot = createFloorAnchorCacheSlot(),
+    fromAnchorSlot = createFloorAnchorCacheSlot(),
+    cameraDerivedCache = createCameraDerivedCache(),
     warmUniforms = {
       warmAspect: {
         value: 1,
@@ -118,6 +162,34 @@ export function createSceneBackground(stageOptions: any, requestFrame = () => {}
     lastTickMs: any = null,
     lastWarmFrameMs = -Infinity,
     lastCameraPosition: any = null
+  function readFloorAnchor(floorRef: any, slot: FloorAnchorCacheSlot) {
+    const activeCamera = stageOptions.camera,
+      world = activeCamera.matrixWorld.elements,
+      projection = activeCamera.projectionMatrix.elements,
+      presentationFn = stageOptions.presentationPoint,
+      documentRef = stageOptions.document,
+      sceneRevision = stageOptions.sceneRevision
+    if (
+      slot.valid &&
+      slot.floorRef === floorRef &&
+      slot.sceneRevision === sceneRevision &&
+      slot.documentRef === documentRef &&
+      slot.presentationFn === presentationFn &&
+      sameMatrixValues(slot.world, world) &&
+      sameMatrixValues(slot.projection, projection)
+    )
+      return slot.value
+    const anchorValue = backgroundFloorAnchor(stageOptions, floorAnchorMap, floorRef)
+    slot.valid = true
+    slot.floorRef = floorRef
+    slot.sceneRevision = sceneRevision
+    slot.documentRef = documentRef
+    slot.presentationFn = presentationFn
+    slot.value = anchorValue
+    copyMatrixValues(slot.world, world)
+    copyMatrixValues(slot.projection, projection)
+    return anchorValue
+  }
   const isReducedMotionPreferred = globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true
   function ensureWarmBackdrop() {
     if (warmBackdrop) return
@@ -228,23 +300,58 @@ export function createSceneBackground(stageOptions: any, requestFrame = () => {}
       if (!isWarmWood) return themeController.tick(frameTimestampMs)
       if (!isBackgroundEnabled || globalThis.document?.hidden) return (stopWarmFrames(), Infinity)
       const camera = stageOptions.camera
-      camera.updateMatrixWorld(), camera.getWorldDirection(cameraDirection)
+      camera.updateMatrixWorld()
       const cameraAspect = camera.aspect || (camera.right - camera.left) / (camera.top - camera.bottom) || 1,
-        clampedAspect = Math.max(0.5, Math.min(2.5, cameraAspect))
-      ;(warmUniforms.warmAspect.value = clampedAspect),
-        warmUniforms.warmShift.value.set(cameraDirection.x * 0.85, cameraDirection.z * 0.7 + cameraDirection.y * 0.25)
-      const cameraDistance = camera.position.distanceTo(stageOptions.controls?.target || new THREE.Vector3()),
-        warmScale = 1 + Math.tanh(Math.log(Math.max(cameraDistance, 1) / 35)) * 0.12
-      warmUniforms.warmScale.value = warmScale
-      const floorAnchorPoint = backgroundFloorAnchor(stageOptions, floorAnchorMap),
-        floorTransition = stageOptions.backgroundFloorTransition
-      if (floorAnchorPoint && floorTransition && floorTransition.from !== stageOptions.backgroundFloor) {
-        const fromAnchorPoint = backgroundFloorAnchor(stageOptions, floorAnchorMap, floorTransition.from)
-        fromAnchorPoint &&
-          floorAnchorPoint.lerpVectors(fromAnchorPoint, floorAnchorPoint.clone(), floorTransition.amount)
+        cameraWorld = camera.matrixWorld.elements,
+        cameraProjection = camera.projectionMatrix.elements,
+        targetVector = stageOptions.controls?.target,
+        targetX = targetVector?.x ?? 0,
+        targetY = targetVector?.y ?? 0,
+        targetZ = targetVector?.z ?? 0,
+        cameraChanged =
+          !cameraDerivedCache.valid ||
+          cameraDerivedCache.targetX !== targetX ||
+          cameraDerivedCache.targetY !== targetY ||
+          cameraDerivedCache.targetZ !== targetZ ||
+          cameraDerivedCache.aspect !== cameraAspect ||
+          !sameMatrixValues(cameraDerivedCache.world, cameraWorld) ||
+          !sameMatrixValues(cameraDerivedCache.projection, cameraProjection)
+      if (cameraChanged) {
+        camera.getWorldDirection(cameraDirection)
+        cameraDerivedCache.valid = true
+        cameraDerivedCache.targetX = targetX
+        cameraDerivedCache.targetY = targetY
+        cameraDerivedCache.targetZ = targetZ
+        cameraDerivedCache.aspect = cameraAspect
+        cameraDerivedCache.clampedAspect = Math.max(0.5, Math.min(2.5, cameraAspect))
+        cameraDerivedCache.shiftX = cameraDirection.x * 0.85
+        cameraDerivedCache.shiftY = cameraDirection.z * 0.7 + cameraDirection.y * 0.25
+        const distanceX = camera.position.x - targetX,
+          distanceY = camera.position.y - targetY,
+          distanceZ = camera.position.z - targetZ
+        cameraDerivedCache.distance = Math.sqrt(distanceX * distanceX + distanceY * distanceY + distanceZ * distanceZ)
+        copyMatrixValues(cameraDerivedCache.world, cameraWorld)
+        copyMatrixValues(cameraDerivedCache.projection, cameraProjection)
       }
-      floorAnchorPoint &&
-        (projectedFloorAnchor.copy(floorAnchorPoint).project(camera),
+      const clampedAspect = cameraDerivedCache.clampedAspect,
+        warmScale = 1 + Math.tanh(Math.log(Math.max(cameraDerivedCache.distance, 1) / 35)) * 0.12
+      ;(warmUniforms.warmAspect.value = clampedAspect),
+        warmUniforms.warmShift.value.set(cameraDerivedCache.shiftX, cameraDerivedCache.shiftY),
+        (warmUniforms.warmScale.value = warmScale)
+      const floorAnchorPoint = readFloorAnchor(stageOptions.backgroundFloor, currentAnchorSlot),
+        floorTransition = stageOptions.backgroundFloorTransition
+      let effectiveFloorAnchor = floorAnchorPoint
+      if (floorAnchorPoint && floorTransition && floorTransition.from !== stageOptions.backgroundFloor) {
+        const fromAnchorPoint = readFloorAnchor(floorTransition.from, fromAnchorSlot)
+        fromAnchorPoint &&
+          (effectiveFloorAnchor = lerpAnchorScratch.lerpVectors(
+            fromAnchorPoint,
+            floorAnchorPoint,
+            floorTransition.amount,
+          ))
+      }
+      effectiveFloorAnchor &&
+        (projectedFloorAnchor.copy(effectiveFloorAnchor).project(camera),
         warmUniforms.warmAnchor.value
           .set(projectedFloorAnchor.x * clampedAspect * 12 * warmScale, -projectedFloorAnchor.y * 12 * warmScale)
           .add(warmUniforms.warmShift.value))

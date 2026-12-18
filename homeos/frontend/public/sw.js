@@ -101,6 +101,217 @@ function cacheThenNetwork(request, cacheName) {
   )
 }
 
+/** 模型缓存计量元数据：IndexedDB 持久化 url -> {size, order} 与总字节，写入/淘汰增量维护，避免每次 put 遍历全部 Cache 响应。 */
+const MODEL_META_DB = 'homeos-model-cache-meta'
+const MODEL_META_STORE = 'entries'
+const MODEL_META_TOTAL_KEY = '__total__'
+const MODEL_META_DB_VERSION = 1
+
+let modelMetaDbPromise = null
+let modelCacheMetaStatePromise = null
+let modelCacheMutationTail = Promise.resolve()
+
+function openModelMetaDb() {
+  if (typeof indexedDB === 'undefined') return Promise.reject(new Error('IndexedDB unavailable'))
+  if (modelMetaDbPromise) return modelMetaDbPromise
+  modelMetaDbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(MODEL_META_DB, MODEL_META_DB_VERSION)
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(MODEL_META_STORE)) {
+        req.result.createObjectStore(MODEL_META_STORE, { keyPath: 'key' })
+      }
+    }
+    req.onsuccess = () => {
+      const db = req.result
+      db.onversionchange = () => {
+        db.close()
+        modelMetaDbPromise = null
+        modelCacheMetaStatePromise = null
+      }
+      resolve(db)
+    }
+    req.onerror = () => {
+      modelMetaDbPromise = null
+      reject(req.error)
+    }
+  })
+  return modelMetaDbPromise
+}
+
+function modelMetaRequest(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+}
+
+function withModelMetaStore(db, mode, run) {
+  return new Promise((resolve, reject) => {
+    let tx
+    try {
+      tx = db.transaction(MODEL_META_STORE, mode)
+    } catch (error) {
+      reject(error)
+      return
+    }
+    const store = tx.objectStore(MODEL_META_STORE)
+    let result
+    Promise.resolve()
+      .then(() => run(store))
+      .then((value) => {
+        result = value
+      })
+      .catch((error) => {
+        try {
+          tx.abort()
+        } catch {
+          /* ignore */
+        }
+        reject(error)
+      })
+    tx.oncomplete = () => resolve(result)
+    tx.onerror = () => reject(tx.error)
+    tx.onabort = () => reject(tx.error || new Error('model cache meta transaction aborted'))
+  })
+}
+
+async function persistModelCacheMetaSnapshot(state) {
+  if (!state.db) return
+  try {
+    await withModelMetaStore(state.db, 'readwrite', (store) => {
+      store.clear()
+      for (const [url, entry] of state.entries) {
+        store.put({ key: url, size: entry.size, order: entry.order })
+      }
+      store.put({ key: MODEL_META_TOTAL_KEY, total: state.total, nextOrder: state.nextOrder })
+    })
+  } catch {
+    /* 元数据持久化失败不阻塞模型响应，最坏情况是下次 SW 重启重新扫描一次 */
+  }
+}
+
+async function persistModelCacheMetaEntries(state, upsertUrls, removedUrls = []) {
+  if (!state.db) return
+  try {
+    await withModelMetaStore(state.db, 'readwrite', (store) => {
+      for (const url of removedUrls) store.delete(url)
+      for (const url of upsertUrls) {
+        const entry = state.entries.get(url)
+        if (entry) store.put({ key: url, size: entry.size, order: entry.order })
+      }
+      store.put({ key: MODEL_META_TOTAL_KEY, total: state.total, nextOrder: state.nextOrder })
+    })
+  } catch {
+    /* 同上 */
+  }
+}
+
+function cacheRequestUrl(request) {
+  return typeof request === 'string' ? request : request.url
+}
+
+async function readModelResponseSize(cache, request) {
+  try {
+    const hit = await cache.match(request)
+    const declared = Number(hit?.headers.get('content-length') || 0)
+    if (declared > 0) return declared
+  } catch {
+    /* 忽略单条读取失败 */
+  }
+  return MODEL_FALLBACK_BYTES
+}
+
+async function scanModelCacheMetaState(cache, db) {
+  const state = { db, entries: new Map(), total: 0, nextOrder: 1 }
+  let requests = []
+  try {
+    requests = await cache.keys()
+  } catch {
+    requests = []
+  }
+  for (const request of requests) {
+    const url = cacheRequestUrl(request)
+    const size = await readModelResponseSize(cache, request)
+    state.entries.set(url, { size, order: state.nextOrder++ })
+    state.total += size
+  }
+  return state
+}
+
+async function initModelCacheMetaState(cache) {
+  let db = null
+  try {
+    db = await openModelMetaDb()
+  } catch {
+    db = null
+  }
+  if (!db) return scanModelCacheMetaState(cache, null)
+  let records = []
+  try {
+    records = await withModelMetaStore(db, 'readonly', (store) => modelMetaRequest(store.getAll()))
+  } catch {
+    records = []
+  }
+  const state = { db, entries: new Map(), total: 0, nextOrder: 1 }
+  let totalRecordFound = false
+  let storedTotal = 0
+  for (const record of records || []) {
+    if (!record || typeof record.key !== 'string') continue
+    if (record.key === MODEL_META_TOTAL_KEY) {
+      totalRecordFound = true
+      storedTotal = Number(record.total) || 0
+      state.nextOrder = Math.max(1, Number(record.nextOrder) || 1)
+      continue
+    }
+    const size = Number(record.size) > 0 ? Number(record.size) : MODEL_FALLBACK_BYTES
+    const order = Number(record.order) || state.nextOrder++
+    state.entries.set(record.key, { size, order })
+    if (order >= state.nextOrder) state.nextOrder = order + 1
+  }
+  let requests = []
+  try {
+    requests = await cache.keys()
+  } catch {
+    requests = []
+  }
+  const cacheRequestsByUrl = new Map()
+  for (const request of requests) cacheRequestsByUrl.set(cacheRequestUrl(request), request)
+  // 以 Cache 实际条目为准校准元数据：清掉已被外部删除的旧条目，补记旧版本 SW 写入的无元数据条目。
+  let changed = !totalRecordFound
+  for (const [url, entry] of state.entries) {
+    if (cacheRequestsByUrl.has(url)) state.total += entry.size
+    else {
+      state.entries.delete(url)
+      changed = true
+    }
+  }
+  if (state.total !== storedTotal) changed = true
+  for (const [url, request] of cacheRequestsByUrl) {
+    if (state.entries.has(url)) continue
+    const size = await readModelResponseSize(cache, request)
+    state.entries.set(url, { size, order: state.nextOrder++ })
+    state.total += size
+    changed = true
+  }
+  if (changed) await persistModelCacheMetaSnapshot(state)
+  return state
+}
+
+function getModelCacheMetaState(cache) {
+  if (!modelCacheMetaStatePromise) {
+    modelCacheMetaStatePromise = initModelCacheMetaState(cache).catch(() =>
+      scanModelCacheMetaState(cache, null),
+    )
+  }
+  return modelCacheMetaStatePromise
+}
+
+function enqueueModelCacheMutation(task) {
+  const next = modelCacheMutationTail.then(task, task)
+  modelCacheMutationTail = next.catch(() => undefined)
+  return next
+}
+
 /** 模型 GLB 的缓存优先策略。 */
 function modelCacheFirst(request) {
   return caches.open(CACHE_MODELS).then(async (cache) => {
@@ -108,32 +319,45 @@ function modelCacheFirst(request) {
     if (cached) return cached
     const res = await fetch(request)
     if (res.status === 200) {
-      await cache.put(request, res.clone()).catch(() => undefined)
-      await trimModelCache(cache)
+      const declaredLength = res.headers.get('content-length')
+      const stored = await cache.put(request, res.clone()).then(
+        () => true,
+        () => false,
+      )
+      if (stored) {
+        await enqueueModelCacheMutation(async () => {
+          const state = await getModelCacheMetaState(cache)
+          const url = cacheRequestUrl(request)
+          const declared = Number(declaredLength || 0)
+          const size = declared > 0 ? declared : MODEL_FALLBACK_BYTES
+          const existing = state.entries.get(url)
+          if (existing) state.total -= existing.size
+          state.entries.set(url, { size, order: state.nextOrder++ })
+          state.total += size
+          await persistModelCacheMetaEntries(state, [url])
+          await trimModelCache(cache)
+        }).catch(() => undefined)
+      }
     }
     return res
   })
 }
 
-/** 按字节上限淘汰：Cache API 没有插入时间，`keys()` 的顺序即写入顺序，从头删即可。 */
+/** 按字节上限 FIFO 淘汰：元数据记录写入顺序，只删最旧条目到 80% 以下；不再遍历全部 Cache 响应。 */
 async function trimModelCache(cache) {
-  const requests = await cache.keys()
-  const sizes = []
-  let total = 0
-  for (const request of requests) {
-    const hit = await cache.match(request)
-    const declared = Number(hit?.headers.get('content-length') || 0)
-    const size = declared > 0 ? declared : MODEL_FALLBACK_BYTES
-    sizes.push({ request, size })
-    total += size
+  const state = await getModelCacheMetaState(cache)
+  if (state.total <= MODEL_CACHE_MAX_BYTES) return
+  const sorted = [...state.entries.entries()].sort((a, b) => a[1].order - b[1].order)
+  const removedUrls = []
+  for (const [url, entry] of sorted) {
+    if (state.total <= MODEL_CACHE_MAX_BYTES * 0.8) break
+    await cache.delete(url).catch(() => undefined)
+    state.entries.delete(url)
+    state.total -= entry.size
+    removedUrls.push(url)
   }
-  if (total <= MODEL_CACHE_MAX_BYTES) return
-  // 多删到 80% 以下，避免每次新增都触发一轮淘汰。
-  for (const entry of sizes) {
-    if (total <= MODEL_CACHE_MAX_BYTES * 0.8) break
-    await cache.delete(entry.request).catch(() => undefined)
-    total -= entry.size
-  }
+  if (state.total < 0) state.total = 0
+  if (removedUrls.length) await persistModelCacheMetaEntries(state, [], removedUrls)
 }
 
 function staleWhileRevalidate(request, cacheName) {

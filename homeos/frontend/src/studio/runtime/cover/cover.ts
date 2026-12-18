@@ -54,8 +54,9 @@ export function createCoverFeedback({
   stallTimeout?: number
   reportInterval?: number
 } = {}) {
-  const feedbackByEntityId = new Map(),
-    readLastUpdated = (state: any) => Date.parse(state.raw?.last_updated ?? state.raw?.updatedAt ?? ''),
+  const feedbackByEntityId = new Map()
+  let feedbackRevision = 0
+  const readLastUpdated = (state: any) => Date.parse(state.raw?.last_updated ?? state.raw?.updatedAt ?? ''),
     storageKeyFor = (entityId: any) => (scope ? 'hb-cover-presentation:v1:' + scope + ':' + entityId : null),
     shouldPersist = (entry: any) =>
       commandPreview && entry.actual.dream && entry.actual.overallFeedbackAvailable === false
@@ -207,6 +208,7 @@ export function createCoverFeedback({
           }
   }
   function sync(syncedEntityId: any, nextState: any) {
+    feedbackRevision += 1
     let stateEntry = feedbackByEntityId.get(syncedEntityId)
     if (!stateEntry) {
       ;(stateEntry = {
@@ -316,6 +318,7 @@ export function createCoverFeedback({
   function begin(command: any, token: any, { defer: defer = false } = {}) {
     const commandEntry = feedbackByEntityId.get(command.entityId)
     if (!commandEntry) return
+    feedbackRevision += 1
     advanceMotion(commandEntry, now()), (commandEntry.error = ''), (commandEntry.token = token)
     const draftPosition = commandEntry.draft
     ;(commandEntry.draft = null), (commandEntry.bladeHold = null)
@@ -386,6 +389,7 @@ export function createCoverFeedback({
               duration: Math.max(180, (Math.abs(previewTargetPosition - startPosition) / 100) * travelTime),
             }),
       savePresentation(previewEntityId, previewEntry),
+      (feedbackRevision += 1),
       true
     )
   }
@@ -402,6 +406,7 @@ export function createCoverFeedback({
         failedEntry.actual.position !== null &&
           ((failedEntry.position = failedEntry.actual.position), (failedEntry.estimated = false)),
         clearPresentation(failedEntityId),
+        (feedbackRevision += 1),
         true)
   }
   function read(readEntityId: any, fallbackState: any) {
@@ -465,7 +470,7 @@ export function createCoverFeedback({
             (tickEntry.estimated = false),
             (tickEntry.bladeHold = null))),
         (hasChanged = advanceMotion(tickEntry, nowMs) || hasChanged)
-    return hasChanged
+    return hasChanged && ((feedbackRevision += 1), true)
   }
   function nextDelay(currentTimeMs = now()) {
     let delayMs = Infinity
@@ -494,7 +499,9 @@ export function createCoverFeedback({
   }
   function preview(draftEntityId: any, position: any) {
     const draftEntry = feedbackByEntityId.get(draftEntityId)
-    draftEntry && (draftEntry.draft = Number.isFinite(position) ? Math.max(0, Math.min(100, position)) : null)
+    draftEntry &&
+      ((draftEntry.draft = Number.isFinite(position) ? Math.max(0, Math.min(100, position)) : null),
+      (feedbackRevision += 1))
   }
   /**
    * 拖动上报：与 `preview` 同一语义，但按 `reportInterval` 节流。
@@ -510,7 +517,7 @@ export function createCoverFeedback({
       timeMs - draftEntry.lastReportAt < reportIntervalMs
     )
       return false
-    return ((draftEntry.lastReportAt = timeMs), (draftEntry.draft = nextPosition), true)
+    return ((draftEntry.lastReportAt = timeMs), (draftEntry.draft = nextPosition), (feedbackRevision += 1), true)
   }
   /** 卡片首帧查询：没有缓存时回退到调用方给的初始状态，行为等同于 read。 */
   function probe<T>(probeEntityId: string, fallbackState: T): T {
@@ -528,7 +535,13 @@ export function createCoverFeedback({
     preview: preview,
     report: report,
     probe: probe,
-    clear: () => feedbackByEntityId.clear(),
+    get revision() {
+      return feedbackRevision
+    },
+    clear: () => {
+      feedbackByEntityId.clear()
+      feedbackRevision += 1
+    },
   }
 }
 

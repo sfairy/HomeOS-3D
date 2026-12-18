@@ -13,6 +13,85 @@ import { componentContentUnitsPx } from './sync-family'
 import type { RenderPropertyBag, ComponentControllerHooks } from './sync-family'
 
 import { domElement } from '@/studio/shared/util/dom'
+import {
+  componentStaticKey,
+  setCssVariableIfChanged,
+  setHiddenIfChanged,
+  setInlineStyleIfChanged,
+  toggleClassIfChanged,
+} from './patch-dom'
+
+function iconButtonEffectStaticSignature(iconButtonComponent: any, iconButtonRenderEnvironment: any) {
+  return componentStaticKey([
+    iconButtonComponent?.type,
+    iconButtonComponent?.id || '',
+    iconButtonComponent?.properties || {},
+    iconButtonComponent?.position || null,
+    iconButtonComponent?.bindings || null,
+    Number(iconButtonRenderEnvironment?.document?.canvas?.componentScale || 1),
+  ])
+}
+
+function patchIconButtonEffectComponent(
+  iconButtonElement: HTMLElement,
+  iconButtonComponent: any,
+  iconButtonRenderEnvironment: any,
+) {
+  const iconButtonProperties = iconButtonComponent.properties || {},
+    isIconButtonActive = isCoverAuthoredActive(iconButtonComponent, iconButtonRenderEnvironment),
+    shouldShowIcon = iconButtonRenderEnvironment?.isIconVisible?.(iconButtonComponent.id) !== false
+  toggleClassIfChanged(iconButtonElement, 'active', isIconButtonActive)
+  setHiddenIfChanged(iconButtonElement, iconButtonProperties.buttonVisible === false)
+  setInlineStyleIfChanged(iconButtonElement, 'opacity', shouldShowIcon ? '1' : '0')
+  setCssVariableIfChanged(
+    iconButtonElement,
+    '--effect-button-color',
+    normalizeCssColor(
+      isIconButtonActive ? iconButtonProperties.buttonOnColor : iconButtonProperties.buttonOffColor,
+      isIconButtonActive ? '#1f91b8' : '#17242d',
+    ),
+  )
+  const glowIntensityScale = clampNumberWithFallback(
+    isIconButtonActive ? iconButtonProperties.glowOnStrength : iconButtonProperties.glowOffStrength,
+    0,
+    3,
+    isIconButtonActive ? 1 : 0,
+  )
+  setCssVariableIfChanged(iconButtonElement, '--effect-glow-size', 18 * glowIntensityScale + 'px')
+  setCssVariableIfChanged(iconButtonElement, '--effect-glow-inset-size', 13 * glowIntensityScale + 'px')
+  setCssVariableIfChanged(iconButtonElement, '--effect-glow-opacity', Math.min(100, glowIntensityScale * 38) + '%')
+  setCssVariableIfChanged(
+    iconButtonElement,
+    '--effect-glow-inset-opacity',
+    Math.min(100, glowIntensityScale * 30) + '%',
+  )
+  const iconMaskUrl = resolveMdiIconUrl(iconButtonProperties.icon || 'mdi:lightbulb-outline'),
+    existingIconElement = iconButtonElement.querySelector<HTMLElement>(':scope > .hb-icon-button-effect-icon')
+  if (!!iconMaskUrl !== !!existingIconElement) return false
+  if (existingIconElement) {
+    setInlineStyleIfChanged(existingIconElement, 'opacity', shouldShowIcon ? '1' : '0')
+    setInlineStyleIfChanged(
+      existingIconElement,
+      'backgroundColor',
+      normalizeCssColor(
+        isIconButtonActive ? iconButtonProperties.iconOnColor : iconButtonProperties.iconOffColor,
+        isIconButtonActive ? '#ffffff' : '#9aa5ad',
+      ),
+    )
+  }
+  return true
+}
+
+function titleButtonStaticSignature(titleButtonComponent: any, titleButtonRenderEnvironment: any) {
+  return componentStaticKey([
+    titleButtonComponent?.type,
+    titleButtonComponent?.id || '',
+    titleButtonComponent?.properties || {},
+    titleButtonComponent?.position || null,
+    Number(titleButtonRenderEnvironment?.document?.canvas?.componentScale || 1),
+  ])
+}
+
 export function registerFloorplanAutoDiagramComponent(registerComponent: (type: any, def: any) => void) {
   registerComponent('floorplan-auto-diagram', {
     render(diagramComponent: any, diagramRenderEnvironment: RenderPropertyBag = {}) {
@@ -158,6 +237,8 @@ export function registerFloorplanAutoDiagramComponent(registerComponent: (type: 
     },
   })
   registerComponent('icon-button-effect', {
+    staticSignature: iconButtonEffectStaticSignature,
+    patch: patchIconButtonEffectComponent,
     render(iconButtonComponent: any, iconButtonRenderEnvironment: any) {
       const iconButtonProperties = iconButtonComponent.properties || {},
         isIconButtonActive = isCoverAuthoredActive(iconButtonComponent, iconButtonRenderEnvironment),
@@ -228,6 +309,9 @@ export function registerFloorplanAutoDiagramComponent(registerComponent: (type: 
     },
   }),
     registerComponent('title-button', {
+      staticSignature: titleButtonStaticSignature,
+      // 标题按钮没有实体状态依赖；静态签名一致时 DOM 与首次渲染完全相同，无需重建。
+      patch: () => true,
       render(titleButtonComponent: any, titleButtonRenderEnvironment: any) {
         const titleButtonProperties = titleButtonComponent.properties || {},
           isHiddenContentClickable = titleButtonProperties.hiddenContentClickable === true,

@@ -1001,17 +1001,11 @@ export function createLightStream({
       onStates({})
       return
     }
-    onStates(
-      Object.fromEntries(
-        wantedEntityIds.map((wantedEntityId) => [
-          wantedEntityId,
-          structuredClone(stateFor(wantedEntityId) || unavailableState(wantedEntityId)),
-        ]),
-      ),
-      slot.haSource,
-      slot.haConnected,
-      slot.haEpoch,
-    )
+    // 槽内状态行由本连接独占且下游只读（跨 iframe 由 postMessage 自身克隆），无需在出口再深拷贝。
+    const entityStates: Record<string, any> = {}
+    for (const wantedEntityId of wantedEntityIds)
+      entityStates[wantedEntityId] = stateFor(wantedEntityId) || unavailableState(wantedEntityId)
+    onStates(entityStates, slot.haSource, slot.haConnected, slot.haEpoch)
   }
 
   function emitPatch(patchedEntityId: string) {
@@ -1021,10 +1015,13 @@ export function createLightStream({
   function emitPatchOf(patchedEntityIds: Iterable<string>) {
     if (typeof onPatch == 'function') {
       const entityPatch: Record<string, any> = {}
-      for (const patchedEntityId of patchedEntityIds)
-        entityPatch[patchedEntityId] = structuredClone(stateFor(patchedEntityId) || unavailableState(patchedEntityId))
+      let hasPatchedEntity = false
+      for (const patchedEntityId of patchedEntityIds) {
+        entityPatch[patchedEntityId] = stateFor(patchedEntityId) || unavailableState(patchedEntityId)
+        hasPatchedEntity = true
+      }
       // 空 patch 不能下发：下游会把它当成无变化而回落到整表重发
-      if (Object.keys(entityPatch).length) onPatch(entityPatch)
+      if (hasPatchedEntity) onPatch(entityPatch)
       return
     }
     emitStates()
@@ -1401,7 +1398,8 @@ function applySnapshotStates(slot: { stateById: Map<string, unknown> }, ids: str
     const row = snapshotState as { entityId?: unknown; state?: unknown } | null
     if (!row || typeof row.entityId != 'string' || !ids.includes(row.entityId)) continue
     if (typeof row.state != 'string') continue
-    slot.stateById.set(row.entityId, structuredClone(row))
+    // socket 消息每帧都是新解析对象，该行只存入本槽；下游只读，不需要额外深拷贝。
+    slot.stateById.set(row.entityId, row)
   }
 }
 
@@ -1422,7 +1420,7 @@ function applySingleEvent(
   }
   if (message.type === 'state_changed') {
     if (typeof message.state != 'string') return false
-    slot.stateById.set(message.entityId, structuredClone(message))
+    slot.stateById.set(message.entityId, message)
     return true
   }
   return false
@@ -1438,7 +1436,7 @@ function applyBatchEvents(
     const row = event as { entityId?: unknown; state?: unknown } | null
     if (!row || typeof row.entityId != 'string' || !slotSubscribesEntity(slot, row.entityId)) continue
     if (typeof row.state != 'string') continue
-    slot.stateById.set(row.entityId, structuredClone(row))
+    slot.stateById.set(row.entityId, row)
     ;(touchedIds ??= new Set()).add(row.entityId)
   }
   return touchedIds

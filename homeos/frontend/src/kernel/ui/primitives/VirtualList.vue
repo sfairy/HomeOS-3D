@@ -65,22 +65,40 @@ const isVirtual = computed(() => props.items.length > props.virtualThreshold)
 const containerRef = shallowRef<HTMLElement | null>(null)
 const range = ref({ start: 0, end: 0 })
 
+let scrollFrame: number | null = null
+
 function calculateRange() {
   const el = containerRef.value
   if (!el) return
   const offset = Math.floor(el.scrollTop / stride.value)
   const capacity = Math.ceil(el.clientHeight / stride.value)
-  range.value = {
-    start: Math.max(0, offset - props.overscan),
-    end: Math.min(props.items.length, offset + capacity + props.overscan),
-  }
+  const start = Math.max(0, offset - props.overscan)
+  const end = Math.min(props.items.length, offset + capacity + props.overscan)
+  // 可见区间未变时不替换 range 对象，避免触发 list 重算与无意义的子节点比对
+  if (range.value.start === start && range.value.end === end) return
+  range.value = { start, end }
+}
+
+function cancelScrollFrame() {
+  if (scrollFrame === null) return
+  cancelAnimationFrame(scrollFrame)
+  scrollFrame = null
+}
+
+function handleScroll() {
+  // 同一帧内多次 scroll 事件合并为一次区间计算
+  if (scrollFrame !== null) return
+  scrollFrame = requestAnimationFrame(() => {
+    scrollFrame = null
+    calculateRange()
+  })
 }
 
 const list = computed(() =>
   props.items.slice(range.value.start, range.value.end).map((data, i) => ({ data, index: range.value.start + i })),
 )
 
-const containerProps = { ref: containerRef, onScroll: calculateRange, style: { overflowY: 'auto' } }
+const containerProps = { ref: containerRef, onScroll: handleScroll, style: { overflowY: 'auto' } }
 
 const wrapperProps = computed(() => {
   const offsetTop = range.value.start * stride.value
@@ -95,6 +113,7 @@ const wrapperProps = computed(() => {
 
 let resizeObserver: ResizeObserver | null = null
 watch(containerRef, (el) => {
+  cancelScrollFrame()
   resizeObserver?.disconnect()
   resizeObserver = null
   if (!el) return
@@ -103,7 +122,11 @@ watch(containerRef, (el) => {
   calculateRange()
 })
 watch(() => [props.items, stride.value, props.overscan], calculateRange)
-onBeforeUnmount(() => resizeObserver?.disconnect())
+onBeforeUnmount(() => {
+  cancelScrollFrame()
+  resizeObserver?.disconnect()
+  resizeObserver = null
+})
 
 // 静态模式下不附加额外 class，避免与虚拟模式的 containerProps 冲突
 const staticContainerProps = { class: '' }
@@ -126,6 +149,7 @@ function getKey(data: T, index: number): PropertyKey {
   overflow-y: auto;
   flex: 1;
   min-height: 0;
+  contain: layout paint style;
 }
 
 .virtual-list--static {
@@ -140,11 +164,13 @@ function getKey(data: T, index: number): PropertyKey {
 .virtual-list__stride {
   box-sizing: border-box;
   overflow: hidden;
+  contain: layout paint style;
 }
 
 .virtual-list__item {
   box-sizing: border-box;
   overflow: hidden;
+  contain: layout paint style;
 }
 
 .virtual-list__item--static {

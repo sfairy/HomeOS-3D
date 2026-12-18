@@ -208,6 +208,8 @@ const chartRef = ref<HTMLElement | null>(null)
 let chartInstance: ChartInst | null = null
 /** 尺寸变化观察器 */
 let resizeObserver: ResizeObserver | null = null
+/** 组件是否已卸载，避免动态 import 完成后创建僵尸实例 */
+let disposed = false
 
 /** 每日使用数据 */
 const usageData = computed(() => report.value?.daily || [])
@@ -290,17 +292,24 @@ function chartDomReady(): boolean {
  * 渲染使用趋势图表
  * echarts vendor 通过动态 import 按需加载，保持大依赖独立分包。
  */
+function disposeChartInstance() {
+  chartInstance?.dispose()
+  chartInstance = null
+}
+
 async function renderChart() {
-  // 如果组件不可见、容器不存在或无数据，直接返回
-  if (!props.visible || !chartRef.value || !usageData.value.length) return
+  // 如果组件已卸载/不可见、容器不存在或无数据，直接返回
+  if (disposed || !props.visible || !chartRef.value || !usageData.value.length) return
   if (!chartDomReady()) return
 
   if (!chartInstance) {
-    const echarts = (await import('@/kernel/chart')).default
+    const el = chartRef.value
+    if (!el) return
+    const chartModule = await import('@/kernel/chart')
     // 导入是异步的：期间组件可能隐藏/卸载或容器变化，重新校验避免僵尸实例
-    if (!props.visible || !chartRef.value || !chartDomReady()) return
-    // 并发调用可能已在 await 期间完成初始化
-    if (!chartInstance) chartInstance = echarts.init(chartRef.value)
+    if (disposed || !props.visible || !chartRef.value || chartRef.value !== el || !chartDomReady()) return
+    // 并发调用可能已在 await 期间完成初始化；getOrInitChart 同时限制 DPR 上限
+    if (!chartInstance) chartInstance = chartModule.getOrInitChart(el)
   }
 
   // 准备图表数据
@@ -354,7 +363,12 @@ watch(usageData, () => nextTick(renderChart))
 watch(
   () => props.visible,
   (visible) => {
-    if (visible) nextTick(renderChart)
+    if (visible) {
+      nextTick(renderChart)
+    } else {
+      // 子面板常驻挂载（v-show）：隐藏时释放 canvas 实例，重新可见时按需重建
+      disposeChartInstance()
+    }
   },
 )
 
@@ -366,7 +380,9 @@ watch(days, () => nextTick(renderChart))
  */
 onMounted(() => {
   if (chartRef.value) {
-    resizeObserver = new ResizeObserver(() => chartInstance?.resize())
+    resizeObserver = new ResizeObserver(() => {
+      if (props.visible) chartInstance?.resize()
+    })
     resizeObserver.observe(chartRef.value)
   }
   // 延迟渲染图表
@@ -377,9 +393,10 @@ onMounted(() => {
  * 组件卸载时清理资源
  */
 onUnmounted(() => {
+  disposed = true
   resizeObserver?.disconnect()
-  chartInstance?.dispose()
-  chartInstance = null
+  resizeObserver = null
+  disposeChartInstance()
 })
 </script>
 

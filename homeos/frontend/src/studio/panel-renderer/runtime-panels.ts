@@ -2,6 +2,7 @@ import { airflowLayerGeometry } from './geometry/transform-geometry'
 import {
   coverComponentIsDream,
   iconButtonEffectLightVisualAwaiting,
+  patchRegisteredComponent,
   renderAirConditionerAirflowLayer,
   renderRegisteredComponent,
   vacuumMapImageSource,
@@ -55,6 +56,7 @@ import {
   historySeriesCacheKey,
 } from './caches'
 import { createSceneActionRequests } from './scene-mode'
+import { getAutoPerformanceMode } from '@/kernel/perf/runtime-perf-mode'
 
 /**
  * 实体「恢复可用」检测（修复：实体恢复后折线图仍停在旧数据）。
@@ -269,153 +271,195 @@ export function updateOptimisticToggleVisuals(
               ? !isActiveStateDesired
               : isActiveStateDesired,
       optimisticHostElement = self.componentHosts.get(optimisticComponentId)
-    if (
-      (self.cleanupRenderedComponent(optimisticComponentId),
-      optimisticHostElement && optimisticComponentRecord.type === 'icon-button-effect')
-    ) {
-      const existingEffectLayerElement = optimisticHostElement.querySelector(':scope > .hb-icon-button-effect'),
-        effectLayerRenderOptions = {
-          document: self.document,
-          page: self.page,
-          states: self.states,
-          history: self.historySeries,
-          entityMetadata: self.entityMetadata,
-          deviceMetadata: self.deviceMetadata,
-          entityTranslations: self.entityTranslations,
-          renderNamespace: self.renderNamespace,
-          editable: !!self.options.editable,
-          editorWorkspace: self.options.editorWorkspace === true,
-          liveMedia: self.options.liveMedia !== false,
-          previewState: self.componentPreviewStates.get(optimisticComponentId) || 'auto',
-          isIconVisible: (iconVisibilityEntityKey: any) => self.iconVisibilityState(iconVisibilityEntityKey),
-          navigate: (navigationPathValue: any) => self.navigate(navigationPathValue),
-          invalidate: () => self.updateOptimisticToggleVisuals('', new Set([optimisticComponentId])),
-          cleanup: (effectCleanupCallback: any) =>
-            self.registerComponentCleanup(optimisticComponentId, effectCleanupCallback),
-        },
-        newEffectLayerElement = renderRegisteredComponent(runtimePowerComponent, effectLayerRenderOptions),
-        effectCanvasScale = Number(self.document.canvas.componentScale || 1)
-      effectCanvasScale !== 1 &&
-        ((newEffectLayerElement.style.width = 100 / effectCanvasScale + '%'),
-        (newEffectLayerElement.style.height = 100 / effectCanvasScale + '%'),
-        (newEffectLayerElement.style.transform = 'scale(' + effectCanvasScale + ')'),
-        (newEffectLayerElement.style.transformOrigin = 'top left')),
-        existingEffectLayerElement
-          ? existingEffectLayerElement.replaceWith(newEffectLayerElement)
-          : optimisticHostElement.prepend(newEffectLayerElement)
-    }
-    if (
-      optimisticHostElement &&
-      ['icon-button', 'device-button', 'navigation-button'].includes(optimisticComponentRecord.type)
-    ) {
-      const existingConditionerElement =
-          optimisticComponentRecord.type === 'navigation-button'
-            ? optimisticHostElement.querySelector(':scope > .hb-navigation-button')
-            : optimisticHostElement.querySelector(':scope > .hb-icon-button'),
-        conditionerRenderOptions = {
-          document: self.document,
-          page: self.page,
-          states: self.states,
-          history: self.historySeries,
-          entityMetadata: self.entityMetadata,
-          deviceMetadata: self.deviceMetadata,
-          entityTranslations: self.entityTranslations,
-          renderNamespace: self.renderNamespace,
-          editable: !!self.options.editable,
-          editorWorkspace: self.options.editorWorkspace === true,
-          liveMedia: self.options.liveMedia !== false,
-          previewState: self.componentPreviewStates.get(optimisticComponentId) || 'auto',
-          isIconVisible: (conditionerIconEntityId: any) => self.iconVisibilityState(conditionerIconEntityId),
-          navigate: (conditionerNavigationPath: any) => self.navigate(conditionerNavigationPath),
-          invalidate: () => self.updateOptimisticToggleVisuals('', new Set([optimisticComponentId])),
-          cleanup: (conditionerCleanupCallback: any) =>
-            self.registerComponentCleanup(optimisticComponentId, conditionerCleanupCallback),
-        },
-        newConditionerElement = renderRegisteredComponent(runtimePowerComponent, conditionerRenderOptions),
-        conditionerCanvasScale = Number(self.document.canvas.componentScale || 1)
-      if (
-        (conditionerCanvasScale !== 1 &&
-          ((newConditionerElement.style.width = 100 / conditionerCanvasScale + '%'),
-          (newConditionerElement.style.height = 100 / conditionerCanvasScale + '%'),
-          (newConditionerElement.style.transform = 'scale(' + conditionerCanvasScale + ')'),
-          (newConditionerElement.style.transformOrigin = 'top left')),
-        existingConditionerElement
-          ? existingConditionerElement.replaceWith(newConditionerElement)
-          : optimisticHostElement.prepend(newConditionerElement),
-        optimisticComponentRecord.type === 'device-button')
-      ) {
-        const conditionerActionHitboxElement = optimisticHostElement.querySelector(':scope > .hb-runtime-action-hitbox')
-        conditionerActionHitboxElement &&
-          (conditionerActionHitboxElement.hidden = !self.updateDeviceButtonSelectionBounds(
-            optimisticHostElement,
-            optimisticComponentRecord,
-            conditionerActionHitboxElement,
-          ))
+    if (optimisticComponentRecord.type === 'icon-button-effect') {
+      if (!optimisticHostElement) {
+        self.cleanupRenderedComponent(optimisticComponentId)
+      } else {
+        const existingEffectLayerElement = optimisticHostElement.querySelector(':scope > .hb-icon-button-effect'),
+          effectLayerRenderOptions = {
+            document: self.document,
+            page: self.page,
+            states: self.states,
+            history: self.historySeries,
+            entityMetadata: self.entityMetadata,
+            deviceMetadata: self.deviceMetadata,
+            entityTranslations: self.entityTranslations,
+            renderNamespace: self.renderNamespace,
+            editable: !!self.options.editable,
+            editorWorkspace: self.options.editorWorkspace === true,
+            liveMedia: self.options.liveMedia !== false,
+            previewState: self.componentPreviewStates.get(optimisticComponentId) || 'auto',
+            isIconVisible: (iconVisibilityEntityKey: any) => self.iconVisibilityState(iconVisibilityEntityKey),
+            navigate: (navigationPathValue: any) => self.navigate(navigationPathValue),
+            invalidate: () => self.updateOptimisticToggleVisuals('', new Set([optimisticComponentId])),
+            cleanup: (effectCleanupCallback: any) =>
+              self.registerComponentCleanup(optimisticComponentId, effectCleanupCallback),
+          },
+          effectLayerPatched =
+            !!existingEffectLayerElement &&
+            patchRegisteredComponent(runtimePowerComponent, effectLayerRenderOptions, existingEffectLayerElement)
+        if (!effectLayerPatched) {
+          self.cleanupRenderedComponent(optimisticComponentId)
+          const newEffectLayerElement = renderRegisteredComponent(runtimePowerComponent, effectLayerRenderOptions),
+            effectCanvasScale = Number(self.document.canvas.componentScale || 1)
+          effectCanvasScale !== 1 &&
+            ((newEffectLayerElement.style.width = 100 / effectCanvasScale + '%'),
+            (newEffectLayerElement.style.height = 100 / effectCanvasScale + '%'),
+            (newEffectLayerElement.style.transform = 'scale(' + effectCanvasScale + ')'),
+            (newEffectLayerElement.style.transformOrigin = 'top left')),
+            existingEffectLayerElement
+              ? existingEffectLayerElement.replaceWith(newEffectLayerElement)
+              : optimisticHostElement.prepend(newEffectLayerElement)
+        }
       }
     }
-    if (optimisticHostElement && optimisticComponentRecord.type === 'air-conditioner') {
-      const airflowRenderOptions = {
-          document: self.document,
-          page: self.page,
-          states: self.states,
-          history: self.historySeries,
-          entityMetadata: self.entityMetadata,
-          deviceMetadata: self.deviceMetadata,
-          entityTranslations: self.entityTranslations,
-          renderNamespace: self.renderNamespace,
-          editable: !!self.options.editable,
-          editorWorkspace: self.options.editorWorkspace === true,
-          liveMedia: self.options.liveMedia !== false,
-          previewState: self.componentPreviewStates.get(optimisticComponentId) || 'auto',
-          isIconVisible: (airflowIconEntityId: any) => self.iconVisibilityState(airflowIconEntityId),
-          navigate: (airflowNavigationPath: any) => self.navigate(airflowNavigationPath),
-          invalidate: () => self.updateOptimisticToggleVisuals('', new Set([optimisticComponentId])),
-          cleanup: (airflowCleanupCallback: any) =>
-            self.registerComponentCleanup(optimisticComponentId, airflowCleanupCallback),
-        },
-        existingAirflowElement = optimisticHostElement.querySelector(':scope > .hb-air-conditioner'),
-        newAirflowElement = renderRegisteredComponent(runtimePowerComponent, airflowRenderOptions),
-        airflowCanvasScale = Number(self.document.canvas.componentScale || 1)
-      airflowCanvasScale !== 1 &&
-        ((newAirflowElement.style.width = 100 / airflowCanvasScale + '%'),
-        (newAirflowElement.style.height = 100 / airflowCanvasScale + '%'),
-        (newAirflowElement.style.transform = 'scale(' + airflowCanvasScale + ')'),
-        (newAirflowElement.style.transformOrigin = 'top left')),
-        existingAirflowElement
-          ? existingAirflowElement.replaceWith(newAirflowElement)
-          : optimisticHostElement.prepend(newAirflowElement),
-        self.componentAirflowLayers.get(optimisticComponentId)?.remove(),
-        self.componentAirflowLayers.delete(optimisticComponentId)
-      const airflowLayerElement = renderAirConditionerAirflowLayer(runtimePowerComponent, airflowRenderOptions)
-      if (airflowLayerElement) {
-        const isAirflowGrouped = optimisticHostElement.parentElement !== self.canvas,
-          airflowGeometry = airflowLayerGeometry(optimisticComponentRecord, {
-            grouped: isAirflowGrouped,
-          }),
-          airflowZIndex = Number(
-            optimisticHostElement.style.getPropertyValue('--hb-component-z') ||
-              optimisticComponentRecord.position?.zIndex ||
-              1,
+    if (['icon-button', 'device-button', 'navigation-button'].includes(optimisticComponentRecord.type)) {
+      if (!optimisticHostElement) {
+        self.cleanupRenderedComponent(optimisticComponentId)
+      } else {
+        const existingConditionerElement =
+            optimisticComponentRecord.type === 'navigation-button'
+              ? optimisticHostElement.querySelector(':scope > .hb-navigation-button')
+              : optimisticHostElement.querySelector(':scope > .hb-icon-button'),
+          conditionerRenderOptions = {
+            document: self.document,
+            page: self.page,
+            states: self.states,
+            history: self.historySeries,
+            entityMetadata: self.entityMetadata,
+            deviceMetadata: self.deviceMetadata,
+            entityTranslations: self.entityTranslations,
+            renderNamespace: self.renderNamespace,
+            editable: !!self.options.editable,
+            editorWorkspace: self.options.editorWorkspace === true,
+            liveMedia: self.options.liveMedia !== false,
+            previewState: self.componentPreviewStates.get(optimisticComponentId) || 'auto',
+            isIconVisible: (conditionerIconEntityId: any) => self.iconVisibilityState(conditionerIconEntityId),
+            navigate: (conditionerNavigationPath: any) => self.navigate(conditionerNavigationPath),
+            invalidate: () => self.updateOptimisticToggleVisuals('', new Set([optimisticComponentId])),
+            cleanup: (conditionerCleanupCallback: any) =>
+              self.registerComponentCleanup(optimisticComponentId, conditionerCleanupCallback),
+          },
+          conditionerPatched =
+            !!existingConditionerElement &&
+            patchRegisteredComponent(runtimePowerComponent, conditionerRenderOptions, existingConditionerElement)
+        if (!conditionerPatched) {
+          self.cleanupRenderedComponent(optimisticComponentId)
+          const newConditionerElement = renderRegisteredComponent(runtimePowerComponent, conditionerRenderOptions),
+            conditionerCanvasScale = Number(self.document.canvas.componentScale || 1)
+          conditionerCanvasScale !== 1 &&
+            ((newConditionerElement.style.width = 100 / conditionerCanvasScale + '%'),
+            (newConditionerElement.style.height = 100 / conditionerCanvasScale + '%'),
+            (newConditionerElement.style.transform = 'scale(' + conditionerCanvasScale + ')'),
+            (newConditionerElement.style.transformOrigin = 'top left')),
+            existingConditionerElement
+              ? existingConditionerElement.replaceWith(newConditionerElement)
+              : optimisticHostElement.prepend(newConditionerElement)
+        }
+        if (optimisticComponentRecord.type === 'device-button') {
+          const conditionerActionHitboxElement = optimisticHostElement.querySelector(
+            ':scope > .hb-runtime-action-hitbox',
           )
-        ;(airflowLayerElement.dataset.airflowFor = optimisticComponentId),
-          (airflowLayerElement.hidden = optimisticComponentRecord.style?.visible === false),
-          Object.assign(airflowLayerElement.style, {
+          conditionerActionHitboxElement &&
+            (conditionerActionHitboxElement.hidden = !self.updateDeviceButtonSelectionBounds(
+              optimisticHostElement,
+              optimisticComponentRecord,
+              conditionerActionHitboxElement,
+            ))
+        }
+      }
+    }
+    if (optimisticComponentRecord.type === 'air-conditioner') {
+      if (!optimisticHostElement) {
+        self.cleanupRenderedComponent(optimisticComponentId)
+      } else {
+        const airflowRenderOptions = {
+            document: self.document,
+            page: self.page,
+            states: self.states,
+            history: self.historySeries,
+            entityMetadata: self.entityMetadata,
+            deviceMetadata: self.deviceMetadata,
+            entityTranslations: self.entityTranslations,
+            renderNamespace: self.renderNamespace,
+            editable: !!self.options.editable,
+            editorWorkspace: self.options.editorWorkspace === true,
+            liveMedia: self.options.liveMedia !== false,
+            previewState: self.componentPreviewStates.get(optimisticComponentId) || 'auto',
+            isIconVisible: (airflowIconEntityId: any) => self.iconVisibilityState(airflowIconEntityId),
+            navigate: (airflowNavigationPath: any) => self.navigate(airflowNavigationPath),
+            invalidate: () => self.updateOptimisticToggleVisuals('', new Set([optimisticComponentId])),
+            cleanup: (airflowCleanupCallback: any) =>
+              self.registerComponentCleanup(optimisticComponentId, airflowCleanupCallback),
+          },
+          existingAirflowElement = optimisticHostElement.querySelector(':scope > .hb-air-conditioner'),
+          airflowPatched =
+            !!existingAirflowElement &&
+            patchRegisteredComponent(runtimePowerComponent, airflowRenderOptions, existingAirflowElement)
+        if (!airflowPatched) {
+          self.cleanupRenderedComponent(optimisticComponentId)
+          const newAirflowElement = renderRegisteredComponent(runtimePowerComponent, airflowRenderOptions),
+            airflowCanvasScale = Number(self.document.canvas.componentScale || 1)
+          airflowCanvasScale !== 1 &&
+            ((newAirflowElement.style.width = 100 / airflowCanvasScale + '%'),
+            (newAirflowElement.style.height = 100 / airflowCanvasScale + '%'),
+            (newAirflowElement.style.transform = 'scale(' + airflowCanvasScale + ')'),
+            (newAirflowElement.style.transformOrigin = 'top left')),
+            existingAirflowElement
+              ? existingAirflowElement.replaceWith(newAirflowElement)
+              : optimisticHostElement.prepend(newAirflowElement)
+        }
+        // 气流层优先复用已有节点：仅 SVG 数据源变化时更新 src，避免每次状态刷新都重建图层并重启气流动画。
+        const existingAirflowLayerElement = self.componentAirflowLayers.get(optimisticComponentId),
+          nextAirflowLayerElement = renderAirConditionerAirflowLayer(runtimePowerComponent, airflowRenderOptions)
+        if (!nextAirflowLayerElement) {
+          existingAirflowLayerElement?.remove(), self.componentAirflowLayers.delete(optimisticComponentId)
+        } else {
+          const airflowLayerElement = existingAirflowLayerElement || nextAirflowLayerElement
+          if (existingAirflowLayerElement) {
+            const previousAirflowImageElement = existingAirflowLayerElement.querySelector('img'),
+              nextAirflowImageElement = nextAirflowLayerElement.querySelector('img')
+            previousAirflowImageElement &&
+              nextAirflowImageElement &&
+              previousAirflowImageElement.getAttribute('src') !== nextAirflowImageElement.getAttribute('src') &&
+              previousAirflowImageElement.setAttribute('src', nextAirflowImageElement.getAttribute('src') || '')
+          }
+          const isAirflowGrouped = optimisticHostElement.parentElement !== self.canvas,
+            airflowGeometry = airflowLayerGeometry(optimisticComponentRecord, {
+              grouped: isAirflowGrouped,
+            }),
+            airflowZIndex = Number(
+              optimisticHostElement.style.getPropertyValue('--hb-component-z') ||
+                optimisticComponentRecord.position?.zIndex ||
+                1,
+            )
+          airflowLayerElement.dataset.airflowFor === optimisticComponentId ||
+            (airflowLayerElement.dataset.airflowFor = optimisticComponentId)
+          const shouldHideAirflowLayer = optimisticComponentRecord.style?.visible === false
+          airflowLayerElement.hidden !== shouldHideAirflowLayer && (airflowLayerElement.hidden = shouldHideAirflowLayer)
+          const nextAirflowStyle: Record<string, string> = {
             left: airflowGeometry.left + 'px',
             top: airflowGeometry.top + 'px',
             width: airflowGeometry.width + 'px',
             height: airflowGeometry.height + 'px',
             zIndex: String(airflowZIndex),
             transform: 'rotate(' + airflowGeometry.rotation + 'deg) scale(' + airflowGeometry.scale + ')',
-          }),
-          isAirflowGrouped
-            ? optimisticHostElement.append(airflowLayerElement)
-            : self.canvas.insertBefore(airflowLayerElement, optimisticHostElement),
-          self.componentAirflowLayers.set(optimisticComponentId, airflowLayerElement),
+          }
+          for (const [styleProperty, styleValue] of Object.entries(nextAirflowStyle))
+            airflowLayerElement.style[styleProperty] !== styleValue &&
+              (airflowLayerElement.style[styleProperty] = styleValue)
+          if (!existingAirflowLayerElement) {
+            isAirflowGrouped
+              ? optimisticHostElement.append(airflowLayerElement)
+              : self.canvas.insertBefore(airflowLayerElement, optimisticHostElement),
+              self.componentAirflowLayers.set(optimisticComponentId, airflowLayerElement)
+          }
           self.options.editable &&
             self.selectedComponentIds.size === 1 &&
             self.selectedComponentId === optimisticComponentId &&
             self.componentSelectionLayers.get(optimisticComponentId) === 'airflow' &&
             self.syncSelection()
+        }
       }
     }
     if (optimisticComponentRecord.type !== 'icon-button-effect') continue
@@ -1739,75 +1783,121 @@ function applyRuntimeStateEvent(self: PanelRenderer, runtimeMessage: any) {
     self.scheduleRuntimeRender(runtimeMessage.entityId)
 }
 
+const INTERACTION3D_PREWARM_SETTLE_MS = 1500
+const INTERACTION3D_PREWARM_IDLE_TIMEOUT_MS = 3000
+const INTERACTION3D_PREWARM_TTL_MS = 30000
+export const INTERACTION3D_RETAIN_TTL_MS = 60000
+
+type Interaction3dPrewarmIdleWindow = Window & {
+  requestIdleCallback?: (callback: () => void, options?: { timeout?: number }) => number
+  cancelIdleCallback?: (handle: number) => void
+}
+
+function interaction3dPrewarmAllowed(): boolean {
+  if (typeof document === 'undefined' || document.hidden || document.visibilityState === 'hidden') return false
+  if (typeof navigator === 'undefined') return false
+  if (navigator.connection?.saveData === true) return false
+  const effectiveType = navigator.connection?.effectiveType
+  if (effectiveType === 'slow-2g' || effectiveType === '2g' || effectiveType === '3g') return false
+  const deviceMemory = Number(navigator.deviceMemory)
+  if (Number.isFinite(deviceMemory) && deviceMemory > 0 && deviceMemory < 4) return false
+  const hardwareConcurrency = Number(navigator.hardwareConcurrency)
+  if (Number.isFinite(hardwareConcurrency) && hardwareConcurrency > 0 && hardwareConcurrency < 4) return false
+  if (getAutoPerformanceMode() === 'low') return false
+  return true
+}
+
+function scheduleInteraction3dPrewarmIdle(run: () => void): () => void {
+  const idleWindow = window as Interaction3dPrewarmIdleWindow
+  if (typeof idleWindow.requestIdleCallback === 'function') {
+    const idleHandle = idleWindow.requestIdleCallback(run, { timeout: INTERACTION3D_PREWARM_IDLE_TIMEOUT_MS })
+    return () => idleWindow.cancelIdleCallback?.(idleHandle)
+  }
+  const timeoutHandle = window.setTimeout(run, 400)
+  return () => window.clearTimeout(timeoutHandle)
+}
+
+export function cancelInteraction3dPrewarm(self: PanelRenderer) {
+  clearTimeout(self.stagePrewarmTimer ?? undefined)
+  self.stagePrewarmTimer = null
+  self.stagePrewarmIdleCancel?.()
+  self.stagePrewarmIdleCancel = null
+}
+
 export function scheduleInteraction3dPrewarm(self: PanelRenderer) {
-  clearTimeout(self.stagePrewarmTimer ?? undefined),
-    !(self.options?.editable || self.destroyed || !self.document?.pages) &&
-      (self.stagePrewarmTimer = setTimeout(() => {
-        if (
-          ((self.stagePrewarmTimer = null), self.destroyed || self.retainedInteraction3d || !self.canvas?.isConnected)
+  cancelInteraction3dPrewarm(self)
+  if (self.options?.editable || self.destroyed || !self.document?.pages) return
+  if (!interaction3dPrewarmAllowed()) return
+  // 等首屏渲染稳定后，再在真正的空闲窗口里预热隐藏 3D 舞台，避免与首屏带宽/主线程争抢。
+  self.stagePrewarmTimer = setTimeout(() => {
+    self.stagePrewarmTimer = null
+    if (self.destroyed || self.retainedInteraction3d || !self.canvas?.isConnected) return
+    if (!interaction3dPrewarmAllowed()) return
+    if (window.HomeOSDisplayBoot?.pending) {
+      self.scheduleInteraction3dPrewarm()
+      return
+    }
+    self.stagePrewarmIdleCancel = scheduleInteraction3dPrewarmIdle(() => {
+      self.stagePrewarmIdleCancel = null
+      if (self.destroyed || self.retainedInteraction3d || !self.canvas?.isConnected) return
+      if (window.HomeOSDisplayBoot?.pending || !interaction3dPrewarmAllowed()) return
+      const sharedComponentMapById = new Map(
+          (self.document.sharedComponents || []).map((sharedComponentDefinition: any) => [
+            sharedComponentDefinition.id,
+            sharedComponentDefinition,
+          ]),
+        ),
+        pageComponentsWithShared = (sourcePageRecord: any) => [
+          ...(sourcePageRecord.components || []),
+          ...(sourcePageRecord.sharedComponentIds || [])
+            .map((sharedComponentKey: any) => sharedComponentMapById.get(sharedComponentKey))
+            .filter(Boolean),
+        ]
+      if (
+        collectComponents(
+          pageComponentsWithShared(self.page),
+          (interaction3dComponent) => interaction3dComponent.type === 'interaction3d',
+        ).length
+      )
+        return
+      const prewarmPageRecord = self.document.pages
+        .filter((candidatePageRecord: any) => candidatePageRecord !== self.page)
+        .flatMap(pageComponentsWithShared)
+        .find(
+          (interaction3dPageComponent: any) =>
+            interaction3dPageComponent.type === 'interaction3d' &&
+            interaction3dPageComponent.style?.visible !== false &&
+            interaction3dPageComponent.properties?.sceneId,
         )
-          return
-        if (window.HomeOSDisplayBoot?.pending || document.hidden) {
-          self.scheduleInteraction3dPrewarm()
-          return
-        }
-        const sharedComponentMapById = new Map(
-            (self.document.sharedComponents || []).map((sharedComponentDefinition: any) => [
-              sharedComponentDefinition.id,
-              sharedComponentDefinition,
-            ]),
-          ),
-          pageComponentsWithShared = (sourcePageRecord: any) => [
-            ...(sourcePageRecord.components || []),
-            ...(sourcePageRecord.sharedComponentIds || [])
-              .map((sharedComponentKey: any) => sharedComponentMapById.get(sharedComponentKey))
-              .filter(Boolean),
-          ]
-        if (
-          collectComponents(
-            pageComponentsWithShared(self.page),
-            (interaction3dComponent) => interaction3dComponent.type === 'interaction3d',
-          ).length
-        )
-          return
-        const prewarmPageRecord = self.document.pages
-          .filter((candidatePageRecord: any) => candidatePageRecord !== self.page)
-          .flatMap(pageComponentsWithShared)
-          .find(
-            (interaction3dPageComponent: any) =>
-              interaction3dPageComponent.type === 'interaction3d' &&
-              interaction3dPageComponent.style?.visible !== false &&
-              interaction3dPageComponent.properties?.sceneId,
-          )
-        if (!prewarmPageRecord) return
-        self.prewarmingStageId = prewarmPageRecord.id
-        try {
-          self.renderComponent(prewarmPageRecord, self.canvas)
-        } finally {
-          self.prewarmingStageId = null
-        }
-        const prewarmHostElement = self.componentHosts.get(prewarmPageRecord.id)
-        ;(prewarmHostElement.inert = true),
-          (prewarmHostElement.style.opacity = '0'),
-          (prewarmHostElement.style.pointerEvents = 'none'),
-          prewarmHostElement.setAttribute('aria-hidden', 'true'),
-          (self.retainedInteraction3d = {
-            component: structuredClone(prewarmPageRecord),
-            host: prewarmHostElement,
-            timer: null as any,
-            prewarmed: true,
-          })
-        // 预热条目必须有寿命：正常「保留上一页舞台」的路径会在 120 秒后释放
-        // （见 panel-renderer.ts 的 setTimeout）。写死 timer: null 等于让一个完整的
-        // 隐藏舞台（iframe + three.js + GLB 场景图 + WebGL 上下文）永久驻留，
-        // 墙板上等于白白多跑一整套 3D。
-        const prewarmEntry = self.retainedInteraction3d
-        if (prewarmEntry) {
-          prewarmEntry.timer = setTimeout(() => {
-            self.retainedInteraction3d === prewarmEntry && self.releaseRetainedInteraction3d()
-          }, 120000)
-        }
-      }, 200))
+      if (!prewarmPageRecord) return
+      self.prewarmingStageId = prewarmPageRecord.id
+      try {
+        self.renderComponent(prewarmPageRecord, self.canvas)
+      } finally {
+        self.prewarmingStageId = null
+      }
+      const prewarmHostElement = self.componentHosts.get(prewarmPageRecord.id)
+      ;(prewarmHostElement.inert = true),
+        (prewarmHostElement.style.opacity = '0'),
+        (prewarmHostElement.style.pointerEvents = 'none'),
+        prewarmHostElement.setAttribute('aria-hidden', 'true'),
+        (self.retainedInteraction3d = {
+          component: structuredClone(prewarmPageRecord),
+          host: prewarmHostElement,
+          timer: null as any,
+          prewarmed: true,
+        })
+      // 预热条目必须有寿命：正常「保留上一页舞台」的路径会在 INTERACTION3D_RETAIN_TTL_MS 后释放
+      // （见 renderer.ts）。写死 timer: null 等于让一个完整的隐藏舞台（iframe + three.js + GLB
+      // 场景图 + WebGL 上下文）永久驻留，墙板上等于白白多跑一整套 3D。
+      const prewarmEntry = self.retainedInteraction3d
+      if (prewarmEntry) {
+        prewarmEntry.timer = setTimeout(() => {
+          self.retainedInteraction3d === prewarmEntry && self.releaseRetainedInteraction3d()
+        }, INTERACTION3D_PREWARM_TTL_MS)
+      }
+    })
+  }, INTERACTION3D_PREWARM_SETTLE_MS)
 }
 export function releaseRetainedInteraction3d(self: PanelRenderer) {
   const retainedInteraction3d = self.retainedInteraction3d
@@ -1954,7 +2044,6 @@ export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId:
       ?.updateInteraction3d?.(refreshComponentRecord, self.document)
     return
   }
-  self.cleanupRenderedComponent(refreshComponentId)
   const refreshRenderOptions = {
       document: self.document,
       page: self.page,
@@ -2010,20 +2099,24 @@ export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId:
       cleanup: (refreshCleanupCallback: any) =>
         self.registerComponentCleanup(refreshComponentId, refreshCleanupCallback),
     },
-    refreshedComponentElement = renderRegisteredComponent(
-      self.runtimePowerComponent(refreshComponentRecord),
-      refreshRenderOptions,
-    ),
+    refreshRuntimePowerComponent = self.runtimePowerComponent(refreshComponentRecord),
+    existingComponentContent = self.runtimeComponentContent(refreshHostElement)
+  if (
+    existingComponentContent &&
+    patchRegisteredComponent(refreshRuntimePowerComponent, refreshRenderOptions, existingComponentContent)
+  )
+    return
+  self.cleanupRenderedComponent(refreshComponentId)
+  const refreshedComponentElement = renderRegisteredComponent(refreshRuntimePowerComponent, refreshRenderOptions),
     refreshCanvasScale = Number(self.document.canvas.componentScale || 1)
   refreshCanvasScale !== 1 &&
     ((refreshedComponentElement.style.width = 100 / refreshCanvasScale + '%'),
     (refreshedComponentElement.style.height = 100 / refreshCanvasScale + '%'),
     (refreshedComponentElement.style.transform = 'scale(' + refreshCanvasScale + ')'),
     (refreshedComponentElement.style.transformOrigin = 'top left'))
-  const runtimeComponentContent = self.runtimeComponentContent(refreshHostElement)
   if (
-    (runtimeComponentContent
-      ? runtimeComponentContent.replaceWith(refreshedComponentElement)
+    (existingComponentContent
+      ? existingComponentContent.replaceWith(refreshedComponentElement)
       : refreshHostElement.prepend(refreshedComponentElement),
     refreshComponentRecord.type === 'title-button' || refreshComponentRecord.type === 'light-statistics')
   ) {

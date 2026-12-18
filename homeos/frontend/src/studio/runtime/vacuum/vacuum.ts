@@ -1448,7 +1448,8 @@ export function createVacuumMotion(
     entityStates: Record<string, any> = {},
     roborockPositions: Record<string, any> = {},
     isMotionEnabled = false,
-    isDisposed = false
+    isDisposed = false,
+    trackingRevision = 0
   const publishDynamicRenderObjects = () =>
     sceneHost.setDynamicRenderObjects?.(
       'vacuum',
@@ -1648,6 +1649,7 @@ export function createVacuumMotion(
       if (trackedEntry && trackedEntry.model !== matchedModel) {
         disposeMotionEntry(trackedEntry)
         motionEntriesByItemId.delete(trackedItem.id)
+        trackingRevision += 1
         trackedEntry = null
       }
       if (!matchedModel) continue
@@ -1661,6 +1663,7 @@ export function createVacuumMotion(
         trackedEntry = createMotionEntry(matchedModel, trackedItem)
         if (!trackedEntry) continue
         motionEntriesByItemId.set(trackedItem.id, trackedEntry)
+        trackingRevision += 1
       }
       trackedEntry.item = trackedItem
       const telemetry = vacuumTelemetry(trackedItem, entityStates, mapFrame, {
@@ -1711,7 +1714,7 @@ export function createVacuumMotion(
         )
       for (const [itemId, entry] of motionEntriesByItemId)
         (!identityByItemId.has(itemId) || identityByItemId.get(itemId) !== entry.identity) &&
-          (disposeMotionEntry(entry), motionEntriesByItemId.delete(itemId))
+          (disposeMotionEntry(entry), motionEntriesByItemId.delete(itemId), (trackingRevision += 1))
       if (isMotionEnabled) {
         updateMotionEntries()
         for (const [itemId, entry] of motionEntriesByItemId) entry.identity = identityByItemId.get(itemId)
@@ -1796,6 +1799,9 @@ export function createVacuumMotion(
         isMoving || hasUpdated
       )
     },
+    get trackingRevision() {
+      return trackingRevision
+    },
     hasTracking(trackedEntityId: any) {
       return motionEntriesByItemId.has(trackedEntityId.replace(/^vacuum:/, ''))
     },
@@ -1804,6 +1810,7 @@ export function createVacuumMotion(
       for (const disposedEntry of motionEntriesByItemId.values()) disposeMotionEntry(disposedEntry)
       for (const trailItemId of [...trailByItemId.keys()]) disposeTrail(trailItemId)
       motionEntriesByItemId.clear()
+      trackingRevision += 1
       publishDynamicRenderObjects()
       sceneHost.setVacuumMoving?.(false)
     },
