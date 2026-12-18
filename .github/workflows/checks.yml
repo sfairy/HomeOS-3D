@@ -46,11 +46,11 @@ jobs:
 
       # 版本与开发机 `.venv-store` 对齐；`lint:py` 走 `python -m ruff`，所以装进解释器而不是只放二进制（node ops/lib/py.mjs -m ruff check .）。
       - name: Install ruff
-        run: pip install "ruff==0.17.6"
+        run: pip install "ruff==0.17.8"
 
       # 内置字体自检要读 woff2 的 cmap（`maintenance_selftest` 里的字形覆盖断言），需要 fontTools + brotli；两者都不是运行期依赖，所以不在 requirements.txt / requirements.lock 里，只由 `homeos/backend/requirements-dev.txt` 声明、在这里按版本装上（与开发机`.venv-store` 对齐）。
       - name: Install font tools for font selftest
-        run: pip install "fonttools==4.68.0" "brotli==1.2.1"
+        run: pip install "fonttools==4.69.1" "brotli==1.2.1"
 
       # `check:selftests`（业务规则自检）会导入真实后端模块（fastapi / sqlalchemy 在导入链上），装开区间的 requirements.txt，不碰 requirements.lock（镜像用的才是那份锁）。
       - name: Install backend deps for selftests

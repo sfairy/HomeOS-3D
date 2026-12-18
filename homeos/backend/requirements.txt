@@ -9,7 +9,7 @@
 # 无需额外驱动。本地开发 `pip install -r requirements.txt`。
 # 版本下限已于 2026-12 对齐 PyPI 最新稳定版（与 homeos-store 的区间取齐）。
 
-fastapi>=0.168.1
+fastapi>=0.168.3
 uvicorn[standard]>=0.58.0
 python-socketio>=5.20.0
 msgpack>=1.2.4
@@ -19,7 +19,7 @@ pydantic>=2.14.4
 # 一致（见 ops/bench/bench_json.py 的确定性断言）。规范哈希（ETag / syncKey）仍用标准库
 # 的 sort_keys —— orjson 没有该选项。
 orjson>=3.13.0
-python-multipart>=0.0.36
+python-multipart>=0.0.37
 sqlalchemy>=2.1.10
 httpx>=0.29.0
 # HA 实时订阅需要较新的 websockets API。
