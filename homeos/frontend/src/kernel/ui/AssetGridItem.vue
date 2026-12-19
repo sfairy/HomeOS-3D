@@ -92,4 +92,3 @@ const mainLabel = computed(() =>
 )
 </script>
 
-<style src="../../features/settings/asset-picker/asset-picker.css"></style>

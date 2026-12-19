@@ -133,12 +133,12 @@ const openPresetId = ref(null)
 
 // 预设主题色映射，用于卡片强调色
 const PRESET_ACCENTS = {
-  preset_home: '#34d399',
-  preset_away: '#fbbf24',
-  preset_sleep: '#818cf8',
-  preset_cinema: '#f472b6',
-  preset_guest: '#60a5fa',
-  preset_cleaning: '#22d3ee',
+  preset_home: 'var(--wk-accent)',
+  preset_away: 'var(--wk-accent-bright)',
+  preset_sleep: 'var(--wk-accent-text)',
+  preset_cinema: 'var(--wk-accent)',
+  preset_guest: 'var(--wk-accent-bright)',
+  preset_cleaning: 'var(--wk-accent-text)',
 }
 
 // 预设列表变化时初始化各预设的实体覆盖默认值（优先取建议值，回退占位符）
@@ -184,9 +184,9 @@ function actionTagLabel(tag) {
   return entityDomainLabel(tag)
 }
 
-// 取预设主题色，缺失时回退到默认紫
+// 取预设主题色，缺失时回退到后台统一琥珀色
 function presetAccent(id) {
-  return PRESET_ACCENTS[id] || '#818cf8'
+  return PRESET_ACCENTS[id] || 'var(--wk-accent)'
 }
 
 // 安装预设：向上透传预设 id、实体覆盖与是否覆盖已有模式

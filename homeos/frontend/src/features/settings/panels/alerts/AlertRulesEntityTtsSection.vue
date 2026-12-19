@@ -268,4 +268,3 @@ function confirmAddEntity() {
 }
 </script>
 
-<style src="./alert-rules.css"></style>

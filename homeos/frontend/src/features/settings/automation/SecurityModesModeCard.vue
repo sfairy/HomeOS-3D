@@ -336,4 +336,3 @@ function applyBatch() {
 }
 </script>
 
-<style src="./security-modes.css"></style>

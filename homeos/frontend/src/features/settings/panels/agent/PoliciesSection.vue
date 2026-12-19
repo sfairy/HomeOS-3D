@@ -348,9 +348,9 @@ onMounted(() => {
 .agent-policy-conflicts {
   margin-top: 10px;
   padding: 10px 12px;
-  border: 1px solid var(--hos-color-warning, #fbbf24);
+  border: 1px solid var(--hos-color-warning, var(--wk-accent));
   border-radius: 10px;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   color: var(--hos-text-secondary, #cbd5e1);
 }
 .agent-policy-conflicts__title {
@@ -359,7 +359,7 @@ onMounted(() => {
 }
 .agent-policy-conflicts ul {
   list-style: disc;
-  padding-left: 18px;
+  padding-left: 16px;
 }
 .agent-policy-domains {
   display: flex;
@@ -370,13 +370,13 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--wk-fs-base);
 }
 .agent-policy-tag {
   margin-left: 6px;
   padding: 0 6px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   font-weight: 500;
 }
 .agent-policy-tag[data-tone='on'] {
@@ -384,8 +384,8 @@ onMounted(() => {
   color: #4ade80;
 }
 .agent-policy-tag[data-tone='off'] {
-  background: rgba(148, 163, 184, 0.16);
-  color: #94a3b8;
+  background: rgba(137, 148, 157, 0.16);
+  color: var(--wk-muted);
 }
 .agent-sched-actions {
   display: flex;

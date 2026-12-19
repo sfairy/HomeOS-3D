@@ -24,9 +24,9 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: #c7d2fe;
-  background: rgba(99, 102, 241, 0.14);
-  border: var(--hos-hairline) solid rgba(129, 140, 248, 0.22);
+  color: var(--wk-accent-text);
+  background: rgba(var(--wk-accent-rgb), 0.14);
+  border: var(--hos-hairline) solid rgba(var(--wk-accent-rgb), 0.22);
 }
 
 .hm-preset-sidebar__intro {
@@ -35,10 +35,10 @@
 .hm-preset-sidebar__title {
   margin: 0;
   font-size: var(--set-fs-micro, 12px);
-  font-weight: 800;
+  font-weight: 680;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--wk-muted);
 }
 .hm-preset-sidebar__desc {
   margin: 3px 0 0;

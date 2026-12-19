@@ -5,7 +5,6 @@
 - 子面板：``accounts`` ``bindings`` ``compliance`` ``coupons`` ``entitlements``
   ``licenses`` ``ops`` ``orders`` ``products`` ``settings`` ``withdrawals``
 - ``admin_deps.py``：子面板共用的鉴权/查询助手
-- ``appearance.py``：站点配色（与后台同前缀，但在 ``app.py`` 独立注册）
 
 **不在本文件 eager 导入子模块**：注册顺序由 ``app.py`` 与 ``routes.py`` 单点决定。
 """

@@ -1,4 +1,3 @@
-@import "alert-rules.css";
 /* ── Tailwind 颜色类替换：引用语义令牌 ──。设置页不一定加载那张表，所以这里必须**保留**定义；但取值要与它逐字一致（都走 `--hos-color-*`），否则同一个图标在告警层是金黄、在设置面板是橙色 —— 取决于谁先挂载。 */
 .eew-c-warn-soft {
   color: var(--hos-color-warning-text);
@@ -14,7 +13,7 @@
 }
 
 .eew-ic-amber {
-  color: #fb923c;
+  color: var(--wk-accent-bright);
 }
 
 .eew-ic-warn-deep {
@@ -22,7 +21,7 @@
 }
 
 .eew-ic-rose {
-  color: #fb7185;
+  color: var(--wk-danger);
 }
 
 .eew-ic-danger {
@@ -30,20 +29,20 @@
 }
 
 .eew-orb-amber {
-  background: rgba(251, 146, 60, 0.14);
-  border: var(--hos-hairline) solid rgba(251, 146, 60, 0.28);
+  background: rgba(var(--wk-accent-rgb), 0.14);
+  border: var(--hos-hairline) solid rgba(var(--wk-accent-rgb), 0.28);
 }
 .eew-orb-warn-deep {
-  background: rgba(251, 146, 60, 0.12);
-  border: var(--hos-hairline) solid rgba(251, 146, 60, 0.28);
+  background: rgba(var(--wk-accent-rgb), 0.12);
+  border: var(--hos-hairline) solid rgba(var(--wk-accent-rgb), 0.28);
 }
 .eew-orb-rose {
-  background: rgba(251, 113, 133, 0.12);
-  border: var(--hos-hairline) solid rgba(251, 113, 133, 0.28);
+  background: rgba(var(--wk-danger-rgb), 0.12);
+  border: var(--hos-hairline) solid rgba(var(--wk-danger-rgb), 0.28);
 }
 .eew-orb-danger {
-  background: rgba(239, 68, 68, 0.12);
-  border: var(--hos-hairline) solid rgba(239, 68, 68, 0.28);
+  background: rgba(var(--wk-danger-rgb), 0.12);
+  border: var(--hos-hairline) solid rgba(var(--wk-danger-rgb), 0.28);
 }
 
 /* 地震预警 · workspace */
@@ -56,8 +55,8 @@
 }
 
 .alert-eew-workspace--live {
-  border-color: rgba(251, 146, 60, 0.42) !important;
-  box-shadow: 0 10px 32px rgba(251, 146, 60, 0.18);
+  border-color: var(--wk-accent-line) !important;
+  box-shadow: none;
 }
 
 .alert-eew-workspace--idle {
@@ -80,7 +79,7 @@
   gap: 6px;
   padding: 4px 10px;
   border-radius: var(--hos-radius-pill);
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   font-weight: 650;
   color: var(--set-text-label);
   background: rgba(0, 0, 0, 0.2);
@@ -122,17 +121,12 @@
 /* 链路节点暖色映射 */
 .alert-eew-hub .settings-flow__node--sky,
 .alert-eew-hub .settings-flow__node--mid,
-.alert-eew-hub .settings-flow__node--accent {
-  color: #fdba74;
-  background: linear-gradient(160deg, rgba(251, 146, 60, 0.18) 0%, rgba(234, 88, 12, 0.06) 100%);
-  border-color: rgba(251, 146, 60, 0.32);
-  box-shadow: 0 4px 16px rgba(251, 146, 60, 0.1);
-}
-
+.alert-eew-hub .settings-flow__node--accent,
 .alert-eew-hub .settings-flow__node--secondary {
-  color: var(--set-danger);
-  background: linear-gradient(160deg, rgba(251, 113, 133, 0.12) 0%, rgba(0, 0, 0, 0.08) 100%);
-  border-color: rgba(251, 113, 133, 0.22);
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+  box-shadow: none;
 }
 
 .alert-eew-threshold-card {
@@ -142,12 +136,7 @@
 }
 
 .alert-eew-threshold-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 90% 90% at 0% 0%, rgba(255, 255, 255, 0.05) 0%, transparent 58%);
-  pointer-events: none;
-  z-index: 0;
+  display: none;
 }
 
 .alert-eew-threshold-card > * {
@@ -174,7 +163,7 @@
   border: var(--hos-hairline) solid rgba(var(--set-warn-rgb), 0.28);
   background: rgba(var(--set-warn-rgb), 0.08);
   color: rgba(253, 230, 138, 0.95);
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   line-height: 1.45;
 }
 
@@ -241,7 +230,7 @@
 .alert-eew-conn-source__name {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wk-fs-base);
   font-weight: 700;
   color: var(--set-text-primary);
 }
@@ -250,7 +239,7 @@
   flex-shrink: 0;
   padding: 2px 8px;
   border-radius: var(--hos-radius-pill);
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--hos-text-secondary);
@@ -275,7 +264,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
 }
 
 .alert-eew-conn-source__row dt {
@@ -313,7 +302,7 @@
 }
 
 .alert-eew-conn-filters__title {
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   font-weight: 700;
   color: var(--set-text-quiet);
   margin: 0;
@@ -327,16 +316,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   font-weight: 700;
-  color: #fdba74;
-  background: rgba(251, 146, 60, 0.14);
-  border: var(--hos-hairline) solid rgba(251, 146, 60, 0.28);
+  color: var(--wk-accent-text);
+  background: rgba(var(--wk-accent-rgb), 0.14);
+  border: var(--hos-hairline) solid rgba(var(--wk-accent-rgb), 0.28);
 }
 
 .alert-eew-conn-filters__empty {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   line-height: 1.45;
   color: var(--hos-text-secondary);
 }
@@ -356,8 +345,8 @@
   display: grid;
   grid-template-columns: 72px 72px minmax(0, 1fr);
   gap: 8px;
-  font-size: 12px;
-  padding: 7px 9px;
+  font-size: var(--wk-fs-sm);
+  padding: 8px 8px;
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.16);
 }
@@ -375,7 +364,7 @@
 }
 
 .alert-eew-conn-filters__src {
-  color: #fdba74;
+  color: var(--wk-accent-text);
   font-weight: 600;
 }
 
@@ -398,13 +387,13 @@
 
 .alert-eew-wizard-row__title {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wk-fs-base);
   font-weight: 700;
   color: var(--set-text-primary);
 }
 
 .alert-eew-wizard-row__desc {
-  margin: 3px 0 0;
-  font-size: 12px;
+  margin: 4px 0 0;
+  font-size: var(--wk-fs-sm);
   color: var(--hos-text-secondary);
 }

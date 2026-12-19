@@ -63,7 +63,6 @@ import { Loader2, UploadCloud } from '@lucide/vue'
 import AssetManagerHeader from './AssetManagerHeader.vue'
 import AssetManagerBody from './AssetManagerBody.vue'
 import { MAX_UPLOAD_FILES, useAssetManager } from './use-asset-manager'
-import './asset-picker.css'
 import './asset-manager-header.css'
 import './asset-manager-body.css'
 
@@ -154,23 +153,23 @@ function setFileInput(el: Element | ComponentPublicInstance | null) {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border-radius: 14px;
-  color: #dceaff;
-  background: rgba(6, 10, 18, 0.82);
-  border: 1px dashed rgba(130, 200, 255, 0.55);
+  border-radius: var(--wk-radius-card);
+  color: var(--wk-accent-text);
+  background: rgba(10, 15, 20, 0.86);
+  border: 1px dashed var(--wk-accent-line);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   pointer-events: none;
 }
 
 .asset-drop-hint__text {
-  font-size: 13px;
+  font-size: var(--wk-fs-base);
   font-weight: 600;
 }
 
 .asset-drop-hint__meta {
-  font-size: 12px;
-  color: rgba(220, 234, 255, 0.6);
+  font-size: var(--wk-fs-sm);
+  color: rgba(232, 236, 239, 0.62);
 }
 
 /* 分批上传进度条 */
@@ -185,10 +184,10 @@ function setFileInput(el: Element | ComponentPublicInstance | null) {
   gap: 8px;
   padding: 8px 12px;
   border-radius: var(--hos-radius-control);
-  font-size: 12px;
-  color: #e8f1ff;
-  background: rgba(8, 12, 20, 0.92);
-  border: 1px solid rgba(130, 200, 255, 0.28);
+  font-size: var(--wk-fs-sm);
+  color: var(--wk-ink);
+  background: rgba(18, 23, 28, 0.94);
+  border: 1px solid var(--wk-hairline);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   pointer-events: none;
 }
@@ -210,7 +209,7 @@ function setFileInput(el: Element | ComponentPublicInstance | null) {
 .asset-upload-bar__fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(130, 200, 255, 0.9), rgba(168, 140, 255, 0.9));
+  background: var(--wk-accent-grad);
   transition: width 0.25s ease;
 }
 

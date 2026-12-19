@@ -89,4 +89,3 @@ const widgetConfig = inject(WIDGET_PANEL_CONFIG_KEY)
     </template>
   </WidgetConfigShell>
 </template>
-<style src="../layout-panels.css"></style>

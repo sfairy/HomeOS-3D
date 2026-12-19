@@ -191,4 +191,3 @@ function addRow() {
   ensureRows().push({ number: '', label: '' })
 }
 </script>
-<style src="./styles.css"></style>

@@ -1,12 +1,34 @@
 /* 设置页样式聚合入口 */
 /* 合并说明（2026-11-27）：registry-degraded-guide → 并入其唯一消费者 RegistryDegradedGuide.vue 的 scoped style（组件私有样式不能提到全局层）。 */
-@import "./bindings-theme.css";
 /* cards 必须与其它 @import 一起放在规则之前：CSS 规定 @import 出现在规则之后会被整条丢弃 */
-@import "./cards.css";
 
+/* 设置域样式统一由本入口引入一次，各组件不再重复 import（避免跨 chunk 复制）。 */
+@import "./hero-card-shell.css";
+@import "./bindings-theme.css";
+@import "./cards.css";
+@import "../appearance/layout-panels.css";
+@import "../appearance/floating/floating.css";
+@import "../appearance/layout/layout.css";
+@import "../appearance/widgets/widgets.css";
+@import "../asset-picker/asset-picker.css";
+@import "../automation/linkage/linkage.css";
+@import "../automation/security-modes.css";
+@import "../household/client-power/client-power.css";
+@import "../household/household.css";
+@import "../onboarding/setup-wizard/setup-wizard.css";
+@import "../onboarding/connection/connection.css";
+@import "../onboarding/bindings/styles.css";
+@import "../panels/alerts/alert-rules.css";
+@import "../panels/voice/form.css";
+@import "../panels/voice/overview.css";
+@import "../setup/banners.css";
+@import "../shared/config-fields/config-fields.css";
+@import "../system/diagnostics/theme.css";
+@import "../system/profiles/theme.css";
+@import "../system/system.css";
+@import "@/kernel/ui/list-page/premium-head.css";
 /* ===== inlined: features/settings/shared/settings-tokens.css ===== */
 /* 设置页排版 token + 颜色 token + 全站 premium token */
-@import "@/kernel/ui/app-premium-tokens.css";
 
 /* 统一动画（替代分散的 fade-in / pulse keyframes） */
 @keyframes setFadeIn {
@@ -54,54 +76,402 @@
   }
 }
 
+body.settings-active,
 .settings-shell,
 .settings-page {
-  --settings-content-gap: 20px;
-  --settings-inset-x: 2rem;
+  color-scheme: dark;
+  --settings-content-gap: var(--wk-gap-section, 12px);
+  --settings-inset-x: var(--wk-content-pad, 16px);
+  font-size: var(--wk-fs-base, 12px);
+  line-height: var(--wk-lh-base, 1.5);
 
-  --set-fs-display-sm: 22px;
-  --set-fs-title: var(--hos-fs-6);
-  --set-fs-title-sm: 17px;
-  --set-fs-body: var(--hos-fs-5);
-  --set-fs-body-sm: var(--hos-fs-4);
-  --set-fs-caption: var(--hos-fs-3);
-  --set-fs-micro: var(--hos-fs-2);
-  --set-fs-nav-brand: 20px;
-  --set-fs-nav-brand-sub: 12px;
-  --set-fs-nav-l1: 16px;
-  --set-fs-nav-l2: 15px;
-  --set-fs-nav-badge: 12px;
-  --set-fs-btn: 14px;
-  --set-fs-input: 15px;
+  /* ── 面板内边距：与户型图面板 9–12px 密度对齐；4K 档在下方渐进放大 ── */
+  --hos-panel-padding-default: var(--wk-pad-card, 12px);
+  --hos-panel-padding-compact-y: var(--wk-space-2-5, 10px);
+  --hos-panel-padding-compact-x: var(--wk-space-3, 12px);
+  --hos-panel-padding-nested-y: var(--wk-space-2-5, 10px);
+  --hos-panel-padding-nested-x: var(--wk-space-3, 12px);
+  --hos-panel-padding-hero-y: var(--wk-space-3, 12px);
+  --hos-panel-padding-hero-x: var(--wk-space-4, 16px);
+  --hos-panel-gap-default: var(--wk-gap-field, 10px);
 
-  /* 注：文字色 / 玻璃态 / 边框 / 暗色背景 / 语义强调色 / 过渡 / 页面主色派生等共享 token 已移至 app-premium-tokens.css 的 :root，供全站非 settings 视图统一消费，避免重复定义。 */
+  /* ── 字体阶梯桥接：--set-* / --premium-* / --hos-fs-* 指向统一的 --wk-fs-* ── */
+  --hos-fs-1: var(--wk-fs-micro);
+  --hos-fs-2: var(--wk-fs-sm);
+  --hos-fs-3: var(--wk-fs-base);
+  --hos-fs-4: var(--wk-fs-base);
+  --hos-fs-5: var(--wk-fs-md);
+  --hos-fs-6: var(--wk-fs-title-sm);
+  --hos-fs-7: var(--wk-fs-title);
+  --hos-fs-8: var(--wk-fs-page);
+  --set-fs-display-sm: var(--wk-fs-metric);
+  --set-fs-title: var(--wk-fs-title);
+  --set-fs-title-sm: var(--wk-fs-title-sm);
+  --set-fs-body: var(--wk-fs-base);
+  --set-fs-body-sm: var(--wk-fs-sm);
+  --set-fs-caption: var(--wk-fs-sm);
+  --set-fs-micro: var(--wk-fs-micro);
+  --set-fs-nav-brand: var(--wk-fs-title);
+  --set-fs-nav-brand-sub: var(--wk-fs-micro);
+  --set-fs-nav-l1: var(--wk-fs-md);
+  --set-fs-nav-l2: var(--wk-fs-base);
+  --set-fs-nav-badge: var(--wk-fs-micro);
+  --set-fs-btn: var(--wk-fs-base);
+  --set-fs-input: var(--wk-fs-base);
+  --premium-fs-title: var(--wk-fs-title);
+  --premium-fs-body: var(--wk-fs-md);
+  --premium-fs-body-sm: var(--wk-fs-base);
+  --premium-fs-caption: var(--wk-fs-sm);
+  --premium-fs-micro: var(--wk-fs-micro);
+  --premium-fs-stat: var(--wk-fs-metric);
 
-  /* 设置卡片表面（主卡抬升 / 内嵌强调，层次拉开） */
-  --set-card-accent-glow: radial-gradient(
-    ellipse 88% 72% at 0% 0%,
-    rgba(var(--hos-color-accent-rgb), 0.18) 0%,
-    transparent 58%
-  );
-  --set-card-accent-glow-soft: radial-gradient(
-    ellipse 70% 55% at 100% 0%,
-    rgba(var(--hos-color-accent-strong-rgb), 0.08) 0%,
-    transparent 52%
-  );
-  --set-card-surface-bg:
-    var(--set-card-accent-glow), var(--set-card-accent-glow-soft),
-    linear-gradient(168deg, rgba(255, 255, 255, 0.07) 0%, rgba(8, 10, 18, 0.62) 48%, rgba(4, 6, 12, 0.88) 100%);
-  --set-card-surface-bg-hover:
-    var(--set-card-accent-glow), var(--set-card-accent-glow-soft),
-    linear-gradient(168deg, rgba(255, 255, 255, 0.09) 0%, rgba(10, 12, 20, 0.58) 48%, rgba(5, 7, 14, 0.84) 100%);
-  --set-card-surface-border: rgba(var(--hos-color-accent-rgb), 0.24);
-  --set-card-surface-border-hover: rgba(var(--hos-color-accent-rgb), 0.34);
-  --set-card-surface-inset: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  /* ── 主色锁定：后台固定使用 3D 户型图主橙，不让 UI 偏好 accentColor 污染管理界面 ──
+     use-app-theme 会把 ui.accentColor 写到 <html> 的 --wk-accent* 上（站点亮色/主题色）；
+     这里在后台作用域（body 及其 Teleport 弹窗）重新声明整套琥珀令牌，保证设置页与
+     户型图/仪表盘编辑器同为 #ff9d2e，而不是跟随用户主题色变成蓝/紫。 */
+  --wk-accent: #ff9d2e;
+  --wk-accent-rgb: 255, 157, 46;
+  --wk-accent-bright: #ffb358;
+  --wk-accent-deep: #f38a22;
+  --wk-accent-text: #ffc071;
+  --wk-accent-soft: rgba(255, 157, 46, 0.12);
+  --wk-accent-soft-strong: rgba(255, 157, 46, 0.18);
+  --wk-accent-line: rgba(255, 157, 46, 0.32);
+  --wk-accent-line-strong: rgba(255, 167, 58, 0.5);
+  --wk-accent-faint: rgba(255, 157, 46, 0.06);
+  --wk-accent-grad: linear-gradient(180deg, #ffac3c, #f38a22);
+  --wk-accent-grad-hover: linear-gradient(180deg, #ffba53, #f7942d);
+  --wk-on-accent: #201308;
+  --wk-shadow-accent: 0 7px 18px rgba(240, 126, 23, 0.18);
+  --wk-focus-ring: 0 0 0 2px rgba(255, 157, 46, 0.14);
+  --wk-focus-border: rgba(255, 167, 58, 0.72);
 
-  --set-mini-surface-bg: rgba(var(--hos-color-accent-rgb), 0.1);
-  --set-mini-surface-bg-hover: rgba(var(--hos-color-accent-rgb), 0.15);
-  --set-mini-surface-border: rgba(var(--hos-color-accent-rgb), 0.2);
-  --set-mini-surface-border-hover: rgba(var(--hos-color-accent-rgb), 0.3);
-  --hos-shadow-2: 0 14px 44px rgba(0, 0, 0, 0.28);
+  /* ── 后台令牌桥接：旧变量在设置页作用域内全部指向 --wk-*（不污染非设置页） ── */
+  --hos-bg-canvas: var(--wk-bg-deep);
+  --hos-bg-elev-1: var(--wk-bg);
+  --hos-bg-elev-2: var(--wk-surface);
+  --hos-bg-elev-3: var(--wk-surface-2);
+  --hos-bg-well: var(--wk-field);
+  --hos-bg-tint-1: rgba(255, 255, 255, 0.04);
+  --hos-bg-tint-2: var(--wk-surface);
+  --hos-bg-tint-3: var(--wk-surface-2);
+  --hos-surface-1: var(--wk-surface);
+  --hos-surface-2: var(--wk-surface-2);
+  --hos-surface-3: var(--wk-surface-3);
+  --hos-surface-well: var(--wk-field);
+  --hos-surface-well-border: var(--wk-hairline);
+  --hos-surface-panel: var(--wk-panel-bg);
+  --hos-surface-panel-hover: var(--wk-panel-bg-hover);
+  --hos-panel-surface: var(--wk-panel-bg);
+  --hos-panel-surface-hover: var(--wk-panel-bg-hover);
+  --hos-sidebar-surface: var(--wk-bg);
+  --hos-surface-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --hos-surface-well-inset: inset 0 1px 0 rgba(0, 0, 0, 0.18);
+  --hos-border-subtle: var(--wk-line);
+  --hos-border-strong: var(--wk-line-strong);
+  --hos-border-hairline: var(--wk-hairline);
+  --hos-border-hairline-strong: var(--wk-line-strong);
+  --hos-line-1: var(--wk-hairline);
+  --hos-line-2: var(--wk-line);
+  --hos-line-3: var(--wk-line-strong);
+  --hos-hairline: 1px;
+  --hos-shadow-panel: var(--wk-shadow-panel);
+  --hos-shadow-card: var(--wk-shadow-card);
+  --hos-shadow-card-hover: var(--wk-shadow-card);
+  --hos-shadow-2: var(--wk-shadow-card);
+  --hos-shadow-3: var(--wk-shadow-panel);
+  --hos-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+
+  --hos-text-strong: var(--wk-ink);
+  --hos-text-primary: var(--wk-ink);
+  --hos-text-body: var(--wk-ink-body);
+  --hos-text-secondary: var(--wk-muted);
+  /* 说明文字大量使用 tertiary：压到 --wk-muted(#8794a1) 才满足 12px 小字 4.5:1 对比度；
+     --wk-muted-dim(#6f7d88) 只留给眉标 / 角标 / 弱占位。 */
+  --hos-text-tertiary: var(--wk-muted);
+  --hos-text-label: var(--wk-muted);
+  --hos-text-faint: var(--wk-muted-dim);
+  --hos-fg-1: var(--wk-ink);
+  --hos-fg-body: var(--wk-ink-body);
+  --hos-fg-2: var(--wk-muted);
+  --hos-fg-3: var(--wk-muted);
+  --hos-fg-4: var(--wk-muted-dim);
+
+  --hos-color-accent: var(--wk-accent);
+  --hos-color-accent-rgb: var(--wk-accent-rgb);
+  --hos-color-accent-strong: var(--wk-accent-bright);
+  --hos-color-accent-strong-rgb: var(--wk-accent-rgb);
+  --hos-color-accent-deep: var(--wk-accent-deep);
+  --hos-color-accent-deep-rgb: var(--wk-accent-rgb);
+  --hos-color-accent-soft: var(--wk-accent-soft);
+  --hos-color-accent-soft-strong: var(--wk-accent-soft-strong);
+  --hos-color-accent-line: var(--wk-accent-line);
+  --hos-color-accent-faint: var(--wk-accent-faint);
+  --hos-color-accent-grad: var(--wk-accent-grad);
+  --hos-color-accent-grad-hover: var(--wk-accent-grad-hover);
+  --accent: var(--wk-accent);
+  --accent-rgb: var(--wk-accent-rgb);
+  --accent-glow: rgba(var(--wk-accent-rgb), 0.28);
+  --accent-glow-warm: rgba(var(--wk-accent-rgb), 0.24);
+  --hos-accent: var(--wk-accent-rgb);
+  --hos-accent-end: var(--wk-accent-rgb);
+
+  /* 语义色：信息=户型图青色、成功=绿、危险=红、警告=琥珀亮色。 */
+  --hos-color-info: var(--wk-info);
+  --hos-color-info-rgb: var(--wk-info-rgb);
+  --hos-color-info-soft: var(--wk-info-soft);
+  --hos-color-info-line: var(--wk-info-line);
+  --hos-color-info-text: var(--wk-info-text);
+  --hos-color-success: var(--wk-success);
+  --hos-color-success-rgb: var(--wk-success-rgb);
+  --hos-color-success-soft: var(--wk-success-soft);
+  --hos-color-success-line: var(--wk-success-line);
+  --hos-color-success-text: var(--wk-success-text);
+  --hos-color-danger: var(--wk-danger);
+  --hos-color-danger-rgb: var(--wk-danger-rgb);
+  --hos-color-danger-soft: var(--wk-danger-soft);
+  --hos-color-danger-line: var(--wk-danger-line);
+  --hos-color-danger-text: var(--wk-danger-text);
+  --hos-color-warning: var(--wk-warning);
+  --hos-color-warning-rgb: var(--wk-warning-rgb);
+  --hos-color-warning-soft: var(--wk-warning-soft);
+  --hos-color-warning-line: var(--wk-warning-line);
+  --hos-color-warning-text: var(--wk-warning-text);
+
+  /* 下拉/浮层原语令牌（原 main.css 的蓝色 #0a84ff 下拉体系）在后台域内统一收敛到 --wk-*。 */
+  --hos-dd-panel-bg: var(--wk-popover-bg);
+  --hos-dd-panel-border: var(--wk-line-strong);
+  --hos-dd-panel-radius: var(--wk-radius-nested);
+  --hos-dd-panel-shadow: var(--wk-shadow-popover);
+  --hos-dd-accent: var(--wk-accent);
+  --hos-dd-accent-rgb: var(--wk-accent-rgb);
+  --hos-dd-accent-soft: var(--wk-accent-soft);
+  --hos-dd-accent-mid: var(--wk-accent-line);
+  --hos-dd-accent-bg: rgba(255, 157, 46, 0.14);
+  --hos-dd-accent-text: var(--wk-accent-text);
+  --hos-dd-accent-text-bright: var(--wk-accent-text);
+  --hos-dd-group-color: var(--wk-muted);
+  --hos-dd-divider: var(--wk-hairline);
+  --hos-dd-empty-color: var(--wk-muted-dim);
+  --hos-dd-domain-menu-bg: var(--wk-popover-bg);
+  --hos-dd-fs-item: var(--wk-fs-sm);
+  --hos-dd-fs-item-from-body-sm: var(--wk-fs-md);
+  --hos-dd-fs-item-from-body: var(--wk-fs-md);
+
+  --page-accent: var(--wk-accent);
+  --page-accent-rgb: var(--wk-accent-rgb);
+  --page-accent-secondary: var(--wk-accent-bright);
+  --page-accent-secondary-rgb: var(--wk-accent-rgb);
+  --page-accent-bg: rgba(var(--wk-accent-rgb), 0.12);
+  --page-accent-bg-strong: rgba(var(--wk-accent-rgb), 0.18);
+  --page-accent-border: rgba(var(--wk-accent-rgb), 0.24);
+  --page-accent-glow: rgba(var(--wk-accent-rgb), 0.1);
+  --page-accent-text: var(--wk-accent-text);
+  --page-card-tint-soft: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0));
+
+  --theme-glow-a: rgba(var(--wk-accent-rgb), 0.08);
+  --theme-glow-b: rgba(var(--wk-accent-rgb), 0.04);
+  --flow-glow-a: rgba(var(--wk-accent-rgb), 0.06);
+  --flow-glow-b: rgba(255, 255, 255, 0.025);
+
+  --premium-accent-blue: var(--wk-accent);
+  --premium-accent-cyan: var(--wk-accent-bright);
+  --premium-accent-cyan-rgb: var(--wk-accent-rgb);
+  --premium-accent-violet: var(--wk-accent);
+  --premium-accent-violet-bg: var(--wk-accent-soft);
+  --premium-accent-violet-border: var(--wk-accent-line);
+  --premium-accent-violet-text: var(--wk-accent-text);
+  --premium-accent-amber: var(--hos-color-warning);
+  --premium-accent-green: var(--hos-color-success);
+  --premium-accent-red: var(--hos-color-danger);
+  --premium-glass-bg: var(--wk-panel-bg);
+  --premium-glass-bg-hover: var(--wk-panel-bg-hover);
+  --premium-glass-bg-open: var(--wk-panel-bg-hover);
+  --premium-border: var(--wk-line);
+  --premium-border-strong: var(--wk-line-strong);
+  --premium-border-open: var(--wk-accent-line);
+  --premium-blur: none;
+  --premium-shadow: var(--wk-shadow-card);
+  --premium-shadow-open: var(--wk-shadow-panel);
+
+  --set-glass-bg: var(--wk-surface);
+  --set-glass-bg-hover: var(--wk-surface-2);
+  --set-glass-bg-subtle: var(--wk-field);
+  --set-bg-dark: var(--wk-field);
+  --set-bg-dark-hover: var(--wk-field-hover);
+  --set-border: var(--wk-line-strong);
+  --set-border-subtle: var(--wk-line);
+  --set-border-strong: var(--wk-line-strong);
+  --set-info: var(--wk-info-text);
+  --set-info-rgb: var(--wk-info-rgb);
+  --set-info-bg: var(--wk-info-soft);
+  --set-info-border: var(--wk-info-line);
+  --set-info-bg-strong: rgba(var(--wk-info-rgb), 0.18);
+  --set-info-glow: rgba(var(--wk-info-rgb), 0.12);
+  --set-neutral: var(--wk-muted);
+  --set-neutral-rgb: 135, 148, 161;
+  --set-neutral-bg: rgba(255, 255, 255, 0.05);
+  --set-neutral-border: var(--wk-hairline);
+  --set-violet: var(--wk-accent);
+  --set-violet-rgb: var(--wk-accent-rgb);
+  --set-warn: var(--wk-warning-text);
+  --set-warn-rgb: var(--wk-warning-rgb);
+  --set-warn-bg: var(--wk-warning-soft);
+  --set-warn-border: var(--wk-warning-line);
+  --set-warn-deep: rgba(var(--wk-warning-rgb), 0.08);
+  /* 浮动组件面板 token 在 :root 先计算了旧变量，这里在后台作用域内重新解析到实际使用的表面/边框，避免继承到根作用域的蓝色描边与 14px 圆角。 */
+  --afh-radius-md: var(--wk-radius-card);
+  --afh-border: var(--wk-hairline);
+  --afh-border-strong: var(--wk-line-strong);
+  --afh-text: var(--wk-ink);
+  --afh-text-soft: var(--wk-muted);
+  --afh-text-muted: var(--wk-muted);
+  --afh-accent-strong: var(--wk-accent-text);
+  --afh-accent-border: var(--wk-accent-line);
+  --set-danger: var(--wk-danger-text);
+  --set-danger-rgb: var(--wk-danger-rgb);
+  --set-danger-bg: var(--wk-danger-soft);
+  --set-danger-border: var(--wk-danger-line);
+  --set-success: var(--wk-success-text);
+  --set-success-rgb: var(--wk-success-rgb);
+  --set-success-bg: var(--wk-success-soft);
+  --set-success-border: var(--wk-success-line);
+  /* 旧全局文字别名（main.css 半透明白）在后台域统一桥接到 --wk-* 可读色阶。 */
+  --text-primary: var(--wk-ink);
+  --text-secondary: var(--wk-muted);
+  --text-tertiary: var(--wk-muted);
+  --text-muted: var(--wk-muted-dim);
+  --set-text-strong: var(--wk-ink);
+  --set-text-primary: var(--wk-ink);
+  --set-text-heading: var(--wk-ink);
+  --set-text-body: var(--wk-ink-body);
+  --set-text-secondary: var(--wk-muted);
+  --set-text-tertiary: var(--wk-muted);
+  --set-text-label: var(--wk-muted);
+  --set-text-faint: var(--wk-muted);
+  --set-text-quiet: var(--wk-ink-body);
+  --set-text-soft: var(--wk-ink-body);
+  --set-transition-fast: 0.15s ease;
+  --set-transition-normal: 0.2s ease;
+
+  /* 13 组模块强调色在后台只保留琥珀/中性，不改变非设置页的原色板。 */
+  --module-accent-devices: var(--wk-accent);
+  --module-accent-devices-rgb: var(--wk-accent-rgb);
+  --module-accent-devices-sub: var(--wk-accent-bright);
+  --module-accent-devices-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-scenes: var(--wk-accent);
+  --module-accent-scenes-rgb: var(--wk-accent-rgb);
+  --module-accent-scenes-sub: var(--wk-accent-bright);
+  --module-accent-scenes-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-bindings: var(--wk-accent);
+  --module-accent-bindings-rgb: var(--wk-accent-rgb);
+  --module-accent-bindings-sub: var(--wk-accent-bright);
+  --module-accent-bindings-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-connection: var(--wk-accent);
+  --module-accent-connection-rgb: var(--wk-accent-rgb);
+  --module-accent-connection-sub: var(--wk-accent-bright);
+  --module-accent-connection-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-voice: var(--wk-accent);
+  --module-accent-voice-rgb: var(--wk-accent-rgb);
+  --module-accent-voice-sub: var(--wk-accent-bright);
+  --module-accent-voice-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-template: var(--wk-accent);
+  --module-accent-template-rgb: var(--wk-accent-rgb);
+  --module-accent-template-sub: var(--wk-accent-bright);
+  --module-accent-template-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-layout: var(--wk-accent);
+  --module-accent-layout-rgb: var(--wk-accent-rgb);
+  --module-accent-layout-sub: var(--wk-accent-bright);
+  --module-accent-layout-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-events: var(--wk-accent);
+  --module-accent-events-rgb: var(--wk-accent-rgb);
+  --module-accent-events-sub: var(--wk-accent-bright);
+  --module-accent-events-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-energy: var(--wk-accent);
+  --module-accent-energy-rgb: var(--wk-accent-rgb);
+  --module-accent-energy-sub: var(--wk-accent-bright);
+  --module-accent-energy-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-script: var(--wk-accent);
+  --module-accent-script-rgb: var(--wk-accent-rgb);
+  --module-accent-script-sub: var(--wk-accent-bright);
+  --module-accent-script-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-agent: var(--wk-accent);
+  --module-accent-agent-rgb: var(--wk-accent-rgb);
+  --module-accent-agent-sub: var(--wk-accent-bright);
+  --module-accent-agent-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-life: var(--wk-accent);
+  --module-accent-life-rgb: var(--wk-accent-rgb);
+  --module-accent-life-sub: var(--wk-accent-bright);
+  --module-accent-life-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-automation: var(--wk-accent);
+  --module-accent-automation-rgb: var(--wk-accent-rgb);
+  --module-accent-automation-sub: var(--wk-accent-bright);
+  --module-accent-automation-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-home-mode: var(--wk-accent);
+  --module-accent-home-mode-rgb: var(--wk-accent-rgb);
+  --module-accent-home-mode-sub: var(--wk-accent-bright);
+  --module-accent-home-mode-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-security: var(--wk-accent);
+  --module-accent-security-rgb: var(--wk-accent-rgb);
+  --module-accent-security-sub: var(--wk-accent-bright);
+  --module-accent-security-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-admin: var(--wk-muted);
+  --module-accent-admin-rgb: 137, 148, 157;
+  --module-accent-admin-sub: var(--wk-accent);
+  --module-accent-admin-sub-rgb: var(--wk-accent-rgb);
+  --module-accent-admin-sub-bg: var(--wk-accent-soft);
+  --module-accent-admin-sub-border: var(--wk-accent-line);
+  --module-accent-automation-sub-border: var(--wk-accent-line);
+  --module-accent-home-mode-sub-bg: var(--wk-accent-soft);
+  --module-accent-home-mode-sub-border: var(--wk-accent-line);
+  --module-accent-security-sub-bg: var(--wk-accent-soft);
+  --module-accent-security-sub-border: var(--wk-accent-line);
+
+  /* 圆角收敛到 3D 户型图同款：控件 7 / 按钮 9 / 卡片 15 / 弹窗 15。 */
+  --hos-radius-control: var(--wk-radius-control);
+  --hos-radius-card: var(--wk-radius-card);
+  --hos-radius-panel: var(--wk-radius-dialog);
+  --hos-radius-shell: var(--wk-radius-dialog);
+  --hos-r-1: var(--wk-radius-control);
+  --hos-r-2: var(--wk-radius-card);
+  --hos-r-3: var(--wk-radius-dialog);
+  --hos-r-4: var(--wk-radius-dialog);
+  --acc-radius: var(--wk-radius-card);
+  --radius-2xl: var(--wk-radius-dialog);
+  --radius-ipad-md: var(--wk-radius-dialog);
+  --radius-ipad-lg: var(--wk-radius-dialog);
+  --radius-ipad-xl: var(--wk-radius-dialog);
+  --radius-ipad-2xl: var(--wk-radius-dialog);
+
+  --control-height-xs: var(--wk-control-h-xs);
+  --control-height-sm: var(--wk-control-h-sm);
+  --control-height-md: var(--wk-control-h);
+  --control-height-lg: var(--wk-control-h);
+  --control-padding-y: 8px;
+  --control-padding-inline-compact: 10px;
+  --touch-target-min: 44px;
+
+  /* 卡片复合变量：cards.css / bindings-theme.css / 内联段共享同一套半透玻璃表面。 */
+  --wk-card-bg: var(--wk-panel-bg);
+  --wk-card-bg-hover: var(--wk-panel-bg-hover);
+  --wk-card-border: var(--wk-hairline);
+  --wk-card-border-hover: var(--wk-line-strong);
+  --wk-card-shadow: var(--wk-shadow-card);
+  --wk-panel-head-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent);
+  --wk-focus-ring: 0 0 0 2px rgba(255, 157, 46, 0.14);
+
+  --set-card-accent-glow: none;
+  --set-card-accent-glow-soft: none;
+  --set-card-surface-bg: var(--wk-card-bg);
+  --set-card-surface-bg-hover: var(--wk-card-bg-hover);
+  --set-card-surface-border: var(--wk-card-border);
+  --set-card-surface-border-hover: var(--wk-card-border-hover);
+  --set-card-surface-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --set-card-surface-shadow: var(--wk-card-shadow);
+  --set-mini-surface-bg: var(--wk-nested-bg);
+  --set-mini-surface-bg-hover: var(--wk-nested-bg-hover);
+  --set-mini-surface-border: var(--wk-hairline);
+  --set-mini-surface-border-hover: var(--wk-line);
 }
 
 @media (pointer: coarse), (hover: none) {
@@ -144,23 +514,21 @@
 /* ══ 大屏 / 4K 适配 ══ 桌面端未开启整页等比缩放时，4K(3840×2160) 下 12-15px 字号会显得过小。通过视口宽度渐进放大设置页字号 token 与面板内边距（在 .settings-shell 内覆盖，仅作用于设置页，不影响全站其它视图）。 */
 @container hos-canvas (min-width: 1920px) {
   .settings-shell {
-    --settings-content-gap: 24px;
+    --settings-content-gap: 20px;
     --settings-inset-x: 2.5rem;
 
-    --set-fs-display-sm: 25px;
-    --set-fs-title: 21px;
-    --set-fs-title-sm: 20px;
-    --set-fs-body: 17px;
-    --set-fs-body-sm: 16px;
-    --set-fs-caption: 15px;
-    --set-fs-micro: 14px;
-    --set-fs-nav-brand: 22px;
-    --set-fs-nav-brand-sub: 14px;
-    --set-fs-nav-l1: 18px;
-    --set-fs-nav-l2: 17px;
-    --set-fs-nav-badge: 14px;
-    --set-fs-btn: 16px;
-    --set-fs-input: 17px;
+    --wk-fs-micro: 14px;
+    --wk-fs-sm: 15px;
+    --wk-fs-base: 17px;
+    --wk-fs-md: 18px;
+    --wk-fs-title-sm: 20px;
+    --wk-fs-lg: 21px;
+    --wk-fs-title: 23px;
+    --wk-fs-page: 25px;
+    --wk-fs-metric: 26px;
+    --wk-fs-hero: 30px;
+    /* --premium-fs-* / --set-fs-* / --hos-fs-* 已在上方桥接到 --wk-fs-*，这里不再重复声明，
+       避免大屏档位出现两套字号来源相互漂移。 */
 
     /* 面板内边距 / 间距（设置页内覆盖 hos 全局 token，仅影响设置页卡片） */
     --hos-panel-padding-default: 24px;
@@ -168,36 +536,33 @@
     --hos-panel-padding-compact-x: 20px;
     --hos-panel-padding-nested-y: 16px;
     --hos-panel-padding-nested-x: 20px;
-    --hos-panel-gap-default: 24px;
+    --hos-panel-gap-default: 20px;
   }
 }
 
 @container hos-canvas (min-width: 3200px) {
   .settings-shell {
-    --settings-content-gap: 32px;
+    --settings-content-gap: 24px;
     --settings-inset-x: 3.5rem;
 
-    --set-fs-display-sm: 30px;
-    --set-fs-title: 25px;
-    --set-fs-title-sm: 24px;
-    --set-fs-body: 20px;
-    --set-fs-body-sm: 19px;
-    --set-fs-caption: 18px;
-    --set-fs-micro: 16px;
-    --set-fs-nav-brand: 24px;
-    --set-fs-nav-brand-sub: 16px;
-    --set-fs-nav-l1: 22px;
-    --set-fs-nav-l2: 21px;
-    --set-fs-nav-badge: 16px;
-    --set-fs-btn: 19px;
-    --set-fs-input: 20px;
+    --wk-fs-micro: 16px;
+    --wk-fs-sm: 18px;
+    --wk-fs-base: 20px;
+    --wk-fs-md: 21px;
+    --wk-fs-title-sm: 24px;
+    --wk-fs-lg: 25px;
+    --wk-fs-title: 26px;
+    --wk-fs-page: 28px;
+    --wk-fs-metric: 32px;
+    --wk-fs-hero: 36px;
+    /* 旧字号别名由 --wk-fs-* 桥接自动放大，无需重复声明。 */
 
     --hos-panel-padding-default: 32px;
     --hos-panel-padding-compact-y: 20px;
     --hos-panel-padding-compact-x: 24px;
-    --hos-panel-padding-nested-y: 18px;
-    --hos-panel-padding-nested-x: 22px;
-    --hos-panel-gap-default: 32px;
+    --hos-panel-padding-nested-y: 20px;
+    --hos-panel-padding-nested-x: 24px;
+    --hos-panel-gap-default: 24px;
   }
 }
 
@@ -205,10 +570,25 @@
 
 /* ===== inlined: features/settings/shared/settings-layout.css ===== */
 /* 设置页壳层、侧栏、内容区布局 */
+html.settings-active {
+  background: var(--wk-bg-deep);
+}
+
+body.settings-active {
+  background: var(--wk-bg-deep);
+  color: var(--wk-ink);
+}
+
+/* 设置页内移除全站多色氛围光，避免在钢蓝画布上叠出彩色雾层。 */
+body.settings-active .homeos-theme-atmosphere {
+  display: none;
+}
+
 .settings-shell {
   height: 100%;
   display: flex;
-  background: #06060c;
+  background: var(--wk-bg-deep);
+  color: var(--wk-ink);
   overflow: hidden;
   position: relative;
   font-size: var(--set-fs-body);
@@ -216,48 +596,25 @@
 }
 
 .settings-shell::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(95, 212, 255, 0.045) 0%, transparent 55%),
-    radial-gradient(ellipse 60% 40% at 85% 110%, rgba(var(--set-info-rgb), 0.03) 0%, transparent 50%),
-    radial-gradient(ellipse 40% 30% at 50% 50%, rgba(10, 132, 255, 0.015) 0%, transparent 70%);
+  display: none;
 }
 
 .settings-sidebar {
   width: 260px;
   flex-shrink: 0;
-  background:
-    linear-gradient(180deg, rgba(95, 212, 255, 0.04) 0%, transparent 28%),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.012), rgba(255, 255, 255, 0.018));
-  border-right: var(--hos-hairline) solid var(--set-border-subtle);
+  background: var(--wk-bg);
+  border-right: 1px solid var(--wk-hairline);
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
   position: relative;
   z-index: 2;
-  box-shadow: 4px 0 32px rgba(0, 0, 0, 0.25);
+  box-shadow: none;
 }
 
 .settings-sidebar::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 1px;
-  height: 100%;
-  background: linear-gradient(
-    180deg,
-    rgba(95, 212, 255, 0.25),
-    transparent 40%,
-    transparent 60%,
-    rgba(var(--set-info-rgb), 0.12)
-  );
-  pointer-events: none;
+  display: none;
 }
 
 .settings-main {
@@ -270,9 +627,7 @@
   padding: 0;
   position: relative;
   z-index: 1;
-  background:
-    radial-gradient(ellipse 120% 80% at 50% -20%, rgba(95, 212, 255, 0.03) 0%, transparent 55%),
-    radial-gradient(ellipse 80% 60% at 100% 50%, rgba(var(--set-info-rgb), 0.02) 0%, transparent 50%);
+  background: var(--wk-bg);
 }
 
 .settings-main__stage {
@@ -302,8 +657,8 @@
   overflow: visible;
   width: 100%;
   box-sizing: border-box;
-  padding-left: var(--settings-inset-x, 2rem);
-  padding-right: var(--settings-inset-x, 2rem);
+  padding-left: var(--settings-inset-x, 24px);
+  padding-right: var(--settings-inset-x, 24px);
 }
 
 .settings-main__stage .error-boundary-root--fill,
@@ -329,15 +684,15 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 1.5rem 0;
+  padding: 6px var(--settings-inset-x, 24px) 0;
   font-size: var(--set-fs-caption);
   font-weight: 600;
   color: var(--set-text-label);
   letter-spacing: 0.02em;
   /* 顶栏工具槽：左=导航重开 / 中=路径 / 右=账号（LAY-20） */
   --settings-utility-reopen-slot: 0px;
-  padding-left: calc(1.5rem + var(--settings-utility-reopen-slot));
-  min-height: 36px;
+  padding-left: calc(var(--settings-inset-x, 24px) + var(--settings-utility-reopen-slot));
+  min-height: var(--wk-control-h, 32px);
   box-sizing: border-box;
 }
 
@@ -360,7 +715,7 @@
   margin-left: 6px;
   padding: 2px 8px;
   border-radius: var(--hos-radius-pill);
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   font-weight: 700;
   letter-spacing: 0.02em;
   color: rgba(var(--set-warn-rgb), 0.95);
@@ -410,11 +765,11 @@
 
 .settings-breadcrumb__copy--danger:hover {
   background: rgba(255, 59, 48, 0.14);
-  color: #fca5a5;
+  color: var(--wk-danger-text);
 }
 
 .settings-breadcrumb__copy:focus-visible {
-  outline: 1px solid rgba(10, 132, 255, 0.7);
+  outline: 1px solid rgba(var(--wk-accent-rgb), 0.7);
   outline-offset: 1px;
 }
 
@@ -436,17 +791,14 @@
 }
 
 .settings-card {
-  background: var(--hos-surface-panel, var(--set-card-surface-bg));
-  -webkit-backdrop-filter: var(--premium-blur);
-  backdrop-filter: var(--premium-blur);
-  border: var(--hos-hairline) solid var(--hos-border-subtle, var(--premium-border));
-  border-radius: var(--hos-radius-panel, var(--radius-ipad-xl));
-  padding: var(--hos-panel-padding-default, 20px);
+  background: var(--wk-card-bg, var(--hos-surface-panel, var(--set-card-surface-bg)));
+  border: 1px solid var(--wk-card-border, var(--hos-border-subtle, var(--premium-border)));
+  border-radius: var(--wk-radius-card, var(--hos-radius-card));
+  padding: var(--hos-panel-padding-default, 16px);
   transition:
-    border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    background 0.35s ease,
-    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
   position: relative;
   overflow: visible;
   flex: 0 0 auto;
@@ -455,7 +807,7 @@
   align-self: stretch;
   width: 100%;
   box-sizing: border-box;
-  box-shadow: var(--hos-shadow-card), var(--hos-surface-inset, inset 0 1px 0 rgba(255, 255, 255, 0.07));
+  box-shadow: var(--wk-card-shadow, var(--hos-shadow-card));
 }
 
 .settings-card > * {
@@ -463,32 +815,9 @@
   z-index: 1;
 }
 
-.settings-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(135deg, rgba(10, 132, 255, 0.015) 0%, transparent 40%, rgba(191, 90, 242, 0.015) 100%);
-  pointer-events: none;
-  z-index: 0;
-}
-
+.settings-card::before,
 .settings-card::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 28px;
-  right: 28px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.04), transparent);
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-
-.settings-card:not(.settings-card--static):not(.settings-card--flat):not(.settings-card--nested):hover::after {
-  opacity: 1;
+  display: none;
 }
 
 .settings-card--flat {
@@ -502,11 +831,11 @@
 
 /* static：表单/分区容器 — accent 单层渐变底，无 blur 叠层 */
 .settings-card--static {
-  padding: var(--hos-panel-padding-default, 20px);
-  border-radius: var(--hos-radius-panel, var(--radius-ipad-xl));
-  background: var(--set-card-surface-bg);
-  border: var(--hos-hairline) solid var(--set-card-surface-border);
-  box-shadow: var(--set-card-surface-shadow), var(--set-card-surface-inset);
+  padding: var(--hos-panel-padding-default, 16px);
+  border-radius: var(--wk-radius-card, var(--hos-radius-card));
+  background: var(--wk-card-bg, var(--set-card-surface-bg));
+  border: 1px solid var(--wk-card-border, var(--set-card-surface-border));
+  box-shadow: var(--wk-card-shadow, var(--set-card-surface-shadow));
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -541,9 +870,9 @@
 
 .settings-card--static:hover {
   transform: none;
-  background: var(--set-card-surface-bg-hover);
-  border-color: var(--set-card-surface-border-hover);
-  box-shadow: var(--set-card-surface-shadow), var(--set-card-surface-inset);
+  background: var(--wk-card-bg-hover, var(--set-card-surface-bg-hover));
+  border-color: var(--wk-card-border-hover, var(--set-card-surface-border-hover));
+  box-shadow: var(--wk-card-shadow, var(--set-card-surface-shadow));
 }
 
 .settings-card--flat:hover {
@@ -561,21 +890,17 @@
 }
 
 .settings-card:not(.settings-card--static):not(.settings-card--flat):not(.settings-card--nested):hover {
-  border-color: var(--hos-border-strong, rgba(255, 255, 255, 0.14));
-  background: var(--hos-surface-panel-hover);
-  box-shadow:
-    var(--hos-shadow-card-hover, var(--premium-shadow)),
-    var(--hos-surface-inset, inset 0 1px 0 rgba(255, 255, 255, 0.07));
-  transform: translateY(-1px);
+  border-color: var(--wk-card-border-hover, var(--wk-line));
+  background: var(--wk-card-bg-hover, var(--wk-surface-2));
+  box-shadow: var(--wk-card-shadow, 0 4px 14px rgba(0, 0, 0, 0.22));
+  transform: none;
 }
 
 /* 只有 `--elevated` 会命中：旧选择器组里还有 `.settings-card.settings-card--open`，但全仓没有任何模板或脚本产出 `settings-card--open`（`SettingsCard.vue` 只发`--elevated/--flat/--nested/--static/--full/--popout`），那条选择器永远匹配不到，只会让 `--premium-*-open` 三个令牌看起来还有消费者。 */
 .settings-card--elevated {
-  border-color: var(--premium-border-open, rgba(10, 132, 255, 0.22));
-  box-shadow: var(--premium-shadow-open);
-  background:
-    radial-gradient(ellipse at 0% 0%, rgba(10, 132, 255, 0.04) 0%, transparent 55%),
-    var(--premium-glass-bg-open, rgba(255, 255, 255, 0.04));
+  border-color: var(--wk-accent-line, var(--premium-border-open));
+  box-shadow: var(--wk-card-shadow, var(--premium-shadow-open));
+  background: var(--wk-surface-2, var(--premium-glass-bg-open));
 }
 
 .sidebar-group {
@@ -617,8 +942,8 @@
 
 .sidebar-collapse-btn:hover {
   color: var(--set-text-primary);
-  background: rgba(10, 132, 255, 0.12);
-  border-color: rgba(10, 132, 255, 0.28);
+  background: rgba(var(--wk-accent-rgb), 0.12);
+  border-color: rgba(var(--wk-accent-rgb), 0.28);
 }
 
 .settings-sidebar--desktop {
@@ -668,9 +993,9 @@
 }
 
 .settings-sidebar-reopen:hover {
-  color: #fff;
-  border-color: rgba(10, 132, 255, 0.35);
-  background: rgba(10, 132, 255, 0.12);
+  color: var(--wk-ink);
+  border-color: rgba(var(--wk-accent-rgb), 0.35);
+  background: rgba(var(--wk-accent-rgb), 0.12);
   transform: translateX(2px);
 }
 
@@ -718,8 +1043,8 @@
 .sidebar-dirty-tray__title {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
-  font-weight: 750;
+  font-size: var(--wk-fs-sm);
+  font-weight: 680;
   letter-spacing: 0.04em;
   color: rgba(253, 230, 138, 0.92);
 }
@@ -732,8 +1057,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--wk-fs-sm);
+  font-weight: 680;
   color: #1c1917;
   background: var(--set-warn);
 }
@@ -755,7 +1080,7 @@
   border: var(--hos-hairline) solid transparent;
   background: rgba(0, 0, 0, 0.22);
   color: var(--set-text-body);
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   font-weight: 650;
   text-align: left;
   cursor: pointer;
@@ -776,14 +1101,14 @@
 .sidebar-dirty-tray__item-go {
   flex-shrink: 0;
   color: rgba(var(--set-warn-rgb), 0.7);
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   font-weight: 700;
   opacity: 0.75;
 }
 
 .sidebar-dirty-tray__item:hover,
 .sidebar-dirty-tray__item--active {
-  color: #fff;
+  color: var(--wk-ink);
 }
 
 .sidebar-dirty-tray__item:hover .sidebar-dirty-tray__item-go,
@@ -833,8 +1158,8 @@
 }
 
 .sidebar-search__input:focus {
-  border-color: rgba(10, 132, 255, 0.35);
-  background: rgba(10, 132, 255, 0.08);
+  border-color: rgba(var(--wk-accent-rgb), 0.35);
+  background: rgba(var(--wk-accent-rgb), 0.08);
 }
 
 .sidebar-search__clear {
@@ -853,7 +1178,7 @@
 }
 
 .sidebar-search__clear:hover {
-  color: #fff;
+  color: var(--wk-ink);
   background: var(--premium-glass-bg-hover);
 }
 
@@ -894,14 +1219,14 @@
   align-items: center;
   justify-content: center;
   font-size: var(--set-fs-nav-brand);
-  background: linear-gradient(135deg, rgba(10, 132, 255, 0.15), rgba(94, 92, 230, 0.1));
-  border: var(--hos-hairline) solid rgba(10, 132, 255, 0.2);
-  box-shadow: 0 4px 16px rgba(10, 132, 255, 0.12);
+  background: linear-gradient(135deg, rgba(var(--wk-accent-rgb), 0.15), rgba(var(--wk-accent-rgb), 0.1));
+  border: var(--hos-hairline) solid rgba(var(--wk-accent-rgb), 0.2);
+  box-shadow: 0 4px 16px rgba(var(--wk-accent-rgb), 0.12);
 }
 
 .sidebar-brand-title {
   font-size: var(--set-fs-nav-brand);
-  font-weight: 800;
+  font-weight: 680;
   letter-spacing: 0.06em;
   color: var(--set-text-primary);
   line-height: 1.2;
@@ -910,15 +1235,15 @@
 .sidebar-brand-sub {
   font-size: var(--set-fs-nav-brand-sub);
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--wk-tracking-caps, 0.08em);
   text-transform: uppercase;
   color: var(--set-text-faint);
   margin-top: 2px;
 }
 
 .sidebar-group-header {
-  /* 高度钉到 lg 档。注意必须用 height 而非 min-height —— min-height 只能抬高矮控件、压不低高控件，用 min-height 修这类偏高的控件是无效修法。 */
-  height: var(--control-height-lg);
+  /* 与下方 32px 的侧栏 Tab 同档，分组标题不再额外多占一档高度。 */
+  height: var(--wk-control-h, 32px);
   width: 100%;
   display: flex;
   align-items: center;
@@ -952,8 +1277,8 @@
 }
 
 .sidebar-group-header--open {
-  background: rgba(var(--sidebar-accent-rgb, 10, 132, 255), 0.08);
-  border-color: rgba(var(--sidebar-accent-rgb, 10, 132, 255), 0.16);
+  background: rgba(var(--wk-accent-rgb), 0.08);
+  border-color: rgba(var(--wk-accent-rgb), 0.16);
   color: var(--set-text-primary);
 }
 
@@ -968,8 +1293,8 @@
 }
 
 .sidebar-group-header--open .sidebar-group-count {
-  background: rgba(var(--sidebar-accent-rgb, 10, 132, 255), 0.18);
-  color: rgb(var(--sidebar-accent-rgb, 10, 132, 255));
+  background: rgba(var(--wk-accent-rgb), 0.18);
+  color: var(--wk-accent);
 }
 
 .sidebar-chevron {
@@ -982,7 +1307,7 @@
 
 .sidebar-chevron--open {
   transform: rotate(180deg);
-  color: rgb(var(--sidebar-accent-rgb, 10, 132, 255));
+  color: var(--wk-accent);
 }
 
 .sidebar-submenu {
@@ -1034,12 +1359,10 @@
 }
 
 .sidebar-tab--active {
-  background: rgba(var(--sidebar-accent-rgb, 10, 132, 255), 0.34);
-  color: #fff;
-  font-weight: 700;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 6px 18px rgba(var(--sidebar-accent-rgb, 10, 132, 255), 0.18);
+  background: var(--wk-accent-soft);
+  color: var(--wk-accent-text);
+  font-weight: 650;
+  box-shadow: inset 2px 0 0 var(--wk-accent);
 }
 
 /* 平板（≤1100px）：增强侧栏 tab 激活态区分 */
@@ -1052,29 +1375,24 @@
     color: var(--set-text-strong);
   }
   .sidebar-tab--active {
-    /* 提高背景不透明度与对比 */
-    background: rgba(var(--sidebar-accent-rgb, 10, 132, 255), 0.48);
-    color: #fff;
-    /* 增强外发光与边框 */
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.18),
-      0 0 0 1px rgba(var(--sidebar-accent-rgb, 10, 132, 255), 0.65),
-      0 10px 24px rgba(var(--sidebar-accent-rgb, 10, 132, 255), 0.32);
+    background: var(--wk-accent-soft);
+    color: var(--wk-accent-text);
+    box-shadow: inset 2px 0 0 var(--wk-accent);
   }
 }
 
 .sidebar-tab--active:hover {
-  background: rgba(var(--sidebar-accent-rgb, 10, 132, 255), 0.42);
-  color: #fff;
+  background: rgba(var(--wk-accent-rgb), 0.16);
+  color: var(--wk-accent-text);
 }
 
 .sidebar-tab--active svg {
   flex-shrink: 0;
   box-sizing: content-box;
-  padding: 5px;
-  border-radius: 8px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.16);
+  padding: 4px;
+  border-radius: var(--wk-radius-control);
+  color: var(--wk-accent);
+  background: transparent;
   opacity: 1;
 }
 
@@ -1088,32 +1406,32 @@
 /* 按设置分组语义配色 */
 .sidebar-group--connect,
 .sidebar-search-result.sidebar-group--connect {
-  --sidebar-accent-rgb: 34, 211, 238; /* 连接 · 青 */
+  --sidebar-accent-rgb: var(--wk-accent-rgb); /* 连接 · 青 */
 }
 
 .sidebar-group--home,
 .sidebar-search-result.sidebar-group--home {
-  --sidebar-accent-rgb: 52, 211, 153; /* 家居 · 绿 */
+  --sidebar-accent-rgb: var(--wk-accent-rgb); /* 家居 · 绿 */
 }
 
 .sidebar-group--display,
 .sidebar-search-result.sidebar-group--display {
-  --sidebar-accent-rgb: 10, 132, 255; /* 界面 · 蓝 */
+  --sidebar-accent-rgb: var(--wk-accent-rgb); /* 界面 · 蓝 */
 }
 
 .sidebar-group--automate,
 .sidebar-search-result.sidebar-group--automate {
-  --sidebar-accent-rgb: 167, 139, 250; /* 联动 · 紫 */
+  --sidebar-accent-rgb: var(--wk-accent-rgb); /* 联动 · 紫 */
 }
 
 .sidebar-group--interact,
 .sidebar-search-result.sidebar-group--interact {
-  --sidebar-accent-rgb: 251, 191, 36; /* 交互 · 琥珀 */
+  --sidebar-accent-rgb: var(--wk-accent-rgb); /* 交互 · 琥珀 */
 }
 
 .sidebar-group--system,
 .sidebar-search-result.sidebar-group--system {
-  --sidebar-accent-rgb: 148, 163, 184; /* 系统 · 灰蓝 */
+  --sidebar-accent-rgb: var(--wk-accent-rgb); /* 系统 · 灰蓝 */
 }
 
 .sidebar-tab-save-dot {
@@ -1146,12 +1464,13 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: linear-gradient(135deg, #0a84ff, #5e5ce6);
-  color: #fff;
-  padding: 13px 16px;
-  border-radius: var(--radius-ipad-pill);
-  font-size: var(--set-fs-body);
-  font-weight: 600;
+  height: var(--wk-control-h);
+  background: var(--wk-accent);
+  color: var(--wk-on-accent);
+  padding: 0 12px;
+  border-radius: var(--wk-radius-control);
+  font-size: var(--set-fs-btn);
+  font-weight: 650;
   cursor: pointer;
   border: none;
   transition:
@@ -1162,12 +1481,13 @@
     box-shadow 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
     color 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
     filter 0.35s cubic-bezier(0.25, 0.1, 0.25, 1);
-  box-shadow: 0 4px 16px rgba(10, 132, 255, 0.25);
+  box-shadow: none;
 }
 .save-btn:hover {
-  filter: brightness(1.08);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 24px rgba(10, 132, 255, 0.35);
+  filter: none;
+  transform: none;
+  background: var(--wk-accent-bright);
+  box-shadow: none;
 }
 .save-btn:disabled {
   opacity: 0.5;
@@ -1182,8 +1502,8 @@
 .sidebar-footer {
   flex-shrink: 0;
   padding: 12px 16px;
-  border-top: var(--hos-hairline) solid var(--set-border-subtle);
-  background: linear-gradient(180deg, rgba(10, 132, 255, 0.02) 0%, transparent 100%);
+  border-top: 1px solid var(--wk-hairline);
+  background: transparent;
 }
 
 .sidebar-footer__inner {
@@ -1194,7 +1514,7 @@
 
 .sidebar-footer__hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   line-height: 1.45;
   font-weight: 600;
   color: var(--set-text-secondary, rgba(255, 255, 255, 0.55));
@@ -1234,9 +1554,10 @@
 
 .sidebar-footer__cancel-btn {
   flex: none;
-  padding: 11px 14px;
-  border-radius: var(--hos-radius-card);
-  font-size: var(--premium-fs-body-sm);
+  height: var(--wk-control-h);
+  padding: 0 12px;
+  border-radius: var(--wk-radius-control);
+  font-size: var(--set-fs-btn);
   font-weight: 600;
   color: var(--set-text-secondary);
   background: var(--set-glass-bg);
@@ -1270,13 +1591,13 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(135deg, #0a84ff, #5e5ce6);
-  color: #fff;
-  height: var(--control-height-lg);
-  padding: 0 14px;
-  border-radius: var(--hos-radius-card);
-  font-size: var(--premium-fs-body-sm);
-  font-weight: 600;
+  background: var(--wk-accent);
+  color: var(--wk-on-accent);
+  height: var(--wk-control-h);
+  padding: 0 12px;
+  border-radius: var(--wk-radius-control);
+  font-size: var(--set-fs-btn);
+  font-weight: 650;
   cursor: pointer;
   border: none;
   transition:
@@ -1287,13 +1608,14 @@
     box-shadow 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
     color 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
     filter 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
-  box-shadow: 0 4px 16px rgba(10, 132, 255, 0.25);
+  box-shadow: none;
 }
 
 .sidebar-footer__save-btn:hover:not(:disabled) {
-  filter: brightness(1.08);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 24px rgba(10, 132, 255, 0.35);
+  filter: none;
+  transform: none;
+  background: var(--wk-accent-bright);
+  box-shadow: none;
 }
 
 .sidebar-footer__save-btn:disabled {
@@ -1331,7 +1653,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   flex: 1 1 0;
   min-width: 0;
   /* 高度跟着字号走：--set-fs-caption 在 1920 / 3200 档会放大到 15 / 18px，写死 32px 会让这一条在大屏上明显比旁边的保存按钮矮。 */
@@ -1356,12 +1678,12 @@
 
 .sidebar-account__btn:hover {
   background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  color: var(--wk-ink);
 }
 
 /* 键盘焦点画在内侧：外框 overflow:hidden 会把外侧光晕裁掉。 */
 .sidebar-account__btn:focus-visible {
-  outline: 1px solid rgba(10, 132, 255, 0.7);
+  outline: 1px solid rgba(var(--wk-accent-rgb), 0.7);
   outline-offset: -2px;
 }
 
@@ -1372,7 +1694,7 @@
 
 .sidebar-account__btn--danger:hover {
   background: rgba(255, 59, 48, 0.14);
-  color: #fca5a5;
+  color: var(--wk-danger-text);
 }
 
 .sidebar-account__btn--danger:focus-visible {
@@ -1497,9 +1819,7 @@
 
 .settings-main input:focus,
 .settings-main textarea:focus {
-  box-shadow:
-    0 0 0 1px rgba(10, 132, 255, 0.2),
-    0 0 20px rgba(10, 132, 255, 0.05);
+  box-shadow: var(--wk-focus-ring);
 }
 
 .toggle-btn {
@@ -1524,7 +1844,7 @@
   transform: translateZ(0);
 }
 .toggle-btn.on {
-  background: #0a84ff;
+  background: var(--wk-accent);
   box-shadow: none;
 }
 .toggle-dot {
@@ -1562,7 +1882,7 @@
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
   }
   .toggle-btn.on {
-    background: #0a84ff;
+    background: var(--wk-accent);
     box-shadow: none;
   }
   .toggle-dot {
@@ -1635,7 +1955,7 @@ input.settings-field {
   border-radius: var(--acc-radius);
   padding: 10px 12px;
   font-size: var(--set-fs-input);
-  color: white;
+  color: var(--wk-ink);
   outline: none;
   transition:
     border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
@@ -1652,7 +1972,7 @@ input.settings-field {
 .settings-field:focus-visible {
   border-color: var(--premium-border-open);
   background: var(--premium-glass-bg-open);
-  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--wk-accent-rgb), 0.12);
   outline: var(--hos-focus-outline);
   outline-offset: var(--hos-focus-offset);
 }
@@ -1660,7 +1980,7 @@ input.settings-field {
 /* 显式 focus-visible：键盘导航时使用可见焦点环 */
 .settings-field:focus-visible {
   border-color: var(--premium-border-open);
-  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.18);
+  box-shadow: 0 0 0 3px rgba(var(--wk-accent-rgb), 0.18);
 }
 
 /* 设置页统一布局（占满侧栏右侧，与联动中心一致） */
@@ -1694,28 +2014,14 @@ input.settings-field {
 
 /* 页面环境光晕（由 PageShell 注入 accent）— 不用 filter:blur，避免移动端白斑 */
 .settings-page-ambient {
-  position: absolute;
-  top: -80px;
-  right: -60px;
-  width: min(480px, calc(var(--hos-screen-w, 100vw) * 0.5));
-  height: min(480px, calc(var(--hos-screen-w, 100vw) * 0.5));
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--page-accent, #0a84ff) 16%, rgba(0, 0, 0, 0)) 0%,
-    color-mix(in srgb, var(--page-accent, #0a84ff) 6%, rgba(0, 0, 0, 0)) 42%,
-    rgba(0, 0, 0, 0) 70%
-  );
-  pointer-events: none;
-  z-index: 0;
-  animation: settingsAmbientPulse 8s ease-in-out infinite;
+  display: none;
 }
 
 .settings-page-inset--top {
   position: relative;
   z-index: 1;
-  padding-top: 0.35rem;
-  padding-bottom: 0.25rem;
+  padding-top: 6px;
+  padding-bottom: 4px;
   display: flex;
   flex-direction: column;
   gap: var(--hos-space-sm, 8px);
@@ -1727,19 +2033,19 @@ input.settings-field {
   + .settings-main__stage
   .settings-page-inset--top
   .settings-hero.premium-head--card {
-  padding: 10px 14px;
-  border-radius: var(--hos-radius-card, 14px);
-  box-shadow: none;
+  padding: var(--wk-space-3) var(--wk-space-4);
+  border-radius: var(--wk-radius-card);
+  box-shadow: var(--wk-shadow-panel);
 }
 
 .settings-shell .settings-breadcrumb + .settings-main__stage .settings-page-inset--top .premium-head__orb {
   width: 36px;
   height: 36px;
-  border-radius: var(--hos-radius-card);
+  border-radius: var(--wk-radius-button);
 }
 
 .settings-shell .settings-breadcrumb + .settings-main__stage .settings-page-inset--top .premium-head__title {
-  font-size: var(--premium-fs-title, 18px);
+  font-size: var(--wk-fs-page);
 }
 
 /* Hub 二级子导航：固定在滚动区外，不随内容滚动 */
@@ -1789,8 +2095,8 @@ input.settings-field {
 }
 
 .settings-page-inset {
-  padding-left: var(--settings-inset-x, 2rem);
-  padding-right: var(--settings-inset-x, 2rem);
+  padding-left: var(--settings-inset-x, 24px);
+  padding-right: var(--settings-inset-x, 24px);
   flex-shrink: 0;
 }
 
@@ -1823,7 +2129,7 @@ input.settings-field {
 }
 
 .settings-page-inset--scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(10, 132, 255, 0.25);
+  background: rgba(var(--wk-accent-rgb), 0.25);
 }
 
 /* 内容栈：宽屏自动双栏，卡片交错入场 */
@@ -1906,7 +2212,7 @@ input.settings-field {
   }
 
   .settings-page .premium-head--card {
-    padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px) 11px;
+    padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px) 12px;
   }
 
   .settings-page .premium-head--card .premium-head__accent {
@@ -1935,8 +2241,8 @@ input.settings-field {
   }
 
   .settings-page {
-    padding: 2.25rem 2.75rem 3.5rem;
-    gap: 24px;
+    padding: 1.5rem 2rem 2.5rem;
+    gap: 20px;
   }
 
   .settings-page--compact {
@@ -1959,7 +2265,7 @@ input.settings-field {
   }
 
   .sidebar-search__input {
-    padding: 11px 38px 11px 38px;
+    padding: 12px 38px 12px 38px;
   }
 
   .sidebar-brand-icon {
@@ -1968,7 +2274,7 @@ input.settings-field {
   }
 
   .save-btn {
-    padding: 15px 18px;
+    padding: 16px 16px;
   }
 
   .toggle-btn {
@@ -2004,8 +2310,8 @@ input.settings-field {
   }
 
   .settings-page {
-    padding: 3rem 4rem 4rem;
-    gap: 32px;
+    padding: 2rem 2.5rem 3rem;
+    gap: 24px;
   }
 
   .settings-page--compact {
@@ -2030,7 +2336,7 @@ input.settings-field {
   }
 
   .sidebar-search__input {
-    padding: 13px 42px 13px 42px;
+    padding: 12px 42px 12px 42px;
   }
 
   .sidebar-brand-icon {
@@ -2039,7 +2345,7 @@ input.settings-field {
   }
 
   .save-btn {
-    padding: 17px 20px;
+    padding: 16px 20px;
   }
 
   .toggle-btn {
@@ -2165,9 +2471,9 @@ input.settings-field {
   padding: 4px;
   border-radius: var(--hos-radius-card);
   background:
-    radial-gradient(ellipse 80% 100% at 0% 0%, rgba(var(--page-accent-rgb, 148, 163, 184), 0.08) 0%, transparent 70%),
+    radial-gradient(ellipse 80% 100% at 0% 0%, rgba(var(--page-accent-rgb, 137, 148, 157), 0.08) 0%, transparent 70%),
     var(--set-glass-bg-subtle);
-  border: var(--hos-hairline) solid rgba(var(--page-accent-rgb, 148, 163, 184), 0.12);
+  border: var(--hos-hairline) solid rgba(var(--page-accent-rgb, 137, 148, 157), 0.12);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
@@ -2280,7 +2586,7 @@ input.settings-field {
 
 .settings-hub-subnav__badge {
   font-size: var(--set-fs-micro);
-  font-weight: 800;
+  font-weight: 680;
   padding: 1px 6px;
   border-radius: var(--hos-radius-pill);
   background: var(--set-glass-bg-hover);
@@ -2337,15 +2643,15 @@ input.settings-field {
 }
 
 [class*="-stat--sky"] {
-  border-left-color: var(--set-info, #38bdf8) !important;
+  border-left-color: var(--set-info, var(--wk-accent-text)) !important;
 }
 
 [class*="-stat--emerald"] {
-  border-left-color: var(--set-success, #34d399) !important;
+  border-left-color: var(--set-success, var(--wk-success)) !important;
 }
 
 [class*="-stat--amber"] {
-  border-left-color: var(--set-warn, #fbbf24) !important;
+  border-left-color: var(--set-warn, var(--wk-accent)) !important;
 }
 
 [class*="-stat--accent"] {
@@ -2456,18 +2762,22 @@ input.settings-field {
 }
 
 .settings-card--static:not(.settings-card--keep-nested) .settings-deploy-note--sky {
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.1) 0%, rgba(0, 0, 0, 0.2) 100%);
+  background: linear-gradient(135deg, rgba(var(--wk-accent-rgb), 0.1) 0%, rgba(0, 0, 0, 0.2) 100%);
   border-color: rgba(var(--set-info-rgb), 0.16);
 }
 
 .settings-card--static:not(.settings-card--keep-nested) .settings-deploy-note--indigo {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(0, 0, 0, 0.2) 100%);
-  border-color: rgba(129, 140, 248, 0.16);
+  background: linear-gradient(135deg, rgba(var(--wk-accent-rgb), 0.1) 0%, rgba(0, 0, 0, 0.2) 100%);
+  border-color: rgba(var(--wk-accent-rgb), 0.16);
 }
 
 .settings-card--static:not(.settings-card--keep-nested) .settings-deploy-note--violet {
-  background: linear-gradient(135deg, rgba(var(--page-accent-rgb, 126, 184, 255), 0.1) 0%, rgba(0, 0, 0, 0.2) 100%);
-  border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.16);
+  background: linear-gradient(
+    135deg,
+    rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.1) 0%,
+    rgba(0, 0, 0, 0.2) 100%
+  );
+  border-color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.16);
 }
 
 .settings-card--static:not(.settings-card--keep-nested) .settings-deploy-note--amber {
@@ -2476,8 +2786,8 @@ input.settings-field {
 }
 
 .settings-card--static:not(.settings-card--keep-nested) .settings-deploy-note--pink {
-  background: linear-gradient(135deg, rgba(236, 72, 153, 0.1) 0%, rgba(0, 0, 0, 0.2) 100%);
-  border-color: rgba(244, 114, 182, 0.16);
+  background: linear-gradient(135deg, rgba(var(--wk-accent-rgb), 0.1) 0%, rgba(0, 0, 0, 0.2) 100%);
+  border-color: rgba(var(--wk-accent-rgb), 0.16);
 }
 
 .settings-card--static:not(.settings-card--keep-nested) .voice-status-metric,
@@ -2562,9 +2872,9 @@ input.settings-field {
 }
 
 .settings-deploy-note--indigo {
-  --deploy-accent: rgba(129, 140, 248, 0.55);
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.09) 0%, rgba(0, 0, 0, 0.24) 100%);
-  border-color: rgba(129, 140, 248, 0.14);
+  --deploy-accent: rgba(var(--wk-accent-rgb), 0.55);
+  background: linear-gradient(135deg, rgba(var(--wk-accent-rgb), 0.09) 0%, rgba(0, 0, 0, 0.24) 100%);
+  border-color: rgba(var(--wk-accent-rgb), 0.14);
 }
 
 .settings-deploy-note--amber {
@@ -2592,21 +2902,21 @@ input.settings-field {
 }
 
 .settings-deploy-note--sky .settings-deploy-note__icon {
-  color: var(--set-info);
-  background: rgba(14, 165, 233, 0.12);
-  border-color: var(--set-info-border);
+  color: var(--wk-accent-text);
+  background: rgba(var(--wk-accent-rgb), 0.12);
+  border-color: var(--wk-accent-line);
 }
 
 .settings-deploy-note--indigo .settings-deploy-note__icon {
-  color: #a5b4fc;
-  background: rgba(var(--set-violet-rgb), 0.12);
-  border-color: rgba(129, 140, 248, 0.22);
+  color: var(--wk-accent-text);
+  background: rgba(var(--wk-accent-rgb), 0.12);
+  border-color: var(--wk-accent-line);
 }
 
 .settings-deploy-note--violet .settings-deploy-note__icon {
-  color: #c4b5fd;
-  background: rgba(139, 92, 246, 0.12);
-  border-color: rgba(var(--set-violet-rgb), 0.22);
+  color: var(--wk-accent-text);
+  background: rgba(var(--wk-accent-rgb), 0.12);
+  border-color: var(--wk-accent-line);
 }
 
 .settings-deploy-note--amber .settings-deploy-note__icon {
@@ -2616,9 +2926,9 @@ input.settings-field {
 }
 
 .settings-deploy-note--pink .settings-deploy-note__icon {
-  color: #f9a8d4;
-  background: rgba(236, 72, 153, 0.12);
-  border-color: rgba(244, 114, 182, 0.22);
+  color: var(--wk-accent-text);
+  background: rgba(var(--wk-accent-rgb), 0.12);
+  border-color: var(--wk-accent-line);
 }
 
 .settings-deploy-note__body {
@@ -2627,35 +2937,36 @@ input.settings-field {
 }
 
 .settings-deploy-note__title {
-  margin: 0 0 5px;
+  margin: 0 0 4px;
   font-size: var(--set-fs-caption);
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0.01em;
+  color: var(--wk-ink);
 }
 
 .settings-deploy-note--emerald .settings-deploy-note__title {
-  color: rgba(167, 243, 208, 0.95);
+  color: var(--set-success);
 }
 
 .settings-deploy-note--sky .settings-deploy-note__title {
-  color: rgba(186, 230, 253, 0.95);
+  color: var(--wk-accent-text);
 }
 
 .settings-deploy-note--indigo .settings-deploy-note__title {
-  color: rgba(199, 210, 254, 0.95);
+  color: var(--wk-accent-text);
 }
 
 .settings-deploy-note--violet .settings-deploy-note__title {
-  color: rgba(221, 214, 254, 0.95);
+  color: var(--wk-accent-text);
 }
 
 .settings-deploy-note--amber .settings-deploy-note__title {
-  color: rgba(253, 230, 138, 0.95);
+  color: var(--set-warn);
 }
 
 .settings-deploy-note--pink .settings-deploy-note__title {
-  color: rgba(251, 207, 232, 0.95);
+  color: var(--wk-accent-text);
 }
 
 .settings-deploy-note__text {
@@ -2667,8 +2978,8 @@ input.settings-field {
 
 .settings-deploy-note__text code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.92em;
-  padding: 1px 5px;
+  font-size: var(--wk-fs-micro);
+  padding: 1px 4px;
   border-radius: 5px;
   background: var(--set-glass-bg-hover);
   color: var(--set-text-secondary);
@@ -2686,7 +2997,7 @@ input.settings-field {
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  padding: 9px 14px;
+  padding: 8px 14px;
   border-radius: var(--hos-radius-card);
   font-size: var(--set-fs-caption);
   line-height: 1.35;
@@ -2707,32 +3018,32 @@ input.settings-field {
 }
 
 .settings-inline-hint--indigo {
-  background: linear-gradient(90deg, rgba(99, 102, 241, 0.12) 0%, rgba(99, 102, 241, 0.04) 100%);
-  border: var(--hos-hairline) solid rgba(129, 140, 248, 0.16);
-  box-shadow: inset 3px 0 0 rgba(129, 140, 248, 0.55);
-  color: rgba(199, 210, 254, 0.78);
+  background: linear-gradient(90deg, rgba(var(--wk-accent-rgb), 0.12) 0%, rgba(var(--wk-accent-rgb), 0.04) 100%);
+  border: var(--hos-hairline) solid rgba(var(--wk-accent-rgb), 0.16);
+  box-shadow: inset 3px 0 0 rgba(var(--wk-accent-rgb), 0.55);
+  color: rgba(255, 214, 153, 0.82);
 }
 
 .settings-inline-hint--indigo .settings-inline-hint__icon {
-  color: rgba(165, 180, 252, 0.95);
+  color: var(--wk-accent-text);
 }
 
 .settings-inline-hint--indigo a {
-  color: rgba(165, 180, 252, 0.98);
+  color: var(--wk-accent-text);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .settings-inline-hint--indigo a:hover {
-  color: #c7d2fe;
+  color: var(--wk-accent-text);
 }
 
 .settings-inline-hint--indigo code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.95em;
-  color: rgba(196, 181, 253, 0.98);
-  background: rgba(var(--set-violet-rgb), 0.14);
+  font-size: var(--wk-fs-micro);
+  color: var(--wk-accent-text);
+  background: rgba(var(--wk-accent-rgb), 0.14);
   padding: 1px 6px;
   border-radius: 5px;
 }
@@ -2760,7 +3071,7 @@ input.settings-field {
 }
 
 .settings-inline-hint--rose code {
-  font-size: 0.92em;
+  font-size: var(--wk-fs-micro);
   color: rgba(254, 205, 211, 0.98);
   background: rgba(244, 63, 94, 0.14);
   padding: 1px 6px;
@@ -2796,7 +3107,7 @@ input.settings-field {
 }
 
 .settings-btn-primary:hover:not(:disabled) {
-  color: #a7f3d0;
+  color: var(--wk-success);
   background: rgba(var(--set-success-rgb), 0.2);
   border-color: rgba(var(--set-success-rgb), 0.5);
   transform: translateY(-1px);
@@ -2818,11 +3129,11 @@ input.settings-field {
   border-radius: var(--hos-radius-card);
   font-size: var(--set-fs-btn);
   font-weight: 700;
-  color: #fff;
+  color: var(--wk-ink);
   background: linear-gradient(
     135deg,
     rgba(var(--premium-accent-cyan-rgb, 95, 212, 255), 0.88),
-    rgba(10, 132, 255, 0.82)
+    rgba(var(--wk-accent-rgb), 0.82)
   );
   border: var(--hos-hairline) solid var(--set-border-strong);
   box-shadow: 0 4px 16px rgba(var(--premium-accent-cyan-rgb, 95, 212, 255), 0.2);
@@ -2890,36 +3201,36 @@ input.settings-field {
 }
 
 .settings-btn-ghost--purple {
-  color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.95);
-  background: rgba(var(--page-accent-rgb, 126, 184, 255), 0.12);
-  border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.28);
+  color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.95);
+  background: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.12);
+  border-color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.28);
 }
 
 .settings-btn-ghost--purple:hover:not(:disabled) {
-  color: rgba(var(--page-accent-rgb, 126, 184, 255), 1);
-  background: rgba(var(--page-accent-rgb, 126, 184, 255), 0.2);
+  color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 1);
+  background: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.2);
 }
 
 .settings-btn-ghost--purple-active {
-  color: rgba(var(--page-accent-rgb, 126, 184, 255), 1);
-  background: rgba(var(--page-accent-rgb, 126, 184, 255), 0.24);
-  border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.38);
+  color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 1);
+  background: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.24);
+  border-color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.38);
 }
 
 .settings-btn-ghost--purple-active:hover:not(:disabled) {
-  color: rgba(var(--page-accent-rgb, 126, 184, 255), 1);
-  background: rgba(var(--page-accent-rgb, 126, 184, 255), 0.3);
+  color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 1);
+  background: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.3);
 }
 
 .settings-btn-ghost--sky-active {
-  color: rgba(125, 211, 252, 0.98);
+  color: rgba(var(--wk-accent-rgb), 0.98);
   background: rgba(var(--set-info-rgb), 0.24);
   border-color: rgba(var(--set-info-rgb), 0.4);
 }
 
 .settings-btn-ghost--sky-active:hover:not(:disabled) {
-  color: rgba(186, 230, 253, 1);
-  background: rgba(var(--set-info-rgb), 0.3);
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
 }
 
 /* 危险态幽灵按钮：用于管理面板（execution-history 等删除/清空操作） */
@@ -2941,7 +3252,7 @@ input.settings-field {
 }
 
 .settings-connection-feedback--err {
-  color: #fca5a5;
+  color: var(--wk-danger-text);
   background: rgba(239, 68, 68, 0.08);
   border: var(--hos-hairline) solid rgba(239, 68, 68, 0.2);
 }
@@ -3084,7 +3395,7 @@ input.settings-field {
 }
 
 .settings-list-btn--danger:hover {
-  color: #fca5a5;
+  color: var(--wk-danger-text);
   background: rgba(var(--set-danger-rgb), 0.1);
 }
 
@@ -3124,15 +3435,15 @@ input.settings-field {
 .settings-note-callout--sky {
   --callout-accent: rgba(var(--set-info-rgb), 0.55);
   --callout-label: var(--set-info);
-  background: linear-gradient(90deg, rgba(14, 165, 233, 0.07) 0%, rgba(0, 0, 0, 0.22) 100%);
+  background: linear-gradient(90deg, rgba(var(--wk-accent-rgb), 0.07) 0%, rgba(0, 0, 0, 0.22) 100%);
   border-color: var(--set-info-bg);
 }
 
 .settings-note-callout--pink {
-  --callout-accent: rgba(244, 114, 182, 0.55);
-  --callout-label: #f9a8d4;
-  background: linear-gradient(90deg, rgba(236, 72, 153, 0.07) 0%, rgba(0, 0, 0, 0.22) 100%);
-  border-color: rgba(244, 114, 182, 0.12);
+  --callout-accent: rgba(var(--wk-accent-rgb), 0.55);
+  --callout-label: var(--wk-accent-bright);
+  background: linear-gradient(90deg, rgba(var(--wk-accent-rgb), 0.07) 0%, rgba(0, 0, 0, 0.22) 100%);
+  border-color: rgba(var(--wk-accent-rgb), 0.12);
 }
 
 .settings-note-callout--emerald {
@@ -3151,8 +3462,8 @@ input.settings-field {
 
 .settings-note-callout code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.92em;
-  padding: 1px 5px;
+  font-size: var(--wk-fs-micro);
+  padding: 1px 4px;
   border-radius: 5px;
   background: var(--set-glass-bg-hover);
   color: var(--set-text-secondary);
@@ -3177,8 +3488,8 @@ input.settings-field {
 }
 
 .settings-widget-row--active {
-  background: rgba(var(--page-accent-rgb, 126, 184, 255), 0.06);
-  box-shadow: inset 3px 0 0 rgba(var(--page-accent-rgb, 126, 184, 255), 0.55);
+  background: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.06);
+  box-shadow: inset 3px 0 0 rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.55);
 }
 
 .settings-widget-row--hidden {
@@ -3188,9 +3499,13 @@ input.settings-field {
 .settings-widget-list {
   border-radius: var(--hos-radius-card, 14px);
   overflow: hidden;
-  border: var(--hos-hairline) solid rgba(var(--page-accent-rgb, 126, 184, 255), 0.12);
+  border: var(--hos-hairline) solid rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.12);
   background:
-    radial-gradient(ellipse 80% 40% at 0% 0%, rgba(var(--page-accent-rgb, 126, 184, 255), 0.06) 0%, transparent 55%),
+    radial-gradient(
+      ellipse 80% 40% at 0% 0%,
+      rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.06) 0%,
+      transparent 55%
+    ),
     rgba(0, 0, 0, 0.22);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
@@ -3276,24 +3591,24 @@ input.settings-field {
 }
 
 .settings-choice-btn--active {
-  color: #fff;
-  border-color: color-mix(in srgb, var(--choice-accent, #0a84ff) 88%, transparent);
+  color: var(--wk-ink);
+  border-color: color-mix(in srgb, var(--choice-accent, var(--wk-accent)) 88%, transparent);
   background: linear-gradient(
     165deg,
-    color-mix(in srgb, var(--choice-accent, #0a84ff) 42%, transparent) 0%,
-    color-mix(in srgb, var(--choice-accent, #0a84ff) 16%, rgba(255, 255, 255, 0.04)) 100%
+    color-mix(in srgb, var(--choice-accent, var(--wk-accent)) 42%, transparent) 0%,
+    color-mix(in srgb, var(--choice-accent, var(--wk-accent)) 16%, rgba(255, 255, 255, 0.04)) 100%
   );
   /* 选中：实边 + 内高光，不加外扩彩光晕 */
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--choice-accent, #0a84ff) 40%, rgba(255, 255, 255, 0.25));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--choice-accent, var(--wk-accent)) 40%, rgba(255, 255, 255, 0.25));
 }
 
 .settings-choice-btn--active svg {
-  color: var(--choice-accent, #0a84ff);
+  color: var(--choice-accent, var(--wk-accent));
 }
 
 .settings-choice-btn--active .sys-hint-micro,
 .settings-choice-btn--active .text-\[9px\] {
-  color: color-mix(in srgb, var(--choice-accent, #0a84ff) 55%, rgba(255, 255, 255, 0.92));
+  color: color-mix(in srgb, var(--choice-accent, var(--wk-accent)) 55%, rgba(255, 255, 255, 0.92));
   opacity: 1;
 }
 
@@ -3413,7 +3728,7 @@ input.settings-field {
     display: none;
   }
   .orch-toolbar-btn {
-    padding: 7px 8px;
+    padding: 8px 8px;
   }
 }
 
@@ -3428,14 +3743,14 @@ input.settings-field {
   box-sizing: border-box;
   overflow: hidden;
   padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-hero-x, 20px) 0;
-  background: radial-gradient(ellipse at 50% 0%, rgba(10, 132, 255, 0.05) 0%, transparent 60%), rgba(0, 0, 0, 0.28);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(var(--wk-accent-rgb), 0.05) 0%, transparent 60%), rgba(0, 0, 0, 0.28);
   border-bottom: var(--hos-hairline) solid var(--set-border-subtle);
 }
 
 /* 底部信息栏等内嵌场景：不撑开父级宽度 */
 .ef-item-tabs,
-.embed-item-tabs,
-.bind-energy-dock {
+.embed-item-tabs {
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -3443,8 +3758,7 @@ input.settings-field {
 }
 
 .ef-item-tabs .settings-orch-dock,
-.embed-item-tabs .settings-orch-dock,
-.bind-energy-dock .settings-orch-dock {
+.embed-item-tabs .settings-orch-dock {
   border-bottom: none;
 }
 
@@ -3538,7 +3852,7 @@ input.settings-field {
   height: 2px;
   margin-top: auto;
   border-radius: var(--hos-radius-pill);
-  background: var(--tab-accent, #fbbf24);
+  background: var(--tab-accent, var(--wk-accent));
   opacity: 0.9;
   box-shadow: none;
 }
@@ -3553,11 +3867,11 @@ input.settings-field {
   background:
     radial-gradient(
       ellipse 90% 70% at 50% 0%,
-      color-mix(in srgb, var(--tab-accent, #fbbf24) 22%, #0c0e14),
+      color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 22%, var(--wk-bg-deep)),
       rgba(0, 0, 0, 0) 72%
     ),
     rgba(255, 255, 255, 0.06);
-  border-color: color-mix(in srgb, var(--tab-accent, #fbbf24) 40%, #1a1d28);
+  border-color: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 40%, var(--wk-surface));
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
   transform: translateY(-1px);
 }
@@ -3593,7 +3907,7 @@ input.settings-field {
 
 .ef-item-tabs .settings-orch-emoji {
   display: block;
-  font-size: 22px;
+  font-size: var(--wk-fs-metric);
   line-height: 1;
   transition:
     transform 0.22s ease,
@@ -3671,8 +3985,12 @@ input.settings-field {
   padding: 10px 12px;
   border-radius: var(--hos-radius-panel, 20px);
   background:
-    radial-gradient(ellipse 55% 80% at 0% 50%, rgba(34, 211, 238, 0.07), transparent 55%),
-    radial-gradient(ellipse 55% 80% at 50% 50%, rgba(var(--page-accent-rgb, 126, 184, 255), 0.06), transparent 55%),
+    radial-gradient(ellipse 55% 80% at 0% 50%, rgba(var(--wk-accent-rgb), 0.07), transparent 55%),
+    radial-gradient(
+      ellipse 55% 80% at 50% 50%,
+      rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.06),
+      transparent 55%
+    ),
     radial-gradient(ellipse 55% 80% at 100% 50%, rgba(var(--set-warn-rgb), 0.05), transparent 55%),
     var(--set-bg-dark-hover);
   border: var(--hos-hairline) solid var(--set-border-subtle);
@@ -3684,16 +4002,16 @@ input.settings-field {
   height: var(--control-height-sm);
   min-height: 0;
   align-self: center;
-  border: var(--hos-hairline) solid rgba(var(--page-accent-rgb, 126, 184, 255), 0.22);
+  border: var(--hos-hairline) solid rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.22);
   border-radius: var(--hos-radius-card);
-  background: rgba(var(--page-accent-rgb, 126, 184, 255), 0.08);
-  color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.85);
+  background: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.08);
+  color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.85);
 }
 
 .embed-item-tabs .settings-orch-sort-shift:hover:not(:disabled) {
-  background: rgba(var(--page-accent-rgb, 126, 184, 255), 0.16);
-  border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.38);
-  color: var(--page-accent, #7eb8ff);
+  background: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.16);
+  border-color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.38);
+  color: var(--page-accent, var(--wk-accent));
 }
 
 .embed-item-tabs .settings-orch-track {
@@ -3713,7 +4031,7 @@ input.settings-field {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 7px;
+  gap: 8px;
   flex: 0 0 84px;
   width: 84px;
   min-width: 84px;
@@ -3721,8 +4039,8 @@ input.settings-field {
   min-height: 92px;
   padding: 14px 6px 10px;
   border-radius: var(--hos-radius-card, 14px);
-  border: var(--hos-hairline) solid color-mix(in srgb, var(--tab-accent, #38bdf8) 36%, #1a1d28);
-  background: color-mix(in srgb, var(--tab-accent, #38bdf8) 12%, #0c0e14);
+  border: var(--hos-hairline) solid color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 36%, var(--wk-surface));
+  background: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 12%, var(--wk-bg-deep));
   transition:
     background 0.22s ease,
     border-color 0.22s ease,
@@ -3731,8 +4049,8 @@ input.settings-field {
 }
 
 .embed-item-tabs .settings-orch-tab:hover {
-  background: color-mix(in srgb, var(--tab-accent, #38bdf8) 18%, #0c0e14);
-  border-color: color-mix(in srgb, var(--tab-accent, #38bdf8) 48%, #1a1d28);
+  background: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 18%, var(--wk-bg-deep));
+  border-color: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 48%, var(--wk-surface));
   transform: translateY(-1px);
 }
 
@@ -3740,11 +4058,11 @@ input.settings-field {
   background:
     radial-gradient(
       ellipse 90% 70% at 50% 0%,
-      color-mix(in srgb, var(--tab-accent, #38bdf8) 28%, #0c0e14),
+      color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 28%, var(--wk-bg-deep)),
       rgba(0, 0, 0, 0) 72%
     ),
-    color-mix(in srgb, var(--tab-accent, #38bdf8) 10%, #12141c);
-  border-color: color-mix(in srgb, var(--tab-accent, #38bdf8) 55%, #1a1d28);
+    color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 10%, var(--wk-bg-deep));
+  border-color: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 55%, var(--wk-surface));
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
   transform: translateY(-1px);
 }
@@ -3756,7 +4074,7 @@ input.settings-field {
   height: 2px;
   margin-top: auto;
   border-radius: var(--hos-radius-pill);
-  background: var(--tab-accent, #38bdf8);
+  background: var(--tab-accent, var(--wk-accent));
   opacity: 0.9;
   box-shadow: none;
 }
@@ -3765,9 +4083,9 @@ input.settings-field {
   width: 36px;
   height: 36px;
   border-radius: var(--hos-radius-card);
-  border: var(--hos-hairline) solid color-mix(in srgb, var(--tab-accent, #38bdf8) 28%, #1a1d28);
+  border: var(--hos-hairline) solid color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 28%, var(--wk-surface));
   color: color-mix(in srgb, var(--tab-accent, var(--set-info)) 92%, #fff);
-  background: color-mix(in srgb, var(--tab-accent, #38bdf8) 22%, #0c0e14);
+  background: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 22%, var(--wk-bg-deep));
   transform: none;
   box-shadow: none;
 }
@@ -3775,9 +4093,9 @@ input.settings-field {
 .embed-item-tabs .settings-orch-tab--active .settings-orch-orb {
   transform: none;
   box-shadow: none;
-  background: color-mix(in srgb, var(--tab-accent, #38bdf8) 34%, #0c0e14);
-  color: #fff;
-  border-color: color-mix(in srgb, var(--tab-accent, #38bdf8) 48%, #1a1d28);
+  background: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 34%, var(--wk-bg-deep));
+  color: var(--wk-ink);
+  border-color: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 48%, var(--wk-surface));
 }
 
 .embed-item-tabs .settings-orch-label {
@@ -3786,7 +4104,7 @@ input.settings-field {
   font-weight: 600;
   text-align: center;
   line-height: 1.3;
-  color: color-mix(in srgb, var(--tab-accent, #38bdf8) 58%, rgba(255, 255, 255, 0.42));
+  color: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 58%, rgba(255, 255, 255, 0.42));
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -3797,7 +4115,7 @@ input.settings-field {
 }
 
 .embed-item-tabs .settings-orch-tab--active .settings-orch-label {
-  color: color-mix(in srgb, var(--tab-accent, #38bdf8) 82%, #fff);
+  color: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 82%, #fff);
   font-weight: 700;
 }
 
@@ -3817,8 +4135,8 @@ input.settings-field {
 }
 
 .embed-item-tabs .settings-orch-arrow:hover:not(:disabled) {
-  background: rgba(var(--page-accent-rgb, 126, 184, 255), 0.14);
-  color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.9);
+  background: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.14);
+  color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.9);
 }
 
 .settings-orch-shell {
@@ -3934,7 +4252,7 @@ input.settings-field {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 96px;
   padding: var(--hos-chip-pad-y, 6px) var(--hos-space-lg, 16px) var(--hos-panel-padding-compact-y, 14px);
   border: var(--hos-hairline) solid transparent;
@@ -4006,7 +4324,7 @@ input.settings-field {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   border-radius: var(--hos-radius-card, 14px);
   border: var(--hos-hairline) solid color-mix(in srgb, var(--tab-accent) 55%, transparent);
   background: var(--set-glass-bg, rgba(22, 26, 34, 0.92));
@@ -4026,7 +4344,7 @@ input.settings-field {
 
 .settings-orch-tab--active {
   background: var(--set-glass-bg);
-  border-color: color-mix(in srgb, var(--tab-accent, #0a84ff) 36%, #1a1d28);
+  border-color: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 36%, var(--wk-surface));
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
 }
 
@@ -4039,7 +4357,7 @@ input.settings-field {
   align-items: center;
   justify-content: center;
   color: var(--set-text-tertiary);
-  background: color-mix(in srgb, var(--set-glass-bg, var(--hos-bg-tint-1)) 100%, #0c0e14);
+  background: color-mix(in srgb, var(--set-glass-bg, var(--hos-bg-tint-1)) 100%, var(--wk-bg-deep));
   border: var(--hos-hairline) solid var(--set-border-subtle);
   transition:
     transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
@@ -4055,7 +4373,7 @@ input.settings-field {
 }
 
 .settings-orch-emoji {
-  font-size: 18px;
+  font-size: var(--wk-fs-title);
   line-height: 1;
 }
 
@@ -4068,9 +4386,9 @@ input.settings-field {
 }
 
 .settings-orch-tab--active .settings-orch-orb {
-  color: var(--tab-accent, #60a5fa);
-  background: color-mix(in srgb, var(--tab-accent, #0a84ff) 16%, #0c0e14);
-  border-color: color-mix(in srgb, var(--tab-accent, #0a84ff) 40%, #1a1d28);
+  color: var(--tab-accent, var(--wk-accent-text));
+  background: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 16%, var(--wk-bg-deep));
+  border-color: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 40%, var(--wk-surface));
   transform: translateY(-1px) translateZ(0);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
 }
@@ -4084,13 +4402,13 @@ input.settings-field {
 }
 
 .settings-orch-tab--active .settings-orch-label {
-  color: #fff;
+  color: var(--wk-ink);
 }
 
 .settings-orch-count {
   font-size: var(--set-fs-micro);
-  font-weight: 800;
-  padding: 2px 7px;
+  font-weight: 680;
+  padding: 2px 8px;
   border-radius: var(--hos-radius-pill);
   background: var(--set-glass-bg);
   color: var(--set-text-faint);
@@ -4114,15 +4432,15 @@ input.settings-field {
 
 .settings-orch-count--alert {
   background: rgba(239, 68, 68, 0.92);
-  color: #fff;
+  color: var(--wk-ink);
   border-color: rgba(252, 165, 165, 0.45);
   box-shadow: 0 2px 12px rgba(239, 68, 68, 0.45);
 }
 
 .settings-orch-tab--active .settings-orch-count:not(.settings-orch-count--alert) {
-  background: color-mix(in srgb, var(--tab-accent, #0a84ff) 18%, #0c0e14);
-  color: var(--tab-accent, #60a5fa);
-  border-color: color-mix(in srgb, var(--tab-accent, #0a84ff) 40%, #1a1d28);
+  background: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 18%, var(--wk-bg-deep));
+  color: var(--tab-accent, var(--wk-accent-text));
+  border-color: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 40%, var(--wk-surface));
 }
 
 .settings-orch-indicator {
@@ -4132,7 +4450,7 @@ input.settings-field {
   z-index: 2;
   height: 2px;
   border-radius: var(--hos-radius-pill);
-  background: linear-gradient(90deg, var(--orch-accent, #0a84ff), #5e5ce6);
+  background: linear-gradient(90deg, var(--orch-accent, var(--wk-accent)), var(--wk-accent-deep));
   pointer-events: none;
   transition:
     transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
@@ -4348,7 +4666,7 @@ input.settings-field {
 }
 
 .settings-shell .settings-page .hub-stat__val {
-  font-size: 20px;
+  font-size: var(--wk-fs-page);
 }
 
 .settings-shell .settings-page .hub-stat__lbl {
@@ -4411,8 +4729,8 @@ input.settings-field {
 
 .nav-tab-editor__preview-eyebrow {
   font-size: var(--set-fs-micro);
-  font-weight: 800;
-  letter-spacing: 0.1em;
+  font-weight: 680;
+  letter-spacing: var(--wk-tracking-caps);
   text-transform: uppercase;
   color: var(--set-text-faint);
 }
@@ -4435,8 +4753,8 @@ input.settings-field {
   background: linear-gradient(
     90deg,
     rgba(0, 0, 0, 0),
-    rgba(10, 132, 255, 0.22),
-    rgba(191, 90, 242, 0.12),
+    rgba(var(--wk-accent-rgb), 0.22),
+    rgba(var(--wk-accent-rgb), 0.12),
     rgba(0, 0, 0, 0)
   );
   pointer-events: none;
@@ -4456,9 +4774,9 @@ input.settings-field {
   border-radius: var(--hos-radius-card);
   object-fit: contain;
   padding: 4px;
-  background: linear-gradient(135deg, rgba(10, 132, 255, 0.18), rgba(191, 90, 242, 0.12));
+  background: linear-gradient(135deg, rgba(var(--wk-accent-rgb), 0.18), rgba(var(--wk-accent-rgb), 0.12));
   border: var(--hos-hairline) solid var(--set-border-strong);
-  box-shadow: 0 2px 10px rgba(10, 132, 255, 0.12);
+  box-shadow: 0 2px 10px rgba(var(--wk-accent-rgb), 0.12);
 }
 
 .nav-tab-editor__mock-title {
@@ -4512,7 +4830,7 @@ input.settings-field {
 }
 
 .nav-tab-editor__tab--active .nav-tab-editor__tab-icon {
-  color: color-mix(in srgb, var(--tab-accent, #0a84ff) 82%, white);
+  color: color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 82%, white);
 }
 
 .nav-tab-editor__tab--home {
@@ -4524,12 +4842,12 @@ input.settings-field {
   font-weight: 600;
   background: var(--premium-glass-bg-hover);
   box-shadow:
-    0 0 16px color-mix(in srgb, var(--tab-accent, #0a84ff) 18%, rgba(0, 0, 0, 0)),
-    inset 0 0 0 var(--hos-hairline) color-mix(in srgb, var(--tab-accent, #0a84ff) 28%, rgba(0, 0, 0, 0));
+    0 0 16px color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 18%, rgba(0, 0, 0, 0)),
+    inset 0 0 0 var(--hos-hairline) color-mix(in srgb, var(--tab-accent, var(--wk-accent)) 28%, rgba(0, 0, 0, 0));
 }
 
 .nav-tab-editor__tab--home.nav-tab-editor__tab--active {
-  --tab-accent: #fbbf24;
+  --tab-accent: var(--wk-accent);
 }
 
 .nav-tab-editor__tab--more {
@@ -4539,10 +4857,10 @@ input.settings-field {
 .nav-tab-editor__more-count {
   min-width: 18px;
   height: 18px;
-  padding: 0 5px;
+  padding: 0 4px;
   border-radius: var(--hos-radius-pill);
   font-size: var(--premium-fs-micro, 12px);
-  font-weight: 800;
+  font-weight: 680;
   line-height: 18px;
   text-align: center;
   color: var(--set-text-soft);
@@ -4576,7 +4894,7 @@ input.settings-field {
 .nav-tab-editor__dropdown-item {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   padding: var(--hos-chip-pad-y, 6px) var(--hos-chip-pad-x, 12px);
   border-radius: var(--hos-radius-card);
   font-size: var(--set-fs-micro);
@@ -4592,8 +4910,8 @@ input.settings-field {
 
 .nav-tab-editor__dropdown-item--active {
   color: var(--set-text-primary);
-  background: color-mix(in srgb, var(--tab-accent, #60a5fa) 12%, rgba(0, 0, 0, 0));
-  border-color: color-mix(in srgb, var(--tab-accent, #60a5fa) 28%, rgba(0, 0, 0, 0));
+  background: color-mix(in srgb, var(--tab-accent, var(--wk-accent-text)) 12%, rgba(0, 0, 0, 0));
+  border-color: color-mix(in srgb, var(--tab-accent, var(--wk-accent-text)) 28%, rgba(0, 0, 0, 0));
 }
 
 .nav-tab-editor__stats {
@@ -4605,7 +4923,7 @@ input.settings-field {
 .nav-tab-editor__stat {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   padding: var(--hos-chip-pad-y, 6px) var(--hos-chip-pad-x, 12px);
   border-radius: var(--hos-radius-pill);
   font-size: var(--set-fs-micro);
@@ -4620,8 +4938,8 @@ input.settings-field {
 
 .nav-tab-editor__stat--menu {
   color: #cbd5e1;
-  background: rgba(148, 163, 184, 0.1);
-  border: var(--hos-hairline) solid rgba(148, 163, 184, 0.18);
+  background: rgba(137, 148, 157, 0.1);
+  border: var(--hos-hairline) solid rgba(137, 148, 157, 0.18);
 }
 
 .nav-tab-editor__stat--off {
@@ -4676,7 +4994,7 @@ input.settings-field {
 .nav-tab-editor__action:hover {
   color: var(--set-text-primary);
   background: var(--premium-glass-bg-hover);
-  border-color: rgba(129, 140, 248, 0.35);
+  border-color: rgba(var(--wk-accent-rgb), 0.35);
   transform: translateY(-1px);
 }
 
@@ -4711,17 +5029,17 @@ input.settings-field {
   inset: 0 auto 0 0;
   width: 3px;
   border-radius: 14px 0 0 14px;
-  background: var(--row-accent, #60a5fa);
+  background: var(--row-accent, var(--wk-accent-text));
   opacity: 0.55;
   transition: opacity 0.22s ease;
 }
 
 .nav-tab-editor__row--embed {
-  border-color: color-mix(in srgb, var(--row-accent, #22d3ee) 22%, rgba(0, 0, 0, 0));
+  border-color: color-mix(in srgb, var(--row-accent, var(--wk-accent)) 22%, rgba(0, 0, 0, 0));
   background:
     radial-gradient(
       ellipse 90% 80% at 0% 0%,
-      color-mix(in srgb, var(--row-accent, #22d3ee) 8%, rgba(0, 0, 0, 0)),
+      color-mix(in srgb, var(--row-accent, var(--wk-accent)) 8%, rgba(0, 0, 0, 0)),
       transparent 68%
     ),
     var(--set-glass-bg-subtle);
@@ -4729,13 +5047,13 @@ input.settings-field {
 
 .nav-tab-editor__row--on:hover,
 .nav-tab-editor__row--focus {
-  border-color: color-mix(in srgb, var(--row-accent, #60a5fa) 28%, rgba(0, 0, 0, 0));
-  background: color-mix(in srgb, var(--row-accent, #60a5fa) 4%, var(--set-glass-bg-subtle));
+  border-color: color-mix(in srgb, var(--row-accent, var(--wk-accent-text)) 28%, rgba(0, 0, 0, 0));
+  background: color-mix(in srgb, var(--row-accent, var(--wk-accent-text)) 4%, var(--set-glass-bg-subtle));
 }
 
 .nav-tab-editor__row--focus {
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--row-accent, #60a5fa) 18%, rgba(0, 0, 0, 0)),
+    inset 0 0 0 1px color-mix(in srgb, var(--row-accent, var(--wk-accent-text)) 18%, rgba(0, 0, 0, 0)),
     0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
@@ -4757,10 +5075,10 @@ input.settings-field {
 }
 
 .nav-tab-editor__row--drag-over {
-  border-color: color-mix(in srgb, var(--row-accent, #34d399) 45%, rgba(0, 0, 0, 0));
+  border-color: color-mix(in srgb, var(--row-accent, var(--wk-accent)) 45%, rgba(0, 0, 0, 0));
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--row-accent, #34d399) 25%, rgba(0, 0, 0, 0)),
-    0 10px 28px color-mix(in srgb, var(--row-accent, #34d399) 12%, rgba(0, 0, 0, 0));
+    inset 0 0 0 1px color-mix(in srgb, var(--row-accent, var(--wk-accent)) 25%, rgba(0, 0, 0, 0)),
+    0 10px 28px color-mix(in srgb, var(--row-accent, var(--wk-accent)) 12%, rgba(0, 0, 0, 0));
 }
 
 .nav-tab-editor__row-lead {
@@ -4800,7 +5118,7 @@ input.settings-field {
 .nav-tab-editor__index {
   width: 22px;
   font-size: var(--premium-fs-micro);
-  font-weight: 800;
+  font-weight: 680;
   letter-spacing: 0.06em;
   color: var(--set-text-faint);
   font-variant-numeric: tabular-nums;
@@ -4815,9 +5133,9 @@ input.settings-field {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: color-mix(in srgb, var(--row-accent, #60a5fa) 78%, white);
-  background: color-mix(in srgb, var(--row-accent, #60a5fa) 14%, rgba(255, 255, 255, 0.03));
-  border: var(--hos-hairline) solid color-mix(in srgb, var(--row-accent, #60a5fa) 32%, rgba(0, 0, 0, 0));
+  color: color-mix(in srgb, var(--row-accent, var(--wk-accent-text)) 78%, white);
+  background: color-mix(in srgb, var(--row-accent, var(--wk-accent-text)) 14%, rgba(255, 255, 255, 0.03));
+  border: var(--hos-hairline) solid color-mix(in srgb, var(--row-accent, var(--wk-accent-text)) 32%, rgba(0, 0, 0, 0));
   transition:
     transform 0.22s ease,
     opacity 0.22s ease;
@@ -4917,12 +5235,12 @@ input.settings-field {
 }
 
 .nav-tab-editor__placement-btn:hover {
-  color: #fff;
+  color: var(--wk-ink);
 }
 
 .nav-tab-editor__placement-btn--active {
-  color: color-mix(in srgb, var(--row-accent, #34d399) 88%, white);
-  background: color-mix(in srgb, var(--row-accent, #34d399) 14%, rgba(0, 0, 0, 0));
+  color: color-mix(in srgb, var(--row-accent, var(--wk-accent)) 88%, white);
+  background: color-mix(in srgb, var(--row-accent, var(--wk-accent)) 14%, rgba(0, 0, 0, 0));
 }
 
 .nav-tab-editor__hidden-badge {
@@ -5001,7 +5319,7 @@ input.settings-field {
   }
 
   .nav-tab-editor__placement-btn {
-    padding: 5px 8px;
+    padding: 4px 8px;
   }
 
   .nav-tab-editor__row-controls {
@@ -5024,8 +5342,12 @@ input.settings-field {
 }
 
 .settings-premium-empty--violet {
-  border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.2);
-  background: linear-gradient(160deg, rgba(var(--page-accent-rgb, 126, 184, 255), 0.04) 0%, rgba(0, 0, 0, 0.12) 100%);
+  border-color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.2);
+  background: linear-gradient(
+    160deg,
+    rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.04) 0%,
+    rgba(0, 0, 0, 0.12) 100%
+  );
 }
 
 .settings-premium-empty--sky {
@@ -5064,7 +5386,7 @@ input.settings-field {
 }
 
 .settings-premium-empty--violet .settings-premium-empty__icon {
-  color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.45);
+  color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.45);
 }
 .settings-premium-empty--sky .settings-premium-empty__icon {
   color: rgba(var(--set-info-rgb), 0.45);
@@ -5131,14 +5453,1888 @@ input.settings-field {
 }
 
 .settings-premium-empty__btn--accent {
-  color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.95);
-  background: rgba(var(--page-accent-rgb, 126, 184, 255), 0.1);
-  border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.22);
+  color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.95);
+  background: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.1);
+  border-color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.22);
 }
 
 .settings-premium-empty__btn--accent:hover {
-  background: rgba(var(--page-accent-rgb, 126, 184, 255), 0.16);
-  border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.32);
+  background: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.16);
+  border-color: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.32);
 }
 
 /* ===== end: features/settings/shared/settings-utilities.css ===== */
+
+/* ════════════════════════════════════════════════════════════════════════
+   后台统一收口层（HomeOS /settings 全部 6 组 29 个 Tab + 设置弹窗）
+   唯一视觉真源：3D Studio / 户型图绘制器 —— 深钢蓝画布 #0a0f14、#111820 半透玻璃面板、
+   橙色强调 #ff9d2e（渐变 + 光晕）、15 / 9 / 7 圆角、36 / 30px 控件、无多色光晕 / 漂移动画。
+   作用域：.settings-shell 与 body.settings-active（覆盖 body 级 Teleport 弹窗）。
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── 壳层：240px 侧栏 + 深钢蓝画布 + 56px 玻璃顶栏（与 3D Studio 同源） ── */
+.settings-shell {
+  background: var(--wk-bg-deep);
+}
+
+.settings-shell .settings-sidebar,
+.settings-shell .settings-sidebar--desktop {
+  width: var(--wk-sidebar-w);
+  min-width: var(--wk-sidebar-w);
+  background: var(--wk-bg);
+  border-right: 1px solid var(--wk-hairline);
+  box-shadow: none;
+}
+
+.settings-shell .settings-main {
+  background: radial-gradient(circle at 50% -10%, rgba(66, 93, 118, 0.16), transparent 45%), var(--wk-bg-deep);
+}
+
+.settings-shell .settings-breadcrumb {
+  flex-shrink: 0;
+  min-height: var(--wk-topbar-h);
+  height: var(--wk-topbar-h);
+  box-sizing: border-box;
+  padding: 0 var(--wk-content-pad);
+  padding-left: calc(var(--wk-content-pad) + var(--settings-utility-reopen-slot, 0px));
+  gap: var(--wk-space-2);
+  background: rgba(17, 24, 32, 0.84);
+  border-bottom: 1px solid var(--wk-hairline);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  font-size: var(--wk-fs-sm);
+  color: var(--wk-muted);
+}
+
+.settings-shell .settings-breadcrumb__copy {
+  width: var(--wk-control-h-sm);
+  height: var(--wk-control-h-sm);
+  border-radius: var(--wk-radius-control);
+  border: 1px solid var(--wk-hairline);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--wk-muted);
+}
+
+.settings-shell .settings-breadcrumb__copy:hover {
+  background: var(--wk-surface-2);
+  border-color: var(--wk-line-strong);
+  color: var(--wk-ink);
+}
+
+.settings-shell .settings-sidebar-reopen {
+  min-height: var(--wk-control-h-sm);
+  border-radius: var(--wk-radius-control);
+  border: 1px solid var(--wk-line);
+  background: var(--wk-panel-bg-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--wk-shadow-card);
+}
+
+/* 侧栏头部 / 搜索 / 导航项统一户型图密度 */
+.settings-shell .sidebar-header {
+  padding: var(--wk-space-3) var(--wk-space-3) var(--wk-space-2);
+}
+
+.settings-shell .sidebar-brand-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--wk-radius-button);
+  background: var(--wk-accent-soft);
+  border: 1px solid var(--wk-accent-line);
+  box-shadow: none;
+  font-size: var(--wk-fs-title-sm);
+}
+
+.settings-shell .sidebar-brand-title {
+  font-size: var(--wk-fs-title);
+  font-weight: 650;
+  letter-spacing: 0;
+  color: var(--wk-ink);
+}
+
+.settings-shell .sidebar-brand-sub {
+  font-size: var(--wk-fs-micro);
+  letter-spacing: var(--wk-tracking-caps);
+  color: var(--wk-muted-dim);
+}
+
+.settings-shell .sidebar-collapse-btn {
+  width: var(--wk-control-h-sm);
+  height: var(--wk-control-h-sm);
+  border-radius: var(--wk-radius-control);
+  border-color: var(--wk-hairline);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--wk-muted);
+}
+
+.settings-shell .sidebar-collapse-btn:hover {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+
+.settings-shell .sidebar-search {
+  padding: 0 var(--wk-space-3) var(--wk-space-2);
+}
+
+.settings-shell .sidebar-search__input {
+  height: var(--wk-control-h);
+  padding: 0 34px;
+  border-radius: var(--wk-radius-control);
+  border: 1px solid var(--wk-hairline);
+  background: var(--wk-field);
+  color: var(--wk-ink);
+  font-size: var(--wk-fs-sm);
+}
+
+.settings-shell .sidebar-search__input:focus {
+  border-color: var(--wk-focus-border);
+  background: var(--wk-field);
+  box-shadow: var(--wk-focus-ring);
+}
+
+.settings-shell .sidebar-group {
+  margin-bottom: var(--wk-space-2);
+}
+
+.settings-shell .sidebar-group:last-child {
+  margin-bottom: 0;
+}
+
+.settings-shell .sidebar-group-header {
+  height: var(--wk-control-h);
+  padding: 0 var(--wk-space-2-5);
+  gap: var(--wk-space-2);
+  border-radius: var(--wk-radius-control);
+  border-color: transparent;
+  background: transparent;
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-micro);
+  font-weight: 650;
+  letter-spacing: var(--wk-tracking-body);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.settings-shell .sidebar-group-header:hover {
+  color: var(--wk-ink);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: transparent;
+}
+
+.settings-shell .sidebar-group-header--open {
+  color: var(--wk-ink);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+
+.settings-shell .sidebar-group-count {
+  border-radius: var(--wk-radius-control-sm);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-micro);
+}
+
+.settings-shell .sidebar-group-header--open .sidebar-group-count {
+  background: rgba(var(--wk-accent-rgb), 0.16);
+  color: var(--wk-accent-text);
+}
+
+/* 子菜单：固定纵向节奏 —— 分组头到首项 4px、项间距 2px、组间 8px；折叠时无纵向内边距可完全收拢 */
+.settings-shell .sidebar-submenu-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wk-space-0-5);
+  padding: 0 0 0 var(--wk-space-2-5);
+}
+
+.settings-shell .sidebar-submenu-inner > .sidebar-tab:first-child {
+  margin-top: var(--wk-space-1);
+}
+
+.settings-shell .sidebar-search-result + .sidebar-search-result {
+  margin-top: var(--wk-space-0-5);
+}
+
+.settings-shell .sidebar-tab {
+  height: var(--wk-control-h);
+  padding: 0 var(--wk-space-2-5);
+  gap: var(--wk-space-2);
+  border-radius: var(--wk-radius-control);
+  font-size: var(--wk-fs-sm);
+  font-weight: 500;
+  color: var(--wk-muted);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.settings-shell .sidebar-tab--child {
+  height: var(--wk-control-h-sm);
+  font-size: var(--wk-fs-sm);
+  gap: var(--wk-space-2);
+}
+
+.settings-shell .sidebar-tab:hover {
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--wk-ink-body);
+}
+
+.settings-shell .sidebar-tab--active,
+.settings-shell .sidebar-tab--active:hover {
+  background: var(--wk-accent-soft);
+  color: var(--wk-accent-text);
+  font-weight: 600;
+  box-shadow:
+    inset 2px 0 0 var(--wk-accent),
+    inset 0 0 0 1px var(--wk-accent-line);
+}
+
+.settings-shell .sidebar-tab--active svg {
+  color: var(--wk-accent);
+  background: transparent;
+  padding: 0;
+}
+
+.settings-shell .sidebar-footer {
+  padding: var(--wk-space-3);
+  border-top: 1px solid var(--wk-hairline);
+}
+
+.settings-shell .save-btn {
+  height: var(--wk-control-h);
+  padding: 0 var(--wk-space-3);
+  border-radius: var(--wk-radius-button);
+  background: var(--wk-accent-grad);
+  color: var(--wk-on-accent);
+  font-size: var(--wk-fs-base);
+  font-weight: 650;
+  box-shadow: var(--wk-shadow-accent);
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.settings-shell .save-btn:hover:not(:disabled) {
+  background: var(--wk-accent-grad-hover);
+  box-shadow: 0 8px 22px rgba(240, 126, 23, 0.26);
+}
+
+.settings-shell .save-btn:active:not(:disabled) {
+  transform: none;
+}
+
+/* ── 页面容器与卡片：画布留白 16、面板间距 12、15px 半透玻璃面板 / 9px 嵌套面 ── */
+body.settings-active .settings-page,
+.settings-shell .settings-page {
+  gap: var(--wk-gap-section, 12px);
+  padding: var(--wk-content-pad, 16px) var(--wk-content-pad, 16px) var(--wk-space-6, 24px);
+}
+
+body.settings-active .settings-page--compact,
+.settings-shell .settings-page--compact,
+body.settings-active .settings-page-stack--compact,
+.settings-shell .settings-page-stack--compact {
+  gap: var(--wk-gap-section, 12px);
+}
+
+body.settings-active .settings-card,
+.settings-shell .settings-card,
+body.settings-active .settings-card--static,
+.settings-shell .settings-card--static {
+  background: var(--wk-panel-bg);
+  border: 1px solid var(--wk-line);
+  border-radius: var(--wk-radius-card);
+  box-shadow: var(--wk-shadow-panel);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body.settings-active .settings-card:hover,
+.settings-shell .settings-card:hover,
+body.settings-active .settings-card--static:hover,
+.settings-shell .settings-card--static:hover {
+  background: var(--wk-panel-bg-hover);
+  border-color: var(--wk-line-strong);
+  box-shadow: var(--wk-shadow-panel);
+  transform: none;
+}
+
+body.settings-active .settings-card--flat,
+.settings-shell .settings-card--flat {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+body.settings-active .settings-card--nested,
+.settings-shell .settings-card--nested {
+  padding: var(--wk-pad-card-sm) var(--wk-pad-card);
+  border-radius: var(--wk-radius-nested);
+  background: var(--wk-nested-bg);
+  border: 1px solid var(--wk-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+body.settings-active .settings-card--nested:hover,
+.settings-shell .settings-card--nested:hover {
+  background: var(--wk-nested-bg-hover);
+  border-color: var(--wk-line);
+}
+
+body.settings-active .settings-page-inset--scroll,
+.settings-shell .settings-page-inset--scroll {
+  padding-bottom: var(--wk-space-6, 24px);
+}
+
+/* ── 页头：Studio 式单一玻璃面板头（15px 圆角、11px 眉标、18px 标题、32px 强调短线） ── */
+body.settings-active .premium-head--card,
+.settings-shell .premium-head--card {
+  background: var(--wk-panel-bg);
+  border: 1px solid var(--wk-line);
+  border-radius: var(--wk-radius-card);
+  box-shadow: var(--wk-shadow-panel);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  padding: var(--wk-space-3) var(--wk-space-4);
+}
+
+body.settings-active .premium-head__glow,
+.settings-shell .premium-head__glow {
+  display: none;
+}
+
+body.settings-active .premium-head__accent,
+.settings-shell .premium-head__accent {
+  left: 14px;
+  width: 32px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--wk-accent);
+}
+
+body.settings-active .premium-head__orb,
+.settings-shell .premium-head__orb {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--wk-radius-button);
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border: 1px solid var(--wk-accent-line);
+  box-shadow: none;
+  transform: none;
+}
+
+body.settings-active .premium-head--card:hover .premium-head__orb,
+.settings-shell .premium-head--card:hover .premium-head__orb {
+  transform: none;
+  box-shadow: none;
+}
+
+body.settings-active .premium-head__eyebrow,
+.settings-shell .premium-head__eyebrow {
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-micro);
+  letter-spacing: 0.08em;
+}
+
+body.settings-active .premium-head__title,
+.settings-shell .premium-head__title {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  -webkit-text-fill-color: currentColor;
+  color: var(--wk-ink);
+  font-size: var(--wk-fs-page);
+  font-weight: 680;
+  line-height: var(--wk-lh-tight);
+  letter-spacing: -0.01em;
+}
+
+body.settings-active .premium-head--inline .premium-head__title,
+.settings-shell .premium-head--inline .premium-head__title {
+  font-size: var(--wk-fs-title-sm);
+  color: var(--wk-ink);
+}
+
+body.settings-active .premium-head__desc,
+.settings-shell .premium-head__desc,
+body.settings-active .premium-head__desc--inline,
+.settings-shell .premium-head__desc--inline {
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-md);
+  line-height: var(--wk-lh-snug);
+}
+
+/* ── Hub 二级子导航：深色凹槽分段 + 琥珀激活 + 下划线指示 ── */
+body.settings-active .settings-hub-subnav,
+.settings-shell .settings-hub-subnav {
+  gap: var(--wk-space-1);
+  padding: var(--wk-space-1);
+  background: var(--wk-nested-bg);
+  border: 1px solid var(--wk-hairline);
+  border-radius: var(--wk-radius-nested);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.2);
+}
+
+body.settings-active .settings-hub-subnav__btn,
+.settings-shell .settings-hub-subnav__btn {
+  height: var(--wk-control-h);
+  padding: 0 var(--wk-space-3);
+  border-radius: var(--wk-radius-control);
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-sm);
+  font-weight: 600;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+body.settings-active .settings-hub-subnav__btn:hover,
+.settings-shell .settings-hub-subnav__btn:hover,
+body.settings-active .settings-hub-subnav__btn:focus-visible,
+.settings-shell .settings-hub-subnav__btn:focus-visible {
+  color: var(--wk-ink);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+body.settings-active .settings-hub-subnav__btn--active,
+.settings-shell .settings-hub-subnav__btn--active {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--wk-accent-line);
+  transform: none;
+}
+
+body.settings-active .settings-hub-subnav__btn::after,
+.settings-shell .settings-hub-subnav__btn::after {
+  bottom: 3px;
+  height: 2px;
+  background: var(--wk-accent);
+  box-shadow: none;
+}
+
+body.settings-active .settings-hub-subnav__btn--active::after,
+.settings-shell .settings-hub-subnav__btn--active::after {
+  width: calc(100% - 24px);
+  opacity: 1;
+}
+
+body.settings-active .settings-hub-subnav__btn--active .settings-hub-subnav__badge,
+.settings-shell .settings-hub-subnav__btn--active .settings-hub-subnav__badge {
+  background: rgba(var(--wk-accent-rgb), 0.18);
+  color: var(--wk-accent-text);
+}
+
+/* ── 按钮：36 / 30px 高、主按钮 9px 橙色渐变 + 光晕、次级半透白 ── */
+body.settings-active .settings-btn-primary,
+.settings-shell .settings-btn-primary {
+  height: var(--wk-control-h);
+  padding: 0 var(--wk-space-3);
+  border-radius: var(--wk-radius-button);
+  font-size: var(--wk-fs-base);
+  font-weight: 650;
+  color: var(--wk-on-accent);
+  background: var(--wk-accent-grad);
+  border: 1px solid transparent;
+  box-shadow: var(--wk-shadow-accent);
+  transform: none;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+body.settings-active .settings-btn-primary:hover:not(:disabled),
+.settings-shell .settings-btn-primary:hover:not(:disabled) {
+  color: var(--wk-on-accent);
+  background: var(--wk-accent-grad-hover);
+  border-color: transparent;
+  transform: none;
+  box-shadow: 0 8px 22px rgba(240, 126, 23, 0.26);
+}
+
+body.settings-active .settings-btn-primary:disabled,
+.settings-shell .settings-btn-primary:disabled {
+  opacity: 0.48;
+  box-shadow: none;
+}
+
+/* 旧页面内联主按钮（绑定/Presence）：统一到 Studio 琥珀渐变主按钮，移除半透彩色玻璃。 */
+body.settings-active .bind-account-action--primary,
+body.settings-active .bind-sec-action--primary,
+body.settings-active .presence-btn--primary,
+.settings-shell .bind-account-action--primary,
+.settings-shell .bind-sec-action--primary,
+.settings-shell .presence-btn--primary {
+  color: var(--wk-on-accent);
+  background: var(--wk-accent-grad);
+  border: 1px solid transparent;
+  box-shadow: var(--wk-shadow-accent);
+  font-weight: 650;
+  filter: none;
+  transition:
+    background 0.15s ease,
+    box-shadow 0.15s ease,
+    color 0.15s ease;
+}
+
+body.settings-active .bind-account-action--primary:hover:not(:disabled),
+body.settings-active .bind-sec-action--primary:hover:not(:disabled),
+body.settings-active .presence-btn--primary:hover:not(:disabled),
+.settings-shell .bind-account-action--primary:hover:not(:disabled),
+.settings-shell .bind-sec-action--primary:hover:not(:disabled),
+.settings-shell .presence-btn--primary:hover:not(:disabled) {
+  color: var(--wk-on-accent);
+  background: var(--wk-accent-grad-hover);
+  box-shadow: 0 8px 22px rgba(240, 126, 23, 0.26);
+  filter: none;
+}
+
+body.settings-active .settings-btn-accent,
+.settings-shell .settings-btn-accent {
+  height: var(--wk-control-h);
+  padding: 0 var(--wk-space-3);
+  border-radius: var(--wk-radius-button);
+  font-size: var(--wk-fs-base);
+  font-weight: 650;
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border: 1px solid var(--wk-accent-line);
+  box-shadow: none;
+  transform: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+body.settings-active .settings-btn-accent:hover:not(:disabled),
+.settings-shell .settings-btn-accent:hover:not(:disabled) {
+  filter: none;
+  transform: none;
+  background: var(--wk-accent-soft-strong);
+  border-color: var(--wk-accent-line-strong);
+}
+
+body.settings-active .settings-btn-ghost,
+.settings-shell .settings-btn-ghost {
+  height: var(--wk-control-h);
+  padding: 0 var(--wk-space-3);
+  border-radius: var(--wk-radius-button);
+  font-size: var(--wk-fs-base);
+  font-weight: 600;
+  color: var(--wk-ink-body);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--wk-line);
+  box-shadow: none;
+  transform: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+body.settings-active .settings-btn-ghost:hover:not(:disabled),
+.settings-shell .settings-btn-ghost:hover:not(:disabled) {
+  color: var(--wk-ink);
+  background: var(--wk-surface-2);
+  border-color: var(--wk-line-strong);
+  transform: none;
+}
+
+body.settings-active .settings-btn--sm,
+.settings-shell .settings-btn--sm {
+  height: var(--wk-control-h-sm);
+  padding: 0 var(--wk-space-2-5);
+  border-radius: var(--wk-radius-control);
+  font-size: var(--wk-fs-sm);
+}
+
+body.settings-active .settings-btn-ghost--purple,
+.settings-shell .settings-btn-ghost--purple,
+body.settings-active .settings-btn-ghost--purple-active,
+.settings-shell .settings-btn-ghost--purple-active,
+body.settings-active .settings-btn-ghost--sky-active,
+.settings-shell .settings-btn-ghost--sky-active {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+
+body.settings-active .settings-btn-ghost--purple:hover:not(:disabled),
+.settings-shell .settings-btn-ghost--purple:hover:not(:disabled),
+body.settings-active .settings-btn-ghost--purple-active:hover:not(:disabled),
+.settings-shell .settings-btn-ghost--purple-active:hover:not(:disabled),
+body.settings-active .settings-btn-ghost--sky-active:hover:not(:disabled),
+.settings-shell .settings-btn-ghost--sky-active:hover:not(:disabled) {
+  color: var(--wk-accent-bright);
+  background: rgba(var(--wk-accent-rgb), 0.18);
+  border-color: rgba(var(--wk-accent-rgb), 0.42);
+}
+
+/* ── 输入 / 表单：36px 高、7px 圆角、#10171e 底、琥珀 focus ring ── */
+body.settings-active .settings-field,
+.settings-shell .settings-field,
+body.settings-active .settings-main input[type="text"],
+.settings-shell .settings-main input[type="text"],
+body.settings-active .settings-main input[type="number"],
+.settings-shell .settings-main input[type="number"],
+body.settings-active .settings-main input[type="password"],
+.settings-shell .settings-main input[type="password"],
+body.settings-active .settings-main input[type="search"],
+.settings-shell .settings-main input[type="search"],
+body.settings-active .settings-main input[type="email"],
+.settings-shell .settings-main input[type="email"],
+body.settings-active .settings-main input[type="url"],
+.settings-shell .settings-main input[type="url"],
+body.settings-active .settings-main textarea,
+.settings-shell .settings-main textarea,
+body.settings-active .settings-main select,
+.settings-shell .settings-main select {
+  min-height: var(--wk-control-h);
+  padding: var(--wk-space-2) var(--wk-space-2-5);
+  border: 1px solid var(--wk-hairline);
+  border-radius: var(--wk-radius-control);
+  background: var(--wk-field);
+  color: var(--wk-ink);
+  font-size: var(--wk-fs-md);
+  line-height: var(--wk-lh-snug);
+  box-shadow: none;
+}
+
+body.settings-active input.settings-field,
+.settings-shell input.settings-field,
+body.settings-active select.settings-field,
+.settings-shell select.settings-field,
+body.settings-active .settings-main select,
+.settings-shell .settings-main select {
+  height: var(--wk-control-h);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+body.settings-active textarea.settings-field,
+.settings-shell textarea.settings-field,
+body.settings-active .settings-main textarea,
+.settings-shell .settings-main textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+body.settings-active .settings-field::placeholder,
+.settings-shell .settings-field::placeholder,
+body.settings-active .settings-main input::placeholder,
+.settings-shell .settings-main input::placeholder,
+body.settings-active .settings-main textarea::placeholder,
+.settings-shell .settings-main textarea::placeholder {
+  color: var(--wk-muted-dim);
+}
+
+body.settings-active .settings-field:hover,
+.settings-shell .settings-field:hover,
+body.settings-active .settings-main input:hover,
+.settings-shell .settings-main input:hover,
+body.settings-active .settings-main textarea:hover,
+.settings-shell .settings-main textarea:hover,
+body.settings-active .settings-main select:hover,
+.settings-shell .settings-main select:hover {
+  background: var(--wk-field-hover);
+  border-color: var(--wk-line-strong);
+}
+
+body.settings-active .settings-field:focus,
+.settings-shell .settings-field:focus,
+body.settings-active .settings-field:focus-visible,
+.settings-shell .settings-field:focus-visible,
+body.settings-active .settings-main input:focus,
+.settings-shell .settings-main input:focus,
+body.settings-active .settings-main textarea:focus,
+.settings-shell .settings-main textarea:focus,
+body.settings-active .settings-main select:focus,
+.settings-shell .settings-main select:focus {
+  border-color: var(--wk-focus-border);
+  background: var(--wk-field);
+  box-shadow: var(--wk-focus-ring);
+  outline: none;
+}
+
+/* 统一键盘焦点环 */
+body.settings-active .settings-shell button:focus-visible,
+.settings-shell button:focus-visible,
+body.settings-active .settings-shell a:focus-visible,
+.settings-shell a:focus-visible,
+body.settings-active .settings-shell [role="button"]:focus-visible,
+.settings-shell [role="button"]:focus-visible {
+  outline: 2px solid var(--wk-accent-line);
+  outline-offset: 2px;
+}
+
+/* ── 开关：橙色渐变 on / 深凹槽 off ── */
+body.settings-active .toggle-btn.on,
+.settings-shell .toggle-btn.on,
+body.settings-active .settings-switch-toggle--on,
+.settings-shell .settings-switch-toggle--on {
+  background: var(--wk-accent-grad);
+  border-color: transparent;
+  box-shadow: 0 2px 8px rgba(var(--wk-accent-rgb), 0.22);
+}
+
+body.settings-active .toggle-btn:not(.on),
+.settings-shell .toggle-btn:not(.on),
+body.settings-active .settings-switch-toggle:not(.settings-switch-toggle--on),
+.settings-shell .settings-switch-toggle:not(.settings-switch-toggle--on) {
+  background: var(--wk-nested-bg);
+  border-color: var(--wk-line);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+body.settings-active .toggle-btn:focus-visible,
+.settings-shell .toggle-btn:focus-visible,
+body.settings-active .settings-switch-toggle:focus-visible,
+.settings-shell .settings-switch-toggle:focus-visible {
+  box-shadow: var(--wk-focus-ring);
+  outline: none;
+}
+
+/* ── Tabs / Dock：深色凹槽分段 + 琥珀激活 + 下划线指示 ── */
+body.settings-active .settings-orch-dock,
+.settings-shell .settings-orch-dock {
+  margin: 0 var(--wk-content-pad);
+  padding: var(--wk-space-1);
+  gap: var(--wk-space-1);
+  background: var(--wk-nested-bg);
+  border: 1px solid var(--wk-hairline);
+  border-radius: var(--wk-radius-nested);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.2);
+}
+
+body.settings-active .settings-orch-dock--toolbar,
+.settings-shell .settings-orch-dock--toolbar {
+  background: var(--wk-nested-bg);
+  padding: var(--wk-space-1);
+}
+
+body.settings-active .settings-orch-tab,
+.settings-shell .settings-orch-tab {
+  border-radius: var(--wk-radius-control);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.settings-active .settings-orch-tab:hover,
+.settings-shell .settings-orch-tab:hover {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: transparent;
+  transform: none;
+}
+
+body.settings-active .settings-orch-tab--active,
+.settings-shell .settings-orch-tab--active {
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+  box-shadow: inset 0 0 0 1px var(--wk-accent-line);
+  transform: none;
+}
+
+body.settings-active .settings-orch-tab--active .settings-orch-orb,
+.settings-shell .settings-orch-tab--active .settings-orch-orb {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+  transform: none;
+  box-shadow: none;
+}
+
+body.settings-active .settings-orch-label,
+.settings-shell .settings-orch-label {
+  color: var(--wk-muted);
+}
+
+body.settings-active .settings-orch-tab--active .settings-orch-label,
+.settings-shell .settings-orch-tab--active .settings-orch-label {
+  color: var(--wk-accent-text);
+}
+
+body.settings-active .settings-orch-indicator,
+.settings-shell .settings-orch-indicator {
+  background: var(--wk-accent);
+  box-shadow: none;
+}
+
+body.settings-active .settings-orch-drag-ghost,
+.settings-shell .settings-orch-drag-ghost {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--wk-panel-bg-solid);
+  border-color: var(--wk-accent-line);
+  box-shadow: var(--wk-shadow-popover);
+}
+
+/* 内嵌磁贴 Tab（房间 / 嵌入项）收敛为中性底 + 琥珀激活，不再按 tab 多色铺底 */
+body.settings-active .embed-item-tabs .settings-orch-tab,
+.settings-shell .embed-item-tabs .settings-orch-tab {
+  background: var(--wk-surface);
+  border-color: var(--wk-hairline);
+  border-radius: var(--wk-radius-card);
+}
+
+body.settings-active .embed-item-tabs .settings-orch-tab:hover,
+.settings-shell .embed-item-tabs .settings-orch-tab:hover {
+  background: var(--wk-surface-2);
+  border-color: var(--wk-line);
+  transform: none;
+}
+
+body.settings-active .embed-item-tabs .settings-orch-tab--active,
+.settings-shell .embed-item-tabs .settings-orch-tab--active {
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+  box-shadow: none;
+  transform: none;
+}
+
+body.settings-active .embed-item-tabs .settings-orch-orb,
+.settings-shell .embed-item-tabs .settings-orch-orb {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+
+body.settings-active .embed-item-tabs .settings-orch-tab--active .settings-orch-orb,
+.settings-shell .embed-item-tabs .settings-orch-tab--active .settings-orch-orb {
+  color: var(--wk-accent-text);
+  background: rgba(var(--wk-accent-rgb), 0.18);
+  border-color: var(--wk-accent-line);
+}
+
+body.settings-active .embed-item-tabs .settings-orch-label,
+.settings-shell .embed-item-tabs .settings-orch-label,
+body.settings-active .embed-item-tabs .settings-orch-tab--active .settings-orch-label,
+.settings-shell .embed-item-tabs .settings-orch-tab--active .settings-orch-label {
+  color: var(--wk-muted);
+}
+
+body.settings-active .embed-item-tabs .settings-orch-tab--active .settings-orch-label,
+.settings-shell .embed-item-tabs .settings-orch-tab--active .settings-orch-label {
+  color: var(--wk-accent-text);
+}
+
+/* ── 弹层 / 面板：表面 + 发丝线 + 紧凑圆角 ── */
+body.settings-active .settings-modal-overlay,
+.settings-shell .settings-modal-overlay {
+  background: rgba(6, 10, 14, 0.72);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body.settings-active .settings-modal-panel,
+.settings-shell .settings-modal-panel,
+body.settings-active .settings-card--popout .popout-menu,
+.settings-shell .settings-card--popout .popout-menu {
+  background: var(--wk-panel-bg-solid);
+  border: 1px solid var(--wk-line);
+  border-radius: var(--wk-radius-dialog);
+  box-shadow: var(--wk-shadow-dialog);
+}
+
+/* 状态徽标扁平化 */
+body.settings-active .settings-inline-hint,
+.settings-shell .settings-inline-hint,
+body.settings-active .settings-deploy-note,
+.settings-shell .settings-deploy-note {
+  border-radius: var(--wk-radius-nested);
+  box-shadow: none;
+}
+
+/* 提示条与提示盒：紧凑 36px 密度 + 语义色全部回到 --wk-* 色板 */
+body.settings-active .settings-inline-hint,
+.settings-shell .settings-inline-hint {
+  gap: var(--wk-space-2);
+  min-height: var(--wk-control-h);
+  padding: var(--wk-space-2) var(--wk-space-2-5);
+  font-size: var(--wk-fs-sm);
+  line-height: var(--wk-lh-snug);
+}
+
+body.settings-active .settings-inline-hint--amber,
+.settings-shell .settings-inline-hint--amber {
+  color: var(--wk-warning-text);
+  background: var(--wk-warning-soft);
+  border-color: var(--wk-warning-line);
+  box-shadow: inset 3px 0 0 rgba(var(--wk-warning-rgb), 0.55);
+}
+
+body.settings-active .settings-inline-hint--rose,
+.settings-shell .settings-inline-hint--rose {
+  color: var(--wk-danger-text);
+  background: var(--wk-danger-soft);
+  border-color: var(--wk-danger-line);
+  box-shadow: inset 3px 0 0 rgba(var(--wk-danger-rgb), 0.55);
+}
+
+body.settings-active .settings-inline-hint--emerald,
+.settings-shell .settings-inline-hint--emerald {
+  color: var(--wk-success-text);
+  background: var(--wk-success-soft);
+  border-color: var(--wk-success-line);
+  box-shadow: inset 3px 0 0 rgba(var(--wk-success-rgb), 0.55);
+}
+
+body.settings-active .settings-inline-hint--amber .settings-inline-hint__icon,
+.settings-shell .settings-inline-hint--amber .settings-inline-hint__icon {
+  color: var(--wk-warning);
+}
+
+body.settings-active .settings-inline-hint--rose .settings-inline-hint__icon,
+.settings-shell .settings-inline-hint--rose .settings-inline-hint__icon {
+  color: var(--wk-danger);
+}
+
+body.settings-active .settings-inline-hint--rose code,
+.settings-shell .settings-inline-hint--rose code {
+  color: var(--wk-danger-text);
+  background: var(--wk-danger-soft);
+}
+
+body.settings-active .settings-note-callout,
+.settings-shell .settings-note-callout {
+  border-radius: var(--wk-radius-nested);
+  box-shadow: inset 3px 0 0 var(--callout-accent, var(--wk-line-strong));
+  font-size: var(--wk-fs-sm);
+}
+
+body.settings-active .settings-note-callout--sky,
+.settings-shell .settings-note-callout--sky {
+  --callout-accent: rgba(var(--wk-info-rgb), 0.55);
+  --callout-label: var(--wk-info-text);
+  background: var(--wk-info-soft);
+  border-color: var(--wk-info-line);
+}
+
+body.settings-active .settings-note-callout--pink,
+.settings-shell .settings-note-callout--pink {
+  --callout-accent: rgba(var(--wk-accent-rgb), 0.55);
+  --callout-label: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+
+body.settings-active .settings-note-callout--emerald,
+.settings-shell .settings-note-callout--emerald {
+  --callout-accent: rgba(var(--wk-success-rgb), 0.55);
+  --callout-label: var(--wk-success-text);
+  background: var(--wk-success-soft);
+  border-color: var(--wk-success-line);
+}
+
+body.settings-active .settings-note-callout--amber,
+.settings-shell .settings-note-callout--amber {
+  --callout-accent: rgba(var(--wk-warning-rgb), 0.55);
+  --callout-label: var(--wk-warning-text);
+  background: var(--wk-warning-soft);
+  border-color: var(--wk-warning-line);
+}
+
+body.settings-active .settings-inline-hint--violet,
+.settings-shell .settings-inline-hint--violet,
+body.settings-active .settings-inline-hint--indigo,
+.settings-shell .settings-inline-hint--indigo,
+body.settings-active .settings-inline-hint--sky,
+.settings-shell .settings-inline-hint--sky,
+body.settings-active .settings-inline-hint--blue,
+.settings-shell .settings-inline-hint--blue,
+body.settings-active .settings-inline-hint--purple,
+.settings-shell .settings-inline-hint--purple,
+body.settings-active .settings-inline-hint--pink,
+.settings-shell .settings-inline-hint--pink,
+body.settings-active .settings-inline-hint--cyan,
+.settings-shell .settings-inline-hint--cyan {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+
+body.settings-active .settings-inline-hint--violet .settings-inline-hint__icon,
+.settings-shell .settings-inline-hint--violet .settings-inline-hint__icon,
+body.settings-active .settings-inline-hint--indigo .settings-inline-hint__icon,
+.settings-shell .settings-inline-hint--indigo .settings-inline-hint__icon,
+body.settings-active .settings-inline-hint--sky .settings-inline-hint__icon,
+.settings-shell .settings-inline-hint--sky .settings-inline-hint__icon,
+body.settings-active .settings-inline-hint--blue .settings-inline-hint__icon,
+.settings-shell .settings-inline-hint--blue .settings-inline-hint__icon,
+body.settings-active .settings-inline-hint--purple .settings-inline-hint__icon,
+.settings-shell .settings-inline-hint--purple .settings-inline-hint__icon,
+body.settings-active .settings-inline-hint--pink .settings-inline-hint__icon,
+.settings-shell .settings-inline-hint--pink .settings-inline-hint__icon,
+body.settings-active .settings-inline-hint--cyan .settings-inline-hint__icon,
+.settings-shell .settings-inline-hint--cyan .settings-inline-hint__icon {
+  color: var(--wk-accent);
+}
+
+body.settings-active .settings-deploy-note--indigo,
+.settings-shell .settings-deploy-note--indigo,
+body.settings-active .settings-deploy-note--violet,
+.settings-shell .settings-deploy-note--violet,
+body.settings-active .settings-deploy-note--sky,
+.settings-shell .settings-deploy-note--sky {
+  --deploy-accent: rgba(var(--wk-accent-rgb), 0.55);
+  background: var(--wk-surface-2);
+  border-color: var(--wk-hairline);
+}
+
+body.settings-active .settings-deploy-note--indigo .settings-deploy-note__icon,
+.settings-shell .settings-deploy-note--indigo .settings-deploy-note__icon,
+body.settings-active .settings-deploy-note--violet .settings-deploy-note__icon,
+.settings-shell .settings-deploy-note--violet .settings-deploy-note__icon,
+body.settings-active .settings-deploy-note--sky .settings-deploy-note__icon,
+.settings-shell .settings-deploy-note--sky .settings-deploy-note__icon,
+body.settings-active .settings-deploy-note--pink .settings-deploy-note__icon,
+.settings-shell .settings-deploy-note--pink .settings-deploy-note__icon {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+
+body.settings-active .settings-premium-empty--violet,
+.settings-shell .settings-premium-empty--violet,
+body.settings-active .settings-premium-empty--indigo,
+.settings-shell .settings-premium-empty--indigo,
+body.settings-active .settings-premium-empty--sky,
+.settings-shell .settings-premium-empty--sky {
+  border-color: var(--wk-hairline);
+  background: var(--wk-surface-2);
+}
+
+body.settings-active .settings-premium-empty--violet .settings-premium-empty__icon,
+.settings-shell .settings-premium-empty--violet .settings-premium-empty__icon,
+body.settings-active .settings-premium-empty--indigo .settings-premium-empty__icon,
+.settings-shell .settings-premium-empty--indigo .settings-premium-empty__icon,
+body.settings-active .settings-premium-empty--sky .settings-premium-empty__icon,
+.settings-shell .settings-premium-empty--sky .settings-premium-empty__icon {
+  color: var(--wk-accent);
+}
+
+/* 内部设置域里带 color 语义后缀但属于装饰色的卡面，统一收敛为中性表面。 */
+body.settings-active .settings-card--static .settings-deploy-note--violet,
+.settings-shell .settings-card--static .settings-deploy-note--violet,
+body.settings-active .settings-card--static .settings-deploy-note--pink,
+.settings-shell .settings-card--static .settings-deploy-note--pink {
+  background: var(--wk-surface-2);
+  border-color: var(--wk-hairline);
+}
+
+body.settings-active .settings-choice-btn,
+.settings-shell .settings-choice-btn {
+  border-radius: var(--wk-radius-card);
+}
+
+body.settings-active .settings-choice-btn--active,
+.settings-shell .settings-choice-btn--active {
+  border-color: var(--wk-accent-line);
+  background: var(--wk-accent-soft);
+  box-shadow: none;
+}
+
+body.settings-active .settings-choice-btn--active svg,
+.settings-shell .settings-choice-btn--active svg {
+  box-shadow: none;
+  filter: none;
+}
+
+/* 设置卡片内的旧 hover 位移收敛为描边变化。 */
+body.settings-active .settings-card .grid > div:hover,
+.settings-shell .settings-card .grid > div:hover {
+  transform: none;
+}
+
+/* 滚动条统一 */
+body.settings-active .settings-page::-webkit-scrollbar,
+.settings-shell .settings-page::-webkit-scrollbar,
+body.settings-active .settings-page-inset--scroll::-webkit-scrollbar,
+.settings-shell .settings-page-inset--scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+body.settings-active .settings-page::-webkit-scrollbar-thumb,
+.settings-shell .settings-page::-webkit-scrollbar-thumb,
+body.settings-active .settings-page-inset--scroll::-webkit-scrollbar-thumb,
+.settings-shell .settings-page-inset--scroll::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: #2a333c;
+}
+
+body.settings-active .settings-page::-webkit-scrollbar-track,
+.settings-shell .settings-page::-webkit-scrollbar-track,
+body.settings-active .settings-page-inset--scroll::-webkit-scrollbar-track,
+.settings-shell .settings-page-inset--scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   设置页内嵌外部组件作用域覆盖（home-mode / security / media / presence /
+   notifications / earthquake / domain-entity / kernel-ui 原语）。
+   仅挂在 body.settings-active 下，不改变 /devices、/security 等非设置页面原貌。
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* home-mode */
+body.settings-active .home-mode-switcher__presence:focus-visible {
+  box-shadow: var(--wk-focus-ring);
+}
+body.settings-active .home-mode-switcher__btn--active {
+  border-color: var(--wk-accent-line);
+  background: var(--wk-accent-soft);
+}
+body.settings-active .home-mode-switcher__settings-link {
+  color: var(--wk-accent-text);
+}
+body.settings-active .presence-pop-row--tone-cyan .presence-pop-row__avatar,
+body.settings-active .presence-pop-row--tone-violet .presence-pop-row__avatar {
+  background: var(--wk-accent-soft);
+}
+body.settings-active .hm-preset-sidebar__icon {
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+  color: var(--wk-accent-text);
+}
+body.settings-active .hm-preset-card {
+  --preset-accent: var(--wk-accent) !important;
+  border-color: var(--wk-hairline);
+}
+body.settings-active .hm-preset-card:hover,
+body.settings-active .hm-preset-card--open {
+  border-color: var(--wk-accent-line);
+  box-shadow: none;
+  transform: none;
+}
+body.settings-active .hm-preset-card__glow {
+  display: none;
+}
+body.settings-active .hm-preset-card__icon {
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+body.settings-active .hm-preset-card__lucide {
+  color: var(--wk-accent-text);
+}
+body.settings-active .hm-preset-stat--domain {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+body.settings-active .hm-preset-card__install {
+  color: var(--wk-on-accent);
+  background: var(--wk-accent-grad);
+  border-color: transparent;
+  box-shadow: none;
+}
+body.settings-active .hm-preset-card__install:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+body.settings-active .home-mode-panel .hm-template-card {
+  --chip-rgb: var(--wk-accent-rgb) !important;
+  --chip-color: var(--wk-accent-text) !important;
+  border-color: var(--wk-hairline);
+  background: var(--wk-surface);
+}
+body.settings-active .home-mode-panel .hm-template-card:hover {
+  border-color: var(--wk-accent-line);
+  background: var(--wk-surface-2);
+  box-shadow: none;
+  transform: none;
+}
+body.settings-active .home-mode-panel .hm-template-card:focus-visible {
+  outline-color: var(--wk-accent);
+}
+body.settings-active .home-mode-panel .hm-template-card__icon {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+body.settings-active .home-mode-panel .hm-template-card__add {
+  color: var(--wk-accent-text);
+}
+body.settings-active .home-mode-panel .hm-toolbar-btn--accent {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+  box-shadow: none;
+}
+body.settings-active .home-mode-panel .hm-toolbar-btn--accent:hover:not(:disabled) {
+  background: rgba(var(--wk-accent-rgb), 0.18);
+  border-color: rgba(var(--wk-accent-rgb), 0.42);
+  box-shadow: none;
+}
+body.settings-active .hm-logs-head__icon--sky,
+body.settings-active .hm-log-card__source {
+  color: var(--wk-accent-text);
+}
+body.settings-active .hm-log-card__source {
+  background: var(--wk-accent-soft);
+}
+body.settings-active .hm-log-card--trigger {
+  background: var(--wk-surface-2);
+  border-color: var(--wk-hairline);
+}
+
+/* security */
+body.settings-active .szm-badge--perimeter,
+body.settings-active .szm-badge--interior {
+  border-color: var(--wk-accent-line);
+  background: var(--wk-accent-soft);
+  color: var(--wk-accent-text);
+}
+body.settings-active .sp-zone-check input {
+  accent-color: var(--wk-accent);
+}
+body.settings-active .sp-icon-night {
+  color: var(--wk-accent);
+}
+
+/* media */
+body.settings-active .mmw-dot-default,
+body.settings-active .media-modal__status-dot--idle {
+  background: var(--wk-accent);
+  box-shadow: none;
+}
+body.settings-active .media-modal__art-frame--live {
+  box-shadow: none;
+}
+body.settings-active .media-modal__menu-chip--active {
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+  color: var(--wk-accent-text);
+}
+body.settings-active .media-modal__tts-input:focus {
+  border-color: var(--wk-accent-line);
+  box-shadow: var(--wk-focus-ring);
+}
+body.settings-active .media-modal__tts-btn {
+  border-color: var(--wk-accent-line);
+  background: var(--wk-accent-soft);
+  color: var(--wk-accent-text);
+}
+body.settings-active .media-modal__tts-btn:hover:not(:disabled) {
+  background: rgba(var(--wk-accent-rgb), 0.2);
+}
+
+/* presence */
+body.settings-active .ppli-tab--tone-0.ppli-tab--active,
+body.settings-active .ppli-tab--tone-1.ppli-tab--active {
+  border-color: var(--wk-accent-line);
+}
+body.settings-active .ppli-tab--tone-0 .ppli-tab__avatar,
+body.settings-active .ppli-tab--tone-1 .ppli-tab__avatar {
+  background: var(--wk-accent-soft);
+}
+body.settings-active .ppli-tab-add:hover,
+body.settings-active .ppli-add-inline:hover {
+  border-color: var(--wk-accent-line);
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+}
+body.settings-active .ppli-add-inline {
+  color: var(--wk-accent-text);
+}
+body.settings-active .ppli-wrap--embedded .ppli-name:focus,
+body.settings-active .ppli-wrap--embedded .ems-trigger:hover {
+  border-color: var(--wk-accent-line);
+}
+
+/* notifications / earthquake */
+body.settings-active .nc-lan-push {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+body.settings-active .earthquake-history-view {
+  background: transparent;
+}
+body.settings-active .earthquake-history-view__card--mag-sky::before {
+  background: var(--wk-accent);
+  box-shadow: none;
+}
+body.settings-active .earthquake-history-view__badge--confirm,
+body.settings-active .earthquake-history-view__badge--src-cenc,
+body.settings-active .earthquake-history-view__badge--src-usgs,
+body.settings-active .earthquake-history-view__mag--sky {
+  color: var(--wk-accent-text);
+  border-color: var(--wk-accent-line);
+  background: var(--wk-accent-soft);
+}
+
+/* entity inputs */
+body.settings-active .ei-input-row:focus-within {
+  border-color: var(--wk-accent-line);
+  box-shadow: var(--wk-focus-ring);
+}
+body.settings-active .ems-inline-chip--tone-0,
+body.settings-active .ems-inline-chip--tone-1 {
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+}
+
+/* kernel ui 原语（仅设置页内） */
+body.settings-active .hos-select--settings .hos-select__trigger--open,
+body.settings-active .hos-select--home-mode .hos-select__trigger--open {
+  border-color: var(--wk-accent-line);
+  box-shadow: var(--wk-focus-ring);
+}
+body.settings-active .hos-panel--glass {
+  background: var(--wk-surface);
+  border-color: var(--wk-hairline);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body.settings-active .settings-shell .widget-config-shell,
+body.settings-active .afh-html-note {
+  --wcfg-accent-rgb: var(--wk-accent-rgb);
+}
+body.settings-active .widget-config-shell {
+  background: var(--wk-surface);
+  border-top-color: var(--wk-hairline);
+}
+body.settings-active .widget-config-shell__orb {
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+  box-shadow: none;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   控件规范收口（复选框 / 单选 / 滑杆 / 下拉 / 弹窗 / 输入步进 / 提示盒）
+   仅作用于后台设置域（body.settings-active 与 .settings-shell）。
+   ════════════════════════════════════════════════════════════════════════ */
+body.settings-active input[type="checkbox"],
+body.settings-active input[type="radio"],
+body.settings-active input[type="range"] {
+  accent-color: var(--wk-accent);
+}
+
+body.settings-active input[type="checkbox"],
+body.settings-active input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+body.settings-active input[type="checkbox"]:focus-visible,
+body.settings-active input[type="radio"]:focus-visible,
+body.settings-active input[type="range"]:focus-visible {
+  outline: none;
+  box-shadow: var(--wk-focus-ring);
+}
+
+/* 通用开关：关闭态深凹槽，开启态橙色渐变 */
+body.settings-active .settings-switch-toggle {
+  border: 1px solid var(--wk-line);
+  background: var(--wk-nested-bg);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+body.settings-active .settings-switch-toggle--on {
+  border-color: transparent;
+  background: var(--wk-accent-grad);
+  box-shadow: 0 2px 8px rgba(var(--wk-accent-rgb), 0.22);
+}
+
+body.settings-active .settings-switch-toggle__knob {
+  background: var(--wk-muted);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+body.settings-active .settings-switch-toggle--on .settings-switch-toggle__knob {
+  background: #fffaf3;
+}
+
+body.settings-active .toggle-dot {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+body.settings-active .toggle-btn.on .toggle-dot {
+  background: #fffaf3;
+}
+
+body.settings-active .toggle-btn:not(.on) .toggle-dot {
+  background: var(--wk-muted);
+}
+
+/* 滑杆字段 / 步进输入 */
+body.settings-active .settings-range-field--block {
+  padding: var(--wk-pad-card-sm) var(--wk-pad-card);
+  border-radius: var(--wk-radius-nested);
+  background: var(--wk-nested-bg);
+  border: 1px solid var(--wk-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+body.settings-active .settings-range-field__value,
+body.settings-active .settings-range-field__value--sky,
+body.settings-active .settings-range-field__input {
+  color: var(--wk-accent-text);
+}
+
+body.settings-active .settings-range-field__stepper {
+  border-radius: var(--wk-radius-control);
+  border: 1px solid var(--wk-hairline);
+  background: var(--wk-field);
+  min-height: var(--wk-control-h);
+}
+
+body.settings-active .settings-range-field__stepper:focus-within {
+  border-color: var(--wk-focus-border);
+  box-shadow: var(--wk-focus-ring);
+}
+
+body.settings-active .settings-range-field__spin-btn {
+  border-left-color: var(--wk-hairline);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--wk-muted);
+}
+
+body.settings-active .settings-range-field__spin-btn--dec {
+  border-top-color: var(--wk-hairline);
+}
+
+body.settings-active .settings-range-field__spin-btn:hover:not(:disabled) {
+  background: var(--wk-accent-soft);
+  color: var(--wk-accent-text);
+}
+
+body.settings-active input[type="range"].settings-range-field__range,
+body.settings-active .settings-shell input[type="range"].hos-range {
+  accent-color: var(--wk-accent);
+}
+
+/* 下拉选择器（hos-select 原语） */
+body.settings-active .hos-select__trigger,
+body.settings-active .hos-select--settings .hos-select__trigger,
+body.settings-active .hos-select--home-mode .hos-select__trigger,
+body.settings-active .hos-select--orchestrator .hos-select__trigger {
+  height: var(--wk-control-h);
+  padding: 0 var(--wk-space-2) 0 var(--wk-space-2-5);
+  border: 1px solid var(--wk-hairline);
+  border-radius: var(--wk-radius-control);
+  background: var(--wk-field);
+  color: var(--wk-ink);
+  font-size: var(--wk-fs-md);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+body.settings-active .hos-select--xs .hos-select__trigger {
+  height: var(--wk-control-h-xs);
+  border-radius: var(--wk-radius-control-sm);
+  font-size: var(--wk-fs-sm);
+}
+
+body.settings-active .hos-select--sm .hos-select__trigger,
+body.settings-active .hos-select--inline .hos-select__trigger {
+  height: var(--wk-control-h-sm);
+  border-radius: var(--wk-radius-control);
+  font-size: var(--wk-fs-sm);
+}
+
+body.settings-active .hos-select__trigger:hover:not(:disabled) {
+  border-color: var(--wk-line-strong);
+  background: var(--wk-field-hover);
+}
+
+body.settings-active .hos-select__trigger--open,
+body.settings-active .hos-select--settings .hos-select__trigger--open,
+body.settings-active .hos-select--home-mode .hos-select__trigger--open,
+body.settings-active .hos-select--orchestrator .hos-select__trigger--open {
+  border-color: var(--wk-focus-border);
+  background: var(--wk-field);
+  box-shadow: var(--wk-focus-ring);
+}
+
+body.settings-active .hos-select__chev {
+  color: var(--wk-muted);
+}
+
+body.settings-active .hos-select__trigger--open .hos-select__chev,
+body.settings-active .hos-select__chev--open {
+  color: var(--wk-accent);
+}
+
+body.settings-active .hos-select__panel {
+  border: 1px solid var(--wk-line-strong);
+  border-radius: var(--wk-radius-nested);
+  background: var(--wk-popover-bg);
+  box-shadow: var(--wk-shadow-popover);
+  padding: var(--wk-space-1) 0;
+}
+
+body.settings-active .hos-select__search-wrap {
+  border-bottom-color: var(--wk-hairline);
+}
+
+body.settings-active .hos-select__search {
+  color: var(--wk-ink);
+  font-size: var(--wk-fs-sm);
+}
+
+body.settings-active .hos-select__item {
+  min-height: 34px;
+  padding: var(--wk-space-1-5) var(--wk-space-2-5);
+  color: var(--wk-ink-body);
+  font-size: var(--wk-fs-sm);
+}
+
+body.settings-active .hos-select__item:hover:not(:disabled),
+body.settings-active .hos-select__item--active,
+body.settings-active .hos-select__item--selected {
+  background: var(--wk-accent-soft);
+  color: var(--wk-accent-text);
+}
+
+body.settings-active .hos-select__group-label {
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-micro);
+  letter-spacing: var(--wk-tracking-caps);
+}
+
+body.settings-active .hos-select__item-check {
+  color: var(--wk-accent);
+}
+
+body.settings-active .hos-select__item-hint {
+  color: var(--wk-muted-dim);
+  font-size: var(--wk-fs-micro);
+}
+
+/* 输入步进按钮 / 列表小按钮 / 提示盒 */
+body.settings-active .settings-list-btn {
+  height: var(--wk-control-h-xs);
+  padding: 0 var(--wk-space-2-5);
+  border-radius: var(--wk-radius-control);
+  border: 1px solid var(--wk-line);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--wk-ink-body);
+  font-size: var(--wk-fs-sm);
+  font-weight: 600;
+}
+
+body.settings-active .settings-list-btn:hover {
+  border-color: var(--wk-line-strong);
+  background: var(--wk-surface-2);
+  color: var(--wk-ink);
+}
+
+body.settings-active .settings-list-btn--danger {
+  border-color: var(--wk-danger-line);
+  color: var(--wk-danger-text);
+  background: var(--wk-danger-soft);
+}
+
+body.settings-active .settings-note-box {
+  padding: var(--wk-pad-card-sm) var(--wk-pad-card);
+  border: 1px solid var(--wk-hairline);
+  border-radius: var(--wk-radius-nested);
+  background: var(--wk-nested-bg);
+  color: var(--wk-ink-body);
+  font-size: var(--wk-fs-sm);
+}
+
+/* 设置域弹窗：统一到户型图弹窗（15px 圆角 / 实底 / 25 100 阴影 / 橙色渐变主按钮） */
+body.settings-active .hos-modal-backdrop {
+  background: rgba(6, 10, 14, 0.72);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body.settings-active .hos-modal-panel {
+  --hos-accent: var(--wk-accent-rgb);
+  --hos-accent-end: var(--wk-accent-rgb);
+  color: var(--wk-ink);
+  border: 1px solid var(--wk-line);
+  border-radius: var(--wk-radius-dialog);
+  background: var(--wk-panel-bg-solid);
+  box-shadow: var(--wk-shadow-dialog);
+  animation: none;
+}
+
+body.settings-active .hos-modal-panel::before {
+  top: -1px;
+  left: var(--wk-space-4);
+  right: auto;
+  width: 32px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--wk-accent);
+  animation: none;
+  opacity: 1;
+}
+
+body.settings-active .hos-modal-panel::after {
+  display: none;
+}
+
+body.settings-active .hos-modal-head {
+  padding: var(--wk-space-3) var(--wk-space-4);
+  border-bottom: 1px solid var(--wk-hairline);
+  background: transparent;
+}
+
+body.settings-active .hos-modal-head-icon {
+  width: var(--wk-control-h);
+  height: var(--wk-control-h);
+  border-radius: var(--wk-radius-button);
+  border: 1px solid var(--wk-accent-line);
+  background: var(--wk-accent-soft);
+  color: var(--wk-accent-text);
+  box-shadow: none;
+}
+
+body.settings-active .hos-modal-title {
+  color: var(--wk-ink);
+  font-size: var(--wk-fs-title);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+body.settings-active .hos-modal-eyebrow {
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-micro);
+  letter-spacing: var(--wk-tracking-caps);
+}
+
+body.settings-active .hos-modal-subtitle {
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-sm);
+}
+
+body.settings-active .hos-modal-close {
+  width: var(--wk-control-h-sm);
+  height: var(--wk-control-h-sm);
+  min-height: var(--wk-control-h-sm);
+  border-radius: var(--wk-radius-control);
+  border: 1px solid var(--wk-hairline);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--wk-muted);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+body.settings-active .hos-modal-close:hover {
+  border-color: var(--wk-line-strong);
+  background: var(--wk-surface-2);
+  color: var(--wk-ink);
+  transform: none;
+}
+
+body.settings-active .hos-modal-body {
+  padding: var(--wk-space-4);
+  color: var(--wk-ink-body);
+  font-size: var(--wk-fs-base);
+  line-height: var(--wk-lh-base);
+}
+
+body.settings-active .hos-modal-footer {
+  padding: var(--wk-space-3) var(--wk-space-4);
+  border-top: 1px solid var(--wk-hairline);
+  background: transparent;
+}
+
+body.settings-active .hos-modal-btn {
+  height: var(--wk-control-h);
+  padding: 0 var(--wk-space-3);
+  border-radius: var(--wk-radius-button);
+  font-size: var(--wk-fs-base);
+  font-weight: 600;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+body.settings-active .hos-modal-btn--ghost {
+  border: 1px solid var(--wk-line);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--wk-ink-body);
+}
+
+body.settings-active .hos-modal-btn--ghost:hover {
+  border-color: var(--wk-line-strong);
+  background: var(--wk-surface-2);
+  color: var(--wk-ink);
+  transform: none;
+  box-shadow: none;
+}
+
+body.settings-active .hos-modal-btn--primary {
+  border: 1px solid transparent;
+  color: var(--wk-on-accent);
+  background: var(--wk-accent-grad);
+  box-shadow: var(--wk-shadow-accent);
+  font-weight: 650;
+}
+
+body.settings-active .hos-modal-btn--primary:hover {
+  background: var(--wk-accent-grad-hover);
+  box-shadow: 0 8px 22px rgba(240, 126, 23, 0.26);
+  filter: none;
+  transform: none;
+}
+
+body.settings-active .hos-modal-btn--danger {
+  border: 1px solid var(--wk-danger-line);
+  color: var(--wk-danger-text);
+  background: var(--wk-danger-soft);
+  box-shadow: none;
+}
+
+body.settings-active .hos-modal-btn--danger:hover {
+  border-color: var(--wk-danger);
+  background: rgba(var(--wk-danger-rgb), 0.24);
+  transform: none;
+  box-shadow: none;
+  filter: none;
+}
+
+body.settings-active .hos-modal-input,
+body.settings-active .hos-modal-search {
+  min-height: var(--wk-control-h);
+  border: 1px solid var(--wk-hairline);
+  border-radius: var(--wk-radius-control);
+  background: var(--wk-field);
+  color: var(--wk-ink);
+  font-size: var(--wk-fs-md);
+  box-shadow: none;
+}
+
+body.settings-active .hos-modal-input:focus,
+body.settings-active .hos-modal-search:focus {
+  border-color: var(--wk-focus-border);
+  box-shadow: var(--wk-focus-ring);
+}
+
+body.settings-active .hos-modal-label {
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-micro);
+  letter-spacing: var(--wk-tracking-caps);
+}
+
+/* settings-modal 兼容层 */
+body.settings-active .settings-modal-panel {
+  background: var(--wk-panel-bg-solid);
+  border: 1px solid var(--wk-line);
+  border-radius: var(--wk-radius-dialog);
+  box-shadow: var(--wk-shadow-dialog);
+}
+
+body.settings-active .settings-modal-btn-cancel {
+  height: var(--wk-control-h);
+  padding: 0 var(--wk-space-3);
+  border: 1px solid var(--wk-line);
+  border-radius: var(--wk-radius-button);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--wk-ink-body);
+  font-size: var(--wk-fs-base);
+}
+
+body.settings-active .settings-modal-btn-cancel:hover {
+  border-color: var(--wk-line-strong);
+  background: var(--wk-surface-2);
+  color: var(--wk-ink);
+}
+
+/* 设置域表格：与 Store 后台同一套表头 / 发丝分隔 / 暖色 hover 左细线 */
+body.settings-active .settings-shell table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--wk-fs-sm);
+}
+
+body.settings-active .settings-shell table thead th {
+  padding: var(--wk-space-2) var(--wk-space-2-5);
+  border-bottom: 1px solid var(--wk-hairline);
+  background: var(--wk-nested-bg);
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-micro);
+  font-weight: 600;
+  letter-spacing: var(--wk-tracking-caps);
+  text-align: left;
+  white-space: nowrap;
+}
+
+body.settings-active .settings-shell table tbody td {
+  padding: var(--wk-space-2) var(--wk-space-2-5);
+  border-bottom: 1px solid var(--wk-hairline);
+  color: var(--wk-ink-body);
+  line-height: var(--wk-lh-snug);
+}
+
+body.settings-active .settings-shell table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+body.settings-active .settings-shell table tbody tr:hover td:first-child {
+  box-shadow: inset 2px 0 0 var(--wk-accent);
+}
+
+/* 轻提示 Toast：实底玻璃 + 发丝线 + 语义浅底，移除毛玻璃与位移动画 */
+body.settings-active .notification-item {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--wk-line);
+  border-radius: var(--wk-radius-nested);
+  background: var(--wk-panel-bg-solid);
+  color: var(--wk-ink);
+  box-shadow: var(--wk-shadow-popover);
+  padding: var(--wk-space-2-5) var(--wk-space-4);
+  font-size: var(--wk-fs-sm);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+body.settings-active .notification-item:hover {
+  transform: none;
+  box-shadow: var(--wk-shadow-popover);
+}
+
+body.settings-active .notification-item.success {
+  border-color: var(--wk-success-line);
+  background: color-mix(in srgb, var(--wk-panel-bg-solid) 92%, var(--wk-success) 8%);
+  box-shadow: var(--wk-shadow-popover);
+}
+
+body.settings-active .notification-item.error {
+  border-color: var(--wk-danger-line);
+  background: color-mix(in srgb, var(--wk-panel-bg-solid) 92%, var(--wk-danger) 8%);
+  box-shadow: var(--wk-shadow-popover);
+}
+
+body.settings-active .notification-item.warning {
+  border-color: var(--wk-warning-line);
+  background: color-mix(in srgb, var(--wk-panel-bg-solid) 92%, var(--wk-warning) 8%);
+  box-shadow: var(--wk-shadow-popover);
+}
+
+body.settings-active .notification-item.info {
+  border-color: var(--wk-info-line);
+  background: color-mix(in srgb, var(--wk-panel-bg-solid) 92%, var(--wk-info) 8%);
+  box-shadow: var(--wk-shadow-popover);
+}
+
+body.settings-active .notification-item__count {
+  border-radius: var(--wk-radius-control-sm);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--wk-ink-body);
+  font-size: var(--wk-fs-micro);
+}

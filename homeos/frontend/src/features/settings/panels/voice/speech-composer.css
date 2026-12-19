@@ -90,7 +90,7 @@
 .vsc-chip {
   font-size: var(--hos-fs-4);
   font-weight: 600;
-  padding: 3px 8px;
+  padding: 4px 8px;
   border-radius: 6px;
   background: rgba(var(--hos-color-accent-rgb), 0.1);
   color: rgba(var(--hos-color-accent-rgb), 0.9);

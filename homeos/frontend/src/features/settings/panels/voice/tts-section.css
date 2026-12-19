@@ -1,7 +1,7 @@
 /* 语音输出区段（播报输出）样式。 */
 
 .vox-hub {
-  --vox-accent-rgb: var(--module-accent-voice-rgb, 167, 139, 250);
+  --vox-accent-rgb: var(--module-accent-voice-rgb, var(--wk-accent-rgb));
 }
 
 .vox-shell {
@@ -26,22 +26,17 @@
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: var(--hos-radius-card);
-  border: var(--hos-hairline) solid rgba(var(--vox-accent-rgb), 0.22);
-  background:
-    radial-gradient(ellipse 62% 160% at 0% 50%, rgba(var(--vox-accent-rgb), 0.16) 0%, transparent 62%),
-    radial-gradient(ellipse 48% 140% at 100% 0%, rgba(95, 212, 255, 0.09) 0%, transparent 60%),
-    rgba(255, 255, 255, 0.02);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 18px 40px -32px rgba(var(--vox-accent-rgb), 0.9);
+  border-radius: var(--wk-radius-nested);
+  border: var(--hos-hairline) solid var(--wk-hairline);
+  background: var(--wk-nested-bg);
+  box-shadow: none;
   overflow: hidden;
 }
 
 .vox-status--off {
-  border-color: var(--hos-glass-border);
-  background: rgba(255, 255, 255, 0.02);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  border-color: var(--hos-hairline);
+  background: var(--wk-nested-bg);
+  box-shadow: none;
 }
 
 .vox-status__orb {
@@ -52,12 +47,10 @@
   justify-content: center;
   width: 38px;
   height: 38px;
-  border-radius: 11px;
-  color: var(--set-text-primary);
-  background: linear-gradient(150deg, rgba(var(--vox-accent-rgb), 0.62), rgba(10, 132, 255, 0.32));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 6px 18px -8px rgba(var(--vox-accent-rgb), 0.85);
+  border-radius: var(--wk-radius-nested);
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  box-shadow: none;
 }
 
 .vox-status__orb svg {
@@ -80,9 +73,9 @@
 }
 
 .vox-status--off .vox-status__orb {
-  color: rgba(255, 255, 255, 0.42);
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--wk-muted);
+  background: var(--wk-field);
+  box-shadow: none;
 }
 
 .vox-status__text {
@@ -95,9 +88,9 @@
 
 .vox-status__eyebrow {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 10px;
+  font-size: var(--wk-fs-micro);
   font-weight: 700;
-  letter-spacing: 0.22em;
+  letter-spacing: var(--wk-tracking-caps);
   color: rgba(var(--vox-accent-rgb), 0.8);
 }
 
@@ -128,7 +121,7 @@
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--wk-fs-micro);
   font-weight: 700;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -143,19 +136,19 @@
 }
 
 .vox-pill--on {
-  color: rgba(110, 231, 183, 0.95);
-  background: rgba(16, 185, 129, 0.12);
-  border-color: rgba(var(--set-success-rgb), 0.28);
+  color: var(--wk-success-text);
+  background: var(--wk-success-soft);
+  border-color: var(--wk-success-line);
 }
 
 .vox-pill--on .vox-pill__dot {
-  box-shadow: 0 0 6px rgba(var(--set-success-rgb), 0.9);
+  box-shadow: none;
 }
 
 .vox-pill--off {
-  color: rgba(255, 255, 255, 0.48);
-  background: rgba(255, 255, 255, 0.04);
-  border-color: var(--hos-glass-border);
+  color: var(--wk-muted);
+  background: var(--wk-field);
+  border-color: var(--wk-hairline);
 }
 
 /* 开关 */
@@ -183,7 +176,7 @@
   align-items: center;
   width: 100%;
   height: 100%;
-  padding: 3px;
+  padding: 4px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.09);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.14);
@@ -206,11 +199,9 @@
 }
 
 .vox-switch__input:checked + .vox-switch__track {
-  background: linear-gradient(135deg, rgba(var(--vox-accent-rgb), 0.95), rgba(10, 132, 255, 0.9));
-  border-color: rgba(var(--vox-accent-rgb), 0.5);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 4px 14px -6px rgba(var(--vox-accent-rgb), 0.9);
+  background: var(--wk-accent-grad);
+  border-color: var(--wk-accent-line);
+  box-shadow: var(--wk-shadow-accent);
 }
 
 .vox-switch__input:checked + .vox-switch__track .vox-switch__thumb {
@@ -271,32 +262,27 @@
   gap: 6px;
   min-width: 0;
   padding: 12px 10px;
-  border-radius: 12px;
-  border: var(--hos-hairline) solid rgba(255, 255, 255, 0.07);
-  background: rgba(255, 255, 255, 0.022);
-  color: var(--hos-text-secondary);
+  border-radius: var(--wk-radius-nested);
+  border: var(--hos-hairline) solid var(--wk-hairline);
+  background: var(--wk-field);
+  color: var(--wk-muted);
   text-align: left;
   cursor: pointer;
   transition:
     border-color var(--hos-dur-base) ease,
-    background var(--hos-dur-base) ease,
-    box-shadow var(--hos-dur-base) ease,
-    transform var(--hos-dur-base) cubic-bezier(0.16, 1, 0.3, 1);
+    background var(--hos-dur-base) ease;
 }
 
 .vox-route__opt:hover {
-  border-color: rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
-  transform: translateY(-1px);
+  border-color: var(--wk-line-strong);
+  background: var(--wk-field-hover);
 }
 
 .vox-route__opt.is-active {
-  color: var(--set-text-strong);
-  border-color: rgba(var(--vox-accent-rgb), 0.45);
-  background: linear-gradient(160deg, rgba(var(--vox-accent-rgb), 0.2) 0%, rgba(95, 212, 255, 0.07) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 12px 26px -20px rgba(var(--vox-accent-rgb), 1);
+  color: var(--wk-accent-text);
+  border-color: var(--wk-accent-line);
+  background: var(--wk-accent-soft);
+  box-shadow: none;
 }
 
 .vox-route__icon {
@@ -317,9 +303,9 @@
 }
 
 .vox-route__opt.is-active .vox-route__icon {
-  color: var(--set-text-strong);
-  background: rgba(var(--vox-accent-rgb), 0.32);
-  box-shadow: 0 0 14px -4px rgba(var(--vox-accent-rgb), 0.9);
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  box-shadow: none;
 }
 
 .vox-route__name {
@@ -329,7 +315,7 @@
 }
 
 .vox-route__desc {
-  font-size: 11px;
+  font-size: var(--wk-fs-micro);
   line-height: 1.35;
   padding-right: 14px;
   opacity: 0.78;
@@ -340,7 +326,7 @@
   top: 10px;
   right: 10px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 10px;
+  font-size: var(--wk-fs-micro);
   letter-spacing: 0.06em;
   /* 未激活态：10px 小字，0.4 在 #06060c 上仅 3.5:1（AA 要 4.5），提到第三档灰阶。激活态由 `.vox-route__opt.is-active` 的 accent 色覆盖，不受影响。 */
   color: var(--set-text-tertiary);
@@ -393,7 +379,7 @@
   background: transparent;
   text-align: right;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 19px;
+  font-size: var(--wk-fs-base);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: rgba(var(--vox-accent-rgb), 0.95);
@@ -418,7 +404,7 @@
 }
 
 .vox-throttle__value em {
-  font-size: 11px;
+  font-size: var(--wk-fs-micro);
   font-style: normal;
   letter-spacing: 0.06em;
   color: var(--hos-text-secondary);
@@ -437,7 +423,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, rgba(var(--vox-accent-rgb), 0.95), rgba(95, 212, 255, 0.85));
+  background: linear-gradient(90deg, rgba(var(--vox-accent-rgb), 0.95), rgba(var(--wk-accent-rgb), 0.85));
   box-shadow: 0 0 8px rgba(var(--vox-accent-rgb), 0.55);
   transition: width var(--hos-dur-slow) cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -452,7 +438,7 @@
 .vox-wave {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   height: 34px;
   padding: 0 2px;
 }
@@ -461,7 +447,7 @@
   flex: 1 1 0;
   min-width: 2px;
   border-radius: 2px;
-  background: linear-gradient(180deg, rgba(var(--vox-accent-rgb), 0.75), rgba(95, 212, 255, 0.35));
+  background: linear-gradient(180deg, rgba(var(--vox-accent-rgb), 0.75), rgba(var(--wk-accent-rgb), 0.35));
   opacity: 0.4;
   transform-origin: center;
   transition: opacity var(--hos-dur-base) ease;
@@ -490,40 +476,34 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: var(--control-height-lg, 42px);
+  height: var(--wk-control-h);
   padding: 0 16px;
-  border-radius: var(--hos-radius-card);
-  border: var(--hos-hairline) solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(135deg, rgba(var(--vox-accent-rgb), 0.95), rgba(10, 132, 255, 0.9));
-  font-size: var(--set-fs-btn, 13px);
+  border-radius: var(--wk-radius-button);
+  border: var(--hos-hairline) solid var(--wk-accent-line);
+  background: var(--wk-accent-grad);
+  font-size: var(--wk-fs-sm);
   font-weight: 700;
-  color: var(--set-text-strong);
+  color: var(--wk-on-accent);
   cursor: pointer;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 6px 18px -8px rgba(var(--vox-accent-rgb), 0.95);
+  box-shadow: var(--wk-shadow-accent);
   transition:
-    filter var(--hos-dur-fast) ease,
-    transform var(--hos-dur-fast) ease,
+    background var(--hos-dur-fast) ease,
     box-shadow var(--hos-dur-fast) ease;
 }
 
 .vox-test__btn:hover:not(:disabled) {
-  filter: brightness(1.08);
-  transform: translateY(-1px);
+  background: var(--wk-accent-grad-hover);
 }
 
 .vox-test__btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-  filter: none;
-  transform: none;
   box-shadow: none;
 }
 
 .vox-test__btn:focus-visible {
-  outline: 2px solid rgba(var(--vox-accent-rgb), 0.7);
-  outline-offset: 3px;
+  outline: none;
+  box-shadow: var(--wk-focus-ring);
 }
 
 .vox-test__icon {

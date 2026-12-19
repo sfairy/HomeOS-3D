@@ -29,8 +29,8 @@
 }
 
 .presence-stat__val {
-  font-size: 18px;
-  font-weight: 800;
+  font-size: var(--wk-fs-title);
+  font-weight: 680;
   font-family: ui-monospace, monospace;
   color: var(--set-text-label);
 }
@@ -79,13 +79,13 @@
 .presence-toolbar__status {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   padding: 6px 12px;
   border-radius: var(--hos-radius-pill);
   font-size: var(--set-fs-caption, 13px);
   font-weight: 600;
-  color: rgba(186, 230, 253, 0.88);
-  background: rgba(var(--set-info-rgb), 0.08);
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
 }
 
 .presence-toolbar__status--home {
@@ -110,7 +110,7 @@
 .presence-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   padding: var(--hos-chip-pad-y, 6px) var(--hos-chip-pad-x, 12px);
   border-radius: var(--hos-radius-card);
   font-size: var(--set-fs-caption, 13px);
@@ -128,13 +128,13 @@
 }
 
 .presence-btn--primary {
-  color: #fff;
-  background: linear-gradient(135deg, rgba(34, 211, 238, 0.9), rgba(99, 102, 241, 0.85));
-  box-shadow: 0 2px 12px rgba(34, 211, 238, 0.2);
+  color: var(--wk-ink);
+  background: linear-gradient(135deg, rgba(var(--wk-accent-rgb), 0.9), rgba(var(--wk-accent-rgb), 0.85));
+  box-shadow: 0 2px 12px rgba(var(--wk-accent-rgb), 0.2);
 }
 
 .presence-btn--primary:hover:not(:disabled) {
-  box-shadow: 0 4px 16px rgba(34, 211, 238, 0.3);
+  box-shadow: 0 4px 16px rgba(var(--wk-accent-rgb), 0.3);
 }
 
 .presence-btn--primary:disabled {
@@ -146,7 +146,7 @@
   color: var(--hos-text-secondary);
   background: rgba(255, 255, 255, 0.04);
   border: var(--hos-hairline) solid var(--premium-border-strong);
-  padding: 7px 9px;
+  padding: 8px 8px;
 }
 
 .presence-btn--ghost:hover:not(:disabled) {

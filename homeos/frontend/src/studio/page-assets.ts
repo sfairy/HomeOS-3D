@@ -70,6 +70,15 @@ export const PAGE_ASSETS = {
     stylesheets: [] as any[],
   } satisfies PageAssets,
 
+  /** 管理后台（HomeOS /settings）：主题色对齐 3D Studio 深色外壳，不额外挂固定路径样式表。 */
+  settings: {
+    title: '设置 · HomeOS',
+    viewport: 'width=device-width,initial-scale=1,viewport-fit=cover',
+    themeColor: '#0a0f14',
+    manifest: '/static/assets/manifest/manifest-h5.webmanifest',
+    stylesheets: [] as any[],
+  } satisfies PageAssets,
+
   setup: authPage('注册 · HomeOS'),
   register: authPage('注册 · HomeOS'),
   login: authPage('登录 · HomeOS'),

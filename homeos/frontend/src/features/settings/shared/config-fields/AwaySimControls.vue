@@ -143,11 +143,11 @@ onMounted(refresh)
   flex-wrap: wrap;
 }
 .away-sim-controls__title {
-  font-size: 0.85rem;
+  font-size: var(--wk-fs-md);
   font-weight: 600;
 }
 .away-sim-controls__status {
-  font-size: 0.72rem;
+  font-size: var(--wk-fs-sm);
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--set-warn-bg, rgba(245, 158, 11, 0.15));
@@ -160,7 +160,7 @@ onMounted(refresh)
 .away-sim-controls__meta,
 .away-sim-controls__error {
   margin: 6px 0 0;
-  font-size: 0.72rem;
+  font-size: var(--wk-fs-sm);
   color: var(--hos-text-secondary);
 }
 .away-sim-controls__error {

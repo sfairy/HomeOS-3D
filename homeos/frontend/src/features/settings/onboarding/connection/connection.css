@@ -101,7 +101,7 @@
   background: rgba(var(--set-info-rgb), 0.08);
   font-size: var(--premium-fs-micro);
   font-weight: 600;
-  color: #bae6fd;
+  color: var(--wk-accent-text);
 }
 
 .el-record-filter__summary-sep {
@@ -152,14 +152,14 @@
 
 .el-record-filter__mode-seg--active {
   border-color: rgba(var(--set-info-rgb), 0.42);
-  background: rgba(14, 165, 233, 0.12);
+  background: rgba(var(--wk-accent-rgb), 0.12);
   box-shadow: inset 0 0 0 var(--hos-hairline) rgba(var(--set-info-rgb), 0.22);
 }
 
 .el-record-filter__mode-seg-icon {
   width: 16px;
   height: 16px;
-  color: rgba(125, 211, 252, 0.85);
+  color: rgba(var(--wk-accent-rgb), 0.85);
 }
 
 .el-record-filter__mode-seg-title {
@@ -218,7 +218,7 @@
   justify-content: center;
   font-size: var(--premium-fs-micro);
   font-weight: 700;
-  color: #bae6fd;
+  color: var(--wk-accent-text);
   background: rgba(var(--set-info-rgb), 0.14);
   border: var(--hos-hairline) solid rgba(var(--set-info-rgb), 0.28);
 }
@@ -289,7 +289,7 @@
 .el-record-filter__tool-btn--accent:hover {
   border-color: rgba(var(--set-info-rgb), 0.42);
   background: rgba(var(--set-info-rgb), 0.14);
-  color: #bae6fd;
+  color: var(--wk-accent-text);
 }
 
 .el-record-filter__domain-chips {
@@ -331,7 +331,7 @@
 .el-record-filter__domain-chip--active {
   border-color: rgba(var(--set-info-rgb), 0.4);
   background: rgba(var(--set-info-rgb), 0.14);
-  color: #bae6fd;
+  color: var(--wk-accent-text);
 }
 
 .el-record-filter__extra {
@@ -378,18 +378,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   min-height: 40px;
   padding: 0 20px;
   border-radius: var(--hos-radius-card);
   font-size: var(--premium-fs-caption);
   font-weight: 700;
   letter-spacing: 0.01em;
-  color: #f0f9ff;
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.82) 0%, rgba(var(--set-info-rgb), 0.62) 100%);
-  border: var(--hos-hairline) solid rgba(125, 211, 252, 0.45);
+  color: var(--wk-ink);
+  background: linear-gradient(135deg, rgba(var(--wk-accent-rgb), 0.82) 0%, rgba(var(--set-info-rgb), 0.62) 100%);
+  border: var(--hos-hairline) solid rgba(var(--wk-accent-rgb), 0.45);
   box-shadow:
-    0 4px 14px rgba(14, 165, 233, 0.22),
+    0 4px 14px rgba(var(--wk-accent-rgb), 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.14);
   cursor: pointer;
   flex-shrink: 0;
@@ -404,7 +404,7 @@
   filter: brightness(1.06);
   transform: translateY(-1px);
   box-shadow:
-    0 6px 18px rgba(14, 165, 233, 0.28),
+    0 6px 18px rgba(var(--wk-accent-rgb), 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
@@ -439,10 +439,10 @@
   color: var(--set-success);
 }
 .el-record-filter__feedback--err {
-  color: #fca5a5;
+  color: var(--wk-danger-text);
 }
 .el-record-filter__feedback--warn {
-  color: #fde68a;
+  color: var(--wk-accent-text);
 }
 
 @container hos-canvas (max-width: 640px) {
@@ -475,12 +475,9 @@
 
 .conn-workspace-card__tabs {
   padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px) 0;
-  border-bottom: var(--hos-hairline) solid rgba(var(--page-accent-rgb), 0.14);
-  background:
-    radial-gradient(ellipse 85% 120% at 0% 0%, rgba(var(--page-accent-rgb), 0.12) 0%, transparent 58%),
-    radial-gradient(ellipse 60% 80% at 100% 0%, rgba(var(--module-accent-connection-sub-rgb), 0.08) 0%, transparent 52%),
-    rgba(0, 0, 0, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border-bottom: var(--hos-hairline) solid var(--wk-hairline);
+  background: var(--wk-nested-bg);
+  box-shadow: none;
 }
 
 .conn-workspace-card__tabs .settings-orch-dock--plain {
@@ -489,20 +486,16 @@
 
 .conn-workspace-card__tabs .settings-orch-shell {
   padding: 8px 10px;
-  border-radius: var(--hos-radius-card, 14px);
-  background: rgba(0, 0, 0, 0.18);
-  border: var(--hos-hairline) solid rgba(var(--page-accent-rgb), 0.1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  border-radius: var(--wk-radius-nested);
+  background: var(--wk-field);
+  border: var(--hos-hairline) solid var(--wk-hairline);
+  box-shadow: none;
 }
 
 .conn-workspace-card__tabs .settings-orch-tab--active {
-  background:
-    radial-gradient(ellipse 90% 70% at 50% 0%, rgba(var(--page-accent-rgb), 0.2) 0%, transparent 72%),
-    rgba(255, 255, 255, 0.05);
-  border-color: rgba(var(--page-accent-rgb), 0.28);
-  box-shadow:
-    0 8px 24px rgba(var(--page-accent-rgb), 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+  box-shadow: none;
 }
 
 .conn-workspace-card__tabs .settings-orch-tab--active .settings-orch-orb {
@@ -628,8 +621,8 @@
 
 .settings-conn-role-badge--standalone {
   color: var(--set-neutral);
-  background: rgba(148, 163, 184, 0.08);
-  border-color: rgba(148, 163, 184, 0.2);
+  background: rgba(137, 148, 157, 0.08);
+  border-color: rgba(137, 148, 157, 0.2);
 }
 
 .settings-conn-advanced__actions {

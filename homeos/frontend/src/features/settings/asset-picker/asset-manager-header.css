@@ -20,21 +20,21 @@
   height: 28px;
   border-radius: var(--hos-radius-control);
   background: linear-gradient(135deg, rgba(250, 204, 21, 0.2), rgba(var(--set-warn-rgb), 0.06));
-  color: #facc15;
+  color: var(--wk-warning-text);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .asset-header__badge--blue {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(99, 102, 241, 0.06));
-  color: var(--set-info);
+  background: var(--wk-accent-soft);
+  color: var(--wk-accent-text);
 }
 
 .asset-header__crumb {
   font-size: var(--premium-fs-caption);
   font-weight: 600;
-  padding: 3px 8px;
+  padding: 4px 8px;
   border-radius: 6px;
   white-space: nowrap;
   color: var(--hos-text-secondary);
@@ -55,7 +55,7 @@
   background: rgba(255, 255, 255, 0.05);
 }
 .asset-header__crumb--active {
-  color: #93c5fd;
+  color: var(--wk-accent-text);
 }
 .asset-header__crumb-sep {
   color: var(--hos-text-faint);

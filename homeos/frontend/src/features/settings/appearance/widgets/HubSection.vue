@@ -197,4 +197,3 @@ const widgetFlowSummary = computed(() => `目录 ${catalogCount.value} · 右侧
   </div>
 </template>
 
-<style src="../layout-panels.css"></style>

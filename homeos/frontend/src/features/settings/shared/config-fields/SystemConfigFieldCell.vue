@@ -305,4 +305,3 @@ function onLabelClick(event) {
 }
 </script>
 
-<style src="./config-fields.css"></style>

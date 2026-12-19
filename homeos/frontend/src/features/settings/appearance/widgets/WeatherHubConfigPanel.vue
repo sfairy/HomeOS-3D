@@ -258,4 +258,3 @@ function toggleTab(id: string) {
 }
 </script>
 
-<style scoped src="./widgets.css"></style>

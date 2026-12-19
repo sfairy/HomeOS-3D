@@ -57,7 +57,7 @@
     linear-gradient(
       90deg,
       rgba(var(--set-info-rgb), 0.5),
-      rgba(var(--page-accent-rgb, 126, 184, 255), 0.5),
+      rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.5),
       rgba(var(--set-warn-rgb), 0.5)
     )
   );

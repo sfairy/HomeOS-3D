@@ -114,4 +114,3 @@ useClickOutside(
 )
 </script>
 
-<style scoped src="../../kernel/ui/ui.css"></style>

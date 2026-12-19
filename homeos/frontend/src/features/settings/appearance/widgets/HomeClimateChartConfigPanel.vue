@@ -165,4 +165,3 @@ const summary = computed(() => {
 })
 </script>
 
-<style scoped src="./widgets.css"></style>

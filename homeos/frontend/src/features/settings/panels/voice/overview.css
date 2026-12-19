@@ -49,7 +49,7 @@
 
 .voice-status-metric__k {
   font-size: var(--set-fs-micro, 12px);
-  font-weight: 800;
+  font-weight: 680;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--hos-text-secondary);
@@ -95,7 +95,7 @@
 
 .voice-status-rooms__k {
   font-size: var(--set-fs-micro, 12px);
-  font-weight: 800;
+  font-weight: 680;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--hos-text-secondary);
@@ -128,7 +128,7 @@
 .voice-room-chip {
   font-size: var(--set-fs-micro, 12px);
   font-weight: 600;
-  padding: 4px 9px;
+  padding: 4px 8px;
   border-radius: 8px;
   background: rgba(var(--page-accent-rgb), 0.1);
   color: rgba(var(--page-accent-rgb), 0.9);

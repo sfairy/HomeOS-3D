@@ -131,4 +131,3 @@ const {
 } = useClientPowerPanel()
 </script>
 
-<style src="./client-power/client-power.css"></style>

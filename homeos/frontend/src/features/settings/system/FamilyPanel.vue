@@ -633,4 +633,3 @@ onBeforeUnmount(() => {
   nowTimer = null
 })
 </script>
-<style src="./system.css"></style>

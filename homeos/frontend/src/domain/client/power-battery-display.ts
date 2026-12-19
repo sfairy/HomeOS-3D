@@ -38,7 +38,8 @@ function batteryBarPalette(pct: number, charging = false): [string, string, stri
   else stops = ['#065f46', '#059669', '#34d399']
 
   if (charging) {
-    stops = [stops[0], stops[1], p <= 45 ? '#38bdf8' : '#2dd4bf']
+    // 后台统一琥珀主色，充电态不再使用蓝/青色，避免与后台设计系统冲突。
+    stops = [stops[0], stops[1], p <= 45 ? '#f2a20d' : '#ffb52e']
   }
   return stops
 }

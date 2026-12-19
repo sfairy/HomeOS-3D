@@ -170,4 +170,3 @@ function openPinEditor() {
 }
 </script>
 
-<style src="./system.css"></style>

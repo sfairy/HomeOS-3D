@@ -28,4 +28,3 @@ defineEmits(['update:modelValue'])
     </button>
   </div>
 </template>
-<style src="../layout-panels.css"></style>

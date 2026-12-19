@@ -22,7 +22,6 @@ from homeos_shared.single_process import assert_single_process
 from . import __version__
 from .api import pages as pages_api
 from .api import setup as setup_api
-from .api.admin import appearance as appearance_api
 from .api.admin import routes as admin_api
 from .api.payments import alipay as alipay_api
 from .api.payments import license as license_api
@@ -43,7 +42,6 @@ from .licensing.crypto import (
     as_naive_utc,
 )
 from .licensing.service import LicenseAuthority
-from .ops.appearance import AppearanceStore
 from .ops.site_settings import get_setting
 from .payments import resolve_provider
 from .payments.channels import enabled_channel_names
@@ -312,8 +310,6 @@ def _attach_runtime_state(app: FastAPI, runtime: _StoreRuntime) -> None:
     app.state.database = runtime.database
     app.state.license_authority = runtime.authority
     app.state.setup_guard = runtime.setup_guard
-    app.state.appearance = AppearanceStore(runtime.settings.appearance_path)
-    app.state.appearance.load()
 
 
 def _install_write_guard(app: FastAPI, runtime: _StoreRuntime) -> None:
@@ -383,30 +379,7 @@ def _mount_routes(app: FastAPI, runtime: _StoreRuntime) -> None:
     app.include_router(alipay_api.router)
     app.include_router(wechat_api.router)
     app.include_router(admin_api.router)
-    app.include_router(appearance_api.router)
     app.include_router(setup_api.router)
-
-
-def _install_appearance_stylesheet(app: FastAPI) -> None:
-    """注册商店站点配色样式表路由。"""
-
-    @app.get("/store-appearance.css", include_in_schema=False)
-    def appearance_stylesheet(request: Request) -> Response:
-        """商店站点配色样式表：内容就是当前配置展开出的 ``:root{…}``。
-
-        外壳注入的 ``?v=<revision>`` 与当前配色版本一致时，URL 即内容寻址 → 一年 immutable；
-        缺失 / 过期（后台刚保存新配色）仍回 ``no-cache`` + ETag 校验。
-        """
-        revision = app.state.appearance.revision
-        pinned = request.query_params.get("v") == revision
-        cache_control = (
-            "public, max-age=31536000, immutable" if pinned else "no-cache"
-        )
-        return Response(
-            content=app.state.appearance.css(),
-            media_type="text/css",
-            headers={"ETag": f'"{revision}"', "Cache-Control": cache_control},
-        )
 
 
 def _install_healthz(app: FastAPI, runtime: _StoreRuntime) -> None:
@@ -482,7 +455,6 @@ def create_app(settings: StoreSettings | None = None) -> FastAPI:
     _install_security_headers(app)
     app.state.resolve_payment_provider = _make_provider_resolver(runtime)
     _mount_routes(app, runtime)
-    _install_appearance_stylesheet(app)
     _install_healthz(app, runtime)
     _install_exception_handler(app)
 

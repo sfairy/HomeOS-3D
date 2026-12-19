@@ -11,7 +11,7 @@ from fastapi import APIRouter, BackgroundTasks, Body, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from sqlalchemy import select
 
-from ..page_shell import APPEARANCE_PLACEHOLDER, inject_scene, store_asset_url
+from ..page_shell import store_asset_url
 from ...commerce import delivery, fulfill
 from ...core.deps import DbSession
 from ...core.ids import token_matches
@@ -192,13 +192,6 @@ _RETURN_PAGE = """<!doctype html>
 <meta name="theme-color" content="#050912">
 <title>{title} - HomeOS 授权中心</title>
 <link rel="stylesheet" href="{theme_url}">
-<!-- 站点配色覆盖。和商店其它页面一样走 page_shell 的注入，这里只留插入点：
-     少了它，管理员在后台改的配色在用户付完款跳回来的这一屏上不生效 ——
-     而这一屏恰恰是用户第一次看到「自己的」商城的地方，配色停在默认值最刺眼。
-     插入点的值由下面那个占位字段填空（值就是 page_shell 里的常量），**不手打**：
-     本模板要过 str.format()，手打得写成四层花括号才还原得回两层，数错一层
-     占位符就永远匹配不上，而 inject_scene 会为此抛异常 —— 页面直接 500。 -->
-{appearance}
 <style>
   /* 与商店/后台同一套暗色 + 琥珀设计语言（令牌来自 theme.css） */
   body {{ margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
@@ -232,12 +225,11 @@ _RETURN_PAGE = """<!doctype html>
 def _render_return_page(request: Request, **fields: object) -> HTMLResponse:
     theme_url = store_asset_url(request, "/store-static/theme.css")
     markup = _RETURN_PAGE.format(
-        appearance=APPEARANCE_PLACEHOLDER,
         theme_url=theme_url,
         **fields,
     )
     return HTMLResponse(
-        inject_scene(markup, request),
+        markup,
         headers={"Cache-Control": "no-store"},
     )
 

@@ -1,6 +1,6 @@
 """SPA 外壳与商品图：所有页面路径最终都返回同一份 index.html。
 
-服务端只负责「填站点配色 + 交出一份外壳」。
+服务端只负责「交出一份外壳」。
 商品图仍是文件响应。
 """
 
@@ -32,7 +32,6 @@ RESERVED_PREFIXES = (
     "/store-static",
     "/fonts",
     "/healthz",
-    "/store-appearance.css",
     "/api",
 )
 
@@ -47,8 +46,7 @@ def _shell_text(request: Request, account: Account | None = None) -> str:
         )
     text = render_template(template_path.read_text(encoding="utf-8"), request)
     text = page_shell.inject_auth_state(text, account)
-    text = page_shell.inject_route_styles(text, request)
-    return page_shell.inject_scene(text, request)
+    return page_shell.inject_route_styles(text, request)
 
 
 def _render_shell(request: Request, account: Account | None = None) -> HTMLResponse:

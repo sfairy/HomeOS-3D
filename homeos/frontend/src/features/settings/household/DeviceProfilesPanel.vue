@@ -613,4 +613,3 @@ async function removeAlias(item, alias) {
 onMounted(load)
 </script>
 
-<style src="./household.css"></style>

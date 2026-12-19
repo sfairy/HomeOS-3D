@@ -57,9 +57,9 @@ const ACCENT_MIN_TEXT_CONTRAST = 4.5
 /** 把后台 `ui.accentColor` 收敛到可读范围。强调色同时被用作深色画布上的文字/边框和按钮底色（按钮文字是 `--hos-fg-on-accent`），单一颜色必须同时满足两侧对比度；否则导航高亮、选中态和主按钮会不可读。 */
 export function resolveReadableAccent(
   accent: string | null | undefined,
-  fallback = '#0A84FF',
-  canvas = '#070a0f',
-  onAccent = '#041018',
+  fallback = '#f2a20d',
+  canvas = '#0a0f14',
+  onAccent = '#171204',
 ): string {
   const normalized = normalizeHexColor(accent)
   if (!normalized) return normalizeHexColor(fallback) ?? fallback

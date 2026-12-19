@@ -220,7 +220,7 @@ onMounted(refresh)
 <style scoped>
 .agent-memory-count {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--wk-fs-sm);
   color: var(--hos-text-secondary);
 }
 
@@ -229,7 +229,7 @@ onMounted(refresh)
   margin-right: 6px;
   padding: 0 6px;
   border-radius: 6px;
-  font-size: 0.7rem;
+  font-size: var(--wk-fs-sm);
   color: var(--hos-text-secondary);
   background: rgba(255, 255, 255, 0.08);
 }

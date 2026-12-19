@@ -320,7 +320,7 @@ bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `fr
 | 机制 | 真源 |
 | --- | --- |
 | 内容哈希文件名 `/static/assets/<name>-<hash>.js`、`/store-static/assets/**` | Vite |
-| 稳定 URL 补 `?v=<内容哈希>`（主应用 `/static/**` + 商店 `/store-static/**`、`/fonts/**`、`/store-appearance.css`） | `writeResourceVersion()` → `resource-version.json` + `<meta name="homeos-asset-hashes">` → `frontend_resources.py` / `static_cache.py` + 共享 `@homeos/shared/utils/asset-version` |
+| 稳定 URL 补 `?v=<内容哈希>`（主应用 `/static/**` + 商店 `/store-static/**`、`/fonts/**`） | `writeResourceVersion()` → `resource-version.json` + `<meta name="homeos-asset-hashes">` → `frontend_resources.py` / `static_cache.py` + 共享 `@homeos/shared/utils/asset-version` |
 | 预压缩 sidecar `.br` / `.gz`（同目录同名同 mtime） | `ops/scripts/precompress-static.mjs` |
 
 `/static/vendor/<lib>/<版本>/` 与带正确 `?v=` 的稳定 URL 发 `immutable`（一年）；缺版本或版本过期的稳定 URL 回 `no-cache` + ETag 校验。`sw.js` 缓存名 = revision。

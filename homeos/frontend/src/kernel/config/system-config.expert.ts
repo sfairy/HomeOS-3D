@@ -182,7 +182,8 @@ const HINT_TEXT: Record<string, string> = {
   'settings.systemConfig.fieldHint.usageLearningDays': '参与日均计算的最近有数据天数；新装水表头几天不告警。推荐 7',
   'settings.systemConfig.fieldHint.hazardAutoActions':
     '关闭后烟雾/燃气/漏水只告警，不执行 3D 布局里绑定的关阀与排风；绑定保留，重新开启即恢复',
-  'settings.systemConfig.fieldHint.accentColor': '界面强调色，用于按钮、链接、选中态等关键交互元素。推荐系统蓝 #3b82f6',
+  'settings.systemConfig.fieldHint.accentColor':
+    '界面强调色，用于按钮、链接、选中态等关键交互元素。推荐编辑器琥珀 #f2a20d',
   'settings.systemConfig.fieldHint.alertBypassDnd':
     '开启后安防告警投递不受免打扰时段限制，紧急事件天然绕过 DND。推荐开启',
   'settings.systemConfig.fieldHint.alertChannels':

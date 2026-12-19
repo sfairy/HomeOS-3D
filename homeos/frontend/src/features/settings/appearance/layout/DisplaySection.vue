@@ -247,4 +247,3 @@ const clampHint = computed(() => {
 defineEmits(['toggle-scaling', 'apply-width-preset', 'auto-match-resolution'])
 </script>
 
-<style src="./layout.css"></style>

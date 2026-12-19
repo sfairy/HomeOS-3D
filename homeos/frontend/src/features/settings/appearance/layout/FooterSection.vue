@@ -519,4 +519,3 @@ defineEmits([
   'remove-footer-item',
 ])
 </script>
-<style src="../layout-panels.css"></style>

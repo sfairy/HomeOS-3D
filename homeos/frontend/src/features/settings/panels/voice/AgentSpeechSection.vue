@@ -282,5 +282,4 @@ function setEngine(next) {
 }
 </script>
 
-<style src="./form.css"></style>
 <style scoped src="./agent-speech-section.css"></style>

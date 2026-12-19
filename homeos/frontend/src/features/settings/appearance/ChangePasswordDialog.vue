@@ -177,104 +177,121 @@ defineExpose({ open, close })
 <style scoped>
 .change-password {
   width: min(420px, calc(var(--hos-screen-w, 100vw) - 32px));
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  border-radius: 18px;
-  background: #0f172a;
-  color: #e2e8f0;
+  border: 1px solid var(--wk-line-strong);
+  border-radius: var(--wk-radius-card);
+  background: var(--wk-surface);
+  box-shadow: var(--wk-shadow-dialog);
+  color: var(--wk-ink);
   padding: 0;
 }
 
 .change-password::backdrop {
-  background: rgba(2, 6, 23, 0.66);
-  backdrop-filter: blur(6px);
+  background: rgba(4, 8, 12, 0.72);
+  backdrop-filter: none;
 }
 
 .change-password__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  padding: 20px 22px 8px;
+  gap: var(--wk-space-3);
+  padding: var(--wk-space-3) var(--wk-space-4) var(--wk-space-2);
+  border-bottom: 1px solid var(--wk-hairline);
 }
 
 .change-password__eyebrow {
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  color: #7c8aa5;
+  font-size: var(--wk-fs-micro);
+  letter-spacing: var(--wk-tracking-caps);
+  color: var(--wk-muted);
+  text-transform: uppercase;
 }
 
 .change-password__head h2 {
   margin: 4px 0 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--wk-fs-title);
+  font-weight: 680;
+  line-height: var(--wk-lh-tight);
 }
 
 .change-password__close {
-  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wk-control-h-sm);
+  height: var(--wk-control-h-sm);
+  border: 1px solid transparent;
+  border-radius: var(--wk-radius-control);
   background: transparent;
-  color: #94a3b8;
-  font-size: 22px;
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-page);
   line-height: 1;
   cursor: pointer;
+}
+
+.change-password__close:hover {
+  border-color: var(--wk-hairline);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--wk-ink);
 }
 
 .change-password__body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 8px 22px 22px;
+  gap: var(--wk-space-3);
+  padding: var(--wk-space-3) var(--wk-space-4) var(--wk-space-4);
 }
 
 .change-password__guide {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   line-height: 1.6;
-  color: #94a3b8;
+  color: var(--wk-muted);
 }
 
 .change-password__field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
-  color: #cbd5e1;
+  gap: var(--wk-space-1-5);
+  font-size: var(--wk-fs-sm);
+  color: var(--wk-ink-body);
 }
 
 .change-password__field input {
-  height: 38px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: rgba(15, 23, 42, 0.9);
-  color: #e2e8f0;
-  font-size: 13px;
+  height: var(--wk-control-h);
+  padding: 0 var(--wk-space-2-5);
+  border-radius: var(--wk-radius-control);
+  border: 1px solid var(--wk-hairline);
+  background: var(--wk-field);
+  color: var(--wk-ink);
+  font-size: var(--wk-fs-md);
 }
 
 .change-password__field input:focus {
-  outline: var(--hos-focus-outline); outline-offset: var(--hos-focus-offset);
-  border-color: rgba(56, 189, 248, 0.7);
+  outline: none;
+  border-color: var(--wk-focus-border);
+  box-shadow: var(--wk-focus-ring);
 }
 
 .change-password__reveal {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
-  color: #94a3b8;
+  font-size: var(--wk-fs-sm);
+  color: var(--wk-muted);
 }
 
 .change-password__message {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   line-height: 1.5;
 }
 
 .change-password__message.error {
-  color: #fca5a5;
+  color: var(--wk-danger-text);
 }
 
 .change-password__message.success {
-  color: #6ee7b7;
+  color: var(--wk-success-text);
 }
 
 .change-password__actions {

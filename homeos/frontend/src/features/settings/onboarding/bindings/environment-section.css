@@ -10,8 +10,8 @@
 .env-room-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 7px 11px;
+  gap: 4px;
+  padding: 8px 12px;
   border-radius: var(--hos-radius-control);
   border: none;
   background: rgba(255, 255, 255, 0.05);
@@ -47,10 +47,10 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: var(--hos-panel-padding-default, 20px);
-  border-radius: var(--hos-radius-card, 14px);
-  border: var(--hos-hairline) solid var(--page-accent-border);
-  background: radial-gradient(ellipse at 0% 0%, var(--page-accent-glow) 0%, transparent 65%), rgba(0, 0, 0, 0.15);
+  padding: 14px;
+  border-radius: var(--wk-radius-nested);
+  border: var(--hos-hairline) solid var(--wk-hairline);
+  background: var(--wk-nested-bg);
 }
 
 .env-room-editor__bar {
@@ -63,7 +63,7 @@
 }
 
 .env-room-editor__tag {
-  padding: 3px 8px;
+  padding: 4px 8px;
   border-radius: 6px;
   font-size: var(--premium-fs-micro);
   font-weight: 600;
@@ -75,7 +75,7 @@
 .env-room-editor__remove {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   margin-left: auto;
   /* 高度钉到 xs 档：chip 内边距 + 行高凑出 30px。 */
   height: var(--control-height-xs);
@@ -125,7 +125,7 @@
 
 .bind-env-quick-rules__desc {
   font-size: var(--premium-fs-micro);
-  color: #64748b;
+  color: var(--wk-muted-dim);
   margin: 0 0 10px;
 }
 

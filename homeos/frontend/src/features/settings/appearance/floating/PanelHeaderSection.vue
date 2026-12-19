@@ -9,8 +9,6 @@ import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
 import PopoutMenu from '@/features/settings/shared/layout/PopoutMenu.vue'
 import WidgetPickerMenu from './WidgetPickerMenu.vue'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
-import './floating.css'
-
 const showAddFloating = defineModel('showAddFloating', { type: Boolean, required: true })
 
 const props = defineProps({

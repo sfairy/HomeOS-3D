@@ -198,6 +198,7 @@ const routes: RouteRecordRaw[] = [
         path: 'settings',
         name: 'settings',
         component: lazyView(() => import('@/features/settings/shell/SettingsPage.vue')),
+        meta: { assets: STUDIO_ASSETS.settings },
       },
       {
         // MoviePilot 影视库：需 module.media；须写在通用 embed/:id 之前以免被吞掉

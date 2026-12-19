@@ -79,4 +79,3 @@ defineProps({
   removeRow: { type: Function, required: true },
 })
 </script>
-<style src="./styles.css"></style>

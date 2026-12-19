@@ -151,13 +151,13 @@ defineExpose({ reload })
 
 .active-auto-title {
   margin: 0 0 2px;
-  font-size: 14px;
+  font-size: var(--wk-fs-md);
   font-weight: 600;
 }
 
 .active-auto-hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   line-height: 1.5;
   opacity: 0.6;
 }
@@ -175,14 +175,14 @@ defineExpose({ reload })
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(0, 0, 0, 0.28);
   color: inherit;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
 }
 
 .active-auto-alert {
   margin: 0 0 10px;
   padding: 8px 12px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   color: #ffb3c0;
   background: rgba(255, 55, 95, 0.12);
   border: 1px solid rgba(255, 55, 95, 0.35);
@@ -190,7 +190,7 @@ defineExpose({ reload })
 
 .active-auto-empty {
   margin: 4px 0;
-  font-size: 13px;
+  font-size: var(--wk-fs-base);
   opacity: 0.6;
 }
 
@@ -200,7 +200,7 @@ defineExpose({ reload })
 
 .active-auto-group__title {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   font-weight: 600;
   letter-spacing: 0.04em;
   opacity: 0.6;
@@ -228,12 +228,12 @@ defineExpose({ reload })
 }
 
 .active-auto-row__name {
-  font-size: 13px;
-  font-weight: 550;
+  font-size: var(--wk-fs-base);
+  font-weight: 600;
 }
 
 .active-auto-row__meta {
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   opacity: 0.6;
 }
 

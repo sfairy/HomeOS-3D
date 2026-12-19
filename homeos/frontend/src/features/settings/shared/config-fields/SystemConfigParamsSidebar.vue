@@ -199,4 +199,3 @@ function onSelectSection(sectionKey) {
 
 defineExpose({ selectSection })
 </script>
-<style src="./config-fields.css"></style>

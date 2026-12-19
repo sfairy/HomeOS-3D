@@ -21,12 +21,12 @@
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  color: var(--hos-color-accent, #38bdf8);
-  background: color-mix(in srgb, var(--hos-color-accent, #38bdf8) 18%, transparent);
+  color: var(--hos-color-accent, var(--wk-accent-text));
+  background: color-mix(in srgb, var(--hos-color-accent, var(--wk-accent-text)) 18%, transparent);
 }
 
 .conn-scan__title {
-  font-size: 0.86rem;
+  font-size: var(--wk-fs-md);
   font-weight: 600;
 }
 
@@ -34,7 +34,7 @@
 .conn-scan__meta,
 .conn-scan__empty {
   color: var(--hos-text-muted, var(--set-neutral));
-  font-size: 0.76rem;
+  font-size: var(--wk-fs-sm);
 }
 
 .conn-scan__btn,
@@ -42,13 +42,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  padding: 4px 10px;
   border: 1px solid var(--hos-line-3, rgb(148 163 184 / 28%));
   border-radius: 8px;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 0.76rem;
+  font-size: var(--wk-fs-sm);
   cursor: pointer;
 }
 
@@ -58,8 +58,8 @@
 }
 
 .conn-scan__use {
-  border-color: color-mix(in srgb, var(--hos-color-accent, #38bdf8) 45%, transparent);
-  color: var(--hos-color-accent, #38bdf8);
+  border-color: color-mix(in srgb, var(--hos-color-accent, var(--wk-accent-text)) 45%, transparent);
+  color: var(--hos-color-accent, var(--wk-accent-text));
 }
 
 .conn-scan__row {
@@ -69,7 +69,7 @@
 }
 
 .conn-scan__label {
-  font-size: 0.76rem;
+  font-size: var(--wk-fs-sm);
   white-space: nowrap;
 }
 
@@ -80,8 +80,8 @@
 
 .conn-scan__warn {
   margin: 0;
-  color: var(--hos-color-warn, #fbbf24);
-  font-size: 0.76rem;
+  color: var(--hos-color-warn, var(--wk-accent));
+  font-size: var(--wk-fs-sm);
 }
 
 .conn-scan__warn--err {
@@ -108,7 +108,7 @@
 
 .conn-scan__host {
   font-family: var(--hos-font-mono, ui-monospace, monospace);
-  font-size: 0.8rem;
+  font-size: var(--wk-fs-base);
 }
 
 .conn-scan__meta {

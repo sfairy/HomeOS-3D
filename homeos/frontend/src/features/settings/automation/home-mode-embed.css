@@ -14,7 +14,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding-bottom: 0.75rem;
+  padding-bottom: 12px;
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -23,12 +23,12 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  border-radius: var(--hos-r-2);
-  border: var(--hos-hairline) solid var(--hos-line-2);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, transparent 100%), var(--hos-bg-tint-1);
-  -webkit-backdrop-filter: var(--hos-blur-2);
-  backdrop-filter: var(--hos-blur-2);
-  box-shadow: var(--hos-shadow-3);
+  border-radius: var(--wk-radius-nested);
+  border: var(--hos-hairline) solid var(--wk-hairline);
+  background: var(--wk-nested-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
 }
 
 .settings-home-mode-workspace .home-mode-panel--embedded {

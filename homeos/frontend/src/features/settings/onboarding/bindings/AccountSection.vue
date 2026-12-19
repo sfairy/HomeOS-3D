@@ -352,4 +352,3 @@ const accountFlowSteps = computed(() => [
   },
 ])
 </script>
-<style src="./styles.css"></style>

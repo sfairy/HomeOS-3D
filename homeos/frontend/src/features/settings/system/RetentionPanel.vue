@@ -337,7 +337,7 @@ onMounted(load)
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 18px 20px 14px;
+  padding: 16px 20px 14px;
   border-bottom: var(--hos-hairline) solid var(--hos-line-2);
 }
 
@@ -349,7 +349,7 @@ onMounted(load)
 }
 
 .retention-card__icon {
-  font-size: 22px;
+  font-size: var(--wk-fs-metric);
   line-height: 1;
 }
 
@@ -453,7 +453,7 @@ onMounted(load)
   display: grid;
   grid-template-columns: 1.6fr repeat(3, 1fr);
   gap: 12px;
-  padding: 18px 20px;
+  padding: 16px 20px;
 }
 
 .retention-stat {
@@ -482,7 +482,7 @@ onMounted(load)
 }
 
 .retention-stat--hero .retention-stat__value {
-  font-size: 24px;
+  font-size: var(--wk-fs-hero);
   color: var(--hos-color-accent);
 }
 
@@ -501,7 +501,7 @@ onMounted(load)
 }
 
 .retention-empty__icon {
-  font-size: 26px;
+  font-size: var(--wk-fs-hero);
   line-height: 1;
 }
 
@@ -574,7 +574,7 @@ onMounted(load)
 }
 
 .retention-table__meta {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-size: var(--set-fs-micro, 12px);
   color: var(--hos-fg-2);
 }

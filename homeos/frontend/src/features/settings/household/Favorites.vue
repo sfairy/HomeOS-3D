@@ -220,4 +220,3 @@ function openFavoriteEditor(domain, label) {
   favModalOpen.value = true
 }
 </script>
-<style src="./household.css"></style>

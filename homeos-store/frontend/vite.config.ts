@@ -307,7 +307,6 @@ export default defineConfig(({ command }) => {
       proxy: {
         "/store/v1": { target: "http://127.0.0.1:8802", changeOrigin: false, ...proxyErrorHandling },
         "/store-admin/v1": { target: "http://127.0.0.1:8802", changeOrigin: false, ...proxyErrorHandling },
-        "/store-appearance.css": { target: "http://127.0.0.1:8802", changeOrigin: true, ...proxyErrorHandling },
         "/v2": { target: "http://127.0.0.1:8802", changeOrigin: true, ...proxyErrorHandling },
         "/store-static": { target: "http://127.0.0.1:8802", changeOrigin: true, ...proxyErrorHandling },
         "/healthz": { target: "http://127.0.0.1:8802", changeOrigin: true, ...proxyErrorHandling },

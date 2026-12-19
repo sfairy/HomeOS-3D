@@ -631,4 +631,3 @@ const diagFlowSteps = computed(() =>
 )
 </script>
 
-<style src="./theme.css"></style>

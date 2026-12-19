@@ -43,4 +43,3 @@ defineProps({
     <slot name="footer" />
   </div>
 </template>
-<style src="../layout-panels.css"></style>

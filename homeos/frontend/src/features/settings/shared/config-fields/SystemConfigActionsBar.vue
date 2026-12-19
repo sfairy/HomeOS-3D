@@ -108,4 +108,3 @@ function onFileChange(ev: Event) {
 }
 </script>
 
-<style src="./config-fields.css"></style>

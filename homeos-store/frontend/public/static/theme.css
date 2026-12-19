@@ -76,7 +76,7 @@
   --hb-lumen-soft: rgba(var(--hb-lumen-rgb), 0.13);
   --hb-lumen-line: rgba(var(--hb-lumen-rgb), 0.32);
   /* `-text` = 「这个色当文字用时取哪一档」，四束光各一枚，取值一律 = `-bright`：
-     （见 palette.js 的 applyPreview 注释），删掉它会让注入表多出一枚无人认领的名字。 */
+     与 `--hb-*-bright` 同值，供各处按语义直接引用。 */
   --hb-lumen-text: var(--hb-lumen-bright);
   --hb-aura-rgb: 201, 160, 255;
   --hb-aura: #c9a0ff;
@@ -194,9 +194,8 @@
   --hb-container: 1180px;
 
   /* ── v2 尺度令牌 ────────────────────────────────────────────────
-     颜色令牌一枚不动（`store-appearance.css` 按名字注入 --hb-*，改名/删名会让
-     管理员配好的配色静默失效）。这里只补与颜色无关的刻度：间距、字阶、行高、
-     字距、节奏、容器宽度与动效时长。 */
+     颜色令牌保持与设计系统默认值一致（不再接受管理员自定义覆盖）。这里只补与颜色
+     无关的刻度：间距、字阶、行高、字距、节奏、容器宽度与动效时长。 */
   --hb-space-1: 4px;
   --hb-space-2: 8px;
   --hb-space-3: 12px;

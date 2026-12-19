@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 18px;
+  margin-top: 16px;
   padding: 16px 0 8px;
   border-top: var(--hos-hairline) solid var(--premium-border);
   background: linear-gradient(180deg, rgba(8, 10, 18, 0) 0%, rgba(8, 10, 18, 0.92) 28%);
@@ -23,11 +23,11 @@
 }
 
 .sw-nav__hint--ok {
-  color: var(--sw-emerald-text, #a7f3d0);
+  color: var(--sw-emerald-text, var(--wk-success));
 }
 
 .sw-nav__hint--err {
-  color: var(--sw-amber-text, #fde68a);
+  color: var(--sw-amber-text, var(--wk-accent-text));
 }
 
 .sw-nav__prev {
@@ -55,7 +55,7 @@
 
 .sw-nav__prev:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  color: var(--wk-ink);
 }
 
 .sw-nav__prev:disabled {
@@ -71,11 +71,11 @@
   gap: 6px;
   /* 与 .sw-nav__prev 同档，避免上一步/下一步两颗按钮高度不等。 */
   height: var(--control-height-lg);
-  padding: 0 18px;
+  padding: 0 16px;
   border-radius: var(--hos-radius-card);
   border: var(--hos-hairline) solid var(--sw-emerald-border-strong);
   background: linear-gradient(135deg, var(--sw-emerald-btn-from), var(--sw-emerald-btn-to));
-  color: #ecfdf5;
+  color: var(--wk-ink);
   font-size: var(--set-fs-body-sm);
   font-weight: 700;
   cursor: pointer;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** 站点配置面板：站点信息、支付与维护、渠道凭据、注册邮件、邀请规则与站点配色。 */
+/** 站点配置面板：站点信息、支付与维护、渠道凭据、注册邮件与邀请规则。 */
 
 import { computed, reactive, ref, watch } from "vue";
 import { AdminTabItem } from "@store/features/admin/use-admin-tabs";
@@ -13,7 +13,6 @@ import { useToastStore } from "@store/shared/toast";
 import { useAdminRefreshStore } from "@store/features/admin/refresh";
 import InvitePanel from "@store/features/admin/settings/InvitePanel.vue";
 import MailPanel from "@store/features/admin/settings/MailPanel.vue";
-import PaletteSettings from "@store/features/admin/settings/PaletteSettings.vue";
 import PaymentsPanel from "@store/features/admin/settings/PaymentsPanel.vue";
 import SitePanel from "@store/features/admin/settings/SitePanel.vue";
 import {
@@ -30,7 +29,6 @@ const TABS: AdminTabItem[] = [
   { key: "wechat", label: "微信支付凭据", tone: "cool" },
   { key: "mail", label: "注册邮件", tone: "aura" },
   { key: "invite", label: "邀请与解绑", tone: "eco" },
-  { key: "palette", label: "站点配色", tone: "aura" },
 ];
 
 const toast = useToastStore();
@@ -446,12 +444,6 @@ async function save() {
             :ph="ph"
           />
         </form>
-        <PaletteSettings
-          v-show="active === 'palette'"
-          id="settings-tabpanel-palette"
-          role="tabpanel"
-          aria-labelledby="settings-tab-palette"
-        />
       </div>
     </div>
   </section>

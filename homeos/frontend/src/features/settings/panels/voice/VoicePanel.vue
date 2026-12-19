@@ -458,4 +458,3 @@ onBeforeUnmount(() => {
   if (testTtsTipTimer) clearTimeout(testTtsTipTimer)
 })
 </script>
-<style src="./overview.css"></style>

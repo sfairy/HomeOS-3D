@@ -211,6 +211,138 @@
   --hos-z-modal: 80;
   --hos-z-toast: 100;
   --hos-z-max: 2147483000;
+
+  /* ══ 16. 管理工作区（HomeOS /settings + homeos-store /admin 共用） ══════
+     唯一视觉真源：3D 户型图绘制器（studio.css）——深钢蓝画布 #0a0f14、
+     #111820 半透玻璃面板、橙色强调 #ff9d2e、发丝边框、15/9/7 圆角与 36px 表单。
+     旧令牌（--hos-* / --premium-* / --set-* / --a-* / --hb-*）只在后台加载域内桥接到这里，
+     不反向污染 /devices、/security 等非后台页面。 */
+  --wk-bg-deep: #0a0f14;
+  --wk-bg: #0c1218;
+  --wk-surface: #111820;
+  --wk-surface-2: #17212b;
+  --wk-surface-3: #1b2631;
+  --wk-field: #10171e;
+  --wk-field-hover: #131c24;
+  --wk-line: rgba(255, 255, 255, 0.09);
+  --wk-line-strong: rgba(255, 255, 255, 0.16);
+  --wk-hairline: rgba(255, 255, 255, 0.09);
+  --wk-ink: #f5f7f9;
+  --wk-ink-body: #d9e0e5;
+  --wk-muted: #8794a1;
+  --wk-muted-dim: #6f7d88;
+  --wk-accent: #ff9d2e;
+  --wk-accent-rgb: 255, 157, 46;
+  --wk-accent-bright: #ffb358;
+  --wk-accent-deep: #f38a22;
+  --wk-accent-text: #ffc071;
+  --wk-accent-soft: rgba(255, 157, 46, 0.12);
+  --wk-accent-soft-strong: rgba(255, 157, 46, 0.18);
+  --wk-accent-line: rgba(255, 157, 46, 0.32);
+  --wk-accent-line-strong: rgba(255, 167, 58, 0.5);
+  --wk-accent-faint: rgba(255, 157, 46, 0.06);
+  --wk-accent-grad: linear-gradient(180deg, #ffac3c, #f38a22);
+  --wk-accent-grad-hover: linear-gradient(180deg, #ffba53, #f7942d);
+  --wk-grad-primary: var(--wk-accent-grad);
+  --wk-grad-primary-hover: var(--wk-accent-grad-hover);
+  --wk-on-accent: #201308;
+  --wk-danger: #ff6b72;
+  --wk-danger-rgb: 255, 107, 114;
+  --wk-success: #5fd69a;
+  --wk-success-rgb: 95, 214, 154;
+  --wk-info: #43d2e6;
+  --wk-info-rgb: 67, 210, 230;
+  --wk-warning: #ffb020;
+  --wk-warning-rgb: 255, 176, 32;
+  --wk-info-soft: rgba(67, 210, 230, 0.12);
+  --wk-info-line: rgba(67, 210, 230, 0.32);
+  --wk-info-text: #8ce8eb;
+  --wk-success-soft: rgba(95, 214, 154, 0.12);
+  --wk-success-line: rgba(95, 214, 154, 0.32);
+  --wk-success-text: #8cebc0;
+  --wk-danger-soft: rgba(255, 107, 114, 0.12);
+  --wk-danger-line: rgba(255, 107, 114, 0.32);
+  --wk-danger-text: #ff9aa0;
+  --wk-warning-soft: rgba(255, 176, 32, 0.12);
+  --wk-warning-line: rgba(255, 176, 32, 0.32);
+  --wk-warning-text: #ffd07a;
+  --wk-state-active-bg: var(--wk-accent-soft);
+  --wk-state-active-line: var(--wk-accent-line);
+  --wk-state-active-text: var(--wk-accent-text);
+
+  /* 表面材质与层级：半透玻璃面板（studio .panel-surface）/ 嵌套凹槽 / 浮层 */
+  --wk-panel-bg:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0) 140px), rgba(17, 24, 32, 0.93);
+  --wk-panel-bg-solid: #111820;
+  --wk-panel-bg-hover:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0) 140px), rgba(23, 33, 43, 0.95);
+  --wk-nested-bg: #0c141c;
+  --wk-nested-bg-hover: #101922;
+  --wk-popover-bg: #10171e;
+  --wk-shadow-panel: 0 18px 60px rgba(0, 0, 0, 0.18);
+  --wk-shadow-card: 0 10px 30px rgba(0, 0, 0, 0.16);
+  --wk-shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.48);
+  --wk-shadow-dialog: 0 25px 100px rgba(0, 0, 0, 0.6);
+  --wk-shadow-accent: 0 7px 18px rgba(240, 126, 23, 0.18);
+  --wk-focus-ring: 0 0 0 2px rgba(255, 157, 46, 0.14);
+  --wk-focus-border: rgba(255, 167, 58, 0.72);
+
+  --wk-radius-control-sm: 6px;
+  --wk-radius-control: 7px;
+  --wk-radius-button: 9px;
+  --wk-radius-nested: 9px;
+  --wk-radius-card: 15px;
+  --wk-radius-dialog: 15px;
+  --wk-control-h: 36px;
+  --wk-control-h-sm: 30px;
+  --wk-control-h-xs: 28px;
+  --wk-topbar-h: 56px;
+  --wk-sidebar-w: 240px;
+  --wk-content-pad: 16px;
+
+  /* 字号阶梯（向户型图密度收紧）：11 角标/眉标 · 12 辅助/正文 · 13 强调正文/控件 ·
+     14 卡片标题 · 15 次级章节 · 16 面板标题 · 18 页标题 · 22 指标 · 24 Hero。
+     后台只使用这十档，避免 10.5 / 12.5 / 13.5 / 0.72rem 等碎片字号。 */
+  --wk-fs-micro: 11px;
+  --wk-fs-sm: 12px;
+  --wk-fs-base: 12px;
+  --wk-fs-md: 13px;
+  --wk-fs-title-sm: 14px;
+  --wk-fs-lg: 15px;
+  --wk-fs-title: 16px;
+  --wk-fs-page: 18px;
+  --wk-fs-metric: 22px;
+  --wk-fs-hero: 24px;
+
+  /* 行高与字距：正文 1.5 / 紧凑控件 1.4 / 标题 1.25；眉标统一 0.08em */
+  --wk-lh-tight: 1.25;
+  --wk-lh-snug: 1.4;
+  --wk-lh-base: 1.5;
+  --wk-lh-relaxed: 1.6;
+  --wk-tracking-caps: 0.08em;
+  --wk-tracking-body: 0.01em;
+
+  /* 间距阶梯：以 4px 为主网格，保留 6 / 10 / 14 三档紧凑半步。
+     后台不再使用 3 / 5 / 7 / 9 / 11 / 13 / 15 / 17 / 18 / 22 等离散步长。 */
+  --wk-space-0-5: 2px;
+  --wk-space-1: 4px;
+  --wk-space-1-5: 6px;
+  --wk-space-2: 8px;
+  --wk-space-2-5: 10px;
+  --wk-space-3: 12px;
+  --wk-space-3-5: 14px;
+  --wk-space-4: 16px;
+  --wk-space-5: 20px;
+  --wk-space-6: 24px;
+  --wk-space-8: 32px;
+
+  /* 组件间距语义令牌：卡片内衬 12、紧凑块 10、内容区 16、面板间距 12 */
+  --wk-pad-card: var(--wk-space-3);
+  --wk-pad-card-sm: var(--wk-space-2-5);
+  --wk-gap-inline: var(--wk-space-2);
+  --wk-gap-field: var(--wk-space-2-5);
+  --wk-gap-section: var(--wk-space-3);
+  --wk-pad-control-x: var(--wk-space-2-5);
 }
 
 /* 暖色场景（暖阳原木 / 自然木语）的滑轨配色档案。放这里既能保留上游的精确色值，也避免同一组颜色在场景样式里再抄一份。 */

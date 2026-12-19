@@ -108,4 +108,3 @@ const voiceFlowSteps = computed(() => [
   { label: '语音播报', meta: props.ttsSpeakerLabel, icon: Volume2, tone: 'out' },
 ])
 </script>
-<style src="./overview.css"></style>

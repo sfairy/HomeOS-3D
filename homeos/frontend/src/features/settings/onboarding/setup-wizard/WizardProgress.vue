@@ -103,4 +103,3 @@ const stepIndicator = computed(() => {
     </div>
   </div>
 </template>
-<style src="./setup-wizard.css"></style>

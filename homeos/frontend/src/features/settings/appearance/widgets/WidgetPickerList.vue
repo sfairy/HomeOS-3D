@@ -45,4 +45,3 @@ function rowClass() {
 }
 </script>
 
-<style scoped src="../../shared/cards.css"></style>

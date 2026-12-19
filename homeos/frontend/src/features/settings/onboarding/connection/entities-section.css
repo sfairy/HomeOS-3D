@@ -37,7 +37,7 @@
 
 .conn-entities-toggle--on {
   border-color: rgba(var(--set-violet-rgb), 0.28);
-  background: linear-gradient(155deg, rgba(99, 102, 241, 0.08) 0%, rgba(0, 0, 0, 0.14) 100%);
+  background: linear-gradient(155deg, rgba(var(--wk-accent-rgb), 0.08) 0%, rgba(0, 0, 0, 0.14) 100%);
 }
 
 .conn-entities-toggle__icon {
@@ -83,7 +83,7 @@
 }
 
 .conn-entities-feedback--ok {
-  color: #86efac;
+  color: var(--wk-success-text);
 }
 .conn-entities-feedback--err {
   color: var(--set-danger);

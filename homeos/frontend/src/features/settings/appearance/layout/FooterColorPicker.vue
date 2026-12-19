@@ -114,4 +114,3 @@ useClickOutside(
 )
 </script>
 
-<style src="./layout.css"></style>

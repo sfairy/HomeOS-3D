@@ -18,9 +18,17 @@ function setAdminStylesheet(enabled: boolean) {
   else releaseAdminStylesheet();
 }
 
+/** 后台路由使用工作区深色底；storefront 维持 index.html 的夜空色 #050912。 */
+function syncThemeColor(isAdminRoute: boolean) {
+  const meta = document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) return;
+  meta.content = isAdminRoute ? "#0a0f14" : "#050912";
+}
+
 function applyBodyClasses() {
   document.body.classList.toggle("hb-store-body", isStore.value);
   document.body.classList.toggle("hb-admin-body", isAdmin.value);
+  syncThemeColor(isAdmin.value);
   setAdminStylesheet(isAdmin.value);
 }
 

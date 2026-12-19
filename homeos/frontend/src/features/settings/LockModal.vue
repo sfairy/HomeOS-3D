@@ -51,13 +51,10 @@
           </div>
 
           <div class="text-center mb-2">
-            <div
-              class="hos-modal-title"
-              style="font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.04em"
-            >
+            <div class="hos-modal-title">
               {{ isSuccess ? '验证成功' : '系统访问限制' }}
             </div>
-            <div class="hos-modal-eyebrow" style="margin-top: 6px">
+            <div class="hos-modal-eyebrow">
               {{ isSuccess ? '访问已授权' : '访客模式已激活 · 需要管理员 PIN' }}
             </div>
           </div>

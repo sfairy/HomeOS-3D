@@ -1,15 +1,8 @@
-"""商店页面外壳：把站点配色样式表填进 SPA 模板的 ``<!--{{APPEARANCE}}-->``。
-
-本模块只剩「外壳」这一件事。
-"""
+"""商店页面外壳：把登录态、路由样式与版本化资源填进 SPA 模板。"""
 
 from __future__ import annotations
 
 from fastapi import Request
-
-APPEARANCE_PLACEHOLDER = '<!--{{APPEARANCE}}-->'
-
-APPEARANCE_PATH = '/store-appearance.css'
 
 ROUTE_STYLES_PLACEHOLDER = '<!--{{ROUTE_STYLES}}-->'
 
@@ -63,26 +56,6 @@ def inject_auth_state(text: str, account) -> str:
         HTML_OPEN_TAG,
         f'<html lang="zh-CN" {AUTH_STATE_ATTR}="{state}">',
         1,
-    )
-
-
-def inject_scene(text: str, request: Request, *, session=None) -> str:
-    """把 ``text`` 里的配色插入点换成带当前 revision 版本戳的 ``<link>``。
-
-    配色样式表是动态路由（内容随管理员配置变化），版本戳取 ``appearance.revision``：
-    与当前 revision 一致时后端下发一年期 immutable，过期 / 缺失则回 ``no-cache`` + ETag。
-    """
-    del session
-    if APPEARANCE_PLACEHOLDER not in text:
-        raise RuntimeError(
-            '模板缺少 ' + APPEARANCE_PLACEHOLDER + ' 占位符，页面不会跟随站点配色'
-        )
-    appearance = getattr(_app_state(request), 'appearance', None)
-    revision = getattr(appearance, 'revision', None)
-    href = f'{APPEARANCE_PATH}?v={revision}' if isinstance(revision, str) and revision else APPEARANCE_PATH
-    return text.replace(
-        APPEARANCE_PLACEHOLDER,
-        f'<link rel="stylesheet" href="{href}">',
     )
 
 

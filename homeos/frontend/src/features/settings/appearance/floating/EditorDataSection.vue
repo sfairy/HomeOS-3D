@@ -163,14 +163,14 @@ function applyPreset(accent) {
             <input
               type="color"
               class="afh-color-editor__picker"
-              :value="customColorAccentModel || '#94a3b8'"
+              :value="customColorAccentModel || '#89949d'"
               @input="syncColorFromPicker('customColorAccent', $event)"
             />
             <input
               v-model="customColorAccentModel"
               type="text"
               class="afh-input afh-color-editor__hex"
-              placeholder="#22d3ee"
+              placeholder="#f2a20d"
             />
           </label>
 
@@ -179,7 +179,7 @@ function applyPreset(accent) {
             <input
               type="color"
               class="afh-color-editor__picker"
-              :value="customColorLabelModel || customColorAccentModel || '#94a3b8'"
+              :value="customColorLabelModel || customColorAccentModel || '#89949d'"
               @input="syncColorFromPicker('customColorLabel', $event)"
             />
             <input

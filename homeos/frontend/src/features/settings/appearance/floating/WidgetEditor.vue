@@ -12,8 +12,6 @@ import { ZoneEditorList as SecurityZoneEditorList } from '@/features/security'
 import FloatingEditorLayoutSection from './EditorLayoutSection.vue'
 import FloatingEditorDataSection from './EditorDataSection.vue'
 import FloatingEditorHubTabsSection from './EditorHubTabsSection.vue'
-import './floating.css'
-
 const openSection = defineModel('openSection', { type: [String, null], default: 'layout' })
 const afhConfig = defineModel('afhConfig', { type: Object, required: true })
 const afhHubTabs = defineModel('afhHubTabs', { type: Object, required: true })

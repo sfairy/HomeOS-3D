@@ -1,5 +1,5 @@
 .ht-text-danger {
-  color: var(--set-danger, #fda4af);
+  color: var(--set-danger, var(--wk-danger-text));
 }
 
 .hm-trigger-card--disabled {
@@ -64,16 +64,16 @@
 }
 
 .hm-trigger-card__enable-input:checked + .hm-trigger-card__enable-switch {
-  background: var(--page-accent-bg, rgba(99, 102, 241, 0.25));
-  border-color: var(--page-accent-border, rgba(99, 102, 241, 0.4));
+  background: var(--page-accent-bg, rgba(var(--wk-accent-rgb), 0.25));
+  border-color: var(--page-accent-border, rgba(var(--wk-accent-rgb), 0.4));
 }
 
 .hm-trigger-card__enable-input:checked + .hm-trigger-card__enable-switch::before {
   left: calc(var(--hos-switch-thumb-inset) + var(--hos-switch-travel-xs));
-  background: var(--page-accent-text, #818cf8);
+  background: var(--page-accent-text, var(--wk-accent));
   box-shadow: none;
 }
 
 .hm-trigger-card__enable:hover .hm-trigger-card__enable-switch {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--wk-muted-dim);
 }

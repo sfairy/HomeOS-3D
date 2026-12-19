@@ -68,10 +68,10 @@
 }
 
 .alert-rule-row__level {
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: var(--hos-radius-pill);
   font-size: var(--set-fs-micro, 12px);
-  font-weight: 800;
+  font-weight: 680;
   text-transform: uppercase;
 }
 
@@ -91,7 +91,7 @@
 }
 
 .alert-rule-row__condition {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-size: var(--premium-fs-micro);
   font-family: ui-monospace, monospace;
   color: var(--hos-text-secondary);
@@ -187,7 +187,7 @@
 }
 
 .alert-rule-row__btn--primary {
-  color: rgba(125, 211, 252, 0.9);
+  color: rgba(var(--wk-accent-rgb), 0.9);
   background: rgba(var(--page-accent-rgb), 0.08);
   border-color: rgba(var(--page-accent-rgb), 0.2);
 }
@@ -199,19 +199,22 @@
   width: 32px;
   padding: 6px;
   color: rgba(253, 164, 175, 0.88);
-  background: rgba(251, 113, 133, 0.06);
-  border-color: rgba(251, 113, 133, 0.18);
+  background: rgba(var(--wk-danger-rgb), 0.06);
+  border-color: rgba(var(--wk-danger-rgb), 0.18);
 }
 
 /* 三个 hub-stat 数值（应用内规则/语音播报/自定义语音） */
 
 /* 实体自定义播报卡片 */
 .ar-voice-card {
-  border-color: var(--premium-accent-violet-border, rgba(var(--page-accent-rgb, 126, 184, 255), 0.25)) !important;
-  background: var(--premium-accent-violet-bg, rgba(var(--page-accent-rgb, 126, 184, 255), 0.05)) !important;
+  border-color: var(
+    --premium-accent-violet-border,
+    rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.25)
+  ) !important;
+  background: var(--premium-accent-violet-bg, rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.05)) !important;
 }
 .ar-voice-title {
-  color: var(--premium-accent-violet-text, var(--page-accent, #7eb8ff));
+  color: var(--premium-accent-violet-text, var(--page-accent, var(--wk-accent)));
 }
 .ar-voice-desc {
   color: var(--set-text-secondary);

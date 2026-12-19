@@ -45,7 +45,7 @@ defineProps<{
 }
 
 .room-ref-badge--env {
-  color: #6ee7b7;
+  color: var(--wk-success-text);
   background: rgba(52, 211, 153, 0.12);
   border-color: rgba(52, 211, 153, 0.28);
 }

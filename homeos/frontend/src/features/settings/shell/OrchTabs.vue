@@ -166,11 +166,11 @@ let indicatorFrame = 0
 
 const activeAccent = computed(() => {
   const tab = safeTabs.value.find((item) => item.id === props.modelValue)
-  return tab?.accent || '#0A84FF'
+  return tab?.accent || 'var(--wk-accent)'
 })
 
 function tabAccent(tab) {
-  return tab.accent || '#0A84FF'
+  return tab.accent || 'var(--wk-accent)'
 }
 
 function resolveTabEl(el) {

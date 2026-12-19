@@ -269,11 +269,11 @@ def _default_profile_and_ui_sections() -> dict[str, Any]:
             "newTerminalDefault": "activeProfile",
             "terminalBindings": [],
         },
-        # 用户界面配置accentColor 默认系统蓝：暖铜（#ffc46a）只属于 597637a3 的收敛配色，新装实例直接落到彩色模块主题，不再需要前端运行时兜底迁移。
+        # 用户界面配置 accentColor 默认编辑器琥珀（与 3D Studio / 仪表盘编辑器及后台 --wk-accent 同源），不再落回系统蓝。
         "ui": {
             "scaleBaseWidth": 1366,
             "scaleBaseHeight": 1024,
-            "accentColor": "#3b82f6",
+            "accentColor": "#f2a20d",
             "agentQuickPrompts": _default_agent_quick_prompts(),
         },
     }

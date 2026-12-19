@@ -107,4 +107,3 @@ function onSelect(value: unknown) {
 }
 </script>
 
-<style src="./asset-picker.css"></style>

@@ -42,4 +42,3 @@ const pendingItems = computed(() =>
 )
 </script>
 
-<style scoped src="./banners.css"></style>

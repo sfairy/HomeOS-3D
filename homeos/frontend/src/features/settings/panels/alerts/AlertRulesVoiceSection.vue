@@ -242,4 +242,3 @@ const voiceAlertFlowSummary = computed(() => {
   return `${speaker} · ${enabledVoiceAlertCount.value} 播报项`
 })
 </script>
-<style src="./alert-rules.css"></style>

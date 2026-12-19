@@ -165,4 +165,3 @@ const notifyFlowSummary = computed(() => {
 })
 </script>
 
-<style src="./alert-rules.css"></style>

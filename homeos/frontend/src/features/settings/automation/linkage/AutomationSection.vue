@@ -146,4 +146,3 @@ defineEmits(['toggle-preset', 'toggle-flag'])
     </div>
   </section>
 </template>
-<style src="./linkage.css"></style>

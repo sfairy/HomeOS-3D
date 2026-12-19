@@ -164,4 +164,3 @@ onMounted(() => {
     </div>
   </SettingsCard>
 </template>
-<style src="./linkage/linkage.css"></style>

@@ -740,4 +740,3 @@ function resetAlertsHubTabs() {
 useSettingsSidebarReentryReset(() => props.activeTab, 'alerts', resetAlertsHubTabs)
 </script>
 
-<style src="./alert-rules.css"></style>

@@ -268,7 +268,7 @@ onMounted(load)
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 18px 20px 14px;
+  padding: 16px 20px 14px;
   border-bottom: var(--hos-hairline) solid var(--hos-line-2);
 }
 
@@ -279,7 +279,7 @@ onMounted(load)
 }
 
 .devices-mgmt-card__icon {
-  font-size: 22px;
+  font-size: var(--wk-fs-metric);
   line-height: 1;
 }
 
@@ -367,7 +367,7 @@ onMounted(load)
 }
 
 .devices-mgmt-row__meta {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-size: var(--set-fs-micro, 12px);
   color: var(--hos-fg-2);
   word-break: break-all;

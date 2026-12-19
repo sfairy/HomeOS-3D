@@ -18,7 +18,7 @@
   border-radius: 8px;
   background: var(--hos-surface-1, rgb(255 255 255 / 6%));
   color: var(--hos-text-body, inherit);
-  font-size: 0.8125rem;
+  font-size: var(--wk-fs-base);
   line-height: 1;
   cursor: pointer;
   transition:
@@ -27,7 +27,7 @@
 }
 
 .vs-btn:hover:not(:disabled) {
-  border-color: var(--hos-color-accent, #38bdf8);
+  border-color: var(--hos-color-accent, var(--wk-accent-text));
 }
 
 .vs-btn:disabled {
@@ -36,8 +36,8 @@
 }
 
 .vs-btn--primary {
-  border-color: var(--hos-color-accent, #38bdf8);
-  background: color-mix(in srgb, var(--hos-color-accent, #38bdf8) 18%, transparent);
+  border-color: var(--hos-color-accent, var(--wk-accent-text));
+  background: color-mix(in srgb, var(--hos-color-accent, var(--wk-accent-text)) 18%, transparent);
 }
 
 .vs-btn--danger {
@@ -47,21 +47,21 @@
 
 .vs-hint {
   margin: 0;
-  color: var(--hos-text-tertiary, rgb(148 163 184));
-  font-size: 0.75rem;
+  color: var(--hos-text-tertiary, rgb(137 148 157));
+  font-size: var(--wk-fs-sm);
   line-height: 1.5;
 }
 
 .vs-error {
   margin: var(--hos-space-2, 8px) 0 0;
   color: rgb(248 113 113);
-  font-size: 0.8125rem;
+  font-size: var(--wk-fs-base);
 }
 
 .vs-code {
   margin-top: var(--hos-space-3, 12px);
   padding: var(--hos-space-3, 12px);
-  border: 1px dashed color-mix(in srgb, var(--hos-color-accent, #38bdf8) 45%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--hos-color-accent, var(--wk-accent-text)) 45%, transparent);
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -77,18 +77,18 @@
 }
 
 .vs-code__label {
-  font-size: 0.75rem;
-  color: var(--hos-text-tertiary, rgb(148 163 184));
+  font-size: var(--wk-fs-sm);
+  color: var(--hos-text-tertiary, rgb(137 148 157));
 }
 
 /* 有效期做成胶囊：它一直在倒数，静止的灰字读起来像说明而不是状态。 */
 .vs-code__badge {
   padding: 2px 8px;
-  border: 1px solid color-mix(in srgb, var(--hos-color-accent, #38bdf8) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--hos-color-accent, var(--wk-accent-text)) 35%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--hos-color-accent, #38bdf8) 12%, transparent);
-  color: var(--hos-color-accent, #38bdf8);
-  font-size: 0.6875rem;
+  background: color-mix(in srgb, var(--hos-color-accent, var(--wk-accent-text)) 12%, transparent);
+  color: var(--hos-color-accent, var(--wk-accent-text));
+  font-size: var(--wk-fs-micro);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -116,7 +116,7 @@
   color: var(--hos-text-body, inherit);
   font-family: var(--hos-font-mono, ui-monospace, SFMono-Regular, monospace);
   /* 码是给人抄的：稍大一号 + 拉开字距，比正文更易辨认 0/O、l/1。 */
-  font-size: 0.875rem;
+  font-size: var(--wk-fs-md);
   letter-spacing: 0.04em;
   line-height: 1.7;
   /* 点一下就整段选中，剪贴板不可用时也能手动复制。 */
@@ -135,8 +135,8 @@
 .vs-steps {
   margin: 0;
   padding: 0 0 0 1.15em;
-  color: var(--hos-text-tertiary, rgb(148 163 184));
-  font-size: 0.75rem;
+  color: var(--hos-text-tertiary, rgb(137 148 157));
+  font-size: var(--wk-fs-sm);
   line-height: 1.7;
 }
 
@@ -145,7 +145,7 @@
   border-radius: 4px;
   background: rgb(148 163 184 / 14%);
   font-family: var(--hos-font-mono, ui-monospace, SFMono-Regular, monospace);
-  font-size: 0.95em;
+  font-size: var(--wk-fs-micro);
   overflow-wrap: anywhere;
 }
 
@@ -164,7 +164,7 @@
 
 .vs-note {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--wk-fs-sm);
   line-height: 1.5;
 }
 
@@ -174,8 +174,8 @@
 
 .vs-empty {
   margin-top: var(--hos-space-3, 12px);
-  color: var(--hos-text-tertiary, rgb(148 163 184));
-  font-size: 0.8125rem;
+  color: var(--hos-text-tertiary, rgb(137 148 157));
+  font-size: var(--wk-fs-base);
 }
 
 .vs-list {
@@ -204,14 +204,14 @@
 }
 
 .vs-item__title {
-  font-size: 0.875rem;
+  font-size: var(--wk-fs-md);
   font-weight: 600;
 }
 
 .vs-item__meta {
   margin-top: 2px;
-  color: var(--hos-text-tertiary, rgb(148 163 184));
-  font-size: 0.75rem;
+  color: var(--hos-text-tertiary, rgb(137 148 157));
+  font-size: var(--wk-fs-sm);
   overflow-wrap: anywhere;
 }
 
@@ -219,7 +219,7 @@
   display: flex;
   align-items: center;
   gap: var(--hos-space-2, 8px);
-  font-size: 0.8125rem;
+  font-size: var(--wk-fs-base);
 }
 
 .vs-field--stack {
@@ -228,8 +228,8 @@
 }
 
 .vs-field__label {
-  font-size: 0.75rem;
-  color: var(--hos-text-tertiary, rgb(148 163 184));
+  font-size: var(--wk-fs-sm);
+  color: var(--hos-text-tertiary, rgb(137 148 157));
 }
 
 .vs-members {
@@ -245,7 +245,7 @@
   padding: 4px 10px;
   border: 1px solid var(--hos-line-3, rgb(148 163 184 / 24%));
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--wk-fs-sm);
   cursor: pointer;
 }
 
@@ -268,7 +268,7 @@
 }
 
 .vs-textarea:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--hos-color-accent, #38bdf8) 55%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--hos-color-accent, var(--wk-accent-text)) 55%, transparent);
   outline-offset: 1px;
 }
 
@@ -318,7 +318,7 @@
 
 .vs-board__meta {
   color: var(--hos-text-muted, var(--set-neutral));
-  font-size: 0.78rem;
+  font-size: var(--wk-fs-sm);
 }
 
 .vs-board__edit {

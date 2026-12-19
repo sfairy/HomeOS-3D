@@ -28,7 +28,7 @@
 .profile-section__title {
   margin: 0;
   font-size: var(--premium-fs-body, 14px);
-  font-weight: 800;
+  font-weight: 680;
   color: var(--set-text-primary);
 }
 
@@ -55,24 +55,19 @@
   justify-content: space-between;
   gap: 12px;
   padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px);
-  border-radius: var(--hos-radius-card, 14px);
-  background:
-    radial-gradient(ellipse 80% 100% at 0% 0%, var(--page-accent-glow) 0%, transparent 70%),
-    linear-gradient(160deg, rgba(255, 255, 255, 0.035) 0%, rgba(0, 0, 0, 0.2) 100%);
-  border: var(--hos-hairline) solid var(--page-accent-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border-radius: var(--wk-radius-nested);
+  background: var(--wk-nested-bg);
+  border: var(--hos-hairline) solid var(--wk-hairline);
+  box-shadow: none;
   transition:
     border-color 0.15s ease,
-    background 0.15s ease,
-    transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    background 0.15s ease;
 }
 
 .profile-card:hover {
-  border-color: var(--set-card-surface-border-hover);
-  background:
-    radial-gradient(ellipse 80% 100% at 0% 0%, var(--page-accent-glow) 0%, transparent 70%),
-    linear-gradient(160deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.16) 100%);
-  transform: translateY(-1px);
+  border-color: var(--wk-accent-line);
+  background: var(--wk-field-hover);
+  transform: none;
 }
 
 .profile-card:focus-within {
@@ -97,7 +92,7 @@
 .profile-card__orb {
   width: 10px;
   height: 10px;
-  margin-top: 5px;
+  margin-top: 4px;
   flex-shrink: 0;
   border-radius: var(--hos-radius-pill);
   background: rgba(100, 116, 139, 0.6);
@@ -122,16 +117,16 @@
 .profile-card__name {
   margin: 0;
   font-size: var(--premium-fs-body-sm, 13px);
-  font-weight: 800;
+  font-weight: 680;
   color: var(--set-text-primary);
 }
 
 .profile-card__tag {
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 6px;
   font-size: var(--premium-fs-micro);
   font-weight: 600;
-  color: rgba(148, 163, 184, 0.9);
+  color: rgba(137, 148, 157, 0.9);
   background: var(--set-glass-bg);
   border: var(--hos-hairline) solid var(--premium-border-strong);
 }
@@ -182,7 +177,7 @@
 }
 
 .profile-card__btn--switch {
-  color: rgba(148, 163, 184, 0.85);
+  color: rgba(137, 148, 157, 0.85);
   background: var(--set-glass-bg);
   border-color: var(--set-border-subtle);
 }
@@ -194,7 +189,7 @@
 }
 
 .profile-card__btn--delete {
-  color: rgba(148, 163, 184, 0.85);
+  color: rgba(137, 148, 157, 0.85);
   background: var(--set-glass-bg);
   border-color: var(--set-border-subtle);
 }
@@ -226,7 +221,7 @@
   color: var(--set-text-secondary);
 }
 .pb-flow-band__shell {
-  --flow-glow-a: rgba(129, 140, 248, var(--flow-glow-alpha-strong));
+  --flow-glow-a: rgba(var(--wk-accent-rgb), var(--flow-glow-alpha-strong));
   --flow-glow-b: rgba(var(--set-success-rgb), var(--flow-glow-alpha-b));
 }
 
@@ -257,7 +252,7 @@
   gap: 6px;
   margin: 0 0 4px;
   font-size: var(--premium-fs-body-sm, 13px);
-  font-weight: 800;
+  font-weight: 680;
   color: var(--set-text-primary);
 }
 
@@ -291,8 +286,8 @@
 }
 
 .pb-auto-switch--on {
-  background: linear-gradient(135deg, #22d3ee, #0ea5e9);
-  border-color: rgba(34, 211, 238, 0.5);
+  background: var(--wk-accent);
+  border-color: rgba(var(--wk-accent-rgb), 0.5);
 }
 
 .pb-auto-switch__knob {
@@ -411,11 +406,11 @@
 }
 
 .pb-stats__label {
-  font-size: 0.74rem;
+  font-size: var(--wk-fs-sm);
   color: var(--hos-text-muted, var(--set-neutral));
 }
 
 .pb-stats__value {
-  font-size: 0.9rem;
+  font-size: var(--wk-fs-md);
   font-weight: 600;
 }

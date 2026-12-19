@@ -19,7 +19,7 @@
 .voice-section__title {
   margin: 0;
   font-size: var(--hos-fs-5);
-  font-weight: 800;
+  font-weight: 680;
   color: var(--set-text-primary);
 }
 
@@ -77,7 +77,7 @@
   flex-shrink: 0;
   border-radius: var(--hos-r-2);
   font-size: var(--hos-fs-2);
-  font-weight: 800;
+  font-weight: 680;
   color: var(--hos-color-accent-strong);
   background: rgba(var(--hos-color-accent-strong-rgb), 0.12);
   border: var(--hos-hairline) solid rgba(var(--hos-color-accent-strong-rgb), 0.25);

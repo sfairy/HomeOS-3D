@@ -41,7 +41,7 @@
 
 /* 焦点环内收，避免被卡片圆角裁掉 */
 .agi-item__main:focus-visible {
-  outline: 2px solid rgba(var(--accent-rgb, 56, 189, 248), 0.75);
+  outline: 2px solid rgba(var(--accent-rgb, var(--wk-accent-rgb)), 0.75);
   outline-offset: -2px;
   border-radius: 8px;
 }
@@ -166,35 +166,33 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: none;
+  border: 1px solid var(--wk-line);
   cursor: pointer;
   transition:
-    transform 0.15s,
-    opacity 0.15s,
     background-color 0.15s,
     border-color 0.15s,
-    box-shadow 0.15s,
-    color 0.15s,
-    filter 0.15s;
-  color: #fff;
+    color 0.15s;
+  color: var(--wk-ink);
+  background: var(--wk-panel-bg-solid);
+  box-shadow: none;
 }
 
 .agi-actions__btn--copy {
-  background: rgba(var(--set-info-rgb), 0.85);
-  backdrop-filter: blur(4px);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  color: var(--wk-info-text);
+  border-color: var(--wk-info-line);
+  background: color-mix(in srgb, var(--wk-panel-bg-solid) 92%, var(--wk-info) 8%);
 }
 .agi-actions__btn--copy:hover {
-  background: rgba(var(--set-info-rgb), 1);
+  background: color-mix(in srgb, var(--wk-panel-bg-solid) 84%, var(--wk-info) 16%);
 }
 
 .agi-actions__btn--delete {
-  background: rgba(239, 68, 68, 0.85);
-  backdrop-filter: blur(4px);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  color: var(--wk-danger-text);
+  border-color: var(--wk-danger-line);
+  background: color-mix(in srgb, var(--wk-panel-bg-solid) 92%, var(--wk-danger) 8%);
 }
 .agi-actions__btn--delete:hover {
-  background: rgba(239, 68, 68, 1);
+  background: color-mix(in srgb, var(--wk-panel-bg-solid) 84%, var(--wk-danger) 16%);
 }
 
 /* 选择器提示环 */
@@ -215,14 +213,12 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: linear-gradient(180deg, rgba(10, 10, 18, 0.85), rgba(8, 8, 14, 0.75));
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  backdrop-filter: blur(24px) saturate(160%);
+  background: var(--wk-panel-bg-solid);
 }
 
 .asset-footer {
   padding: 6px 16px 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.03);
+  border-top: 1px solid var(--wk-hairline);
 }
 .asset-manager-modal__body {
   min-height: 420px;
@@ -243,8 +239,8 @@
 }
 
 .hos-modal-head-icon--blue {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.18), rgba(99, 102, 241, 0.08));
-  color: var(--set-info);
+  background: var(--wk-accent-soft);
+  color: var(--wk-accent-text);
 }
 
 .selected-badge {
@@ -252,9 +248,8 @@
   padding: 4px 10px;
   border-radius: var(--hos-radius-pill);
   background: rgba(var(--set-info-rgb), 0.15);
-  color: #93c5fd;
-  border: 1px solid rgba(var(--set-info-rgb), 0.25);
-  backdrop-filter: blur(8px);
+  color: var(--wk-accent-text);
+  border: 1px solid var(--wk-accent-line);
   transition:
     transform 0.3s,
     opacity 0.3s,
@@ -287,7 +282,7 @@
 
 .picker-footer {
   justify-content: center;
-  padding: 12px 26px;
+  padding: 12px 24px;
   border-top: 1px solid rgba(255, 255, 255, 0.04);
 }
 

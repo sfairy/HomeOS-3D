@@ -256,4 +256,3 @@ const scopeItems = computed(() => [
 ])
 </script>
 
-<style src="../shared/bindings-theme.css"></style>

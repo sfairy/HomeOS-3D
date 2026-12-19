@@ -132,4 +132,3 @@ function mapStatTone(tone) {
 }
 </script>
 
-<style src="./connection.css"></style>

@@ -288,4 +288,3 @@ function toggleRawMode() {
 }
 </script>
 
-<style src="./config-fields.css"></style>

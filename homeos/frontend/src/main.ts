@@ -20,6 +20,7 @@ import router from './app/router/index'
 import '../../../packages/shared/src/styles/design-tokens.css'
 import './app/main.css'
 import './kernel/ui/app-premium-tokens.css'
+import './kernel/ui/hos-icon-btn.css'
 import './app/hos-design-system.css'
 import './kernel/ui/hos-panel.css'
 import './app/typography.css'
@@ -127,6 +128,11 @@ router.afterEach((to, _from, failure) => {
   else document.body.classList.remove(stageClass)
   // 与 .editor-chrome-root 等价的路由标记，替代 app.css 里根级 `body:not(:has(.editor-chrome-root))`。
   document.body.classList.toggle('has-editor-chrome', to.name === 'studio-editor')
+  // 后台作用域：/settings 下全部 6 组 29 个 Tab 与 body 级设置弹窗/Teleport 浮层共用 --wk-* 主题，离开设置页立即摘除，避免倒灌其它业务页。
+  const isSettingsRoute = to.name === 'settings' || String(to.path || '').startsWith('/settings')
+  document.body.classList.toggle('settings-active', isSettingsRoute)
+  // html 底色写死在 spa-shell 的 #050912，设置页同步挂类覆盖，避免外壳滚动/圆角处透出旧底色。
+  document.documentElement.classList.toggle('settings-active', isSettingsRoute)
   // 与 body class 同步「本页是 3D 舞台」标记：boot-guard.js 据此把舞台的 interaction3d-stage 视为页面档位（永不当作残留 class 移除），避免总览舞台退回带绘制工具的全量编辑器界面。
   if (isStageRoute) document.documentElement.setAttribute('data-homeos-stage', '1')
   else document.documentElement.removeAttribute('data-homeos-stage')

@@ -440,33 +440,33 @@ defineExpose({ open, close })
   height: fit-content;
   max-height: calc(var(--hos-screen-h, 100dvh) - 40px);
   padding: 0;
-  border: 1px solid #3a444c;
-  border-radius: var(--hos-r-1);
-  color: #e8ecef;
-  background: #1a2026;
-  box-shadow: 0 30px 100px #00000094;
+  border: 1px solid var(--wk-line-strong);
+  border-radius: var(--wk-radius-card);
+  color: var(--wk-ink);
+  background: var(--wk-surface);
+  box-shadow: var(--wk-shadow-dialog);
 }
 .hos-backup-dialog::backdrop {
-  background: #05080bb8;
-  backdrop-filter: blur(4px);
+  background: rgba(4, 8, 12, 0.72);
+  backdrop-filter: none;
 }
 .hos-backup-dialog__heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 20px;
-  border-bottom: 1px solid #303840;
-  background: #171d22;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--wk-hairline);
+  background: var(--wk-surface-2);
 }
 .hos-backup-dialog__heading span {
   color: var(--hos-range-ui-accent);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.15em;
+  font-size: var(--wk-fs-sm);
+  font-weight: 680;
+  letter-spacing: var(--wk-tracking-caps);
 }
 .hos-backup-dialog__heading h2 {
-  margin: 5px 0 0;
-  font-size: 16px;
+  margin: 4px 0 0;
+  font-size: var(--wk-fs-lg);
   font-weight: 700;
 }
 .hos-backup-dialog__close {
@@ -475,89 +475,89 @@ defineExpose({ open, close })
   padding: 0;
   border: 0;
   border-radius: 50%;
-  color: #e8ecef;
+  color: var(--wk-ink);
   background: transparent;
-  font-size: 20px;
+  font-size: var(--wk-fs-page);
   cursor: pointer;
 }
 .hos-backup-dialog__close:hover {
-  background: #ffffff12;
+  background: var(--wk-field-hover);
 }
 .hos-backup-dialog__body {
   max-height: calc(var(--hos-screen-h, 100dvh) - 130px);
   overflow-y: auto;
-  padding: 20px;
+  padding: 16px;
 }
 .hos-backup-dialog__guide {
-  color: #89949d;
-  font-size: 12px;
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-sm);
   line-height: 1.7;
 }
 .hos-backup-dialog__guide p {
-  margin: 0 0 7px;
+  margin: 0 0 8px;
 }
 .hos-backup-dialog__tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px;
+  gap: 4px;
   margin-top: 16px;
-  padding: 3px;
-  border: 1px solid #343d45;
-  border-radius: 4px;
-  background: #171d22;
+  padding: 4px;
+  border: 1px solid var(--wk-hairline);
+  border-radius: var(--wk-radius-nested);
+  background: var(--wk-nested-bg);
 }
 .hos-backup-dialog__tabs button {
   min-height: 32px;
   padding: 0 8px;
   border: 0;
-  border-radius: 3px;
-  color: #7f8a91;
+  border-radius: var(--wk-radius-control-sm);
+  color: var(--wk-muted);
   background: transparent;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   cursor: pointer;
 }
 .hos-backup-dialog__tabs button:hover {
-  color: #dce2e6;
-  background: #ffffff0b;
+  color: var(--wk-ink-body);
+  background: var(--wk-field-hover);
 }
 .hos-backup-dialog__tabs button.active {
-  color: #fff4dc;
-  background: #f2a20d29;
-  box-shadow: inset 0 0 0 1px #f2a20d7a;
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--wk-accent-line);
 }
 .hos-backup-dialog__form {
   display: grid;
-  gap: 15px;
-  padding: 18px 0 0;
+  gap: 16px;
+  padding: 16px 0 0;
 }
 .hos-backup-dialog__form label {
   display: grid;
-  gap: 7px;
-  color: #b7c0c6;
-  font-size: 12px;
+  gap: 8px;
+  color: var(--wk-ink-body);
+  font-size: var(--wk-fs-sm);
 }
 .hos-backup-dialog__form input:not([type='checkbox']) {
   width: 100%;
-  height: 38px;
+  height: var(--wk-control-h);
   padding: 0 10px;
-  border: 1px solid #39434c;
-  border-radius: 5px;
+  border: 1px solid var(--wk-hairline);
+  border-radius: var(--wk-radius-control);
   outline: none;
-  color: #edf0f2;
-  background: #11171c;
-  font-size: 12px;
+  color: var(--wk-ink);
+  background: var(--wk-field);
+  font-size: var(--wk-fs-sm);
 }
 .hos-backup-dialog__form input[type='file'] {
   height: auto;
   padding: 8px;
 }
 .hos-backup-dialog__form input:not([type='checkbox']):focus {
-  border-color: var(--hos-range-ui-accent);
-  box-shadow: 0 0 0 3px rgba(242, 162, 13, 0.12);
+  border-color: var(--wk-accent-line);
+  box-shadow: var(--wk-focus-ring);
 }
 .hos-backup-dialog__form small {
-  color: #89949d;
-  font-size: 12px;
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-sm);
 }
 .hos-backup-dialog__confirm {
   display: flex !important;
@@ -567,7 +567,7 @@ defineExpose({ open, close })
 }
 .hos-backup-dialog__confirm input {
   flex: none;
-  margin: 3px 0 0;
+  margin: 4px 0 0;
 }
 .hos-backup-dialog__confirm--risk {
   color: var(--hos-color-danger-text);
@@ -578,11 +578,11 @@ defineExpose({ open, close })
 }
 .hos-backup-dialog__preview {
   padding: 10px 12px;
-  border: 1px solid #35404a;
-  border-radius: 5px;
-  color: #aeb8bf;
-  background: #151b20;
-  font-size: 12px;
+  border: 1px solid var(--wk-hairline);
+  border-radius: var(--wk-radius-nested);
+  color: var(--wk-ink-body);
+  background: var(--wk-nested-bg);
+  font-size: var(--wk-fs-sm);
   line-height: 1.5;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -593,19 +593,24 @@ defineExpose({ open, close })
   gap: 8px;
 }
 .hos-backup-dialog__actions button {
-  min-height: 34px;
+  min-height: var(--wk-control-h);
   padding: 0 14px;
-  border: 1px solid #39434c;
-  border-radius: 5px;
-  color: #e8ecef;
-  background: #232b33;
-  font-size: 12px;
+  border: 1px solid var(--wk-hairline);
+  border-radius: var(--wk-radius-button);
+  color: var(--wk-ink-body);
+  background: rgba(255, 255, 255, 0.035);
+  font-size: var(--wk-fs-sm);
   cursor: pointer;
 }
+.hos-backup-dialog__actions button:hover {
+  border-color: var(--wk-line-strong);
+  background: var(--wk-field-hover);
+}
 .hos-backup-dialog__actions button.primary {
-  border-color: var(--hos-range-ui-accent);
-  color: #1a1204;
-  background: var(--hos-range-ui-accent);
+  border-color: transparent;
+  color: var(--wk-on-accent);
+  background: var(--wk-accent-grad);
+  box-shadow: var(--wk-shadow-accent);
   font-weight: 700;
 }
 .hos-backup-dialog__actions button:disabled {
@@ -615,21 +620,21 @@ defineExpose({ open, close })
 .hos-backup-dialog__message {
   margin: 14px 0 0;
   padding: 10px 12px;
-  border: 1px solid #35404a;
-  border-radius: 5px;
-  color: #aeb8bf;
-  background: #151b20;
-  font-size: 12px;
+  border: 1px solid var(--wk-hairline);
+  border-radius: var(--wk-radius-nested);
+  color: var(--wk-ink-body);
+  background: var(--wk-nested-bg);
+  font-size: var(--wk-fs-sm);
   line-height: 1.5;
 }
 .hos-backup-dialog__message.success {
-  border-color: #54bd7859;
-  color: #91d7a9;
-  background: #54bd7812;
+  border-color: var(--wk-success-line);
+  color: var(--wk-success-text);
+  background: var(--wk-success-soft);
 }
 .hos-backup-dialog__message.error {
-  border-color: #e26b6761;
-  color: #f1a7a4;
-  background: #e26b6712;
+  border-color: var(--wk-danger-line);
+  color: var(--wk-danger-text);
+  background: var(--wk-danger-soft);
 }
 </style>

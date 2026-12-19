@@ -43,4 +43,3 @@ defineEmits(['save', 'cancel'])
     </div>
   </footer>
 </template>
-<style src="../layout-panels.css"></style>

@@ -91,7 +91,7 @@
 
       <div
         class="sm-modes-workspace"
-        :style="{ '--sm-accent': isEmergencyTab ? '#ef4444' : modeAccent(activeSmTab) }"
+        :style="{ '--sm-accent': isEmergencyTab ? 'var(--wk-danger)' : modeAccent(activeSmTab) }"
       >
         <SecurityModesEmergencySection
           v-if="isEmergencyTab"
@@ -280,4 +280,3 @@ async function onImportFile(e) {
   }
 }
 </script>
-<style src="./security-modes.css"></style>

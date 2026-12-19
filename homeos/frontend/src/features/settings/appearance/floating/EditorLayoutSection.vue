@@ -4,8 +4,6 @@ import { ChevronUp, ChevronDown } from '@lucide/vue'
 import RangeField from '@/features/settings/shared/layout/RangeField.vue'
 import { AFH_THEMES, clampPct, formatPct } from '@/features/settings/appearance/use-layout-floating'
 import { useDraftObjectField } from '@/features/settings/shared/hub'
-import './floating.css'
-
 // 尺寸步进值（px）
 const SIZE_STEP_PX = 5
 

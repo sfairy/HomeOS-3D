@@ -86,14 +86,14 @@ const links = [
 
 .sw-dashboard-step__status.is-done {
   background: rgba(52, 211, 153, 0.1);
-  color: #6ee7b7;
+  color: var(--wk-success-text);
   border: 1px solid rgba(52, 211, 153, 0.25);
 }
 
 .sw-dashboard-step__status.is-pending {
-  background: rgba(251, 191, 36, 0.08);
-  color: #fcd34d;
-  border: 1px solid rgba(251, 191, 36, 0.22);
+  background: rgba(var(--wk-accent-rgb), 0.08);
+  color: var(--wk-warning-text);
+  border: 1px solid rgba(var(--wk-accent-rgb), 0.22);
 }
 
 .sw-dashboard-step__links {
@@ -120,8 +120,8 @@ const links = [
 }
 
 .sw-dashboard-step__link:hover {
-  background: rgba(10, 132, 255, 0.1);
-  border-color: rgba(10, 132, 255, 0.28);
+  background: rgba(var(--wk-accent-rgb), 0.1);
+  border-color: rgba(var(--wk-accent-rgb), 0.28);
 }
 
 .sw-dashboard-step__orb {
@@ -131,15 +131,15 @@ const links = [
   width: 36px;
   height: 36px;
   border-radius: var(--hos-radius-card);
-  background: rgba(10, 132, 255, 0.14);
-  color: #7dd3fc;
+  background: rgba(var(--wk-accent-rgb), 0.14);
+  color: var(--wk-accent-text);
 }
 
 .sw-dashboard-step__title {
   display: block;
   font-size: var(--premium-fs-caption);
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--wk-ink);
 }
 
 .sw-dashboard-step__desc {

@@ -4,10 +4,9 @@
 - 稳定 URL 带 ``?v=<resource-version.json 中该文件的当前哈希>`` → 同样一年 ``immutable``；
 - 稳定 URL 缺 ``?v=`` / 版本过期 → ``no-cache`` + ETag 回源校验（命中条件请求即 304）。
 
-``/store-static/**``、``/fonts/**``、``/store-appearance.css`` 与
-``/store/v1/product-images/**`` 都走这套协商。``StaticFiles`` 自己协商
-``If-None-Match`` / ``If-Modified-Since`` 并回 304；``FileResponse``（商品图）与
-``/store-appearance.css`` 走普通路由，缺这一步协商，由本中间件补齐。
+``/store-static/**``、``/fonts/**`` 与 ``/store/v1/product-images/**`` 都走这套协商。
+``StaticFiles`` 自己协商 ``If-None-Match`` / ``If-Modified-Since`` 并回 304；
+``FileResponse``（商品图）走普通路由，缺这一步协商，由本中间件补齐。
 """
 from __future__ import annotations
 
@@ -25,9 +24,6 @@ from .resource_version import is_store_asset_revision_pinned
 #: 走「no-cache + ETag 回源校验」的稳定 URL 前缀。
 STATIC_ASSET_PREFIXES = ('/store-static/', '/fonts/', '/store/v1/product-images/')
 
-#: 精确路径（无前缀语义）的稳定 URL。
-STATIC_ASSET_PATHS = frozenset({'/store-appearance.css'})
-
 #: 构建产物里的内容哈希文件名：`index-a1b2c3d4.js` / `theme-1a2b3c4d.css`。哈希是 base64url（可含 `-` / `_`，如 `SettingsView--SbKJ3Xb.js`），必须按 8 位全字符集匹配。
 _HASHED_BUILD_ASSET = re.compile(r'-[0-9a-zA-Z_-]{8}\.(?:js|css|woff2?|ttf|svg|webp|avif|png|jpg|jpeg)$')
 
@@ -39,7 +35,7 @@ def is_hashed_build_asset(path: str) -> bool:
 
 def is_static_asset_path(path: str) -> bool:
     """是否为「no-cache + 回源校验」的稳定静态 / 素材 URL。"""
-    return path in STATIC_ASSET_PATHS or path.startswith(STATIC_ASSET_PREFIXES)
+    return path.startswith(STATIC_ASSET_PREFIXES)
 
 
 def _etag_matches(request: Request, response: Response) -> bool:
@@ -129,7 +125,6 @@ class StaticAssetCacheMiddleware:
 
 
 __all__ = [
-    'STATIC_ASSET_PATHS',
     'STATIC_ASSET_PREFIXES',
     'StaticAssetCacheMiddleware',
     'is_static_asset_path',

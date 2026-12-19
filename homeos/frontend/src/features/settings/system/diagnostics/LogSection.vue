@@ -156,4 +156,3 @@ const {
 ])
 </script>
 
-<style src="./theme.css"></style>

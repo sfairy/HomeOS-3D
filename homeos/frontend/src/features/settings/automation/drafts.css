@@ -63,7 +63,7 @@
 .draft-meta__item {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -152,7 +152,7 @@
 }
 
 .draft-block__primary {
-  margin-top: 5px;
+  margin-top: 4px;
   font-size: var(--hos-fs-3, 13px);
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -170,7 +170,7 @@
 }
 
 .draft-chip {
-  padding: 1px 7px;
+  padding: 1px 8px;
   border-radius: 999px;
   font-size: var(--hos-fs-2, 12px);
   color: var(--set-text-tertiary);
@@ -180,7 +180,7 @@
 
 .draft-chip--mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.94em;
+  font-size: var(--wk-fs-micro);
   color: var(--set-text-secondary);
   overflow-wrap: anywhere;
 }
@@ -206,7 +206,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .draft-target__name {

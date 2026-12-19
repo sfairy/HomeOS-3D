@@ -60,4 +60,3 @@ function dismiss() {
 }
 </script>
 
-<style scoped src="./banners.css"></style>

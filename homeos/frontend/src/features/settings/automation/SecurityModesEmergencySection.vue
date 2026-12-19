@@ -2,7 +2,7 @@
 <template>
   <section
     :class="['sm-mode-card', props.embedded && 'sm-mode-card--embedded']"
-    style="--sm-accent: #ef4444"
+    style="--sm-accent: var(--wk-danger)"
   >
     <div class="sm-mode-hero">
       <div class="sm-mode-hero__icon sme-orb-danger">
@@ -296,4 +296,3 @@ function toggleEmShowBatch() {
 }
 </script>
 
-<style src="./security-modes.css"></style>

@@ -233,4 +233,3 @@ function toggleConfig() {
     </div>
   </div>
 </template>
-<style src="../layout-panels.css"></style>

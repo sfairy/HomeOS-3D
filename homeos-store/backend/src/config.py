@@ -272,11 +272,6 @@ class StoreSettings:
         return self.data_dir / "store.db"
 
     @property
-    def appearance_path(self) -> Path:
-        """站点配色文件；删除该文件并重启即可回到设计系统默认配色。"""
-        return self.data_dir / "appearance.json"
-
-    @property
     def database_url(self) -> str:
         return f"sqlite:///{self.database_path}"
 

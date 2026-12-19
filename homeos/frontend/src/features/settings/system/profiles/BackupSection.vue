@@ -336,4 +336,3 @@ async function requestRestore(name) {
 }
 </script>
 
-<style src="./theme.css"></style>

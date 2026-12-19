@@ -55,6 +55,15 @@
 }
 
 .pd-flow-band__shell {
-  --flow-glow-a: rgba(129, 140, 248, var(--flow-glow-alpha-strong));
+  --flow-glow-a: rgba(var(--wk-accent-rgb), var(--flow-glow-alpha-strong));
   --flow-glow-b: rgba(var(--set-info-rgb), var(--flow-glow-alpha-b));
+}
+
+/* 当前终端标签：与后台正文同字号同字重，沿用 --wk-ink 主文字色 */
+.pd-local-title {
+  margin: 0;
+  font-size: var(--wk-fs-base);
+  font-weight: 650;
+  line-height: var(--wk-lh-tight);
+  color: var(--wk-ink);
 }

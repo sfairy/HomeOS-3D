@@ -343,4 +343,3 @@ const dndFlowSummary = computed(() => {
 })
 </script>
 
-<style src="./alert-rules.css"></style>

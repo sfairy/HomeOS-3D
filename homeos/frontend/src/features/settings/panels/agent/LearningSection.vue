@@ -436,7 +436,7 @@ onMounted(refresh)
   margin-left: 6px;
   padding: 0 6px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   font-weight: 500;
 }
 .agent-learn-tag[data-tone='on'] {
@@ -476,11 +476,11 @@ onMounted(refresh)
   gap: 2px;
 }
 .agent-learn-metric__value {
-  font-size: 1.05rem;
+  font-size: var(--wk-fs-lg);
   font-weight: 600;
 }
 .agent-learn-metric__label {
-  font-size: 0.72rem;
+  font-size: var(--wk-fs-sm);
   color: var(--hos-text-secondary);
 }
 </style>

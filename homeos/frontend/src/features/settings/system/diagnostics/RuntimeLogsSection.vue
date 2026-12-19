@@ -184,4 +184,3 @@ watch(
 )
 </script>
 
-<style src="./theme.css"></style>

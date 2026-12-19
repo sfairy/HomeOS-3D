@@ -382,10 +382,9 @@ studio/authoring/scene/overview/studio-overview-stack.ts
    `devices-theme-loader.ts`（CSS 单点引入，防重复下载）、`list-page/shell.ts`
    （按需 CSS chunk）、`scene-depth.ts`（classicEntries 硬编码）、
    `lifecycle.ts`（boot entry，19 个消费者）。删掉会破坏分块或构建入口。
-3. **薄包装 `.vue`（7 个）**：模板只包一个组件、script 无逻辑的那几个（如
-   `PaletteSettings.vue` 8 行包 `PalettePanel`）确实可以删掉让调用方直接用被包组件，
-   但组件名承载「在设置页里叫 PaletteSettings」这层语境，删除会把语境压平。属命名
-   判断题，不按机械规则做。
+3. **薄包装 `.vue`（7 个）**：模板只包一个组件、script 无逻辑的那几个确实可以删掉
+   让调用方直接用被包组件，但组件名承载「在设置页里叫某某 Settings」这层语境，删除
+   会把语境压平。属命名判断题，不按机械规则做。
 
 ### 9.6 这一轮踩到的三个新坑
 
@@ -458,7 +457,7 @@ studio/authoring/scene/overview/studio-overview-stack.ts
 | 契约区（`studio/runtime｜bridge｜shims｜workers`）的 51 条未使用导出 | 这些文件靠公开 URL 与 `manifest.json` 白名单加载，静态导入图看不见。`docs/analysis/tools/url-contract.mjs` 复核：170 个契约区文件里只有 1 个既无 URL 也无导入方（`runtime/security/door-motion-source.ts`），其余全部可达 |
 | 195 条「历史叙述」注释 | 分类器按 `此前／旧实现` 命中，但它们几乎都在**解释当前形状的成因**（「旧实现这里静默 pass，于是磁盘上留明文引导密钥而运维毫无线索」）。这类注释是本仓库最有价值的部分，整条删会把约束一起丢掉 |
 | 29 个纯转发文件 | 多数是 `features/*/index.ts` 这样的域 barrel：删掉会把内部文件路径泄漏成公共 API。`shims/*` 是 `tsconfig.paths` 的解析目标，删了 three 整条导入链失效 |
-| 2 个薄包装 `.vue` | 包一层是为了保留「在设置页里叫 PaletteSettings」这层语境（同 §9.5.3） |
+| 2 个薄包装 `.vue` | 包一层是为了保留「在设置页里叫某某 Settings」这层语境（同 §9.5.3） |
 | `as xxx2` 别名（1107 处 / 108 文件） | 根因是 godfile 的同名导出扇出。这一轮清完未使用导出后重算，冲突集没有变小，说明它们来自**仍在使用的**同名导出，不是残留 |
 | MDI 图标（7472 个） | 图标名来自 HA 实体的 `icon` 属性，是**运行期数据**而不是代码常量。按静态引用判死会删掉用户正在用的图标 |
 | 680 个 GLB | 全部能在 `specs/model-file-names.json` 的 341 个 stem 里找到归属（含 `-lite`），零孤儿 |

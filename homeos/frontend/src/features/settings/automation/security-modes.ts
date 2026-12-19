@@ -202,12 +202,12 @@ export function useSecurityModes() {
   const modeAccent = (key: string) =>
     (
       ({
-        armed_away: '#f87171',
-        armed_home: '#fbbf24',
-        armed_night: '#a78bfa',
-        disarmed: '#34d399',
+        armed_away: 'var(--wk-danger-text)',
+        armed_home: 'var(--wk-accent)',
+        armed_night: 'var(--wk-accent-text)',
+        disarmed: 'var(--wk-success-text)',
       }) as Record<string, string>
-    )[key] || '#94a3b8'
+    )[key] || 'var(--wk-muted)'
 
   const orchTabs = computed(() => {
     const modeTabs = securityModesList.value.map((mode) => ({

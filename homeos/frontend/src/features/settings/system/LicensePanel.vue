@@ -669,4 +669,3 @@ onUnmounted(() => {
 })
 </script>
 
-<style src="./system.css"></style>

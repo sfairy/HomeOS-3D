@@ -35,4 +35,3 @@ defineProps({
   </div>
 </template>
 
-<style src="./linkage.css"></style>

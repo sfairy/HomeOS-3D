@@ -46,4 +46,3 @@ provide(PROFILES_KEY, panel)
 
 const { profilesSection, profilesSubnavSections, showCreateProfile } = panel
 </script>
-<style src="./profiles/theme.css"></style>

@@ -260,10 +260,10 @@ export function useSettingsEnvHub(options: UseSettingsEnvHubOptions) {
       id: 'rooms',
       label: '房间传感器',
       emoji: '📍',
-      accent: '#34d399',
+      accent: 'var(--wk-accent)',
       count: envRoomList.value.length || undefined,
     },
-    { id: 'io', label: '导入导出', emoji: '✨', accent: '#fbbf24' },
+    { id: 'io', label: '导入导出', emoji: '✨', accent: 'var(--wk-accent)' },
   ])
 
   const envRoomTabs = computed(() =>
@@ -271,7 +271,7 @@ export function useSettingsEnvHub(options: UseSettingsEnvHubOptions) {
       id: room.id,
       label: sensorMap.value[room.id]?.label?.trim() || room.defaultLabel,
       emoji: envRoomTabEmoji(room.id),
-      accent: room.fixed ? '#34d399' : '#38bdf8',
+      accent: room.fixed ? 'var(--wk-accent)' : 'var(--wk-accent-text)',
     })),
   )
 
@@ -282,10 +282,10 @@ export function useSettingsEnvHub(options: UseSettingsEnvHubOptions) {
       id: 'catalog',
       label: '房间目录',
       emoji: '📋',
-      accent: '#34d399',
+      accent: 'var(--wk-accent)',
       badge: envRoomList.value.length || '',
     },
-    { id: 'scopes', label: '应用范围', emoji: '🔗', accent: '#38bdf8' },
+    { id: 'scopes', label: '应用范围', emoji: '🔗', accent: 'var(--wk-accent-text)' },
   ])
 
   watch(envRoomTabs, (tabs) => {

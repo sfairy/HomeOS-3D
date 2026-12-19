@@ -141,4 +141,3 @@ const layoutEditFlowSteps = computed(() => [
 const layoutEditFlowSummary = computed(() => '管理员入口 · 编辑与绘制均在此进入')
 </script>
 
-<style src="./layout.css"></style>

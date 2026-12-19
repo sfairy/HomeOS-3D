@@ -5,21 +5,20 @@
   --diag-fs-caption: var(--premium-fs-caption);
   --diag-fs-body: var(--premium-fs-body);
   --diag-fs-title: var(--premium-fs-title);
-  --diag-fs-kpi: 17px;
+  --diag-fs-kpi: var(--wk-fs-title);
   --diag-fs-section: var(--premium-fs-caption);
   /* 触控档对齐 lg：原 40px 落在 md(36) 与 lg(44) 之间，与--events-control-h / --notifications-control-h 原值同源。 */
   --diag-touch: 44px;
-  /* 健康总览主色：翠绿为主，天蓝为辅，琥珀/玫红仅语义告警。 */
-  --diag-emerald: var(--set-success);
-  --diag-sky: var(--set-info);
-  --diag-cyan: #22d3ee;
-  /* 原名 `--diag-violet`，值却是 teal-300(`#5eead4`) —— 名实不符，容易在改配色时被改成真紫而破坏「健康=青绿」的语义。改成与值相符的名字（值不变，视觉零改动）。 */
-  --diag-teal: #5eead4;
-  --diag-amber: var(--set-warn);
-  --diag-rose: var(--set-danger);
-  --diag-surface: rgba(8, 18, 16, 0.55);
-  --diag-surface-border: rgba(var(--set-success-rgb), 0.16);
-  --diag-glow: rgba(var(--set-success-rgb), 0.12);
+  /* 诊断页统一到 Studio 琥珀主色；青色仅用于真实信息语义，成功/警告/危险保持语义色。 */
+  --diag-emerald: var(--wk-accent);
+  --diag-sky: var(--wk-info);
+  --diag-cyan: var(--wk-accent-bright);
+  --diag-teal: var(--wk-accent-text);
+  --diag-amber: var(--wk-warning);
+  --diag-rose: var(--wk-danger);
+  --diag-surface: var(--wk-nested-bg);
+  --diag-surface-border: var(--wk-hairline);
+  --diag-glow: var(--wk-accent-soft);
 }
 
 .diag-page {
@@ -31,23 +30,16 @@
 .diagnostics-hub .diag-top-subnav {
   padding: 6px;
   gap: 8px;
-  border-radius: var(--hos-radius-card, 14px);
-  background: linear-gradient(
-    135deg,
-    rgba(var(--set-success-rgb), 0.1) 0%,
-    rgba(0, 0, 0, 0.34) 42%,
-    rgba(var(--set-info-rgb), 0.06) 100%
-  );
-  border: var(--hos-hairline) solid rgba(var(--set-success-rgb), 0.16);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 8px 28px rgba(0, 0, 0, 0.22);
+  border-radius: var(--wk-radius-nested);
+  background: var(--wk-nested-bg);
+  border: var(--hos-hairline) solid var(--wk-hairline);
+  box-shadow: none;
 }
 
 .diagnostics-hub .diag-top-subnav .settings-hub-subnav__btn {
   /* min-height 压不住 11px 纵向内边距撑出的 40px，改显式 height 并钉到 lg 档。 */
   height: var(--control-height-lg);
-  padding: 0 18px;
+  padding: 0 16px;
   font-size: var(--premium-fs-body);
   min-height: var(--diag-touch);
 }
@@ -63,15 +55,10 @@
   flex-direction: column;
   gap: 12px;
   padding: 12px;
-  border-radius: var(--hos-radius-panel, 20px);
-  background:
-    radial-gradient(ellipse 90% 70% at 0% 0%, var(--diag-glow) 0%, transparent 55%),
-    radial-gradient(ellipse 70% 60% at 100% 0%, rgba(var(--set-info-rgb), 0.06) 0%, transparent 50%),
-    linear-gradient(168deg, rgba(255, 255, 255, 0.035) 0%, var(--diag-surface) 100%);
-  border: var(--hos-hairline) solid var(--diag-surface-border);
-  box-shadow:
-    0 12px 40px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border-radius: var(--wk-radius-card);
+  background: var(--wk-panel-bg);
+  border: var(--hos-hairline) solid var(--wk-hairline);
+  box-shadow: var(--wk-card-shadow);
 }
 
 .diag-overview-shell > .diag-overview-tabs,
@@ -79,7 +66,7 @@
   margin: 0;
   padding: 0 0 10px;
   background: transparent;
-  border-bottom: var(--hos-hairline) solid rgba(var(--set-success-rgb), 0.12);
+  border-bottom: var(--hos-hairline) solid var(--wk-hairline);
 }
 
 /* 内嵌 Tab：去掉玻璃底板，只保留轻量选中态 */
@@ -112,21 +99,21 @@
 }
 
 .diag-overview-shell .settings-orch-tab--active {
-  background: rgba(var(--set-success-rgb, 52, 211, 153), 0.12);
-  border-color: rgba(var(--set-success-rgb, 52, 211, 153), 0.26);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
   box-shadow: none;
 }
 
 .diag-overview-shell .settings-orch-tab--active .settings-orch-orb {
   transform: none;
   box-shadow: none;
-  color: var(--diag-emerald);
-  background: rgba(var(--set-success-rgb), 0.14);
-  border-color: rgba(var(--set-success-rgb), 0.28);
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
 }
 
 .diag-overview-shell .settings-orch-tab--active .settings-orch-label {
-  color: #ecfdf5;
+  color: var(--wk-ink);
 }
 
 .diag-overview-shell .settings-orch-indicator {
@@ -155,18 +142,14 @@
 /* 外框内的子卡：统一翠绿氛围，去掉彩虹叠色 */
 .diag-overview-shell .diag-hero-card,
 .diag-overview-shell .diag-config-health-card {
-  border: none !important;
+  border: 1px solid var(--wk-hairline) !important;
   box-shadow: none !important;
-  background:
-    radial-gradient(ellipse at 0% 0%, rgba(var(--set-success-rgb), 0.12) 0%, transparent 58%),
-    radial-gradient(ellipse at 100% 0%, rgba(var(--set-info-rgb), 0.06) 0%, transparent 48%), rgba(255, 255, 255, 0.02) !important;
+  background: var(--wk-nested-bg) !important;
 }
 
 .diag-overview-shell .diag-section-card {
-  border-color: rgba(var(--set-success-rgb), 0.12) !important;
-  background:
-    radial-gradient(ellipse 80% 60% at 0% 0%, rgba(var(--set-success-rgb), 0.06) 0%, transparent 55%),
-    rgba(255, 255, 255, 0.02) !important;
+  border-color: var(--wk-hairline) !important;
+  background: var(--wk-nested-bg) !important;
 }
 
 .diag-overview-panel {
@@ -210,22 +193,16 @@
 /* Hero 健康卡 */
 .diag-hero-card {
   padding: 8px 10px !important;
-  background:
-    radial-gradient(ellipse at 0% 0%, rgba(var(--set-success-rgb), 0.18) 0%, transparent 58%),
-    radial-gradient(ellipse at 100% 0%, rgba(var(--set-info-rgb), 0.08) 0%, transparent 48%),
-    linear-gradient(165deg, rgba(12, 24, 22, 0.55) 0%, rgba(0, 0, 0, 0.38) 100%) !important;
-  border: var(--hos-hairline) solid rgba(var(--set-success-rgb), 0.14) !important;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  background: var(--wk-nested-bg) !important;
+  border: var(--hos-hairline) solid var(--wk-hairline) !important;
+  box-shadow: none;
 }
 
 /* 配置健康分卡片 */
 .diag-config-health-card {
   padding: var(--hos-panel-padding-default, 20px) var(--settings-inset-x, 2rem) !important;
-  background:
-    radial-gradient(ellipse at 0% 0%, rgba(var(--set-success-rgb), 0.14) 0%, transparent 65%),
-    radial-gradient(ellipse at 100% 0%, rgba(var(--set-info-rgb), 0.07) 0%, transparent 60%),
-    linear-gradient(165deg, rgba(12, 24, 22, 0.5) 0%, rgba(0, 0, 0, 0.36) 100%) !important;
-  border: none !important;
+  background: var(--wk-nested-bg) !important;
+  border: var(--hos-hairline) solid var(--wk-hairline) !important;
   box-shadow: none;
 }
 
@@ -287,8 +264,8 @@
 .diag-hero-eyebrow {
   margin: 0;
   font-size: var(--diag-fs-micro);
-  font-weight: 800;
-  letter-spacing: 0.12em;
+  font-weight: 680;
+  letter-spacing: var(--wk-tracking-caps);
   text-transform: uppercase;
   color: rgba(var(--set-success-rgb), 0.85);
 }
@@ -309,7 +286,7 @@
 .diag-hero-title {
   margin: 2px 0 0;
   font-size: var(--diag-fs-title);
-  font-weight: 800;
+  font-weight: 680;
   letter-spacing: -0.02em;
   color: var(--set-text-primary);
   line-height: 1.2;
@@ -387,7 +364,7 @@
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     text-align: center;
-    gap: 18px;
+    gap: 16px;
   }
 
   .diag-config-health__copy {
@@ -446,14 +423,14 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at center, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.88) 100%);
-  border: none;
-  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.4);
+  background: var(--wk-nested-bg);
+  border: 1px solid var(--wk-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .diag-config-health__score {
-  font-size: 42px;
-  font-weight: 900;
+  font-size: var(--wk-fs-hero);
+  font-weight: 680;
   line-height: 1;
   letter-spacing: -0.04em;
 }
@@ -469,10 +446,10 @@
 .diag-config-health__eyebrow {
   margin: 0 0 6px;
   font-size: var(--set-fs-micro, 12px);
-  letter-spacing: 0.12em;
+  letter-spacing: var(--wk-tracking-caps);
   text-transform: uppercase;
   color: var(--set-text-tertiary);
-  font-weight: 800;
+  font-weight: 680;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -487,8 +464,8 @@
 }
 .diag-config-health__title {
   margin: 0 0 8px;
-  font-size: 20px;
-  font-weight: 900;
+  font-size: var(--wk-fs-page);
+  font-weight: 680;
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
@@ -552,12 +529,12 @@
 }
 
 .diag-config-health__gap-link {
-  color: rgba(186, 230, 253, 0.94);
+  color: var(--wk-accent-text);
   text-decoration: none;
 }
 
 .diag-config-health__gap-link:hover {
-  color: #e0f2fe;
+  color: var(--wk-ink);
   text-decoration: none;
 }
 
@@ -618,7 +595,7 @@
   font-size: var(--premium-fs-caption);
   color: var(--diag-emerald);
   text-decoration: none;
-  font-weight: 800;
+  font-weight: 680;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -637,7 +614,7 @@
   letter-spacing: 0.02em;
 }
 .diag-config-health__link:hover {
-  color: #a7f3d0;
+  color: var(--wk-success);
   background: rgba(var(--set-success-rgb), 0.18);
   transform: translateY(-1px);
   box-shadow: 0 6px 20px rgba(var(--set-success-rgb), 0.14);
@@ -742,7 +719,7 @@
 .diag-metric-tile__val {
   display: block;
   font-size: var(--diag-fs-kpi);
-  font-weight: 800;
+  font-weight: 680;
   font-family: ui-monospace, monospace;
   color: var(--set-text-primary);
   line-height: 1.1;
@@ -753,7 +730,7 @@
 }
 
 .diag-metric-tile__suffix {
-  margin-left: 3px;
+  margin-left: 4px;
   font-size: var(--diag-fs-caption);
   font-weight: 600;
   color: var(--set-text-tertiary);
@@ -893,8 +870,8 @@
 .diag-service-card__primary {
   display: block;
   margin-top: 6px;
-  font-size: 18px;
-  font-weight: 800;
+  font-size: var(--wk-fs-title);
+  font-weight: 680;
   color: var(--set-text-primary);
 }
 
@@ -920,15 +897,15 @@
   gap: 10px;
   margin: 0 0 16px;
   font-size: var(--diag-fs-section);
-  font-weight: 800;
-  letter-spacing: 0.1em;
+  font-weight: 680;
+  letter-spacing: var(--wk-tracking-caps);
   text-transform: uppercase;
   color: color-mix(in srgb, var(--section-accent, var(--diag-emerald)) 72%, white);
 }
 
 .diag-section-hint {
   margin: 0 0 12px;
-  font-size: 13px;
+  font-size: var(--wk-fs-base);
   line-height: 1.45;
   color: color-mix(in srgb, var(--diag-muted, var(--set-neutral)) 88%, white);
 }
@@ -1005,7 +982,7 @@
 
 .diag-gauge-card__pct {
   font-size: var(--diag-fs-kpi);
-  font-weight: 800;
+  font-weight: 680;
   font-variant-numeric: tabular-nums;
   color: var(--set-text-primary);
 }
@@ -1056,8 +1033,8 @@
 .diag-perf-hero__val {
   display: block;
   margin-top: 8px;
-  font-size: 30px;
-  font-weight: 800;
+  font-size: var(--wk-fs-hero);
+  font-weight: 680;
   font-family: ui-monospace, monospace;
   color: var(--perf-accent, var(--page-accent));
   line-height: 1.1;
@@ -1074,7 +1051,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 18px;
+  margin-top: 16px;
   padding-top: 16px;
   border-top: var(--hos-hairline) solid var(--premium-border-strong);
 }
@@ -1086,7 +1063,7 @@
   gap: 8px;
   /* min-height 压不住 12px 纵向内边距，改显式 height 并钉到 lg 档。 */
   height: var(--control-height-lg);
-  padding: 0 18px;
+  padding: 0 16px;
   border-radius: var(--hos-radius-card);
   font-size: var(--diag-fs-caption);
   font-weight: 700;
@@ -1211,16 +1188,16 @@
   --kv-accent: rgba(var(--set-info-rgb), 0.55);
 }
 .diag-kv-item:nth-child(6n + 3) {
-  --kv-accent: rgba(var(--page-accent-rgb, 126, 184, 255), 0.55);
+  --kv-accent: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.55);
 }
 .diag-kv-item:nth-child(6n + 4) {
   --kv-accent: rgba(var(--set-warn-rgb), 0.55);
 }
 .diag-kv-item:nth-child(6n + 5) {
-  --kv-accent: rgba(244, 114, 182, 0.55);
+  --kv-accent: rgba(var(--wk-accent-rgb), 0.55);
 }
 .diag-kv-item:nth-child(6n + 6) {
-  --kv-accent: rgba(34, 211, 238, 0.55);
+  --kv-accent: rgba(var(--wk-accent-rgb), 0.55);
 }
 
 .diag-kv-item:hover {
@@ -1363,19 +1340,12 @@
   flex-direction: column;
   gap: 16px;
   padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px) 16px;
-  border-radius: var(--hos-radius-panel);
-  background: linear-gradient(
-    145deg,
-    rgba(var(--set-warn-rgb), 0.09) 0%,
-    rgba(0, 0, 0, 0.38) 42%,
-    rgba(var(--page-accent-rgb, 126, 184, 255), 0.07) 100%
-  );
-  border: var(--hos-hairline) solid var(--set-warn-border);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
+  border-radius: var(--wk-radius-card);
+  background: var(--wk-panel-bg);
+  border: var(--hos-hairline) solid var(--wk-hairline);
+  box-shadow: var(--wk-card-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   --section-accent: var(--diag-amber);
 }
 
@@ -1386,13 +1356,10 @@
   justify-content: space-between;
   gap: 20px 24px;
   padding: var(--hos-panel-padding-default, 20px);
-  border-radius: var(--hos-radius-panel, 20px);
-  background:
-    radial-gradient(ellipse at 0% 0%, rgba(var(--set-warn-rgb), 0.16) 0%, transparent 55%),
-    radial-gradient(ellipse at 100% 0%, rgba(var(--page-accent-rgb, 126, 184, 255), 0.1) 0%, transparent 48%),
-    linear-gradient(165deg, rgba(15, 23, 42, 0.55) 0%, rgba(0, 0, 0, 0.3) 100%);
-  border: var(--hos-hairline) solid rgba(var(--set-warn-rgb), 0.24);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+  border-radius: var(--wk-radius-card);
+  background: var(--wk-nested-bg);
+  border: var(--hos-hairline) solid var(--wk-hairline);
+  box-shadow: none;
 }
 
 .diag-export-banner__main {
@@ -1429,8 +1396,8 @@
 
 .diag-export-banner__title {
   margin: 6px 0 0;
-  font-size: var(--diag-fs-title, 1.25rem);
-  font-weight: 800;
+  font-size: var(--diag-fs-title, var(--wk-fs-title));
+  font-weight: 680;
   letter-spacing: -0.02em;
   color: var(--set-text-primary);
   line-height: 1.2;
@@ -1456,7 +1423,7 @@
 }
 
 .diag-export-banner__trace code {
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 6px;
   font-size: var(--diag-fs-micro);
   font-family: ui-monospace, monospace;
@@ -1543,7 +1510,7 @@
 }
 
 .diag-export-errors {
-  padding: var(--hos-panel-padding-default, 20px) 18px;
+  padding: var(--hos-panel-padding-default, 20px) 16px;
   border-radius: var(--hos-radius-card, 14px);
   background: linear-gradient(135deg, rgba(var(--set-danger-rgb), 0.08) 0%, rgba(0, 0, 0, 0.28) 100%);
   border: var(--hos-hairline) solid rgba(var(--set-danger-rgb), 0.24);
@@ -1583,7 +1550,7 @@
   padding: 2px 8px;
   border-radius: 6px;
   font-size: var(--diag-fs-micro);
-  font-weight: 800;
+  font-weight: 680;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--set-danger);
@@ -1626,7 +1593,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 18px;
+  padding: 14px 16px;
   border-bottom: var(--hos-hairline) solid var(--set-border-subtle);
   background: var(--set-glass-bg-subtle);
 }
@@ -1638,10 +1605,10 @@
 }
 
 .diag-export-preview__badge {
-  padding: 4px 11px;
+  padding: 4px 12px;
   border-radius: var(--hos-radius-pill);
   font-size: var(--diag-fs-micro);
-  font-weight: 800;
+  font-weight: 680;
   font-family: ui-monospace, monospace;
   color: var(--set-text-secondary);
   background: rgba(var(--set-info-rgb), 0.1);
@@ -1676,7 +1643,7 @@
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  padding: 16px 16px 18px;
+  padding: 16px 16px 16px;
   border-radius: var(--hos-radius-card, 14px);
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.035) 0%, rgba(0, 0, 0, 0.32) 100%);
   border: var(--hos-hairline) solid var(--set-border-subtle);
@@ -1704,7 +1671,7 @@
 .diag-export-guide__title {
   margin: 0;
   font-size: var(--diag-fs-body);
-  font-weight: 800;
+  font-weight: 680;
   color: var(--set-text-primary);
   line-height: 1.3;
 }
@@ -1724,7 +1691,7 @@
 }
 
 .diag-export-guide__codes code {
-  padding: 4px 9px;
+  padding: 4px 8px;
   border-radius: 8px;
   font-size: var(--diag-fs-micro);
   font-family: ui-monospace, monospace;
@@ -1781,7 +1748,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-bottom: 1.25rem;
+  padding-bottom: 20px;
 }
 
 .diagnostics-hub:has(.diag-runtime-shell) .settings-page-stack {
@@ -1806,14 +1773,10 @@
   overflow: hidden;
   gap: 12px;
   padding: 14px;
-  border-radius: var(--hos-radius-panel, 20px);
-  background:
-    radial-gradient(ellipse 80% 60% at 0% 0%, rgba(var(--set-info-rgb), 0.1) 0%, transparent 55%),
-    linear-gradient(168deg, rgba(255, 255, 255, 0.03) 0%, var(--diag-surface) 100%);
-  border: var(--hos-hairline) solid var(--diag-surface-border);
-  box-shadow:
-    0 12px 40px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border-radius: var(--wk-radius-card);
+  background: var(--wk-panel-bg);
+  border: var(--hos-hairline) solid var(--wk-hairline);
+  box-shadow: var(--wk-card-shadow);
 }
 
 .diag-runtime-toolbar {
@@ -1828,7 +1791,7 @@
 .diag-runtime-toolbar__title {
   margin: 4px 0 0;
   font-size: var(--diag-fs-title);
-  font-weight: 750;
+  font-weight: 680;
   color: var(--set-text-primary, #e2e8f0);
 }
 
@@ -1959,7 +1922,7 @@
   grid-template-columns: 92px 52px minmax(0, 1fr) auto;
   gap: 4px 10px;
   align-items: start;
-  padding: 3px 14px;
+  padding: 4px 14px;
   border-left: 2px solid transparent;
   color: #cbd5e1;
 }
@@ -1983,13 +1946,13 @@
 }
 
 .diag-runtime-line__ts {
-  color: #64748b;
+  color: var(--wk-muted-dim);
   white-space: nowrap;
 }
 
 .diag-runtime-line__level {
   text-transform: uppercase;
-  font-weight: 750;
+  font-weight: 680;
   font-size: var(--set-fs-micro, 12px);
   letter-spacing: 0.04em;
   color: var(--set-neutral);
@@ -2015,7 +1978,7 @@
 }
 
 .diag-runtime-line__ctx {
-  color: #5eead4;
+  color: var(--wk-accent-text);
   font-weight: 650;
   flex-shrink: 0;
 }
@@ -2027,7 +1990,7 @@
 }
 
 .diag-runtime-line__trace {
-  color: #64748b;
+  color: var(--wk-muted-dim);
   font-size: var(--set-fs-micro, 12px);
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -2060,13 +2023,13 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 18px 20px;
+  padding: 16px 20px;
   border-radius: var(--hos-radius-panel);
   background: linear-gradient(
     135deg,
     rgba(var(--set-info-rgb), 0.08) 0%,
     rgba(0, 0, 0, 0.3) 55%,
-    rgba(34, 211, 238, 0.05) 100%
+    rgba(var(--wk-accent-rgb), 0.05) 100%
   );
   border: var(--hos-hairline) solid rgba(var(--set-info-rgb), 0.16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
@@ -2089,11 +2052,11 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px 18px;
+  padding: 16px 16px;
   border-radius: var(--hos-radius-card);
   background: var(--diag-surface);
   border: var(--hos-hairline) solid var(--set-border-subtle);
-  border-left: 3px solid rgba(148, 163, 184, 0.5);
+  border-left: 3px solid rgba(137, 148, 157, 0.5);
   min-width: 0;
   transition:
     border-color 0.15s,
@@ -2125,7 +2088,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: rgba(148, 163, 184, 0.6);
+  background: rgba(137, 148, 157, 0.6);
 }
 
 .diag-job-state--ok {
@@ -2139,7 +2102,7 @@
 }
 
 .diag-job-state--off {
-  background: rgba(148, 163, 184, 0.35);
+  background: rgba(137, 148, 157, 0.35);
 }
 
 .diag-job-card__name {

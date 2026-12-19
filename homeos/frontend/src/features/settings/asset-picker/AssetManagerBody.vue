@@ -85,7 +85,7 @@ defineProps<{
 <style scoped>
 /* 作用域语义色类（替代 Tailwind 颜色工具类）。 */
 .amb-icon-info {
-  color: var(--set-info, #7dd3fc);
+  color: var(--set-info, var(--wk-accent-text));
 }
 .amb-text-muted {
   color: var(--set-text-secondary, rgba(255, 255, 255, 0.55));

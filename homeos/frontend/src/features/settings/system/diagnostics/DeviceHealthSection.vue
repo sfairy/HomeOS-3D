@@ -7,8 +7,6 @@ import { getDeviceHealthSummary, installFirmwareUpdate } from '@/domain/api/devi
 import type { DeviceHealthDomainCount, DeviceHealthSample } from '@/domain/api/device'
 import { getDomainLabel } from '@/domain/device/labels'
 import { formatLocaleNumber, formatLocaleTime } from '@/kernel/format/text'
-import '@/kernel/ui/hos-icon-btn.css'
-
 interface HealthBucket {
   count: number
   samples: DeviceHealthSample[]
@@ -276,21 +274,21 @@ onMounted(() => {
 
 .device-health__title {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wk-fs-base);
   font-weight: 600;
   color: var(--hos-text-strong);
 }
 
 .device-health__sub {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--wk-fs-micro);
   line-height: 1.4;
   color: var(--hos-text-tertiary);
 }
 
 .device-health__ok {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wk-fs-sm);
   color: var(--hos-color-success);
 }
 
@@ -311,7 +309,7 @@ onMounted(() => {
 }
 
 .device-health__kpi-label {
-  font-size: 10px;
+  font-size: var(--wk-fs-micro);
   letter-spacing: 0.05em;
   color: var(--hos-text-label);
 }
@@ -319,8 +317,8 @@ onMounted(() => {
 .device-health__kpi-value {
   display: flex;
   align-items: baseline;
-  gap: 5px;
-  font-size: 22px;
+  gap: 4px;
+  font-size: var(--wk-fs-metric);
   font-weight: 650;
   line-height: 1.15;
   color: var(--hos-text-strong);
@@ -337,13 +335,13 @@ onMounted(() => {
 }
 
 .device-health__kpi-unit {
-  font-size: 11px;
+  font-size: var(--wk-fs-micro);
   font-weight: 500;
   color: var(--hos-text-tertiary);
 }
 
 .device-health__kpi-note {
-  font-size: 10.5px;
+  font-size: var(--wk-fs-micro);
   color: var(--hos-text-tertiary);
 }
 
@@ -352,12 +350,12 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .device-health__breakdown-label {
   margin-right: 2px;
-  font-size: 10px;
+  font-size: var(--wk-fs-micro);
   letter-spacing: 0.05em;
   color: var(--hos-text-label);
 }
@@ -370,7 +368,7 @@ onMounted(() => {
   border-radius: var(--hos-radius-pill);
   border: var(--hos-hairline) solid var(--hos-border-hairline);
   background: var(--hos-surface-1);
-  font-size: 11px;
+  font-size: var(--wk-fs-micro);
   color: var(--hos-text-secondary);
   text-decoration: none;
   transition:
@@ -398,7 +396,7 @@ onMounted(() => {
 
 .device-health__chip-rest {
   padding: 2px;
-  font-size: 11px;
+  font-size: var(--wk-fs-micro);
   color: var(--hos-text-faint);
 }
 
@@ -416,8 +414,8 @@ onMounted(() => {
   align-items: center;
   gap: var(--hos-space-2);
   min-width: 0;
-  padding: 3px 0;
-  font-size: 12px;
+  padding: 4px 0;
+  font-size: var(--wk-fs-sm);
   line-height: 1.5;
   color: var(--hos-text-body);
 }
@@ -450,10 +448,10 @@ onMounted(() => {
 
 .device-health__row-chip {
   flex: 0 0 auto;
-  padding: 0 5px;
+  padding: 0 4px;
   border-radius: 5px;
   background: var(--hos-surface-3);
-  font-size: 10px;
+  font-size: var(--wk-fs-micro);
   line-height: 1.65;
   color: var(--hos-text-tertiary);
 }
@@ -464,12 +462,12 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: var(--hos-radius-pill);
   border: var(--hos-hairline) solid var(--hos-border-subtle);
   background: var(--hos-surface-3);
   color: var(--hos-text-primary);
-  font-size: 11px;
+  font-size: var(--wk-fs-micro);
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -494,7 +492,7 @@ onMounted(() => {
 
 .device-health__more {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--wk-fs-micro);
   color: var(--hos-text-tertiary);
 }
 
@@ -510,7 +508,7 @@ onMounted(() => {
 
 .device-health__error {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--wk-fs-micro);
   color: var(--hos-color-danger);
 }
 </style>

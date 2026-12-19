@@ -146,7 +146,7 @@
           </p>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
-              <p class="text-sm text-white font-medium">{{ localTerminalLabel }}</p>
+              <p class="pd-local-title">{{ localTerminalLabel }}</p>
               <p class="text-[12px] pd-mono-faint font-mono mt-0.5">
                 {{ shortClientId(localClientId) }}
               </p>

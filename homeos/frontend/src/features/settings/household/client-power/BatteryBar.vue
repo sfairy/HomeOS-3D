@@ -39,4 +39,3 @@ defineProps({
     </div>
   </div>
 </template>
-<style src="./client-power.css"></style>

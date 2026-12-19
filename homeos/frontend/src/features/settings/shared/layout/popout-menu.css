@@ -41,9 +41,9 @@
 }
 
 .settings-popout-group-head {
-  padding: 5px 12px;
+  padding: 4px 12px;
   font-size: var(--hos-fs-2);
-  font-weight: 800;
+  font-weight: 680;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--hos-dd-group-color);

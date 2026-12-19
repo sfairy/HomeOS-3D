@@ -273,4 +273,3 @@ const embedFlowSummary = computed(() => {
 })
 </script>
 
-<style src="./layout-panels.css"></style>

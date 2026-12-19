@@ -198,13 +198,13 @@ onMounted(() => {
 }
 
 .settings-overview-tile.is-ok {
-  border-left-color: var(--set-success, #34d399);
+  border-left-color: var(--set-success, var(--wk-success));
   background: linear-gradient(165deg, rgba(52, 211, 153, 0.14) 0%, rgba(0, 0, 0, 0.22) 100%);
 }
 
 .settings-overview-tile.is-warn {
-  border-left-color: var(--set-warn, #fbbf24);
-  background: linear-gradient(165deg, rgba(251, 191, 36, 0.14) 0%, rgba(0, 0, 0, 0.22) 100%);
+  border-left-color: var(--set-warn, var(--wk-accent));
+  background: linear-gradient(165deg, rgba(var(--wk-accent-rgb), 0.14) 0%, rgba(0, 0, 0, 0.22) 100%);
 }
 
 .settings-overview-tile.is-bad {
@@ -213,8 +213,8 @@ onMounted(() => {
 }
 
 .settings-overview-tile.is-sky {
-  border-left-color: var(--set-info, #38bdf8);
-  background: linear-gradient(165deg, rgba(56, 189, 248, 0.12) 0%, rgba(0, 0, 0, 0.22) 100%);
+  border-left-color: var(--set-info, var(--wk-accent-text));
+  background: linear-gradient(165deg, rgba(var(--wk-accent-rgb), 0.12) 0%, rgba(0, 0, 0, 0.22) 100%);
 }
 
 .settings-overview-tile.is-muted {
@@ -224,20 +224,20 @@ onMounted(() => {
 .settings-overview-tile__val {
   flex-shrink: 0;
   min-width: 2.2ch;
-  font-size: 22px;
-  font-weight: 800;
+  font-size: var(--wk-fs-metric);
+  font-weight: 680;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
   line-height: 1;
-  color: #fff;
+  color: var(--wk-ink);
 }
 
 .settings-overview-tile.is-ok .settings-overview-tile__val {
-  color: var(--set-success, #6ee7b7);
+  color: var(--set-success, var(--wk-success-text));
 }
 
 .settings-overview-tile.is-warn .settings-overview-tile__val {
-  color: var(--set-warn, #fcd34d);
+  color: var(--set-warn, var(--wk-warning-text));
 }
 
 .settings-overview-tile.is-bad .settings-overview-tile__val {
@@ -245,7 +245,7 @@ onMounted(() => {
 }
 
 .settings-overview-tile.is-sky .settings-overview-tile__val {
-  color: var(--set-info, #7dd3fc);
+  color: var(--set-info, var(--wk-accent-text));
 }
 
 .settings-overview-tile__copy {
@@ -262,14 +262,14 @@ onMounted(() => {
   gap: 8px;
   font-size: var(--set-fs-micro, 12px);
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--wk-ink-body);
   line-height: 1.2;
 }
 
 .settings-overview-tile__cta {
   font-size: var(--premium-fs-micro, 12px);
   font-weight: 700;
-  color: #7dd3fc;
+  color: var(--wk-accent-text);
   opacity: 0.9;
 }
 
@@ -312,11 +312,11 @@ onMounted(() => {
 }
 
 .settings-overview-recent__chip {
-  padding: 5px 10px;
+  padding: 4px 10px;
   border-radius: var(--hos-radius-pill);
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--wk-ink-body);
   font-size: var(--premium-fs-micro, 12px);
   font-weight: 600;
   text-decoration: none;
@@ -329,7 +329,7 @@ onMounted(() => {
 .settings-overview-recent__chip:hover {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.24);
-  color: #fff;
+  color: var(--wk-ink);
 }
 
 @container hos-canvas (max-width: 640px) {

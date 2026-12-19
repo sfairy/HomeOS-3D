@@ -48,4 +48,3 @@ defineProps({
     </div>
   </div>
 </template>
-<style src="./setup-wizard.css"></style>

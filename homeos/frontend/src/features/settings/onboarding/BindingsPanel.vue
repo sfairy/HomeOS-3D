@@ -421,4 +421,3 @@ onMounted(async () => {
 })
 </script>
 
-<style src="../shared/bindings-theme.css"></style>

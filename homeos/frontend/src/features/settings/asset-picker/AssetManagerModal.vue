@@ -78,4 +78,3 @@ useBackgroundInert(rootRef, isActive)
 useBodyScrollLock(isActive, '素材管理器')
 </script>
 
-<style src="./asset-picker.css"></style>

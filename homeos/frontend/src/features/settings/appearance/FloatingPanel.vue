@@ -69,8 +69,6 @@ import FloatingWidgetRow from './floating/WidgetRow.vue'
 import { useLayoutConfigRef } from '@/domain/layout/use-layout-config-ref'
 import { useFloatingWidgets } from '@/features/settings/appearance/use-layout-floating'
 import { useFloatingPanelDisplay } from '@/features/settings/appearance/use-layout-floating'
-import './floating/floating.css'
-
 defineProps({ activeTab: { type: String, default: 'floating' } })
 
 const { layoutStore, layoutConfig } = useLayoutConfigRef()

@@ -7,6 +7,7 @@ import {
   collectAuditFiles,
   finish,
   isGeneratedSceneCopy,
+  parseVueScript,
   parseVueStyles,
   parseVueTemplate,
   scanTags,
@@ -20,27 +21,169 @@ const issues = []
 
 const files = collectAuditFiles()
 
-// 1) 同一份 CSS 被多个文件引用（跨 chunk 重复的根因）
+// 1) 同一份 CSS 被多个文件引用（跨 chunk 重复的根因）。
+// 三种入口都要算：CSS 的 `@import`、Vue SFC 的 `<style src>`、JS/TS 的 `import '*.css'`。
+// 后台（设置域 / 商店 admin）一律不允许重复导入；后台之外的既有项必须逐条登记理由与导入数，
+// 新增或数量漂移都会重新报出来（与 DEEP_WATCH_VERIFIED 同思路）。
 /** @type {Map<string, Set<string>>} css 绝对路径 → 引用它的文件 */
 const cssImporters = new Map()
+/** @param {string} cssFile @param {string} importerRel */
+function recordCssImporter(cssFile, importerRel) {
+  const bucket = cssImporters.get(cssFile) ?? new Set()
+  bucket.add(importerRel)
+  cssImporters.set(cssFile, bucket)
+}
+/** 找出 JS/TS 里所有静态 CSS import（`import './a.css'` / `import x from './a.css'`）。 */
+function collectJsCssImports(source) {
+  const out = []
+  for (const match of source.matchAll(/(?:^|\n)\s*import\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+\.css)['"]/g)) {
+    out.push(match[1])
+  }
+  return out
+}
 for (const entry of files) {
   if (!/\.(vue|ts|css)$/.test(entry.rel)) continue
   if (!entry.rel.startsWith('homeos/frontend/src') && !entry.rel.startsWith('homeos-store/frontend/src')) continue
   const source = readFileSync(entry.file, 'utf8')
-  for (const match of source.matchAll(/@import\s+(?:url\()?['"]([^'"]+\.css)['"]/g)) {
-    const specifier = match[1]
+  const add = (specifier) => {
     const resolved = resolveCssSpecifier(entry.file, specifier)
-    if (!resolved) continue
-    const bucket = cssImporters.get(resolved) ?? new Set()
-    bucket.add(entry.rel)
-    cssImporters.set(resolved, bucket)
+    if (resolved) recordCssImporter(resolved, entry.rel)
+  }
+  if (entry.rel.endsWith('.vue')) {
+    for (const style of parseVueStyles(entry.file)) {
+      if (style.src) add(style.src)
+      for (const match of style.content.matchAll(/@import\s+(?:url\()?['"]([^'"]+\.css)['"]/g)) add(match[1])
+    }
+    const script = parseVueScript(entry.file)
+    if (script) for (const specifier of collectJsCssImports(script)) add(specifier)
+  } else if (entry.rel.endsWith('.css')) {
+    for (const match of source.matchAll(/@import\s+(?:url\()?['"]([^'"]+\.css)['"]/g)) add(match[1])
+  } else {
+    for (const specifier of collectJsCssImports(source)) add(specifier)
   }
 }
-// 只报「被两个以上**路由组件**各自引用」的：那才是构建后分处两个异步 chunk、各下载一次的复制。同一个功能目录里的若干弹窗互相引用同一份基础样式属正常（它们本来就落在同一个 chunk 里），报出来只会淹没真正的信号。
-const ROUTE_COMPONENT = /(Page|View)\.vue$|\/entries\/[^/]+\.vue$/
+
+/**
+ * 已核验的非后台多入口样式：文件必须能独立挂载或属于既有跨模块共享原语，且与当前导入数一致。
+ * 后台 / 设置域不在白名单里：任何重复导入都必须消除。
+ * 键为仓库相对路径；count 是直接引用方数量。
+ */
+const VERIFIED_CSS_MULTI_IMPORTERS = new Map([
+  // 非后台业务组件的既有共享样式：组件可单独挂载，本次只治理设置域 / 商店后台，不扩大范围。
+  [
+    'homeos/frontend/src/features/earthquake/earthquake.css',
+    { count: 6, reason: '震情弹层、解锁、向导与历史分析可独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/kernel/ui/primitives/primitives.css',
+    { count: 5, reason: '内核基础原语，各原语组件可独立挂载（非后台范围）' },
+  ],
+  ['homeos/frontend/src/features/device/panels.css', { count: 4, reason: '设备面板子组件可独立挂载（非后台范围）' }],
+  [
+    'homeos/frontend/src/features/energy/climate/home-climate-chart/home-climate-chart.css',
+    { count: 4, reason: '气候图表图表体/外壳/摘要可独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/features/entity/popups/popup-entities.css',
+    { count: 4, reason: '实体弹层壳体与子弹层可独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/kernel/ui/popup-base.css',
+    { count: 4, reason: '弹层基础样式，各实体弹层可独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/features/weather/weather.css',
+    { count: 4, reason: '天气组件、预报、生活指数与日出信息可独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/kernel/ui/hos-glass-shell.css',
+    { count: 3, reason: '玻璃壳配方被弹窗/锚定弹层/基础弹层分别引用（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/features/dashboard/shell/dashboard.css',
+    { count: 3, reason: '仪表盘侧栏、页脚与电量卡可独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/features/notifications/notifications.css',
+    { count: 3, reason: '通知抽屉、分析页与门铃弹窗可独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/kernel/ui/utility-meter-popup.css',
+    { count: 3, reason: '水电气表弹层及其信息卡可独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/features/home-mode/editor/home-mode.css',
+    { count: 3, reason: '家庭模式编辑器的动作/日志/面板 section 可独立挂载；本次只按后台作用域覆盖配色' },
+  ],
+  [
+    'homeos/frontend/src/features/security/security.css',
+    { count: 3, reason: '安防主页面、区域监控与区域编辑器可独立挂载（非后台范围）' },
+  ],
+  [
+    'packages/shared/src/styles/design-tokens.css',
+    { count: 2, reason: '两套前端各自的入口都需先加载 canonical 令牌（跨 App，不共享构建）' },
+  ],
+  [
+    'packages/shared/src/styles/touch-a11y.css',
+    { count: 2, reason: '两套前端各自的无障碍基线入口（跨 App，不共享构建）' },
+  ],
+  [
+    'homeos/frontend/src/kernel/ui/popup-pointer.css',
+    { count: 2, reason: '锚定弹层与基础弹层各自可独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/domain/widget/widget.css',
+    { count: 2, reason: '快捷操作卡与天气面板可独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/features/device/device-group/device-group.css',
+    { count: 2, reason: '设备分组弹窗与成员列表可独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/features/entity/modals.css',
+    { count: 2, reason: '实体控制宿主与选择弹窗可独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/features/entity/popups/popup-accents.css',
+    { count: 2, reason: '实体弹层主题类被多个弹层直接引用（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/kernel/ui/list-page/dual-pane.css',
+    { count: 2, reason: '事件与通知两个列表路由各自独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/kernel/ui/list-page/analytics.css',
+    { count: 2, reason: '事件与通知分析页各自独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/features/media/media.css',
+    { count: 2, reason: '媒体迷你部件与播放列表部件可独立挂载（非后台范围）' },
+  ],
+  [
+    'homeos/frontend/src/studio/chrome/chrome.css',
+    { count: 2, reason: '3D 视图与仪表盘编辑器入口各自独立加载（创作面，不在本次范围）' },
+  ],
+  [
+    'homeos/frontend/src/studio/chrome/native-dialogs.css',
+    { count: 2, reason: '3D 视图与仪表盘编辑器入口各自独立加载（创作面，不在本次范围）' },
+  ],
+  [
+    'homeos/frontend/src/kernel/ui/list-page/premium-head.css',
+    { count: 2, reason: '非后台列表页壳与设置页共享页头原语，构建入口不同（设置域组件已不再直接引用）' },
+  ],
+])
+
+const SETTINGS_OR_ADMIN_CSS =
+  /^(?:homeos\/frontend\/src\/features\/settings\/|homeos-store\/frontend\/src\/features\/admin\/)/
 for (const [cssFile, importers] of [...cssImporters].sort((a, b) => b[1].size - a[1].size)) {
-  const routeImporters = [...importers].filter((rel) => ROUTE_COMPONENT.test(rel))
-  if (routeImporters.length < 2) continue
+  if (importers.size < 2) continue
+  const rel = relative(ROOT, cssFile)
+  if (SETTINGS_OR_ADMIN_CSS.test(rel)) {
+    // 设置域 / 商店后台：零容忍，下面直接报。
+  } else {
+    const verified = VERIFIED_CSS_MULTI_IMPORTERS.get(rel)
+    if (verified && verified.count === importers.size) continue
+  }
   let size = 0
   try {
     size = statSync(cssFile).size
@@ -50,8 +193,8 @@ for (const [cssFile, importers] of [...cssImporters].sort((a, b) => b[1].size - 
   issues.push({
     rule: 'css-import-multi-importer',
     severity: 'P1',
-    file: relative(ROOT, cssFile),
-    message: `被 ${routeImporters.length} 个路由组件各自 @import（约 ${Math.round(size / 1024)} KB）：${routeImporters.sort().join('、')}。构建后会在每个路由的 chunk 里各存一份`,
+    file: rel,
+    message: `被 ${importers.size} 个文件直接引入（约 ${Math.round(size / 1024)} KB）：${[...importers].sort().join('、')}。构建后会在每个引用方的 chunk 里各存一份`,
   })
 }
 
@@ -330,6 +473,10 @@ for (const dir of ['homeos/frontend/public/static/vendor', 'homeos-store/fronten
   assetSizes[dir] = directorySize(join(ROOT, dir))
 }
 
+// CSS 重复基线：源码里的重复选择器 + dist 构建产物里重复的规则字节（供瘦身前后的量化对比）。
+const sourceDuplicate = countSourceDuplicateSelectors(cssSegments)
+const distDuplicate = collectDistCssDuplicateMetrics()
+
 const code = finish(
   'perf-audit',
   issues,
@@ -341,6 +488,8 @@ const code = finish(
     cancelAnimationFrame: cancelRafCount,
     perfTierMirroredToHtml,
     deepWatchVerified: verifiedDeepWatch,
+    ...sourceDuplicate,
+    ...distDuplicate,
     ...assetSizes,
   },
   { failOn: ['P0', 'P1'] },
@@ -348,6 +497,154 @@ const code = finish(
 process.exit(code)
 
 // 辅助
+
+function normalizeCssBody(body) {
+  return body
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/;+\s*$/, '')
+}
+
+/**
+ * 供重复统计用的轻量规则提取器：跳过 @keyframes / @font-face，递归进入 @media / @supports 等条件块。
+ * `splitCssRules` 遇到 `@font-face { ... ; }` 会把后续内容截断，所以重复统计不用它。
+ */
+function collectRulesForMetrics(css) {
+  const rules = []
+  const visit = (text, atRules) => {
+    let i = 0
+    const n = text.length
+    while (i < n) {
+      while (i < n && /\s/.test(text[i])) i += 1
+      if (i >= n) break
+      if (text[i] === '/' && text[i + 1] === '*') {
+        const end = text.indexOf('*/', i + 2)
+        i = end === -1 ? n : end + 2
+        continue
+      }
+      if (text[i] === '@') {
+        let j = i
+        while (j < n && text[j] !== '{' && text[j] !== ';') j += 1
+        if (j >= n) break
+        if (text[j] === ';') {
+          i = j + 1
+          continue
+        }
+        const prelude = text.slice(i, j).replace(/\s+/g, ' ').trim()
+        const end = findBlockEnd(text, j)
+        if (end < 0) break
+        if (/^@(?:media|supports|container|layer)\b/i.test(prelude)) {
+          visit(text.slice(j + 1, end), [...atRules, prelude])
+        }
+        i = end + 1
+        continue
+      }
+      if (text[i] === '}') {
+        i += 1
+        continue
+      }
+      let j = i
+      while (j < n && text[j] !== '{' && text[j] !== '}') {
+        if (text[j] === '/' && text[j + 1] === '*') {
+          const end = text.indexOf('*/', j + 2)
+          j = end === -1 ? n : end + 2
+          continue
+        }
+        j += 1
+      }
+      if (j >= n || text[j] === '}') {
+        i = j + 1
+        continue
+      }
+      const selector = text
+        .slice(i, j)
+        .replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+      const end = findBlockEnd(text, j)
+      if (end < 0) break
+      if (selector) rules.push({ selector, body: text.slice(j + 1, end), atRules })
+      i = end + 1
+    }
+  }
+  visit(css, [])
+  return rules
+}
+
+function countSourceDuplicateSelectors(segments) {
+  /** @type {Map<string, number>} */
+  const occurrences = new Map()
+  /** @type {Map<string, Set<string>>} */
+  const distinctBodies = new Map()
+  for (const segment of segments) {
+    const css = maskCssComments(segment.css)
+    for (const rule of collectRulesForMetrics(css)) {
+      const body = normalizeCssBody(rule.body)
+      for (const selector of splitSelectorList(rule.selector)) {
+        occurrences.set(selector, (occurrences.get(selector) ?? 0) + 1)
+        const bucket = distinctBodies.get(selector) ?? new Set()
+        bucket.add(body)
+        distinctBodies.set(selector, bucket)
+      }
+    }
+  }
+  let duplicateSelectors = 0
+  let differentBody = 0
+  for (const [selector, count] of occurrences) {
+    if (count > 1) duplicateSelectors += count - 1
+    if ((distinctBodies.get(selector)?.size ?? 0) > 1) differentBody += 1
+  }
+  return {
+    sourceUniqueSelectors: occurrences.size,
+    sourceDuplicateSelectors: duplicateSelectors,
+    sourceDuplicateSelectorsDifferentBody: differentBody,
+  }
+}
+
+function collectDistCssDuplicateMetrics() {
+  const distDir = join(ROOT, 'dist')
+  const distStat = statSync(distDir, { throwIfNoEntry: false })
+  if (!distStat?.isDirectory()) {
+    return { distCssFiles: 0, distCssBytes: 0, distDuplicateRules: 0, distDuplicateBytes: 0 }
+  }
+  const cssFiles = walk(distDir, ['.css']).filter((file) => {
+    try {
+      return statSync(file).isFile()
+    } catch {
+      return false
+    }
+  })
+  let totalBytes = 0
+  /** @type {Map<string, { count: number, bytes: number }>} */
+  const ruleCounts = new Map()
+  for (const file of cssFiles) {
+    const source = readFileSync(file, 'utf8')
+    totalBytes += Buffer.byteLength(source)
+    const css = maskCssComments(source)
+    for (const rule of collectRulesForMetrics(css)) {
+      const selector = rule.selector.replace(/\s+/g, ' ').trim()
+      const body = normalizeCssBody(rule.body)
+      const key = `${rule.atRules.join('>')}||${selector}{${body}}`
+      const bytes = Buffer.byteLength(key)
+      const entry = ruleCounts.get(key) ?? { count: 0, bytes }
+      entry.count += 1
+      ruleCounts.set(key, entry)
+    }
+  }
+  let duplicateRules = 0
+  let duplicateBytes = 0
+  for (const entry of ruleCounts.values()) {
+    if (entry.count < 2) continue
+    duplicateRules += entry.count - 1
+    duplicateBytes += (entry.count - 1) * entry.bytes
+  }
+  return {
+    distCssFiles: cssFiles.length,
+    distCssBytes: totalBytes,
+    distDuplicateRules: duplicateRules,
+    distDuplicateBytes: duplicateBytes,
+  }
+}
 
 /** 把规则的选择器列表按顶层逗号拆开（不拆 `:is(a, b)` 等括号内的逗号）。 */
 function splitSelectorList(selector) {
@@ -369,16 +666,15 @@ function splitSelectorList(selector) {
   return out
 }
 
-/** 把 `@import './x.css'` 解析成绝对路径；`@/` 前缀按两套前端的 `src` 别名解析。 */
+/** 把 `@import './x.css'` / `<style src>` / `import '*.css'` 解析成绝对路径；`@/` 前缀按引用方所属前端的 `src` 别名解析。 */
 function resolveCssSpecifier(fromFile, specifier) {
   const base = dirname(fromFile)
   if (specifier.startsWith('@/')) {
     const rel = specifier.slice(2)
-    const candidates = [
-      join(ROOT, 'homeos/frontend/src', rel),
-      join(ROOT, 'homeos-store/frontend/src', rel),
-      join(ROOT, 'packages/shared/src', rel),
-    ]
+    const roots = fromFile.includes('/homeos-store/frontend/src/')
+      ? ['homeos-store/frontend/src', 'packages/shared/src', 'homeos/frontend/src']
+      : ['homeos/frontend/src', 'packages/shared/src', 'homeos-store/frontend/src']
+    const candidates = roots.map((root) => join(ROOT, root, rel))
     return candidates.find((candidate) => exists(candidate)) ?? null
   }
   if (specifier.startsWith('.')) {

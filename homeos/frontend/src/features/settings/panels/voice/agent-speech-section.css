@@ -7,7 +7,7 @@
 .vox-synth {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 18px;
+  gap: 16px;
   align-items: stretch;
 }
 
@@ -24,7 +24,7 @@
 }
 
 .vox-synth__col--sliders {
-  gap: 18px;
+  gap: 16px;
   padding: 12px 14px;
   border-radius: 12px;
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.06);

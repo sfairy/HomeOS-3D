@@ -41,4 +41,3 @@ function formatAuditKeys(entry) {
 }
 </script>
 
-<style src="./config-fields.css"></style>

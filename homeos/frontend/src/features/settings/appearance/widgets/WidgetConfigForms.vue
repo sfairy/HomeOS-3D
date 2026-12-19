@@ -122,4 +122,3 @@ const playerEntitiesList = computed({
   </WidgetConfigShell>
 </template>
 
-<style src="../layout-panels.css"></style>

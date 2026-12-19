@@ -39,7 +39,7 @@
   flex-shrink: 0;
   border-radius: var(--hos-radius-card);
   font-size: var(--premium-fs-micro);
-  font-weight: 800;
+  font-weight: 680;
   color: var(--page-accent-text);
   background: var(--page-accent-bg-strong);
   border: var(--hos-hairline) solid var(--page-accent-border);

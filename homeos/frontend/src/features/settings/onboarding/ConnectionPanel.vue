@@ -127,4 +127,3 @@ const {
   cancelChanges,
 } = useConnectionPanel(() => props.activeTab)
 </script>
-<style src="./connection/connection.css"></style>

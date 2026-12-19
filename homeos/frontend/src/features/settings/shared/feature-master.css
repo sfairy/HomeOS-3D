@@ -52,11 +52,11 @@
   font-size: var(--premium-fs-caption);
   font-weight: 700;
   line-height: 1.3;
-  color: #fff;
+  color: var(--wk-ink);
 }
 
 .settings-feature-master__hint {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-size: var(--set-fs-micro, 12px);
   line-height: 1.4;
   color: var(--set-text-faint);
@@ -79,16 +79,16 @@
   --sfm-accent-border: rgba(var(--set-info-rgb), 0.22);
   --sfm-on-bg: rgba(var(--set-info-rgb), 0.14);
   --sfm-on-border: rgba(var(--set-info-rgb), 0.3);
-  --sfm-on-icon-bg: rgba(14, 165, 233, 0.32);
+  --sfm-on-icon-bg: rgba(var(--wk-accent-rgb), 0.32);
 }
 
 .settings-feature-master--info {
-  --sfm-accent: var(--set-info, #38bdf8);
+  --sfm-accent: var(--set-info, var(--wk-accent-text));
   --sfm-accent-bg: var(--set-info-bg, rgba(var(--set-info-rgb), 0.12));
   --sfm-accent-border: var(--set-info-border, rgba(var(--set-info-rgb), 0.22));
   --sfm-on-bg: rgba(var(--set-info-rgb), 0.12);
   --sfm-on-border: rgba(var(--set-info-rgb), 0.28);
-  --sfm-on-icon-bg: rgba(14, 165, 233, 0.32);
+  --sfm-on-icon-bg: rgba(var(--wk-accent-rgb), 0.32);
 }
 
 .settings-feature-master--rose {
@@ -101,7 +101,7 @@
 }
 
 .settings-feature-master--amber {
-  --sfm-accent: #fdba74;
+  --sfm-accent: var(--wk-accent-text);
   --sfm-accent-bg: rgba(251, 146, 60, 0.12);
   --sfm-accent-border: rgba(251, 146, 60, 0.22);
   --sfm-on-bg: rgba(251, 146, 60, 0.14);
@@ -110,16 +110,16 @@
 }
 
 .settings-feature-master--accent {
-  --sfm-accent: var(--page-accent, #7eb8ff);
-  --sfm-accent-bg: rgba(var(--page-accent-rgb, 126, 184, 255), 0.14);
-  --sfm-accent-border: rgba(var(--page-accent-rgb, 126, 184, 255), 0.24);
-  --sfm-on-bg: rgba(var(--page-accent-rgb, 126, 184, 255), 0.14);
-  --sfm-on-border: rgba(var(--page-accent-rgb, 126, 184, 255), 0.3);
-  --sfm-on-icon-bg: rgba(var(--page-accent-rgb, 126, 184, 255), 0.36);
+  --sfm-accent: var(--page-accent, var(--wk-accent));
+  --sfm-accent-bg: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.14);
+  --sfm-accent-border: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.24);
+  --sfm-on-bg: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.14);
+  --sfm-on-border: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.3);
+  --sfm-on-icon-bg: rgba(var(--page-accent-rgb, var(--wk-accent-rgb)), 0.36);
 }
 
 .settings-feature-master--emerald {
-  --sfm-accent: var(--set-success, #34d399);
+  --sfm-accent: var(--set-success, var(--wk-success));
   --sfm-accent-bg: rgba(var(--set-success-rgb), 0.12);
   --sfm-accent-border: rgba(var(--set-success-rgb), 0.22);
   --sfm-on-bg: rgba(var(--set-success-rgb), 0.12);
@@ -134,7 +134,7 @@
 }
 
 .settings-feature-master--on .settings-feature-master__icon {
-  color: #fff;
+  color: var(--wk-ink);
   background: var(--sfm-on-icon-bg);
   border-color: transparent;
 }

@@ -1,26 +1,22 @@
-@import "./hero-card-shell.css";
-
 /* 链路 band · 全设置页复用（语音/管家/连接/绑定/告警等） */
 
 .settings-flow-band {
   padding: var(--hos-space-md, 12px) var(--hos-space-lg, 16px) var(--hos-space-md, 14px);
-  border-radius: var(--hos-radius-card, 14px);
-  border: var(--hos-hairline) solid var(--hos-glass-border);
-  background:
-    radial-gradient(ellipse 85% 120% at 0% 0%, var(--flow-glow-a) 0%, transparent 58%),
-    radial-gradient(ellipse 55% 45% at 100% 0%, var(--flow-glow-b) 0%, transparent 50%), rgba(0, 0, 0, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border-radius: var(--wk-radius-nested);
+  border: var(--hos-hairline) solid var(--wk-hairline);
+  background: var(--wk-nested-bg);
+  box-shadow: none;
 }
 
 .settings-flow-band__hint {
   margin: 8px 0 0;
-  font-size: 0.75rem;
+  font-size: var(--wk-fs-sm);
   line-height: 1.4;
   color: var(--set-text-label);
   padding: 6px 8px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.16);
-  border: var(--hos-hairline) solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--wk-radius-control-sm);
+  background: var(--wk-field);
+  border: var(--hos-hairline) solid var(--wk-hairline);
 }
 
 .settings-flow__icon {
@@ -30,85 +26,36 @@
 }
 
 /* 节点语义色 */
-.settings-flow__node--in {
-  color: var(--page-accent-secondary, var(--set-info));
-  background: linear-gradient(
-    160deg,
-    rgba(var(--page-accent-secondary-rgb, 56, 189, 248), 0.16) 0%,
-    rgba(var(--page-accent-secondary-rgb, 56, 189, 248), 0.05) 100%
-  );
-  border-color: rgba(var(--page-accent-secondary-rgb, 56, 189, 248), 0.28);
-  box-shadow: 0 4px 16px rgba(var(--page-accent-secondary-rgb, 56, 189, 248), 0.08);
-}
-
+.settings-flow__node--in,
 .settings-flow__node--mid,
-.settings-flow__node--accent {
-  color: var(--page-accent, #7eb8ff);
-  background: linear-gradient(
-    160deg,
-    rgba(var(--page-accent-rgb, 126, 184, 255), 0.14) 0%,
-    rgba(var(--page-accent-rgb, 126, 184, 255), 0.05) 100%
-  );
-  border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.24);
-  box-shadow: 0 4px 16px rgba(var(--page-accent-rgb, 126, 184, 255), 0.08);
-}
-
+.settings-flow__node--accent,
 .settings-flow__node--exec,
-.settings-flow__node--amber {
-  color: var(--set-warn, #fbbf24);
-  background: linear-gradient(160deg, rgba(var(--set-warn-rgb), 0.16) 0%, rgba(245, 158, 11, 0.06) 100%);
-  border-color: rgba(var(--set-warn-rgb), 0.28);
-  box-shadow: 0 4px 16px rgba(var(--set-warn-rgb), 0.08);
-}
-
+.settings-flow__node--amber,
 .settings-flow__node--out,
-.settings-flow__node--emerald {
-  color: var(--set-success, #34d399);
-  background: linear-gradient(165deg, rgba(var(--set-success-rgb), 0.14) 0%, rgba(var(--set-success-rgb), 0.05) 100%);
-  border-color: rgba(var(--set-success-rgb), 0.28);
-  box-shadow: 0 4px 16px rgba(var(--set-success-rgb), 0.08);
-}
-
-.settings-flow__node--sky {
-  color: var(--set-info, #38bdf8);
-  background: linear-gradient(160deg, rgba(var(--set-info-rgb), 0.16) 0%, rgba(var(--set-info-rgb), 0.05) 100%);
-  border-color: rgba(var(--set-info-rgb), 0.28);
-  box-shadow: 0 4px 16px rgba(var(--set-info-rgb), 0.08);
-}
-
+.settings-flow__node--emerald,
+.settings-flow__node--sky,
 .settings-flow__node--secondary {
-  color: var(--page-accent-secondary, var(--set-info));
-  background: linear-gradient(
-    160deg,
-    rgba(var(--page-accent-secondary-rgb, 56, 189, 248), 0.14) 0%,
-    rgba(var(--page-accent-secondary-rgb, 56, 189, 248), 0.05) 100%
-  );
-  border-color: rgba(var(--page-accent-secondary-rgb, 56, 189, 248), 0.24);
-  box-shadow: 0 4px 16px rgba(var(--page-accent-secondary-rgb, 56, 189, 248), 0.08);
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft);
+  border-color: var(--wk-accent-line);
+  box-shadow: none;
 }
 
 /* 统计卡片 · 层次感 */
 .settings-flow-hub .hub-stat.settings-flow-stat {
   position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  padding: 9px 10px 8px;
+  padding: 8px 10px 8px;
   min-width: 72px;
-  border-radius: var(--hos-radius-card);
-  border: var(--hos-hairline) solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--wk-radius-nested);
+  border: var(--hos-hairline) solid var(--wk-hairline);
   border-left-width: 3px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 4px 18px rgba(0, 0, 0, 0.24);
+  border-left-color: var(--wk-accent);
+  background: var(--wk-nested-bg);
+  box-shadow: none;
 }
 
 .settings-flow-hub .hub-stat.settings-flow-stat::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 90% 90% at 0% 0%, rgba(255, 255, 255, 0.07) 0%, transparent 58%);
-  pointer-events: none;
-  z-index: 0;
+  display: none;
 }
 
 .settings-flow-hub .hub-stat.settings-flow-stat > * {
@@ -118,7 +65,7 @@
 
 .settings-flow-hub .hub-stat__val {
   font-size: var(--premium-fs-body);
-  font-weight: 800;
+  font-weight: 680;
 }
 
 .settings-flow-hub .hub-stat__lbl {
@@ -127,72 +74,26 @@
   color: var(--hos-text-secondary);
 }
 
-.settings-flow-hub .hub-stat.settings-flow-stat--accent {
-  background: linear-gradient(165deg, rgba(var(--page-accent-rgb, 129, 140, 248), 0.2) 0%, rgba(0, 0, 0, 0.34) 100%);
-  border-color: rgba(var(--page-accent-rgb, 129, 140, 248), 0.3);
-  border-left-color: rgba(var(--page-accent-rgb, 129, 140, 248), 0.88);
-}
-
-.settings-flow-hub .hub-stat.settings-flow-stat--secondary {
-  background: linear-gradient(
-    165deg,
-    rgba(var(--page-accent-secondary-rgb, 56, 189, 248), 0.2) 0%,
-    rgba(0, 0, 0, 0.34) 100%
-  );
-  border-color: rgba(var(--page-accent-secondary-rgb, 56, 189, 248), 0.3);
-  border-left-color: rgba(var(--page-accent-secondary-rgb, 56, 189, 248), 0.88);
-}
-
-.settings-flow-hub .hub-stat.settings-flow-stat--emerald {
-  background: linear-gradient(165deg, rgba(var(--set-success-rgb), 0.2) 0%, rgba(0, 0, 0, 0.34) 100%);
-  border-color: rgba(var(--set-success-rgb), 0.3);
-  border-left-color: var(--set-success, #34d399);
-}
-
-.settings-flow-hub .hub-stat.settings-flow-stat--amber {
-  background: linear-gradient(165deg, rgba(var(--set-warn-rgb), 0.2) 0%, rgba(0, 0, 0, 0.34) 100%);
-  border-color: rgba(var(--set-warn-rgb), 0.32);
-  border-left-color: var(--set-warn, #fbbf24);
-}
-
-.settings-flow-hub .hub-stat.settings-flow-stat--sky {
-  background: linear-gradient(165deg, rgba(var(--set-info-rgb), 0.18) 0%, rgba(0, 0, 0, 0.34) 100%);
-  border-color: rgba(var(--set-info-rgb), 0.28);
-  border-left-color: var(--set-info, #38bdf8);
-}
-
-.settings-flow-hub .hub-stat.settings-flow-stat--rose {
-  background: linear-gradient(165deg, rgba(244, 63, 94, 0.18) 0%, rgba(0, 0, 0, 0.34) 100%);
-  border-color: rgba(244, 63, 94, 0.28);
-  border-left-color: #f43f5e;
-}
-
+.settings-flow-hub .hub-stat.settings-flow-stat--accent,
+.settings-flow-hub .hub-stat.settings-flow-stat--secondary,
+.settings-flow-hub .hub-stat.settings-flow-stat--emerald,
+.settings-flow-hub .hub-stat.settings-flow-stat--amber,
+.settings-flow-hub .hub-stat.settings-flow-stat--sky,
+.settings-flow-hub .hub-stat.settings-flow-stat--rose,
 .settings-flow-hub .hub-stat.settings-flow-stat--violet {
-  background: linear-gradient(165deg, rgba(var(--page-accent-rgb, 126, 184, 255), 0.2) 0%, rgba(0, 0, 0, 0.34) 100%);
-  border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.3);
-  border-left-color: var(--page-accent, #7eb8ff);
+  background: var(--wk-nested-bg);
+  border-color: var(--wk-hairline);
+  border-left-color: var(--wk-accent);
 }
 
-.settings-flow-stat-val--accent {
-  color: var(--page-accent, #7eb8ff);
-}
-.settings-flow-stat-val--secondary {
-  color: var(--page-accent-secondary, var(--set-info));
-}
-.settings-flow-stat-val--emerald {
-  color: var(--set-success, #34d399);
-}
-.settings-flow-stat-val--amber {
-  color: var(--set-warn, #fbbf24);
-}
-.settings-flow-stat-val--sky {
-  color: var(--set-info, #38bdf8);
-}
-.settings-flow-stat-val--rose {
-  color: #fb7185;
-}
+.settings-flow-stat-val--accent,
+.settings-flow-stat-val--secondary,
+.settings-flow-stat-val--emerald,
+.settings-flow-stat-val--amber,
+.settings-flow-stat-val--sky,
+.settings-flow-stat-val--rose,
 .settings-flow-stat-val--violet {
-  color: var(--page-accent, #7eb8ff);
+  color: var(--wk-accent-text);
 }
 
 /* 可折叠：默认收起为细条，编辑区优先。页级 wrapper 外边距约定：margin: 12px 16px 0（底边为 0），避免与下方状态/内容区顶 padding 叠加大空隙。 */
@@ -261,7 +162,7 @@
   color: var(--set-info);
 }
 .settings-flow-band__toggle-summary--violet {
-  color: #a78bfa;
+  color: var(--wk-accent);
 }
 
 .settings-flow-band__chevron {
@@ -281,9 +182,7 @@
 }
 
 .settings-flow-band--collapsed {
-  /* 折叠态单独调暗：只覆盖透明度令牌，色相仍跟随页面强调色（单一来源在 hos-design-system.css） */
-  --flow-glow-a: rgba(var(--page-accent-rgb, 129, 140, 248), var(--flow-glow-alpha-collapsed));
-  background: radial-gradient(ellipse 85% 120% at 0% 0%, var(--flow-glow-a) 0%, transparent 58%), rgba(0, 0, 0, 0.1);
+  background: var(--wk-field);
 }
 
 @container hos-canvas (max-width: 720px) {

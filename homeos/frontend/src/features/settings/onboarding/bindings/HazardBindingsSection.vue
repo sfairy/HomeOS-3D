@@ -227,4 +227,3 @@ const {
   hazardExhaustFanEntityIds,
 })
 </script>
-<style src="./styles.css"></style>

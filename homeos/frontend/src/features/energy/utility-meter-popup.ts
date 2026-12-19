@@ -179,11 +179,14 @@ function createUtilityMeterCharts(opts: {
     if (typeof document !== 'undefined' && document.hidden) return
     if (!el || !data.length) return
     if (el.clientWidth === 0 || el.clientHeight === 0) return
-    const token = chartTokens.get(el) || 0
+    // 未登记容器按代际 0 处理，并在异步导入后继续用同一缺省口径比较：
+    // 直接写 `chartTokens.get(el) !== token` 时，首次渲染 get() 为 undefined、token 为 0，
+    // `undefined !== 0` 恒成立导致所有首次渲染被丢弃（图表容器始终为空）。
+    const token = chartTokens.get(el) ?? 0
     const chartModule = await import('@/kernel/chart')
     // 导入是异步的：期间弹窗可能关闭、页面隐藏或容器离屏/被替换，重新校验避免僵尸实例
     if (
-      chartTokens.get(el) !== token ||
+      (chartTokens.get(el) ?? 0) !== token ||
       el.isConnected === false ||
       (typeof document !== 'undefined' && document.hidden) ||
       el.clientWidth === 0 ||

@@ -39,7 +39,6 @@
 import { computed } from 'vue'
 import { SETTINGS_HEADER_ICONS, SETTINGS_TAB_HEADER_ICONS } from '@/kernel/registry/settings-header-icons'
 // 设置页页头样式（premium-head）：随设置壳懒加载，不计入首屏 CSS。
-import '@/kernel/ui/list-page/premium-head.css'
 // `.settings-shell` 折叠面板样式：只有设置壳会用到。
 import '@/kernel/ui/premium-accordion.css'
 
@@ -57,7 +56,7 @@ const props = defineProps({
   /** 设置 tab 标识，用于从 SETTINGS_TAB_HEADER_ICONS 解析默认图标 */
   tab: { type: String, default: '' },
   /** 强调色（同时作为 hero-accent 与 head-accent） */
-  accent: { type: String, default: '#5fd4ff' },
+  accent: { type: String, default: 'var(--wk-accent)' },
   /** 是否紧凑布局 */
   compact: { type: Boolean, default: false },
   /** 容器自定义 class */

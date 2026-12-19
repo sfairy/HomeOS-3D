@@ -68,4 +68,3 @@ const GUIDE_BY_SECTION: Record<string, { text: string; links?: { to: string; lab
 const guide = computed(() => GUIDE_BY_SECTION[props.sectionKey] || null)
 </script>
 
-<style src="./config-fields.css"></style>
