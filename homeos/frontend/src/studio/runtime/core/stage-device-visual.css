@@ -459,9 +459,9 @@
   border-radius: 4px;
   background: linear-gradient(180deg, #6f8ea3, #314652 70%);
   box-shadow: inset 0 0 0 1px #ffffff14;
-  transition:
-    filter 0.35s ease,
-    background 0.45s ease;
+  transition: background 0.45s ease;
+  /* 移除 filter 过渡：cover window 的 brightness 由 calc(var(--i3d-cover-blade-open) * 0.28)
+     CSS 变量插值独自驱动（~1s），加 0.35s transition 是重复叠加，且 filter 过渡 O(r²) 开销 */
 }
 
 .interaction3d-stage .i3d-device-visual.is-cover-open .i3d-device-cover-window {
@@ -587,8 +587,8 @@
   transform-origin: center;
   transition:
     transform 0.42s cubic-bezier(0.22, 0.61, 0.36, 1),
-    opacity 0.3s ease,
-    filter 0.22s ease;
+    opacity 0.3s ease;
+  /* 移除 filter 过渡：cover slat 亮度由 calc(var(--i3d-cover-blade-open) * 0.28) 驱动 */
 }
 
 /* 梦幻帘：去掉窗台与布帘，只留窗洞与叶片层。 */
@@ -1062,11 +1062,13 @@
   border-radius: 3px;
   background: linear-gradient(90deg, #1a2025, #2a3238 40%, #1a2025);
   box-shadow: inset 0 0 0 1px #ffffff0f;
-  transition: filter 0.3s ease;
 }
 
 .interaction3d-stage .i3d-device-visual.is-on .i3d-device-nas-bay,
 .interaction3d-stage .i3d-device-visual[data-status="normal"] .i3d-device-nas-bay {
+  /* NAS bay 呼吸效果：用 opacity 替代 filter brightness 动画
+     原来是每帧重算 filter brightness(0.9) ↔ (1.25) — O(r²) 栅格化开销
+     现在是 opacity 动画 — 纯合成层，GPU 零开销 */
   animation: i3d-device-nas-bay 1.6s ease-in-out infinite alternate;
 }
 
@@ -1080,12 +1082,14 @@
   animation-delay: 0.36s;
 }
 
+/* 原 @keyframes 用 filter brightness(0.9) ↔ (1.25)，改成 opacity 动画：
+   brightness 0.9 ≈ opacity 0.72 (相对 1.25 的亮暗比)，1.0 对应最亮 */
 @keyframes i3d-device-nas-bay {
   from {
-    filter: brightness(0.9);
+    opacity: 0.72;
   }
   to {
-    filter: brightness(1.25);
+    opacity: 1;
   }
 }
 
@@ -1197,9 +1201,9 @@
   box-shadow: inset 0 0 0 1px #ffffff1a;
   backface-visibility: hidden;
   transform: rotateY(0deg);
-  transition:
-    transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1),
-    filter 0.3s ease;
+  transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+  /* 移除 filter 过渡：冰箱门开关是一次性操作，filter brightness 瞬间变化用户无感知；
+     保留 brightness 本身的状态值（L1217/1222 等），只是去掉过渡动画 */
 }
 
 .interaction3d-stage .i3d-device-fridge-door.left {
@@ -1231,9 +1235,7 @@
   background: linear-gradient(160deg, #4a565e, #232b31 58%, #171d22);
   box-shadow: inset 0 0 0 1px #ffffff1a;
   transform: translateY(0) rotateX(0deg);
-  transition:
-    transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1),
-    filter 0.3s ease;
+  transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .interaction3d-stage .i3d-device-visual.fridge-drawer-top-open .i3d-device-fridge-drawer.top,

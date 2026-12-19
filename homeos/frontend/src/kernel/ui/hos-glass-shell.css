@@ -7,8 +7,9 @@
 .comm-popup,
 .w-popup,
 .media-popup {
-  -webkit-backdrop-filter: blur(var(--shell-blur, 80px)) saturate(var(--shell-sat, 220%));
-  backdrop-filter: blur(var(--shell-blur, 80px)) saturate(var(--shell-sat, 220%));
+  /* 模糊默认从 80px 降到 24px：80px 半径重算 GPU 开销 ~4x，视觉上 24px 已足够模糊下层 */
+  -webkit-backdrop-filter: blur(var(--shell-blur, 24px)) saturate(var(--shell-sat, 160%));
+  backdrop-filter: blur(var(--shell-blur, 24px)) saturate(var(--shell-sat, 160%));
   background: var(--shell-bg, rgba(18, 18, 26, 0.9));
   border: var(--shell-border, var(--hos-hairline) solid var(--hos-line-3));
   border-radius: var(--shell-radius, var(--hos-r-3));

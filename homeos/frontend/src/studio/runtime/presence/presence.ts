@@ -1638,7 +1638,9 @@ function sampleClosedPath(path: any, distance: any) {
 
 export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {}, nowProvider: any) {
   const actorsByBindingId = new Map(),
-    progressByBindingId = new Map()
+    progressByBindingId = new Map(),
+    scratchRaycaster = new sceneOptions.THREE.Raycaster(),
+    scratchNdc = new sceneOptions.THREE.Vector2()
   let elapsedSeconds = 0
   const triggers = createPresenceTriggers(nowProvider)
   let hasDirtyReflections = false,
@@ -2034,9 +2036,9 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
             entryActor.opacity > 0 &&
             pickBindings.find((clickBinding: any) => clickBinding.id === pickBindingId)?.clickToFocus === true,
         ),
-        raycaster = new sceneOptions.THREE.Raycaster()
+        raycaster = scratchRaycaster
       raycaster.setFromCamera(
-        new sceneOptions.THREE.Vector2(
+        scratchNdc.set(
           ((clientX - pickCanvasRect.left) / pickCanvasRect.width) * 2 - 1,
           1 - ((clientY - pickCanvasRect.top) / pickCanvasRect.height) * 2,
         ),

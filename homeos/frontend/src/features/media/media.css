@@ -53,18 +53,18 @@
   inset: 0;
   z-index: 0;
   opacity: 0.25;
-  filter: blur(28px);
+  filter: blur(20px);
   transform: scale(1.1);
   background-size: cover;
   background-position: center;
+  /* 过渡**不做 filter：blur 栅格化开销 O(r²)，transform/opacity 即可 */
   transition:
     transform 1.2s,
     opacity 1.2s,
     background-color 1.2s,
     border-color 1.2s,
     box-shadow 1.2s,
-    color 1.2s,
-    filter 1.2s;
+    color 1.2s;
   pointer-events: none;
 }
 
@@ -91,7 +91,6 @@
     border-color 0.4s var(--ease-bounce),
     box-shadow 0.4s var(--ease-bounce),
     color 0.4s var(--ease-bounce),
-    filter 0.4s var(--ease-bounce),
     width 0.4s var(--ease-bounce),
     border-radius 0.4s var(--ease-bounce);
   /* 分页点现在是真的 <button>（键盘可达），复位原生外观 */
@@ -291,8 +290,7 @@
     background-color 0.3s var(--ease-bounce),
     border-color 0.3s var(--ease-bounce),
     box-shadow 0.3s var(--ease-bounce),
-    color 0.3s var(--ease-bounce),
-    filter 0.3s var(--ease-bounce);
+    color 0.3s var(--ease-bounce);
 }
 
 .mm-btn:hover {
@@ -317,8 +315,7 @@
     background-color 0.4s var(--ease-bounce),
     border-color 0.4s var(--ease-bounce),
     box-shadow 0.4s var(--ease-bounce),
-    color 0.4s var(--ease-bounce),
-    filter 0.4s var(--ease-bounce);
+    color 0.4s var(--ease-bounce);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
 }
 

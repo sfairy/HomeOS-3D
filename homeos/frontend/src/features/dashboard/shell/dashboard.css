@@ -1,8 +1,9 @@
 /* 从 DashboardFooter.vue 抽出 */
 .power-panel {
   background: rgba(var(--shell-scrim-frame-rgb), 0.82);
-  -webkit-backdrop-filter: blur(80px) saturate(260%);
-  backdrop-filter: blur(80px) saturate(260%);
+  /* 80px → 24px，saturate 260% → 160%：整屏 Footer 毛玻璃，GPU 负担 ~1/10 */
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
   border-top: var(--hos-hairline) solid var(--premium-border-strong);
   flex-shrink: 0;
   z-index: var(--z-shell-footer);

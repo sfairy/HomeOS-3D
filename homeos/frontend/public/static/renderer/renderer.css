@@ -448,8 +448,9 @@
   opacity: 0 !important;
   visibility: hidden;
 }
+/* filter 不支持合成层提升，will-change 对它无效，只提升 opacity。 */
 .hb-icon-button-effect-layer.is-transitioning img {
-  will-change: opacity, filter;
+  will-change: opacity;
 }
 .hb-icon-button-effect-layer.active img {
   opacity: var(--hb-effect-image-opacity, 1);

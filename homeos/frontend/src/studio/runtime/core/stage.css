@@ -437,7 +437,9 @@ body.interaction3d-stage.is-background-hidden,
   box-shadow:
     -10px 14px 34px rgba(0, 0, 0, calc(var(--i3d-panel-opacity, 0.74) * 0.45)),
     inset 0 1px rgba(255, 255, 255, calc(var(--i3d-panel-opacity, 0.74) * 0.054));
-  backdrop-filter: blur(calc(var(--i3d-panel-opacity, 0.74) * 24px));
+  /* 模糊半径固定：calc(var(--opacity) * 24px) 每帧 opacity 变化都会强制重算 O(r²) 模糊，
+     固定 16px + 透明度走 opacity 过渡，浏览器可缓存模糊结果。 */
+  backdrop-filter: blur(16px) saturate(160%);
   color: #e4dcd1;
   transform-origin: 100% 0;
   transform: translate(12px) scale(var(--i3d-control-scale, 2));
