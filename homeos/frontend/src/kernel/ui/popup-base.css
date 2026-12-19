@@ -12,18 +12,17 @@
 }
 
 .popup-shell {
-  --accent: #fbbf24;
-  --accent-rgb: 251, 191, 36;
+  --accent: var(--wk-accent, #ff9d2e);
+  --accent-rgb: var(--wk-accent-rgb, 255, 157, 46);
 
   /* 玻璃壳配方参数（配方本体见 hos-glass-shell.css） */
   --shell-blur: 80px;
   --shell-sat: 260%;
-  --shell-bg:
-    radial-gradient(ellipse at 0% 0%, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0) 50%), rgba(18, 18, 26, 0.9);
+  --shell-bg: radial-gradient(ellipse at 0% 0%, rgba(255, 255, 255, 0.03) 0%, transparent 50%), rgba(18, 18, 26, 0.9);
   --shell-border: var(--hos-hairline) solid var(--premium-border-strong);
   --shell-radius: var(--hos-radius-shell, var(--radius-ipad-2xl));
   --shell-shadow:
-    0 40px 100px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 40px 100px var(--wk-shadow-color, rgba(0, 0, 0, 0.6)), 0 0 0 1px var(--wk-line-faint, rgba(255, 255, 255, 0.04)),
     var(--hos-surface-inset, inset 0 1px 0 rgba(255, 255, 255, 0.07));
 
   width: 320px;
@@ -136,9 +135,9 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.04);
-  border: var(--hos-hairline) solid rgba(255, 255, 255, 0.05);
+  color: var(--wk-ink-body, #d9e0e5);
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  border: var(--hos-hairline) solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
   cursor: pointer;
   transition:
     transform 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
@@ -150,8 +149,8 @@
 }
 
 .popup-close-btn:hover {
-  color: rgba(255, 255, 255, 0.9);
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-line, rgba(255, 255, 255, 0.09));
   transform: scale(1.06) rotate(90deg);
 }
 
@@ -201,7 +200,7 @@
 .popup-title {
   font-size: var(--premium-fs-body-sm);
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.95);
+  color: var(--wk-ink, #f5f7f9);
   letter-spacing: -0.01em;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -254,8 +253,8 @@
 
 /* 内部分区卡片 */
 .popup-section {
-  background: rgba(255, 255, 255, 0.03);
-  border: var(--hos-hairline) solid rgba(255, 255, 255, 0.05);
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  border: var(--hos-hairline) solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
   border-radius: var(--hos-radius-panel);
   padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px);
   margin-bottom: 16px;

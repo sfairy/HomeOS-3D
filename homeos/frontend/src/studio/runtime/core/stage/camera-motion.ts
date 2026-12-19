@@ -7,6 +7,7 @@ import { curtainGroupEntryId } from '../../cover/cover'
 import { genericDeviceProfile, isGenericDeviceKind } from '../../device/device'
 import { postHostMessage } from './stage-shared'
 import { documentIdOf } from './entry-id'
+import { devicePopupSettings, popupDeviceKeys } from '@/studio/shared/popup-placement'
 import { isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
 import { resolvePageBehavior } from '../idle-rotation'
 import { televisionPower } from '../../television/television'
@@ -247,13 +248,17 @@ export function exitFocusModeCore(
 }
 
 /** 车辆聚焦时是否需要为竖屏弹窗让位：车辆、非「仅聚焦」、弹窗无自定义锚点、画布竖屏。与上游 `_0x…` 的三段判断一致，缺一段都会让车被弹窗压住或让偏移白做。 */
-function carPortraitPanelOpen(
-  deps: StageCameraMotionDeps,
+export function carPortraitPanelOpen(
+  deps: Pick<StageCameraMotionDeps, 'options' | 'canvasElement'>,
   carMarkerItem: { deviceKind?: string; clickAction?: string } | null | undefined,
 ) {
   if (carMarkerItem?.deviceKind !== 'smallcar') return false
   if ((carMarkerItem.clickAction || 'none') === 'focus') return false
-  const generalPlacement = deps.options?.popupLayout?.general
+  const generalPlacement = devicePopupSettings(
+    deps.options?.popupLayout,
+    'general',
+    popupDeviceKeys(carMarkerItem as any),
+  )
   if (
     generalPlacement?.custom !== false &&
     (Number.isFinite(generalPlacement?.x) || Number.isFinite(generalPlacement?.y))
@@ -284,10 +289,22 @@ export function focusMarkerByIdCore(
       deps.syncPanelChrome(),
       deps.updateDevicePanel()
   }
+  // 「弹窗位置」调整只是打开 DOM 弹层并编辑其摆放，不依赖 3D 模型存在：
+  // 模型缺失/未同步（如尚未分配模型的 NAS）时也必须能进入 panel 态，否则
+  // 配置页的「在画布上拖拽调整」会被这里静默拦截并回退报错。
+  if (targetMarkerItem.modelAvailable === false && !isCameraEditMode && focusMode !== 'panel') return
   if (targetMarkerItem.modelAvailable === false) {
-    if (!isCameraEditMode) return
     deps.idleReturnCamera ||= deps.mountOptions.cameraState(true)
     applyFocusChrome(), syncCameraInteractionCore(deps)
+    if (focusMode !== 'panel') return
+    deps.syncAvailability()
+    postHostMessage({
+      type: 'focus-state',
+      active: false,
+      panelOpen: true,
+      id: targetMarkerId,
+    })
+    deps.handleMarkerActivate(targetMarkerItem)
     return
   }
   if (deps.focusedItemId !== targetMarkerId) {

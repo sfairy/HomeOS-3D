@@ -2049,7 +2049,7 @@ function runtimeRenderOptionBase(self: PanelRenderer): Record<string, any> {
   return base
 }
 
-export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId: any) {
+export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId: any, preserveState = false) {
   const refreshComponentRecord = self.componentRecords.get(refreshComponentId),
     refreshHostElement = self.componentHosts.get(refreshComponentId)
   if (!refreshComponentRecord || !refreshHostElement || !refreshHostElement.isConnected) return
@@ -2066,7 +2066,16 @@ export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId:
   if (refreshComponentRecord.type === 'interaction3d') {
     refreshHostElement
       .querySelector('.hb-interaction3d-host')
-      ?.updateInteraction3d?.(refreshComponentRecord, self.document)
+      ?.updateInteraction3d?.(
+        refreshComponentRecord,
+        self.document,
+        self.entityMetadata,
+        self.entityTranslations,
+        self.entityCatalogSource,
+        self.page,
+        preserveState,
+        self.deviceMetadata,
+      )
     return
   }
   const stableRenderOptions = runtimeRenderOptionBase(self)
@@ -2079,6 +2088,7 @@ export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId:
       entityMetadata: self.entityMetadata,
       deviceMetadata: self.deviceMetadata,
       entityTranslations: self.entityTranslations,
+      entityTranslationSource: self.entityCatalogSource,
       renderNamespace: self.renderNamespace,
       editable: !!self.options.editable,
       editorWorkspace: self.options.editorWorkspace === true,

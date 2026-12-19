@@ -41,7 +41,7 @@
         </div>
         <button
           type="button"
-          class="settings-btn-ghost shrink-0"
+          class="settings-btn-ghost wk-shrink-0"
           :disabled="statusLoading"
           @click="$emit('refresh-status')"
         >
@@ -49,7 +49,7 @@
         </button>
       </div>
 
-      <div v-show="channelTab === 'email'" class="agent-channel-panel mt-2.5 space-y-4">
+      <div v-show="channelTab === 'email'" class="agent-channel-panel wk-mt-2.5 wk-space-y-4">
         <FeatureMaster
           :icon="Mail"
           tone="sky"
@@ -72,11 +72,11 @@
         <div :class="{ 'agent-channel-fields--dim': !channelDraft.email.enabled }">
           <div class="settings-form-grid settings-form-grid--2">
             <div>
-              <label class="settings-form-label mb-1.5">SMTP 主机</label>
+              <label class="settings-form-label wk-mb-1.5">SMTP 主机</label>
               <input aria-label="SMTP 主机" v-model="channelDraft.email.smtpHost" class="settings-field" type="text" />
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">端口</label>
+              <label class="settings-form-label wk-mb-1.5">端口</label>
               <input aria-label="端口"
                 v-model.number="channelDraft.email.smtpPort"
                 class="settings-field"
@@ -84,11 +84,11 @@
               />
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">用户名</label>
+              <label class="settings-form-label wk-mb-1.5">用户名</label>
               <input aria-label="用户名" v-model="channelDraft.email.smtpUser" class="settings-field" type="text" />
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">发件人</label>
+              <label class="settings-form-label wk-mb-1.5">发件人</label>
               <input aria-label="发件人"
                 v-model="channelDraft.email.fromAddress"
                 class="settings-field"
@@ -96,7 +96,7 @@
               />
             </div>
             <div class="settings-form-grid__span-2">
-              <label class="settings-form-label mb-1.5">收件人（逗号分隔）</label>
+              <label class="settings-form-label wk-mb-1.5">收件人（逗号分隔）</label>
               <input aria-label="收件人（逗号分隔）" v-model="channelDraft.email.toAddresses" class="settings-field" type="text" />
             </div>
           </div>
@@ -104,9 +104,9 @@
           <div class="agent-cred-panel">
             <header class="agent-cred-panel__head">
               <div class="agent-cred-panel__icon">
-                <KeyRound class="w-4 h-4" />
+                <KeyRound class="wk-w-16 wk-h-16" />
               </div>
-              <div class="min-w-0">
+              <div class="wk-min-w-0">
                 <h4 class="agent-cred-panel__title">SMTP 密码</h4>
                 <p class="agent-cred-panel__desc">邮箱授权码或 SMTP 密码，保存后热重载</p>
               </div>
@@ -126,8 +126,8 @@
                 :aria-pressed="showSecrets.email"
                 @click="showSecrets.email = !showSecrets.email"
               >
-                <Eye v-if="!showSecrets.email" class="w-4 h-4" />
-                <EyeOff v-else class="w-4 h-4" />
+                <Eye v-if="!showSecrets.email" class="wk-w-16 wk-h-16" />
+                <EyeOff v-else class="wk-w-16 wk-h-16" />
               </button>
             </div>
           </div>
@@ -151,10 +151,10 @@
               </span>
             </div>
           </div>
-          <div class="mt-2 flex items-center gap-2">
+          <div class="wk-mt-2 wk-flex wk-items-center wk-gap-2">
             <button
               type="button"
-              class="settings-btn-ghost text-xs"
+              class="settings-btn-ghost wk-text-xs"
               :disabled="testingChannel === 'email'"
               @click="sendTest('email')"
             >
@@ -165,7 +165,7 @@
         </div>
       </div>
 
-      <div v-show="channelTab === 'webpush'" class="agent-channel-panel mt-2.5 space-y-4">
+      <div v-show="channelTab === 'webpush'" class="agent-channel-panel wk-mt-2.5 wk-space-y-4">
         <FeatureMaster
           :icon="Smartphone"
           tone="emerald"
@@ -188,7 +188,7 @@
         <div :class="{ 'agent-channel-fields--dim': !channelDraft.webpush.enabled }">
           <div class="settings-form-grid settings-form-grid--2">
             <div class="settings-form-grid__span-2">
-              <label class="settings-form-label mb-1.5">VAPID 公钥</label>
+              <label class="settings-form-label wk-mb-1.5">VAPID 公钥</label>
               <input aria-label="VAPID 公钥"
                 v-model="channelDraft.webpush.vapidPublicKey"
                 class="settings-field"
@@ -196,7 +196,7 @@
               />
             </div>
             <div class="settings-form-grid__span-2">
-              <label class="settings-form-label mb-1.5">主题</label>
+              <label class="settings-form-label wk-mb-1.5">主题</label>
               <input aria-label="主题"
                 v-model="channelDraft.webpush.subject"
                 class="settings-field"
@@ -209,9 +209,9 @@
           <div class="agent-cred-panel">
             <header class="agent-cred-panel__head">
               <div class="agent-cred-panel__icon">
-                <KeyRound class="w-4 h-4" />
+                <KeyRound class="wk-w-16 wk-h-16" />
               </div>
-              <div class="min-w-0">
+              <div class="wk-min-w-0">
                 <h4 class="agent-cred-panel__title">VAPID 私钥</h4>
                 <p class="agent-cred-panel__desc">
                   可用 <code>npx web-push generate-vapid-keys</code> 生成
@@ -233,8 +233,8 @@
                 :aria-pressed="showSecrets.webpush"
                 @click="showSecrets.webpush = !showSecrets.webpush"
               >
-                <Eye v-if="!showSecrets.webpush" class="w-4 h-4" />
-                <EyeOff v-else class="w-4 h-4" />
+                <Eye v-if="!showSecrets.webpush" class="wk-w-16 wk-h-16" />
+                <EyeOff v-else class="wk-w-16 wk-h-16" />
               </button>
             </div>
           </div>
@@ -249,15 +249,15 @@
           <div class="agent-cred-panel">
             <header class="agent-cred-panel__head">
               <div class="agent-cred-panel__icon">
-                <Smartphone class="w-4 h-4" />
+                <Smartphone class="wk-w-16 wk-h-16" />
               </div>
-              <div class="min-w-0 flex-1">
+              <div class="wk-min-w-0 wk-flex-1">
                 <h4 class="agent-cred-panel__title">已订阅设备</h4>
                 <p class="agent-cred-panel__desc">管理本站 WebPush 订阅；可单设备测推或删除</p>
               </div>
               <button
                 type="button"
-                class="settings-btn-accent shrink-0 text-xs"
+                class="settings-btn-accent wk-shrink-0 wk-text-xs"
                 :disabled="pushBusy"
                 @click="subscribeLocalPush"
               >
@@ -265,7 +265,7 @@
               </button>
               <button
                 type="button"
-                class="settings-btn-ghost shrink-0 text-xs"
+                class="settings-btn-ghost wk-shrink-0 wk-text-xs"
                 :disabled="pushSubsLoading"
                 @click="loadPushSubscriptions"
               >
@@ -280,7 +280,7 @@
             </p>
             <ul v-else class="agent-push-subs">
               <li v-for="sub in pushSubs" :key="sub.endpoint" class="agent-push-subs__row">
-                <div class="min-w-0">
+                <div class="wk-min-w-0">
                   <p class="agent-push-subs__label">{{ sub.label || '未命名设备' }}</p>
                   <p class="agent-push-subs__meta">
                     {{ shortenEndpoint(sub.endpoint) }}
@@ -290,7 +290,7 @@
                 <div class="agent-push-subs__actions">
                   <button
                     type="button"
-                    class="settings-btn-ghost text-xs"
+                    class="settings-btn-ghost wk-text-xs"
                     :disabled="pushActionBusy === sub.endpoint"
                     @click="testPushDevice(sub.endpoint)"
                   >
@@ -298,7 +298,7 @@
                   </button>
                   <button
                     type="button"
-                    class="settings-btn-ghost text-xs"
+                    class="settings-btn-ghost wk-text-xs"
                     :disabled="pushActionBusy === sub.endpoint"
                     @click="removePushDevice(sub.endpoint)"
                   >
@@ -307,10 +307,10 @@
                 </div>
               </li>
             </ul>
-            <div class="mt-3">
+            <div class="wk-mt-3">
               <button
                 type="button"
-                class="settings-btn-ghost text-xs"
+                class="settings-btn-ghost wk-text-xs"
                 :disabled="!!pushActionBusy || !pushSubs.length"
                 @click="testPushDevice()"
               >
@@ -321,7 +321,7 @@
         </div>
       </div>
 
-      <div v-show="channelTab === 'wecom'" class="agent-channel-panel mt-2.5 space-y-4">
+      <div v-show="channelTab === 'wecom'" class="agent-channel-panel wk-mt-2.5 wk-space-y-4">
         <FeatureMaster
           :icon="MessagesSquare"
           tone="amber"
@@ -344,15 +344,15 @@
         <div :class="{ 'agent-channel-fields--dim': !channelDraft.wecom.enabled }">
           <div class="settings-form-grid settings-form-grid--2">
             <div>
-              <label class="settings-form-label mb-1.5">企业 ID</label>
+              <label class="settings-form-label wk-mb-1.5">企业 ID</label>
               <input aria-label="企业 ID" v-model="channelDraft.wecom.corpId" class="settings-field" type="text" />
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">应用 ID</label>
+              <label class="settings-form-label wk-mb-1.5">应用 ID</label>
               <input aria-label="应用 ID" v-model="channelDraft.wecom.agentId" class="settings-field" type="text" />
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">API 代理（可选）</label>
+              <label class="settings-form-label wk-mb-1.5">API 代理（可选）</label>
               <input aria-label="API 代理（可选）"
                 v-model="channelDraft.wecom.apiProxy"
                 class="settings-field"
@@ -361,7 +361,7 @@
               />
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">用户 ID 白名单</label>
+              <label class="settings-form-label wk-mb-1.5">用户 ID 白名单</label>
               <input aria-label="用户 ID 白名单"
                 v-model="channelDraft.wecom.allowedUsers"
                 class="settings-field"
@@ -370,14 +370,14 @@
               />
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">绑定 HomeOS 用户 ID</label>
+              <label class="settings-form-label wk-mb-1.5">绑定 HomeOS 用户 ID</label>
               <input aria-label="绑定 HomeOS 用户 ID"
                 v-model="channelDraft.wecom.boundHomeOsUserId"
                 class="settings-field"
                 type="text"
                 placeholder="未绑定则仅允许查询，禁止控制设备"
               />
-              <p class="settings-form-hint mt-1">
+              <p class="settings-form-hint wk-mt-1">
                 企微消息将以该用户的角色与设备白名单执行控制；留空时控制类指令会被拒绝。
               </p>
             </div>
@@ -386,9 +386,9 @@
           <div class="agent-cred-panel">
             <header class="agent-cred-panel__head">
               <div class="agent-cred-panel__icon">
-                <KeyRound class="w-4 h-4" />
+                <KeyRound class="wk-w-16 wk-h-16" />
               </div>
-              <div class="min-w-0">
+              <div class="wk-min-w-0">
                 <h4 class="agent-cred-panel__title">应用密钥</h4>
                 <p class="agent-cred-panel__desc">企业微信应用密钥</p>
               </div>
@@ -408,8 +408,8 @@
                 :aria-pressed="showSecrets.wecomSecret"
                 @click="showSecrets.wecomSecret = !showSecrets.wecomSecret"
               >
-                <Eye v-if="!showSecrets.wecomSecret" class="w-4 h-4" />
-                <EyeOff v-else class="w-4 h-4" />
+                <Eye v-if="!showSecrets.wecomSecret" class="wk-w-16 wk-h-16" />
+                <EyeOff v-else class="wk-w-16 wk-h-16" />
               </button>
             </div>
           </div>
@@ -417,9 +417,9 @@
           <div class="agent-cred-panel agent-cred-panel--prompt">
             <header class="agent-cred-panel__head">
               <div class="agent-cred-panel__icon">
-                <Shield class="w-4 h-4" />
+                <Shield class="wk-w-16 wk-h-16" />
               </div>
-              <div class="min-w-0">
+              <div class="wk-min-w-0">
                 <h4 class="agent-cred-panel__title">回调校验</h4>
                 <p class="agent-cred-panel__desc">回调 Token 与 EncodingAESKey（应用接收消息配置）</p>
               </div>
@@ -440,8 +440,8 @@
                   :aria-pressed="showSecrets.wecomToken"
                   @click="showSecrets.wecomToken = !showSecrets.wecomToken"
                 >
-                  <Eye v-if="!showSecrets.wecomToken" class="w-4 h-4" />
-                  <EyeOff v-else class="w-4 h-4" />
+                  <Eye v-if="!showSecrets.wecomToken" class="wk-w-16 wk-h-16" />
+                  <EyeOff v-else class="wk-w-16 wk-h-16" />
                 </button>
               </div>
               <div class="agent-secret-field">
@@ -459,8 +459,8 @@
                   :aria-pressed="showSecrets.wecomAes"
                   @click="showSecrets.wecomAes = !showSecrets.wecomAes"
                 >
-                  <Eye v-if="!showSecrets.wecomAes" class="w-4 h-4" />
-                  <EyeOff v-else class="w-4 h-4" />
+                  <Eye v-if="!showSecrets.wecomAes" class="wk-w-16 wk-h-16" />
+                  <EyeOff v-else class="wk-w-16 wk-h-16" />
                 </button>
               </div>
             </div>
@@ -477,10 +477,10 @@
               </span>
             </div>
           </div>
-          <div class="mt-2 flex items-center gap-2">
+          <div class="wk-mt-2 wk-flex wk-items-center wk-gap-2">
             <button
               type="button"
-              class="settings-btn-ghost text-xs"
+              class="settings-btn-ghost wk-text-xs"
               :disabled="testingChannel === 'wecom'"
               @click="sendTest('wecom')"
             >
@@ -491,7 +491,7 @@
         </div>
       </div>
 
-      <div v-show="channelTab === 'mcp'" class="agent-channel-panel mt-2.5 space-y-4">
+      <div v-show="channelTab === 'mcp'" class="agent-channel-panel wk-mt-2.5 wk-space-y-4">
         <SectionHead
           title="MCP 开放网关"
           eyebrow="二次开发"
@@ -504,9 +504,9 @@
         <div class="agent-cred-panel">
           <header class="agent-cred-panel__head">
             <div class="agent-cred-panel__icon">
-              <KeyRound class="w-4 h-4" />
+              <KeyRound class="wk-w-16 wk-h-16" />
             </div>
-            <div class="min-w-0">
+            <div class="wk-min-w-0">
               <h4 class="agent-cred-panel__title">MCP 网关密钥</h4>
               <p class="agent-cred-panel__desc">
                 也可使用环境变量 MCP_GATEWAY_SECRET（优先于本字段）
@@ -528,19 +528,19 @@
               :aria-pressed="showSecrets.mcp"
               @click="showSecrets.mcp = !showSecrets.mcp"
             >
-              <Eye v-if="!showSecrets.mcp" class="w-4 h-4" />
-              <EyeOff v-else class="w-4 h-4" />
+              <Eye v-if="!showSecrets.mcp" class="wk-w-16 wk-h-16" />
+              <EyeOff v-else class="wk-w-16 wk-h-16" />
             </button>
           </div>
-          <div class="mt-4">
-            <label class="settings-form-label mb-1.5">绑定 HomeOS 用户 ID</label>
+          <div class="wk-mt-4">
+            <label class="settings-form-label wk-mb-1.5">绑定 HomeOS 用户 ID</label>
             <input aria-label="绑定 HomeOS 用户 ID"
               v-model="agentDraft.mcpActorUserId"
               class="settings-field"
               type="text"
               placeholder="未绑定则仅允许查询，禁止控制设备"
             />
-            <p class="settings-form-hint mt-1">
+            <p class="settings-form-hint wk-mt-1">
               MCP 工具调用将以该用户的角色与设备白名单执行；留空时控制类指令会被拒绝。
             </p>
           </div>

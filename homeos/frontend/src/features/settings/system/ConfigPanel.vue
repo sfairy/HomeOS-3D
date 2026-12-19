@@ -125,7 +125,7 @@
 
             <div v-if="!isSearchMode" class="params-main__foot">
               <button type="button" class="params-reset-all" @click="onResetAll">
-                <RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />
+                <RotateCcw class="wk-w-14 wk-h-14" aria-hidden="true" />
                 {{ '全部恢复默认' }}
               </button>
             </div>

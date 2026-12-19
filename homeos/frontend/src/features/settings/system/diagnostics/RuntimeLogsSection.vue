@@ -24,14 +24,14 @@
             :aria-pressed="live"
             @click="live = !live"
           >
-            <Radio :class="['w-5 h-5', live && 'diag-runtime-live-pulse']" />
+            <Radio :class="['wk-w-20 wk-h-20', live && 'diag-runtime-live-pulse']" />
             {{ live ? '实时中' : '已暂停' }}
           </button>
           <button type="button" class="diag-action-btn" :disabled="loading" @click="refresh">
-            <RefreshCw :class="['w-5 h-5', loading && 'animate-spin']" /> {{ '刷新' }}
+            <RefreshCw :class="['wk-w-20 wk-h-20', loading && 'wk-animate-spin']" /> {{ '刷新' }}
           </button>
           <button type="button" class="diag-action-btn" :disabled="!items.length" @click="clearLogs">
-            <Trash2 class="w-5 h-5" /> {{ '清空' }}
+            <Trash2 class="wk-w-20 wk-h-20" /> {{ '清空' }}
           </button>
         </div>
       </div>
@@ -51,7 +51,7 @@
           </button>
         </div>
         <label class="diag-runtime-search">
-          <Search class="w-4 h-4 shrink-0 opacity-60" />
+          <Search class="wk-w-16 wk-h-16 wk-shrink-0 wk-opacity-60" />
           <input
             v-model.trim="query"
             type="search"
@@ -75,18 +75,18 @@
           :disabled="loading"
           @click="refresh"
         >
-          <RefreshCw :class="['w-3.5 h-3.5', loading && 'animate-spin']" />
+          <RefreshCw :class="['wk-w-14 wk-h-14', loading && 'wk-animate-spin']" />
           {{ '重试' }}
         </button>
       </div>
 
       <div v-else ref="scrollerEl" class="diag-runtime-console" @scroll="onScroll">
         <div v-if="loading && !items.length" class="diag-runtime-empty">
-          <RefreshCw class="w-6 h-6 animate-spin" />
+          <RefreshCw class="wk-w-24 wk-h-24 wk-animate-spin" />
           <span>{{ '正在拉取日志…' }}</span>
         </div>
         <div v-else-if="!items.length" class="diag-runtime-empty">
-          <Terminal class="w-6 h-6 opacity-50" />
+          <Terminal class="wk-w-24 wk-h-24 wk-opacity-50" />
           <span>{{ '暂无匹配日志；操作后端或放宽筛选后重试' }}</span>
         </div>
         <div

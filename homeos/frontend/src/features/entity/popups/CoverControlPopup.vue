@@ -8,8 +8,7 @@
     :anchor-y="anchorY"
     :width="288"
     :height="296"
-    accent="#a78bfa"
-    accent-rgb="167, 139, 250"
+    accent="var(--wk-accent, #ff9d2e)"
     @close="$emit('close')"
   >
     <PopupHead :title="entityName" :icon="ArrowUpFromLine" :eyebrow="stateLabel">
@@ -18,7 +17,7 @@
           stateLabel
         }}</span>
         <span
-          class="popup-status-dot popup-status-dot--pulse cvr-dot-on shadow-[0_0_6px_#60a5fa]"
+          class="popup-status-dot popup-status-dot--pulse cvr-dot-on cvr-dot-glow"
         />
       </template>
     </PopupHead>

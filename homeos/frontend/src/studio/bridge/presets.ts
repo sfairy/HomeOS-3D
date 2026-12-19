@@ -602,6 +602,8 @@ interface PopupPlacementOptions {
   settings?: PopupPlacementSettings | null
   /** 按内容高度收口（而非按 180px 的最小占位估算）。 */
   fitContent?: boolean
+  /** `fitContent` 时的内容高度（本地 px）；缺省回退到 `panelHeight`。 */
+  fitHeight?: number
   /** 必须完整显示的内容高度（本地 px）：缩放再压一档，保证它在「最大高度」内不被裁切。 */
   minContentHeight?: number
 }
@@ -638,6 +640,7 @@ export function popupPlacement({
   defaultRight: defaultRight = 16,
   settings: rawSettings = {},
   fitContent: fitContent = false,
+  fitHeight: fitHeight,
   minContentHeight: minContentHeight = 0,
 }: PopupPlacementOptions): PopupPlacement {
   ;(width = Math.max(1, width)),
@@ -659,20 +662,32 @@ export function popupPlacement({
       Math.min(
         defaultScale * (customScale ?? 1),
         (width - margin * 2) / panelWidth,
-        maxPanelHeight / Math.max(fitContent ? panelHeight : 180, minContentHeight),
+        maxPanelHeight /
+          Math.max(
+            fitContent ? (Number.isFinite(fitHeight) ? (fitHeight as number) : panelHeight) : 180,
+            minContentHeight,
+          ),
       ),
     ),
     contentMaxHeight = maxPanelHeight / scale,
     scaledWidth = panelWidth * scale,
     scaledHeight = Math.min(panelHeight, contentMaxHeight) * scale,
+    availableWidth = Math.max(0, width - margin * 2 - scaledWidth),
+    availableHeight = Math.max(0, height - margin * 2 - scaledHeight),
+    maxTop = margin + availableHeight,
+    clampedDefaultTop = Math.max(margin, Math.min(maxTop, defaultTop)),
+    // 高弹窗（默认最大高度 75%）按 defaultTop 定位时会被夹到下边界，一打开就贴底，
+    // 往下拖完全没有余地，看起来像只能横向移动。此时改用可用纵向范围的中点，上下都能拖。
     left =
       xPercent === null
         ? Math.max(margin, width - Math.max(margin, defaultRight) - scaledWidth)
-        : margin + (Math.max(0, width - margin * 2 - scaledWidth) * xPercent) / 100,
+        : margin + (availableWidth * xPercent) / 100,
     top =
       yPercent === null
-        ? Math.max(margin, Math.min(height - margin - scaledHeight, defaultTop))
-        : margin + (Math.max(0, height - margin * 2 - scaledHeight) * yPercent) / 100
+        ? clampedDefaultTop >= maxTop
+          ? margin + availableHeight / 2
+          : clampedDefaultTop
+        : margin + (availableHeight * yPercent) / 100
   return {
     scale: scale,
     top: top,

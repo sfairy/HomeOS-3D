@@ -10,6 +10,7 @@ import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtil
 import { PLAN2_GEOMETRY_SCOPE_DECLARATIONS as GEOMETRY_SCOPE_DECLARATIONS } from '../plan/region-lights'
 import { createIdleSnapshotCache } from '../cache'
 import { readTexturePixels, yieldToMain } from '../render-kit/fullscreen-blit'
+import { createBatchedShaderCompiler } from '../scene/shader-precompile'
 
 /**
  * 反射场景签名：把「场景图 + 材质 + 相机 + 环境」压成一个字符串。
@@ -1092,39 +1093,43 @@ export function createGroundReflections({
     }
     collectNodeEntry(treeRoot), (stats.candidateBuilds = (stats.candidateBuilds || 0) + 1)
   }
-  const traversalGroup = new three.Group()
-  traversalGroup.traverse = (visitNode: any) => scene.traverseVisible(visitNode)
   function tryPrepareProgram(programRecord: any, compileCamera: any) {
     if (!renderer.compile || !renderer.extensions?.has('KHR_parallel_shader_compile')) return true
     const glInstance = renderer.getContext()
     if (glInstance.isContextLost()) return false
     let programWork = programRecord.programWork
-    if (!programWork || programWork.context !== glInstance || programWork.revision !== lastSceneRevision)
-      return (
-        renderer.compile(traversalGroup, compileCamera, scene),
-        (programWork = programRecord.programWork =
-          {
-            context: glInstance,
-            revision: lastSceneRevision,
-            programs: [...renderer.info.programs],
-            deadline: performance.now() + 4500,
-            done: false,
-          }),
-        (stats.programPreparations = (stats.programPreparations || 0) + 1),
-        false
-      )
+    if (!programWork || programWork.context !== glInstance || programWork.revision !== lastSceneRevision) {
+      programRecord.programWork = programWork = {
+        context: glInstance,
+        revision: lastSceneRevision,
+        compiler: createBatchedShaderCompiler(renderer, scene, compileCamera, {
+          visibleOnly: true,
+          respectCameraLayers: false,
+        }),
+        deadline: performance.now() + 4500,
+        done: false,
+      }
+      stats.programPreparations = (stats.programPreparations || 0) + 1
+      return false
+    }
     if (programWork.done) return true
-    const programSet = new Set(renderer.info.programs),
-      isLiveProgram = (program: any) =>
-        programSet.has(program) && program.program && glInstance.isProgram(program.program)
-    return (
-      (programWork.done =
-        performance.now() >= programWork.deadline ||
-        programWork.programs.some((recordedProgram: any) => !isLiveProgram(recordedProgram)) ||
-        programWork.programs.every((pendingProgram: any) => pendingProgram.isReady())),
-      programWork.done && (programWork.programs = []),
-      programWork.done
-    )
+    try {
+      const sliceDeadline = performance.now() + 4
+      for (;;) {
+        if (performance.now() >= programWork.deadline) break
+        const stepResult = programWork.compiler.step()
+        if (stepResult === 'completed' || stepResult === 'aborted' || stepResult === 'invalid') {
+          programWork.compiler = null
+          return (programWork.done = true)
+        }
+        if (stepResult === 'waiting') return false
+        if (performance.now() >= sliceDeadline) return false
+      }
+    } catch {
+      /* 准备失败不阻塞渲染：让首帧按需编译。 */
+    }
+    programWork.compiler = null
+    return (programWork.done = true)
   }
   const objectIdByObject = new WeakMap()
   let objectIdSequence = 0

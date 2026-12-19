@@ -7,8 +7,8 @@
 .sp-glass-block {
   padding: 10px 12px;
   border-radius: var(--hos-radius-card);
-  background: rgba(255, 255, 255, 0.03);
-  border: var(--hos-hairline) solid rgba(255, 255, 255, 0.07);
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  border: var(--hos-hairline) solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
 }
 
 /* 5 个 Tab 必须完整露出（含「摄像」），禁止靠溢出裁切「省略」 */
@@ -110,21 +110,29 @@
   gap: 4px;
   padding: 10px 0;
   border-radius: var(--hos-radius-card);
-  border: var(--hos-hairline) solid var(--hos-glass-border);
+  border: var(--hos-hairline) solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
   transition:
     background 0.18s ease,
     border-color 0.18s ease,
     color 0.18s ease,
     box-shadow 0.18s ease;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-tertiary, rgba(255, 255, 255, 0.35));
+  background: linear-gradient(
+    180deg,
+    var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 0%,
+    var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 100%
+  );
+  color: var(--wk-muted, #8794a1);
   min-width: 0;
 }
 
 .sp-action-btn:not(.sp-action-btn--active):hover {
-  color: var(--text-secondary, rgba(255, 255, 255, 0.6));
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--wk-ink-body, #d9e0e5);
+  background: linear-gradient(
+    180deg,
+    var(--wk-line, rgba(255, 255, 255, 0.09)) 0%,
+    var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 100%
+  );
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
 }
 
 .sp-action-btn:disabled {
@@ -138,34 +146,34 @@
 
 /* 撤防 — 绿色安全 */
 .sp-action-btn--disarmed.sp-action-btn--active {
-  background: color-mix(in srgb, var(--premium-accent-green) 16%, rgba(0, 0, 0, 0));
-  border-color: color-mix(in srgb, var(--premium-accent-green) 34%, rgba(0, 0, 0, 0));
-  color: #6ee7b7;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--premium-accent-green) 28%, rgba(0, 0, 0, 0));
+  background: var(--wk-success-soft, rgba(95, 214, 154, 0.12));
+  border-color: var(--wk-success-line, rgba(95, 214, 154, 0.32));
+  color: var(--wk-success-text, #8cebc0);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--wk-success, #5fd69a) 22%, transparent);
 }
 
 /* 在家 — 琥珀色 */
 .sp-action-btn--armed-home.sp-action-btn--active {
-  background: color-mix(in srgb, var(--premium-accent-amber) 16%, rgba(0, 0, 0, 0));
-  border-color: color-mix(in srgb, var(--premium-accent-amber) 34%, rgba(0, 0, 0, 0));
-  color: #fcd34d;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--premium-accent-amber) 28%, rgba(0, 0, 0, 0));
+  background: var(--wk-warning-soft, rgba(255, 176, 32, 0.12));
+  border-color: var(--wk-warning-line, rgba(255, 176, 32, 0.32));
+  color: var(--wk-warning-text, #ffd07a);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--wk-warning, #ffb020) 22%, transparent);
 }
 
 /* 离家 — 红色警戒 */
 .sp-action-btn--armed-away.sp-action-btn--active {
-  background: color-mix(in srgb, var(--premium-accent-red) 16%, rgba(0, 0, 0, 0));
-  border-color: color-mix(in srgb, var(--premium-accent-red) 34%, rgba(0, 0, 0, 0));
-  color: #fca5a5;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--premium-accent-red) 28%, rgba(0, 0, 0, 0));
+  background: var(--wk-danger-soft, rgba(255, 107, 114, 0.12));
+  border-color: var(--wk-danger-line, rgba(255, 107, 114, 0.32));
+  color: var(--wk-danger-text, #ff9aa0);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--wk-danger, #ff6b72) 22%, transparent);
 }
 
-/* 夜间 — 紫色 */
+/* 夜间 — 主题强调色（琥珀） */
 .sp-action-btn--armed-night.sp-action-btn--active {
-  background: color-mix(in srgb, var(--premium-accent-violet) 16%, rgba(0, 0, 0, 0));
-  border-color: color-mix(in srgb, var(--premium-accent-violet) 34%, rgba(0, 0, 0, 0));
-  color: #c4b5fd;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--premium-accent-violet) 28%, rgba(0, 0, 0, 0));
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  color: var(--wk-accent-text, #ffc071);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--wk-accent, #ff9d2e) 22%, transparent);
 }
 
 .sp-action-label {
@@ -436,15 +444,14 @@
   position: relative;
   z-index: 2;
   padding: 10px 12px 8px;
-  border-bottom: var(--hos-hairline) solid rgba(255, 255, 255, 0.06);
+  border-bottom: var(--hos-hairline) solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+  /* 透明标题栏：底色由外层玻璃容器统一提供，不再叠旧蓝黑渐变与二次模糊 */
   background: linear-gradient(
     180deg,
     rgba(255, 59, 48, 0.06) 0%,
     rgba(20, 22, 32, 0.55) 48%,
     rgba(20, 22, 32, 0.92) 100%
   );
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
 }
 
 .sp-card__head .widget-hub-head__title {
@@ -457,8 +464,8 @@
   align-self: stretch;
   overflow: hidden;
   border-radius: var(--hos-r-2);
-  background: rgba(255, 255, 255, 0.04);
-  border-color: var(--hos-glass-border);
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  border-color: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
 }
 
 /* 5 个短标签等分，完整显示「布防/传感器/异常/模拟/摄像」 */

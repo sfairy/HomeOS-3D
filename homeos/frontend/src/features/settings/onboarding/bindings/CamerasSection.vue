@@ -46,7 +46,7 @@
         <article v-for="(cam, idx) in securityCameras" :key="cameraRowKey(cam)" class="bind-cam-card">
           <header class="bind-cam-card__head">
             <span class="bind-cam-card__index">{{ idx + 1 }}</span>
-            <div class="bind-cam-card__entity flex-1 min-w-0">
+            <div class="bind-cam-card__entity wk-flex-1 wk-min-w-0">
               <EntityInput
                 :model-value="cam.entityId"
                 :placeholder="'camera.xxx'"
@@ -61,7 +61,7 @@
               :aria-label="'移除此路监控'"
               @click="$emit('remove-camera', idx)"
             >
-              <Trash2 class="w-3.5 h-3.5" />
+              <Trash2 class="wk-w-14 wk-h-14" />
             </button>
           </header>
           <div class="bind-cam-card__go2rtc">
@@ -89,7 +89,7 @@
               ]"
               @click="$emit('toggle-doorbell-cam', cam.entityId)"
             >
-              <Bell class="w-3 h-3" />
+              <Bell class="wk-w-12 wk-h-12" />
               {{ doorbellCameras.includes(cam.entityId) ? '门铃画面' : '设为门铃' }}
             </button>
             <button
@@ -100,7 +100,7 @@
               ]"
               @click="$emit('set-default-camera', cam.entityId)"
             >
-              <Star class="w-3 h-3" />
+              <Star class="wk-w-12 wk-h-12" />
               {{ securityCamera === cam.entityId ? '安防首选' : '设为默认' }}
             </button>
           </div>
@@ -112,7 +112,7 @@
         <p class="bind-cam-empty__desc">{{ '点击页头「添加摄像头」绑定 HA 摄像头实体' }}</p>
       </div>
 
-      <p class="settings-note-callout settings-note-callout--emerald mt-4">
+      <p class="settings-note-callout settings-note-callout--emerald wk-mt-4">
         <span class="settings-note-callout__label">{{ '预览' }}</span>
         <span>{{
           '支持多路 MJPEG/HLS 实时预览，也可填写 go2rtc 局域网地址走同源 MSE 中继；标记为「门铃」的画面用于门铃弹窗，「安防首选」用于安防页默认播放源。'

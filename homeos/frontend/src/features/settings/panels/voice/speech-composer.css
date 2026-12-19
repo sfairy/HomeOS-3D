@@ -1,19 +1,19 @@
 .vsc-root {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--wk-space-2-5);
 }
 .vsc-presets {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
 }
 .vsc-preset {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding: var(--hos-chip-pad-y, 6px) var(--hos-chip-pad-x, 12px);
+  gap: var(--wk-space-0-5);
+  padding: var(--hos-chip-pad-y, var(--wk-space-1-5)) var(--hos-chip-pad-x, var(--wk-space-3));
   border-radius: var(--hos-r-2);
   text-align: left;
   background: rgba(255, 255, 255, 0.03);
@@ -59,7 +59,7 @@
   width: 100%;
   resize: vertical;
   min-height: 56px;
-  padding: 10px 12px;
+  padding: var(--wk-space-2-5) var(--wk-space-3);
   border-radius: var(--hos-r-2);
   font-size: var(--hos-fs-5);
   line-height: 1.5;
@@ -80,8 +80,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  margin-top: 6px;
+  gap: var(--wk-space-1);
+  margin-top: var(--wk-space-1-5);
 }
 .vsc-chips__label {
   font-size: var(--hos-fs-4);
@@ -90,8 +90,8 @@
 .vsc-chip {
   font-size: var(--hos-fs-4);
   font-weight: 600;
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: var(--wk-space-1) var(--wk-space-2);
+  border-radius: var(--wk-radius-control-sm);
   background: rgba(var(--hos-color-accent-rgb), 0.1);
   color: rgba(var(--hos-color-accent-rgb), 0.9);
   border: var(--hos-hairline) solid rgba(var(--hos-color-accent-rgb), 0.2);
@@ -112,9 +112,9 @@
 }
 .vsc-preview {
   display: flex;
-  gap: 10px;
+  gap: var(--wk-space-2-5);
   align-items: flex-start;
-  padding: 10px 12px;
+  padding: var(--wk-space-2-5) var(--wk-space-3);
   border-radius: var(--hos-r-2);
   background: linear-gradient(
     135deg,
@@ -128,7 +128,7 @@
   height: 14px;
   color: var(--hos-color-accent);
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: var(--wk-space-0-5);
 }
 .vsc-preview__eyebrow {
   font-size: var(--hos-fs-4);
@@ -140,9 +140,9 @@
   font-size: var(--hos-fs-5);
   color: var(--set-text-soft);
   line-height: 1.5;
-  margin-top: 2px;
+  margin-top: var(--wk-space-0-5);
 }
 .vsc-root--compact .vsc-preset {
-  padding: 6px 10px;
+  padding: var(--wk-space-1-5) var(--wk-space-2-5);
   min-width: 72px;
 }

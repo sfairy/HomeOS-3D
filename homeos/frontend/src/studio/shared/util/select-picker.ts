@@ -105,7 +105,8 @@ export function createPopupPickers(hostElement: any, createElement: any) {
     typeAheadAt = 0
     ;(ownerDocument.body || picker.picker).append(picker.menu)
     picker.menu.hidden = false
-    picker.menu.dataset.theme = hostElement.closest?.('[data-scene-style]')?.dataset.sceneStyle || ''
+    const pickerThemeHost = hostElement.closest?.('[data-scene-style], [data-runtime-dialog-theme]')
+    picker.menu.dataset.theme = pickerThemeHost?.dataset.sceneStyle || pickerThemeHost?.dataset.runtimeDialogTheme || ''
     picker.element.setAttribute('aria-expanded', 'true')
     try {
       picker.menu.showPopover?.()

@@ -33,7 +33,7 @@
       <p
         v-if="saveTip"
         :class="[
-          'text-xs px-1',
+          'wk-text-xs wk-px-1',
           saveTipOk ? 'voice-panel__save-tip--ok' : 'voice-panel__save-tip--err',
         ]"
       >

@@ -12,8 +12,8 @@
           : 'agent-chat-bubble__avatar--bot'
       "
     >
-      <User v-if="message.role === 'user'" class="w-3.5 h-3.5" />
-      <Sparkles v-else class="w-3.5 h-3.5" />
+      <User v-if="message.role === 'user'" class="wk-w-14 wk-h-14" />
+      <Sparkles v-else class="wk-w-14 wk-h-14" />
     </div>
     <div class="agent-chat-bubble__main">
       <header class="agent-chat-bubble__head">
@@ -39,7 +39,7 @@
           rel="noopener noreferrer"
           class="agent-chat-bubble__attachment"
         >
-          <img :src="att.url" :alt="att.name || '摄像头快照'" loading="lazy" decoding="async" />
+          <img :src="att.url" :alt="att.name || '摄像头快照'" decoding="async" />
         </a>
       </div>
       <div v-if="message.confirmation && !message.confirmationAnswered" class="agent-chat-bubble__confirm">
@@ -71,7 +71,7 @@
           aria-label="复制回复"
           @click="emit('copy')"
         >
-          <Copy class="w-3.5 h-3.5" />
+          <Copy class="wk-w-14 wk-h-14" />
         </button>
         <button
           v-if="!message.attachments?.length"
@@ -82,7 +82,7 @@
           :disabled="busy"
           @click="emit('regenerate')"
         >
-          <RotateCcw class="w-3.5 h-3.5" />
+          <RotateCcw class="wk-w-14 wk-h-14" />
         </button>
       </div>
       <footer v-if="message.meta" class="agent-chat-bubble__meta">{{ message.meta }}</footer>

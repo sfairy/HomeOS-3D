@@ -28,7 +28,7 @@
         <button
           type="button"
           :id="inputId"
-          class="toggle-btn shrink-0"
+          class="toggle-btn wk-shrink-0"
           :class="{ on: fieldValue }"
           :aria-label="(fieldValue ? '关闭' : '启用') + label"
           :aria-pressed="!!fieldValue"
@@ -56,7 +56,7 @@
         type="password"
         autocomplete="new-password"
         :placeholder="field.isMasked ? '已设置，输入新值覆盖' : '留空表示不设置'"
-        class="params-cell-input font-mono"
+        class="params-cell-input wk-font-mono"
         @input="onPasswordInput"
       />
       <SystemConfigNestedObjectEditor
@@ -71,7 +71,7 @@
         v-model="fieldValue"
         rows="6"
         :placeholder="'结构化配置（JSON 格式）'"
-        class="params-cell-input font-mono text-xs min-h-[120px]"
+        class="params-cell-input wk-font-mono wk-text-xs wk-min-h-120"
       />
       <input :aria-label="'逗号分隔多个值'"
         v-else-if="field.type === 'array'"
@@ -79,14 +79,14 @@
         v-model="fieldValue"
         type="text"
         :placeholder="'逗号分隔多个值'"
-        class="params-cell-input font-mono"
+        class="params-cell-input wk-font-mono"
       />
       <EntityInput
         v-else-if="field.type === 'entity'"
         v-model="fieldValue"
         :input-id="inputId"
         :domain-filter="entityDomainFilter"
-        input-class="params-cell-input font-mono"
+        input-class="params-cell-input wk-font-mono"
         wrapper-class="params-cell-entity-wrap"
         :placeholder="entityPlaceholder"
       />

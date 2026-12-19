@@ -77,13 +77,13 @@ function memberLastSeen(m) {
           :aria-label="presenceLoading ? '刷新中' : '刷新人员状态'"
           @click="loadPresence"
         >
-          <RefreshCw :class="['w-3.5 h-3.5', presenceLoading && 'animate-spin']" />
+          <RefreshCw :class="['wk-w-14 wk-h-14', presenceLoading && 'wk-animate-spin']" />
         </button>
       </div>
     </header>
 
     <div v-if="presenceLoading && !presenceLoaded" class="sw-presence__loading">
-      <Loader2 class="sw-presence__loading-icon animate-spin" />
+      <Loader2 class="sw-presence__loading-icon wk-animate-spin" />
       <p>{{ '同步人员状态…' }}</p>
     </div>
 
@@ -178,7 +178,7 @@ function memberLastSeen(m) {
 
       <div v-else-if="presenceLoaded" class="sw-presence__empty">
         <div class="sw-presence__empty-orb">
-          <Users class="w-5 h-5" />
+          <Users class="wk-w-20 wk-h-20" />
         </div>
         <p class="sw-presence__empty-title">
           {{ presenceAutoMode ? '尚未同步人员' : '暂无状态数据' }}
@@ -192,7 +192,7 @@ function memberLastSeen(m) {
         </p>
         <RouterLink :to="SETTINGS_ROUTES.securityModes('linkage')" class="sw-presence__empty-cta">
           {{ '去配置' }}
-          <ChevronRight class="w-3.5 h-3.5" />
+          <ChevronRight class="wk-w-14 wk-h-14" />
         </RouterLink>
       </div>
 
@@ -240,11 +240,11 @@ function memberLastSeen(m) {
         <div class="sw-presence__footer-links">
           <RouterLink :to="SETTINGS_ROUTES.params('security')" class="sw-presence__footer-link">
             <span>{{ '离家确认等待（高级参数）' }}</span>
-            <ExternalLink class="w-3 h-3 opacity-70" />
+            <ExternalLink class="wk-w-12 wk-h-12 wk-opacity-70" />
           </RouterLink>
           <RouterLink :to="SETTINGS_ROUTES.securityModes('linkage')" class="sw-presence__footer-link">
             <span>{{ '首人到家等联动开关' }}</span>
-            <ExternalLink class="w-3 h-3 opacity-70" />
+            <ExternalLink class="wk-w-12 wk-h-12 wk-opacity-70" />
           </RouterLink>
         </div>
       </div>

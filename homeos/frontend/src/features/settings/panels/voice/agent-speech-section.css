@@ -7,26 +7,26 @@
 .vox-synth {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--wk-space-4);
   align-items: stretch;
 }
 
 .vox-synth--pair {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--wk-space-3);
 }
 
 .vox-synth__col {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--wk-space-3-5);
   min-width: 0;
 }
 
 .vox-synth__col--sliders {
-  gap: 16px;
-  padding: 12px 14px;
-  border-radius: 12px;
+  gap: var(--wk-space-4);
+  padding: var(--wk-space-3) var(--wk-space-3-5);
+  border-radius: var(--wk-radius-card);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.06);
   background: rgba(0, 0, 0, 0.2);
   justify-content: center;

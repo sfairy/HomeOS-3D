@@ -69,6 +69,12 @@ import { createTimeCalendar } from './controls/time-calendar'
 import { createScenePopupView } from './scene-popup'
 import { SCENE_POPUP_LAYOUT, scenePopupEnabled, scenePopupItems, scenePopupTitle } from './scene-popup-model'
 import { createWeatherForecast, requestWeatherForecast, weatherSceneStyle } from './weather-forecast'
+import {
+  AIR_QUALITY_ACCENTS,
+  AIR_QUALITY_GAUGE_PROGRESS,
+  resolveAirQualityDisplay,
+} from '../shared/air-purifier-quality'
+import { electricBedAngleCssValue, formatElectricBedAngle } from '../shared/electric-bed-angle'
 
 /** 组合弹窗摄像头模块的声音开关。 */
 
@@ -240,7 +246,9 @@ export function showCustomPopup(
   const customPopupHeading = domElement(document, 'div', 'hb-custom-popup-heading')
   const customPopupTitleBox = document.createElement('div'),
     customPopupTitle = document.createElement('strong')
-  ;(customPopupTitle.textContent = customPopupModule.name || '组合弹窗'), customPopupTitleBox.append(customPopupTitle)
+  ;(customPopupTitle.textContent = customPopupModule.name || '组合弹窗'),
+    customPopupTitleBox.append(customPopupTitle),
+    customPopupDialog.setAttribute('aria-label', customPopupTitle.textContent)
   const customPopupCloseButton = document.createElement('button')
   ;(customPopupCloseButton.type = 'button'),
     (customPopupCloseButton.textContent = '×'),
@@ -487,18 +495,16 @@ export function showCustomPopup(
               leg: resolveBedEntityState(bedRoles.leg),
               waist: resolveBedEntityState(bedRoles.waist),
             },
-            getBedAngleValue = (bedAngleState: any) => {
-              const bedAngleNumber = Number(bedAngleState?.state)
-              return Number.isFinite(bedAngleNumber) ? bedAngleNumber : null
-            },
-            applyBedAngle = (angleRoleName: any, _angleElement: any, angleReadoutValue: any) => {
-              const bedAngleDegrees = getBedAngleValue((bedAngleEntityIds as any)[angleRoleName])
-              ;(angleReadoutValue.textContent = bedAngleDegrees === null ? '--' : Math.round(bedAngleDegrees) + '°'),
-                bedAngleDegrees !== null &&
-                  electricBedModelArea.style.setProperty(
-                    '--hb-bed-' + (angleRoleName === 'backrest' ? 'backrest' : angleRoleName) + '-angle',
-                    bedAngleDegrees + 'deg',
-                  )
+            applyBedAngle = (
+              angleRoleName: 'backrest' | 'leg' | 'waist',
+              _angleElement: any,
+              angleReadoutValue: any,
+            ) => {
+              const bedAngleState = bedAngleEntityIds[angleRoleName],
+                angleCssValue = electricBedAngleCssValue(angleRoleName, bedAngleState)
+              ;(angleReadoutValue.textContent = formatElectricBedAngle(bedAngleState)),
+                angleCssValue !== null &&
+                  electricBedModelArea.style.setProperty('--hb-bed-' + angleRoleName + '-angle', angleCssValue)
             }
           applyBedAngle('backrest', electricBedModelArea, backrestReadoutElement.value),
             applyBedAngle('waist', electricBedModelArea, waistReadoutElement.value),
@@ -1680,69 +1686,23 @@ export function showCustomPopup(
                         syncPopupAirQuality = () => {
                           const airQualityStateValue = resolveEntityStateById(airQualityRoleEntityId),
                             particulateStateValue = resolveEntityStateById(particulateRoleEntityId),
-                            airQualityStateText = ['unknown', 'unavailable'].includes(
-                              String(airQualityStateValue?.state || '').toLowerCase(),
-                            )
-                              ? ''
-                              : String(airQualityStateValue?.state || '').trim(),
-                            particulateNumericValue = Number(particulateStateValue?.state),
-                            lowerCase5 = airQualityStateText.toLowerCase()
-                          let airQualityDisplayText = airQualityStateText,
-                            popupQualityLevel = 'unknown'
-                          ;/excellent|优/.test(lowerCase5)
-                            ? (popupQualityLevel = 'excellent')
-                            : /good|良/.test(lowerCase5)
-                              ? (popupQualityLevel = 'good')
-                              : /moderate|fair|一般|轻度|污染/.test(lowerCase5)
-                                ? (popupQualityLevel = 'warning')
-                                : /poor|unhealthy|较差|中度|重度|严重/.test(lowerCase5)
-                                  ? (popupQualityLevel = 'poor')
-                                  : Number.isFinite(particulateNumericValue) &&
-                                    ((popupQualityLevel =
-                                      particulateNumericValue <= 15
-                                        ? 'excellent'
-                                        : particulateNumericValue <= 35
-                                          ? 'good'
-                                          : particulateNumericValue <= 75
-                                            ? 'warning'
-                                            : 'poor'),
-                                    (airQualityDisplayText = {
-                                      excellent: '空气优',
-                                      good: '空气良',
-                                      warning: '轻度污染',
-                                      poor: '空气较差',
-                                    }[popupQualityLevel]!)),
-                            (popupPurifierQualityNumberElement.textContent = airQualityDisplayText || '--'),
+                            { text: airQualityDisplayText, level: popupQualityLevel } = resolveAirQualityDisplay({
+                              airQualityText: airQualityStateValue?.state,
+                              pm25Value: particulateStateValue?.state,
+                            }),
+                            { accent: popupPurifierAccent, soft: popupPurifierAccentSoft } =
+                              AIR_QUALITY_ACCENTS[popupQualityLevel]
+                          ;(popupPurifierQualityNumberElement.textContent = airQualityDisplayText || '--'),
                             popupPurifierGaugeBox.style.setProperty(
                               '--hb-air-purifier-progress',
-                              {
-                                excellent: 72,
-                                good: 58,
-                                warning: 42,
-                                poor: 26,
-                                unknown: 0,
-                              }[popupQualityLevel] + '%',
+                              AIR_QUALITY_GAUGE_PROGRESS[popupQualityLevel] + '%',
                             ),
                             popupPurifierGaugeBox.classList.toggle('is-warning', popupQualityLevel === 'warning'),
-                            popupPurifierGaugeBox.classList.toggle('is-poor', popupQualityLevel === 'poor')
-                          const popupPurifierAccent = {
-                              excellent: '#76cfa1',
-                              good: '#76cfa1',
-                              warning: '#e4b15f',
-                              poor: '#db7770',
-                              unknown: '#7d8990',
-                            }[popupQualityLevel],
-                            popupPurifierAccentSoft = {
-                              excellent: 'rgba(118,207,161,.13)',
-                              good: 'rgba(118,207,161,.13)',
-                              warning: 'rgba(228,177,95,.15)',
-                              poor: 'rgba(219,119,112,.15)',
-                              unknown: 'rgba(125,137,144,.13)',
-                            }[popupQualityLevel]
-                          popupModuleSection.style.setProperty('--hb-air-purifier-accent', popupPurifierAccent!),
+                            popupPurifierGaugeBox.classList.toggle('is-poor', popupQualityLevel === 'poor'),
+                            popupModuleSection.style.setProperty('--hb-air-purifier-accent', popupPurifierAccent),
                             popupModuleSection.style.setProperty(
                               '--hb-air-purifier-accent-soft',
-                              popupPurifierAccentSoft!,
+                              popupPurifierAccentSoft,
                             )
                         }
                       airQualityRoleEntityId && registerPopupStateHandler(airQualityRoleEntityId, syncPopupAirQuality),
@@ -2133,6 +2093,7 @@ export function showCustomPopup(
   ;(customPopupOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (this.options.editable ? '' : ' hb-runtime-no-select')),
     (customPopupOverlay.tabIndex = -1),
+    (customPopupOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(this.document, this.page)),
     customPopupOverlay.append(customPopupDialog),
     this.container.append(customPopupOverlay),
     (this.detailsDialog = customPopupDialog)
@@ -2182,9 +2143,7 @@ export function showCustomPopup(
     this.registerRuntimeDialogScale(customPopupOverlay, customPopupDialog, popupWidth, popupHeight),
     customPopupCloseButton.addEventListener('click', () => customPopupDialog.close()),
     this.bindRuntimeDialogOutsideDismiss(customPopupOverlay, customPopupDialog, customPopupCard),
-    customPopupOverlay.addEventListener('keydown', (customPopupKeyEvent) => {
-      customPopupKeyEvent.key === 'Escape' && customPopupDialog.close()
-    }),
+    bindRuntimeDialogEscape(customPopupDialog, () => customPopupDialog.close()),
     customPopupDialog.addEventListener(
       'close',
       () => {
@@ -2397,6 +2356,8 @@ export function showCapabilityDetails(
     capabilityComponent.properties?.label ||
     capabilityStateSnapshot.attributes?.friendly_name ||
     detailsEntityId
+  capabilityDialog.setAttribute('aria-label', capabilityDialogTitle.textContent)
+  capabilityDialog.setAttribute('aria-label', capabilityDialogTitle.textContent)
   const capabilityDialogStatus = document.createElement('span')
   ;(capabilityDialogStatus.textContent = capabilityStateSnapshot.state === 'unavailable' ? '当前不可用' : '设备控制'),
     capabilityDialogTitleBox.append(capabilityDialogTitle, capabilityDialogStatus)
@@ -2460,6 +2421,7 @@ export function showCapabilityDetails(
   ;(capabilityDialogOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')),
     (capabilityDialogOverlay.tabIndex = -1),
+    (capabilityDialogOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(self.document, self.page)),
     capabilityDialogOverlay.append(capabilityDialog),
     self.container.append(capabilityDialogOverlay),
     (self.detailsDialog = capabilityDialog)
@@ -2496,9 +2458,7 @@ export function showCapabilityDetails(
     ),
     capabilityDialogCloseButton.addEventListener('click', () => capabilityDialog.close()),
     self.bindRuntimeDialogOutsideDismiss(capabilityDialogOverlay, capabilityDialog, capabilityDialogCard),
-    capabilityDialogOverlay.addEventListener('keydown', (capabilityKeyEvent) => {
-      capabilityKeyEvent.key === 'Escape' && capabilityDialog.close()
-    }),
+    bindRuntimeDialogEscape(capabilityDialog, () => capabilityDialog.close()),
     capabilityDialog.addEventListener(
       'close',
       () => {
@@ -2601,6 +2561,8 @@ export function showElectricBedLoadingDetails(
   const electricBedLoadingCard = domElement(document, 'div', 'hb-entity-details-card')
   const electricBedLoadingHeading = domElement(document, 'div', 'hb-entity-details-heading')
   const electricBedLoadingTitle = document.createElement('strong')
+  electricBedLoadingTitle.id = 'hb-electric-bed-loading-title'
+  electricBedLoadingDialog.setAttribute('aria-labelledby', 'hb-electric-bed-loading-title')
   ;(electricBedLoadingTitle.textContent = componentDialogTitle(electricBedComponent, '电动床')),
     electricBedLoadingHeading.append(electricBedLoadingTitle)
   const electricBedLoadingBody = domElement(document, 'section', 'hb-electric-bed-loading-body')
@@ -2618,14 +2580,13 @@ export function showElectricBedLoadingDetails(
   ;(electricBedLoadingOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')),
     (electricBedLoadingOverlay.tabIndex = -1),
+    (electricBedLoadingOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(self.document, self.page)),
     electricBedLoadingOverlay.append(electricBedLoadingDialog),
     self.container.append(electricBedLoadingOverlay),
     (self.detailsDialog = electricBedLoadingDialog),
     self.registerRuntimeDialogScale(electricBedLoadingOverlay, electricBedLoadingDialog, 760, 420),
     self.bindRuntimeDialogOutsideDismiss(electricBedLoadingOverlay, electricBedLoadingDialog, electricBedLoadingCard),
-    electricBedLoadingOverlay.addEventListener('keydown', (loadingOverlayKeyEvent) => {
-      loadingOverlayKeyEvent.key === 'Escape' && electricBedLoadingDialog.close()
-    }),
+    bindRuntimeDialogEscape(electricBedLoadingDialog, () => electricBedLoadingDialog.close()),
     electricBedLoadingDialog.addEventListener(
       'close',
       () => {
@@ -2697,6 +2658,8 @@ export function showElectricBedDetails(
     electricBedDetailsComponent,
     electricBedProfile?.deviceName || '电动床',
   )
+  electricBedDialog.setAttribute('aria-label', electricBedTitle.textContent)
+  electricBedDialog.setAttribute('aria-label', electricBedTitle.textContent)
   const electricBedUnavailableHint = document.createElement('span')
   electricBedTitleRow.append(electricBedTitle, electricBedUnavailableHint)
   const electricBedCloseButton = document.createElement('button')
@@ -2869,51 +2832,35 @@ export function showElectricBedDetails(
     electricBedBody.append(electricBedUtilitiesSection, electricBedMainSection),
     electricBedCard.append(electricBedHeading, electricBedBody),
     electricBedDialog.append(electricBedCard)
-  const anglePercentForState = (_angleRoleEntityId: any, angleEntityState: any) => {
-      const angleRawValue = Number(angleEntityState?.state),
-        angleMinimum = Number(angleEntityState?.attributes?.min),
-        angleMaximum = Number(angleEntityState?.attributes?.max)
-      return Number.isFinite(angleRawValue)
-        ? !Number.isFinite(angleMinimum) || !Number.isFinite(angleMaximum) || angleMaximum <= angleMinimum
-          ? Math.max(0, Math.min(100, angleRawValue))
-          : Math.max(0, Math.min(100, ((angleRawValue - angleMinimum) / (angleMaximum - angleMinimum)) * 100))
-        : 0
-    },
-    syncAngleVisuals = () => {
-      const backAngleState = resolveAngleState(electricBedRoles.backrest),
-        legAngleState = resolveAngleState(electricBedRoles.leg),
-        waistAngleState = resolveAngleState(electricBedRoles.waist),
-        formatAngleValue = (angleValueState: any) => {
-          const angleNumericValue = Number(angleValueState?.state)
-          if (!Number.isFinite(angleNumericValue)) return '--'
-          const angleUnit = String(angleValueState?.attributes?.unit_of_measurement || '°')
-          return '' + angleNumericValue + angleUnit
-        }
-      ;(backAngleReadoutElement.value.textContent = formatAngleValue(backAngleState)),
-        (waistAngleReadoutElement.value.textContent = formatAngleValue(waistAngleState)),
-        (legsAngleReadoutElement.value.textContent = formatAngleValue(legAngleState)),
-        electricBedVisualSection.style.setProperty(
-          '--hb-bed-backrest-angle',
-          anglePercentForState(electricBedRoles.backrest, backAngleState) * -0.42 + 'deg',
-        ),
-        electricBedVisualSection.style.setProperty(
-          '--hb-bed-leg-angle',
-          anglePercentForState(electricBedRoles.leg, legAngleState) * -0.28 + 'deg',
-        ),
-        electricBedVisualSection.style.setProperty(
-          '--hb-bed-waist-angle',
-          anglePercentForState(electricBedRoles.waist, waistAngleState) * -0.1 + 'deg',
-        )
-      const angleStateStrings = [backAngleState, legAngleState, waistAngleState].map((angleStateString) =>
-          String(angleStateString?.state || '').toLowerCase(),
-        ),
-        some = angleStateStrings.some((unavailableAngleState) => unavailableAngleState === 'unavailable'),
-        noEntitiesConfigured =
-          !some && angleStateStrings.some((unknownAngleState) => unknownAngleState === 'unknown' || !unknownAngleState)
-      ;(deviceStatusLabel.textContent = some ? '部分实体不可用' : noEntitiesConfigured ? '—' : '设备在线'),
-        (deviceStatusHint.textContent = angleControls.length === 3 ? '三个角度独立控制' : ''),
-        (electricBedUnavailableHint.textContent = some ? '部分功能不可用' : '')
-    }
+  const syncAngleVisuals = () => {
+    const backAngleState = resolveAngleState(electricBedRoles.backrest),
+      legAngleState = resolveAngleState(electricBedRoles.leg),
+      waistAngleState = resolveAngleState(electricBedRoles.waist)
+    ;(backAngleReadoutElement.value.textContent = formatElectricBedAngle(backAngleState)),
+      (waistAngleReadoutElement.value.textContent = formatElectricBedAngle(waistAngleState)),
+      (legsAngleReadoutElement.value.textContent = formatElectricBedAngle(legAngleState)),
+      electricBedVisualSection.style.setProperty(
+        '--hb-bed-backrest-angle',
+        electricBedAngleCssValue('backrest', backAngleState) || '0deg',
+      ),
+      electricBedVisualSection.style.setProperty(
+        '--hb-bed-leg-angle',
+        electricBedAngleCssValue('leg', legAngleState) || '0deg',
+      ),
+      electricBedVisualSection.style.setProperty(
+        '--hb-bed-waist-angle',
+        electricBedAngleCssValue('waist', waistAngleState) || '0deg',
+      )
+    const angleStateStrings = [backAngleState, legAngleState, waistAngleState].map((angleStateString) =>
+        String(angleStateString?.state || '').toLowerCase(),
+      ),
+      some = angleStateStrings.some((unavailableAngleState) => unavailableAngleState === 'unavailable'),
+      noEntitiesConfigured =
+        !some && angleStateStrings.some((unknownAngleState) => unknownAngleState === 'unknown' || !unknownAngleState)
+    ;(deviceStatusLabel.textContent = some ? '部分实体不可用' : noEntitiesConfigured ? '—' : '设备在线'),
+      (deviceStatusHint.textContent = angleControls.length === 3 ? '三个角度独立控制' : ''),
+      (electricBedUnavailableHint.textContent = some ? '部分功能不可用' : '')
+  }
   syncAngleVisuals()
   for (const entityControlEntry of angleControls)
     syncHandlersByEntityId.get(entityControlEntry.entityId)?.push(() => {
@@ -2928,15 +2875,14 @@ export function showElectricBedDetails(
   ;(electricBedOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')),
     (electricBedOverlay.tabIndex = -1),
+    (electricBedOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(self.document, self.page)),
     electricBedOverlay.append(electricBedDialog),
     self.container.append(electricBedOverlay),
     (self.detailsDialog = electricBedDialog),
     self.registerRuntimeDialogScale(electricBedOverlay, electricBedDialog, 760, 560),
     electricBedCloseButton.addEventListener('click', () => electricBedDialog.close()),
     self.bindRuntimeDialogOutsideDismiss(electricBedOverlay, electricBedDialog, electricBedCard),
-    electricBedOverlay.addEventListener('keydown', (electricBedOverlayKeyEvent) => {
-      electricBedOverlayKeyEvent.key === 'Escape' && electricBedDialog.close()
-    }),
+    bindRuntimeDialogEscape(electricBedDialog, () => electricBedDialog.close()),
     electricBedDialog.addEventListener(
       'close',
       () => {
@@ -2964,6 +2910,8 @@ export function openInteraction3dVacuumDetails(
     popupOpacity: popupOpacity = 74,
     getPresentationLayout: getPresentationLayout,
     getPopupLayout: getPopupLayout,
+    popupLayoutEditing: popupLayoutEditing = false,
+    onPopupPositionChange: onPopupPositionChange,
   }: {
     states?: ComponentPayload
     extrasHost?: HTMLElement
@@ -2972,6 +2920,8 @@ export function openInteraction3dVacuumDetails(
     popupOpacity?: number
     getPresentationLayout?: any
     getPopupLayout?: any
+    popupLayoutEditing?: boolean
+    onPopupPositionChange?: (placement: { x: number; y: number }, final: boolean) => void
   } = {},
 ): any {
   const statusEntityIdSet = new Set([vacuumDetailsOptions.entityId, ...(vacuumDetailsOptions.relatedEntityIds || [])])
@@ -3038,6 +2988,8 @@ export function openInteraction3dVacuumDetails(
             popupOpacity: popupOpacity,
             getPresentationLayout: getPresentationLayout,
             getPopupLayout: getPopupLayout,
+            popupLayoutEditing: popupLayoutEditing,
+            onPopupPositionChange: onPopupPositionChange,
             statusEntities: [...statusEntityIdSet]
               .filter((sensorEntityId) => sensorEntityId.startsWith('sensor.'))
               .map((statusSensorEntityId) => ({
@@ -3064,11 +3016,118 @@ export function openInteraction3dVacuumDetails(
   )
 }
 
-/** 运行时弹窗统一打开：焦点落在弹窗本身，首个按钮不会一打开就出现焦点框。 */
+const RUNTIME_DIALOG_FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',')
+
+function runtimeDialogFocusableElements(dialog: HTMLDialogElement): HTMLElement[] {
+  return Array.from(dialog.querySelectorAll<HTMLElement>(RUNTIME_DIALOG_FOCUSABLE_SELECTOR)).filter(
+    (element) =>
+      !element.inert &&
+      element.getAttribute('aria-hidden') !== 'true' &&
+      (element.offsetWidth > 0 || element.offsetHeight > 0 || element.getClientRects().length > 0),
+  )
+}
+
+/** 运行时弹窗统一打开：焦点落在弹窗本身，限制 Tab 循环，关闭后回焦触发元素。 */
 export function showRuntimeDialog(dialog: HTMLDialogElement) {
+  const ownerDocument = dialog.ownerDocument || document
+  const previouslyFocused =
+    ownerDocument.activeElement instanceof HTMLElement && ownerDocument.activeElement !== ownerDocument.body
+      ? ownerDocument.activeElement
+      : null
+  const dialogLayer = dialog.closest('.hb-renderer-runtime-dialog-layer')
+  // 3D 聚焦弹窗（扫地机/摄像头）是贴在画布上的非模态卡片：宿主同级还挂着舞台 iframe，
+  // 若按模态弹窗把同级全部置为 inert，舞台收不到指针事件，点击画布空白处无法退出聚焦或关闭弹窗。
+  const isNonModalInteraction3dPopup =
+    dialogLayer?.classList.contains('i3d-vacuum-dialog-layer') === true ||
+    dialogLayer?.closest('.hb-interaction3d-runtime') != null
+  const inertSiblings: HTMLElement[] = []
+  if (!isNonModalInteraction3dPopup && dialogLayer?.parentElement) {
+    for (const sibling of Array.from(dialogLayer.parentElement.children)) {
+      if (sibling === dialogLayer || !(sibling instanceof HTMLElement) || sibling.inert) continue
+      sibling.inert = true
+      inertSiblings.push(sibling)
+    }
+  }
   dialog.tabIndex = -1
+  if (!isNonModalInteraction3dPopup) dialog.setAttribute('aria-modal', 'true')
+  const handleTabKey = (keydownEvent: KeyboardEvent) => {
+    if (keydownEvent.key !== 'Tab' || keydownEvent.defaultPrevented || !dialog.open) return
+    const focusableElements = runtimeDialogFocusableElements(dialog)
+    if (!focusableElements.length) {
+      keydownEvent.preventDefault()
+      dialog.focus({ preventScroll: true })
+      return
+    }
+    const firstElement = focusableElements[0],
+      lastElement = focusableElements[focusableElements.length - 1],
+      activeElement = ownerDocument.activeElement
+    if (keydownEvent.shiftKey) {
+      if (activeElement === firstElement || activeElement === dialog || !dialog.contains(activeElement)) {
+        keydownEvent.preventDefault()
+        lastElement.focus({ preventScroll: true })
+      }
+    } else if (activeElement === lastElement || !dialog.contains(activeElement)) {
+      keydownEvent.preventDefault()
+      firstElement.focus({ preventScroll: true })
+    }
+  }
+  dialog.addEventListener('keydown', handleTabKey)
+  dialog.addEventListener(
+    'close',
+    () => {
+      dialog.removeEventListener('keydown', handleTabKey)
+      for (const sibling of inertSiblings) {
+        if (sibling.isConnected) sibling.inert = false
+      }
+      if (ownerDocument.querySelector('.hb-renderer-runtime-dialog-layer dialog[open]')) return
+      const activeElement = ownerDocument.activeElement
+      const focusLost =
+        !activeElement ||
+        activeElement === ownerDocument.body ||
+        activeElement === dialog ||
+        dialog.contains(activeElement)
+      if (
+        focusLost &&
+        previouslyFocused &&
+        previouslyFocused.isConnected &&
+        !previouslyFocused.inert &&
+        typeof previouslyFocused.focus === 'function'
+      ) {
+        previouslyFocused.focus({ preventScroll: true })
+      }
+    },
+    { once: true },
+  )
   dialog.show()
   dialog.focus({ preventScroll: true })
+}
+
+/**
+ * 运行时弹窗统一 Escape 关闭：监听挂在 document 冒泡阶段，子控件（下拉菜单、色盘等）
+ * 已经处理过 Escape（`defaultPrevented` 或已阻止冒泡）时不再关闭整个弹窗。
+ */
+export function bindRuntimeDialogEscape(
+  dialog: HTMLDialogElement,
+  closeHandler: () => void,
+  isActive: () => boolean = () => true,
+) {
+  const ownerDocument = dialog.ownerDocument || document
+  const handleKeydown = (keydownEvent: KeyboardEvent) => {
+    if (keydownEvent.key !== 'Escape' || keydownEvent.defaultPrevented) return
+    if (!dialog.open || !isActive()) return
+    keydownEvent.preventDefault()
+    keydownEvent.stopPropagation()
+    closeHandler()
+  }
+  ownerDocument.addEventListener('keydown', handleKeydown)
+  dialog.addEventListener('close', () => ownerDocument.removeEventListener('keydown', handleKeydown), { once: true })
 }
 
 export function registerRuntimeDialogScale(
@@ -3244,12 +3303,30 @@ export function bindRuntimeDialogOutsideDismiss(
   outsideDismissCardElement: any,
   outsideDismissHandler: () => void = () => outsideClickDialog.close(),
 ) {
-  const outsideClickGraceUntilMs = performance.now() + 320
+  const outsideClickGraceUntilMs = performance.now() + 320,
+    ownerDocument: Document = outsideDismissLayer.ownerDocument || document
+  // 以 pointerdown 起点判定：滑块/色盘从卡片内拖到卡片外松开时，click 目标会落到遮罩上，不能因此关闭弹窗。
+  let pointerDownInsideCard = false
+  const handlePointerDown = (pointerDownEvent: Event) => {
+      pointerDownInsideCard = outsideDismissCardElement.contains(pointerDownEvent.target)
+    },
+    resetPointerTracking = () => {
+      pointerDownInsideCard = false
+    },
+    cleanupPointerTracking = () => {
+      ownerDocument.removeEventListener('pointerdown', handlePointerDown, true)
+      ownerDocument.removeEventListener('pointercancel', resetPointerTracking, true)
+    }
+  ownerDocument.addEventListener('pointerdown', handlePointerDown, true)
+  ownerDocument.addEventListener('pointercancel', resetPointerTracking, true)
+  outsideClickDialog.addEventListener?.('close', cleanupPointerTracking, { once: true })
   outsideDismissLayer.addEventListener('click', (outsideClickEvent: any) => {
-    outsideDismissCardElement.contains(outsideClickEvent.target) ||
-      (outsideClickEvent.preventDefault(),
-      outsideClickEvent.stopPropagation(),
-      !(performance.now() < outsideClickGraceUntilMs) && outsideDismissHandler())
+    const clickInsideCard = outsideDismissCardElement.contains(outsideClickEvent.target),
+      pointerStartedInsideCard = pointerDownInsideCard
+    resetPointerTracking()
+    if (clickInsideCard || pointerStartedInsideCard) return
+    outsideClickEvent.preventDefault(), outsideClickEvent.stopPropagation()
+    performance.now() < outsideClickGraceUntilMs || outsideDismissHandler()
   })
 }
 
@@ -3318,25 +3395,22 @@ export function showScenePopup(
     SCENE_POPUP_LAYOUT.height,
   )
   this.bindRuntimeDialogOutsideDismiss(scenePopupOverlay, scenePopupDialog, scenePopupView.card)
-  const handleScenePopupKeydown = (scenePopupKeyEvent: KeyboardEvent) => {
-    scenePopupKeyEvent.key === 'Escape' &&
-      scenePopupDialog.open &&
-      this.detailsDialog === scenePopupDialog &&
-      (scenePopupKeyEvent.preventDefault(), scenePopupKeyEvent.stopPropagation(), scenePopupDialog.close())
-  }
-  document.addEventListener('keydown', handleScenePopupKeydown, true),
-    scenePopupDialog.addEventListener(
-      'close',
-      () => {
-        document.removeEventListener('keydown', handleScenePopupKeydown, true),
-          scenePopupView.dispose(),
-          this.clearRuntimeDialogScale(scenePopupDialog),
-          this.detailsDialog === scenePopupDialog && (this.detailsDialog = null),
-          this.detailsStateSync?.dialog === scenePopupDialog && (this.detailsStateSync = null),
-          scenePopupOverlay.remove()
-      },
-      { once: true },
-    ),
+  bindRuntimeDialogEscape(
+    scenePopupDialog,
+    () => scenePopupDialog.close(),
+    () => this.detailsDialog === scenePopupDialog,
+  )
+  scenePopupDialog.addEventListener(
+    'close',
+    () => {
+      scenePopupView.dispose(),
+        this.clearRuntimeDialogScale(scenePopupDialog),
+        this.detailsDialog === scenePopupDialog && (this.detailsDialog = null),
+        this.detailsStateSync?.dialog === scenePopupDialog && (this.detailsStateSync = null),
+        scenePopupOverlay.remove()
+    },
+    { once: true },
+  ),
     showRuntimeDialog(scenePopupDialog)
   return scenePopupDialog
 }
@@ -3437,17 +3511,10 @@ export function showWeatherSizedDialog(
     }
   weatherSizedHandle.setDismiss?.(dismissDialog)
   self.bindRuntimeDialogOutsideDismiss(weatherOverlay, weatherDialog, weatherDialog, dismissDialog)
-  const handleWeatherSizedKeydown = (weatherKeyEvent: KeyboardEvent) => {
-    weatherKeyEvent.key === 'Escape' &&
-      weatherDialog.open &&
-      self.detailsDialog === weatherDialog &&
-      (weatherKeyEvent.preventDefault(), weatherKeyEvent.stopPropagation(), dismissDialog())
-  }
-  document.addEventListener('keydown', handleWeatherSizedKeydown, true)
+  bindRuntimeDialogEscape(weatherDialog, dismissDialog, () => self.detailsDialog === weatherDialog)
   weatherDialog.addEventListener(
     'close',
     () => {
-      document.removeEventListener('keydown', handleWeatherSizedKeydown, true)
       weatherSizedHandle.dispose()
       self.clearRuntimeDialogScale(weatherDialog)
       const wasCurrentDialog = self.detailsDialog === weatherDialog

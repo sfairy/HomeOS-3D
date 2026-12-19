@@ -5,7 +5,7 @@
   border-radius: 10px;
   font-size: var(--premium-fs-micro);
   font-weight: 600;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
   border: var(--hos-hairline) solid var(--premium-border);
   color: var(--hos-text-secondary);
   transition:
@@ -20,12 +20,12 @@
 
 .preset-btn:hover {
   background: var(--premium-glass-bg-hover);
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--wk-ink, #f5f7f9);
 }
 .preset-btn--active {
-  background: rgba(168, 85, 247, 0.15);
-  border-color: rgba(168, 85, 247, 0.3);
-  color: #a855f7;
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  color: var(--wk-accent-text, #ffc071);
 }
 
 .climate-current-bar {
@@ -35,7 +35,7 @@
   gap: 8px;
   padding: 8px 14px;
   border-radius: var(--hos-radius-pill);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
   border: var(--hos-hairline) solid var(--premium-border);
 }
 
@@ -57,19 +57,19 @@
   color: var(--hos-text-secondary);
 }
 .tone-hot {
-  color: #fb7185;
+  color: var(--wk-danger-text, #ff9aa0);
 }
 .tone-warm {
-  color: #fb923c;
+  color: var(--wk-accent, #ff9d2e);
 }
 .tone-comfy {
-  color: #fcd34d;
+  color: var(--wk-accent, #ff9d2e);
 }
 .tone-cool {
-  color: #6ee7b7;
+  color: var(--wk-success, #5fd69a);
 }
 .tone-cold {
-  color: #7dd3fc;
+  color: var(--wk-info-text, #8ce8eb);
 }
 
 /* Tailwind 颜色类替换：scoped 引用 CSS 变量 */
@@ -87,68 +87,68 @@
   border-radius: var(--hos-radius-pill);
 }
 .ccp-state-dot--cool {
-  background: var(--accent, #38bdf8);
-  box-shadow: 0 0 6px var(--accent, #38bdf8);
+  background: var(--wk-vis-climate-cool, #73c8ff);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--wk-vis-climate-cool, #73c8ff) 60%, transparent);
 }
 .ccp-state-dot--heat {
-  background: var(--premium-accent-amber, #fb923c);
-  box-shadow: 0 0 6px var(--premium-accent-amber, #fb923c);
+  background: var(--wk-vis-climate-heat, #ff8a65);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--wk-vis-climate-heat, #ff8a65) 60%, transparent);
 }
 
 /* 状态文字颜色 */
 .ccp-state-cool {
-  color: var(--accent, #38bdf8);
+  color: var(--wk-vis-climate-cool, #73c8ff);
 }
 .ccp-state-heat {
-  color: var(--premium-accent-amber, #fb923c);
+  color: var(--wk-vis-climate-heat, #ff8a65);
 }
 .ccp-state-off {
   color: var(--set-text-tertiary);
 }
 .ccp-state-default {
-  color: var(--set-success, #6ee7b7);
+  color: var(--set-success, var(--wk-success-text, #8cebc0));
 }
 
 /* 关闭按钮 */
 .ccp-off-btn--active {
-  background: rgba(100, 116, 139, 0.55);
+  background: var(--wk-info-soft-strong, rgba(67, 210, 230, 0.2));
   color: var(--set-text-secondary, rgba(255, 255, 255, 0.6));
-  border-color: rgba(71, 85, 105, 0.5);
+  border-color: var(--wk-info-line, rgba(67, 210, 230, 0.32));
 }
 .ccp-off-btn--idle {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
   color: var(--set-text-tertiary);
-  border-color: rgba(255, 255, 255, 0.05);
+  border-color: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
 }
 .ccp-off-btn--idle:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--wk-line, rgba(255, 255, 255, 0.09));
   color: var(--set-text-secondary, rgba(255, 255, 255, 0.6));
 }
 
 /* 风扇按钮 */
 .ccp-fan-btn--on {
-  background: rgba(6, 182, 212, 0.15);
-  color: var(--premium-accent-cyan, #22d3ee);
+  background: var(--wk-vis-air-soft, rgba(118, 207, 161, 0.13));
+  color: var(--wk-info, #43d2e6);
   /* 原本这里还有一条 `box-shadow: 0 0 20px rgba(6,182,212,.2)`，紧跟其后被下面这条1px 描边整条覆盖（同属性后声明生效），光晕从未渲染。要保持现有外观就只能删掉它，不能把两段合并 —— 合并会真的加上一圈光晕，属视觉改动。 */
   box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.4);
 }
 .ccp-fan-btn--off {
-  background: rgba(30, 41, 59, 0.5);
+  background: var(--wk-vis-air-soft, rgba(118, 207, 161, 0.13));
   color: var(--set-text-tertiary);
 }
 .ccp-fan-btn--off:hover {
-  background: rgba(51, 65, 85, 0.5);
+  background: var(--wk-vis-air-soft, rgba(118, 207, 161, 0.13));
   color: var(--set-text-secondary, rgba(255, 255, 255, 0.6));
 }
 
 /* 信息文字（cyan-400） */
 .ccp-info-text {
-  color: var(--premium-accent-cyan, #22d3ee);
+  color: var(--wk-info, #43d2e6);
 }
 
 /* 预设文字（purple-400） */
 .ccp-preset-text {
-  color: var(--premium-accent-violet, #c084fc);
+  color: var(--wk-accent, #ff9d2e);
 }
 
 /* HVAC 模式行：单行等比排布，避免 4 枚卡片换行 */
@@ -178,22 +178,22 @@
 
 /* 模式图标激活色 */
 .ccp-ic-auto {
-  color: var(--premium-accent-violet, #c084fc);
+  color: var(--wk-accent, #ff9d2e);
 }
 .ccp-ic-cool {
-  color: var(--accent, #38bdf8);
+  color: var(--wk-vis-climate-cool, #73c8ff);
 }
 .ccp-ic-dry {
-  color: var(--set-warn, #fcd34d);
+  color: var(--set-warn, var(--wk-warning-text, #ffd07a));
 }
 .ccp-ic-fan {
-  color: var(--premium-accent-cyan, #22d3ee);
+  color: var(--wk-info, #43d2e6);
 }
 .ccp-ic-heat {
-  color: var(--premium-accent-amber, #fb923c);
+  color: var(--wk-vis-climate-heat, #ff8a65);
 }
 .ccp-ic-off {
-  color: var(--set-neutral, #94a3b8);
+  color: var(--set-text-secondary, var(--wk-muted, #8794a1));
 }
 
 /* 模式卡片激活态 */
@@ -202,42 +202,42 @@
   border-style: solid;
 }
 .ccp-mode--auto {
-  background: rgba(168, 85, 247, 0.15);
-  color: var(--premium-accent-violet, #c084fc);
-  border-color: rgba(168, 85, 247, 0.3);
-  box-shadow: 0 0 16px rgba(168, 85, 247, 0.15);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+  color: var(--wk-accent, #ff9d2e);
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  box-shadow: 0 0 16px var(--wk-bg-glow, rgba(66, 93, 118, 0.16));
 }
 .ccp-mode--cool {
-  background: rgba(56, 189, 248, 0.15);
-  color: var(--accent, #38bdf8);
-  border-color: rgba(56, 189, 248, 0.3);
-  box-shadow: 0 0 16px rgba(56, 189, 248, 0.15);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+  color: var(--wk-vis-climate-cool, #73c8ff);
+  border-color: var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  box-shadow: 0 0 16px var(--wk-bg-glow, rgba(66, 93, 118, 0.16));
 }
 .ccp-mode--dry {
-  background: rgba(250, 204, 21, 0.15);
-  color: var(--set-warn, #fcd34d);
-  border-color: rgba(250, 204, 21, 0.3);
-  box-shadow: 0 0 16px rgba(250, 204, 21, 0.15);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+  color: var(--set-warn, var(--wk-warning-text, #ffd07a));
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  box-shadow: 0 0 16px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
 }
 .ccp-mode--fan {
-  background: rgba(34, 211, 238, 0.15);
-  color: var(--premium-accent-cyan, #22d3ee);
-  border-color: rgba(34, 211, 238, 0.3);
-  box-shadow: 0 0 16px rgba(34, 211, 238, 0.15);
+  background: var(--wk-info-soft, rgba(67, 210, 230, 0.12));
+  color: var(--wk-info, #43d2e6);
+  border-color: var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  box-shadow: 0 0 16px var(--wk-info-soft, rgba(67, 210, 230, 0.12));
 }
 .ccp-mode--heat {
-  background: rgba(251, 146, 60, 0.15);
-  color: var(--premium-accent-amber, #fb923c);
-  border-color: rgba(251, 146, 60, 0.3);
-  box-shadow: 0 0 16px rgba(251, 146, 60, 0.15);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+  color: var(--wk-vis-climate-heat, #ff8a65);
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  box-shadow: 0 0 16px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
 }
 .ccp-mode--off {
-  background: rgba(148, 163, 184, 0.15);
+  background: var(--wk-info-soft, rgba(67, 210, 230, 0.12));
   color: var(--set-text-secondary, rgba(255, 255, 255, 0.6));
-  border-color: rgba(148, 163, 184, 0.3);
+  border-color: var(--wk-info-line, rgba(67, 210, 230, 0.32));
 }
 .ccp-mode--default {
-  background: rgba(71, 85, 105, 0.2);
+  background: var(--wk-info-soft, rgba(67, 210, 230, 0.12));
   color: var(--set-text-secondary, rgba(255, 255, 255, 0.6));
-  border-color: rgba(71, 85, 105, 0.3);
+  border-color: var(--wk-info-line, rgba(67, 210, 230, 0.32));
 }

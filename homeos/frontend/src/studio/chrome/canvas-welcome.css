@@ -14,8 +14,8 @@
   visibility: hidden;
   pointer-events: none;
   transition:
-    opacity var(--hos-dur-slower) var(--hos-ease-standard),
-    visibility 0s linear var(--hos-dur-slower);
+    opacity var(--wk-dur-slow) var(--wk-ease-out),
+    visibility 0s linear var(--wk-dur-slow);
 }
 .editor-canvas-welcome.is-loading {
   opacity: 1;
@@ -38,13 +38,13 @@
 }
 /* 兜底文字：与笔迹同样的手写字族，避免某些环境退成衬线体。 */
 .editor-canvas-welcome-art span {
-  color: var(--text);
+  color: var(--wk-ink);
   font-family:
     "Savoye LET", "Snell Roundhand", "Bradley Hand", "Noteworthy", "Hannotate SC", cursive,
-    var(--hos-font-sans, sans-serif);
+    var(--wk-font-sans, sans-serif);
   font-size: clamp(20px, calc(5 * var(--hos-screen-w, 100vw) / 100), 38px);
-  font-weight: var(--hos-fw-regular);
-  line-height: var(--hos-lh-tight);
+  font-weight: 400;
+  line-height: var(--wk-lh-tight);
 }
 .editor-canvas-welcome.has-ink canvas {
   display: block;
@@ -56,20 +56,20 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--muted);
-  font-size: var(--hos-fs-3);
-  font-weight: var(--hos-fw-medium);
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-base);
+  font-weight: 500;
   letter-spacing: 0.055em;
 }
 .editor-canvas-welcome-caption::before {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--muted);
+  background: var(--wk-muted);
   content: "";
 }
 .editor-canvas-welcome.is-loading .editor-canvas-welcome-caption::before {
-  animation: editor-canvas-loading-pulse var(--hos-dur-slower) ease-in-out infinite alternate;
+  animation: editor-canvas-loading-pulse var(--wk-dur-slow) ease-in-out infinite alternate;
 }
 @keyframes editor-canvas-loading-pulse {
   0% {

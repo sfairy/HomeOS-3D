@@ -91,12 +91,12 @@ html[data-perf="low"] .clock__time-second,
 }
 
 .clock__lunar-year {
-  color: var(--text-tertiary);
+  color: var(--wk-muted, #8794a1);
   letter-spacing: 0.04em;
   font-size: var(--premium-fs-micro);
   font-weight: 400;
   line-height: 1.25;
-  opacity: 0.55;
+  opacity: 1;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;

@@ -8,7 +8,7 @@
   >
     <template #default="{ item: widget }">
       <button type="button" :class="rowClass(widget)" @click="emit('select', widget.type)">
-        <component :is="widget.icon" class="w-3.5 h-3.5 opacity-60 shrink-0" />
+        <component :is="widget.icon" class="wk-w-14 wk-h-14 wk-opacity-60 wk-shrink-0" />
         {{ widget.displayLabel }}
       </button>
     </template>
@@ -37,7 +37,8 @@ const pickerItems = computed(() =>
 )
 
 function rowClass() {
-  const base = 'w-full text-left px-4 py-2.5 text-xs font-medium transition-colors flex items-center gap-3'
+  const base =
+    'wk-w-full wk-text-left wk-px-4 wk-py-2.5 wk-text-xs wk-font-medium wk-transition-colors wk-flex wk-items-center wk-gap-3'
   if (props.variant === 'dashboard') {
     return `${base} wpl-row--dashboard`
   }

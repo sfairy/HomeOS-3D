@@ -10,7 +10,7 @@
     <template #actions>
       <span v-if="drafts.length" class="draft-count">{{ drafts.length }} 份</span>
       <button type="button" class="settings-btn-accent" :disabled="loading" @click="load()">
-        <RefreshCw :class="['w-4 h-4', loading && 'animate-spin']" />
+        <RefreshCw :class="['wk-w-16 wk-h-16', loading && 'wk-animate-spin']" />
         {{ '刷新' }}
       </button>
     </template>
@@ -33,7 +33,7 @@
         <span class="draft-skeleton__line" />
         <span class="draft-skeleton__line draft-skeleton__line--medium" />
       </div>
-      <p class="mt-3 text-sm opacity-60">{{ '正在读取草案…' }}</p>
+      <p class="wk-mt-3 wk-text-sm wk-opacity-60">{{ '正在读取草案…' }}</p>
     </SettingsCard>
 
     <div v-else-if="drafts.length" class="draft-list-stack">
@@ -49,7 +49,7 @@
                 v-if="draft.expiresAt"
                 :class="['draft-meta__item', isExpiringSoon(draft) && 'draft-meta__item--warning']"
               >
-                <Timer class="w-3 h-3" />
+                <Timer class="wk-w-12 wk-h-12" />
                 {{ expiresText(draft) }}
               </span>
               <span v-if="draft.createdAt" class="draft-meta__item" :title="new Date(draft.createdAt).toLocaleString()">
@@ -70,7 +70,7 @@
               :title="landingReason(draft) || '先确认预览，再生成一条本机计划任务'"
               @click="applyDraft(draft)"
             >
-              <Play class="w-4 h-4" />
+              <Play class="wk-w-16 wk-h-16" />
               {{ applyingId === draft.draftId ? '创建中…' : '确认并生成任务' }}
             </button>
             <button
@@ -81,7 +81,7 @@
               :title="landingReason(draft) || '写进 HA 自动化：由 HA 执行，自动化列表里可见'"
               @click="exportToHa(draft)"
             >
-              <Upload class="w-4 h-4" />
+              <Upload class="wk-w-16 wk-h-16" />
               {{ exportingId === draft.draftId ? '写入中…' : '写入 HA 自动化' }}
             </button>
             <button
@@ -91,7 +91,7 @@
               :disabled="savingTargets || discardingId === draft.draftId"
               @click="openPicker(draft)"
             >
-              <Plus class="w-4 h-4" />
+              <Plus class="wk-w-16 wk-h-16" />
               {{ '添加设备' }}
             </button>
             <button
@@ -144,7 +144,7 @@
                     :title="`移除 ${target.name || '未解析目标'}`"
                     @click="removeTarget(draft, target)"
                   >
-                    <X class="w-3 h-3" />
+                    <X class="wk-w-12 wk-h-12" />
                   </button>
                 </div>
                 <code v-if="target.entityId" class="draft-target__id" :title="target.entityId">
@@ -157,7 +157,7 @@
         </div>
 
         <p v-if="landingHint(draft)" class="draft-hint">
-          <Info class="w-4 h-4 shrink-0" />
+          <Info class="wk-w-16 wk-h-16 wk-shrink-0" />
           <span>{{ landingHint(draft) }}</span>
           <button
             v-if="canSplit(draft)"
@@ -173,7 +173,7 @@
 
         <div v-if="highRisk(draft).length" class="draft-alert draft-alert--danger">
           <p class="draft-alert__title">
-            <ShieldAlert class="w-4 h-4" />
+            <ShieldAlert class="wk-w-16 wk-h-16" />
             {{ '高危拦截：这份草案不会进入待确认状态' }}
           </p>
           <ul class="draft-list">
@@ -183,7 +183,7 @@
 
         <div v-if="conflictsOf(draft, 'certain').length" class="draft-alert draft-alert--danger">
           <p class="draft-alert__title">
-            <TriangleAlert class="w-4 h-4" />
+            <TriangleAlert class="wk-w-16 wk-h-16" />
             {{ `确定性冲突 ${conflictsOf(draft, 'certain').length} 条` }}
           </p>
           <ul class="draft-list">
@@ -195,7 +195,7 @@
 
         <div v-if="conflictsOf(draft, 'possible').length" class="draft-alert draft-alert--warning">
           <p class="draft-alert__title">
-            <TriangleAlert class="w-4 h-4" />
+            <TriangleAlert class="wk-w-16 wk-h-16" />
             {{ `可能冲突 ${conflictsOf(draft, 'possible').length} 条` }}
           </p>
           <ul class="draft-list">
@@ -226,13 +226,13 @@
 
     <SettingsCard v-else full static>
       <div class="draft-empty">
-        <ListChecks class="w-5 h-5 mt-0.5 opacity-70" />
-        <div class="min-w-0">
-          <p class="font-semibold">{{ '暂无草案' }}</p>
-          <p class="mt-1 text-sm opacity-70">
+        <ListChecks class="wk-w-20 wk-h-20 wk-mt-0.5 wk-opacity-70" />
+        <div class="wk-min-w-0">
+          <p class="wk-font-semibold">{{ '暂无草案' }}</p>
+          <p class="wk-mt-1 wk-text-sm wk-opacity-70">
             {{ '对智能管家说「帮我做一个每天十点关客厅灯的自动化」，它会先生成预览，出现在这里。' }}
           </p>
-          <p class="mt-2 text-xs opacity-55">
+          <p class="wk-mt-2 wk-text-xs wk-opacity-55">
             {{ '草案 30 分钟内有效；生成计划任务后才会真正生效。' }}
           </p>
         </div>

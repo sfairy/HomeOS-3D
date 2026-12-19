@@ -3,12 +3,12 @@
 .bind-cam-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--wk-space-2-5);
 }
 
 .bind-cam-card {
-  padding: 14px;
-  border-radius: var(--hos-radius-card, 14px);
+  padding: var(--wk-space-3-5);
+  border-radius: var(--hos-radius-card, var(--wk-radius-card));
   background: linear-gradient(160deg, var(--page-accent-bg) 0%, rgba(0, 0, 0, 0.2) 100%);
   border: var(--hos-hairline) solid var(--page-accent-border);
   transition:
@@ -26,8 +26,8 @@
 .bind-cam-card__head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: var(--wk-space-2-5);
+  margin-bottom: var(--wk-space-3);
 }
 
 .bind-cam-card__index {
@@ -53,30 +53,30 @@
   height: 34px;
   flex-shrink: 0;
   border-radius: var(--hos-radius-card);
-  color: rgba(253, 164, 175, 0.88);
-  background: rgba(251, 113, 133, 0.08);
-  border: var(--hos-hairline) solid rgba(251, 113, 133, 0.2);
+  color: var(--wk-danger-text);
+  background: rgba(var(--wk-danger-rgb), 0.08);
+  border: var(--hos-hairline) solid rgba(var(--wk-danger-rgb), 0.2);
   transition:
     background 0.15s ease,
     border-color 0.15s ease;
 }
 
 .bind-cam-card__delete:hover {
-  background: rgba(251, 113, 133, 0.14);
-  border-color: rgba(251, 113, 133, 0.32);
+  background: rgba(var(--wk-danger-rgb), 0.14);
+  border-color: rgba(var(--wk-danger-rgb), 0.32);
 }
 
 .bind-cam-card__go2rtc {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: var(--wk-space-1-5);
+  margin-bottom: var(--wk-space-3);
 }
 
 .bind-cam-go2rtc-input {
   width: 100%;
-  padding: 8px 12px;
-  border-radius: var(--hos-radius-control, 10px);
+  padding: var(--wk-space-2) var(--wk-space-3);
+  border-radius: var(--hos-radius-control, var(--wk-radius-nested));
   font-size: var(--premium-fs-caption);
   color: var(--hos-text-primary);
   background: rgba(0, 0, 0, 0.2);
@@ -100,20 +100,20 @@
   margin: 0;
   font-size: var(--premium-fs-micro);
   line-height: 1.5;
-  color: var(--hos-text-tertiary, rgba(255, 255, 255, 0.45));
+  color: var(--hos-text-tertiary);
 }
 
 .bind-cam-card__roles {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 
 .bind-cam-role {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: var(--wk-space-1-5);
+  padding: var(--wk-space-1-5) var(--wk-space-3);
   border-radius: var(--hos-radius-pill);
   font-size: var(--premium-fs-micro);
   font-weight: 600;
@@ -147,9 +147,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: var(--hos-space-3xl, 32px) var(--hos-space-xl, 20px);
-  border-radius: var(--hos-radius-card, 14px);
+  gap: var(--wk-space-2);
+  padding: var(--hos-space-3xl, var(--wk-space-8)) var(--hos-space-xl, var(--wk-space-5));
+  border-radius: var(--hos-radius-card, var(--wk-radius-card));
   background: rgba(0, 0, 0, 0.15);
   border: var(--hos-hairline) dashed var(--page-accent-border);
   text-align: center;

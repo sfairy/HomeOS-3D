@@ -21,7 +21,7 @@
       @keydown="onKeydown($event, index)"
     >
       <span v-if="sec.emoji" class="settings-hub-subnav__emoji">{{ sec.emoji }}</span>
-      <component v-else-if="sec.icon" :is="sec.icon" class="w-3.5 h-3.5 shrink-0" />
+      <component v-else-if="sec.icon" :is="sec.icon" class="wk-w-14 wk-h-14 wk-shrink-0" />
       <span>{{ sec.label }}</span>
       <span v-if="sec.badge != null && sec.badge !== ''" class="settings-hub-subnav__badge">{{
         sec.badge

@@ -15,20 +15,20 @@
         <div class="hos-modal-glow hos-modal-glow--blue" />
         <div class="hos-modal-glow hos-modal-glow--purple" />
 
-        <div class="relative z-[1] flex flex-col items-center">
+        <div class="wk-relative wk-z-1 wk-flex wk-flex-col wk-items-center">
           <div
-            class="w-16 h-16 rounded-2xl flex items-center justify-center mb-5 border transition-all duration-500"
+            class="wk-w-64 wk-h-64 wk-rounded-2xl wk-flex wk-items-center wk-justify-center wk-mb-5 wk-border wk-transition-all wk-duration-500"
             :class="
               isSuccess
                 ? 'slm-success-bg slm-success-border slm-success-text'
                 : isError
                   ? 'slm-error-bg slm-error-border slm-error-text'
-                  : 'bg-white/5 border-white/10 slm-default-text'
+                  : 'wk-bg-white-5 wk-border-white-10 slm-default-text'
             "
           >
             <svg
               v-if="isSuccess"
-              class="w-8 h-8"
+              class="wk-w-32 wk-h-32"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -39,7 +39,7 @@
             </svg>
             <svg
               v-else
-              class="w-8 h-8"
+              class="wk-w-32 wk-h-32"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -50,7 +50,7 @@
             </svg>
           </div>
 
-          <div class="text-center mb-2">
+          <div class="wk-text-center wk-mb-2">
             <div class="hos-modal-title">
               {{ isSuccess ? '验证成功' : '系统访问限制' }}
             </div>
@@ -72,7 +72,7 @@
             />
           </div>
 
-          <div class="hos-modal-pin-grid mb-2">
+          <div class="hos-modal-pin-grid wk-mb-2">
             <button
               v-for="n in 9"
               :key="n"
@@ -107,7 +107,7 @@
               @click="deleteDigit"
             >
               <svg
-                class="w-5 h-5"
+                class="wk-w-20 wk-h-20"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"

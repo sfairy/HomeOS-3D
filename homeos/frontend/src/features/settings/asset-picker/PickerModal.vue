@@ -13,14 +13,14 @@
           <div class="hos-modal-head">
             <div class="hos-modal-head-left">
               <div class="hos-modal-head-icon hos-modal-head-icon--blue">
-                <Images class="w-5 h-5" />
+                <Images class="wk-w-20 wk-h-20" />
               </div>
               <div>
                 <h3 id="asset-picker-title" class="hos-modal-title">背景图拾取器</h3>
                 <p class="hos-modal-subtitle">浏览并点选仪表盘背景图素材</p>
               </div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="wk-flex wk-items-center wk-gap-2">
               <span v-if="selectedCount > 0" class="selected-badge">
                 {{ `已选 ${selectedCount} 项` }}
               </span>
@@ -30,7 +30,7 @@
                 :aria-label="'关闭'"
                 @click="$emit('close')"
               >
-                <X class="w-5 h-5" />
+                <X class="wk-w-20 wk-h-20" />
               </button>
             </div>
           </div>
@@ -45,7 +45,7 @@
 
           <div class="hos-modal-footer picker-footer">
             <div class="picker-footer-hint">
-              <MousePointer2 class="w-4 h-4" />
+              <MousePointer2 class="wk-w-16 wk-h-16" />
               <span>选择图片自动填充路径</span>
             </div>
           </div>

@@ -30,19 +30,19 @@
     />
 
     <div v-if="sortedItems.length > 0" class="asset-footer">
-      <span class="text-xs am-text-muted">{{ `${sortedItems.length} 个项目` }}</span>
+      <span class="wk-text-xs am-text-muted">{{ `${sortedItems.length} 个项目` }}</span>
     </div>
 
     <!-- 拖拽上传落点提示：可一次性拖入多张图片，超过单次上限时会在提交阶段提示 -->
     <div v-if="dragActive" class="asset-drop-hint">
-      <UploadCloud class="w-6 h-6" />
+      <UploadCloud class="wk-w-24 wk-h-24" />
       <span class="asset-drop-hint__text">{{ '松开即可上传到当前目录' }}</span>
       <span class="asset-drop-hint__meta">{{ `单次最多 ${MAX_UPLOAD_FILES} 个` }}</span>
     </div>
 
     <!-- 分批上传进度：显示已完成/总数，避免大批量传输时界面无反馈 -->
     <div v-if="uploadProgress" class="asset-upload-bar">
-      <Loader2 class="w-3.5 h-3.5 animate-spin" />
+      <Loader2 class="wk-w-14 wk-h-14 wk-animate-spin" />
       <span class="asset-upload-bar__text">
         {{ `正在上传 ${uploadProgress.done} / ${uploadProgress.total}` }}
       </span>
@@ -152,10 +152,10 @@ function setFileInput(el: Element | ComponentPublicInstance | null) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   border-radius: var(--wk-radius-card);
   color: var(--wk-accent-text);
-  background: rgba(10, 15, 20, 0.86);
+  background: var(--wk-overlay);
   border: 1px dashed var(--wk-accent-line);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
@@ -169,7 +169,7 @@ function setFileInput(el: Element | ComponentPublicInstance | null) {
 
 .asset-drop-hint__meta {
   font-size: var(--wk-fs-sm);
-  color: rgba(232, 236, 239, 0.62);
+  color: var(--wk-muted);
 }
 
 /* 分批上传进度条 */
@@ -181,12 +181,12 @@ function setFileInput(el: Element | ComponentPublicInstance | null) {
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: var(--wk-space-2);
+  padding: var(--wk-space-2) var(--wk-space-3);
   border-radius: var(--hos-radius-control);
   font-size: var(--wk-fs-sm);
   color: var(--wk-ink);
-  background: rgba(18, 23, 28, 0.94);
+  background: var(--wk-panel-bg-solid);
   border: 1px solid var(--wk-hairline);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   pointer-events: none;

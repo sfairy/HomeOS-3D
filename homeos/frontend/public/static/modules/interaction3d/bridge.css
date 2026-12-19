@@ -9,7 +9,7 @@
   overflow: hidden;
   border: 0;
   border-radius: 14px;
-  color: #e8ecef;
+  color: var(--wk-ink, #f5f7f9);
   background: transparent;
   text-align: center;
   container-type: size;
@@ -19,8 +19,8 @@
   height: 100%;
 }
 .hb-interaction3d-host[data-access="locked"] {
-  border: 1px solid #39423e;
-  background: #151c20;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  background: var(--wk-surface, #111820);
 }
 .hb-interaction3d-host .hb-interaction3d-runtime {
   position: relative;
@@ -71,7 +71,7 @@
   place-content: center;
   padding: 16px;
   background: inherit;
-  color: #89949d;
+  color: var(--wk-muted, #8794a1);
   font-family: system-ui, sans-serif;
   font-size: calc(
     clamp(12px, min(2.2cqw, 5.5cqh), 18px) * var(--i3d-visual-scale, 1)
@@ -155,8 +155,9 @@
    用原生 `accent-color`：填充是**实色**（不是渐变）。这里保持同一语义 ——
    两个停靠色取同一个值，视觉上就是一条实心金条；想改强调色只需要换 `--hos-color-accent`。
    */
-  --track-fill-from: var(--hos-color-accent);
-  --hos-color-accent: #f2a20d;
+  --track-fill-from: #ffab3d;
+  --track-fill-to: #ffd88c;
+  --hos-color-accent: var(--wk-accent, #ff9d2e);
 }
 #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"] {
   appearance: none;
@@ -165,18 +166,19 @@
   height: 8px;
   margin: 4px 0;
   padding: 0;
-  /* 1px 描边正好吃掉轨道上下沿，填充 / 灰槽画满 6px 内容盒 */
-  border: 1px solid var(--muted);
+  border: 1px solid transparent;
   border-radius: 99px;
+  /* 焦点环由 :focus-visible 规则单独绘制，禁止裸 outline:none 移除键盘焦点提示 */
   outline: none;
-  /* 渐变被 --progress-pct 截断：两个停靠色始终铺满「已填充」那一段，与滑条长度无关 */
+  /* 渐变被 --progress-pct 截断：与设备弹窗 / 设置页同一套琥珀渐变 + 中性玻璃凹槽。 */
   background: linear-gradient(
     to right,
-    var(--track-fill-from, var(--hos-color-accent)) 0,
-    var(--track-fill-to, var(--hos-color-accent)) var(--progress-pct, 0%),
-    var(--line) var(--progress-pct, 0%),
-    var(--line) 100%
+    var(--track-fill-from) 0,
+    var(--track-fill-to) var(--progress-pct, 0%),
+    var(--hos-range-ui-track, rgba(255, 255, 255, 0.1)) var(--progress-pct, 0%),
+    var(--hos-range-ui-track, rgba(255, 255, 255, 0.1)) 100%
   );
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
 #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"]::-webkit-slider-runnable-track {
@@ -188,42 +190,51 @@
 #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
+  box-sizing: border-box;
   width: 16px;
   height: 16px;
   /* 轨道内容盒 6px，圆点 16px：上移 (16 - 6) / 2 才正好居中 8px 轨道 */
   margin-top: -5px;
-  border: 0;
+  border: 2px solid var(--hos-range-ui-accent, #ff9d2e);
   border-radius: 50%;
-  background: var(--hos-color-accent);
+  background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(255, 157, 46, 0.16);
 }
 #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"]::-moz-range-track {
   box-sizing: border-box;
   height: 6px;
   border: 0;
   border-radius: 99px;
-  background: var(--line);
+  background: var(--hos-range-ui-track, rgba(255, 255, 255, 0.1));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"]::-moz-range-progress {
   height: 6px;
   border-radius: 99px;
-  background: linear-gradient(
-    to right,
-    var(--track-fill-from, var(--hos-color-accent)),
-    var(--track-fill-to, var(--hos-color-accent))
-  );
+  background: linear-gradient(to right, var(--track-fill-from), var(--track-fill-to));
 }
 #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
   width: 16px;
   height: 16px;
-  border: 0;
+  border: 2px solid var(--hos-range-ui-accent, #ff9d2e);
   border-radius: 50%;
-  background: var(--hos-color-accent);
+  background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(255, 157, 46, 0.16);
 }
 /* 原生滑块禁用时会整体压暗；自绘轨道没有这层默认表现，必须自己补，否则「范围=关闭」
    时反射强度条看起来仍可拖动。 */
 #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"]:disabled {
   opacity: 0.45;
   cursor: default;
+}
+#interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) input[type="range"]:focus-visible {
+  outline: var(--wk-focus-outline, 2px solid #ffb358);
+  outline-offset: 3px;
 }
 #interaction3d-inspector .i3d-house-actions {
   display: grid;
@@ -233,7 +244,7 @@
 #interaction3d-inspector .i3d-house-actions button {
   min-width: 0;
   padding: 6px 4px;
-  font-size: 10px;
+  font-size: var(--wk-fs-micro, 11px);
   white-space: nowrap;
 }
 #interaction3d-inspector .inspector-section > button {
@@ -333,7 +344,7 @@
   overflow: hidden;
   place-items: center;
   isolation: isolate;
-  background: #141922;
+  background: var(--wk-surface, #111820);
 }
 .interaction3d-cover > img {
   display: block;
@@ -351,10 +362,10 @@
   justify-content: center;
   gap: 10px;
   padding: 14px;
-  color: #f1eadd;
-  background: #0c1218b8;
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
   text-align: center;
-  text-shadow: 0 1px 4px #000;
+  text-shadow: 0 1px 4px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
 }
 .interaction3d-cover-lock {
   position: relative;
@@ -363,7 +374,7 @@
   width: 19px;
   height: 15px;
   margin-top: 8px;
-  border: 1.5px solid #edbd65;
+  border: 1.5px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
   border-radius: 3px;
   box-sizing: border-box;
 }
@@ -374,7 +385,7 @@
   height: 10px;
   left: 3px;
   top: -9px;
-  border: 1.5px solid #edbd65;
+  border: 1.5px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
   border-bottom: 0;
   border-radius: 7px 7px 0 0;
   box-sizing: border-box;
@@ -387,7 +398,7 @@
   left: 7px;
   top: 4px;
   border-radius: 2px;
-  background: #edbd65;
+  background: var(--wk-accent, #ff9d2e);
 }
 .interaction3d-cover-message {
   max-width: 290px;
@@ -401,19 +412,35 @@
   white-space: nowrap;
 }
 .interaction3d-thumbnail .interaction3d-cover-title {
-  gap: 6px;
-  padding: 7px;
+  gap: 3px;
+  padding: 2px;
+}
+.interaction3d-thumbnail .interaction3d-cover-lock {
+  width: 15px;
+  height: 11px;
+  margin-top: 6px;
+}
+.interaction3d-thumbnail .interaction3d-cover-lock:before {
+  width: 8px;
+  height: 8px;
+  left: 2px;
+  top: -7px;
+}
+.interaction3d-thumbnail .interaction3d-cover-lock:after {
+  height: 3px;
+  left: 5px;
+  top: 3px;
 }
 .interaction3d-thumbnail .interaction3d-cover-message {
-  max-width: 190px;
+  max-width: min(100%, 190px);
   font-size: clamp(9px, calc(0.68 * var(--hos-screen-w, 100vw) / 100), 11px);
-  line-height: 1.65;
+  line-height: 1.3;
 }
 .interaction3d-cover-title[hidden] {
   display: none;
 }
 .component-template-preview.interaction3d-thumbnail {
-  background: #151c20;
+  background: var(--wk-surface, #111820);
 }
 .component-template-card:disabled .interaction3d-thumbnail {
   opacity: 1;
@@ -449,7 +476,7 @@
 #interaction3d-inspector .inspector-section > button {
   display: block;
   width: 100%;
-  min-height: 34px;
+  min-height: var(--wk-control-h, 36px);
   margin: 0;
   white-space: normal;
 }
@@ -494,59 +521,13 @@
   border-top: 1px solid var(--line, #303840);
   padding-top: 10px;
 }
-#interaction3d-inspector .i3d-popup-setting-heading {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-#interaction3d-inspector .i3d-popup-setting-heading h4 {
-  margin: 0 auto 0 0;
+#interaction3d-inspector .i3d-popup-setting-group > h4 {
+  margin: 0;
   font-size: 12px;
   font-weight: 600;
 }
-#interaction3d-inspector .i3d-popup-setting-heading button {
-  min-height: 26px;
-  padding: 3px 7px;
-  font-size: 11px;
-}
 #interaction3d-inspector .i3d-popup-settings label {
   margin: 0;
-}
-#interaction3d-inspector .i3d-popup-position {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-#interaction3d-inspector .i3d-popup-position .i3d-vignette-setting {
-  gap: 4px;
-}
-#interaction3d-inspector .i3d-popup-position .i3d-vignette-setting output {
-  min-width: 28px;
-}
-#interaction3d-inspector .i3d-popup-position[hidden] {
-  display: none;
-}
-/* 未勾「自定义大小与位置」时整组滑条收起来（只留提示语）。 */
-#interaction3d-inspector .i3d-popup-custom-controls {
-  display: grid;
-  gap: 10px;
-}
-#interaction3d-inspector .i3d-popup-custom-controls[hidden] {
-  display: none;
-}
-#interaction3d-inspector .i3d-popup-layout-hint {
-  margin: 0 0 2px;
-  color: var(--muted, #9ba8b3);
-  font-size: 11px;
-  line-height: 1.5;
-}
-#interaction3d-inspector .i3d-popup-preview-close {
-  width: auto;
-  align-self: flex-end;
-  min-height: 28px;
-  padding: 4px 10px;
-  font-size: 11px;
 }
 #interaction3d-inspector .i3d-inspector-subsection h3 {
   font-size: 11px;
@@ -609,7 +590,7 @@
  */
 /* 渲染分辨率下方的「当前实际像素比」：被降级时用强调色，正常时跟随次要文字色。 */
 #interaction3d-inspector [data-i3d-render-ratio-state="soft"] {
-  color: var(--hos-color-accent, #f2a20d);
+  color: var(--hos-color-accent, #ff9d2e);
 }
 #interaction3d-inspector .i3d-render-scale-section > select {
   flex: 1 1 150px;
@@ -638,7 +619,7 @@
   align-items: center;
   gap: 5px;
   margin: 0;
-  font-size: 10px;
+  font-size: var(--wk-fs-micro, 11px);
 }
 #interaction3d-inspector .i3d-idle-wait input {
   width: 100%;
@@ -775,8 +756,8 @@
   display: none;
 }
 #interaction3d-inspector .i3d-floor-number-title {
-  color: #8d989f;
-  font-size: 9px;
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
 }
 #interaction3d-inspector {
   overflow-anchor: none;
@@ -810,18 +791,19 @@
   min-width: 0;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid #37414a;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
   border-radius: 5px;
   color: var(--text, #e8ecef);
-  background: #171d22;
+  background: var(--wk-surface, #111820);
   font-size: 11px;
 }
 #interaction3d-inspector .i3d-inspector-jump-input::placeholder {
-  color: #7c8790;
+  color: var(--wk-muted, #8794a1);
 }
 #interaction3d-inspector .i3d-inspector-jump-input:focus-visible {
-  border-color: var(--hos-color-accent, #f2a20d);
-  outline: none;
+  border-color: var(--wk-accent, #ff9d2e);
+  outline: var(--wk-focus-outline, 2px solid #ffb358);
+  outline-offset: 2px;
 }
 /* 清空按钮（type=search 的 UA 叉号在深色面板里几乎看不见，且点击区域太小）。 */
 #interaction3d-inspector .i3d-inspector-jump-input::-webkit-search-cancel-button {
@@ -831,18 +813,18 @@
   flex: none;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid #37414a;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
   border-radius: 5px;
-  color: #9aa6b0;
-  background: #ffffff09;
+  color: var(--wk-muted, #8794a1);
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
   font-size: 11px;
   white-space: nowrap;
   cursor: pointer;
 }
 #interaction3d-inspector .i3d-inspector-jump-clear:hover {
-  border-color: #4d5a66;
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
   color: var(--text, #e8ecef);
-  background: #ffffff13;
+  background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
 }
 #interaction3d-inspector .i3d-inspector-jump-empty {
   margin: 2px 0 10px;
@@ -874,7 +856,7 @@
   margin: 0 0 8px;
   border: 1px solid var(--line, #303840);
   border-radius: 8px;
-  background: #ffffff05;
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
   overflow: hidden;
   transition:
     background 0.15s ease,
@@ -884,11 +866,11 @@
   display: none !important;
 }
 #interaction3d-inspector .i3d-inspector-group:hover {
-  border-color: #3d4956;
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
 }
 #interaction3d-inspector .i3d-inspector-group[open] {
-  background: #ffffff08;
-  border-color: #45525f;
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
 }
 #interaction3d-inspector .i3d-inspector-group > summary {
   display: flex;
@@ -915,7 +897,7 @@
   flex: none;
   width: 15px;
   height: 15px;
-  background: #8d989f;
+  background: var(--wk-muted, #8794a1);
   mask: center / contain no-repeat var(--i3d-inspector-group-icon, none);
   -webkit-mask: center / contain no-repeat var(--i3d-inspector-group-icon, none);
   content: "";
@@ -925,7 +907,7 @@
   background: var(--accent-bright, #f5bd53);
 }
 #interaction3d-inspector .i3d-inspector-group > summary:focus-visible {
-  outline: 2px solid var(--hos-color-accent, #f2a20d);
+  outline: 2px solid var(--hos-color-accent, #ff9d2e);
   outline-offset: -2px;
 }
 #interaction3d-inspector .i3d-inspector-group-title {
@@ -941,15 +923,15 @@
   margin-left: auto;
   padding: 1px 6px;
   border-radius: 99px;
-  color: #9aa6b0;
-  background: #ffffff0f;
-  font-size: 10px;
+  color: var(--wk-muted, #8794a1);
+  background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+  font-size: var(--wk-fs-micro, 11px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 #interaction3d-inspector .i3d-inspector-group[open] > summary .i3d-inspector-group-badge {
   color: var(--accent-bright, #f5bd53);
-  background: var(--accent-soft, #f2a20d18);
+  background: var(--accent-soft, #ff9d2e18);
 }
 /* 折叠箭头：与配置弹窗的 `.i3d-collapsible-section-toggle::after` 同一几何。 */
 #interaction3d-inspector .i3d-inspector-group > summary::after {
@@ -997,7 +979,7 @@
   transition: background 0.15s ease;
 }
 #interaction3d-inspector .i3d-category-entry:hover {
-  background: #ffffff07;
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
 }
 /* 配置入口的等待提示（点下去立刻出现，最多要等 25 秒的视图就绪）。 */
 #interaction3d-inspector .i3d-config-entry-status {
@@ -1037,7 +1019,7 @@
   flex: 0 0 3em;
 }
 #interaction3d-inspector .i3d-category-entry > button {
-  min-height: 34px;
+  min-height: var(--wk-control-h, 36px);
 }
 #interaction3d-inspector .i3d-picture-settings {
   display: grid;
@@ -1058,8 +1040,8 @@
 }
 #interaction3d-inspector .i3d-picture-settings > label > span,
 #interaction3d-inspector .i3d-picture-settings .navigation-property-control > span {
-  color: #a7b0b7;
-  font-size: 10px;
+  color: var(--wk-ink-body, #d9e0e5);
+  font-size: var(--wk-fs-micro, 11px);
   white-space: nowrap;
 }
 #interaction3d-inspector .i3d-picture-settings .navigation-segmented-options {
@@ -1084,13 +1066,13 @@
   width: 100%;
 }
 #interaction3d-inspector .i3d-wall-opacity-unit {
-  color: #8d989f;
-  font-size: 10px;
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
 }
 #interaction3d-inspector .i3d-picture-settings .inspector-section-note {
   margin: 0;
   line-height: 1.5;
-  color: #738089;
+  color: var(--wk-muted-dim, #6f7d88);
 }
 
 /* ---- 选择器级补丁 ---- */

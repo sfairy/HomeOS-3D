@@ -19,7 +19,7 @@
       v-if="activePreset === 'custom' || activePreset === 'fixed' || showCustomField"
       class="vsc-custom"
     >
-      <label class="settings-form-label mb-1">{{ customLabel }}</label>
+      <label class="settings-form-label wk-mb-1">{{ customLabel }}</label>
       <textarea aria-label="customPlaceholder"
         :value="customText"
         class="vsc-textarea"
@@ -43,7 +43,7 @@
 
     <div v-if="previewText" class="vsc-preview">
       <Volume2 class="vsc-preview__icon" />
-      <div class="min-w-0">
+      <div class="wk-min-w-0">
         <span class="vsc-preview__eyebrow">{{ '播报预览' }}</span>
         <p class="vsc-preview__text">{{ previewText }}</p>
       </div>

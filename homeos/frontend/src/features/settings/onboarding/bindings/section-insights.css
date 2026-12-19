@@ -1,13 +1,13 @@
 .bindings-section-insights {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: var(--wk-space-3);
+  margin-bottom: var(--wk-space-3);
 }
 
 .bind-gaps__badge {
   flex-shrink: 0;
-  padding: var(--hos-chip-pad-y, 6px) var(--hos-chip-pad-x, 12px);
+  padding: var(--hos-chip-pad-y, var(--wk-space-1-5)) var(--hos-chip-pad-x, var(--wk-space-3));
   border-radius: var(--hos-r-pill);
   font-size: var(--hos-fs-2);
   font-weight: 600;
@@ -19,14 +19,14 @@
 .bind-gaps__list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0 0;
+  gap: var(--wk-space-2);
+  margin: var(--wk-space-3) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .bind-gaps__chip {
-  padding: var(--hos-chip-pad-y, 6px) var(--hos-chip-pad-x, 12px);
+  padding: var(--hos-chip-pad-y, var(--wk-space-1-5)) var(--hos-chip-pad-x, var(--wk-space-3));
   border-radius: var(--hos-r-pill);
   font-size: var(--hos-fs-2);
   font-weight: 600;

@@ -505,8 +505,8 @@ export function registerFloorplanAutoDiagramComponent(registerComponent: (type: 
           const markerIconElement = document.createElement('i')
           ;(markerIconElement.className = 'hb-title-button-marker'),
             titleButtonProperties.markerVisible === false && (markerIconElement.style.visibility = 'hidden'),
-            (markerIconElement.style.color = normalizeCssColor(titleButtonProperties.markerColor, '#f2a20d')),
-            (markerIconElement.style.borderTopColor = normalizeCssColor(titleButtonProperties.markerColor, '#f2a20d')),
+            (markerIconElement.style.color = normalizeCssColor(titleButtonProperties.markerColor, '#ff9d2e')),
+            (markerIconElement.style.borderTopColor = normalizeCssColor(titleButtonProperties.markerColor, '#ff9d2e')),
             markerIconElement.style.setProperty(
               '--title-marker-size',
               clampNumberWithFallback(titleButtonProperties.markerSize, 2, 60, 10) * titleUnitHeight + 'px',
@@ -570,7 +570,7 @@ export function registerFloorplanAutoDiagramComponent(registerComponent: (type: 
           ),
           statisticsElement.style.setProperty(
             '--light-statistics-icon-active-color',
-            normalizeCssColor(lightStatisticsProperties.iconActiveColor, '#f2a20d'),
+            normalizeCssColor(lightStatisticsProperties.iconActiveColor, '#ff9d2e'),
           ),
           statisticsElement.style.setProperty(
             '--light-statistics-title-color',
@@ -582,7 +582,7 @@ export function registerFloorplanAutoDiagramComponent(registerComponent: (type: 
           ),
           statisticsElement.style.setProperty(
             '--light-statistics-count-active-color',
-            normalizeCssColor(lightStatisticsProperties.countActiveColor, '#f2a20d'),
+            normalizeCssColor(lightStatisticsProperties.countActiveColor, '#ff9d2e'),
           )
         const iconAssetId = Object.hasOwn(lightStatisticsProperties, 'icon')
             ? String(lightStatisticsProperties.icon || '')

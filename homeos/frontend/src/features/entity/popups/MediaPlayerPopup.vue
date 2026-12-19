@@ -13,14 +13,14 @@
     inner-swipe-close
     @close="$emit('close')"
   >
-    <div class="media-popup-head" style="--accent: #c084fc; --accent-rgb: 192, 132, 252">
+    <div class="media-popup-head">
       <PopupHead :title="deviceName || '媒体播放器'" :icon="Music">
         <template #status>
           <span
             :class="[
               'popup-status-dot',
               state === 'playing' &&
-                'popup-status-dot--pulse mcp-dot-playing shadow-[0_0_8px_rgba(34,197,94,0.6)]',
+                'popup-status-dot--pulse mcp-dot-playing',
             ]"
             :style="stateDotStyle"
           />
@@ -42,6 +42,7 @@
             :class="{
               'media-head-btn--active': attrs?.repeat === 'all' || attrs?.repeat === 'one',
             }"
+            :aria-pressed="attrs?.repeat === 'all' || attrs?.repeat === 'one'"
             :aria-label="'循环播放'"
             :title="'循环播放'"
           >
@@ -52,6 +53,7 @@
             class="media-head-btn"
             @click.stop="toggleShuffle"
             :class="{ 'media-head-btn--active-shuffle': attrs?.shuffle }"
+            :aria-pressed="!!attrs?.shuffle"
             :aria-label="'随机播放'"
             :title="'随机播放'"
           >
@@ -142,6 +144,7 @@
         class="mcp-mute-btn hover:text-white transition-colors"
         @click.stop="toggleMute"
         :aria-label="'静音'"
+        :aria-pressed="!!attrs?.is_volume_muted"
       >
         <VolumeX v-if="attrs?.is_volume_muted || sliderVolume === 0" class="w-4 h-4" />
         <Volume2 v-else class="w-4 h-4" />
@@ -174,6 +177,7 @@
           v-for="src in sourceList"
           :key="src"
           :class="['source-chip', attrs?.source === src ? 'source-chip--active' : '']"
+          :aria-pressed="attrs?.source === src"
           @click.stop="setSource(src)"
         >
           {{ src }}
@@ -280,9 +284,12 @@ const stateLabel = computed(() => STATE_LABELS[state.value] || state.value || '�
 const stateDotStyle = computed(() => {
   const s = state.value
   if (s === 'playing') return {}
-  if (s === 'paused') return { background: 'var(--premium-accent-amber)' }
-  if (s === 'off' || s === 'standby') return { background: 'rgba(255,255,255,0.25)' }
-  return { background: 'var(--premium-accent-blue)', boxShadow: '0 0 6px rgba(96,165,250,0.4)' }
+  if (s === 'paused') return { background: 'var(--wk-warning, #ffb020)' }
+  if (s === 'off' || s === 'standby') return { background: 'var(--wk-muted-dim, #6f7d88)' }
+  return {
+    background: 'var(--wk-accent, #ff9d2e)',
+    boxShadow: '0 0 6px color-mix(in srgb, var(--wk-accent, #ff9d2e) 55%, transparent)',
+  }
 })
 
 const hasTts = computed(() => mediaEntity.value?.entity_id?.startsWith('media_player.'))

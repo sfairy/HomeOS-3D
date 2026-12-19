@@ -22,8 +22,28 @@ export const EMPTY_MODE_LOG_ANALYTICS: ModeLogAnalytics = {
   total: 0,
 }
 
+function resolveTokenColor(name: string, fallback: string) {
+  if (typeof window === 'undefined') return fallback
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+}
+
+function resolveTokenRgba(name: string, alpha: number) {
+  const fallback = hubAccentColor('home-mode')
+  const rgb = resolveTokenColor(name, fallback)
+  return `rgba(${rgb}, ${alpha})`
+}
+
 export function buildModeSourcePieOption(buckets: Array<{ key: string; count: number }>) {
-  const palette = [hubAccentColor('home-mode'), '#38bdf8', '#34d399', '#fb7185', '#a78bfa', '#94a3b8']
+  const accent = hubAccentColor('home-mode')
+  const tokenColor = (name: string) => resolveTokenColor(name, accent)
+  const palette = [
+    accent,
+    tokenColor('--wk-info'),
+    tokenColor('--wk-success'),
+    tokenColor('--wk-danger'),
+    tokenColor('--wk-accent-text'),
+    tokenColor('--wk-muted'),
+  ]
   const data = buckets.map((b, i) => ({
     name: (HOME_MODE_LOG_SOURCE_LABELS as Record<string, string>)[b.key] || b.key,
     value: b.count,
@@ -41,7 +61,7 @@ export function buildModeSourcePieOption(buckets: Array<{ key: string; count: nu
         padAngle: 2,
         label: { color: 'rgba(255,255,255,0.68)', fontSize: 10, fontWeight: 600 },
         itemStyle: { borderRadius: 5, borderColor: 'rgba(0,0,0,0.35)', borderWidth: 1 },
-        data: data.length ? data : [{ name: '暂无', value: 1, itemStyle: { color: '#64748b' } }],
+        data: data.length ? data : [{ name: '暂无', value: 1, itemStyle: { color: tokenColor('--wk-muted') } }],
       },
     ],
   }
@@ -84,8 +104,8 @@ export function buildModeTimelineOption(byDay: Array<{ date: string; count: numb
             x2: 0,
             y2: 1,
             colorStops: [
-              { offset: 0, color: 'rgba(251, 191, 36, 0.32)' },
-              { offset: 1, color: 'rgba(251, 191, 36, 0.02)' },
+              { offset: 0, color: resolveTokenRgba('--wk-accent-rgb', 0.32) },
+              { offset: 1, color: resolveTokenRgba('--wk-accent-rgb', 0.02) },
             ],
           },
         },

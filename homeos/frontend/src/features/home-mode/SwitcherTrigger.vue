@@ -48,9 +48,9 @@ const emit = defineEmits(['toggle'])
     :aria-label="label"
     @click.stop="emit('toggle')"
   >
-    <component :is="modeIcon" class="home-mode-switcher__icon w-3.5 h-3.5 shrink-0" />
+    <component :is="modeIcon" class="home-mode-switcher__icon wk-w-14 wk-h-14 wk-shrink-0" />
     <span class="home-mode-switcher__label">{{ label }}</span>
-    <Loader2 v-if="acting" class="w-3.5 h-3.5 animate-spin opacity-60" />
-    <ChevronDown v-else class="w-3.5 h-3.5 opacity-50" />
+    <Loader2 v-if="acting" class="wk-w-14 wk-h-14 wk-animate-spin wk-opacity-60" />
+    <ChevronDown v-else class="wk-w-14 wk-h-14 wk-opacity-50" />
   </button>
 </template>

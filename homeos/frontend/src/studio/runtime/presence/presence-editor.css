@@ -43,7 +43,7 @@
 .i3d-presence-editor button[aria-pressed="true"] {
   border-color: var(--hos-color-accent);
   color: var(--accent-bright, #f5bd53);
-  background: var(--accent-soft, #f2a20d18);
+  background: var(--accent-soft, var(--wk-accent-soft, rgba(255, 157, 46, 0.1)));
 }
 .i3d-presence-editor button[aria-pressed="true"]:hover {
   border-color: var(--accent-bright, #f5bd53);
@@ -113,11 +113,11 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #52b8b1;
+  background: var(--wk-info, #43d2e6);
   margin-right: 6px;
 }
 .presence-colors button[data-color="orange"]:before {
-  background: #eaa044;
+  background: var(--wk-accent, #ff9d2e);
 }
 .presence-character-preview {
   display: flex;

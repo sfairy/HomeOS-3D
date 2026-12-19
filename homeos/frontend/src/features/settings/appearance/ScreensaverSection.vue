@@ -11,7 +11,7 @@
       />
 
       <FeatureMaster
-        class="settings-feature-master--inset mt-5"
+        class="settings-feature-master--inset wk-mt-5"
         :icon="Moon"
         tone="accent"
         :active="form.enabled"
@@ -27,7 +27,7 @@
         </template>
       </FeatureMaster>
 
-      <div v-if="form.enabled" class="settings-slider-group mt-5">
+      <div v-if="form.enabled" class="settings-slider-group wk-mt-5">
         <RangeField
           v-model="form.idleMinutes"
           :label="'空闲多久进入屏保'"
@@ -39,7 +39,7 @@
         />
       </div>
 
-      <div class="mt-6 flex flex-wrap items-center gap-3">
+      <div class="wk-mt-6 wk-flex wk-flex-wrap wk-items-center wk-gap-3">
         <button
           type="button"
           class="settings-btn-accent"
@@ -51,7 +51,7 @@
         <button type="button" class="settings-btn-ghost" @click="goAdvanced">
           {{ '高级外观参数' }}
         </button>
-        <span v-if="!isDirty && !saving" class="text-xs opacity-50">{{ '已与服务器同步' }}</span>
+        <span v-if="!isDirty && !saving" class="wk-text-xs wk-opacity-50">{{ '已与服务器同步' }}</span>
       </div>
     </SettingsCard>
   </div>

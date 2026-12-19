@@ -15,6 +15,7 @@ interface StageContext {
   isControlBusy: boolean
   isNavigationVisible: boolean
   navigationEditing: boolean
+  popupEditing: boolean
   num: number
   activePointerDrag: any
   activeCameraPose: any
@@ -111,6 +112,7 @@ export function createStageContext(): StageContext {
     isControlBusy: false,
     isNavigationVisible: false,
     navigationEditing: false,
+    popupEditing: false,
     num: 0,
     activePointerDrag: null,
     activeCameraPose: null,

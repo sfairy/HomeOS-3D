@@ -638,7 +638,7 @@ export function createExtraSourcesSection(options: ExtraSourcesSectionOptions): 
         },
       )
     }),
-    rowElement = editorHost.createElement('div', 'i3d-config-row'),
+    rowElement = editorHost.createElement('div', 'i3d-config-row i3d-extra-actions'),
     chooserElement = editorHost.createElement('details', 'i3d-extra-chooser'),
     summaryElement = editorHost.createElement('summary'),
     searchElement = editorHost.createElement('input'),

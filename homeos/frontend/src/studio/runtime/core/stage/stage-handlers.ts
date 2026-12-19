@@ -56,7 +56,7 @@ import {
 } from '@/studio/bridge/temperature-humidity'
 import { DEFAULT_BUTTON_SIZE as defaultButtonSize } from '@/studio/bridge/presets'
 import { applyLabelConfigPatch, labelPatchAffects } from '../state-update-plan'
-import { isWarmSceneStyle, normalizeSceneStyle } from '@/studio/shared/scene-styles'
+import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { createPopupExtras } from '../../panels/popup-extras'
 import { documentIdOf } from './entry-id'
 import { respondToStageDispose } from './stage-dispose'
@@ -123,6 +123,14 @@ export function setMarkerAttr(element: HTMLElement, name: string, value: string 
 export function createUpdateDevicePanel(host: StageHandlersHost) {
   let panelExtras: ReturnType<typeof createPopupExtras> | null = null,
     panelExtrasBody: HTMLElement | null = null
+  /** 弹窗目录上下文：设备目录名 + HA 来源 + 精度，随面板 update 传入给附加功能、窗帘、温控与通用设备面板。 */
+  const catalogContext = () => ({
+    haSource: host.haSource,
+    popupCatalogSource: host.popupCatalogSource,
+    popupDeviceNames: host.popupDeviceNames || {},
+    linkedDeviceNames: host.linkedDeviceNames || {},
+    numberFormats: host.numberFormats,
+  })
   function syncPanelExtras(panelItem: any, bodyElement: HTMLElement | null) {
     if (panelExtrasBody !== bodyElement || !panelItem?.extraControls?.length) {
       panelExtras?.dispose?.()
@@ -164,6 +172,8 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
     panelExtras.update({
       item: panelItem,
       states: host.deviceStates,
+      haSource: host.haSource,
+      catalogContext: catalogContext(),
       numberFormats: host.numberFormats,
       editing: host.isEditing || !host.isControlReady,
     })
@@ -204,6 +214,7 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
           states: host.deviceStates,
           editing: host.isEditing || !host.isControlReady || !panelItem.modelAvailable,
           numberFormats: host.numberFormats,
+          catalogContext: catalogContext(),
         })
       return
     }
@@ -273,6 +284,7 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
               states: host.deviceStates,
               editing: host.isEditing || !host.isControlReady || !panelItem.modelAvailable,
               numberFormats: host.numberFormats,
+              catalogContext: catalogContext(),
             })
           : isTelevisionDevice
             ? (host.isEditing || panelItem.clickAction !== 'focus') &&
@@ -282,6 +294,7 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
                 states: host.deviceStates,
                 editing: host.isEditing || !host.isControlReady,
                 numberFormats: host.numberFormats,
+                catalogContext: catalogContext(),
               })
             : isGenericDevice && typeof host.devicePanel < 'u'
               ? host.devicePanel.update({
@@ -291,11 +304,13 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
                   statusResult: host.readDeviceStatus?.(panelItem, host.deviceStates),
                   editing: host.isEditing || !host.isControlReady || !panelItem.modelAvailable,
                   numberFormats: host.numberFormats,
+                  catalogContext: catalogContext(),
                 })
               : host.nasPanel.update({
                   item: panelItem,
                   states: host.deviceStates,
                   numberFormats: host.numberFormats,
+                  catalogContext: catalogContext(),
                 })
       return
     }
@@ -375,6 +390,7 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
           error: panelItem.modelAvailable ? '' : '关联门模型已移除，请重新配置。',
           windowNotice: '',
           numberFormats: host.numberFormats,
+          catalogContext: catalogContext(),
         })
       } else {
         const coverState = coverStateImpl(panelItem.entityId, (host.deviceStates as any)[panelItem.entityId], panelItem)
@@ -396,6 +412,7 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
           // 开窗器的提示单独一行：模型还在但窗扇/行程信息不全时也要说清楚。
           windowNotice: panelItem.windowOpener ? (panelItem.modelAvailable ? '' : '关联窗扇已移除，请重新配置。') : '',
           numberFormats: host.numberFormats,
+          catalogContext: catalogContext(),
         })
       }
       return
@@ -411,6 +428,7 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
           editing: host.isEditing || !host.isControlReady || !panelItem.modelAvailable,
           error: panelItem.modelAvailable ? '' : '设备模型已移除，请重新配置。',
           numberFormats: host.numberFormats,
+          catalogContext: catalogContext(),
         })
       return
     }
@@ -530,7 +548,6 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
     }
   }
 }
-
 export function createRenderMarkerPositions(host: StageHandlersHost) {
   // 相机矩阵逐 float 比对缓存，避免每帧把 32 个矩阵元素拼接成字符串。
   const lastCameraElements = new Float32Array(32)
@@ -1265,9 +1282,9 @@ export function createSyncMarkers(host: StageHandlersHost) {
           'transform',
           'translate(-50%,-50%) scale(' + vacuumScaleX + ',' + vacuumScaleY + ')',
         )
-        // 字号不再夹到 8px 以上：图标放多大，标签就跟着多大；从左上角锚定避免放大后视觉漂移。
+        // 字号不再夹到 8px 以上：图标放多大，标签就跟着多大。
+        // 缩放中心必须保持 center：卡片先 translate(-50%,-50%) 再 scale，改成 top left 会让卡片整体偏离锚点。
         setMarkerStyle(vacuumStatusElement as HTMLElement, 'fontSize', iconSize / 2 + 'px')
-        setMarkerStyle(vacuumStatusElement as HTMLElement, 'transformOrigin', 'top left')
         const vacuumMeasureKey =
             (syncMarkerItem.overviewQuip ? '1' : '0') +
             '|' +
@@ -1547,7 +1564,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
     host.securityAlarmOverlay.update(
       securityAlarmReadings(overlayEligibleAlarms(host.options.security?.alarms || []), host.deviceStates),
       false,
-      isWarmSceneStyle(host.options.sceneStyle) ? 'warm-wood' : 'default',
+      normalizeSceneStyle(host.options.sceneStyle),
     )
     ;(!markerChange || markerChange.lighting) && host.applyLightStates(undefined, markerChange),
       (!markerChange || markerChange.environment) && host.refreshStageUi()
@@ -1748,6 +1765,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           host.syncAirConditionerHistory(),
           (host.isNavigationVisible = data.editorCanvas === true && !host.isEditing),
           (host.navigationEditing = data.navigationEditing === true && host.isNavigationVisible),
+          (host.popupEditing = data.popupEditing === true && host.isEditing),
           document.body?.dataset && (document.body.dataset.sceneStyle = normalizeSceneStyle(host.options.sceneStyle)),
           host.sceneBackgroundController.configure(host.options.backgroundTheme, host.options),
           (host.isControlReady = !host.isEditing && data.interactive === true),
@@ -1837,6 +1855,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           host.syncCameraInteraction(),
           (host.toolbarElement.hidden = true),
           host.syncPanelChrome(),
+          host.syncLayoutMetrics(),
           (host.isAwaitingFloorViewAdjust || (!host.isEditing && !host.isControlReady)) &&
             host.exitFocusMode({
               immediate: true,
@@ -1939,6 +1958,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                       })
                   else {
                     if (data.type === 'states') {
+                      typeof data.haSource === 'string' && (host.haSource = data.haSource)
                       host.switchStatusSource?.(data.haSource)
                       host.updateVacuumHaSession?.(data.haSource, data.haEpoch)
                       const stateUpdatePlan =
@@ -1975,11 +1995,20 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                       ;(!stateUpdatePlan || stateUpdatePlan.changed.size) && host.syncMarkers(stateUpdatePlan)
                     } else {
                       if (data.type === 'number-formats') {
-                        // HA 显示精度变化：只重算温湿度标签与当前聚焦项，避免整场重绘。
+                        // HA 显示精度与弹窗目录上下文变化：只重算温湿度标签与当前聚焦项，避免整场重绘。
                         host.numberFormats = data.formats && typeof data.formats == 'object' ? data.formats : {}
+                        host.popupCatalogSource = data.popupCatalogSource
+                        host.popupDeviceNames =
+                          data.popupDeviceNames && typeof data.popupDeviceNames == 'object' ? data.popupDeviceNames : {}
+                        host.linkedDeviceNames =
+                          data.linkedDeviceNames && typeof data.linkedDeviceNames == 'object'
+                            ? data.linkedDeviceNames
+                            : {}
                         host.syncMarkers()
+                        host.updateDevicePanel?.()
                       } else if (data.type === 'status-history-states') {
                         // 同款：只把整份历史快照存下来并预热迟滞记忆，不改渲染结果、不主动重算（渲染仍读 `states`）。
+                        typeof data.haSource === 'string' && (host.haSource = data.haSource)
                         host.switchStatusSource?.(data.haSource)
                         host.updateVacuumHaSession?.(data.haSource, data.haEpoch)
                         host.statusHistoryStates =
@@ -2140,9 +2169,14 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                                           if (data.command === 'preview-light-camera')
                                             host.focusMarkerById(data.id, 'preview')
                                           else {
-                                            if (data.command === 'preview-device-panel')
+                                            if (data.command === 'preview-device-panel') {
                                               host.focusMarkerById(data.id, 'panel')
-                                            else {
+                                              // 弹窗没落到面板态（条目未同步 / 模型缺失）时不能静默成功，否则点「在画布上拖拽调整」看起来毫无反应。
+                                              if (host.panelDisplayMode !== 'panel' || host.focusedItemId !== data.id)
+                                                throw new Error(
+                                                  '该设备还没同步到 3D 场景，请刷新预览后再调整弹窗位置。',
+                                                )
+                                            } else {
                                               if (data.command === 'preview-light-effect') {
                                                 if (
                                                   ![

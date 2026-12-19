@@ -45,17 +45,17 @@
 
       <div class="alert-entity-add">
         <div class="alert-entity-add__picker">
-          <label class="settings-form-label mb-1">{{ '添加实体' }}</label>
-          <div class="flex gap-2">
+          <label class="settings-form-label wk-mb-1">{{ '添加实体' }}</label>
+          <div class="wk-flex wk-gap-2">
             <EntityInput
               v-model="pendingEntityId"
-              class="flex-1"
+              class="wk-flex-1"
               :domain-filter="entityPickerDomain"
               :placeholder="'搜索并选择 entity_id'"
             />
             <button
               type="button"
-              class="settings-btn-accent shrink-0"
+              class="settings-btn-accent wk-shrink-0"
               :disabled="!voice.ttsAlerts?.enabled || !pendingEntityId?.trim()"
               @click="confirmAddEntity"
             >
@@ -84,7 +84,7 @@
       </div>
     </SettingsCard>
 
-    <div v-if="voice.entityTtsAlerts?.length" class="alert-entity-list space-y-3">
+    <div v-if="voice.entityTtsAlerts?.length" class="alert-entity-list wk-space-y-3">
       <div
         v-for="(rule, idx) in voice.entityTtsAlerts"
         :key="rule.id"
@@ -92,7 +92,7 @@
         :class="{ 'alert-entity-card--off': !rule.enabled }"
       >
         <div class="alert-entity-card__head">
-          <label class="alert-voice-card__toggle shrink-0" @click.stop>
+          <label class="alert-voice-card__toggle wk-shrink-0" @click.stop>
             <input
               v-model="rule.enabled"
               type="checkbox"
@@ -100,8 +100,8 @@
               :disabled="!voice.ttsAlerts?.enabled"
             />
           </label>
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2 flex-wrap">
+          <div class="wk-min-w-0 wk-flex-1">
+            <div class="wk-flex wk-items-center wk-gap-2 wk-flex-wrap">
               <span class="alert-entity-card__name">{{ entityLabel(rule.entityId) }}</span>
               <span class="alert-entity-card__state">{{ stateLabel(rule.stateTo) }}</span>
             </div>
@@ -109,23 +109,23 @@
           </div>
           <button
             type="button"
-            class="settings-list-btn settings-list-btn--danger shrink-0"
+            class="settings-list-btn settings-list-btn--danger wk-shrink-0"
             :aria-label="'删除实体播报'"
             @click="removeEntityTtsAlert(idx)"
           >
-            <Trash2 class="w-4 h-4" />
+            <Trash2 class="wk-w-16 wk-h-16" />
           </button>
         </div>
 
         <div class="alert-entity-card__body">
           <div class="settings-form-grid">
-            <div class="col-span-2">
-              <label class="settings-form-label mb-1">{{ '监听实体' }}</label>
+            <div class="wk-col-span-2">
+              <label class="settings-form-label wk-mb-1">{{ '监听实体' }}</label>
               <EntityInput v-model="rule.entityId" :placeholder="'entity_id'" />
             </div>
             <div>
-              <label class="settings-form-label mb-1">{{ '触发状态' }}</label>
-              <HosSelect variant="settings" block trigger-class="text-xs" v-model="rule.stateTo">
+              <label class="settings-form-label wk-mb-1">{{ '触发状态' }}</label>
+              <HosSelect variant="settings" block trigger-class="wk-text-xs" v-model="rule.stateTo">
                 <option
                   v-for="opt in entityStateOptions"
                   :key="opt.value || 'any'"

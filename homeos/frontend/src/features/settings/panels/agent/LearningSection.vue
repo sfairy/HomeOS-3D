@@ -10,7 +10,7 @@
         :description="'管家从对话里学到的别名、房间默认设备与重复操作习惯。学错时在这里暂停或回滚，不必再靠「撤销刚才的学习」这类口令。'"
       >
         <template #actions>
-          <button type="button" class="settings-btn-ghost shrink-0" :disabled="loading" @click="refresh">
+          <button type="button" class="settings-btn-ghost wk-shrink-0" :disabled="loading" @click="refresh">
             {{ loading ? '刷新中…' : '刷新' }}
           </button>
         </template>
@@ -159,7 +159,7 @@
           bordered
           class="agent-section-gap"
         />
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="wk-flex wk-flex-wrap wk-items-center wk-gap-2">
           <button type="button" class="settings-btn-ghost" :disabled="replayLoading" @click="loadReplay">
             {{ replayLoading ? '统计中…' : '查看最近判定' }}
           </button>
@@ -433,8 +433,8 @@ onMounted(refresh)
 
 <style scoped>
 .agent-learn-tag {
-  margin-left: 6px;
-  padding: 0 6px;
+  margin-left: var(--wk-space-1-5);
+  padding: 0 var(--wk-space-1-5);
   border-radius: 999px;
   font-size: var(--wk-fs-sm);
   font-weight: 500;
@@ -452,28 +452,28 @@ onMounted(refresh)
   color: var(--set-text-tertiary);
 }
 .agent-learn-replay {
-  margin-top: 8px;
+  margin-top: var(--wk-space-2);
 }
 .agent-learn-audit {
   width: 100%;
-  margin-top: 6px;
-  padding-left: 8px;
-  border-left: 2px solid var(--set-border-subtle, rgba(255, 255, 255, 0.1));
+  margin-top: var(--wk-space-1-5);
+  padding-left: var(--wk-space-2);
+  border-left: 2px solid var(--set-border-subtle);
 }
 .agent-learn-audit__row {
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 .agent-learn-metrics {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
-  margin: 8px 0 4px;
+  gap: var(--wk-space-4);
+  margin: var(--wk-space-2) 0 var(--wk-space-1);
 }
 .agent-learn-metric {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--wk-space-0-5);
 }
 .agent-learn-metric__value {
   font-size: var(--wk-fs-lg);

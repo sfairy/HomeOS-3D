@@ -58,7 +58,7 @@
                 :aria-label="'删除此路门铃'"
                 @click="$emit('remove-doorbell', idx)"
               >
-                <Trash2 class="w-3.5 h-3.5" />
+                <Trash2 class="wk-w-14 wk-h-14" />
               </button>
             </header>
             <div class="bind-doorbell-card__fields">
@@ -126,8 +126,8 @@
           </div>
         </header>
         <div class="settings-form-grid">
-          <div class="col-span-2">
-            <label class="settings-form-label mb-1.5">{{ '抓拍记录路径' }}</label>
+          <div class="wk-col-span-2">
+            <label class="settings-form-label wk-mb-1.5">{{ '抓拍记录路径' }}</label>
             <input aria-label="'/local/events.jsonl'"
               v-model="eventsPath"
               type="text"
@@ -137,7 +137,7 @@
           </div>
           <button
             type="button"
-            class="settings-btn-ghost shrink-0 self-end"
+            class="settings-btn-ghost wk-shrink-0 wk-self-end"
             :disabled="eventsValidating"
             @click="$emit('test-events-path')"
           >
@@ -148,13 +148,13 @@
           v-if="eventsValidateTip"
           :class="[
             'bind-events-tip',
-            'text-[12px] mt-2 font-mono',
+            'wk-text-12-px wk-mt-2 wk-font-mono',
             eventsValidateOk ? 'bind-events-tip--ok' : 'bind-events-tip--warn',
           ]"
         >
           {{ eventsValidateTip }}
         </p>
-        <p class="settings-note-callout settings-note-callout--pink mt-4">
+        <p class="settings-note-callout settings-note-callout--pink wk-mt-4">
           <span class="settings-note-callout__label">{{ '多路路由' }}</span>
           <span>{{
             '每路门铃独立触发弹窗，自动匹配对应摄像头与门锁。eventsPath 用于安防页门禁事件时间轴。'
@@ -163,7 +163,7 @@
       </div>
     </SettingsCard>
 
-    <SettingsCard static extra-class="bind-sec-overview-card mt-4 settings-card--keep-nested">
+    <SettingsCard static extra-class="bind-sec-overview-card wk-mt-4 settings-card--keep-nested">
       <div class="bind-sec-overview">
         <header class="bind-sec-overview__head">
           <div class="bind-sec-overview__head-orb" aria-hidden="true">

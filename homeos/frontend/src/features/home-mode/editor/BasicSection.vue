@@ -4,12 +4,14 @@
     <div class="hm-section-body">
       <div class="hm-form-grid hm-form-grid--basic">
         <div class="hm-field hm-field--name">
-          <label class="hm-field__label">{{ '模式名称' }}</label>
-          <input aria-label="'如：回家模式'"
+          <label class="hm-field__label" for="hm-basic-name">{{ '模式名称' }}</label>
+          <input
+            id="hm-basic-name"
             v-model="activeDraft.name"
             type="text"
             class="hm-field__input"
             :placeholder="'如：回家模式'"
+            autocomplete="off"
           />
         </div>
         <div class="hm-field hm-field--icon">
@@ -39,7 +41,7 @@
             </HosSelect>
           </div>
         </div>
-        <div class="hm-field">
+        <div class="hm-field hm-field--exclusive">
           <label class="hm-field__label">{{ '互斥组' }}</label>
           <HosSelect variant="home-mode" block v-model="activeDraft.exclusiveGroup">
             <option v-for="opt in exclusiveGroupOptions" :key="opt.value" :value="opt.value">
@@ -49,8 +51,9 @@
           <p class="hm-field__hint">{{ '同组切换时先恢复上一模式设备快照' }}</p>
         </div>
         <div class="hm-field hm-field--priority">
-          <label class="hm-field__label">{{ '触发优先级' }}</label>
-          <input aria-label="'50'"
+          <label class="hm-field__label" for="hm-basic-priority">{{ '触发优先级' }}</label>
+          <input
+            id="hm-basic-priority"
             v-model.number="activeDraft.priority"
             type="number"
             min="0"
@@ -61,9 +64,10 @@
           />
           <p class="hm-field__hint">{{ '数值越高，自动触发时越优先覆盖同组模式' }}</p>
         </div>
-        <div class="hm-field hm-field--priority">
-          <label class="hm-field__label">{{ '自动回落（分钟）' }}</label>
-          <input aria-label="'0'"
+        <div class="hm-field hm-field--settle">
+          <label class="hm-field__label" for="hm-basic-settle">{{ '自动回落（分钟）' }}</label>
+          <input
+            id="hm-basic-settle"
             v-model.number="activeDraft.settleMinutes"
             type="number"
             min="0"
@@ -79,7 +83,7 @@
 
       <section v-if="actionTemplates.length" class="hm-template-section">
         <header class="hm-template-section__head">
-          <div>
+          <div class="hm-template-section__heading">
             <h5 class="hm-subsection__title">{{ '推荐动作' }}</h5>
             <p class="hm-subsection__desc">{{ '点选加入动作列表，保存前补全实体 ID' }}</p>
           </div>
@@ -97,7 +101,7 @@
             @click="$emit('apply-template', tpl)"
           >
             <div class="hm-template-card__icon" aria-hidden="true">
-              <component :is="domainIcon(tpl.domain)" class="w-3.5 h-3.5" />
+              <component :is="domainIcon(tpl.domain)" class="wk-w-14 wk-h-14" />
             </div>
             <div class="hm-template-card__body">
               <span v-if="tpl.parts.context" class="hm-template-card__context">
@@ -140,9 +144,9 @@ const templateCards = computed(() =>
 
 // 未在 ENTITY_DOMAIN_COLORS 中定义的域回退配色
 const DOMAIN_FALLBACK_COLORS = {
-  notify: '#38bdf8',
-  script: '#2dd4bf',
-  automation: '#f59e0b',
+  notify: 'var(--wk-info)',
+  script: 'var(--wk-success-text)',
+  automation: 'var(--wk-warning)',
 }
 
 // 域到 lucide 图标的映射，用于模板卡片左侧图标

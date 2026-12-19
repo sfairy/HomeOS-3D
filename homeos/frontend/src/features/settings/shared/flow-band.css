@@ -1,7 +1,8 @@
 /* 链路 band · 全设置页复用（语音/管家/连接/绑定/告警等） */
 
 .settings-flow-band {
-  padding: var(--hos-space-md, 12px) var(--hos-space-lg, 16px) var(--hos-space-md, 14px);
+  padding: var(--hos-space-md, var(--wk-space-3)) var(--hos-space-lg, var(--wk-space-4))
+    var(--hos-space-md, var(--wk-space-3-5));
   border-radius: var(--wk-radius-nested);
   border: var(--hos-hairline) solid var(--wk-hairline);
   background: var(--wk-nested-bg);
@@ -9,11 +10,11 @@
 }
 
 .settings-flow-band__hint {
-  margin: 8px 0 0;
+  margin: var(--wk-space-2) 0 0;
   font-size: var(--wk-fs-sm);
   line-height: 1.4;
   color: var(--set-text-label);
-  padding: 6px 8px;
+  padding: var(--wk-space-1-5) var(--wk-space-2);
   border-radius: var(--wk-radius-control-sm);
   background: var(--wk-field);
   border: var(--hos-hairline) solid var(--wk-hairline);
@@ -44,7 +45,7 @@
 /* 统计卡片 · 层次感 */
 .settings-flow-hub .hub-stat.settings-flow-stat {
   position: relative;
-  padding: 8px 10px 8px;
+  padding: var(--wk-space-2) var(--wk-space-2-5) var(--wk-space-2);
   min-width: 72px;
   border-radius: var(--wk-radius-nested);
   border: var(--hos-hairline) solid var(--wk-hairline);
@@ -106,10 +107,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--wk-space-3);
   width: 100%;
   min-height: 36px;
-  padding: 6px 12px;
+  padding: var(--wk-space-1-5) var(--wk-space-3);
   border: none;
   background: transparent;
   color: var(--set-text-quiet);
@@ -125,7 +126,7 @@
 .settings-flow-band__toggle-main {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
   min-width: 0;
   flex: 1;
 }
@@ -156,7 +157,7 @@
   color: var(--set-warn);
 }
 .settings-flow-band__toggle-summary--rose {
-  color: #fb7185;
+  color: var(--wk-danger-text);
 }
 .settings-flow-band__toggle-summary--sky {
   color: var(--set-info);
@@ -178,7 +179,7 @@
 }
 
 .settings-flow-band--collapsible:not(.settings-flow-band--collapsed) .settings-flow-overview {
-  padding: 0 12px 12px;
+  padding: 0 var(--wk-space-3) var(--wk-space-3);
 }
 
 .settings-flow-band--collapsed {
@@ -187,7 +188,7 @@
 
 @container hos-canvas (max-width: 720px) {
   .settings-flow-band {
-    padding: 10px 12px 12px;
+    padding: var(--wk-space-2-5) var(--wk-space-3) var(--wk-space-3);
   }
 
   .settings-flow-band--collapsible {
@@ -196,6 +197,6 @@
 
   .settings-flow__node {
     min-width: 78px;
-    padding: 10px 12px;
+    padding: var(--wk-space-2-5) var(--wk-space-3);
   }
 }

@@ -14,10 +14,10 @@
         <section :class="['access-security-pane', lockEnabled && 'access-security-pane--active']">
           <header class="access-security-pane__head">
             <div class="access-security-pane__head-main">
-              <div class="settings-icon-orb shrink-0 asl-orb-accent">
-                <Lock class="w-5 h-5 asl-icon-accent" />
+              <div class="settings-icon-orb wk-shrink-0 asl-orb-accent">
+                <Lock class="wk-w-20 wk-h-20 asl-icon-accent" />
               </div>
-              <div class="min-w-0">
+              <div class="wk-min-w-0">
                 <h3 class="access-security-pane__title">{{ '访客模式与设置锁' }}</h3>
                 <p class="access-security-pane__desc">
                   {{ '公共展示场景下，进入设置或修改布局需输入 4–6 位 PIN。' }}
@@ -46,7 +46,7 @@
 
           <p
             v-if="layoutStore.layoutDirty"
-            class="settings-inline-hint settings-inline-hint--amber mt-4"
+            class="settings-inline-hint settings-inline-hint--amber wk-mt-4"
           >
             <Lock class="settings-inline-hint__icon" />
             <span>{{ '设置锁或 PIN 变更需点击侧边栏「保存全部」后才会持久化。' }}</span>
@@ -93,27 +93,27 @@
                   <span class="access-pin-strength__label">{{ pinStrengthLabel }}</span>
                 </div>
                 <p v-if="isWeakPin" class="access-pin-hint access-pin-hint--warn">
-                  <ShieldCheck class="w-3.5 h-3.5 asl-icon-warn shrink-0" />
+                  <ShieldCheck class="wk-w-14 wk-h-14 asl-icon-warn wk-shrink-0" />
                   {{ 'PIN 过于简单，请换用不易猜测的组合' }}
                 </p>
                 <p v-else-if="!canEnableLock" class="access-pin-hint access-pin-hint--warn">
-                  <ShieldCheck class="w-3.5 h-3.5 asl-icon-warn shrink-0" />
+                  <ShieldCheck class="wk-w-14 wk-h-14 asl-icon-warn wk-shrink-0" />
                   {{ pinRequirementHint }}
                 </p>
                 <p v-if="!lockEnabled" class="access-pin-hint access-pin-hint--info">
-                  <Lock class="w-3.5 h-3.5 asl-icon-accent-soft shrink-0" />
+                  <Lock class="wk-w-14 wk-h-14 asl-icon-accent-soft wk-shrink-0" />
                   {{ '设置 4–6 位 PIN 后，打开上方开关并「保存全部」即可启用。' }}
                 </p>
               </div>
               <div v-else key="idle" class="access-pin-idle">
                 <div class="access-pin-idle__orb">
-                  <Lock class="w-6 h-6 asl-icon-accent-soft" />
+                  <Lock class="wk-w-24 wk-h-24 asl-icon-accent-soft" />
                 </div>
                 <p class="access-pin-idle__title">{{ '设置锁未开启' }}</p>
                 <p class="access-pin-idle__desc">
                   {{ '开启后可为大屏终端设置入口配置 4–6 位数字 PIN' }}
                 </p>
-                <button type="button" class="settings-btn-accent text-xs mt-3" @click="openPinEditor">
+                <button type="button" class="settings-btn-accent wk-text-xs wk-mt-3" @click="openPinEditor">
                   {{ '设置访问 PIN' }}
                 </button>
               </div>
@@ -121,7 +121,7 @@
           </div>
 
           <footer class="access-security-pane__foot">
-            <ShieldCheck class="w-3.5 h-3.5 asl-icon-success shrink-0" />
+            <ShieldCheck class="wk-w-14 wk-h-14 asl-icon-success wk-shrink-0" />
             <span>{{ 'PIN 保存在本地布局配置，仅用于保护本机设置入口' }}</span>
           </footer>
         </section>

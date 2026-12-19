@@ -3,7 +3,7 @@
   <aside class="hm-preset-sidebar" :aria-label="'全屋场景预设包'">
     <header class="hm-preset-sidebar__head">
       <div class="hm-preset-sidebar__icon">
-        <Package class="w-4 h-4" />
+        <Package class="wk-w-16 wk-h-16" />
       </div>
       <div class="hm-preset-sidebar__intro">
         <h3 class="hm-preset-sidebar__title">{{ '全屋场景预设包' }}</h3>

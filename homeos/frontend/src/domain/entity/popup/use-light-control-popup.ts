@@ -207,8 +207,9 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
       min: 1,
       max: 100,
       step: 1,
-      variant: 'amber',
-      trackColor: 'rgba(255,255,255,0.1)',
+      color: '#ffab3d',
+      colorEnd: '#ffd88c',
+      trackColor: 'rgba(255, 255, 255, 0.10)',
     }),
   })
 
@@ -227,9 +228,9 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
       min: 0,
       max: 10,
       step: 0.5,
-      color: 'rgba(255,255,255,0.58)',
-      colorEnd: 'rgba(255,255,255,0.55)',
-      trackColor: 'rgba(255,255,255,0.06)',
+      color: '#ffab3d',
+      colorEnd: '#ffd88c',
+      trackColor: 'rgba(255, 255, 255, 0.10)',
     }),
   )
   /**

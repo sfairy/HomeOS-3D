@@ -64,7 +64,7 @@ const {
 
     <button type="button" class="sw-env-infer" :disabled="envLoading" @click="inferEnvMap">
       <span class="sw-env-infer__orb">
-        <Sparkles class="w-5 h-5" />
+        <Sparkles class="wk-w-20 wk-h-20" />
       </span>
       <span class="sw-env-infer__copy">
         <span class="sw-env-infer__title">{{ '智能推断传感器' }}</span>
@@ -76,7 +76,7 @@ const {
     </button>
 
     <div v-if="envLoading" class="sw-env-loading">
-      <Loader2 class="sw-env-loading__icon animate-spin" />
+      <Loader2 class="sw-env-loading__icon wk-animate-spin" />
       <p class="sw-env-loading__title">{{ '加载环境映射…' }}</p>
     </div>
 
@@ -114,7 +114,7 @@ const {
           >
             <div class="sw-env-sensor-head">
               <span v-if="field.icon" :class="['sw-env-sensor-icon', field.iconClass]">
-                <component :is="field.icon" class="w-4 h-4" />
+                <component :is="field.icon" class="wk-w-16 wk-h-16" />
               </span>
               <label :class="['settings-form-label sw-env-sensor-label', field.labelClass]">
                 {{ field.shortLabel }}

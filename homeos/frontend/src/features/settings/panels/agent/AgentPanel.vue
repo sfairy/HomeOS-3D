@@ -49,7 +49,7 @@
         <p class="agent-mock-banner__text">{{
           '演示模式已禁用对话，避免误以为模拟回复即真实控家。请在「模型配置」填写有效接口密钥并保存，再点「检测状态」确认就绪。'
         }}</p>
-        <button type="button" class="settings-btn-accent mt-3" @click="goConfigureApiKey">
+        <button type="button" class="settings-btn-accent wk-mt-3" @click="goConfigureApiKey">
           {{ '去配置接口密钥' }}
         </button>
       </div>
@@ -80,7 +80,7 @@
 
           <div class="settings-form-grid settings-form-grid--2 agent-form-block">
             <div>
-              <label class="settings-form-label mb-1.5">提供商预设</label>
+              <label class="settings-form-label wk-mb-1.5">提供商预设</label>
               <HosSelect
                 v-model="agentDraft.provider"
                 variant="settings"
@@ -92,14 +92,14 @@
               </HosSelect>
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">语言</label>
+              <label class="settings-form-label wk-mb-1.5">语言</label>
               <HosSelect v-model="agentDraft.language" variant="settings" block :searchable="false">
                 <option value="zh">中文</option>
                 <option value="en">English</option>
               </HosSelect>
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">接口地址</label>
+              <label class="settings-form-label wk-mb-1.5">接口地址</label>
               <input aria-label="接口地址"
                 v-model="agentDraft.apiBase"
                 class="settings-field"
@@ -108,7 +108,7 @@
               />
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">模型</label>
+              <label class="settings-form-label wk-mb-1.5">模型</label>
               <input aria-label="模型"
                 v-model="agentDraft.model"
                 class="settings-field"
@@ -125,7 +125,7 @@
               :disabled="testingModel"
               @click="testModelConnection"
             >
-              <RefreshCw class="w-3.5 h-3.5" :class="{ 'agent-rail-cta__spin': testingModel }" />
+              <RefreshCw class="wk-w-14 wk-h-14" :class="{ 'agent-rail-cta__spin': testingModel }" />
               <span>{{ testingModel ? '测试中…' : '测试连接' }}</span>
             </button>
             <span
@@ -152,16 +152,16 @@
             <div id="agent-api-key" class="agent-cred-panel">
               <header class="agent-cred-panel__head">
                 <div class="agent-cred-panel__icon">
-                  <KeyRound class="w-4 h-4" />
+                  <KeyRound class="wk-w-16 wk-h-16" />
                 </div>
-                <div class="min-w-0">
+                <div class="wk-min-w-0">
                   <h4 class="agent-cred-panel__title">接口密钥</h4>
                   <p class="agent-cred-panel__desc">访问令牌，保存后立即生效；刷新后不回显明文</p>
                 </div>
               </header>
               <div v-if="apiKeyLocked" class="agent-secret-secure">
                 <div class="agent-secret-secure__shield">
-                  <ShieldCheck class="w-4 h-4" />
+                  <ShieldCheck class="wk-w-16 wk-h-16" />
                 </div>
                 <div class="agent-secret-secure__body">
                   <div class="agent-secret-secure__row">
@@ -173,7 +173,7 @@
                   </p>
                 </div>
                 <button type="button" class="agent-secret-secure__edit" @click="beginEditApiKey">
-                  <Pencil class="w-3.5 h-3.5" />
+                  <Pencil class="wk-w-14 wk-h-14" />
                   <span>更换</span>
                 </button>
               </div>
@@ -192,8 +192,8 @@
                   :aria-pressed="showApiKey"
                   @click="showApiKey = !showApiKey"
                 >
-                  <Eye v-if="!showApiKey" class="w-4 h-4" />
-                  <EyeOff v-else class="w-4 h-4" />
+                  <Eye v-if="!showApiKey" class="wk-w-16 wk-h-16" />
+                  <EyeOff v-else class="wk-w-16 wk-h-16" />
                 </button>
               </div>
             </div>
@@ -201,9 +201,9 @@
             <div class="agent-cred-panel agent-cred-panel--prompt">
               <header class="agent-cred-panel__head">
                 <div class="agent-cred-panel__icon">
-                  <FileText class="w-4 h-4" />
+                  <FileText class="wk-w-16 wk-h-16" />
                 </div>
-                <div class="min-w-0">
+                <div class="wk-min-w-0">
                   <h4 class="agent-cred-panel__title">自定义系统提示</h4>
                   <p class="agent-cred-panel__desc">追加到内置管家规则之后</p>
                 </div>
@@ -230,14 +230,14 @@
             </div>
           </label>
 
-          <div class="agent-section-gap flex flex-wrap items-center gap-2">
-            <div class="min-w-0 flex-1">
+          <div class="agent-section-gap wk-flex wk-flex-wrap wk-items-center wk-gap-2">
+            <div class="wk-min-w-0 wk-flex-1">
               <span class="agent-scene-toggle__title">{{ '意图门（规则型表达保护）' }}</span>
               <span class="agent-scene-toggle__desc">{{
                 '识别「每天十点关灯」「如果温度超过 30 度」这类规则型表达，避免被当成一次性指令立刻执行。默认只记录不拦截；确认样本无误后再切「拦截执行」。'
               }}</span>
             </div>
-            <HosSelect variant="settings" class="w-44" v-model="intentGateMode">
+            <HosSelect variant="settings" class="wk-w-176" v-model="intentGateMode">
               <option value="off">{{ 'off · 关闭' }}</option>
               <option value="shadow">{{ 'shadow · 只记录' }}</option>
               <option value="enforce">{{ 'enforce · 拦截执行' }}</option>
@@ -291,7 +291,7 @@
                 <p v-else-if="modelStatDetail" class="agent-rail-note">{{ modelStatDetail }}</p>
 
                 <button type="button" class="agent-rail-cta" :disabled="pinging" @click="refreshPing">
-                  <RefreshCw class="w-3.5 h-3.5" :class="{ 'agent-rail-cta__spin': pinging }" />
+                  <RefreshCw class="wk-w-14 wk-h-14" :class="{ 'agent-rail-cta__spin': pinging }" />
                   <span>{{ pinging ? '检测中…' : '检测状态' }}</span>
                 </button>
               </div>
@@ -316,7 +316,7 @@
                 </p>
                 <RouterLink class="agent-rail-link" :to="envHealthHref">
                   打开环境与健康
-                  <ArrowUpRight class="w-3.5 h-3.5" />
+                  <ArrowUpRight class="wk-w-14 wk-h-14" />
                 </RouterLink>
               </div>
             </aside>
@@ -553,7 +553,7 @@
                 </p>
                 <button
                   type="button"
-                  class="settings-btn-ghost shrink-0"
+                  class="settings-btn-ghost wk-shrink-0"
                   :disabled="
                     agentDraft.companion?.enabled === false || !companionPositionCustomized
                   "
@@ -626,7 +626,7 @@
         <template #actions>
           <button
             type="button"
-            class="settings-btn-ghost shrink-0"
+            class="settings-btn-ghost wk-shrink-0"
             :disabled="proactiveRunning || pending > 0"
             :title="
               pending > 0
@@ -667,7 +667,7 @@
 
           <div class="settings-form-grid settings-form-grid--2 agent-form-block">
             <div>
-              <label class="settings-form-label mb-1.5">巡检周期（分钟）</label>
+              <label class="settings-form-label wk-mb-1.5">巡检周期（分钟）</label>
               <input aria-label="巡检周期（分钟）"
                 :value="Math.round(proactive.intervalSeconds / 60)"
                 class="settings-field"
@@ -679,7 +679,7 @@
               />
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">最小提醒间隔（分钟）</label>
+              <label class="settings-form-label wk-mb-1.5">最小提醒间隔（分钟）</label>
               <input aria-label="最小提醒间隔（分钟）"
                 :value="Math.round(proactive.cooldownSeconds / 60)"
                 class="settings-field"
@@ -691,7 +691,7 @@
               />
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">免打扰开始</label>
+              <label class="settings-form-label wk-mb-1.5">免打扰开始</label>
               <input aria-label="免打扰开始"
                 :value="quietTimeLabel('start')"
                 class="settings-field"
@@ -699,10 +699,10 @@
                 :disabled="!proactive.enabled"
                 @input="setQuietTime('start', $event)"
               />
-              <p class="agent-band-hint mt-2">按家庭时区（系统设置 → 时区）判定</p>
+              <p class="agent-band-hint wk-mt-2">按家庭时区（系统设置 → 时区）判定</p>
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">免打扰结束</label>
+              <label class="settings-form-label wk-mb-1.5">免打扰结束</label>
               <input aria-label="免打扰结束"
                 :value="quietTimeLabel('end')"
                 class="settings-field"
@@ -710,10 +710,10 @@
                 :disabled="!proactive.enabled"
                 @input="setQuietTime('end', $event)"
               />
-              <p class="agent-band-hint mt-2">早于开始时间表示跨夜，如 23:30 → 07:00</p>
+              <p class="agent-band-hint wk-mt-2">早于开始时间表示跨夜，如 23:30 → 07:00</p>
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">用电异常倍数</label>
+              <label class="settings-form-label wk-mb-1.5">用电异常倍数</label>
               <input aria-label="用电异常倍数"
                 v-model.number="proactive.energyMultiplier"
                 class="settings-field"
@@ -722,10 +722,10 @@
                 step="0.1"
                 :disabled="!proactive.enabled"
               />
-              <p class="agent-band-hint mt-2">今日用电超过前几日均值的该倍数时提醒</p>
+              <p class="agent-band-hint wk-mt-2">今日用电超过前几日均值的该倍数时提醒</p>
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">提醒的最低用电量（kWh）</label>
+              <label class="settings-form-label wk-mb-1.5">提醒的最低用电量（kWh）</label>
               <input aria-label="提醒的最低用电量（kWh）"
                 v-model.number="proactive.minEnergyKwh"
                 class="settings-field"
@@ -734,10 +734,10 @@
                 step="0.1"
                 :disabled="!proactive.enabled"
               />
-              <p class="agent-band-hint mt-2">低于该值时即使翻倍也不提醒，避免小基数误报</p>
+              <p class="agent-band-hint wk-mt-2">低于该值时即使翻倍也不提醒，避免小基数误报</p>
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">降雨提醒阈值（%）</label>
+              <label class="settings-form-label wk-mb-1.5">降雨提醒阈值（%）</label>
               <input aria-label="降雨提醒阈值（%）"
                 :value="Math.round(proactive.forecastPopThreshold * 100)"
                 class="settings-field"
@@ -747,10 +747,10 @@
                 :disabled="!proactive.enabled"
                 @input="setProactivePercent($event)"
               />
-              <p class="agent-band-hint mt-2">预报时段降水概率超过该值时提醒带伞</p>
+              <p class="agent-band-hint wk-mt-2">预报时段降水概率超过该值时提醒带伞</p>
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">预报检查时段数</label>
+              <label class="settings-form-label wk-mb-1.5">预报检查时段数</label>
               <input aria-label="预报检查时段数"
                 v-model.number="proactive.forecastSlots"
                 class="settings-field"
@@ -759,7 +759,7 @@
                 max="12"
                 :disabled="!proactive.enabled"
               />
-              <p class="agent-band-hint mt-2">每个时段约 3 小时；4 个时段即未来 12 小时</p>
+              <p class="agent-band-hint wk-mt-2">每个时段约 3 小时；4 个时段即未来 12 小时</p>
             </div>
           </div>
 
@@ -789,7 +789,7 @@
 
           <div class="settings-form-grid settings-form-grid--2 agent-form-block">
             <div>
-              <label class="settings-form-label mb-1.5">无人多少分钟后算离开</label>
+              <label class="settings-form-label wk-mb-1.5">无人多少分钟后算离开</label>
               <input aria-label="无人多少分钟后算离开"
                 v-model.number="proactive.motionIdleMinutes"
                 class="settings-field"
@@ -798,10 +798,10 @@
                 max="1440"
                 :disabled="!proactive.watchdogEnabled"
               />
-              <p class="agent-band-hint mt-2">太短会误判（人坐着不动也会没触发）</p>
+              <p class="agent-band-hint wk-mt-2">太短会误判（人坐着不动也会没触发）</p>
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">设备空转阈值（分钟）</label>
+              <label class="settings-form-label wk-mb-1.5">设备空转阈值（分钟）</label>
               <input aria-label="设备空转阈值（分钟）"
                 v-model.number="proactive.idleDeviceMinutes"
                 class="settings-field"
@@ -810,10 +810,10 @@
                 max="1440"
                 :disabled="!proactive.watchdogEnabled"
               />
-              <p class="agent-band-hint mt-2">灯 / 风扇 / 空调开启超过该时长视为浪费</p>
+              <p class="agent-band-hint wk-mt-2">灯 / 风扇 / 空调开启超过该时长视为浪费</p>
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">开关类常开阈值（分钟）</label>
+              <label class="settings-form-label wk-mb-1.5">开关类常开阈值（分钟）</label>
               <input aria-label="开关类常开阈值（分钟）"
                 v-model.number="proactive.idleSwitchMinutes"
                 class="settings-field"
@@ -822,10 +822,10 @@
                 max="1440"
                 :disabled="!proactive.watchdogEnabled"
               />
-              <p class="agent-band-hint mt-2">开关类不像灯那样显眼，阈值建议更长</p>
+              <p class="agent-band-hint wk-mt-2">开关类不像灯那样显眼，阈值建议更长</p>
             </div>
             <div>
-              <label class="settings-form-label mb-1.5">单次最多自动关停</label>
+              <label class="settings-form-label wk-mb-1.5">单次最多自动关停</label>
               <input aria-label="单次最多自动关停"
                 v-model.number="proactive.maxAutoCloseDevices"
                 class="settings-field"
@@ -834,7 +834,7 @@
                 max="20"
                 :disabled="!proactive.watchdogEnabled || !proactive.autoCloseEnabled"
               />
-              <p class="agent-band-hint mt-2">只关低危设备域，门锁 / 安防 / 燃气 / 窗帘永不自动操作</p>
+              <p class="agent-band-hint wk-mt-2">只关低危设备域，门锁 / 安防 / 燃气 / 窗帘永不自动操作</p>
             </div>
           </div>
 
@@ -910,7 +910,7 @@
               <button
                 v-if="chatLog.length"
                 type="button"
-                class="settings-btn-ghost shrink-0"
+                class="settings-btn-ghost wk-shrink-0"
                 @click="clearChatLog"
               >
                 清空记录
@@ -964,7 +964,7 @@
 
             <article v-if="showChatTyping" class="agent-chat-bubble agent-chat-bubble--assistant agent-chat-bubble--typing">
               <div class="agent-chat-bubble__avatar agent-chat-bubble__avatar--bot">
-                <Sparkles class="w-3.5 h-3.5" />
+                <Sparkles class="wk-w-14 wk-h-14" />
               </div>
               <div class="agent-chat-bubble__main">
                 <header class="agent-chat-bubble__head">
@@ -978,14 +978,14 @@
 
             <div v-if="!chatLog.length && !chatting" class="agent-chat-empty">
               <div class="agent-chat-empty__icon">
-                <MessageCircle class="w-6 h-6" />
+                <MessageCircle class="wk-w-24 wk-h-24" />
               </div>
               <template v-if="isMockProvider">
                 <p class="agent-chat-empty__title">演示模式不可对话</p>
                 <p class="agent-chat-empty__desc">
                   请先配置并保存有效接口密钥，确认「连接状态」就绪后再试对话。
                 </p>
-                <button type="button" class="settings-btn-accent mt-3" @click="goConfigureApiKey">
+                <button type="button" class="settings-btn-accent wk-mt-3" @click="goConfigureApiKey">
                   {{ '去配置接口密钥' }}
                 </button>
               </template>
@@ -1048,7 +1048,7 @@
               :title="voiceListening || voiceTranscribing ? '停止语音输入' : '点按说话，再说完点一次结束'"
               @click="toggleVoiceListen"
             >
-              <Mic class="w-4 h-4" :class="{ 'agent-chat-composer__mic-pulse': voiceListening }" />
+              <Mic class="wk-w-16 wk-h-16" :class="{ 'agent-chat-composer__mic-pulse': voiceListening }" />
             </button>
             <button
               type="button"
@@ -1057,8 +1057,8 @@
               :disabled="!chatting && (isMockProvider || !chatInput.trim())"
               @click="chatting ? stopChat() : sendChat()"
             >
-              <Square v-if="chatting" class="w-4 h-4" />
-              <Send v-else class="w-4 h-4" />
+              <Square v-if="chatting" class="wk-w-16 wk-h-16" />
+              <Send v-else class="wk-w-16 wk-h-16" />
               <span>{{ chatting ? '停止' : '发送' }}</span>
             </button>
           </div>

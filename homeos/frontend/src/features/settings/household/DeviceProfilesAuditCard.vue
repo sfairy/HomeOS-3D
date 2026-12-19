@@ -9,7 +9,7 @@
     >
       <template #actions>
         <button type="button" class="settings-btn-ghost settings-btn--sm" :disabled="loading" @click="load">
-          <RefreshCw :class="['w-3.5 h-3.5', loading && 'animate-spin']" />
+          <RefreshCw :class="['wk-w-14 wk-h-14', loading && 'wk-animate-spin']" />
           {{ '刷新' }}
         </button>
       </template>

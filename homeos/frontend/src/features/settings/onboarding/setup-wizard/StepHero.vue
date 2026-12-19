@@ -63,7 +63,7 @@ const hero = computed(() => STEP_HERO[props.stepId as keyof typeof STEP_HERO] ||
       <h3 class="sw-step-hero__title">{{ hero.title }}</h3>
       <p class="sw-step-hero__desc">{{ hero.desc }}</p>
       <p class="sw-step-hero__tip">
-        <Sparkles class="w-3.5 h-3.5 shrink-0" />
+        <Sparkles class="wk-w-14 wk-h-14 wk-shrink-0" />
         <span>{{ hero.tip }}</span>
       </p>
     </div>

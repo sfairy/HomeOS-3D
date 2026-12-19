@@ -106,7 +106,7 @@ watch(
     <section class="sw-energy-panel">
       <header class="sw-energy-panel__head">
         <div class="sw-section__icon sw-section__icon--amber">
-          <Gauge class="w-4 h-4" />
+          <Gauge class="wk-w-16 wk-h-16" />
         </div>
         <div>
           <h4 class="sw-energy-panel__title">{{ '能源绑定' }}</h4>
@@ -119,7 +119,7 @@ watch(
       <div class="sw-energy-panel__grid">
         <div class="sw-energy-field">
           <label class="sw-energy-field__label">
-            <Gauge class="w-3.5 h-3.5" />
+            <Gauge class="wk-w-14 wk-h-14" />
             {{ '主电表（累计电量）' }}
           </label>
           <EntityInput
@@ -141,7 +141,7 @@ watch(
 
         <div class="sw-energy-field">
           <label class="sw-energy-field__label">
-            <Zap class="w-3.5 h-3.5" />
+            <Zap class="wk-w-14 wk-h-14" />
             {{ '总功率（可选）' }}
           </label>
           <EntityInput
@@ -181,7 +181,7 @@ watch(
           </button>
         </div>
         <p v-if="scopeConflict" class="sw-energy-field__hint is-warn">
-          <AlertTriangle class="w-3 h-3 shrink-0" />
+          <AlertTriangle class="wk-w-12 wk-h-12 wk-shrink-0" />
           <span>{{ scopeConflict }}</span>
         </p>
         <ul class="sw-energy-grains">
@@ -198,7 +198,7 @@ watch(
       <div class="sw-energy-panel__grid">
         <div class="sw-energy-field">
           <label class="sw-energy-field__label">
-            <CalendarRange class="w-3.5 h-3.5" />
+            <CalendarRange class="wk-w-14 wk-h-14" />
             {{ '月累计电量（可选）' }}
           </label>
           <EntityInput
@@ -220,7 +220,7 @@ watch(
 
         <div class="sw-energy-field">
           <label class="sw-energy-field__label">
-            <CalendarDays class="w-3.5 h-3.5" />
+            <CalendarDays class="wk-w-14 wk-h-14" />
             {{ '日累计电量（可选）' }}
           </label>
           <EntityInput
@@ -243,7 +243,7 @@ watch(
 
       <div class="sw-energy-field">
         <label class="sw-energy-field__label">
-          <GitBranch class="w-3.5 h-3.5" />
+          <GitBranch class="wk-w-14 wk-h-14" />
           {{ '分路（可选）' }}
         </label>
         <EntityMultiSelect
@@ -257,13 +257,13 @@ watch(
       </div>
 
       <p v-if="status?.energy?.advice" class="sw-energy-note">
-        <Info class="w-3.5 h-3.5 shrink-0" />
+        <Info class="wk-w-14 wk-h-14 wk-shrink-0" />
         <span>{{ status.energy.advice }}</span>
       </p>
     </section>
 
     <div v-if="validateResult?.missing?.length" class="sw-alert sw-alert--danger">
-      <AlertTriangle class="w-4 h-4 shrink-0 mt-0.5" />
+      <AlertTriangle class="wk-w-16 wk-h-16 wk-shrink-0 wk-mt-0.5" />
       <span>{{ `这些实体还没同步到 HA：${validateResult.missing.join(', ')}` }}</span>
     </div>
   </div>

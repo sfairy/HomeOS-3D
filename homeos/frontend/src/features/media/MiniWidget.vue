@@ -248,10 +248,10 @@ function entityArt(eid) {
 function stateDotClass(eid) {
   void mediaDisplayEpoch.value
   const s = entitiesStore.entities[eid]?.state
-  if (s === 'playing') return 'mmw-dot-playing shadow-[0_0_8px_rgba(34,197,94,0.6)] animate-pulse'
-  if (s === 'paused') return 'mmw-dot-paused shadow-[0_0_6px_rgba(251,191,36,0.4)]'
+  if (s === 'playing') return 'mmw-dot-playing animate-pulse'
+  if (s === 'paused') return 'mmw-dot-paused'
   if (s === 'off' || s === 'standby' || s === 'unavailable') return 'mmw-dot-off'
-  return 'mmw-dot-default shadow-[0_0_6px_rgba(96,165,250,0.4)]'
+  return 'mmw-dot-default'
 }
 
 /**

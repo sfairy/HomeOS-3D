@@ -17,7 +17,7 @@
     color 0.2s,
     filter 0.2s;
   cursor: pointer;
-  padding: 8px 8px 6px;
+  padding: var(--wk-space-2) var(--wk-space-2) var(--wk-space-1-5);
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -43,7 +43,7 @@
 .agi-item__main:focus-visible {
   outline: 2px solid rgba(var(--accent-rgb, var(--wk-accent-rgb)), 0.75);
   outline-offset: -2px;
-  border-radius: 8px;
+  border-radius: var(--wk-radius-nested);
 }
 
 .agi-item:hover {
@@ -79,9 +79,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 6px;
+  margin-bottom: var(--wk-space-1-5);
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--wk-radius-nested);
 }
 
 .agi-preview__inner {
@@ -93,9 +93,9 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--wk-radius-control-sm);
   border: 1px solid var(--premium-border);
-  background-color: rgba(12, 12, 20, 0.55);
+  background-color: var(--wk-overlay);
   background-image:
     linear-gradient(45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
     linear-gradient(-45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
@@ -141,7 +141,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   width: 100%;
-  padding: 0 2px;
+  padding: 0 var(--wk-space-0-5);
 }
 
 /* 操作（悬停） */
@@ -150,7 +150,7 @@
   top: 6px;
   right: 6px;
   display: none;
-  gap: 4px;
+  gap: var(--wk-space-1);
 }
 
 /* 键盘用户 Tab 到主按钮或操作按钮时同样显形 —— 否则「复制/删除」只在悬停时出现，键盘用户根本看不到自己已经聚焦到的按钮。 */
@@ -162,7 +162,7 @@
 .agi-actions__btn {
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--wk-radius-control-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -217,7 +217,7 @@
 }
 
 .asset-footer {
-  padding: 6px 16px 10px;
+  padding: var(--wk-space-1-5) var(--wk-space-4) var(--wk-space-2-5);
   border-top: 1px solid var(--wk-hairline);
 }
 .asset-manager-modal__body {
@@ -245,7 +245,7 @@
 
 .selected-badge {
   font-size: var(--premium-fs-caption);
-  padding: 4px 10px;
+  padding: var(--wk-space-1) var(--wk-space-2-5);
   border-radius: var(--hos-radius-pill);
   background: rgba(var(--set-info-rgb), 0.15);
   color: var(--wk-accent-text);
@@ -282,14 +282,14 @@
 
 .picker-footer {
   justify-content: center;
-  padding: 12px 24px;
+  padding: var(--wk-space-3) var(--wk-space-6);
   border-top: 1px solid rgba(255, 255, 255, 0.04);
 }
 
 .picker-footer-hint {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   color: var(--hos-text-secondary);
   font-size: var(--premium-fs-caption);
 }

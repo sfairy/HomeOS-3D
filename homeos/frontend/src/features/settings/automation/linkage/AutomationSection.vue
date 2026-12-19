@@ -44,7 +44,7 @@ defineEmits(['toggle-preset', 'toggle-flag'])
 
     <div class="linkage-workspace-block__content">
       <div v-if="loading" class="linkage-loading">
-        <Loader2 class="w-5 h-5 animate-spin opacity-40" />
+        <Loader2 class="wk-w-20 wk-h-20 wk-animate-spin wk-opacity-40" />
         <span>{{ '加载联动配置…' }}</span>
       </div>
       <template v-else>
@@ -65,11 +65,11 @@ defineEmits(['toggle-preset', 'toggle-flag'])
                   linkageSecurity[preset.configKey] && 'linkage-preset-card__orb--on',
                 ]"
               >
-                <component :is="presetIcon(preset.icon)" class="w-5 h-5" />
+                <component :is="presetIcon(preset.icon)" class="wk-w-20 wk-h-20" />
               </div>
               <button
                 type="button"
-                class="toggle-btn shrink-0"
+                class="toggle-btn wk-shrink-0"
                 :class="{ on: linkageSecurity[preset.configKey] }"
                 :disabled="loading"
                 :aria-label="preset.title"
@@ -100,7 +100,7 @@ defineEmits(['toggle-preset', 'toggle-flag'])
               </div>
               <button
                 type="button"
-                class="toggle-btn shrink-0"
+                class="toggle-btn wk-shrink-0"
                 :class="{ on: linkageSecurity[flag.key] }"
                 :disabled="loading"
                 :aria-label="flag.label"
@@ -123,7 +123,7 @@ defineEmits(['toggle-preset', 'toggle-flag'])
             >
               <span class="linkage-param-chip__title">{{ row.label }}</span>
               <span class="linkage-param-chip__desc">{{ row.desc }}</span>
-              <ChevronRight class="linkage-param-chip__chev w-3.5 h-3.5" />
+              <ChevronRight class="linkage-param-chip__chev wk-w-14 wk-h-14" />
             </RouterLink>
           </div>
         </div>

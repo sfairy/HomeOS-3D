@@ -28,10 +28,12 @@ import {
   StudioTopBar,
   StudioZoomBar,
 } from "@/studio/chrome/index";
+import { useMobileDrawers } from "@/studio/chrome/use-mobile-drawers";
 import EditorAlignBar from "@/studio/chrome/EditorAlignBar.vue";
 import "@/studio/chrome/chrome.css";
 import "@/studio/chrome/native-dialogs.css";
 import "@/studio/chrome/canvas-welcome.css";
+import "@/studio/shared/theme.css";
 import { Undo2, Redo2, Shapes } from "@lucide/vue";
 import { SETTINGS_ROUTES } from "@/kernel/registry/settings-route";
 import MediaInspectors from "@/studio/chrome/editor/MediaInspectors.vue";
@@ -57,10 +59,28 @@ onBeforeRouteLeave(async () => {
   );
 });
 
+const {
+  isNarrow,
+  leftOpen: mobileLeftOpen,
+  rightOpen: mobileRightOpen,
+  setLeftOpen,
+  setRightOpen,
+} = useMobileDrawers();
+
+/** 窄屏抽屉默认收起且与桌面折叠偏好隔离；桌面继续沿用持久化的折叠状态。 */
+const leftPanelClosed = computed(() =>
+  isNarrow.value ? !mobileLeftOpen.value : editorStore.leftCollapsed,
+);
+const rightPanelClosed = computed(() =>
+  isNarrow.value ? !mobileRightOpen.value : editorStore.rightCollapsed,
+);
+
 const rootClass = computed(() => [
   "editor-chrome-root",
-  editorStore.leftCollapsed ? "sc-shell--left-collapsed" : "",
-  editorStore.rightCollapsed ? "sc-shell--right-collapsed" : "",
+  !isNarrow.value && editorStore.leftCollapsed ? "sc-shell--left-collapsed" : "",
+  !isNarrow.value && editorStore.rightCollapsed ? "sc-shell--right-collapsed" : "",
+  isNarrow.value && mobileLeftOpen.value ? "sc-shell--mobile-left-open" : "",
+  isNarrow.value && mobileRightOpen.value ? "sc-shell--mobile-right-open" : "",
 ]);
 
 const rootStyle = computed(() => ({
@@ -69,6 +89,16 @@ const rootStyle = computed(() => ({
   "--sc-right": editorStore.rightCollapsed ? "0px" : `${editorStore.rightWidth}px`,
   "--sc-canvas-zoom": String(editorStore.canvasZoom),
 }));
+
+function toggleLeft() {
+  if (isNarrow.value) setLeftOpen(!mobileLeftOpen.value);
+  else editorStore.toggleLeft();
+}
+
+function toggleRight() {
+  if (isNarrow.value) setRightOpen(!mobileRightOpen.value);
+  else editorStore.toggleRight();
+}
 
 let teardownEditor: (() => Promise<void> | void) | null = null;
 let facadeBound = false;
@@ -144,11 +174,11 @@ watch(
       :save-state="editorStore.saveState"
       show-left-toggle
       show-right-toggle
-      :left-collapsed="editorStore.leftCollapsed"
-      :right-collapsed="editorStore.rightCollapsed"
+      :left-collapsed="leftPanelClosed"
+      :right-collapsed="rightPanelClosed"
       @back="goBack"
-      @toggle-left="editorStore.toggleLeft()"
-      @toggle-right="editorStore.toggleRight()"
+      @toggle-left="toggleLeft"
+      @toggle-right="toggleRight"
       @shortcuts="editorStore.showShortcuts = true"
     >
       <template #center>
@@ -214,8 +244,8 @@ watch(
     <main class="editor-shell">
         <aside
           class="panel navigator"
-          :class="{ 'is-collapsed': editorStore.leftCollapsed }"
-          :aria-hidden="editorStore.leftCollapsed"
+          :class="{ 'is-collapsed': leftPanelClosed }"
+          :aria-hidden="leftPanelClosed"
         >
             <div class="panel-heading navigator-heading">
                 <h2>控件图层</h2> <button id="project-floorplan-open" class="project-floorplan-open"
@@ -284,8 +314,8 @@ watch(
                             data-popup-action="delete">删除</button> </div>
                 </div>
                 <div class="element-list-tabs" role="tablist" aria-label="控件分类"> <button id="show-shared-components"
-                        class="active" type="button" role="tab">侧边栏</button> <button id="show-page-components"
-                        type="button" role="tab">主页面</button> </div> <button id="add-component-button"
+                        class="active" type="button" role="tab" aria-selected="true">侧边栏</button> <button id="show-page-components"
+                        type="button" role="tab" aria-selected="false">主页面</button> </div> <button id="add-component-button"
                     class="add-element-button" type="button" title="从模板库添加控件" disabled>＋ 添加控件</button>
                 <div id="shared-component-list" class="element-list"></div>
                 <div id="page-component-list" class="element-list" hidden></div>
@@ -340,8 +370,8 @@ watch(
         </section>
         <aside
           class="panel inspector"
-          :class="{ 'is-collapsed': editorStore.rightCollapsed }"
-          :aria-hidden="editorStore.rightCollapsed"
+          :class="{ 'is-collapsed': rightPanelClosed }"
+          :aria-hidden="rightPanelClosed"
         >
             <div class="panel-heading">
                 <h2>属性</h2>

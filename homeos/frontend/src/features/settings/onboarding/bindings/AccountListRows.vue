@@ -1,7 +1,7 @@
 <!-- 账户列表的**行区共用壳**：一行 = 主账户星标 + 实体选择 + 备注 + 删除，底部「添加账户」。 -->
 <template>
   <div class="account-list-editor">
-    <label class="settings-form-label mb-1.5">{{ accountLabel }}</label>
+    <label class="settings-form-label wk-mb-1.5">{{ accountLabel }}</label>
 
     <div class="account-list-editor__rows">
       <div
@@ -46,7 +46,7 @@
     </div>
 
     <div class="account-list-editor__foot">
-      <button type="button" class="settings-btn-ghost text-xs" @click="addRow">
+      <button type="button" class="settings-btn-ghost wk-text-xs" @click="addRow">
         {{ '+ 添加账户' }}
       </button>
       <p class="bind-energy-hint account-list-editor__hint">

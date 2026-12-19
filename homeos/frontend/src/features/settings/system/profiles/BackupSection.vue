@@ -34,8 +34,8 @@
         </div>
       </div>
 
-      <div class="settings-note-box mt-2.5 pb-note-box">
-        <p class="text-[12px] pb-c-text">
+      <div class="settings-note-box wk-mt-2.5 pb-note-box">
+        <p class="wk-text-12-px pb-c-text">
           {{
             '全量备份（含数据库）—— 一键打包整库业务数据（账号、HA 连接与密钥、仪表盘、户型、系统参数）与 data 目录（含素材、3D 场景）。不含商业授权与操作日志、历史事件数据：授权保持本机原样，不随备份迁移。适合换机、升级与回滚，还原为原样整体覆盖。'
           }}
@@ -45,7 +45,7 @@
           <div class="pb-auto-backup__row">
             <div class="pb-auto-backup__info">
               <p class="pb-auto-backup__title">
-                <Clock class="w-3.5 h-3.5" /> {{ '定时自动备份' }}
+                <Clock class="wk-w-14 wk-h-14" /> {{ '定时自动备份' }}
               </p>
               <p class="pb-auto-backup__desc">
                 {{
@@ -68,7 +68,7 @@
           </div>
 
           <div v-if="autoBackupLoading" class="profiles-inline-loading">
-            <Loader2 class="w-3 h-3 animate-spin shrink-0" />
+            <Loader2 class="wk-w-12 wk-h-12 wk-animate-spin wk-shrink-0" />
             <span>{{ '加载自动备份状态…' }}</span>
           </div>
           <div v-else-if="autoBackup.enabled" class="pb-auto-backup__meta">
@@ -110,18 +110,18 @@
         </div>
 
         <div class="pb-bundle-group__actions">
-          <button type="button" class="settings-btn-accent text-xs" @click="openEncryptedBackupDialog">
-            <Archive class="w-3.5 h-3.5" />
+          <button type="button" class="settings-btn-accent wk-text-xs" @click="openEncryptedBackupDialog">
+            <Archive class="wk-w-14 wk-h-14" />
             {{ '打开备份与恢复' }}
           </button>
           <button
             type="button"
-            class="settings-btn-ghost text-xs"
+            class="settings-btn-ghost wk-text-xs"
             :disabled="backupRunNowLoading || !!backupFileActionName"
             @click="runBackupNow"
           >
-            <Loader2 v-if="backupRunNowLoading" class="w-3.5 h-3.5 animate-spin" />
-            <Save v-else class="w-3.5 h-3.5" />
+            <Loader2 v-if="backupRunNowLoading" class="wk-w-14 wk-h-14 wk-animate-spin" />
+            <Save v-else class="wk-w-14 wk-h-14" />
             {{ '备份到服务器' }}
           </button>
         </div>
@@ -129,71 +129,71 @@
 
       <div class="pb-server-files">
         <div class="pb-server-files__head">
-          <p class="text-xs font-bold ps-label">
+          <p class="wk-text-xs wk-font-bold ps-label">
             {{ '服务器快照' }}
-            <span v-if="backupFiles.length" class="ps-desc font-normal">· {{ backupFiles.length }}</span>
+            <span v-if="backupFiles.length" class="ps-desc wk-font-normal">· {{ backupFiles.length }}</span>
           </p>
           <button
             type="button"
-            class="settings-btn-ghost text-[12px] py-1 px-2"
+            class="settings-btn-ghost wk-text-12-px wk-py-1 wk-px-2"
             :disabled="backupFilesLoading"
             @click="loadBackupFiles"
           >
-            <Loader2 v-if="backupFilesLoading" class="w-3 h-3 animate-spin" />
+            <Loader2 v-if="backupFilesLoading" class="wk-w-12 wk-h-12 wk-animate-spin" />
             {{ '刷新' }}
           </button>
         </div>
         <div v-if="backupFilesLoading && !backupFiles.length" class="profiles-inline-loading">
-          <Loader2 class="w-3 h-3 animate-spin shrink-0" />
+          <Loader2 class="wk-w-12 wk-h-12 wk-animate-spin wk-shrink-0" />
           <span>{{ '加载备份列表…' }}</span>
         </div>
-        <p v-else-if="!backupFiles.length" class="text-[12px] ps-desc">
+        <p v-else-if="!backupFiles.length" class="wk-text-12-px ps-desc">
           {{ '尚无快照；点击「备份到服务器」生成全量备份包。' }}
         </p>
         <ul v-else class="ps-file-list">
           <li v-for="file in backupFiles" :key="file.name" class="ps-file-row">
-            <div class="ps-file-row__meta min-w-0">
-              <p class="font-mono text-[12px] truncate ps-meta" :title="file.name">
+            <div class="ps-file-row__meta wk-min-w-0">
+              <p class="wk-font-mono wk-text-12-px wk-truncate ps-meta" :title="file.name">
                 {{ file.name }}
               </p>
-              <p class="text-[12px] ps-desc mt-0.5">
+              <p class="wk-text-12-px ps-desc wk-mt-0.5">
                 {{ formatBackupTime(file.mtime) }} · {{ formatBackupSize(file.size) }}
               </p>
             </div>
             <div class="ps-file-row__actions">
               <button
                 type="button"
-                class="settings-btn-accent text-[12px] py-1 px-2"
+                class="settings-btn-accent wk-text-12-px wk-py-1 wk-px-2"
                 :disabled="!!backupFileActionName"
                 @click="requestRestore(file.name)"
               >
                 <Loader2
                   v-if="backupFileActionName === file.name && backupFileActionKind === 'restore'"
-                  class="w-3 h-3 animate-spin"
+                  class="wk-w-12 wk-h-12 wk-animate-spin"
                 />
                 {{ '恢复' }}
               </button>
               <button
                 type="button"
-                class="settings-btn-ghost text-[12px] py-1 px-2"
+                class="settings-btn-ghost wk-text-12-px wk-py-1 wk-px-2"
                 :disabled="!!backupFileActionName"
                 @click="exportBackupFile(file.name)"
               >
                 <Loader2
                   v-if="backupFileActionName === file.name && backupFileActionKind === 'export'"
-                  class="w-3 h-3 animate-spin"
+                  class="wk-w-12 wk-h-12 wk-animate-spin"
                 />
                 {{ '下载' }}
               </button>
               <button
                 type="button"
-                class="settings-btn-ghost text-[12px] py-1 px-2"
+                class="settings-btn-ghost wk-text-12-px wk-py-1 wk-px-2"
                 :disabled="!!backupFileActionName"
                 @click="deleteBackupFile(file.name)"
               >
                 <Loader2
                   v-if="backupFileActionName === file.name && backupFileActionKind === 'delete'"
-                  class="w-3 h-3 animate-spin"
+                  class="wk-w-12 wk-h-12 wk-animate-spin"
                 />
                 {{ '删除' }}
               </button>

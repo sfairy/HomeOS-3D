@@ -27,6 +27,18 @@ body {
   background: #050912;
 }
 
+/* 创作面 / 展示 / 3D 舞台：首帧与页面切换底色统一到 --wk-bg-deep，避免旧 #050912 透出。 */
+html.has-editor-chrome,
+html.studio-active,
+html.display-active,
+html.interaction3d-stage,
+body.has-editor-chrome,
+body.studio-active,
+body.display-active,
+body.interaction3d-stage {
+  background: var(--wk-bg-deep, #0a0f14);
+}
+
 /* 3D 舞台嵌入态：外壳默认底色让路，避免盖住展示端要求的透明合成 */
 html.is-background-hidden,
 body.interaction3d-stage.is-background-hidden {

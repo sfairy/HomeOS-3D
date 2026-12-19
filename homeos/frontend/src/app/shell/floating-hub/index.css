@@ -11,7 +11,7 @@
 }
 
 .afh-widget {
-  --afh-accent: #94a3b8;
+  --afh-accent: var(--wk-info, #43d2e6);
   pointer-events: auto;
   transition:
     transform 0.3s var(--ease-bounce),
@@ -41,28 +41,28 @@
 
 .afh-widget:hover {
   z-index: var(--z-afh-hover);
-  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 8px 24px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)));
 }
 
 .afh-widget.is-edit-mode {
   cursor: grab;
   touch-action: none;
-  border: 1px dashed color-mix(in srgb, var(--premium-accent-blue, #0a84ff) 45%, rgba(0, 0, 0, 0));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--premium-accent-blue, #0a84ff) 12%, rgba(0, 0, 0, 0));
+  border: 1px dashed color-mix(in srgb, var(--premium-accent-blue, #0a84ff) 45%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--premium-accent-blue, #0a84ff) 12%, transparent);
   transition: none;
 }
 
 .afh-widget.is-dragging {
   cursor: grabbing;
   z-index: var(--z-afh-drag);
-  border-color: #0a84ff;
-  box-shadow: 0 0 20px rgba(10, 132, 255, 0.4);
+  border-color: var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  box-shadow: 0 0 20px var(--wk-bg-glow, rgba(66, 93, 118, 0.16));
 }
 
 .afh-edit-overlay {
   pointer-events: auto;
   z-index: 10;
-  background: rgba(10, 132, 255, 0.1);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
   justify-content: center;
   align-items: center;
   display: flex;
@@ -79,15 +79,15 @@
 
 .afh-drag-handle {
   pointer-events: none;
-  color: #fff;
-  background: #0a84ff;
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-info, #43d2e6);
   border-radius: 50%;
   justify-content: center;
   align-items: center;
   width: 28px;
   height: 28px;
   display: flex;
-  box-shadow: 0 4px 12px #0000004d;
+  box-shadow: 0 4px 12px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
 }
 
 .afh-content {
@@ -144,9 +144,8 @@
   flex-shrink: 0;
   position: relative;
   z-index: 3;
-  background: rgba(20, 22, 32, 0.96);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  /* 面板本体已是半透明玻璃，标题栏不再叠一层近黑 scrim（否则双层叠加发黑） */
+  background: linear-gradient(180deg, var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 0%, transparent 100%);
 }
 
 /* 非 Hub 面板（若有）仍允许外层滚动。 */
@@ -159,7 +158,7 @@
   cursor: pointer;
 }
 .afh-content--clickable:hover {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
 }
 
 /* 可点击实体部件现在是真的 <button>（键盘可达），这里复位原生按钮外观，保持与改造前的 div 完全一致的视觉（继承字号/颜色、无边框/底色、左对齐）。.afh-content 已有 display/width/height/padding，按钮沿用同一套盒模型。 */
@@ -178,9 +177,16 @@
 
 .afh-theme-glass {
   overflow: hidden;
-  -webkit-backdrop-filter: var(--premium-blur);
-  backdrop-filter: var(--premium-blur);
-  background: rgba(20, 22, 32, 0.72);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  /* 与侧栏/弹窗同一套半透明玻璃底：scrim-soft + 中性高光渐变，不再用 0.82 近黑 scrim */
+  background:
+    linear-gradient(
+      180deg,
+      var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 0%,
+      var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 100%
+    ),
+    var(--wk-scrim-soft, rgba(4, 6, 9, 0.56));
   border: var(--hos-hairline) solid var(--premium-border);
   border-radius: var(--hos-radius-panel);
   box-shadow: var(--premium-shadow);
@@ -197,37 +203,43 @@
 .afh-widget--tinted,
 .afh-widget--custom-color {
   overflow: hidden;
-  -webkit-backdrop-filter: var(--premium-blur);
-  backdrop-filter: var(--premium-blur);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015)), rgba(20, 22, 32, 0.78);
-  border: var(--hos-hairline) solid rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  background:
+    linear-gradient(
+      180deg,
+      var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 0%,
+      var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 100%
+    ),
+    var(--wk-scrim-soft, rgba(4, 6, 9, 0.56));
+  border: var(--hos-hairline) solid var(--wk-line, rgba(255, 255, 255, 0.09));
   border-radius: var(--hos-radius-panel);
   box-shadow: var(--premium-shadow);
 }
 
 .afh-theme-neon-blue {
-  --afh-accent: #60a5fa;
+  --afh-accent: var(--wk-info, #43d2e6);
 }
 .afh-theme-neon-amber {
-  --afh-accent: #fbbf24;
+  --afh-accent: var(--wk-accent, #ff9d2e);
 }
 .afh-theme-neon-cyan {
-  --afh-accent: #22d3ee;
+  --afh-accent: var(--wk-info, #43d2e6);
 }
 .afh-theme-neon-purple {
-  --afh-accent: #c084fc;
+  --afh-accent: var(--wk-accent, #ff9d2e);
 }
 .afh-theme-emerald {
-  --afh-accent: #34d399;
+  --afh-accent: var(--wk-success, #5fd69a);
 }
 .afh-theme-rose-glow {
-  --afh-accent: #fb7185;
+  --afh-accent: var(--wk-danger, #ff6b72);
 }
 .afh-theme-cyber-red {
-  --afh-accent: #f87171;
+  --afh-accent: var(--wk-danger, #ff6b72);
 }
 .afh-theme-sunset {
-  --afh-accent: #fb923c;
+  --afh-accent: var(--wk-accent, #ff9d2e);
 }
 
 .afh-widget--tinted::before,
@@ -254,8 +266,8 @@
 .afh-theme-rose-glow .afh-icon-box,
 .afh-theme-cyber-red .afh-icon-box,
 .afh-theme-sunset .afh-icon-box {
-  background: color-mix(in srgb, var(--afh-custom-accent, var(--afh-accent)) 24%, #12141c);
-  border-color: color-mix(in srgb, var(--afh-custom-accent, var(--afh-accent)) 42%, #1a1d28);
+  background: color-mix(in srgb, var(--afh-custom-accent, var(--afh-accent)) 14%, transparent);
+  border-color: color-mix(in srgb, var(--afh-custom-accent, var(--afh-accent)) 30%, transparent);
 }
 
 .afh-widget--custom-color .afh-label {
@@ -271,7 +283,7 @@
 .afh-theme-rose-glow .afh-value,
 .afh-theme-cyber-red .afh-value,
 .afh-theme-sunset .afh-value {
-  color: color-mix(in srgb, var(--afh-accent) 72%, #fff);
+  color: color-mix(in srgb, var(--afh-accent) 72%, var(--wk-ink, #f5f7f9));
 }
 
 .afh-widget--custom-color .afh-value {
@@ -287,15 +299,15 @@
 .afh-theme-rose-glow .afh-unit,
 .afh-theme-cyber-red .afh-unit,
 .afh-theme-sunset .afh-unit {
-  color: color-mix(in srgb, var(--afh-accent) 48%, rgba(255, 255, 255, 0.4));
+  color: color-mix(in srgb, var(--afh-accent) 48%, var(--wk-ink-body, #d9e0e5));
 }
 
 .afh-widget--custom-color .afh-unit {
-  color: color-mix(in srgb, var(--afh-custom-value) 55%, rgba(255, 255, 255, 0.4));
+  color: color-mix(in srgb, var(--afh-custom-value) 55%, var(--wk-ink-body, #d9e0e5));
 }
 
 .afh-label {
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--wk-ink-body, #d9e0e5);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   margin-bottom: 4px;
@@ -305,43 +317,43 @@
 }
 
 .afh-value {
-  color: #fff;
+  color: var(--wk-ink, #f5f7f9);
   font-variant-numeric: tabular-nums;
   font-size: 18px;
   font-weight: 700;
 }
 
 .afh-value--good {
-  color: #34c759;
+  color: var(--wk-success, #5fd69a);
 }
 .afh-value--moderate {
-  color: #ff9500;
+  color: var(--wk-accent, #ff9d2e);
 }
 .afh-value--bad {
-  color: #ff3b30;
+  color: var(--wk-danger, #ff6b72);
 }
 
 .afh-widget--tinted .afh-value--good,
 .afh-widget--custom-color .afh-value--good {
-  color: #34c759;
+  color: var(--wk-success, #5fd69a);
 }
 .afh-widget--tinted .afh-value--moderate,
 .afh-widget--custom-color .afh-value--moderate {
-  color: #ff9500;
+  color: var(--wk-accent, #ff9d2e);
 }
 .afh-widget--tinted .afh-value--bad,
 .afh-widget--custom-color .afh-value--bad {
-  color: #ff3b30;
+  color: var(--wk-danger, #ff6b72);
 }
 
 .afh-unit {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--wk-ink-body, #d9e0e5);
   font-size: var(--premium-fs-micro);
 }
 
 .afh-icon-box {
-  background: #ffffff0d;
-  border: 1px solid #ffffff14;
+  background: var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+  border: 1px solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
   border-radius: var(--hos-radius-card);
   justify-content: center;
   align-items: center;

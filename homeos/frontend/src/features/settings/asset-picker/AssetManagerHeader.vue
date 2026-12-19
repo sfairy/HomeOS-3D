@@ -2,7 +2,7 @@
   <div class="asset-header">
     <div class="asset-header__left">
       <div class="asset-header__badge asset-header__badge--blue">
-        <FolderOpen class="w-3.5 h-3.5" />
+        <FolderOpen class="wk-w-14 wk-h-14" />
       </div>
       <template v-for="(crumb, idx) in breadcrumbs" :key="crumb.path">
         <button
@@ -25,10 +25,10 @@
         :aria-label="'上传背景图到当前目录'"
         @click="triggerUpload"
       >
-        <Upload class="w-4 h-4" />
+        <Upload class="wk-w-16 wk-h-16" />
       </button>
       <!-- 隐藏的文件输入不能放进 <button type="button">：button 内不允许交互式子元素 -->
-      <input aria-hidden="true" tabindex="-1" :ref="setFileInput" type="file" multiple class="hidden" @change="onUpload" />
+      <input aria-hidden="true" tabindex="-1" :ref="setFileInput" type="file" multiple class="wk-hidden" @change="onUpload" />
     </div>
   </div>
 </template>

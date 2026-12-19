@@ -7,15 +7,15 @@
  * 新增 !important 前请确认属于这两类，否则改提升特异性（`:not(#id)` / 叠写伪类）。
  */
 /**
- * Studio 创作面壳层样式 —— 仅消费 --hos-*，对齐主站设计体系。
+ * Studio 创作面壳层样式 —— 仅消费 --wk-* 令牌（深钢蓝 + 琥珀橙）。
  * 挂在 .studio-chrome-root / .editor-chrome-root 上，覆盖旧 public/static chrome 外观。
  */
 
 .studio-chrome-root,
 .editor-chrome-root {
-  --sc-header-height: 52px;
-  color: var(--hos-fg-1);
-  background: var(--hos-bg-canvas);
+  --sc-header-height: var(--wk-topbar-h, 56px);
+  color: var(--wk-ink);
+  background: var(--wk-bg-deep);
   min-height: var(--hos-screen-h, 100vh);
   min-height: var(--hos-screen-h, 100dvh);
 }
@@ -31,11 +31,11 @@
     display: block;
     margin: 0;
     padding: 8px 14px;
-    border-bottom: var(--hos-hairline) solid var(--hos-line-2);
-    background: var(--hos-bg-elev-1);
-    color: var(--hos-fg-2);
-    font-size: var(--hos-fs-3);
-    line-height: 1.5;
+    border-bottom: var(--wk-hairline-width, 1px) solid var(--wk-line);
+    background: var(--wk-bg);
+    color: var(--wk-muted);
+    font-size: var(--wk-fs-base);
+    line-height: var(--wk-lh-base);
   }
 }
 
@@ -52,19 +52,21 @@ html.editor-viewport-fit body {
   display: flex;
   height: var(--sc-header-height);
   align-items: center;
-  gap: var(--hos-space-md);
-  padding: 0 var(--hos-space-lg);
+  gap: var(--wk-space-3);
+  padding: 0 var(--wk-space-4);
   overflow: hidden;
-  border-bottom: var(--hos-hairline) solid var(--hos-line-2);
-  background: var(--hos-panel-surface);
-  box-shadow: var(--hos-shadow-2);
+  border-bottom: var(--wk-hairline-width, 1px) solid var(--wk-line);
+  background: var(--wk-topbar-bg);
+  -webkit-backdrop-filter: blur(var(--wk-glass-blur)) saturate(var(--wk-glass-sat));
+  backdrop-filter: blur(var(--wk-glass-blur)) saturate(var(--wk-glass-sat));
+  box-shadow: none;
 }
 
 .sc-topbar__brand {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: var(--hos-space-md);
+  gap: var(--wk-space-3);
 }
 
 .sc-topbar__brand img {
@@ -82,8 +84,8 @@ html.editor-viewport-fit body {
 
 .sc-topbar__eyebrow {
   margin: 0;
-  color: var(--hos-fg-3);
-  font-size: 11px;
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-micro);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -91,8 +93,8 @@ html.editor-viewport-fit body {
 .sc-topbar__title {
   margin: 0;
   overflow: hidden;
-  color: var(--hos-fg-1);
-  font-size: 14px;
+  color: var(--wk-ink);
+  font-size: var(--wk-fs-title-sm);
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -102,7 +104,7 @@ html.editor-viewport-fit body {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: var(--hos-space-sm);
+  gap: var(--wk-space-2);
 }
 
 .sc-topbar__center {
@@ -111,40 +113,50 @@ html.editor-viewport-fit body {
   min-width: 0;
   align-items: center;
   justify-content: center;
-  gap: var(--hos-space-sm);
+  gap: var(--wk-space-2);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.sc-topbar__center::-webkit-scrollbar {
+  display: none;
 }
 
 .sc-topbar__actions {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: var(--hos-space-sm);
+  gap: var(--wk-space-2);
   margin-left: auto;
 }
 
 .sc-btn {
   display: inline-flex;
-  min-height: 32px;
+  height: var(--wk-control-h-sm, 30px);
+  min-height: var(--wk-control-h-sm, 30px);
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0 var(--hos-chip-pad-x);
-  border: var(--hos-hairline) solid var(--hos-line-2);
-  border-radius: var(--hos-r-2);
-  color: var(--hos-fg-2);
-  background: var(--hos-bg-tint-2);
-  font-size: 12px;
+  gap: var(--wk-space-1-5);
+  padding: 0 var(--wk-space-2-5);
+  border: var(--wk-hairline-width, 1px) solid var(--wk-line);
+  border-radius: var(--wk-radius-button, 9px);
+  color: var(--wk-ink-body);
+  background: var(--wk-surface-2);
+  font-size: var(--wk-fs-base);
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   transition:
-    color var(--hos-dur-slow) var(--hos-ease-out),
-    border-color var(--hos-dur-slow) var(--hos-ease-out),
-    background var(--hos-dur-slow) var(--hos-ease-out);
+    color var(--wk-dur-slow) var(--wk-ease-out),
+    border-color var(--wk-dur-slow) var(--wk-ease-out),
+    background var(--wk-dur-slow) var(--wk-ease-out);
 }
 
 .sc-btn:hover:not(:disabled) {
-  color: var(--hos-fg-1);
-  border-color: var(--hos-line-3);
-  background: var(--hos-bg-tint-3);
+  color: var(--wk-ink);
+  border-color: var(--wk-line-strong);
+  background: var(--wk-surface-3);
 }
 
 .sc-btn:disabled {
@@ -153,15 +165,23 @@ html.editor-viewport-fit body {
 }
 
 .sc-btn:focus-visible {
-  outline: 2px solid var(--hos-color-accent);
+  outline: var(--wk-focus-outline);
   outline-offset: 2px;
 }
 
 .sc-btn--primary {
-  border-color: rgba(var(--hos-color-accent-rgb), 0.55);
-  color: #0b1220;
-  background: linear-gradient(180deg, #7dd3fc, #38bdf8);
+  border-color: var(--wk-accent-line-strong);
+  color: var(--wk-on-accent);
+  background: var(--wk-accent-grad);
   font-weight: 700;
+  box-shadow: var(--wk-shadow-accent);
+}
+
+.sc-btn--primary:hover:not(:disabled) {
+  color: var(--wk-on-accent);
+  border-color: var(--wk-accent-line-strong);
+  background: var(--wk-accent-grad-hover);
+  box-shadow: var(--wk-shadow-accent-hover);
 }
 
 .sc-btn--ghost {
@@ -170,43 +190,52 @@ html.editor-viewport-fit body {
 }
 
 .sc-btn--icon {
-  width: 32px;
-  min-width: 32px;
+  width: var(--wk-control-h-sm, 30px);
+  min-width: var(--wk-control-h-sm, 30px);
+  height: var(--wk-control-h-sm, 30px);
   padding: 0;
 }
 
+.sc-btn--icon svg,
+.sc-btn svg,
+.sc-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
 .sc-btn--active {
-  border-color: var(--hos-line-3);
-  color: var(--hos-fg-1);
-  background: rgba(var(--hos-color-accent-rgb), 0.18);
+  border-color: var(--wk-line-strong);
+  color: var(--wk-ink);
+  background: rgba(var(--wk-accent-rgb), 0.18);
 }
 
 .sc-save-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--hos-fg-3);
-  font-size: 11px;
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-micro);
 }
 
 .sc-save-badge__dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--hos-fg-3);
+  background: var(--wk-muted);
 }
 
 .sc-save-badge--dirty {
-  color: var(--hos-color-accent);
+  color: var(--wk-accent);
 }
 
 .sc-save-badge--dirty .sc-save-badge__dot {
-  background: var(--hos-color-accent);
-  box-shadow: 0 0 8px rgba(var(--hos-color-accent-rgb), 0.55);
+  background: var(--wk-accent);
+  box-shadow: 0 0 8px rgba(var(--wk-accent-rgb), 0.55);
 }
 
 .sc-save-badge--saving {
-  color: var(--hos-fg-2);
+  color: var(--wk-muted);
 }
 
 /* 可折叠三栏 */
@@ -226,18 +255,19 @@ html.editor-viewport-fit body {
 
 .sc-zoom-bar {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 4px;
+  gap: var(--wk-space-1);
   padding: 2px;
-  border: var(--hos-hairline) solid var(--hos-line-2);
-  border-radius: var(--hos-r-2);
-  background: var(--hos-bg-tint-1);
+  border: var(--wk-hairline-width, 1px) solid var(--wk-line);
+  border-radius: var(--wk-radius-button);
+  background: var(--wk-surface);
 }
 
 .sc-zoom-bar__label {
   min-width: 44px;
-  color: var(--hos-fg-2);
-  font-size: 11px;
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-micro);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -248,39 +278,49 @@ html.editor-viewport-fit body {
   z-index: var(--z-studio-shortcuts);
   display: grid;
   place-items: center;
-  background: rgba(0, 0, 0, 0.48);
+  padding: var(--wk-space-4);
+  background: var(--wk-overlay);
   backdrop-filter: blur(6px);
 }
 
 .sc-shortcuts-card {
   width: min(440px, calc(var(--hos-screen-w, 100vw) - 32px));
-  padding: var(--hos-panel-padding-default);
-  border: var(--hos-hairline) solid var(--hos-line-2);
-  border-radius: var(--hos-r-3);
-  background: var(--hos-panel-surface);
-  box-shadow: var(--hos-shadow-3);
+  max-height: calc(var(--hos-screen-h, 100dvh) - 48px);
+  overflow: auto;
+  padding: var(--wk-pad-card);
+  border: var(--wk-hairline-width, 1px) solid var(--wk-line);
+  border-radius: var(--wk-radius-dialog);
+  background: var(--wk-panel-bg-solid);
+  box-shadow: var(--wk-shadow-dialog);
 }
 
 .sc-shortcuts-card h3 {
-  margin: 0 0 var(--hos-space-md);
-  font-size: var(--hos-fs-5);
+  margin: 0 0 var(--wk-space-3);
+  font-size: var(--wk-fs-title);
+  line-height: var(--wk-lh-tight);
 }
 
 .sc-shortcuts-card dl {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 16px;
+  gap: var(--wk-space-2) var(--wk-space-4);
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wk-fs-base);
+}
+
+.sc-shortcuts-card__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--wk-space-4);
 }
 
 .sc-shortcuts-card dt {
-  color: var(--hos-fg-2);
+  color: var(--wk-muted);
 }
 
 .sc-shortcuts-card dd {
   margin: 0;
-  color: var(--hos-fg-1);
+  color: var(--wk-ink);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -296,6 +336,7 @@ html.editor-viewport-fit body {
   padding: 0;
   max-width: 100%;
   overflow-x: auto;
+  scroll-padding-inline: 16px;
   scrollbar-width: none;
 }
 
@@ -309,11 +350,11 @@ html.editor-viewport-fit body {
   gap: 6px;
   min-height: 28px;
   padding: 0 10px;
-  border: var(--hos-hairline) solid transparent;
-  border-radius: var(--hos-r-pill);
-  color: var(--hos-fg-3);
+  border: var(--wk-hairline-width, 1px) solid transparent;
+  border-radius: var(--wk-radius-pill);
+  color: var(--wk-muted);
   background: transparent;
-  font-size: 11px;
+  font-size: var(--wk-fs-micro);
   cursor: pointer;
 }
 
@@ -323,24 +364,24 @@ html.editor-viewport-fit body {
   height: 16px;
   place-items: center;
   border-radius: 50%;
-  background: var(--hos-bg-tint-3);
+  background: var(--wk-surface-3);
   font-style: normal;
-  font-size: 11px;
+  font-size: var(--wk-fs-micro);
 }
 
 .sc-workflow__step.is-active {
-  color: var(--hos-fg-1);
-  border-color: var(--hos-line-3);
-  background: rgba(var(--hos-color-accent-rgb), 0.14);
+  color: var(--wk-ink);
+  border-color: var(--wk-line-strong);
+  background: rgba(var(--wk-accent-rgb), 0.14);
 }
 
 .sc-workflow__step.is-complete {
-  color: var(--hos-fg-2);
+  color: var(--wk-muted);
 }
 
 .sc-workflow__step.is-complete i {
-  background: rgba(52, 211, 153, 0.28);
-  color: #6ee7b7;
+  background: var(--wk-success-soft);
+  color: var(--wk-success-text);
 }
 
 /* 覆盖旧 editor-shell / studio-shell，在 chrome root 内统一语言 */
@@ -357,19 +398,20 @@ html.editor-viewport-fit body {
    本项目的侧栏可拖动是增强，但**默认宽度必须等于上游**，否则右侧配置检查器
    每行文字宽度、换行与分区高度整体偏移（实测 280 vs 250 = 每行差 30px）。
    */
-  grid-template-columns: var(--sc-left, 250px) minmax(520px, 1fr) var(--sc-right, 250px);
+  grid-template-columns: var(--sc-left, 250px) minmax(0, 1fr) var(--sc-right, 250px);
   grid-template-areas: "nav workspace inspector";
   height: calc(var(--hos-screen-h, 100vh) - var(--sc-header-height));
   height: calc(var(--hos-screen-h, 100dvh) - var(--sc-header-height));
-  min-height: 560px;
+  min-height: 0;
+  min-width: 0;
   overflow: hidden;
-  background: var(--hos-bg-canvas);
+  background: var(--wk-bg-deep);
 }
 
-@media (max-width: 1180px) {
+/* 900–1279 窄桌面收窄侧栏，画布始终保留可读宽度；≤900 在文件末尾改为抽屉叠层。 */
+@media (min-width: 901px) and (max-width: 1279px) {
   .editor-chrome-root .editor-shell {
-    min-width: 1020px;
-    overflow: visible;
+    grid-template-columns: min(var(--sc-left, 250px), 220px) minmax(0, 1fr) min(var(--sc-right, 250px), 220px);
   }
 }
 
@@ -390,11 +432,11 @@ html.editor-viewport-fit body {
  * 使用 !important 压过后加载的 /static/app.css（page-assets 会在 Vite CSS 之后挂上）。
  */
 .editor-chrome-root.sc-shell--left-collapsed .editor-shell {
-  grid-template-columns: 0 minmax(520px, 1fr) var(--sc-right, 250px) !important;
+  grid-template-columns: 0 minmax(0, 1fr) var(--sc-right, 250px) !important;
 }
 
 .editor-chrome-root.sc-shell--right-collapsed .editor-shell {
-  grid-template-columns: var(--sc-left, 250px) minmax(520px, 1fr) 0 !important;
+  grid-template-columns: var(--sc-left, 250px) minmax(0, 1fr) 0 !important;
 }
 
 .editor-chrome-root.sc-shell--left-collapsed.sc-shell--right-collapsed .editor-shell {
@@ -403,8 +445,8 @@ html.editor-viewport-fit body {
 
 .editor-chrome-root .panel.navigator,
 .editor-chrome-root .panel.inspector {
-  background: var(--hos-panel-surface);
-  border-color: var(--hos-line-2);
+  background: var(--wk-panel-bg);
+  border-color: var(--wk-line);
   min-width: 0;
   overflow: auto;
 }
@@ -433,7 +475,7 @@ html.editor-viewport-fit body {
 }
 
 .editor-chrome-root .workspace-panel {
-  background: var(--hos-bg-canvas);
+  background: var(--wk-bg-deep);
 }
 
 .studio-chrome-root .studio-shell {
@@ -570,20 +612,21 @@ body.interaction3d-stage.is-background-hidden #preview-3d {
   position: absolute;
   z-index: 20;
   pointer-events: none;
-  border: 1px solid rgba(var(--hos-color-accent-rgb), 0.85);
-  background: rgba(var(--hos-color-accent-rgb), 0.12);
+  border: 1px solid rgba(var(--wk-accent-rgb), 0.85);
+  background: rgba(var(--wk-accent-rgb), 0.12);
   border-radius: 2px;
 }
 
 .sc-align-bar {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 2px;
-  margin-left: var(--hos-space-sm);
+  margin-left: var(--wk-space-2);
   padding: 2px;
-  border: var(--hos-hairline) solid var(--hos-line-2);
-  border-radius: var(--hos-r-2);
-  background: var(--hos-bg-tint-1);
+  border: var(--wk-hairline-width, 1px) solid var(--wk-line);
+  border-radius: var(--wk-radius-button);
+  background: var(--wk-surface);
 }
 
 .sc-align-bar[hidden] {
@@ -630,10 +673,10 @@ body.interaction3d-stage.is-background-hidden #preview-3d {
 
 /* 户型导入错误：人话主文案优先，诊断折叠 */
 .studio-chrome-root #background-import-error {
-  border: var(--hos-hairline) solid rgba(248, 113, 113, 0.35);
-  border-radius: var(--hos-r-2);
-  background: rgba(127, 29, 29, 0.28);
-  padding: 10px 12px;
+  border: var(--wk-hairline-width, 1px) solid var(--wk-danger-line);
+  border-radius: var(--wk-radius-card);
+  background: var(--wk-danger-soft);
+  padding: var(--wk-space-2-5) var(--wk-space-3);
 }
 
 .studio-chrome-root #background-import-error details {
@@ -642,8 +685,8 @@ body.interaction3d-stage.is-background-hidden #preview-3d {
 
 .studio-chrome-root #background-import-error summary {
   cursor: pointer;
-  color: var(--hos-fg-2);
-  font-size: 12px;
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-base);
 }
 
 /* 总览 Display 辅助条 */
@@ -681,9 +724,26 @@ body.interaction3d-stage.is-background-hidden #preview-3d {
   .studio-chrome-root .studio-shell {
     min-width: 0;
   }
+
+  /* 901–1180 收窄三栏最小宽，画布用 minmax(0, 1fr) 吸收余量，任何列都不撑出视口。 */
+  .studio-chrome-root:not(.sc-embed-stage) .studio-shell {
+    grid-template-columns: minmax(140px, 176px) minmax(0, 1fr) minmax(260px, 36vw);
+  }
+
+  .studio-chrome-root:not(.sc-embed-stage).sc-shell--library-rail .studio-shell {
+    grid-template-columns: 0 minmax(0, 1fr) minmax(260px, 36vw) !important;
+  }
+
+  .studio-chrome-root:not(.sc-embed-stage).sc-shell--plan-focus .studio-shell {
+    grid-template-columns: minmax(140px, 176px) minmax(0, 1fr) 0 !important;
+  }
+
+  .studio-chrome-root:not(.sc-embed-stage).sc-shell--library-rail.sc-shell--plan-focus .studio-shell {
+    grid-template-columns: 0 minmax(0, 1fr) 0 !important;
+  }
 }
 
-/* U17：≤900 侧栏抽屉，画布保持可读，避免 IDE 式整页横滚 */
+/* U17：≤900 侧栏抽屉默认收起，画布独占整列；顶栏删除/详情开关控制抽屉显隐，一次只开一侧。 */
 @media (max-width: 900px) {
   .studio-chrome-root:not(.sc-embed-stage) .studio-shell {
     grid-template-columns: minmax(0, 1fr) !important;
@@ -702,31 +762,52 @@ body.interaction3d-stage.is-background-hidden #preview-3d {
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
     overflow: auto;
     -webkit-overflow-scrolling: touch;
+    visibility: hidden;
+    pointer-events: none;
   }
 
   .studio-chrome-root:not(.sc-embed-stage) .studio-shell > .library-panel {
     left: 0;
     transform: translateX(-105%);
-    transition: transform var(--hos-dur-base) var(--hos-ease-standard, ease);
+    transition:
+      transform var(--wk-dur-base) var(--wk-ease-out),
+      visibility 0s linear var(--wk-dur-base);
   }
 
   .studio-chrome-root:not(.sc-embed-stage) .studio-shell > .details-panel {
     right: 0;
     transform: translateX(105%);
-    transition: transform var(--hos-dur-base) var(--hos-ease-standard, ease);
+    transition:
+      transform var(--wk-dur-base) var(--wk-ease-out),
+      visibility 0s linear var(--wk-dur-base);
   }
 
-  .studio-chrome-root:not(.sc-embed-stage):not(.sc-shell--library-rail) .studio-shell > .library-panel,
-  .studio-chrome-root:not(.sc-embed-stage) .studio-shell > .library-panel:not(.is-collapsed),
-  .studio-chrome-root:not(.sc-embed-stage):not(.sc-shell--plan-focus) .studio-shell > .details-panel,
-  .studio-chrome-root:not(.sc-embed-stage) .studio-shell > .details-panel:not(.is-collapsed) {
+  .studio-chrome-root:not(.sc-embed-stage).sc-shell--mobile-left-open .studio-shell > .library-panel,
+  .studio-chrome-root:not(.sc-embed-stage).sc-shell--mobile-right-open .studio-shell > .details-panel {
+    visibility: visible;
+    pointer-events: auto;
     transform: translateX(0);
+    transition:
+      transform var(--wk-dur-base) var(--wk-ease-out),
+      visibility 0s linear 0s;
   }
 
   .studio-chrome-root:not(.sc-embed-stage) .studio-shell > .plan-panel {
     grid-area: plan;
     min-width: 0;
     overflow: hidden;
+  }
+
+  /* 抽屉打开时给画布盖一层轻遮罩，点击空白处由顶栏关闭（纯装饰，不拦截焦点）。 */
+  .studio-chrome-root:not(.sc-embed-stage):is(.sc-shell--mobile-left-open, .sc-shell--mobile-right-open)
+    .studio-shell
+    > .plan-panel::after {
+    content: "";
+    position: fixed;
+    inset: var(--sc-header-height, 56px) 0 0 0;
+    z-index: 35;
+    background: var(--wk-scrim-soft, rgba(4, 6, 9, 0.42));
+    pointer-events: none;
   }
 }
 
@@ -736,3 +817,136 @@ body.interaction3d-stage.is-background-hidden #preview-3d {
  `/static/modules/interaction3d/scene-popup-editor.css` 里的 `.hb-scene-popup-editor-host`，
  这里不再重复定义，也不再单独开一个工作区宿主节点。
  */
+
+/* ── 顶栏窄屏：品牌副标收起，中间工具区可横滑，主操作区不挤压 ── */
+@media (max-width: 760px) {
+  .sc-topbar {
+    gap: var(--wk-space-2);
+    padding: 0 var(--wk-space-3);
+  }
+
+  /* 窄屏顶栏中区可横向滚动：两端渐隐提示还有隐藏步骤，滚动时焦点按钮自动滚入可视区。 */
+  .sc-topbar__center {
+    justify-content: flex-start;
+    padding-block: 4px;
+    margin-block: -4px;
+    mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  }
+
+  .sc-workflow {
+    justify-content: flex-start;
+  }
+
+  .sc-topbar__eyebrow {
+    display: none;
+  }
+
+  .sc-topbar__brand img {
+    width: 30px;
+    height: 24px;
+  }
+
+  .sc-topbar__title {
+    max-width: calc(var(--hos-screen-w, 100vw) * 0.3);
+    font-size: var(--wk-fs-md);
+  }
+
+  .sc-topbar__actions {
+    gap: var(--wk-space-1);
+  }
+
+  .sc-save-badge {
+    display: none;
+  }
+
+  .sc-btn--ghost {
+    padding: 0 var(--wk-space-2);
+  }
+}
+
+@media (max-width: 520px) {
+  .sc-topbar__nav .sc-btn--ghost {
+    font-size: 0;
+    width: var(--wk-control-h-sm, 30px);
+    padding: 0;
+  }
+
+  .sc-topbar__nav .sc-btn--ghost svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .sc-zoom-bar__label {
+    min-width: 36px;
+  }
+
+  .sc-workflow__step {
+    padding: 0 var(--wk-space-1-5);
+  }
+}
+
+/* ── 编辑器 ≤900：左右栏改抽屉叠层，画布独占整列，无页面级横向滚动 ── */
+@media (max-width: 900px) {
+  .editor-chrome-root .editor-shell {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "workspace";
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .editor-chrome-root .editor-shell > .panel.navigator,
+  .editor-chrome-root .editor-shell > .panel.inspector {
+    position: fixed;
+    top: var(--sc-header-height, var(--wk-topbar-h, 56px));
+    bottom: 0;
+    z-index: 40;
+    width: min(320px, calc(var(--hos-screen-w, 100vw) * 0.86));
+    max-width: calc(var(--hos-screen-w, 100vw) * 0.86);
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--wk-panel-bg-solid);
+    box-shadow: var(--wk-shadow-dialog);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform var(--wk-dur-base) var(--wk-ease-out),
+      visibility 0s linear var(--wk-dur-base);
+  }
+
+  .editor-chrome-root .editor-shell > .panel.navigator {
+    left: 0;
+    transform: translateX(-105%);
+  }
+
+  .editor-chrome-root .editor-shell > .panel.inspector {
+    right: 0;
+    transform: translateX(105%);
+  }
+
+  .editor-chrome-root.sc-shell--mobile-left-open .editor-shell > .panel.navigator,
+  .editor-chrome-root.sc-shell--mobile-right-open .editor-shell > .panel.inspector {
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(0);
+    transition:
+      transform var(--wk-dur-base) var(--wk-ease-out),
+      visibility 0s linear 0s;
+  }
+
+  .editor-chrome-root .editor-shell > .workspace-panel {
+    grid-area: workspace;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  /* 移动抽屉打开时的轻遮罩（不拦截指针，供视觉聚焦）。 */
+  .editor-chrome-root:is(.sc-shell--mobile-left-open, .sc-shell--mobile-right-open) .workspace-panel::after {
+    content: "";
+    position: fixed;
+    inset: var(--sc-header-height, var(--wk-topbar-h, 56px)) 0 0 0;
+    z-index: 35;
+    background: var(--wk-scrim-soft, rgba(4, 6, 9, 0.42));
+    pointer-events: none;
+  }
+}

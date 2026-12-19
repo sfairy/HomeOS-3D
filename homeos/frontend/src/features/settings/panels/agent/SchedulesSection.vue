@@ -12,7 +12,7 @@
         <template #actions>
           <button
             type="button"
-            class="settings-btn-ghost shrink-0"
+            class="settings-btn-ghost wk-shrink-0"
             :disabled="loading"
             @click="refresh"
           >
@@ -37,36 +37,36 @@
 
         <div class="settings-form-grid settings-form-grid--2 agent-form-block">
           <div>
-            <label class="settings-form-label mb-1.5">任务名称</label>
+            <label class="settings-form-label wk-mb-1.5">任务名称</label>
             <input aria-label="任务名称" v-model="form.name" class="settings-field" type="text" placeholder="每天 22 点关客厅灯" />
           </div>
           <div>
-            <label class="settings-form-label mb-1.5">执行方式</label>
+            <label class="settings-form-label wk-mb-1.5">执行方式</label>
             <HosSelect v-model="form.scheduleType" variant="settings" block :searchable="false">
               <option value="RECURRING">每天 / 周期</option>
               <option value="ONCE">一次性</option>
             </HosSelect>
           </div>
           <div v-if="form.scheduleType === 'RECURRING'">
-            <label class="settings-form-label mb-1.5">每天时间</label>
+            <label class="settings-form-label wk-mb-1.5">每天时间</label>
             <input aria-label="每天时间" v-model="form.time" class="settings-field" type="time" :disabled="!!form.cron.trim()" />
           </div>
           <div v-else>
-            <label class="settings-form-label mb-1.5">多少分钟后执行</label>
+            <label class="settings-form-label wk-mb-1.5">多少分钟后执行</label>
             <input aria-label="多少分钟后执行" v-model.number="form.delayMinutes" class="settings-field" type="number" min="0" max="10080" />
           </div>
           <div v-if="form.scheduleType === 'RECURRING'">
-            <label class="settings-form-label mb-1.5">cron（可选，优先于上面的时间）</label>
+            <label class="settings-form-label wk-mb-1.5">cron（可选，优先于上面的时间）</label>
             <input aria-label="cron（可选，优先于上面的时间）"
               v-model="form.cron"
               class="settings-field"
               type="text"
               placeholder="0 7 * * 1-5（工作日 7 点）"
             />
-            <p class="agent-band-hint mt-2">5 段：分 时 日 月 周；留空则用左边的每天时间</p>
+            <p class="agent-band-hint wk-mt-2">5 段：分 时 日 月 周；留空则用左边的每天时间</p>
           </div>
           <div v-if="!lockedAction">
-            <label class="settings-form-label mb-1.5">目标设备</label>
+            <label class="settings-form-label wk-mb-1.5">目标设备</label>
             <EntityMultiSelect
               v-model="form.entities"
               placeholder="搜索并选择一个设备…"
@@ -74,14 +74,14 @@
             />
           </div>
           <div v-if="lockedAction" class="agent-sched-locked">
-            <label class="settings-form-label mb-1.5">执行动作</label>
+            <label class="settings-form-label wk-mb-1.5">执行动作</label>
             <p class="agent-sched-locked__text">{{ lockedAction }}</p>
-            <p class="agent-band-hint mt-2">
+            <p class="agent-band-hint wk-mt-2">
               这条任务的目标不是设备（场景 / 家庭模式由语音创建），这里只改时间与名称。
             </p>
           </div>
           <div v-if="!lockedAction">
-            <label class="settings-form-label mb-1.5">动作</label>
+            <label class="settings-form-label wk-mb-1.5">动作</label>
             <HosSelect v-model="form.service" variant="settings" block :searchable="false">
               <option value="turn_off">关闭</option>
               <option value="turn_on">打开</option>
@@ -494,19 +494,19 @@ onMounted(() => {
 .agent-sched-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: 12px;
+  margin-top: var(--wk-space-3);
 }
 .agent-sched-logs {
-  margin-top: 8px;
+  margin-top: var(--wk-space-2);
 }
 .agent-sched-locked {
   grid-column: 1 / -1;
 }
 .agent-sched-locked__text {
   margin: 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--hos-surface-2, rgba(127, 127, 127, 0.08));
+  padding: var(--wk-space-2) var(--wk-space-3);
+  border-radius: var(--wk-radius-nested);
+  background: var(--hos-surface-2);
   color: var(--hos-text-body, inherit);
 }
 </style>

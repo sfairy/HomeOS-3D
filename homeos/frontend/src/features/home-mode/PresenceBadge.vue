@@ -51,7 +51,7 @@ const emit = defineEmits(['toggle'])
       @keydown.enter.prevent="emit('toggle')"
       @keydown.space.prevent="emit('toggle')"
     >
-      <Users class="w-3 h-3 shrink-0" />
+      <Users class="wk-w-12 wk-h-12 wk-shrink-0" />
       <span class="home-mode-switcher__presence-text">{{ presenceSummary }}</span>
     </span>
     <!-- 无人员配置：展示「人员未配置」空态徽标，交互行为与上方一致 -->
@@ -66,7 +66,7 @@ const emit = defineEmits(['toggle'])
       @keydown.enter.prevent="emit('toggle')"
       @keydown.space.prevent="emit('toggle')"
     >
-      <Users class="w-3 h-3 shrink-0" />
+      <Users class="wk-w-12 wk-h-12 wk-shrink-0" />
       <span class="home-mode-switcher__presence-text">{{ '人员未配置' }}</span>
     </span>
     <!-- 人员详情气泡：仅当气泡展开且模式下拉菜单未打开时显示，避免两层浮层重叠 -->
@@ -94,8 +94,8 @@ const emit = defineEmits(['toggle'])
                   : 'presence-pop-head__orb--away',
               ]"
             >
-              <Home v-if="presenceHome?.anyoneHome" class="w-3.5 h-3.5" />
-              <MapPin v-else class="w-3.5 h-3.5" />
+              <Home v-if="presenceHome?.anyoneHome" class="wk-w-14 wk-h-14" />
+              <MapPin v-else class="wk-w-14 wk-h-14" />
             </div>
             <div class="presence-pop-head__meta">
               <span class="presence-pop-head__title">{{ presenceSummary }}</span>
@@ -136,7 +136,7 @@ const emit = defineEmits(['toggle'])
           </ul>
         </template>
         <div v-else class="home-mode-switcher__presence-pop-empty">
-          <Users class="w-4 h-4 shrink-0 opacity-50" />
+          <Users class="wk-w-16 wk-h-16 wk-shrink-0 wk-opacity-50" />
           <span>{{ '请在设置→全屋联动配置人员' }}</span>
         </div>
       </div>

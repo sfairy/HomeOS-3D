@@ -263,7 +263,7 @@ onMounted(() => {
 .device-health__heading {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--wk-space-0-5);
   min-width: 0;
 }
 
@@ -304,7 +304,7 @@ onMounted(() => {
 .device-health__kpi {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--wk-space-0-5);
   min-width: 108px;
 }
 
@@ -317,7 +317,7 @@ onMounted(() => {
 .device-health__kpi-value {
   display: flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--wk-space-1);
   font-size: var(--wk-fs-metric);
   font-weight: 650;
   line-height: 1.15;
@@ -350,11 +350,11 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--wk-space-1);
 }
 
 .device-health__breakdown-label {
-  margin-right: 2px;
+  margin-right: var(--wk-space-0-5);
   font-size: var(--wk-fs-micro);
   letter-spacing: 0.05em;
   color: var(--hos-text-label);
@@ -363,8 +363,8 @@ onMounted(() => {
 .device-health__chip-link {
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
-  padding: 2px 8px;
+  gap: var(--wk-space-1);
+  padding: var(--wk-space-0-5) var(--wk-space-2);
   border-radius: var(--hos-radius-pill);
   border: var(--hos-hairline) solid var(--hos-border-hairline);
   background: var(--hos-surface-1);
@@ -395,7 +395,7 @@ onMounted(() => {
 }
 
 .device-health__chip-rest {
-  padding: 2px;
+  padding: var(--wk-space-0-5);
   font-size: var(--wk-fs-micro);
   color: var(--hos-text-faint);
 }
@@ -414,7 +414,7 @@ onMounted(() => {
   align-items: center;
   gap: var(--hos-space-2);
   min-width: 0;
-  padding: 4px 0;
+  padding: var(--wk-space-1) 0;
   font-size: var(--wk-fs-sm);
   line-height: 1.5;
   color: var(--hos-text-body);
@@ -448,8 +448,8 @@ onMounted(() => {
 
 .device-health__row-chip {
   flex: 0 0 auto;
-  padding: 0 4px;
-  border-radius: 5px;
+  padding: 0 var(--wk-space-1);
+  border-radius: var(--wk-radius-control-sm);
   background: var(--hos-surface-3);
   font-size: var(--wk-fs-micro);
   line-height: 1.65;
@@ -461,8 +461,8 @@ onMounted(() => {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
+  gap: var(--wk-space-1);
+  padding: var(--wk-space-0-5) var(--wk-space-2);
   border-radius: var(--hos-radius-pill);
   border: var(--hos-hairline) solid var(--hos-border-subtle);
   background: var(--hos-surface-3);

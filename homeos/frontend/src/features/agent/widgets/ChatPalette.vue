@@ -610,7 +610,6 @@ async function send(raw?: string) {
                     class="acp-attachment__img"
                     :src="attachment.url"
                     :alt="attachment.name || '摄像头快照'"
-                    loading="lazy"
                     decoding="async"
                   />
                 </a>

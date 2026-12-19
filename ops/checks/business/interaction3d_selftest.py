@@ -278,9 +278,142 @@ def _interaction3d_media_binding() -> None:
     main()
 
 
+def _interaction3d_focus_config() -> None:
+    """全设备聚焦视角配置校验：壁挂炉 / 排气扇 / 开窗器 / 开门器 / 灯光组合。
+
+    回归背景：这些集合在前端配置面板里都能写 ``focusCamera``，多楼层换算与保存链路
+    必须保证合法相机契约（``validate_camera``）被接受、坏相机结构被 422 拒绝——
+    漏掉任一集合的白名单或校验，用户保存时要么整份 422，要么静默丢弃聚焦视角。
+    """
+
+    from _selftest_harness import check, ensure_repo_on_path, report
+
+    ensure_repo_on_path()
+
+    from fastapi import HTTPException
+
+    from homeos.backend.src.modules.interaction3d.config_ctx import ValidationContext
+    from homeos.backend.src.modules.interaction3d.config_sections import (
+        validate_environment_section,
+        validate_light_combinations,
+    )
+
+    camera = {"mode": "orthographic", "zoom": 1, "target": [0, 0, 0], "position": [0, 1, 2]}
+    bad_camera = {"mode": "orthographic", "zoom": 1, "target": [0, 0, 0]}
+
+    def _rejects(call) -> bool:
+        try:
+            call()
+        except HTTPException as error:
+            return error.status_code == 422
+        return False
+
+    valid_environment = {
+        "heatingBoilers": [
+            {
+                "id": "boiler-1",
+                "floorId": "floor-1",
+                "modelId": "model-boiler",
+                "label": "壁挂炉",
+                "entityId": "climate.boiler",
+                "deviceId": "dev-1",
+                "deviceName": "壁挂炉",
+                "clickAction": "focus",
+                "focusCamera": camera,
+            }
+        ],
+        "exhaustFans": [
+            {
+                "id": "exhaust-1",
+                "floorId": "floor-1",
+                "modelId": "model-exhaust",
+                "label": "排气扇",
+                "entityId": "switch.exhaust",
+                "deviceId": "dev-2",
+                "deviceName": "排气扇",
+                "clickAction": "focus",
+                "focusCamera": camera,
+            }
+        ],
+        "windowOpeners": [
+            {
+                "id": "window-op-1",
+                "floorId": "floor-1",
+                "modelId": "window:w1:sash1",
+                "label": "开窗器",
+                "entityId": "switch.window",
+                "focusCamera": camera,
+            }
+        ],
+        "doorOpeners": [
+            {
+                "id": "door-op-1",
+                "floorId": "floor-1",
+                "modelId": "door:main",
+                "label": "开门器",
+                "entityId": "switch.door",
+                "focusCamera": camera,
+            }
+        ],
+    }
+    validate_environment_section(ValidationContext(), {"environment": valid_environment})
+    check("聚焦视角：环境集合合法 focusCamera 全接受", True)
+    for collection in ("heatingBoilers", "exhaustFans", "windowOpeners", "doorOpeners"):
+        bad_environment = {
+            collection: [{**valid_environment[collection][0], "focusCamera": bad_camera}]
+        }
+        check(
+            f"聚焦视角：{collection} 坏 focusCamera 拒绝",
+            _rejects(
+                lambda bad_environment=bad_environment: validate_environment_section(
+                    ValidationContext(), {"environment": bad_environment}
+                )
+            ),
+            True,
+        )
+
+    lights = [
+        {"id": "light-1", "floorId": "floor-1"},
+        {"id": "light-2", "floorId": "floor-1"},
+    ]
+
+    def _combination_properties(combination_camera: dict) -> dict:
+        return {
+            "lights": lights,
+            "lightCombinations": [
+                {
+                    "id": "light-combo:test",
+                    "floorId": "floor-1",
+                    "label": "组合",
+                    "memberIds": ["light-1", "light-2"],
+                    "x": 0,
+                    "y": 0,
+                    "height": 1,
+                    "size": 48,
+                    "iconSize": 24,
+                    "hitSize": 48,
+                    "clickAction": "focus",
+                    "focusCamera": combination_camera,
+                }
+            ],
+        }
+
+    validate_light_combinations(ValidationContext(), _combination_properties(camera))
+    check("聚焦视角：灯光组合合法 focusCamera 接受", True)
+    check(
+        "聚焦视角：灯光组合坏 focusCamera 拒绝",
+        _rejects(
+            lambda: validate_light_combinations(ValidationContext(), _combination_properties(bad_camera))
+        ),
+        True,
+    )
+    report("3D 交互聚焦视角")
+
+
 def main() -> int:
     _interaction3d_binding_fields()
     _interaction3d_media_binding()
+    _interaction3d_focus_config()
     report("3D 交互")
     return 0
 

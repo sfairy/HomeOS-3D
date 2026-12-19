@@ -11,7 +11,7 @@
     <template #actions />
 
     <div class="settings-hub-section fp-hub">
-      <SettingsCard full static extra-class="fp-overview-card overflow-visible">
+      <SettingsCard full static extra-class="fp-overview-card wk-overflow-visible">
         <FloatingPanelHeaderSection
           v-model:show-add-floating="showAddFloating"
           :widget-count="floatingWidgets.length"
@@ -22,7 +22,7 @@
         />
       </SettingsCard>
 
-      <SettingsCard full static extra-class="fp-workspace-card overflow-visible">
+      <SettingsCard full static extra-class="fp-workspace-card wk-overflow-visible">
         <div class="fp-workspace-card__body">
           <SettingsEmptyState
             v-if="floatingWidgets.length === 0"

@@ -6,6 +6,11 @@ import { curtainGroupEntryId } from '../cover/cover'
 import { requestInteraction3dAccess, subscribeInteraction3dAccess } from '@/studio/bridge/bridge'
 export { openInteraction3dAppearanceEditor } from './config-editor/appearance-editor'
 import { attachEditorPanelRendering } from './config-editor/panel-rendering'
+import {
+  applyPopupPositionEdit,
+  syncPopupPositionEditing,
+  syncPopupPositionSections,
+} from './config-editor/rendering/popup-position-section'
 import { normalizeTemperatureHumidity } from '@/studio/bridge/temperature-humidity'
 import { runtimeStyleHref } from '@/studio/shared/util/asset-revision'
 
@@ -95,6 +100,7 @@ export async function openInteraction3dEditor({
   entities: entities = [],
   states: states,
   pickers: pickers,
+  getEntityTranslations: getEntityTranslations,
   onSave: onSaveConfig,
   deviceKind: deviceKind = 'light',
   startAdding: shouldStartAdding = false,
@@ -871,6 +877,18 @@ export async function openInteraction3dEditor({
     }
     isVacuumMode && (vacuumId = resolvedSelectedId), (text = resolvedSelectedId), renderPanel(), refreshEditorPreview()
   }
+  const getPopupCatalog = () => {
+    const pickerCatalog = pickers?.getPopupCatalog?.() || {},
+      rendererTranslations = getEntityTranslations?.() || {}
+    return {
+      entityMetadata: pickerCatalog.entityMetadata || rendererTranslations.entityMetadata,
+      deviceMetadata: pickerCatalog.deviceMetadata || rendererTranslations.deviceMetadata,
+      entityTranslationSource:
+        pickerCatalog.entityTranslationSource !== undefined
+          ? pickerCatalog.entityTranslationSource
+          : rendererTranslations.entityTranslationSource,
+    }
+  }
   function mountEditorRuntime() {
     const mountedRuntime = previewHandle.mount(
       {
@@ -882,6 +900,7 @@ export async function openInteraction3dEditor({
           document: documentApi,
           states: states,
           entityMetadata: new Map(entities.map((statesSnapshot: any) => [statesSnapshot.entityId, statesSnapshot])),
+          getPopupCatalog: getPopupCatalog,
         },
         editing: true,
         editingVacuumId: isVacuumShortcutMode ? vacuumId : '',
@@ -924,6 +943,20 @@ export async function openInteraction3dEditor({
         },
         onEdit(editEvent: any) {
           if (!(isDisposed || !isAccessAllowed || addDialogState || __editorHost.auxDialogElement)) {
+            if (editEvent.action === 'popup-editing-state') {
+              // 画布拖拽状态变化（含 Esc / 关闭弹窗）：同步「在画布上拖拽调整 / 完成调整」按钮。
+              syncPopupPositionEditing(__editorHost.panelElement, editEvent.active === true)
+              return
+            }
+            if (editEvent.action === 'popup-position') {
+              // 画布上直接拖动弹窗：写回当前设备的弹窗位置覆盖，并同步「弹窗位置」分区的百分比输入框。
+              const appliedPopupPosition = applyPopupPositionEdit(draftProperties, editEvent, __editorHost.panelElement)
+              if (appliedPopupPosition) {
+                syncPopupPositionSections(__editorHost.panelElement, appliedPopupPosition)
+                refreshEditorPreview()
+              }
+              return
+            }
             if (editEvent.action === 'vacuum-trace-status') {
               __editorHost.vacuumTraceStatusByEntity instanceof Map
                 ? __editorHost.vacuumTraceStatusByEntity.set(editEvent.entityId, editEvent.available)

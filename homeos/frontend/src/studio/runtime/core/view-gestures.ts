@@ -236,8 +236,359 @@ function onWheel(state: GestureState, event: PointerLike): void {
   end?.('zoom')
 }
 
+type SessionGestureEvent = {
+  pointerId?: number
+  pointerType?: string
+  clientX?: number
+  clientY?: number
+  timeStamp?: number
+  button?: number
+  deltaY?: number
+  deltaMode?: number
+  ctrlKey?: boolean
+  target?: any
+  type?: string
+  preventDefault?: () => void
+  stopPropagation?: () => void
+  stopImmediatePropagation?: () => void
+}
+
+type SessionGesturePoint = {
+  x: number
+  y: number
+  time?: number
+}
+
+type SessionGestureInput = {
+  apply: (point: SessionGesturePoint, factor: number) => unknown
+  end: (event?: unknown, swipe?: boolean) => void
+}
+
+type InstallViewGesturesSessionOptions = {
+  surface: Element
+  canStart: () => boolean
+  canPan?: () => boolean
+  isSurface?: (target: any) => boolean
+  claim: (targets: any[]) => void
+  begin: (point: SessionGesturePoint) => SessionGestureInput | null
+  captureElementBlur?: boolean
+}
+
+function sessionPointerPair(points: Map<number, SessionGestureEvent>) {
+  const [firstPointer, secondPointer] = points.values()
+  if (!firstPointer || !secondPointer) return null
+  return {
+    x: (Number(firstPointer.clientX) + Number(secondPointer.clientX)) / 2,
+    y: (Number(firstPointer.clientY) + Number(secondPointer.clientY)) / 2,
+    span: Math.max(
+      8,
+      Math.hypot(
+        Number(secondPointer.clientX) - Number(firstPointer.clientX),
+        Number(secondPointer.clientY) - Number(firstPointer.clientY),
+      ),
+    ),
+    time: Math.max(Number(firstPointer.timeStamp) || 0, Number(secondPointer.timeStamp) || 0),
+  }
+}
+
+/**
+ * 视口手势引擎：双指平移/缩放、右键拖拽平移与滚轮缩放。
+ * 与上面的意图版不同，这里把连续手势映射到宿主的 `begin(point)` 会话上
+ * （`apply(point, zoom)` 直接改相机），供范围编辑器和 3D 舞台共用。
+ */
+export function installViewGestures({
+  surface,
+  canStart,
+  canPan,
+  isSurface,
+  claim,
+  begin,
+  captureElementBlur = true,
+}: InstallViewGesturesSessionOptions) {
+  const controller = new AbortController()
+  const captureOptions: AddEventListenerOptions = {
+    capture: true,
+    passive: false,
+    signal: controller.signal,
+  }
+  const touchPointers = new Map<number, SessionGestureEvent>()
+  const spanHistory: Array<{ span: number; time: number }> = []
+  let touchGestureActive = false
+  let rightPanState: { id: number; point: SessionGesturePoint; input: SessionGestureInput } | null = null
+  let touchInput: SessionGestureInput | null = null
+  let touchOriginSpan = 0
+  let touchCurrentSpan = 0
+  let pendingFrame = 0
+  let wheelSession: SessionGestureInput | null = null
+  let wheelPoint: SessionGesturePoint | null = null
+  let wheelTimer: ReturnType<typeof setTimeout> | undefined
+  let suppressedClick = false
+
+  function preventEvent(event: SessionGestureEvent) {
+    event.preventDefault?.()
+    event.stopPropagation?.()
+  }
+
+  function clearWheelTimer() {
+    clearTimeout(wheelTimer)
+  }
+
+  function endWheelSession(dispatchEvent?: unknown) {
+    clearWheelTimer()
+    const activeSession = wheelSession
+    wheelSession = null
+    wheelPoint = null
+    activeSession?.end(dispatchEvent)
+  }
+
+  function recordSpan(span: number, time: number) {
+    if (!Number.isFinite(time)) return
+    const lastEntry = spanHistory.at(-1)
+    if (lastEntry && (time <= lastEntry.time || Math.abs(span - lastEntry.span) < 1)) return
+    if (lastEntry && span > lastEntry.span) spanHistory.length = 0
+    while (spanHistory.length && time - spanHistory[0]!.time > 140) spanHistory.shift()
+    spanHistory.push({ span, time })
+  }
+
+  function isSwipeDismiss(time: number) {
+    const firstEntry = spanHistory[0]
+    const lastEntry = spanHistory.at(-1)
+    if (
+      !firstEntry ||
+      !lastEntry ||
+      firstEntry === lastEntry ||
+      !(time >= lastEntry.time && time - lastEntry.time <= 90)
+    )
+      return false
+    const spanDelta = firstEntry.span - lastEntry.span
+    return (
+      spanDelta >= 28 && spanDelta >= firstEntry.span * 0.18 && spanDelta / (lastEntry.time - firstEntry.time) >= 0.45
+    )
+  }
+
+  function runFrame() {
+    pendingFrame = 0
+    if (!canStart()) return
+    if (rightPanState) {
+      canPan?.() && rightPanState.input.apply(rightPanState.point, 1)
+      return
+    }
+    if (!touchInput || touchPointers.size !== 2) return
+    const pair = sessionPointerPair(touchPointers)
+    if (!pair) return
+    const spanDelta = pair.span - touchOriginSpan
+    const nextSpan = touchOriginSpan + Math.sign(spanDelta) * Math.max(0, Math.abs(spanDelta) - 4)
+    recordSpan(pair.span, pair.time)
+    touchInput.apply(pair, nextSpan / touchCurrentSpan)
+    touchCurrentSpan = nextSpan
+  }
+
+  function endTouchGesture(dispatchEvent?: unknown, swipeDismiss = false) {
+    if (pendingFrame !== 0) cancelAnimationFrame(pendingFrame)
+    pendingFrame = 0
+    const activeInput = touchInput
+    touchInput = null
+    spanHistory.length = 0
+    activeInput?.end(dispatchEvent, swipeDismiss)
+  }
+
+  function endRightPan(dispatchEvent?: unknown) {
+    if (!rightPanState) return
+    if (pendingFrame !== 0) cancelAnimationFrame(pendingFrame)
+    pendingFrame = 0
+    const { id, input } = rightPanState
+    rightPanState = null
+    input.end(dispatchEvent)
+    if (surface.hasPointerCapture?.(id)) surface.releasePointerCapture(id)
+  }
+
+  function cancelAll(dispatchEvent = false) {
+    endRightPan(dispatchEvent)
+    endTouchGesture(dispatchEvent)
+    endWheelSession(dispatchEvent)
+    const capturedPointerIds = touchGestureActive ? [...touchPointers.keys()] : []
+    touchPointers.clear()
+    touchGestureActive = false
+    for (const pointerId of capturedPointerIds)
+      if (surface.hasPointerCapture?.(pointerId)) surface.releasePointerCapture(pointerId)
+  }
+
+  window.addEventListener(
+    'pointerdown',
+    ((rawEvent: Event) => {
+      const event = rawEvent as unknown as SessionGestureEvent
+      if (rightPanState) {
+        isSurface?.(event.target) && preventEvent(event)
+        return
+      }
+      if (touchGestureActive) {
+        if (event.pointerType !== 'touch') return
+      } else {
+        suppressedClick = false
+        if (wheelSession) endWheelSession(true)
+        if (!canStart() || !isSurface?.(event.target)) return
+        if (event.pointerType === 'mouse' && event.button === 2 && canPan?.()) {
+          const point = { x: Number(event.clientX), y: Number(event.clientY) }
+          const input = begin(point)
+          if (!input) return
+          rightPanState = { id: Number(event.pointerId), point, input }
+          claim([event.target])
+          surface.setPointerCapture?.(Number(event.pointerId))
+          preventEvent(event)
+          return
+        }
+        if (event.pointerType !== 'touch') return
+      }
+      touchPointers.set(Number(event.pointerId), event)
+      if (touchPointers.size < 2 && !touchGestureActive) return
+      preventEvent(event)
+      if (touchGestureActive) {
+        surface.setPointerCapture?.(Number(event.pointerId))
+        endTouchGesture(true)
+      } else {
+        touchGestureActive = true
+        suppressedClick = true
+        claim([...touchPointers.values()].map((pointer) => pointer.target))
+        for (const pointerId of touchPointers.keys()) surface.setPointerCapture?.(pointerId)
+        const pair = sessionPointerPair(touchPointers)
+        if (!pair) return
+        touchOriginSpan = touchCurrentSpan = pair.span
+        spanHistory.length = 0
+        recordSpan(pair.span, pair.time)
+        touchInput = begin(pair)
+      }
+    }) as EventListener,
+    captureOptions,
+  )
+
+  window.addEventListener(
+    'pointermove',
+    ((rawEvent: Event) => {
+      const event = rawEvent as unknown as SessionGestureEvent
+      const pointerId = Number(event.pointerId)
+      if (rightPanState && rightPanState.id === pointerId) {
+        preventEvent(event)
+        rightPanState.point = { x: Number(event.clientX), y: Number(event.clientY) }
+        pendingFrame === 0 && (pendingFrame = requestAnimationFrame(runFrame))
+        return
+      }
+      if (touchPointers.has(pointerId)) {
+        touchPointers.set(pointerId, event)
+        if (touchGestureActive) {
+          preventEvent(event)
+          touchInput && pendingFrame === 0 && (pendingFrame = requestAnimationFrame(runFrame))
+        }
+      }
+    }) as EventListener,
+    captureOptions,
+  )
+
+  function handlePointerEnd(rawEvent: Event) {
+    const event = rawEvent as unknown as SessionGestureEvent
+    const pointerId = Number(event.pointerId)
+    if (rightPanState && rightPanState.id === pointerId) {
+      preventEvent(event)
+      if (event.type === 'pointerup' && pendingFrame !== 0) {
+        cancelAnimationFrame(pendingFrame)
+        pendingFrame = 0
+        runFrame()
+      }
+      endRightPan(true)
+      return
+    }
+    if (touchPointers.has(pointerId)) {
+      if (touchGestureActive) {
+        preventEvent(event)
+        if (event.type === 'pointerup' && pendingFrame !== 0) {
+          cancelAnimationFrame(pendingFrame)
+          pendingFrame = 0
+          runFrame()
+        }
+        const swipeDismiss =
+          event.type === 'pointerup' &&
+          touchInput !== null &&
+          touchPointers.size === 2 &&
+          canStart() &&
+          isSwipeDismiss(Number(event.timeStamp) || 0)
+        endTouchGesture(true, swipeDismiss)
+      }
+      touchPointers.delete(pointerId)
+      if (!touchPointers.size) touchGestureActive = false
+    }
+  }
+  for (const pointerEndType of ['pointerup', 'pointercancel'])
+    window.addEventListener(pointerEndType, handlePointerEnd, captureOptions)
+  surface.addEventListener(
+    'lostpointercapture',
+    (lostCaptureEvent: Event) => {
+      if (lostCaptureEvent.target === surface) handlePointerEnd(lostCaptureEvent)
+    },
+    captureOptions,
+  )
+  surface.addEventListener(
+    'contextmenu',
+    (contextMenuEvent: Event) => {
+      const event = contextMenuEvent as unknown as SessionGestureEvent
+      if (event.button === 2 && (rightPanState || (canStart() && canPan?.() && isSurface?.(event.target))))
+        preventEvent(event)
+    },
+    captureOptions,
+  )
+  window.addEventListener(
+    'click',
+    ((rawEvent: Event) => {
+      const event = rawEvent as unknown as SessionGestureEvent
+      if (suppressedClick && (event.pointerType === 'touch' || Number((event as any).detail) > 0)) {
+        event.preventDefault?.()
+        event.stopImmediatePropagation?.()
+      }
+    }) as EventListener,
+    captureOptions,
+  )
+  window.addEventListener(
+    'wheel',
+    ((rawEvent: Event) => {
+      const event = rawEvent as unknown as SessionGestureEvent
+      if (
+        rightPanState ||
+        touchGestureActive ||
+        !canStart() ||
+        !isSurface?.(event.target) ||
+        event.ctrlKey ||
+        !event.deltaY
+      )
+        return
+      preventEvent(event)
+      const point = { x: Number(event.clientX), y: Number(event.clientY) }
+      if (!wheelSession || !wheelPoint || wheelPoint.x !== point.x || wheelPoint.y !== point.y) {
+        endWheelSession(false)
+        wheelSession = begin(point)
+        wheelPoint = point
+      }
+      if (!wheelSession) return
+      const deltaUnit =
+        event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Number((surface as any).clientHeight) || 1 : 1
+      const clampedDelta = Math.max(-240, Math.min(240, Number(event.deltaY) * deltaUnit))
+      wheelSession.apply(point, Math.exp(-clampedDelta * 0.0018))
+      clearTimeout(wheelTimer)
+      wheelTimer = setTimeout(() => endWheelSession(true), 160)
+    }) as EventListener,
+    captureOptions,
+  )
+  window.addEventListener('blur', () => cancelAll(true), { ...captureOptions, capture: captureElementBlur })
+  window.addEventListener('resize', () => cancelAll(true), captureOptions)
+
+  return {
+    cancel: cancelAll,
+    dispose() {
+      cancelAll()
+      controller.abort()
+    },
+  }
+}
+
 /** 安装手势。 */
-export function installViewGestures(options: InstallViewGesturesOptions) {
+export function installIntentViewGestures(options: InstallViewGesturesOptions) {
   const controller = new AbortController()
   const state: GestureState = {
     options,

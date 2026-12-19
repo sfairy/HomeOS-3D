@@ -22,7 +22,7 @@
 
     <div class="settings-page-inset settings-home-mode-workspace__main">
       <!-- 模式 Tab + 编辑区同属一块外层卡片（不再拆到 #tabs） -->
-      <HomeModePanel embedded class="home-mode-panel-host flex-1 min-h-0 h-full overflow-hidden" />
+      <HomeModePanel embedded class="home-mode-panel-host wk-flex-1 wk-min-h-0 wk-h-full wk-overflow-hidden" />
     </div>
   </PageShell>
 </template>

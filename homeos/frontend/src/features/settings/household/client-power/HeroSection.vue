@@ -99,7 +99,7 @@ function onReportIntervalInput(e: Event) {
               :disabled="statusLoading"
               @click="emit('refresh-status')"
             >
-              <RefreshCw :class="['w-3.5 h-3.5', statusLoading && 'animate-spin']" />
+              <RefreshCw :class="['wk-w-14 wk-h-14', statusLoading && 'wk-animate-spin']" />
               {{ '刷新状态' }}
             </button>
             <button
@@ -127,7 +127,7 @@ function onReportIntervalInput(e: Event) {
               :aria-label="'复制本机 ID'"
               @click="copyClientId(localClientId)"
             >
-              <Copy class="w-3 h-3" />
+              <Copy class="wk-w-12 wk-h-12" />
             </button>
             <span v-if="localNeedsHttpsForBattery" class="charge-id-note__tag">{{
               '电量：需 HTTPS + Battery API'

@@ -33,7 +33,7 @@
                   v-model="row.key"
                   :id="rowIndex === 0 ? inputId || undefined : undefined"
                   type="text"
-                  class="params-cell-input font-mono text-xs"
+                  class="params-cell-input wk-font-mono wk-text-xs"
                   :placeholder="recordMeta.keyPlaceholder"
                   @input="syncRecordTable"
                 />
@@ -43,7 +43,7 @@
                   v-model="row.value"
                   type="number"
                   step="any"
-                  class="params-cell-input font-mono text-xs"
+                  class="params-cell-input wk-font-mono wk-text-xs"
                   :min="recordMeta.valueMin"
                   :max="recordMeta.valueMax"
                   @input="syncRecordTable"
@@ -58,7 +58,7 @@
                   :aria-label="'删除行'"
                   @click="removeRecordRow(row.id)"
                 >
-                  <Trash2 class="w-3.5 h-3.5" />
+                  <Trash2 class="wk-w-14 wk-h-14" />
                 </button>
               </td>
             </tr>
@@ -74,7 +74,7 @@
         :id="recordRows.length === 0 ? inputId || undefined : undefined"
         @click="addRecordRow"
       >
-        <Plus class="w-3.5 h-3.5" />
+        <Plus class="wk-w-14 wk-h-14" />
         {{ '添加一行' }}
       </button>
       <p v-if="duplicateKeys.length" class="nested-obj-editor__warn">
@@ -101,7 +101,7 @@
             :id="specIndex === 0 ? inputId || undefined : undefined"
             type="number"
             step="any"
-            class="params-cell-input font-mono text-xs"
+            class="params-cell-input wk-font-mono wk-text-xs"
             :min="spec.min"
             :max="spec.max"
             @input="syncFixedForm"
@@ -120,7 +120,7 @@
       :value="modelValue"
       rows="6"
       :placeholder="'结构化配置（JSON 格式）'"
-      class="params-cell-input font-mono text-xs min-h-[120px]"
+      class="params-cell-input wk-font-mono wk-text-xs wk-min-h-120"
       @input="onRawInput"
     />
 

@@ -58,7 +58,7 @@ defineProps({
               :aria-label="'删除此路门铃'"
               @click="removeDoorbell(idx)"
             >
-              <Trash2 class="w-3.5 h-3.5" />
+              <Trash2 class="wk-w-14 wk-h-14" />
             </button>
           </header>
           <div class="sw-doorbell-card__fields">
@@ -91,7 +91,7 @@ defineProps({
 
       <div class="sw-actions">
         <button type="button" class="sw-btn sw-btn--rose" @click="addDoorbell">
-          <Plus class="w-3.5 h-3.5" />
+          <Plus class="wk-w-14 wk-h-14" />
           {{ '添加门铃' }}
         </button>
         <button type="button" class="sw-btn" @click="reduceSensitivity">
@@ -103,7 +103,7 @@ defineProps({
     <section class="sw-section sw-section--rose">
       <header class="sw-section__head">
         <div class="sw-section__icon sw-section__icon--rose">
-          <Radio class="w-4 h-4" />
+          <Radio class="wk-w-16 wk-h-16" />
         </div>
         <h4 class="sw-section__title">{{ '毫米波 / 运动传感器（可选）' }}</h4>
       </header>

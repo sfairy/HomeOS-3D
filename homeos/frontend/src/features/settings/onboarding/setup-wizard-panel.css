@@ -1,10 +1,10 @@
 .sw-flow-band {
-  margin-bottom: 8px;
+  margin-bottom: var(--wk-space-2);
 }
 
 .sw-refresh-btn {
   height: var(--control-height-sm);
-  padding: 0 var(--hos-chip-pad-x, 12px);
+  padding: 0 var(--hos-chip-pad-x, var(--wk-space-3));
   border-radius: var(--hos-radius-card);
   border: var(--hos-hairline) solid rgba(var(--page-accent-rgb), 0.28);
   background: rgba(var(--page-accent-rgb), 0.1);
@@ -35,9 +35,9 @@
 
 .sw-content {
   min-width: 0;
-  margin-top: 14px;
-  padding: 16px;
-  border-radius: var(--hos-radius-card, 14px);
+  margin-top: var(--wk-space-3-5);
+  padding: var(--wk-space-4);
+  border-radius: var(--hos-radius-card, var(--wk-radius-card));
   border: var(--hos-hairline) solid var(--sw-content-border, rgba(var(--page-accent-rgb), 0.12));
   background: var(--sw-content-bg, rgba(0, 0, 0, 0.14));
   transition:
@@ -94,5 +94,5 @@
 
 .sw-flow-band__shell {
   --flow-glow-a: rgba(var(--set-warn-rgb), var(--flow-glow-alpha-strong));
-  --flow-glow-b: rgba(245, 158, 11, var(--flow-glow-alpha-b));
+  --flow-glow-b: rgba(var(--wk-warning-rgb), var(--flow-glow-alpha-b));
 }

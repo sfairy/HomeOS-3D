@@ -20,7 +20,7 @@
       :class="syncOnlyEnabledEntities ? 'conn-entities-toggle--on' : 'conn-entities-toggle--off'"
     >
       <div class="conn-entities-toggle__main">
-        <div class="flex items-start gap-3 min-w-0">
+        <div class="wk-flex wk-items-start wk-gap-3 wk-min-w-0">
           <div
             class="conn-entities-toggle__icon"
             :class="
@@ -29,9 +29,9 @@
                 : 'conn-entities-toggle__icon--off'
             "
           >
-            <ListFilter class="w-4 h-4" />
+            <ListFilter class="wk-w-16 wk-h-16" />
           </div>
-          <div class="min-w-0">
+          <div class="wk-min-w-0">
             <p class="conn-entities-toggle__title">{{ '仅同步已启用且未隐藏的实体' }}</p>
             <p class="conn-entities-toggle__desc">
               {{
@@ -42,7 +42,7 @@
         </div>
         <button
           type="button"
-          class="toggle-btn disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
+          class="toggle-btn wk-disabled-opacity-60 wk-disabled-cursor-not-allowed wk-shrink-0"
           :class="{ on: syncOnlyEnabledEntities }"
           :disabled="syncFilterSaving"
           :aria-label="'仅同步已启用且未隐藏的实体'"
@@ -63,9 +63,9 @@
               : 'conn-entities-feedback--warn',
         ]"
       >
-        <Loader2 v-if="syncFilterFeedback.ok === undefined" class="w-3 h-3 animate-spin shrink-0" />
-        <CheckCircle2 v-else-if="syncFilterFeedback.ok" class="w-3 h-3 shrink-0" />
-        <AlertCircle v-else class="w-3 h-3 shrink-0" />
+        <Loader2 v-if="syncFilterFeedback.ok === undefined" class="wk-w-12 wk-h-12 wk-animate-spin wk-shrink-0" />
+        <CheckCircle2 v-else-if="syncFilterFeedback.ok" class="wk-w-12 wk-h-12 wk-shrink-0" />
+        <AlertCircle v-else class="wk-w-12 wk-h-12 wk-shrink-0" />
         <span>{{ syncFilterFeedback.message }}</span>
       </p>
 
@@ -76,8 +76,8 @@
           :disabled="refreshingEntities || saving || testing"
           @click="refreshEntities"
         >
-          <Loader2 v-if="refreshingEntities" class="w-3.5 h-3.5 animate-spin" />
-          <RefreshCw v-else class="w-3.5 h-3.5" />
+          <Loader2 v-if="refreshingEntities" class="wk-w-14 wk-h-14 wk-animate-spin" />
+          <RefreshCw v-else class="wk-w-14 wk-h-14" />
           {{ refreshingEntities ? '刷新中…' : '刷新实体' }}
         </button>
         <router-link :to="devicesOfflineLink" class="settings-btn-ghost">
@@ -97,16 +97,16 @@
                 : 'settings-connection-feedback--warn',
           ]"
         >
-          <CheckCircle2 v-if="refreshFeedback.ok" class="w-4 h-4 shrink-0 mt-0.5" />
-          <AlertCircle v-else-if="refreshFeedback.ok === false" class="w-4 h-4 shrink-0 mt-0.5" />
-          <Loader2 v-else class="w-4 h-4 shrink-0 mt-0.5 animate-spin" />
+          <CheckCircle2 v-if="refreshFeedback.ok" class="wk-w-16 wk-h-16 wk-shrink-0 wk-mt-0.5" />
+          <AlertCircle v-else-if="refreshFeedback.ok === false" class="wk-w-16 wk-h-16 wk-shrink-0 wk-mt-0.5" />
+          <Loader2 v-else class="wk-w-16 wk-h-16 wk-shrink-0 wk-mt-0.5 wk-animate-spin" />
           <span>{{ refreshFeedback.message }}</span>
         </div>
       </div>
     </div>
     <div
       v-if="entitiesStore.entitiesCacheHydrated || entitiesStore.entitiesCacheSavedAt"
-      class="settings-inline-hint settings-inline-hint--indigo mt-4"
+      class="settings-inline-hint settings-inline-hint--indigo wk-mt-4"
     >
       <Database class="settings-inline-hint__icon" />
       <span>

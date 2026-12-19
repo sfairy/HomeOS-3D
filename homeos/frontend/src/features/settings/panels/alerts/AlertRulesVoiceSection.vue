@@ -112,7 +112,7 @@
                         :disabled="!voice.ttsAlerts.enabled"
                       />
                     </label>
-                    <div class="min-w-0 flex-1">
+                    <div class="wk-min-w-0 wk-flex-1">
                       <span class="alert-voice-card__label">{{ item.label }}</span>
                       <span class="alert-voice-card__desc">{{ item.description }}</span>
                     </div>

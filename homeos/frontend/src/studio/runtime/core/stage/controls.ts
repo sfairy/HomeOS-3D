@@ -73,12 +73,8 @@ export function buildSliderControlCore(
     (rangeInput.step = sliderKey === 'temperature' ? '10' : '1'),
     rangeInput.setAttribute('aria-label', sliderLabelText)
   const syncSliderProgress = () => {
-    const progressCss = syncHtmlRangeProgress(rangeInput)
-    if (sliderKey === 'brightness') {
-      rangeInput.style.background = `linear-gradient(90deg, #d6ae65 0%, #d6ae65 ${progressCss}, #3a342c ${progressCss}, #3a342c 100%)`
-    } else if (sliderKey === 'temperature') {
-      rangeInput.style.background = `linear-gradient(90deg, transparent 0%, transparent ${progressCss}, #3a342c ${progressCss}, #3a342c 100%), linear-gradient(90deg, #eaa95b, #f1e1bf, #b8d6f4)`
-    }
+    // 进度变量驱动主题 CSS（stage.css / natural-theme.css），不再写内联背景覆盖主题。
+    syncHtmlRangeProgress(rangeInput)
   }
   const sliderHeadingElement = createStageElement('div', 'i3d-slider-heading')
   sliderHeadingElement.append(sliderNameElement, sliderOutputElement)
@@ -98,7 +94,6 @@ export function buildSliderControlCore(
         !deps.resolveLightState(interactiveLightEntry).available ||
         (deps.vector.set(interactiveLightEntry.entityId, sliderKey, Number(rangeInput.value)),
         deps.wakeSceneBackground(),
-        deps.updateDevicePanel(),
         deps.applyLightStates({
           preview: true,
         }))

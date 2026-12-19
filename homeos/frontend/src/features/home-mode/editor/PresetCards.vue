@@ -48,11 +48,11 @@
         <p class="hm-preset-card__desc">{{ preset.description }}</p>
         <div class="hm-preset-card__stats">
           <span class="hm-preset-stat">
-            <Zap class="w-3 h-3" />
+            <Zap class="wk-w-12 wk-h-12" />
             {{ `${preset.actions?.length || 0} 个动作` }}
           </span>
           <span v-if="preset.triggers?.length" class="hm-preset-stat">
-            <Clock class="w-3 h-3" />
+            <Clock class="wk-w-12 wk-h-12" />
             {{ `${preset.triggers.length} 个触发` }}
           </span>
           <span
@@ -96,8 +96,8 @@
           :disabled="installing === preset.id"
           @click="onInstall(preset)"
         >
-          <Loader2 v-if="installing === preset.id" class="w-4 h-4 animate-spin" />
-          <Sparkles v-else class="w-4 h-4" />
+          <Loader2 v-if="installing === preset.id" class="wk-w-16 wk-h-16 wk-animate-spin" />
+          <Sparkles v-else class="wk-w-16 wk-h-16" />
           <span>{{ installing === preset.id ? '安装中…' : '一键安装' }}</span>
         </button>
       </div>

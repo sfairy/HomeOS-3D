@@ -4,9 +4,9 @@
     <section class="conn-cred-block">
       <header class="conn-cred-block__head">
         <div class="conn-cred-block__icon">
-          <Globe class="w-4 h-4" />
+          <Globe class="wk-w-16 wk-h-16" />
         </div>
-        <div class="min-w-0">
+        <div class="wk-min-w-0">
           <h4 class="conn-cred-block__title">{{ 'HA 服务地址' }}</h4>
           <p class="conn-cred-block__desc">
             {{ '优先连局域网；不通时自动切外网，并周期探测以便切回' }}
@@ -34,7 +34,7 @@
               :aria-label="'复制 HA 局域网地址'"
               @click="copyHaUrl"
             >
-              <Copy class="w-4 h-4" />
+              <Copy class="wk-w-16 wk-h-16" />
             </button>
           </div>
         </div>
@@ -58,7 +58,7 @@
               :aria-label="'复制 HA 外网地址'"
               @click="copyHaFallbackUrl"
             >
-              <Copy class="w-4 h-4" />
+              <Copy class="wk-w-16 wk-h-16" />
             </button>
           </div>
         </div>
@@ -70,9 +70,9 @@
     <section class="conn-cred-block conn-cred-block--token">
       <header class="conn-cred-block__head">
         <div class="conn-cred-block__icon">
-          <KeyRound class="w-4 h-4" />
+          <KeyRound class="wk-w-16 wk-h-16" />
         </div>
-        <div class="min-w-0 flex-1">
+        <div class="wk-min-w-0 wk-flex-1">
           <h4 class="conn-cred-block__title">{{ '长效访问令牌' }}</h4>
           <p class="conn-cred-block__desc">{{ 'HA 用户配置 → 长期访问令牌' }}</p>
         </div>
@@ -83,7 +83,7 @@
         v-if="!showTokenInput && hasToken"
       >
         <div class="conn-cred-token-secure__shield">
-          <ShieldCheck class="w-4 h-4" />
+          <ShieldCheck class="wk-w-16 wk-h-16" />
         </div>
         <div class="conn-cred-token-secure__body">
           <div class="conn-cred-token-secure__row">
@@ -99,7 +99,7 @@
           class="conn-cred-token-secure__edit"
           @click="$emit('update:showTokenInput', true)"
         >
-          <Pencil class="w-3.5 h-3.5" />
+          <Pencil class="wk-w-14 wk-h-14" />
           <span>{{ '更换' }}</span>
         </button>
       </div>
@@ -108,7 +108,7 @@
         v-else
         v-model="draft.token"
         rows="2"
-        class="settings-field conn-cred-textarea resize-none font-mono"
+        class="settings-field conn-cred-textarea wk-resize-none wk-font-mono"
         :placeholder="hasToken ? '留空表示沿用已保存的令牌' : '在此粘贴 HA 生成的 Token...'"
       />
     </section>
@@ -116,9 +116,9 @@
     <section class="conn-cred-test">
       <div class="conn-cred-test__main">
         <div class="conn-cred-test__icon">
-          <PlugZap class="w-4 h-4" />
+          <PlugZap class="wk-w-16 wk-h-16" />
         </div>
-        <div class="min-w-0">
+        <div class="wk-min-w-0">
           <p class="conn-cred-test__title">{{ '连接探测' }}</p>
           <p class="conn-cred-test__hint">
             {{
@@ -134,8 +134,8 @@
           :disabled="testing || saving"
           @click="testConnection"
         >
-          <Loader2 v-if="testing" class="w-4 h-4 animate-spin" />
-          <PlugZap v-else class="w-4 h-4" />
+          <Loader2 v-if="testing" class="wk-w-16 wk-h-16 wk-animate-spin" />
+          <PlugZap v-else class="wk-w-16 wk-h-16" />
           {{ testing ? '探测中…' : '测试连接' }}
         </button>
       </div>
@@ -147,8 +147,8 @@
           testResult.ok ? 'conn-cred-feedback--ok' : 'conn-cred-feedback--err',
         ]"
       >
-        <CheckCircle2 v-if="testResult.ok" class="w-4 h-4 shrink-0" />
-        <AlertCircle v-else class="w-4 h-4 shrink-0" />
+        <CheckCircle2 v-if="testResult.ok" class="wk-w-16 wk-h-16 wk-shrink-0" />
+        <AlertCircle v-else class="wk-w-16 wk-h-16 wk-shrink-0" />
         <span>
           {{ testResult.message
           }}{{ testResult.ha_version ? `（HA ${testResult.ha_version}）` : '' }}
@@ -166,9 +166,9 @@
               : 'conn-cred-feedback--warn',
         ]"
       >
-        <CheckCircle2 v-if="saveFeedback.ok" class="w-4 h-4 shrink-0" />
-        <AlertCircle v-else-if="saveFeedback.ok === false" class="w-4 h-4 shrink-0" />
-        <Loader2 v-else class="w-4 h-4 shrink-0 animate-spin" />
+        <CheckCircle2 v-if="saveFeedback.ok" class="wk-w-16 wk-h-16 wk-shrink-0" />
+        <AlertCircle v-else-if="saveFeedback.ok === false" class="wk-w-16 wk-h-16 wk-shrink-0" />
+        <Loader2 v-else class="wk-w-16 wk-h-16 wk-shrink-0 wk-animate-spin" />
         <span>{{ saveFeedback.message }}</span>
       </div>
     </section>

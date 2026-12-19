@@ -41,8 +41,8 @@ useBodyScrollLock(openRef, 'ShortcutsOverlay')
           <dd>{{ row.keys }}</dd>
         </template>
       </dl>
-      <div style="margin-top: 16px; text-align: right">
-        <button type="button" class="sc-btn" @click="emit('close')">关闭</button>
+      <div class="sc-shortcuts-card__actions">
+        <button type="button" class="sc-btn sc-btn--primary" @click="emit('close')">关闭</button>
       </div>
     </div>
   </div>

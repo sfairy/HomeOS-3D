@@ -39,8 +39,9 @@ export function useCoverControlPopup(props: EntityPopupBaseProps) {
       min: 0,
       max: 100,
       step: 1,
-      color: '#a78bfa',
-      trackColor: 'rgba(255,255,255,0.1)',
+      color: '#ffab3d',
+      colorEnd: '#ffd88c',
+      trackColor: 'rgba(255, 255, 255, 0.10)',
     }),
   })
 

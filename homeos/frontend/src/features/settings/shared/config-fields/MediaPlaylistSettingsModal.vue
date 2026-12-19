@@ -32,7 +32,7 @@
             :aria-label="'关闭'"
             @click="emit('close')"
           >
-            <X class="w-4 h-4" />
+            <X class="wk-w-16 wk-h-16" />
           </button>
         </header>
         <div class="media-pl-modal__body">

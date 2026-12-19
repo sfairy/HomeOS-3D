@@ -10,7 +10,7 @@ import { createSecurityAlarmOverlay, overlayEligibleAlarms, securityAlarmReading
 import { cameraSourceConfigured } from '../camera/camera'
 import { carTireEntities, carTireModelType } from '../vehicle/vehicle'
 import { createWeatherEffects } from '../environment/weather-effects'
-import { isWarmSceneStyle, normalizeSceneStyle } from '@/studio/shared/scene-styles'
+import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { normalizeGroundQuad, type WeatherGroundQuad } from '../environment/weather/ground-quad'
 import { boundWeatherEntityId, weatherEntityIds, weatherEntityState } from '@/studio/platform/weather-settings'
 import { createWeatherAtmospherePublisher } from './weather-atmosphere-publish'
@@ -34,6 +34,8 @@ import { loadDiagnosticText } from '@/studio/shared/util/load-diagnostics'
 import { controlErrorText } from '@/studio/shared/util/control-error'
 import { extraSourceDevices } from '@/studio/shared/extra-sources'
 import { hasControlBinding } from './control-bindings'
+import { isHostPopupPreviewCommand, shouldSkipFocusDevicePopup } from './focus-popup-policy'
+import { devicePopupSettings } from '@/studio/shared/popup-placement'
 
 type HostLogger = HomeOSLog & {
   report?: (level: string, category?: string, message?: string, details?: unknown, detailsText?: string) => void
@@ -44,6 +46,16 @@ type RuntimeContextBag = {
   prewarmStage?: boolean
   document?: Record<string, any>
   entityMetadata?: Map<string, Record<string, any>>
+  deviceMetadata?: Map<string, Record<string, any>>
+  entityTranslations?: Record<string, any>
+  entityTranslationSource?: string
+  getPopupCatalog?: () =>
+    | {
+        entityMetadata?: Map<string, Record<string, any>>
+        deviceMetadata?: Map<string, Record<string, any>>
+        entityTranslationSource?: string
+      }
+    | undefined
   states?: Map<string, any>
   registerRuntimeStateHandler?: (entityId: string, handler: (...args: any[]) => void) => void
   getSavedComponent?: (componentId: string) => any
@@ -247,6 +259,53 @@ export function mountInteraction3d(
     (componentProperties.devices?.vacuums || []).map((vacuumEntry: any) =>
       vacuumStatusBinding(vacuumEntry, runtimeContext.entityMetadata),
     )
+  /** 当前配置里所有可能进入弹窗的附加卡片（上游环境集合 + 设备集合）。 */
+  const collectPopupExtraControls = () =>
+    [
+      ...Object.values(componentProperties.environment || {}).flatMap((collection: any) =>
+        Array.isArray(collection) ? collection : [],
+      ),
+      ...Object.values(componentProperties.devices || {}).flatMap((collection: any) =>
+        Array.isArray(collection) ? collection : [],
+      ),
+      ...(componentProperties.security?.cameras || []),
+    ].flatMap((configuredItem: any) =>
+      Array.isArray(configuredItem?.extraControls) ? configuredItem.extraControls : [],
+    )
+  /** 按当前设备目录把附加实体名前置去掉（上游 `ln`）：输出 `popupDeviceNames` / `linkedDeviceNames` 与来源标识。 */
+  const popupCatalogContextForExtras = (extraControls: any[] = []) => {
+    const catalog = runtimeContext.getPopupCatalog?.() || runtimeContext,
+      { entityMetadata, deviceMetadata, entityTranslationSource } = catalog,
+      popupDeviceNames: Record<string, string> = {},
+      linkedDeviceNames: Record<string, string> = Object.create(null),
+      catalogContext = {
+        popupCatalogSource: entityTranslationSource,
+        popupDeviceNames: popupDeviceNames,
+        linkedDeviceNames: linkedDeviceNames,
+      }
+    if (
+      typeof currentHaSource == 'string' &&
+      typeof entityTranslationSource == 'string' &&
+      entityTranslationSource !== currentHaSource
+    )
+      return catalogContext
+    for (const extraControl of extraControls) {
+      if (!extraControl || extraControl.independent) continue
+      const extraEntityId = extraControl.entityId,
+        extraSourceDeviceId = extraControl.sourceDeviceId
+      if (!extraEntityId) continue
+      const entityMetadataEntry = entityMetadata?.get?.(extraEntityId),
+        extraDeviceEntry = deviceMetadata?.get?.(
+          extraSourceDeviceId || entityMetadataEntry?.deviceId || entityMetadataEntry?.device_id,
+        ),
+        extraDeviceName = extraDeviceEntry?.nameByUser || extraDeviceEntry?.name_by_user || extraDeviceEntry?.name
+      if (!extraDeviceName) continue
+      extraSourceDeviceId
+        ? (linkedDeviceNames[extraSourceDeviceId] = extraDeviceName)
+        : (popupDeviceNames[extraEntityId] = extraDeviceName)
+    }
+    return catalogContext
+  }
   /** 摄像头 / 扫地机弹窗里的附加卡片宿主（上游 `jt`）。只在条目配置了 `extraControls` 时创建；控制请求直发 `/control`，不走舞台帧。 */
   function createDeviceExtrasController(kind: 'camera' | 'vacuum', itemTarget: any, editing: boolean) {
     if (!itemTarget?.extraControls?.length) return null
@@ -325,15 +384,19 @@ export function mountInteraction3d(
       if (isDisposed) return
       const currentItem = findCurrentItem()
       if (!currentItem) return
+      const extraControls = currentItem.extraControls || [],
+        numberFormats = entityNumberFormats(
+          extraControls.map((controlEntry: any) => controlEntry.entityId),
+          runtimeContext.entityMetadata,
+        )
       extras.update({
         item: { ...currentItem, deviceKind: kind },
+        haSource: currentHaSource,
         states: getCurrentStates(),
         editing: editing,
         theme: hostElement.dataset.sceneStyle,
-        numberFormats: entityNumberFormats(
-          (currentItem.extraControls || []).map((controlEntry: any) => controlEntry.entityId),
-          runtimeContext.entityMetadata,
-        ),
+        ...popupCatalogContextForExtras(extraControls),
+        numberFormats: numberFormats,
       })
     }
     update()
@@ -343,7 +406,7 @@ export function mountInteraction3d(
       dispose: () => extras.dispose(),
     }
   }
-  function openFocusDevicePopup(popupTargetId: any) {
+  function openFocusDevicePopup(popupTargetId: any, forcePreview = false) {
     disposeFocusDevicePopup()
     const focusDeviceKind = popupTargetId?.startsWith('camera:')
         ? 'camera'
@@ -359,6 +422,8 @@ export function mountInteraction3d(
             : []
       )?.find((deviceCandidate: any) => deviceCandidate.id === focusDeviceId)
     if (!focusDeviceItem) return
+    // 0.9.9：扫地机「仅聚焦」不弹控制面板；只有预览/拖拽显式强制时才打开。
+    if (shouldSkipFocusDevicePopup(focusDeviceKind, focusDeviceItem.clickAction, forcePreview)) return
     const focusDeviceExtras =
         focusDeviceKind === 'camera' || focusDeviceKind === 'vacuum'
           ? createDeviceExtrasController(focusDeviceKind, focusDeviceItem, true)
@@ -367,14 +432,34 @@ export function mountInteraction3d(
         kind: focusDeviceKind,
         item: focusDeviceItem,
         extras: focusDeviceExtras,
-        layoutEditing: true,
+        // 摄像头 / 扫地机聚焦弹窗的拖拽把手只在「在画布上拖拽调整」开启时生效。
+        layoutEditing: isPopupEditing,
         getLayout: () => presentationLayout,
-        getSettings: () => ({
-          ...componentProperties.popupLayout,
-          opacity: componentProperties.popupOpacity,
-        }),
+        getSettings: () => {
+          const popupLayout = componentProperties.popupLayout,
+            focusDeviceKeys = [focusDeviceId, focusDeviceKind + ':' + focusDeviceId]
+          return {
+            ...popupLayout,
+            general: devicePopupSettings(popupLayout, 'general', focusDeviceKeys) ?? popupLayout?.general,
+            camera: devicePopupSettings(popupLayout, 'camera', focusDeviceKeys) ?? popupLayout?.camera,
+            opacity: componentProperties.popupOpacity,
+          }
+        },
         getStates: getCurrentStates,
         panelDocument: runtimeContext.document,
+        onPopupPositionChange: (placement: any, final: boolean) => {
+          if (isDisposed || !isEditing || !isPopupEditing) return
+          const nextX = Math.max(0, Math.min(100, Math.round(Number(placement?.x)))),
+            nextY = Math.max(0, Math.min(100, Math.round(Number(placement?.y))))
+          if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) return
+          notifyEditSubscribers({
+            action: 'popup-position',
+            id: focusDeviceId,
+            keys: [focusDeviceId, focusDeviceKind + ':' + focusDeviceId],
+            placement: { custom: true, x: nextX, y: nextY },
+            final: final === true,
+          })
+        },
       })
     ;(focusDevicePopup = createdFocusPopup),
       createdFocusPopup.ready.catch((popupReadyError) => {
@@ -383,9 +468,14 @@ export function mountInteraction3d(
   }
   function closePopupLayoutPreview() {
     disposeFocusDevicePopup(), popupLayoutPreview?.dispose(), (popupLayoutPreview = null)
+    setPopupPresetEditingState('')
+    setPopupEditingState(false)
   }
   let isScenePresented = false,
     isViewEditing = false,
+    isPopupEditing = false,
+    popupEditingTargetId = '',
+    popupPresetEditingKind = '' as '' | 'general' | 'camera',
     requestIdCounter = 0,
     configIdCounter = 0,
     defaultCamera: any,
@@ -454,7 +544,7 @@ export function mountInteraction3d(
       attempt: stageFrameRetryAttempt,
       reason,
     })
-    ;(loadingElement.hidden = false), (loadingElement.textContent = '3D 画面正在重新连接…')
+    ;(loadingElement.hidden = false), resetLoadingElement('3D 画面正在重新连接…')
     stageFrameRetryTimeoutId = setTimeout(() => {
       stageFrameRetryTimeoutId = null
       if (isDisposed || hasLoadFailed || isStageReady || !stageFrameUrl) return
@@ -505,7 +595,7 @@ export function mountInteraction3d(
           const stageFrameOutcome = readStageFrameOutcome(frameElement)
           stageFrameOutcome.kind === 'ok'
             ? // 舞台已落地：收掉重试预算，清掉"重新连接"文案
-              (resetStageFrameRetry(), (loadingElement.textContent = ''))
+              (resetStageFrameRetry(), resetLoadingElement(''))
             : stageFrameOutcome.kind === 'failed' &&
               isTransientStageFailure(stageFrameOutcome.detail) &&
               retryStageFrameLoad(stageFrameOutcome.detail || 'empty-document')
@@ -528,6 +618,21 @@ export function mountInteraction3d(
   ;(loadingElement.className = 'i3d-loading'),
     loadingElement.setAttribute('role', 'status'),
     hostElement.replaceChildren(stageFrameElement, loadingElement)
+  function resetLoadingElement(text: string) {
+    loadingElement.classList.remove('is-load-error')
+    loadingElement.setAttribute('role', 'status')
+    loadingElement.textContent = text
+  }
+  function renderLoadFailure(failureText: string) {
+    const messageElement = document.createElement('span')
+    messageElement.textContent = failureText
+    const retryButton = document.createElement('button')
+    retryButton.type = 'button'
+    retryButton.className = 'i3d-load-retry'
+    retryButton.textContent = '重新载入户型'
+    retryButton.addEventListener('click', () => reloadStageFrame('load-retry'))
+    loadingElement.replaceChildren(messageElement, retryButton)
+  }
   const hostProjectId = runtimeContext.document?.projectId || '',
     reportRuntimeLifecycle = createLifecycleReporter(hostProjectId, componentDescriptor.id),
     postToStageFrame = (frameMessage: any) => {
@@ -579,6 +684,61 @@ export function mountInteraction3d(
         action: 'navigation-editing-state',
         active: nextNavigationEditing,
       }))
+  }
+  /** 设备配置预览里的「在画布上拖拽调整」开启 / 结束：把开关同步给舞台和宿主的聚焦弹窗。 */
+  function setPopupEditingState(requestedActive: any) {
+    const nextPopupEditing = requestedActive === true
+    nextPopupEditing === isPopupEditing ||
+      ((isPopupEditing = nextPopupEditing),
+      nextPopupEditing || (popupEditingTargetId = ''),
+      hostElement.classList.toggle('is-popup-editing', nextPopupEditing),
+      focusDevicePopup?.setLayoutEditing?.(nextPopupEditing),
+      sendConfigUpdate(),
+      notifyEditSubscribers({
+        action: 'popup-editing-state',
+        active: nextPopupEditing,
+      }))
+  }
+  /** 把当前预览面板的拖动开关与回调重新挂上（预览 update 后保持可拖动）。 */
+  function bindPopupPresetPreviewDrag() {
+    if (!popupPresetEditingKind) {
+      popupLayoutPreview?.setEditing?.(false)
+      return
+    }
+    popupLayoutPreview?.setEditing?.(true, (placement: any) => {
+      if (!popupPresetEditingKind) return
+      const x = Math.round(Math.max(0, Math.min(100, Number(placement?.x))) * 100) / 100,
+        y = Math.round(Math.max(0, Math.min(100, Number(placement?.y))) * 100) / 100
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return
+      notifyEditSubscribers({
+        action: 'popup-preset-position',
+        preset: popupPresetEditingKind,
+        x: x,
+        y: y,
+        final: true,
+      })
+    })
+  }
+  /** 仪表盘检查器里的「在画布上拖拽调整」：把预览面板切成可拖动，并广播当前正在调整的预设类型。 */
+  function setPopupPresetEditingState(nextKind: any) {
+    const normalized: '' | 'general' | 'camera' = nextKind === 'general' || nextKind === 'camera' ? nextKind : ''
+    if (normalized === popupPresetEditingKind) return
+    const previousKind = popupPresetEditingKind
+    popupPresetEditingKind = normalized
+    if (normalized) bindPopupPresetPreviewDrag()
+    else popupLayoutPreview?.setEditing?.(false)
+    if (previousKind)
+      notifyEditSubscribers({
+        action: 'popup-preset-editing-state',
+        preset: previousKind,
+        active: false,
+      })
+    if (normalized)
+      notifyEditSubscribers({
+        action: 'popup-preset-editing-state',
+        preset: normalized,
+        active: true,
+      })
   }
   let hasPresentedStage = false,
     isReloadPending = false,
@@ -781,11 +941,14 @@ export function mountInteraction3d(
     typeof window.WebSocket == 'function'
       ? createLightStream({
           onStates(incomingStates, haSource) {
+            const haSourceChanged = typeof haSource === 'string' && haSource !== currentHaSource
             typeof haSource === 'string' && (currentHaSource = haSource),
               (latestStatesByEntityId = incomingStates),
               stateRevision.bump(),
               coverMemoryClient.observe(incomingStates),
               fetchClimateCapabilities()
+            // HA 来源切换后目录来源可能暂时不匹配：重发显示精度与弹窗目录上下文，让舞台刷新聚焦弹窗并清理目录缓存。
+            haSourceChanged && publishNumberFormats()
             if (isPreviewSuspended) {
               // 预览挂起时 `states` 停发：历史通道原样转发整份状态（同款分支）。
               publishStatusHistory(incomingStates)
@@ -1384,7 +1547,7 @@ export function mountInteraction3d(
         states ?? getCurrentStates(),
       ),
       true,
-      isWarmSceneStyle(componentProperties.sceneStyle) ? 'warm-wood' : 'default',
+      normalizeSceneStyle(componentProperties.sceneStyle),
     )
   }
   // 天气特效层：只在「绑定了天气实体」或「编辑器正在预览某个天气态」时创建 canvas，其余情况整层不存在、不出帧（按需帧循环见 `weather-effects`）。
@@ -1455,18 +1618,20 @@ export function mountInteraction3d(
     publishWeatherAtmosphere()
   }
   /** 按 HA 显示精度生成 `entityId -> precision` 映射，只在变化时下发 */
-  const publishNumberFormats = () => {
+  function publishNumberFormats() {
     if (!isStageReady || isDisposed || isPreviewSuspended) return
     const numberFormats = entityNumberFormats(
         [...referencedEntityIds(componentProperties)],
         runtimeContext.entityMetadata,
       ),
-      numberFormatsJson = JSON.stringify(numberFormats)
+      catalogContext = popupCatalogContextForExtras(collectPopupExtraControls()),
+      numberFormatsJson = JSON.stringify([numberFormats, catalogContext])
     numberFormatsJson === lastNumberFormatsJson ||
       ((lastNumberFormatsJson = numberFormatsJson),
       postToStageFrame({
         type: 'number-formats',
         formats: numberFormats,
+        ...catalogContext,
       }))
   }
   /** 预览态专用的指示灯历史通道（同款）：预览被其他弹窗挂起时 `states` 停发，这条通道把**整份** HA 状态照原样转给舞台，舞台只拿它预热迟滞记忆。 */
@@ -1653,6 +1818,7 @@ export function mountInteraction3d(
         rangeEditorOnly: isRangeEditorOnly,
         viewEditing: isViewEditing,
         navigationEditing: isNavigationEditing,
+        popupEditing: isPopupEditing && isEditing,
         editorCanvas: !!runtimeContext.editable && !isEditing,
         allowRangeEditing: isAuthorized && (isEditing || !!runtimeContext.editable),
         interactive: !isEditing && !runtimeContext.editable,
@@ -1702,8 +1868,8 @@ export function mountInteraction3d(
   }
   function syncBackgroundHidden() {
     hostElement.classList.toggle('is-background-hidden', componentProperties.backgroundVisible === false),
-      // CSS 侧 177 条规则用字面量颜色（非变量），自然木语与暖阳原木同属浅色主题，共用 warm-wood
-      (hostElement.dataset.sceneStyle = isWarmSceneStyle(componentProperties.sceneStyle) ? 'warm-wood' : 'default')
+      // 写入真实材质风格 id（default / warm-wood / natural-wood），与 standalone 舞台和弹窗主题判定保持一致。
+      (hostElement.dataset.sceneStyle = normalizeSceneStyle(componentProperties.sceneStyle))
   }
   function setFocusActive(nextFocusActive: any) {
     isFocusActive !== nextFocusActive && ((isFocusActive = nextFocusActive), onFocusChange(nextFocusActive))
@@ -1770,6 +1936,7 @@ export function mountInteraction3d(
   function failSceneLoad(failureMessage: any, code = '3D-D01') {
     const diagnosticText = loadDiagnosticText(code)
     const friendlyMessage = diagnosticText || friendly3dErrorMessage(failureMessage)
+    const loadFailureText = friendlyMessage || '3D 户型加载失败，请重新载入户型。'
     currentLoadCode = code
     ;(hasLoadFailed = true),
       (isScenePresented = false),
@@ -1790,8 +1957,10 @@ export function mountInteraction3d(
       hostElement.classList.remove('is-loading'),
       hostElement.classList.add('is-load-error'),
       (loadingElement.hidden = false),
-      (loadingElement.textContent = friendlyMessage || '3D 户型加载失败，请重新载入户型。'),
-      onLoadError(Object.assign(new Error(loadingElement.textContent), { code }))
+      loadingElement.classList.add('is-load-error'),
+      loadingElement.setAttribute('role', 'alert'),
+      renderLoadFailure(loadFailureText),
+      onLoadError(Object.assign(new Error(loadFailureText), { code }))
   }
   function reloadStageFrame(reloadReason = '') {
     if (
@@ -1832,12 +2001,12 @@ export function mountInteraction3d(
     ) {
       ;(stageFrameElement.hidden = true),
         (loadingElement.hidden = false),
-        (loadingElement.textContent = '请在属性面板中配置 3D 户型')
+        resetLoadingElement('请在属性面板中配置 3D 户型')
       return
     }
     ;(stageFrameElement.hidden = false),
       (loadingElement.hidden = false),
-      (loadingElement.textContent = ''),
+      resetLoadingElement(''),
       loadingElement.setAttribute('aria-label', '正在准备 3D 户型')
     const pageQuery = new URLSearchParams(window.location.search),
       wallTrialModes = (pageQuery.get('wall-trial') || '')
@@ -1888,9 +2057,16 @@ export function mountInteraction3d(
     )
       return
     const stageMessage = messageEvent.data
+    // 退出类消息（active=false 的聚焦/跟随状态）必须放行：页面切后台、冻结或宿主不可见时
+    // 也要能及时收尾，否则宿主聚焦弹窗会卡在打开态。
+    const isFocusInactiveMessage =
+      stageMessage.active === false &&
+      (stageMessage.type === 'vacuum-follow-state' ||
+        (stageMessage.type === 'focus-state' && stageMessage.panelOpen !== true))
     if (
       !isEditing &&
       !runtimeContext.editable &&
+      !isFocusInactiveMessage &&
       ['control', 'vacuum-room', 'camera-popup', 'vacuum-popup', 'focus-state', 'vacuum-follow-state'].includes(
         stageMessage.type,
       ) &&
@@ -1925,7 +2101,7 @@ export function mountInteraction3d(
         })
       applyStageGpuHint(loadingElement, stageMessage.code),
         stageMessage.code === 'gpu-lost'
-          ? ((currentLoadCode = '3D-G02'), (loadingElement.textContent = loadDiagnosticText('3D-G02')))
+          ? ((currentLoadCode = '3D-G02'), resetLoadingElement(loadDiagnosticText('3D-G02')))
           : stageMessage.code === 'gpu-restored'
             ? (currentLoadCode = '')
             : // 主题贴图挂了会静默退回基色：提示一次「已使用基础外观」，但不挡住画面。
@@ -1977,7 +2153,11 @@ export function mountInteraction3d(
               componentId: componentDescriptor.id || '',
               popupOpacity: componentProperties.popupOpacity,
               getPresentationLayout: () => presentationLayout,
-              getPopupLayout: () => componentProperties.popupLayout?.camera,
+              getPopupLayout: () =>
+                devicePopupSettings(componentProperties.popupLayout, 'camera', [
+                  cameraConfig.id,
+                  'camera:' + cameraConfig.id,
+                ]),
             },
           )
           if (openedCameraPreview && cameraExtras) openedCameraPreview.extras = cameraExtras
@@ -2020,7 +2200,11 @@ export function mountInteraction3d(
               frame: stageFrameElement,
               popupOpacity: componentProperties.popupOpacity,
               getPresentationLayout: () => presentationLayout,
-              getPopupLayout: () => componentProperties.popupLayout?.general,
+              getPopupLayout: () =>
+                devicePopupSettings(componentProperties.popupLayout, 'general', [
+                  vacuumPopupConfig.id,
+                  'vacuum:' + vacuumPopupConfig.id,
+                ]),
             },
           )
           if (openedVacuumPopup && vacuumExtras) openedVacuumPopup.extras = vacuumExtras
@@ -2120,7 +2304,7 @@ export function mountInteraction3d(
             componentProperties.camera ||
             defaultCamera),
           clearTimeout(loadingTimeoutId),
-          (loadingElement.textContent = ''),
+          resetLoadingElement(''),
           hostElement.classList.remove('is-loading', 'is-load-error'),
           hostElement.classList.add('is-ready', 'is-handoff-reveal'),
           clearTimeout(handoffRevealTimeoutId),
@@ -2186,9 +2370,8 @@ export function mountInteraction3d(
           pendingEditsByRequestId.delete(stageMessage.requestId),
           stageMessage.error
             ? respondedEditEntry.reject(new Error(stageMessage.error))
-            : (['edit-light-camera', 'preview-light-camera', 'preview-device-panel'].includes(
-                respondedEditEntry.command,
-              ) && openFocusDevicePopup(respondedEditEntry.id),
+            : (['edit-light-camera', 'preview-light-camera'].includes(respondedEditEntry.command) &&
+                openFocusDevicePopup(respondedEditEntry.id),
               ['save-light-camera', 'cancel-light-camera', 'edit-follow-camera'].includes(respondedEditEntry.command) &&
                 disposeFocusDevicePopup(),
               respondedEditEntry.resolve(stageMessage)))
@@ -2582,8 +2765,31 @@ export function mountInteraction3d(
       nextSelectedId = selectedId,
       nextEditing: any = null,
       nextDescriptor = componentDescriptor,
+      nextEntityMetadata: any = undefined,
+      nextEntityTranslations: any = undefined,
+      nextEntityTranslationSource: any = undefined,
+      nextDeviceMetadata: any = undefined,
     ) => {
       if (isDisposed) return
+      nextDeviceMetadata !== undefined && (runtimeContext.deviceMetadata = nextDeviceMetadata)
+      const previousEntityMetadata = runtimeContext.entityMetadata,
+        catalogMetadataChanged =
+          nextEntityTranslations !== undefined &&
+          (runtimeContext.entityTranslations !== nextEntityTranslations ||
+            runtimeContext.entityTranslationSource !== nextEntityTranslationSource ||
+            (nextEntityMetadata !== undefined && runtimeContext.entityMetadata !== nextEntityMetadata))
+      if (nextEntityTranslations !== undefined) {
+        runtimeContext.entityTranslations = nextEntityTranslations
+        runtimeContext.entityTranslationSource = nextEntityTranslationSource
+      }
+      if (nextEntityMetadata !== undefined) {
+        runtimeContext.entityMetadata = nextEntityMetadata
+        previousEntityMetadata !== nextEntityMetadata && (lastNumberFormatsJson = '')
+      }
+      if (nextDeviceMetadata !== undefined || catalogMetadataChanged) {
+        lastNumberFormatsJson = ''
+        focusDevicePopup?.refreshExtras?.()
+      }
       ;(componentDescriptor = nextDescriptor),
         isEditing && nextEditing && nextEditing.module === 'security'
           ? ((editingModuleKind = 'security'),
@@ -2620,9 +2826,20 @@ export function mountInteraction3d(
             ((editingModuleKind = nextEditing.module),
             (editingSecurityKind = ''),
             (editingVacuumId = editingModuleKind === 'vacuum-shortcut' ? String(nextEditing.vacuumId || '') : '')),
-        isEditing && nextEditing && (showAllLabels = nextEditing.showAllLabels === true),
-        (nextSelectedId !== selectedId || nextProperties.floorSelection !== componentProperties.floorSelection) &&
-          disposeFocusDevicePopup()
+        isEditing && nextEditing && (showAllLabels = nextEditing.showAllLabels === true)
+      // 弹窗位置调整期间，配置面板的每次刷新都会带着当前设备 id 调 update：
+      // 目标设备没换就保持拖拽态（否则拖完一次就被收掉），换设备 / 换楼层才结束调整。
+      const popupEditingTargetMatches =
+        isPopupEditing &&
+        !!popupEditingTargetId &&
+        nextProperties.floorSelection === componentProperties.floorSelection &&
+        (nextSelectedId === popupEditingTargetId ||
+          String(nextSelectedId || '').replace(/^(camera|vacuum):/, '') ===
+            String(popupEditingTargetId).replace(/^(camera|vacuum):/, ''))
+      if (nextSelectedId !== selectedId || nextProperties.floorSelection !== componentProperties.floorSelection) {
+        if (popupEditingTargetMatches) selectedId = nextSelectedId
+        else closePopupLayoutPreview()
+      }
       const previousSceneId = componentProperties.sceneId,
         previousCameraJson = JSON.stringify(componentProperties.camera),
         previousLightingMode = normalizeInteraction3dLightingMode(
@@ -2730,6 +2947,9 @@ export function mountInteraction3d(
         rejectPendingRangeRequests('配置窗口已关闭。'),
         activeRequestsSet.forEach((activeRequest) => activeRequest.abort()),
         releaseHeldInput(),
+        closePopupLayoutPreview(),
+        (isPopupEditing = false),
+        hostElement.classList.remove('is-popup-editing'),
         (isViewEditing = false),
         hostElement.classList.remove('is-view-editing'),
         (lastConfigJson = ''),
@@ -2764,6 +2984,8 @@ export function mountInteraction3d(
         )
       )
         throw new Error('编辑器画面已变化，请重新打开配置。')
+      // 借用前先收掉编辑器画布上开着的弹窗预览 / 弹窗拖拽态，避免叠在配置预览弹窗上。
+      closePopupLayoutPreview()
       const savedSession = {
           component: componentDescriptor,
           properties: componentProperties,
@@ -2828,6 +3050,8 @@ export function mountInteraction3d(
           (onPresented = savedSession.onPresented),
           (onLoadError = savedSession.onLoadError),
           (onFocusChange = savedSession.onFocusChange),
+          (isPopupEditing = false),
+          hostElement.classList.remove('is-popup-editing'),
           (hostElement.style.pointerEvents = savedPointerEvents),
           viewportElement?.removeAttribute?.('data-i3d-preview-scope'),
           configureStateSubscriptions(),
@@ -2842,7 +3066,7 @@ export function mountInteraction3d(
     }),
     (runtimeHandle.closePopupLayoutPreview = closePopupLayoutPreview),
     (runtimeHandle.closeWeatherPreview = weatherPreview.close),
-    /** 舞台**当前实际生效**的材质风格（`warm-wood` / `default`，已折过自然木语）。 */
+    /** 舞台**当前实际生效**的材质风格（`default` / `warm-wood` / `natural-wood`）。 */
     (runtimeHandle.getSceneStyle = () => String(hostElement.dataset.sceneStyle || '')),
     /** 加载失败短码与就地重试（上游 `getLoadIssue`）。没有失败返回 `null`，调用方据此决定是否显示「重试」。 */
     (runtimeHandle.getLoadIssue = () =>
@@ -2879,6 +3103,7 @@ export function mountInteraction3d(
               closePopupLayoutPreview,
             ))),
           popupLayoutPreview.update(layoutKind, layoutOptions, layoutPreviewOptions),
+          bindPopupPresetPreviewDrag(),
           true)),
     /* 「最大高度」滑条拖动时的高度草稿：保持面板中心不动，换算成 y 百分比。 */
     (runtimeHandle.previewPopupHeightDraft = (
@@ -3027,6 +3252,14 @@ export function mountInteraction3d(
     Object.defineProperty(runtimeHandle, 'navigationEditing', {
       get: () => isNavigationEditing,
     }),
+    /** 是否处于「弹窗位置拖拽调整」态（配置预览里的单设备弹窗，或仪表盘检查器里的预设弹窗）。 */
+    Object.defineProperty(runtimeHandle, 'popupEditing', {
+      get: () => !isDisposed && isAuthorized && (isEditing ? isPopupEditing : popupPresetEditingKind !== ''),
+    }),
+    /** 仪表盘检查器里当前正在拖拽调整的弹窗预设类型（`general` / `camera`，未调整时为空串）。 */
+    Object.defineProperty(runtimeHandle, 'popupEditingPreset', {
+      get: () => popupPresetEditingKind,
+    }),
     Object.defineProperty(runtimeHandle, 'viewCamera', {
       get: () => activeCamera,
     }),
@@ -3057,7 +3290,76 @@ export function mountInteraction3d(
       if (isNavigationEditingEnabled && !isScenePresented) throw new Error('3D 画面还在加载，请稍候再调整导航位置。')
       if (isNavigationEditingEnabled && (isViewEditing || isRangeEditing))
         throw new Error('请先结束视角调整或照射范围编辑，再调整导航位置。')
+      // 两种画布调整模式互斥：进入导航调整前先收掉弹窗位置调整 / 布局预览。
+      if (isNavigationEditingEnabled && (popupPresetEditingKind || popupLayoutPreview || isPopupEditing))
+        closePopupLayoutPreview()
       setNavigationEditingState(isNavigationEditingEnabled)
+    }),
+    /**
+     * 「在画布上拖拽调整」弹窗位置：
+     * - 配置预览（`isEditing`）：开启后聚焦并打开目标设备弹窗，舞台 / 聚焦弹窗进入可拖动状态；
+     * - 仪表盘检查器（`runtimeContext.editable`）：`popupTargetId` 为预设类型（`general` / `camera`），预览面板进入可拖动状态。
+     * 关闭时退出拖拽态（说明文字与百分比输入框的写入由调用方自行完成）。
+     */
+    (runtimeHandle.setPopupEditing = (nextPopupEditing: any, popupTargetId: any = '') => {
+      const popupEditingEnabled = nextPopupEditing === true
+      if (isDisposed || !isAuthorized) throw new Error('3D 画面还未就绪，请稍候再调整弹窗位置。')
+      if (isEditing) {
+        if (!popupEditingEnabled) {
+          setPopupEditingState(false)
+          focusDevicePopup?.setLayoutEditing?.(false)
+          // 「完成调整」同时关闭正在调整的弹窗：宿主层聚焦弹窗直接销毁，舞台内设备弹窗退出聚焦态收起。
+          disposeFocusDevicePopup()
+          dismissFocus(true)
+          return Promise.resolve()
+        }
+        if (!isScenePresented) throw new Error('3D 画面还在加载，请稍候再调整弹窗位置。')
+        if (isViewEditing) throw new Error('请先结束视角调整，再调整弹窗位置。')
+        if (isRangeEditing || pendingRangeRequestsByRequestId.size)
+          throw new Error('请先结束照射范围编辑，再调整弹窗位置。')
+        if (isNavigationEditing) setNavigationEditingState(false)
+        if (popupLayoutPreview) {
+          popupLayoutPreview.dispose()
+          popupLayoutPreview = null
+        }
+        setPopupEditingState(true)
+        const targetDeviceId = popupTargetId || selectedId
+        popupEditingTargetId = targetDeviceId || ''
+        if (!targetDeviceId) return Promise.resolve()
+        return runtimeHandle
+          .focusCommand('preview-device-panel', targetDeviceId, undefined)
+          .then((focusResult: any) => {
+            if (isDisposed || !isPopupEditing) return focusResult
+            // 宿主层弹窗（摄像头 / 扫地机）兜底：舞台未回传打开弹窗时，这里也要把弹窗调出来。
+            const isHostPopupKind =
+              targetDeviceId.startsWith('camera:') ||
+              targetDeviceId.startsWith('vacuum:') ||
+              editingModuleKind === 'vacuum'
+            if (isHostPopupKind && !focusDevicePopup) openFocusDevicePopup(targetDeviceId, true)
+            return focusResult
+          })
+          .catch((focusError: any) => {
+            if (isPopupEditing) setPopupEditingState(false)
+            throw focusError
+          })
+      }
+      if (runtimeContext.editable) {
+        const presetKind = popupTargetId === 'general' || popupTargetId === 'camera' ? popupTargetId : ''
+        if (!popupEditingEnabled) {
+          setPopupPresetEditingState('')
+          return Promise.resolve()
+        }
+        if (!isScenePresented) throw new Error('3D 画面还在加载，请稍候再调整弹窗位置。')
+        if (isViewEditing) throw new Error('请先结束视角调整，再调整弹窗位置。')
+        if (isRangeEditing || pendingRangeRequestsByRequestId.size)
+          throw new Error('请先结束照射范围编辑，再调整弹窗位置。')
+        if (isNavigationEditing) setNavigationEditingState(false)
+        if (!presetKind) throw new Error('请选择要调整的弹窗类型。')
+        setPopupPresetEditingState(presetKind)
+        bindPopupPresetPreviewDrag()
+        return Promise.resolve()
+      }
+      throw new Error('请在配置窗口中调整弹窗位置。')
     }),
     (runtimeHandle.setEditable = (nextEditable: any) => {
       const editableEnabled = nextEditable === true
@@ -3102,6 +3404,12 @@ export function mountInteraction3d(
       new Promise((focusResolve, focusReject) => {
         if (!isEditing || !isScenePresented || isDisposed || !isAuthorized) {
           focusReject(new Error('户型还在加载，请稍候再设置聚焦视角。'))
+          return
+        }
+        // 宿主持有弹窗（摄像头 / 扫地机）的实时预览不绕舞台，直接强制打开宿主弹窗（0.9.9 同口径）。
+        if (isHostPopupPreviewCommand(focusCommandName, editingModuleKind, editingSecurityKind)) {
+          openFocusDevicePopup(focusTargetId, true)
+          focusResolve(undefined)
           return
         }
         const focusRequestId = 'focus-' + ++requestIdCounter,

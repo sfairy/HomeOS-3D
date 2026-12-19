@@ -6,15 +6,15 @@
         <span class="nav-tab-editor__preview-eyebrow">{{ '顶栏预览' }}</span>
         <div class="nav-tab-editor__stats">
           <span class="nav-tab-editor__stat nav-tab-editor__stat--on">
-            <Eye class="w-3 h-3" aria-hidden="true" />
+            <Eye class="wk-w-12 wk-h-12" aria-hidden="true" />
             {{ barCount }} {{ '顶栏' }}
           </span>
           <span class="nav-tab-editor__stat nav-tab-editor__stat--menu">
-            <LayoutDashboard class="w-3 h-3" aria-hidden="true" />
+            <LayoutDashboard class="wk-w-12 wk-h-12" aria-hidden="true" />
             {{ dropdownCount }} {{ '更多' }}
           </span>
           <span v-if="hiddenCount" class="nav-tab-editor__stat nav-tab-editor__stat--off">
-            <EyeOff class="w-3 h-3" aria-hidden="true" />
+            <EyeOff class="wk-w-12 wk-h-12" aria-hidden="true" />
             {{ hiddenCount }} {{ '隐藏' }}
           </span>
         </div>
@@ -118,11 +118,11 @@
             :aria-label="'拖拽排序'"
             @mousedown.stop
           >
-            <GripVertical class="w-3.5 h-3.5" aria-hidden="true" />
+            <GripVertical class="wk-w-14 wk-h-14" aria-hidden="true" />
           </button>
           <span class="nav-tab-editor__index">{{ String(index + 1).padStart(2, '0') }}</span>
           <div class="nav-tab-editor__orb">
-            <component :is="tabMeta(tabId).icon" class="w-[16px] h-[16px]" aria-hidden="true" />
+            <component :is="tabMeta(tabId).icon" class="wk-w-16 wk-h-16" aria-hidden="true" />
           </div>
           <div class="nav-tab-editor__copy">
             <span class="nav-tab-editor__label">{{ tabMeta(tabId).label }}</span>
@@ -139,8 +139,8 @@
             :aria-pressed="isVisible(tabId) ? 'true' : 'false'"
             @click="toggleNavTab(tabId)"
           >
-            <Eye v-if="isVisible(tabId)" class="w-3.5 h-3.5" aria-hidden="true" />
-            <EyeOff v-else class="w-3.5 h-3.5" aria-hidden="true" />
+            <Eye v-if="isVisible(tabId)" class="wk-w-14 wk-h-14" aria-hidden="true" />
+            <EyeOff v-else class="wk-w-14 wk-h-14" aria-hidden="true" />
           </button>
 
           <div
@@ -176,7 +176,7 @@
               :aria-label="'上移'"
               @click="moveNavTab(index, -1)"
             >
-              <ChevronUp class="w-3.5 h-3.5" />
+              <ChevronUp class="wk-w-14 wk-h-14" />
             </button>
             <button
               type="button"
@@ -185,7 +185,7 @@
               :aria-label="'下移'"
               @click="moveNavTab(index, 1)"
             >
-              <ChevronDown class="w-3.5 h-3.5" />
+              <ChevronDown class="wk-w-14 wk-h-14" />
             </button>
           </div>
         </div>

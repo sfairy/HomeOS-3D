@@ -317,7 +317,7 @@ export function createStageDeviceVisual({
     const isOn = !!state.on && available
     const running = !!state.running && available
     const interactive = state.interactive !== false && available && !state.disabled
-    const accent = state.accent || '#c9a26d'
+    const accent = state.accent || 'var(--wk-vis-device-accent, #c9a26d)'
 
     const nextVisualMode = String(state.visualMode || (isOn ? 'on' : 'off'))
     // 门锁图形只认这几档语义；缺失或无法识别时一律当「未知」，绝不默认成「已解锁」。否则「没绑定锁实体 / 状态 unknown / 设备不可用」的卡片会摆出开锁图，和实际不符。
@@ -342,7 +342,7 @@ export function createStageDeviceVisual({
     root.classList.toggle('is-light-on', !!state.lightOn)
     root.classList.toggle('is-decorative', !interactive)
     root.disabled = !!state.disabled || !interactive
-    root.style.setProperty('--i3d-device-accent', accent.trim() || '#c9a26d')
+    root.style.setProperty('--i3d-device-accent', accent.trim() || 'var(--wk-vis-device-accent, #c9a26d)')
     root.dataset.visualMode = nextVisualMode
     root.dataset.climateMode = nextVisualMode
     if (state.status) root.dataset.status = state.status

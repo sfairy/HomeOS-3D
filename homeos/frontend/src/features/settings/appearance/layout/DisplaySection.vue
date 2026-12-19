@@ -12,7 +12,7 @@
         <template #actions>
           <button
             type="button"
-            :class="['settings-btn-accent shrink-0', scalingEnabled && 'settings-btn-ghost']"
+            :class="['settings-btn-accent wk-shrink-0', scalingEnabled && 'settings-btn-ghost']"
             :title="scalingTooNarrow ? `当前窗口 ${viewportW}×${viewportH} 完整显示需 ×${requiredScale.toFixed(3)}，低于建议的 ×${MIN_SCALE}，文字会明显变小` : ''"
             @click="$emit('toggle-scaling')"
           >
@@ -22,67 +22,67 @@
       </CardIntro>
       <p
         v-if="phoneFluid"
-        class="mt-3 text-xs ldp-c-warn leading-relaxed"
+        class="wk-mt-3 wk-text-xs ldp-c-warn wk-leading-relaxed"
         role="note"
       >
         当前为手机视口（{{ viewportW }}×{{ viewportH }}px）：整页等比缩放会把 {{ activeDesignWidth }}px 设计稿压到 ×{{ requiredScale.toFixed(3) }}，正文只剩几像素，因此此处自动按流式布局渲染。偏好已保留，换回平板 / 桌面后自动恢复。
       </p>
       <p
         v-else-if="scalingTooNarrow"
-        class="mt-3 text-xs ldp-c-warn leading-relaxed"
+        class="wk-mt-3 wk-text-xs ldp-c-warn wk-leading-relaxed"
         role="note"
       >
         当前窗口 {{ viewportW }}×{{ viewportH }}px 完整显示设计基准需 ×{{ requiredScale.toFixed(3) }}，低于建议的可读比例 ×{{ MIN_SCALE }}；开启后会按 ×{{ requiredScale.toFixed(3) }} 渲染，内容仍能完整显示，但文字会明显变小。
       </p>
-      <p v-else-if="clampHint" class="mt-3 text-xs ldp-c-warn leading-relaxed" role="note">
+      <p v-else-if="clampHint" class="wk-mt-3 wk-text-xs ldp-c-warn wk-leading-relaxed" role="note">
         {{ clampHint }}
       </p>
-      <div v-if="scalingEnabled" class="mt-4 flex flex-wrap items-center gap-3">
+      <div v-if="scalingEnabled" class="wk-mt-4 wk-flex wk-flex-wrap wk-items-center wk-gap-3">
         <div
-          class="flex items-center gap-1.5 bg-black/40 border ldp-scale-badge rounded-lg px-3 py-1.5"
+          class="wk-flex wk-items-center wk-gap-1.5 wk-bg-black-40 wk-border ldp-scale-badge wk-rounded-lg wk-px-3 wk-py-1.5"
         >
-          <span class="text-xs ldp-c-muted font-bold uppercase tracking-widest">{{
+          <span class="wk-text-xs ldp-c-muted wk-font-bold wk-uppercase wk-tracking-widest">{{
             '当前缩放比'
           }}</span>
-          <span class="text-sm font-black ldp-c-indigo font-mono">× {{ scale.toFixed(3) }}</span>
-          <span v-if="scalingEnabled && scaleClamped" class="text-[11px] font-bold ldp-c-warn"
+          <span class="wk-text-sm wk-font-black ldp-c-indigo wk-font-mono">× {{ scale.toFixed(3) }}</span>
+          <span v-if="scalingEnabled && scaleClamped" class="wk-text-11-px wk-font-bold ldp-c-warn"
             >字号偏小</span
           >
         </div>
         <div
-          class="flex items-center gap-1.5 bg-black/40 border border-white/10 rounded-lg px-3 py-1.5"
+          class="wk-flex wk-items-center wk-gap-1.5 wk-bg-black-40 wk-border wk-border-white-10 wk-rounded-lg wk-px-3 wk-py-1.5"
         >
-          <span class="text-xs ldp-c-muted font-bold uppercase tracking-widest">{{
+          <span class="wk-text-xs ldp-c-muted wk-font-bold wk-uppercase wk-tracking-widest">{{
             '设计基准'
           }}</span>
-          <span class="text-sm font-black ldp-c-text font-mono"
+          <span class="wk-text-sm wk-font-black ldp-c-text wk-font-mono"
             >{{ activeDesignWidth }}×{{ designHeight }}</span
           >
         </div>
         <div
-          class="flex items-center gap-1.5 bg-black/40 border border-white/10 rounded-lg px-3 py-1.5"
+          class="wk-flex wk-items-center wk-gap-1.5 wk-bg-black-40 wk-border wk-border-white-10 wk-rounded-lg wk-px-3 wk-py-1.5"
         >
-          <span class="text-xs ldp-c-muted font-bold uppercase tracking-widest">{{
+          <span class="wk-text-xs ldp-c-muted wk-font-bold wk-uppercase wk-tracking-widest">{{
             '画布'
           }}</span>
-          <span class="text-sm font-black ldp-c-text font-mono"
+          <span class="wk-text-sm wk-font-black ldp-c-text wk-font-mono"
             >{{ canvasW }}×{{ canvasH }}</span
           >
         </div>
         <div
-          class="flex items-center gap-1.5 bg-black/40 border border-white/10 rounded-lg px-3 py-1.5"
+          class="wk-flex wk-items-center wk-gap-1.5 wk-bg-black-40 wk-border wk-border-white-10 wk-rounded-lg wk-px-3 wk-py-1.5"
         >
-          <span class="text-xs ldp-c-muted font-bold uppercase tracking-widest">{{
+          <span class="wk-text-xs ldp-c-muted wk-font-bold wk-uppercase wk-tracking-widest">{{
             '实际渲染'
           }}</span>
-          <span class="text-sm font-black ldp-c-text font-mono"
+          <span class="wk-text-sm wk-font-black ldp-c-text wk-font-mono"
             >{{ viewportW }}×{{ viewportH }}</span
           >
         </div>
       </div>
-      <div v-if="!scalingEnabled" class="mt-4 pt-4 border-t border-white/5 flex items-center gap-2">
-        <Info class="w-3.5 h-3.5 ldp-c-faint shrink-0" />
-        <p class="text-xs ldp-c-muted leading-relaxed">
+      <div v-if="!scalingEnabled" class="wk-mt-4 wk-pt-4 wk-border-t wk-border-white-5 wk-flex wk-items-center wk-gap-2">
+        <Info class="wk-w-14 wk-h-14 ldp-c-faint wk-shrink-0" />
+        <p class="wk-text-xs ldp-c-muted wk-leading-relaxed">
           {{ '关闭时页面按「最大宽度」自然铺满。适合超宽显示器；平板可用户型图局部缩放，需要整屏等比时再开启。' }}
         </p>
       </div>
@@ -95,13 +95,13 @@
         bordered
       />
 
-      <div class="mt-5 space-y-5">
+      <div class="wk-mt-5 wk-space-y-5">
         <div>
-          <label class="settings-form-label mb-2">{{ '侧边功能区停靠位置' }}</label>
-          <div class="flex gap-2">
+          <label class="settings-form-label wk-mb-2">{{ '侧边功能区停靠位置' }}</label>
+          <div class="wk-flex wk-gap-2">
             <button type="button"
               :class="[
-                'flex-1 py-3 border rounded-xl font-bold transition-all text-sm',
+                'wk-flex-1 wk-py-3 wk-border wk-rounded-xl wk-font-bold wk-transition-all wk-text-sm',
                 layoutConfig.panelPosition === 'right'
                   ? 'ldp-pos-btn--active'
                   : 'ldp-pos-btn--idle',
@@ -112,7 +112,7 @@
             </button>
             <button type="button"
               :class="[
-                'flex-1 py-3 border rounded-xl font-bold transition-all text-sm',
+                'wk-flex-1 wk-py-3 wk-border wk-rounded-xl wk-font-bold wk-transition-all wk-text-sm',
                 layoutConfig.panelPosition === 'left' ? 'ldp-pos-btn--active' : 'ldp-pos-btn--idle',
               ]"
               @click="layoutConfig.panelPosition = 'left'"
@@ -122,7 +122,7 @@
           </div>
         </div>
 
-        <div class="settings-slider-group mt-5">
+        <div class="settings-slider-group wk-mt-5">
           <RangeField
             v-model="layoutConfig.pageMaxWidth"
             :label="'中控页面最大宽度'"
@@ -132,19 +132,19 @@
             unit="px"
             input-wide
           >
-            <div class="flex flex-wrap gap-2 mt-3">
+            <div class="wk-flex wk-flex-wrap wk-gap-2 wk-mt-3">
               <button
                 v-for="preset in widthPresets"
                 :key="preset.w"
                 type="button"
-                class="settings-btn-ghost text-[12px] px-3 py-1.5"
+                class="settings-btn-ghost wk-text-12-px wk-px-3 wk-py-1.5"
                 @click="$emit('apply-width-preset', preset.w)"
               >
                 {{ preset.label }}
               </button>
               <button
                 type="button"
-                class="settings-btn-accent text-[12px] px-3 py-1.5"
+                class="settings-btn-accent wk-text-12-px wk-px-3 wk-py-1.5"
                 @click="$emit('auto-match-resolution')"
               >
                 {{
@@ -154,7 +154,7 @@
                 }}
               </button>
             </div>
-            <p class="text-xs ldp-c-muted mt-2">
+            <p class="wk-text-xs ldp-c-muted wk-mt-2">
               {{
                 '平板推荐 1366×1024。可点「匹配当前屏幕」同步宽度与缩放基准高度，减少宽高比失配。'
               }}
@@ -170,7 +170,7 @@
             unit="px"
             input-wide
           >
-            <p class="text-xs ldp-c-muted mt-2">
+            <p class="wk-text-xs ldp-c-muted wk-mt-2">
               {{ '即主页右边时间/天气部件、图表占用的宽度。放大可容纳更宽图表，但会挤压户型图。' }}
             </p>
           </RangeField>

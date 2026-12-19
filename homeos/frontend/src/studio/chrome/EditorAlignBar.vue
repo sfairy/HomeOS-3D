@@ -37,6 +37,7 @@ const actions = [
       :key="action.mode"
       type="button"
       class="sc-btn sc-btn--icon"
+      :aria-label="action.title"
       :title="action.title"
       :disabled="
         (action.mode === 'distribute-x' || action.mode === 'distribute-y') &&
@@ -44,7 +45,7 @@ const actions = [
       "
       @click="editorStore.command({ type: 'align', mode: action.mode })"
     >
-      <component :is="action.icon" class="w-3.5 h-3.5" />
+      <component :is="action.icon" class="sc-icon" aria-hidden="true" />
     </button>
   </div>
 </template>

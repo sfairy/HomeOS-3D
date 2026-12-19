@@ -3,15 +3,15 @@
 .env-room-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--wk-space-4);
   min-width: 0;
 }
 
 .env-room-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 8px 12px;
+  gap: var(--wk-space-1);
+  padding: var(--wk-space-2) var(--wk-space-3);
   border-radius: var(--hos-radius-control);
   border: none;
   background: rgba(255, 255, 255, 0.05);
@@ -46,8 +46,8 @@
 .env-room-editor {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 14px;
+  gap: var(--wk-space-3-5);
+  padding: var(--wk-space-3-5);
   border-radius: var(--wk-radius-nested);
   border: var(--hos-hairline) solid var(--wk-hairline);
   background: var(--wk-nested-bg);
@@ -57,14 +57,14 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  padding-bottom: 12px;
+  gap: var(--wk-space-2-5);
+  padding-bottom: var(--wk-space-3);
   border-bottom: var(--hos-hairline) solid var(--premium-border);
 }
 
 .env-room-editor__tag {
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: var(--wk-space-1) var(--wk-space-2);
+  border-radius: var(--wk-radius-control-sm);
   font-size: var(--premium-fs-micro);
   font-weight: 600;
   color: var(--page-accent-text);
@@ -75,13 +75,13 @@
 .env-room-editor__remove {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--wk-space-1);
   margin-left: auto;
   /* 高度钉到 xs 档：chip 内边距 + 行高凑出 30px。 */
   height: var(--control-height-xs);
-  padding: 0 var(--hos-chip-pad-x, 12px);
+  padding: 0 var(--hos-chip-pad-x, var(--wk-space-3));
   border: none;
-  border-radius: 8px;
+  border-radius: var(--wk-radius-nested);
   background: transparent;
   color: var(--hos-text-secondary);
   font-size: var(--premium-fs-micro);
@@ -94,39 +94,39 @@
 
 .env-room-editor__remove:hover {
   color: var(--set-danger);
-  background: rgba(239, 68, 68, 0.1);
+  background: rgba(var(--wk-danger-rgb), 0.1);
 }
 
 .env-room-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--wk-space-3-5);
 }
 
 .env-room-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   min-width: 0;
 }
 
 .bind-env-quick-rules {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px dashed rgb(52 211 153 / 0.15);
+  margin-top: var(--wk-space-3-5);
+  padding-top: var(--wk-space-3);
+  border-top: 1px dashed rgba(var(--wk-success-rgb), 0.15);
 }
 
 .bind-env-quick-rules__title {
   font-size: var(--premium-fs-micro);
   font-weight: 600;
   color: var(--set-success);
-  margin: 0 0 4px;
+  margin: 0 0 var(--wk-space-1);
 }
 
 .bind-env-quick-rules__desc {
   font-size: var(--premium-fs-micro);
   color: var(--wk-muted-dim);
-  margin: 0 0 10px;
+  margin: 0 0 var(--wk-space-2-5);
 }
 
 .env-room-field__label--accent {

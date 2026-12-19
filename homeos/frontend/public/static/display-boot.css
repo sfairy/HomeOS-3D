@@ -5,16 +5,16 @@
  * 在浅色模式的平板/大屏上开机会先闪一帧浅灰（#edf0f2），再切到应用深色主题，
  * 视觉上等同「白闪」。产品是墙面中控常亮屏，首帧必须是最终配色的深色。
  * 值与 packages/shared/src/styles/design-tokens.css 的 canonical 令牌一致：
- *   --display-boot-bg   = --hos-bg-canvas  #070a0f
- *   --display-boot-fg   = --hos-fg-1       #f2f5f8
- *   --display-boot-muted= --hos-fg-3       #6f7f90
+ *   --display-boot-bg   = --wk-bg-deep     #0a0f14
+ *   --display-boot-fg   = --wk-ink-body    #d9e0e5
+ *   --display-boot-muted= --wk-muted       #8794a1
  * 注意：本文件由 display.html 等首屏内联/前置加载，不能依赖应用样式表。
  */
 :root {
   color-scheme: dark;
-  --display-boot-bg: #070a0f;
-  --display-boot-fg: #f2f5f8;
-  --display-boot-muted: #8c9aa9;
+  --display-boot-bg: var(--wk-bg-deep, #0a0f14);
+  --display-boot-fg: var(--wk-ink-body, #d9e0e5);
+  --display-boot-muted: var(--wk-muted, #8794a1);
 }
 #display-splash {
   position: fixed;
@@ -111,7 +111,7 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: radial-gradient(ellipse, rgba(245, 164, 11, 0.1), transparent 66%);
+  background: radial-gradient(ellipse, var(--wk-accent-soft, rgba(255, 157, 46, 0.12)), transparent 66%);
   opacity: 0;
   animation: display-boot-breathe 1.9s ease-in-out 1.4s infinite;
   pointer-events: none;
@@ -149,7 +149,7 @@
   cursor: pointer;
 }
 #display-splash-actions button:focus-visible {
-  outline: 2px solid #f5a40b;
+  outline: 2px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
   outline-offset: 3px;
 }
 #display-splash.is-complete .display-splash-logo {

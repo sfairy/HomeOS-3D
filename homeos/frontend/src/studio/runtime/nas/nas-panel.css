@@ -7,9 +7,9 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  height: 100%;
+  height: auto;
   gap: 10px;
-  color: #e3e9e6;
+  color: var(--wk-ink, #f5f7f9);
 }
 .i3d-nas-panel[hidden] {
   display: none;
@@ -28,8 +28,8 @@
   margin: 0;
   padding: 8px 10px;
   border-radius: 9px;
-  background: #ffffff08;
-  color: #9caaa4;
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
+  color: var(--wk-muted, #8794a1);
   font-size: 12px;
 }
 .i3d-nas-metrics {
@@ -39,12 +39,12 @@
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: rgba(183, 204, 193, 0.28) transparent;
+  scrollbar-color: var(--wk-ink-body, #d9e0e5) transparent;
   padding-right: 6px;
 }
 .i3d-nas-metrics:hover,
 .i3d-nas-metrics:focus-within {
-  scrollbar-color: rgba(198, 220, 207, 0.48) transparent;
+  scrollbar-color: var(--wk-ink-body, #d9e0e5) transparent;
 }
 @supports selector(::-webkit-scrollbar) {
   .i3d-nas-metrics,
@@ -65,18 +65,18 @@
     min-height: 32px;
     border: 2px solid transparent;
     border-radius: 99px;
-    background: #b7ccc147;
+    background: var(--wk-cell-soft-hover);
     background-clip: padding-box;
   }
   .i3d-nas-metrics:hover::-webkit-scrollbar-thumb,
   .i3d-nas-metrics:focus-within::-webkit-scrollbar-thumb {
-    background-color: #c6dccf7a;
+    background-color: var(--wk-cell-soft-hover);
   }
   .i3d-nas-metrics::-webkit-scrollbar-thumb:hover {
-    background-color: #d7eae0a6;
+    background-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
   }
   .i3d-nas-metrics::-webkit-scrollbar-thumb:active {
-    background-color: #e1f1e8cc;
+    background-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
   }
   .i3d-nas-metrics::-webkit-scrollbar-button {
     display: none;
@@ -90,7 +90,7 @@
 .i3d-nas-group h4 {
   margin: 0 0 5px;
   font-size: 11px;
-  color: #9caea4;
+  color: var(--wk-muted, #8794a1);
   letter-spacing: 0.08em;
 }
 /* NAS 根节点也带 .i3d-climate-panel，会吃到扩展卡网格的「100% + 8px / margin-right:-8px」；这里的滚动区自带右内边距和滚动条槽，再外扩 8px 右列卡片的右边框就被裁掉。 */
@@ -111,16 +111,16 @@
   position: relative;
   overflow: hidden;
   padding: 8px;
-  border: 1px solid #ffffff10;
+  border: 1px solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
   border-radius: 10px;
-  background: #ffffff04;
+  background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
 }
 .i3d-nas-metric.is-wide {
   grid-column: 1 / -1;
 }
 .i3d-nas-metric span {
   min-width: 0;
-  color: #9eaba5;
+  color: var(--wk-muted, #8794a1);
   font-size: 11px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -139,16 +139,16 @@
   white-space: nowrap;
 }
 .i3d-nas-metric.is-warning strong {
-  color: #efbd70;
+  color: var(--wk-accent-text, #ffc071);
 }
 .i3d-nas-metric.is-unavailable strong {
-  color: #68756e;
+  color: var(--wk-muted-dim, #6f7d88);
 }
 .i3d-nas-meta {
   flex-shrink: 0;
   margin: 0 0 0 auto;
   font-size: 11px;
-  color: #7f9187;
+  color: var(--wk-muted, #8794a1);
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {

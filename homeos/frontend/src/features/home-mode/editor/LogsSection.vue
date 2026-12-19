@@ -89,7 +89,7 @@
                 @click="toggleExpand(row.id)"
               >
                 <ChevronDown
-                  :class="['hm-log-card__expand-icon', expandedLogId === row.id && 'rotate-180']"
+                  :class="['hm-log-card__expand-icon', expandedLogId === row.id && 'wk-rotate-180']"
                 />
               </button>
             </div>

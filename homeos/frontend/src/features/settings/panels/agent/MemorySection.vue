@@ -10,7 +10,7 @@
         :description="'别名把「客厅灯」这类说法映射到具体实体；偏好记录你长期表达的照明亮度、温度等习惯。只对当前账号生效，删除后下一轮对话立即失效。'"
       >
         <template #actions>
-          <button type="button" class="settings-btn-ghost shrink-0" :disabled="loading" @click="refresh">
+          <button type="button" class="settings-btn-ghost wk-shrink-0" :disabled="loading" @click="refresh">
             {{ loading ? '刷新中…' : '刷新' }}
           </button>
         </template>
@@ -23,14 +23,14 @@
       <div class="agent-model-body">
         <div class="settings-form-grid settings-form-grid--2 agent-form-block">
           <div>
-            <label class="settings-form-label mb-1.5">类型</label>
+            <label class="settings-form-label wk-mb-1.5">类型</label>
             <HosSelect v-model="draftKind" variant="settings" block :searchable="false">
               <option value="preference">长期偏好</option>
               <option value="alias">别名</option>
             </HosSelect>
           </div>
           <div>
-            <label class="settings-form-label mb-1.5">
+            <label class="settings-form-label wk-mb-1.5">
               {{ draftKind === 'alias' ? '说法' : '说明（可留空）' }}
             </label>
             <input aria-label="draftKind === 'alias' ? '如：客厅主灯' : '如：睡觉亮度'"
@@ -44,7 +44,7 @@
         </div>
 
         <div class="agent-form-block">
-          <label class="settings-form-label mb-1.5">
+          <label class="settings-form-label wk-mb-1.5">
             {{ draftKind === 'alias' ? '映射到（实体 ID 或标准名）' : '偏好内容' }}
           </label>
           <input aria-label="draftKind === 'alias' ? 'light.living_room_main' : '睡觉时把灯调到 20%'"
@@ -57,7 +57,7 @@
           />
         </div>
 
-        <div class="agent-form-block flex items-center gap-2">
+        <div class="agent-form-block wk-flex wk-items-center wk-gap-2">
           <button
             type="button"
             class="settings-btn-accent"
@@ -94,7 +94,7 @@
             </div>
             <button
               type="button"
-              class="settings-btn-ghost shrink-0"
+              class="settings-btn-ghost wk-shrink-0"
               :disabled="saving"
               @click="forget(item)"
             >
@@ -226,9 +226,9 @@ onMounted(refresh)
 
 .agent-memory-kind {
   display: inline-block;
-  margin-right: 6px;
-  padding: 0 6px;
-  border-radius: 6px;
+  margin-right: var(--wk-space-1-5);
+  padding: 0 var(--wk-space-1-5);
+  border-radius: var(--wk-radius-control-sm);
   font-size: var(--wk-fs-sm);
   color: var(--hos-text-secondary);
   background: rgba(255, 255, 255, 0.08);

@@ -17,8 +17,8 @@ defineProps({
 <template>
   <div v-if="!loading" class="linkage-presence-meta">
     <span :class="['linkage-presence-status', showHomeSummaryStyle && 'linkage-presence-status--home']">
-      <Home v-if="showHomeSummaryStyle" class="w-3.5 h-3.5 shrink-0" />
-      <MapPin v-else class="w-3.5 h-3.5 shrink-0" />
+      <Home v-if="showHomeSummaryStyle" class="wk-w-14 wk-h-14 wk-shrink-0" />
+      <MapPin v-else class="wk-w-14 wk-h-14 wk-shrink-0" />
       {{ summaryText }}
     </span>
     <span class="linkage-presence-mode">{{ modeHint }}</span>

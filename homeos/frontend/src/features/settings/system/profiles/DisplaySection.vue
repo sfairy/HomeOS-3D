@@ -43,23 +43,23 @@
           }}</span>
         </header>
 
-        <div v-if="showCreateProfile" class="settings-note-box mb-4">
-          <p class="pd-section-eyebrow font-bold mb-3 uppercase tracking-wider text-[12px]">
+        <div v-if="showCreateProfile" class="settings-note-box wk-mb-4">
+          <p class="pd-section-eyebrow wk-font-bold wk-mb-3 wk-uppercase wk-tracking-wider wk-text-12-px">
             {{ '新方案 ID（推荐使用设备名称）' }}
           </p>
-          <div class="flex flex-col gap-3 sm:flex-row">
+          <div class="wk-flex wk-flex-col wk-gap-3 wk-sm-flex-row">
             <input aria-label="'输入新方案唯一 ID...'"
               v-model="newProfileName"
               type="text"
               :placeholder="'输入新方案唯一 ID...'"
-              class="settings-field flex-1"
+              class="settings-field wk-flex-1"
               @keyup.enter="createNewProfile"
             />
-            <button type="button" class="settings-btn-accent shrink-0" @click="createNewProfile">
+            <button type="button" class="settings-btn-accent wk-shrink-0" @click="createNewProfile">
               {{ '确认克隆' }}
             </button>
           </div>
-          <p class="text-[12px] pd-desc mt-2">
+          <p class="wk-text-12-px pd-desc wk-mt-2">
             {{ '从当前 UI 布局克隆一份新方案，不含联动器与系统参数。' }}
           </p>
         </div>
@@ -91,7 +91,7 @@
                   >
                 </div>
                 <p class="profile-card__meta">{{ formatLastSaved(p.updatedAt) }}</p>
-                <p class="profile-card__id font-mono">{{ p.projectId }}</p>
+                <p class="profile-card__id wk-font-mono">{{ p.projectId }}</p>
               </div>
             </div>
             <div class="profile-card__actions">
@@ -103,7 +103,7 @@
                 :aria-label="'切换到此方案'"
                 @click="switchToProfile(p.projectId)"
               >
-                <RefreshCw class="w-4 h-4" />
+                <RefreshCw class="wk-w-16 wk-h-16" />
               </button>
               <button
                 v-if="p.projectId !== layoutStore.activeProfileId && p.projectId !== 'default'"
@@ -113,7 +113,7 @@
                 :aria-label="'删除方案'"
                 @click="onDeleteProfile(p.projectId)"
               >
-                <Trash2 class="w-4 h-4" />
+                <Trash2 class="wk-w-16 wk-h-16" />
               </button>
             </div>
           </article>
@@ -141,23 +141,23 @@
 
       <div class="pd-bind-row">
         <div class="settings-note-box pd-local-box">
-          <p class="pd-section-eyebrow font-bold mb-2 uppercase tracking-wider text-[12px]">
+          <p class="pd-section-eyebrow wk-font-bold wk-mb-2 wk-uppercase wk-tracking-wider wk-text-12-px">
             {{ '本终端' }}
           </p>
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="min-w-0">
+          <div class="wk-flex wk-flex-wrap wk-items-center wk-justify-between wk-gap-3">
+            <div class="wk-min-w-0">
               <p class="pd-local-title">{{ localTerminalLabel }}</p>
-              <p class="text-[12px] pd-mono-faint font-mono mt-0.5">
+              <p class="wk-text-12-px pd-mono-faint wk-font-mono wk-mt-0.5">
                 {{ shortClientId(localClientId) }}
               </p>
-              <p class="text-[12px] pd-info-text mt-1">
+              <p class="wk-text-12-px pd-info-text wk-mt-1">
                 {{ '当前方案' }}:
-                <span class="pd-accent-mono font-mono">{{ localBinding.profileId }}</span>
+                <span class="pd-accent-mono wk-font-mono">{{ localBinding.profileId }}</span>
               </p>
             </div>
             <button
               type="button"
-              class="settings-btn-accent text-xs shrink-0"
+              class="settings-btn-accent wk-text-xs wk-shrink-0"
               :disabled="bindingActionLoading"
               @click="bindCurrentTerminal"
             >
@@ -167,13 +167,13 @@
         </div>
 
         <div class="settings-note-box">
-          <p class="pd-section-eyebrow-neutral font-bold mb-2 uppercase tracking-wider text-[12px]">
+          <p class="pd-section-eyebrow-neutral wk-font-bold wk-mb-2 wk-uppercase wk-tracking-wider wk-text-12-px">
             {{ '新终端默认策略' }}
           </p>
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="wk-flex wk-flex-wrap wk-items-center wk-gap-3">
             <HosSelect
               variant="settings"
-              trigger-class="text-xs max-w-xs"
+              trigger-class="wk-text-xs wk-max-w-320"
               v-model="newTerminalDefault"
               :disabled="defaultsLoading || defaultsSaving"
             >
@@ -182,21 +182,21 @@
             </HosSelect>
             <button
               type="button"
-              class="settings-btn-ghost text-xs"
+              class="settings-btn-ghost wk-text-xs"
               :disabled="defaultsSaving"
               @click="saveNewTerminalDefault"
             >
               {{ defaultsSaving ? '保存中…' : '保存策略' }}
             </button>
           </div>
-          <p class="text-[12px] pd-desc mt-2">
+          <p class="wk-text-12-px pd-desc wk-mt-2">
             {{ '无 URL、无本地缓存、无绑定时，新设备使用上述策略。' }}
           </p>
         </div>
       </div>
 
-      <div class="mt-4 pt-4 border-t border-white/5">
-        <header class="profile-section__head mb-3">
+      <div class="wk-mt-4 wk-pt-4 wk-border-t wk-border-white-5">
+        <header class="profile-section__head wk-mb-3">
           <div>
             <p class="profile-section__eyebrow">{{ '跨设备绑定' }}</p>
             <h3 class="profile-section__title">{{ '已注册终端' }}</h3>
@@ -222,7 +222,7 @@
                       '本机'
                     }}</span>
                   </div>
-                  <p class="profile-card__meta font-mono text-[12px]">
+                  <p class="profile-card__meta wk-font-mono wk-text-12-px">
                     {{ shortClientId(b.clientId) }}
                   </p>
                   <div class="profile-card__bind-row">
@@ -255,12 +255,12 @@
                   :disabled="bindingActionLoading"
                   @click="removeTerminalBinding(b.clientId)"
                 >
-                  <Trash2 class="w-4 h-4" />
+                  <Trash2 class="wk-w-16 wk-h-16" />
                 </button>
               </div>
             </article>
           </div>
-          <p v-else class="text-[12px] pd-desc">
+          <p v-else class="wk-text-12-px pd-desc">
             {{ '暂无终端绑定；在各设备上切换方案后将自动注册。' }}
           </p>
         </ApiQueryState>

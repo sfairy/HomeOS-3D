@@ -1,7 +1,7 @@
 /** 舞台浏览手势的**装配**。 */
 
 import { applyViewGestureIntent, type OrbitLike } from './view-camera'
-import { installViewGestures } from '../view-gestures'
+import { installIntentViewGestures } from '../view-gestures'
 
 /** 舞台手势装配的可注入依赖。 */
 type StageViewGesturesOptions = {
@@ -21,7 +21,7 @@ type StageViewGesturesOptions = {
 
 /** 装上手势，返回句柄。`claim` 恒为 true：能否开始已经由 `canStart` 判定过；这里再拒绝一次只会让「拖到一半发现不认」这种半途状态出现。 */
 export function installStageViewGestures(options: StageViewGesturesOptions) {
-  return installViewGestures({
+  return installIntentViewGestures({
     surface: options.surface,
     minIntervalMs: 16,
     canStart: options.canStart,

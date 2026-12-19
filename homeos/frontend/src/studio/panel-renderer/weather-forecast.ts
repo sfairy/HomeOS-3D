@@ -1,6 +1,9 @@
 /** 天气预报弹窗。后端 `/api/v1/ha/weather/forecast` 会按类型做上限裁剪，这里只负责缓存与竞态取消。 */
 import { meteoconUrl, weatherVisual } from './controls/weather-chart-runtime'
 import { withRequestTimeout } from '@/studio/shared/util/request-timeout'
+import { normalizeSceneStyle, type SceneStyleId } from '@/studio/shared/scene-styles'
+
+let forecastPanelSequence = 0
 
 const FORECAST_TYPE_LABELS: Record<string, string> = {
   daily: '日预报',
@@ -36,7 +39,7 @@ export function weatherActionComponent(weatherComponent: any) {
 }
 
 /** 弹窗主题跟随页面里最大的 interaction3d 控件；找不到就回到默认主题。 */
-export function weatherSceneStyle(sceneDocument: any, page: any) {
+export function weatherSceneStyle(sceneDocument: any, page: any): SceneStyleId {
   const sharedById = new Map((sceneDocument?.sharedComponents || []).map((shared: any) => [shared.id, shared])),
     flattenVisible = (componentList: any[] | undefined): any[] =>
       (componentList || []).flatMap((componentEntry: any) =>
@@ -55,15 +58,13 @@ export function weatherSceneStyle(sceneDocument: any, page: any) {
       ...(page?.components || []),
       ...(page?.sharedComponentIds || []).map((sharedId: any) => sharedById.get(sharedId)).filter(Boolean),
     ]
-  return (
+  const sceneComponent =
     biggestScene(pageComponents) ||
     biggestScene([
       ...(sceneDocument?.sharedComponents || []),
       ...(sceneDocument?.pages || []).flatMap((scenePage: any) => scenePage.components || []),
     ])
-  )?.properties?.sceneStyle === 'warm-wood'
-    ? 'warm-wood'
-    : 'default'
+  return normalizeSceneStyle(sceneComponent?.properties?.sceneStyle)
 }
 
 interface WeatherForecastResponse {
@@ -196,6 +197,7 @@ export function createWeatherForecast({
   document: forecastDocument = document,
 }: any) {
   const forecastEntityId = weatherComponent.bindings.entity.entityId,
+    forecastPanelId = 'hb-weather-forecast-panel-' + ++forecastPanelSequence,
     createForecastElement = (tagName: string, className = '', textContent = '') => {
       const element = forecastDocument.createElement(tagName)
       return ((element.className = className), (element.textContent = textContent), element)
@@ -222,7 +224,9 @@ export function createWeatherForecast({
   forecastHeadingBox.append(forecastHeadingTitle, forecastHeadingSubtitle)
   const forecastCurrent = createForecastElement('div', 'hb-weather-forecast-current'),
     forecastCurrentTemperature = createForecastElement('strong')
-  forecastHeading.append(forecastHeadingBox, forecastCurrent)
+  const forecastCloseButton = createForecastElement('button', 'hb-weather-forecast-close', '×')
+  ;(forecastCloseButton.type = 'button'), forecastCloseButton.setAttribute('aria-label', '关闭天气预报')
+  forecastHeading.append(forecastHeadingBox, forecastCurrent, forecastCloseButton)
   const forecastHint = createForecastElement('p', 'hb-weather-forecast-hint'),
     forecastToolbar = createForecastElement('div', 'hb-weather-forecast-toolbar'),
     forecastTabs = createForecastElement('div', 'hb-weather-forecast-tabs'),
@@ -231,7 +235,9 @@ export function createWeatherForecast({
     forecastTabs.setAttribute('aria-label', '预报类型'),
     forecastToolbar.append(forecastTabs, forecastNote)
   const forecastBody = createForecastElement('section', 'hb-weather-forecast-body')
-  forecastBody.setAttribute('aria-live', 'polite')
+  ;(forecastBody.id = forecastPanelId),
+    forecastBody.setAttribute('role', 'tabpanel'),
+    forecastBody.setAttribute('aria-live', 'polite')
   const forecastFeedback = createForecastElement('div', 'hb-weather-forecast-feedback'),
     forecastFeedbackText = createForecastElement('p'),
     forecastRetryButton = createForecastElement('button', '', '重试')
@@ -256,12 +262,14 @@ export function createWeatherForecast({
     isDisposed = false,
     currentState: any = null,
     lastSupportedFeatures: any = null,
-    lastEntityAvailable = true
+    lastEntityAvailable = true,
+    dismissHandler: ((activation?: 'keyboard' | 'pointer') => void) | null = null
   const forecastSession = new WeatherForecastSession(
     forecastEntityId,
     (sessionState: any) => {
       if (sessionState.status === 'loading') {
         ;(activeForecastType = sessionState.type),
+          syncForecastTabState(),
           (forecastBody.hidden = true),
           (forecastFeedback.hidden = false),
           (forecastFeedbackText.textContent = '正在读取天气预报…'),
@@ -326,17 +334,34 @@ export function createWeatherForecast({
       (conditionLabel ? '' : '')
   }
 
+  function activateForecastTab(tabElement: HTMLElement) {
+    const nextType = tabElement.dataset.type
+    nextType && nextType !== activeForecastType && forecastSession.load(nextType)
+  }
+
+  function syncForecastTabState() {
+    const tabElements = Array.from(forecastTabs.children) as HTMLElement[]
+    let matchedSelected = false
+    for (const tabElement of tabElements) {
+      const isSelected = tabElement.dataset.type === activeForecastType
+      if (isSelected) matchedSelected = true
+      tabElement.setAttribute('aria-selected', String(isSelected))
+      tabElement.tabIndex = isSelected ? 0 : -1
+      if (isSelected) forecastBody.setAttribute('aria-labelledby', tabElement.id)
+    }
+    if (!matchedSelected && tabElements[0]) {
+      tabElements[0].tabIndex = 0
+      forecastBody.setAttribute('aria-labelledby', tabElements[0].id)
+    }
+  }
+
   function renderForecastTabs() {
     const supportedTypes = (forecastData?.supportedTypes || []).filter(
       (typeName: any) => FORECAST_TYPE_LABELS[typeName],
     )
     forecastToolbar.hidden = supportedTypes.length === 0
     if (forecastTabs.dataset.types === supportedTypes.join(',')) {
-      for (const tabElement of forecastTabs.children)
-        tabElement.setAttribute(
-          'aria-selected',
-          String((tabElement as HTMLElement).dataset.type === activeForecastType),
-        )
+      syncForecastTabState()
       return
     }
     ;(forecastTabs.dataset.types = supportedTypes.join(',')), forecastTabs.replaceChildren()
@@ -354,12 +379,13 @@ export function createWeatherForecast({
       ;(tabElement.type = 'button'),
         tabElement.setAttribute('role', 'tab'),
         tabElement.setAttribute('aria-selected', String(typeName === activeForecastType)),
+        tabElement.setAttribute('aria-controls', forecastPanelId),
+        (tabElement.id = forecastPanelId + '-tab-' + typeName),
         (tabElement.dataset.type = typeName),
-        tabElement.addEventListener('click', () => {
-          typeName !== activeForecastType && forecastSession.load(typeName)
-        }),
+        tabElement.addEventListener('click', () => activateForecastTab(tabElement)),
         forecastTabs.append(tabElement)
     }
+    syncForecastTabState()
     forecastToolbar.hidden = forecastTabs.childElementCount === 0
   }
 
@@ -609,7 +635,25 @@ export function createWeatherForecast({
     renderForecastCurrent(forecastData)
   }
 
+  forecastTabs.addEventListener('keydown', (keyboardEvent: KeyboardEvent) => {
+    const targetTab = (keyboardEvent.target as HTMLElement | null)?.closest<HTMLElement>('[role="tab"]')
+    if (!targetTab || !forecastTabs.contains(targetTab)) return
+    const tabElements = Array.from(forecastTabs.children) as HTMLElement[],
+      currentIndex = tabElements.indexOf(targetTab)
+    let nextIndex = -1
+    if (keyboardEvent.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabElements.length
+    else if (keyboardEvent.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabElements.length) % tabElements.length
+    else if (keyboardEvent.key === 'Home') nextIndex = 0
+    else if (keyboardEvent.key === 'End') nextIndex = tabElements.length - 1
+    if (nextIndex < 0 || !tabElements[nextIndex]) return
+    keyboardEvent.preventDefault()
+    const nextTab = tabElements[nextIndex]
+    nextTab.focus({ preventScroll: true })
+    activateForecastTab(nextTab)
+  })
+
   return (
+    forecastCloseButton.addEventListener('click', () => dismissHandler?.('pointer')),
     forecastRetryButton.addEventListener('click', () => void forecastSession.load('auto', true)),
     forecastPreviousButton.addEventListener('click', () => {
       ;(forecastPageOffset = Math.max(0, forecastPageOffset - (activeForecastType === 'hourly' ? 6 : 5))),
@@ -627,8 +671,11 @@ export function createWeatherForecast({
       card: forecastCard,
       load: () => forecastSession.load(),
       syncState: syncForecastState,
+      setDismiss(handler: ((activation?: 'keyboard' | 'pointer') => void) | null) {
+        dismissHandler = handler
+      },
       dispose() {
-        ;(isDisposed = true), forecastSession.dispose()
+        ;(isDisposed = true), (dismissHandler = null), forecastSession.dispose()
       },
     }
   )

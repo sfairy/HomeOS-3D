@@ -534,13 +534,13 @@
     0 0 20px rgba(255, 214, 10, 0.08);
 }
 
-/* 信息通知：蓝色主题 */
+/* 信息通知：琥珀主题 */
 .notification-item.info {
-  background: rgba(10, 132, 255, 0.08);
-  border-color: rgba(10, 132, 255, 0.2);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.08));
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.2));
   box-shadow:
     0 8px 32px rgba(0, 0, 0, 0.3),
-    0 0 20px rgba(10, 132, 255, 0.08);
+    0 0 20px var(--wk-accent-soft, rgba(255, 157, 46, 0.08));
 }
 
 /* 通知入场/离场过渡动画 */
@@ -565,7 +565,8 @@
   position: relative;
   width: 100%;
   border-radius: var(--hos-radius-pill);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   overflow: hidden;
 }
 
@@ -596,7 +597,7 @@
 }
 
 .v-progress--interactive:focus-visible {
-  outline: 2px solid rgba(10, 132, 255, 0.55);
+  outline: var(--wk-focus-outline, 2px solid #ffb358);
   outline-offset: 2px;
 }
 

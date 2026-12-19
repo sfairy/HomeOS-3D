@@ -254,6 +254,11 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       return entityDeviceId ? String(ctx.deviceNamesByDeviceId?.get(entityDeviceId) || '') : ''
     },
     pickers: ctx.editorPickers,
+    getEntityTranslations: () => ({
+      entityTranslations: ctx.editorRenderer?.entityTranslations,
+      entityTranslationSource: ctx.editorRenderer?.entityCatalogSource,
+      entityMetadata: ctx.editorRenderer?.entityMetadata,
+    }),
     enhanceControls: (controlsRoot: any) => {
       ctx.selectableEntities(controlsRoot), ctx.destroyDashboardPreview(controlsRoot), ctx.formatLastSeen(controlsRoot)
     },

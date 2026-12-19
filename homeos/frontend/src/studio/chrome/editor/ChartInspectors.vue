@@ -515,9 +515,9 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             <div id="event-log-wall-title-align"
                                 class="navigation-segmented-options three-columns" role="group"
                                 aria-label="标题对齐方式">
-                                <button type="button" data-event-log-wall-title-align="left">左</button>
-                                <button type="button" data-event-log-wall-title-align="center">中</button>
-                                <button type="button" data-event-log-wall-title-align="right">右</button>
+                                <button type="button" data-event-log-wall-title-align="left" aria-label="标题左对齐" title="左对齐" aria-pressed="false">左</button>
+                                <button type="button" data-event-log-wall-title-align="center" aria-label="标题居中" title="居中" aria-pressed="false">中</button>
+                                <button type="button" data-event-log-wall-title-align="right" aria-label="标题右对齐" title="右对齐" aria-pressed="false">右</button>
                             </div>
                         </div>
                     </div>

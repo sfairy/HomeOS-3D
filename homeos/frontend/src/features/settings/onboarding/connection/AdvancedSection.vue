@@ -2,14 +2,14 @@
 <template>
   <div class="settings-conn-advanced">
     <div class="settings-conn-advanced__head">
-      <div class="flex items-start gap-3 min-w-0">
+      <div class="wk-flex wk-items-start wk-gap-3 wk-min-w-0">
         <div
           class="settings-conn-advanced__icon"
           :class="`settings-conn-advanced__icon--${haWsModeBadgeMod}`"
         >
-          <Radio class="w-4 h-4" />
+          <Radio class="wk-w-16 wk-h-16" />
         </div>
-        <div class="min-w-0">
+        <div class="wk-min-w-0">
           <p class="settings-conn-advanced__title">{{ 'HA WebSocket 集群角色' }}</p>
           <p class="settings-conn-advanced__desc">{{ haWsModeDesc }}</p>
         </div>
@@ -24,28 +24,28 @@
     </div>
     <div class="settings-conn-advanced__actions">
       <RouterLink :to="SETTINGS_ROUTES.params('haConnector')" class="settings-conn-advanced__link">
-        <Radio class="w-3.5 h-3.5" />
+        <Radio class="wk-w-14 wk-h-14" />
         <span>{{ 'HA 连接器' }}</span>
         <span class="settings-conn-advanced__link-sep">→</span>
         <span>{{ '高级参数' }}</span>
         <ArrowRight />
       </RouterLink>
       <RouterLink :to="SETTINGS_ROUTES.params('wsPush')" class="settings-conn-advanced__link">
-        <Gauge class="w-3.5 h-3.5" />
+        <Gauge class="wk-w-14 wk-h-14" />
         <span>{{ 'WebSocket 推送' }}</span>
         <span class="settings-conn-advanced__link-sep">→</span>
         <span>{{ '高级参数' }}</span>
         <ArrowRight />
       </RouterLink>
       <RouterLink :to="SETTINGS_ROUTES.params('stateStore')" class="settings-conn-advanced__link">
-        <Database class="w-3.5 h-3.5" />
+        <Database class="wk-w-14 wk-h-14" />
         <span>{{ '状态缓存' }}</span>
         <span class="settings-conn-advanced__link-sep">→</span>
         <span>{{ '高级参数' }}</span>
         <ArrowRight />
       </RouterLink>
       <RouterLink :to="SETTINGS_ROUTES.params('ops')" class="settings-conn-advanced__link">
-        <Server class="w-3.5 h-3.5" />
+        <Server class="wk-w-14 wk-h-14" />
         <span>{{ '运维清理' }}</span>
         <span class="settings-conn-advanced__link-sep">→</span>
         <span>{{ '高级参数' }}</span>

@@ -11,10 +11,10 @@
   >
     <template #actions>
       <button type="button" class="settings-btn-accent" :disabled="loading" @click="refreshCurrentSection">
-        <RefreshCw :class="['w-5 h-5', loading && 'animate-spin']" /> {{ '刷新' }}
+        <RefreshCw :class="['wk-w-20 wk-h-20', loading && 'wk-animate-spin']" /> {{ '刷新' }}
       </button>
       <button v-if="diag?.copyText" type="button" class="settings-btn-ghost" @click="copyDiag">
-        <Copy class="w-5 h-5" /> {{ '复制诊断' }}
+        <Copy class="wk-w-20 wk-h-20" /> {{ '复制诊断' }}
       </button>
     </template>
 
@@ -36,7 +36,7 @@
           :disabled="loading"
           @click="refreshCurrentSection"
         >
-          <RefreshCw :class="['w-3.5 h-3.5', loading && 'animate-spin']" />
+          <RefreshCw :class="['wk-w-14 wk-h-14', loading && 'wk-animate-spin']" />
           {{ '重试' }}
         </button>
       </div>

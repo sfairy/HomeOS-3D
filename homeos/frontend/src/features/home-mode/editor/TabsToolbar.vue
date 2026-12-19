@@ -20,7 +20,7 @@ function onTabChange(id: string) {
     :tabs="displayModeTabs"
     toolbar
     sortable
-    class="hm-mode-tabs-toolbar shrink-0"
+    class="hm-mode-tabs-toolbar wk-shrink-0"
     @update:model-value="onTabChange"
     @reorder="emit('reorder', $event)"
   >
@@ -32,7 +32,7 @@ function onTabChange(id: string) {
         :aria-label="'初始化默认'"
         @click="emit('seed')"
       >
-        <Sparkles class="w-3.5 h-3.5 shrink-0" />
+        <Sparkles class="wk-w-14 wk-h-14 wk-shrink-0" />
         <span class="orch-toolbar-btn-label">{{ '初始化默认' }}</span>
       </button>
       <button
@@ -42,18 +42,18 @@ function onTabChange(id: string) {
         :aria-label="'导出'"
         @click="emit('export')"
       >
-        <Download class="w-3.5 h-3.5" />
+        <Download class="wk-w-14 wk-h-14" />
       </button>
       <label
-        class="orch-toolbar-btn orch-toolbar-btn--compact cursor-pointer icon-btn"
+        class="orch-toolbar-btn orch-toolbar-btn--compact wk-cursor-pointer icon-btn"
         :title="'导入'"
         aria-label="导入"
       >
-        <Upload class="w-3.5 h-3.5" />
+        <Upload class="wk-w-14 wk-h-14" />
         <input
           type="file"
           accept="application/json,.json"
-          class="hidden"
+          class="wk-hidden"
           @change="emit('import', $event)"
         />
       </label>
@@ -64,7 +64,7 @@ function onTabChange(id: string) {
         :aria-label="'新建模式'"
         @click="emit('create')"
       >
-        <Plus class="w-3.5 h-3.5 shrink-0" />
+        <Plus class="wk-w-14 wk-h-14 wk-shrink-0" />
         <span class="orch-toolbar-btn-label">{{ '新建模式' }}</span>
       </button>
     </template>

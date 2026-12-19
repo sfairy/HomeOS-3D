@@ -9,11 +9,11 @@
   >
     <template #actions>
       <button type="button" class="settings-btn-ghost" :disabled="refreshing" @click="refresh">
-        <RefreshCw :class="['w-4 h-4', refreshing && 'animate-spin']" />
+        <RefreshCw :class="['wk-w-16 wk-h-16', refreshing && 'wk-animate-spin']" />
         {{ '按当前设备重建' }}
       </button>
       <button type="button" class="settings-btn-accent" :disabled="loading" @click="load">
-        <RefreshCw :class="['w-4 h-4', loading && 'animate-spin']" />
+        <RefreshCw :class="['wk-w-16 wk-h-16', loading && 'wk-animate-spin']" />
         {{ '刷新' }}
       </button>
     </template>
@@ -36,7 +36,7 @@
             :title="'规则已给出明确类型，确认后语音才会自动选中它们'"
             @click="confirmAllAuto"
           >
-            <Wand2 :class="['w-4 h-4', batchSaving && 'animate-pulse']" />
+            <Wand2 :class="['wk-w-16 wk-h-16', batchSaving && 'wk-animate-pulse']" />
             {{ batchSaving ? '确认中…' : `确认 ${autoConfirmable.length} 台` }}
           </button>
         </template>
@@ -66,7 +66,7 @@
             :aria-pressed="onlyPending"
             @click="onlyPending = !onlyPending"
           >
-            <Filter class="w-3.5 h-3.5" />
+            <Filter class="wk-w-14 wk-h-14" />
             {{ '只看待确认' }}
             <span class="dp-chip__count">{{ pendingCount }}</span>
           </button>
@@ -209,7 +209,7 @@
                 :disabled="saving === item.entityId || item.aliases.length >= MAX_ALIASES"
                 @click="addAlias(item)"
               >
-                <Plus class="w-3.5 h-3.5" />
+                <Plus class="wk-w-14 wk-h-14" />
                 {{ '加别名' }}
               </button>
               <span v-if="!item.aliases.length" class="dp-row__alias-hint">

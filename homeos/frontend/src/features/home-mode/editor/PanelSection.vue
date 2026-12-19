@@ -121,17 +121,17 @@ onScopeDispose(() => setHomeModePanelBridge(null))
     :class="[
       'home-mode-panel',
       embedded && 'home-mode-panel--embedded',
-      'flex flex-col h-full overflow-hidden',
+      'wk-flex wk-flex-col wk-h-full wk-overflow-hidden',
     ]"
     :style="homeModeAccentVars"
   >
     <div
       v-if="!embedded"
-      class="flex items-center justify-between px-6 py-3 border-b border-white/[0.06] shrink-0"
+      class="wk-flex wk-items-center wk-justify-between wk-px-6 wk-py-3 wk-border-b wk-border-white-6 wk-shrink-0"
     >
       <div>
-        <h2 class="text-sm font-bold text-white">{{ '家庭模式' }}</h2>
-        <p class="text-[12px] hp-text-tertiary mt-0.5">
+        <h2 class="wk-text-sm wk-font-bold wk-text-white">{{ '家庭模式' }}</h2>
+        <p class="wk-text-12-px hp-text-tertiary wk-mt-0.5">
           {{ '可视化配置设备动作与自动触发器，激活前自动快照便于恢复' }}
         </p>
         <RouterLink to="/mode-logs" class="home-mode-logs-promo">{{

@@ -47,13 +47,13 @@
 }
 
 .general-brand-notes {
-  margin-top: 10px;
+  margin-top: var(--wk-space-2-5);
 }
 
 .general-brand-editor {
-  margin-top: 20px;
-  padding: var(--hos-panel-padding-default, 20px) var(--hos-panel-padding-default, 20px)
-    var(--hos-panel-padding-compact-x, 16px);
+  margin-top: var(--wk-space-5);
+  padding: var(--hos-panel-padding-default, var(--wk-space-5)) var(--hos-panel-padding-default, var(--wk-space-5))
+    var(--hos-panel-padding-compact-x, var(--wk-space-4));
   border-radius: var(--wk-radius-nested);
   border: var(--hos-hairline) solid var(--wk-hairline);
   background: var(--wk-nested-bg);
@@ -64,8 +64,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: var(--wk-space-3);
+  margin-bottom: var(--wk-space-3);
 }
 
 .general-brand-editor__label {
@@ -77,22 +77,22 @@
 }
 
 .general-brand-editor__chip {
-  padding: 4px 8px;
+  padding: var(--wk-space-1) var(--wk-space-2);
   border-radius: var(--hos-radius-pill);
   font-size: var(--set-fs-micro, 12px);
   font-weight: 700;
   letter-spacing: 0.04em;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  color: var(--wk-accent-text, #ffc071);
-  background: rgba(var(--wk-accent-rgb, 242, 162, 13), 0.1);
-  border: var(--hos-hairline) solid rgba(var(--wk-accent-rgb, 242, 162, 13), 0.22);
+  color: var(--wk-accent-text);
+  background: rgba(var(--wk-accent-rgb), 0.1);
+  border: var(--hos-hairline) solid rgba(var(--wk-accent-rgb), 0.22);
 }
 
 .general-brand-editor__input-wrap {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 4px 4px 16px;
+  gap: var(--wk-space-3);
+  padding: var(--wk-space-1) var(--wk-space-1) var(--wk-space-1) var(--wk-space-4);
   border-radius: var(--hos-radius-card);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.1);
   background: rgba(0, 0, 0, 0.32);
@@ -121,7 +121,7 @@
 .general-brand-editor__input {
   flex: 1;
   min-width: 0;
-  padding: 14px 12px 14px 0;
+  padding: var(--wk-space-3-5) var(--wk-space-3) var(--wk-space-3-5) 0;
   border: none;
   background: transparent;
   font-size: var(--wk-fs-base);
@@ -137,14 +137,14 @@
 }
 
 .general-brand-preview {
-  margin-top: 16px;
-  padding-top: 14px;
+  margin-top: var(--wk-space-4);
+  padding-top: var(--wk-space-3-5);
   border-top: var(--hos-hairline) solid var(--premium-border);
 }
 
 .general-brand-preview__eyebrow {
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: var(--wk-space-2);
   font-size: var(--set-fs-micro, 12px);
   font-weight: 680;
   letter-spacing: var(--wk-tracking-caps);
@@ -155,8 +155,8 @@
 .general-brand-preview__bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
+  gap: var(--wk-space-2-5);
+  padding: var(--wk-space-2-5) var(--wk-space-3-5);
   border-radius: var(--wk-radius-nested);
   background: var(--wk-field);
   border: var(--hos-hairline) solid var(--wk-hairline);
@@ -186,7 +186,7 @@
 }
 
 .general-brand-editor__hint {
-  margin: 12px 0 0;
+  margin: var(--wk-space-3) 0 0;
   font-size: var(--set-fs-caption);
   line-height: 1.55;
   color: var(--hos-text-secondary);
@@ -215,9 +215,9 @@
 .general-backdrop__cta {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   height: var(--control-height-sm);
-  padding: 0 var(--hos-chip-pad-x, 12px);
+  padding: 0 var(--hos-chip-pad-x, var(--wk-space-3));
   border-radius: var(--hos-radius-card);
   font-size: var(--set-fs-micro, 12px);
   font-weight: 600;
@@ -234,8 +234,8 @@
   display: grid;
   /* minmax(0, …) 不能省：裸 1fr 的最小尺寸是 auto，槽位里的长文件名 / 长路径会把列撑过容器宽度，在面板里表现为静默裁切或整页横滚。 */
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  margin-top: 14px;
+  gap: var(--wk-space-3);
+  margin-top: var(--wk-space-3-5);
 }
 
 @container hos-canvas (min-width: 768px) {
@@ -246,9 +246,9 @@
 
 .general-backdrop__slot {
   display: flex;
-  gap: 12px;
+  gap: var(--wk-space-3);
   align-items: stretch;
-  padding: 10px;
+  padding: var(--wk-space-2-5);
   border-radius: var(--hos-radius-card);
   background: rgba(255, 255, 255, 0.025);
   border: var(--hos-hairline) solid rgba(var(--set-warn-rgb), 0.14);

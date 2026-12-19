@@ -1,9 +1,9 @@
 <template>
   <div :class="['settings-card-intro', bordered && 'settings-card-intro--bordered', extraClass]">
-    <div :class="['settings-icon-orb shrink-0', orbClass]">
-      <component :is="icon" :class="['w-6 h-6', iconClass]" />
+    <div :class="['settings-icon-orb wk-shrink-0', orbClass]">
+      <component :is="icon" :class="['wk-w-24 wk-h-24', iconClass]" />
     </div>
-    <div class="settings-card-intro__body min-w-0">
+    <div class="settings-card-intro__body wk-min-w-0">
       <p v-if="eyebrow" class="settings-card-intro__eyebrow">{{ eyebrow }}</p>
       <h3 v-if="title" class="settings-card-intro__title">{{ title }}</h3>
       <p v-if="description" class="settings-card-intro__desc" :title="description">
@@ -11,7 +11,7 @@
       </p>
       <slot name="desc" />
     </div>
-    <div v-if="$slots.actions" class="settings-card-intro__actions shrink-0">
+    <div v-if="$slots.actions" class="settings-card-intro__actions wk-shrink-0">
       <slot name="actions" />
     </div>
   </div>
@@ -31,7 +31,7 @@ defineProps({
   /** 图标自定义 class */
   iconClass: { type: String, default: '' },
   /** 图标球自定义 class */
-  orbClass: { type: String, default: 'bg-white/[0.04] border border-white/[0.06]' },
+  orbClass: { type: String, default: 'wk-bg-white-4 wk-border wk-border-white-6' },
   /** 容器自定义 class */
   extraClass: { type: String, default: '' },
   /** 是否带底部分隔线 */

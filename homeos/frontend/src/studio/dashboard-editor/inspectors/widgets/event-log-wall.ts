@@ -137,7 +137,7 @@ export function setupEventLogWallInspector(ctx: EventLogWallContext) {
     titleColor: '#b8c2c8',
     stateOnColor: '#fb923c',
     stateOffColor: '#93c5fd',
-    stateAttrColor: '#7dd3fc',
+    stateAttrColor: '#8ec5e4',
     stateClimateColor: '#67e8f9',
     stateAlertColor: '#f87171',
     stateMutedColor: '#9ca3af',

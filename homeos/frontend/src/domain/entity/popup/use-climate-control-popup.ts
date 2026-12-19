@@ -179,7 +179,9 @@ export function useClimateControlPopup(props: EntityPopupBaseProps) {
       min: minTemp.value,
       max: maxTemp.value,
       step: tempStep.value,
-      color: '#38bdf8',
+      color: '#ffab3d',
+      colorEnd: '#ffd88c',
+      trackColor: 'rgba(255, 255, 255, 0.10)',
     }),
   })
 

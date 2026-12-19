@@ -70,8 +70,8 @@ function refresh() {
             : 'presence-toolbar__status--away',
         ]"
       >
-        <Home v-if="showHomeSummaryStyle" class="w-3.5 h-3.5 shrink-0" />
-        <MapPin v-else class="w-3.5 h-3.5 shrink-0" />
+        <Home v-if="showHomeSummaryStyle" class="wk-w-14 wk-h-14 wk-shrink-0" />
+        <MapPin v-else class="wk-w-14 wk-h-14 wk-shrink-0" />
         <span>{{ summaryText }}</span>
       </div>
       <span class="presence-toolbar__mode">{{ modeHint }}</span>
@@ -83,7 +83,7 @@ function refresh() {
           :aria-label="'刷新人员状态'"
           @click="refresh"
         >
-          <RefreshCw class="w-3.5 h-3.5" />
+          <RefreshCw class="wk-w-14 wk-h-14" />
         </button>
         <button
           type="button"
@@ -91,21 +91,21 @@ function refresh() {
           :disabled="saving"
           @click="save"
         >
-          <Save class="w-3.5 h-3.5" />
+          <Save class="wk-w-14 wk-h-14" />
           {{ saving ? '保存中…' : '保存' }}
         </button>
       </div>
     </div>
 
     <div v-if="loading" class="settings-premium-empty settings-premium-empty--sky presence-loading">
-      <Loader2 class="settings-premium-empty__icon animate-spin" />
+      <Loader2 class="settings-premium-empty__icon wk-animate-spin" />
       <p class="settings-premium-empty__title">{{ '加载人员状态…' }}</p>
       <p class="settings-premium-empty__desc">{{ '正在读取 person / device_tracker 实体状态' }}</p>
     </div>
 
     <template v-else>
       <div v-if="autoMode" class="presence-auto-tip">
-        <Sparkles class="w-3.5 h-3.5 shrink-0 opacity-70" />
+        <Sparkles class="wk-w-14 wk-h-14 wk-shrink-0 wk-opacity-70" />
         <span>{{
           '当前自动跟踪全部 person / device_tracker。添加并保存人员后将切换为自定义聚合模式。'
         }}</span>

@@ -1,8 +1,8 @@
 .voice-toggle-card {
   display: flex;
-  gap: 10px;
+  gap: var(--wk-space-2-5);
   align-items: flex-start;
-  padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px);
+  padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5)) var(--hos-panel-padding-compact-x, var(--wk-space-4));
   border-radius: var(--hos-radius-card);
   background: rgba(255, 255, 255, 0.03);
   border: var(--hos-hairline) solid var(--premium-border);
@@ -25,20 +25,20 @@
   display: block;
   font-size: var(--premium-fs-body);
   color: var(--hos-text-secondary);
-  margin-top: 2px;
+  margin-top: var(--wk-space-0-5);
 }
 
 .voice-mode-cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--wk-space-2-5);
 }
 .voice-mode-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  padding: 14px;
+  gap: var(--wk-space-1-5);
+  padding: var(--wk-space-3-5);
   border-radius: var(--hos-radius-card);
   text-align: left;
   background: rgba(255, 255, 255, 0.03);
@@ -86,13 +86,13 @@
 .voice-wake-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--wk-space-1);
 }
 .voice-wake-chip {
   font-size: var(--premium-fs-body-sm);
   font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: var(--wk-space-0-5) var(--wk-space-2);
+  border-radius: var(--wk-radius-control-sm);
   background: rgba(var(--set-success-rgb), 0.12);
   color: var(--set-success);
   border: var(--hos-hairline) solid rgba(var(--set-success-rgb), 0.25);
@@ -104,8 +104,8 @@
 
 .voice-stt-status,
 .voice-conv-test {
-  margin-top: 12px;
-  padding: 12px 14px;
+  margin-top: var(--wk-space-3);
+  padding: var(--wk-space-3) var(--wk-space-3-5);
   border-radius: var(--hos-radius-card);
   border: var(--hos-hairline) solid var(--premium-border);
   background: rgba(255, 255, 255, 0.03);
@@ -114,29 +114,29 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: var(--wk-space-2);
+  margin-bottom: var(--wk-space-1-5);
 }
 .voice-stt-status__line {
   font-size: var(--premium-fs-caption);
   color: var(--set-text-soft);
 }
 .voice-stt-status__hint {
-  margin-top: 4px;
+  margin-top: var(--wk-space-1);
   font-size: var(--set-fs-micro, 12px);
   color: var(--hos-text-secondary);
 }
 .voice-conv-test__row {
   display: flex;
-  gap: 8px;
+  gap: var(--wk-space-2);
   align-items: center;
 }
 .voice-conv-test__result {
-  margin-top: 8px;
+  margin-top: var(--wk-space-2);
   max-height: 160px;
   overflow: auto;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: var(--wk-space-2) var(--wk-space-2-5);
+  border-radius: var(--wk-radius-nested);
   background: rgba(0, 0, 0, 0.28);
   font-size: var(--set-fs-micro, 12px);
   color: var(--set-text-quiet);
@@ -146,7 +146,7 @@
 .voice-mic-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--wk-space-2);
   align-items: center;
 }
 .voice-field-hint {

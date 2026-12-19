@@ -75,7 +75,7 @@ const playerEntitiesList = computed({
   >
     <HubTabsConfigField v-model="widgetConfig.hubTabs" :tab-set="tabSet" />
     <div class="widget-config-shell__section">
-      <label class="settings-form-label mb-1">{{ '播放器实体列表' }}</label>
+      <label class="settings-form-label wk-mb-1">{{ '播放器实体列表' }}</label>
       <EntityMultiSelect
         v-model="playerEntitiesList"
         :allowed-domains="['media_player']"
@@ -114,7 +114,7 @@ const playerEntitiesList = computed({
     </template>
     <template #footer>
       <WidgetConfigFooter save-label="保存高度" @save="$emit('save')">
-        <button type="button" class="settings-btn-ghost text-xs" @click="$emit('reset')">
+        <button type="button" class="settings-btn-ghost wk-text-xs" @click="$emit('reset')">
           {{ '恢复预设' }}
         </button>
       </WidgetConfigFooter>

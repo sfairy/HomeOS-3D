@@ -14,7 +14,7 @@
       tone="amber"
     >
       <template #icon>
-        <History class="w-5 h-5" />
+        <History class="wk-w-20 wk-h-20" />
       </template>
       <template #aside>
         <div class="mode-logs-view__links">

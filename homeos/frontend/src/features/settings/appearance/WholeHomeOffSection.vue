@@ -55,7 +55,7 @@
     <section class="wh-off-block">
       <header class="wh-off-block__head">
         <div class="wh-off-block__icon wh-off-block__icon--rose">
-          <Layers class="w-4 h-4" />
+          <Layers class="wk-w-16 wk-h-16" />
         </div>
         <div>
           <h4 class="wh-off-block__title">{{ '关闭范围' }}</h4>
@@ -77,7 +77,7 @@
         >
           <div class="wh-off-domain__main">
             <div :class="['wh-off-domain__icon', `wh-off-domain__icon--${domain.tone}`]">
-              <component :is="domain.icon" class="w-3.5 h-3.5" />
+              <component :is="domain.icon" class="wk-w-14 wk-h-14" />
             </div>
             <span class="wh-off-domain__label">{{ domain.label }}</span>
           </div>
@@ -111,9 +111,9 @@
       <div class="wh-off-entity wh-off-entity--exclude">
         <header class="wh-off-entity__head">
           <div class="wh-off-entity__icon">
-            <ShieldOff class="w-4 h-4" />
+            <ShieldOff class="wk-w-16 wk-h-16" />
           </div>
-          <div class="min-w-0">
+          <div class="wk-min-w-0">
             <h4 class="wh-off-entity__title">{{ '排除实体' }}</h4>
             <p class="wh-off-entity__desc">{{ '多选后这些实体永远不会被批量关闭' }}</p>
           </div>
@@ -131,9 +131,9 @@
       <div class="wh-off-entity wh-off-entity--limit">
         <header class="wh-off-entity__head">
           <div class="wh-off-entity__icon">
-            <ListFilter class="w-4 h-4" />
+            <ListFilter class="wk-w-16 wk-h-16" />
           </div>
-          <div class="min-w-0">
+          <div class="wk-min-w-0">
             <h4 class="wh-off-entity__title">{{ '限定实体（可选）' }}</h4>
             <p class="wh-off-entity__desc">{{ '留空按域扫描全屋；非空时仅操作列表内实体' }}</p>
           </div>

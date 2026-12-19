@@ -7,8 +7,8 @@
 .ef-color-picker__trigger {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px 6px 8px;
+  gap: var(--wk-space-2);
+  padding: var(--wk-space-1-5) var(--wk-space-2-5) var(--wk-space-1-5) var(--wk-space-2);
   border-radius: var(--hos-r-2);
   border: var(--hos-hairline) solid color-mix(in srgb, var(--swatch) 35%, rgba(255, 255, 255, 0.1));
   background: color-mix(in srgb, var(--swatch) 10%, rgba(255, 255, 255, 0.03));
@@ -61,7 +61,7 @@
   position: fixed;
   z-index: var(--z-max);
   min-width: 228px;
-  padding: 10px;
+  padding: var(--wk-space-2-5);
   border-radius: var(--hos-dd-panel-radius);
   background: var(--hos-dd-panel-bg);
   border: var(--hos-hairline) solid var(--hos-dd-panel-border);
@@ -72,7 +72,7 @@
 .ef-color-picker__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--wk-space-1-5);
 }
 
 .ef-color-picker__chip {
@@ -80,8 +80,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 8px 4px 6px;
+  gap: var(--wk-space-1);
+  padding: var(--wk-space-2) var(--wk-space-1) var(--wk-space-1-5);
   border-radius: var(--hos-r-2);
   border: var(--hos-hairline) solid transparent;
   background: rgba(255, 255, 255, 0.025);
@@ -165,10 +165,10 @@
   color: var(--set-text-faint);
 }
 .ldp-c-faint {
-  color: var(--set-text-faint, rgba(255, 255, 255, 0.3));
+  color: var(--set-text-faint);
 }
 .ldp-c-text {
-  color: var(--set-text-secondary, rgba(255, 255, 255, 0.65));
+  color: var(--set-text-secondary);
 }
 .ldp-c-indigo {
   color: var(--premium-accent-violet, var(--wk-accent));
@@ -176,7 +176,7 @@
 
 /* 缩放开关的「窗口过窄」提示：用令牌而非硬编码，跟随高对比度档 */
 .ldp-c-warn {
-  color: var(--hos-color-warning-text, #ffd07a);
+  color: var(--hos-color-warning-text);
 }
 
 .ldp-scale-badge {
@@ -191,7 +191,7 @@
 .ldp-pos-btn--idle {
   background: rgba(0, 0, 0, 0.3);
   border-color: rgba(255, 255, 255, 0.1);
-  color: var(--set-text-faint, rgba(255, 255, 255, 0.4));
+  color: var(--set-text-faint);
 }
 
 /* SettingsCard extra-class 与 CardIntro icon/orb 透传（需 :deep 穿透） */
@@ -219,11 +219,11 @@
 .layout-edit-hero {
   position: relative;
   overflow: hidden;
-  margin-top: 10px;
-  padding: var(--hos-panel-padding-default, 20px);
-  border-radius: var(--wk-radius-card, 10px);
-  border: var(--hos-hairline) solid var(--wk-accent-line, rgba(242, 162, 13, 0.32));
-  background: var(--wk-surface-2, #1e252c);
+  margin-top: var(--wk-space-2-5);
+  padding: var(--hos-panel-padding-default, var(--wk-space-5));
+  border-radius: var(--wk-radius-card, var(--wk-radius-nested));
+  border: var(--hos-hairline) solid var(--wk-accent-line, rgba(var(--wk-accent-rgb), 0.32));
+  background: var(--wk-surface-2);
   transition:
     border-color 0.3s ease,
     box-shadow 0.3s ease;
@@ -231,8 +231,8 @@
 
 /* 3D 户型图绘制入口：与编辑器入口共用同一套后台表面与琥珀强调 */
 .layout-edit-hero--studio {
-  border-color: var(--wk-accent-line, rgba(242, 162, 13, 0.32));
-  background: var(--wk-surface-2, #1e252c);
+  border-color: var(--wk-accent-line, rgba(var(--wk-accent-rgb), 0.32));
+  background: var(--wk-surface-2);
 }
 
 .layout-edit-hero--studio .layout-edit-hero__mesh,
@@ -243,19 +243,19 @@
 }
 
 .layout-edit-hero__badge--studio {
-  color: var(--wk-accent-text, #ffc071);
-  background: rgba(var(--wk-accent-rgb, 242, 162, 13), 0.18);
-  border-color: rgba(var(--wk-accent-rgb, 242, 162, 13), 0.38);
+  color: var(--wk-accent-text);
+  background: rgba(var(--wk-accent-rgb), 0.18);
+  border-color: rgba(var(--wk-accent-rgb), 0.38);
 }
 
 .layout-edit-hero__badge--studio .layout-edit-hero__badge-dot {
-  background: var(--wk-accent-text, #ffc071);
+  background: var(--wk-accent-text);
 }
 
 .layout-edit-hero__cta--studio {
   border-color: transparent;
-  background: var(--wk-accent-grad, linear-gradient(180deg, #ffb52e, #f2a20d));
-  color: var(--wk-on-accent, #171204);
+  background: var(--wk-accent-grad, linear-gradient(180deg, var(--wk-accent-bright), var(--wk-accent)));
+  color: var(--wk-on-accent);
   box-shadow: none;
 }
 
@@ -281,13 +281,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--wk-space-4);
 }
 
 .layout-edit-hero__info {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--wk-space-3-5);
   min-width: 0;
 }
 
@@ -295,15 +295,15 @@
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: var(--hos-chip-pad-y, 6px) var(--hos-chip-pad-x, 12px);
+  gap: var(--wk-space-1-5);
+  padding: var(--hos-chip-pad-y, var(--wk-space-1-5)) var(--hos-chip-pad-x, var(--wk-space-3));
   border-radius: var(--hos-radius-pill);
   font-size: var(--set-fs-micro, 12px);
   font-weight: 680;
   letter-spacing: var(--wk-tracking-caps);
-  color: var(--wk-accent-text, #ffc071);
-  background: var(--wk-accent-soft, rgba(242, 162, 13, 0.12));
-  border: var(--hos-hairline) solid rgba(var(--wk-accent-rgb, 242, 162, 13), 0.35);
+  color: var(--wk-accent-text);
+  background: var(--wk-accent-soft, rgba(var(--wk-accent-rgb), 0.12));
+  border: var(--hos-hairline) solid rgba(var(--wk-accent-rgb), 0.35);
   box-shadow: none;
 }
 
@@ -311,7 +311,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--wk-accent, #f2a20d);
+  background: var(--wk-accent);
   box-shadow: none;
 }
 
@@ -331,12 +331,12 @@
   margin: 0;
   font-size: var(--set-fs-body);
   font-weight: 680;
-  color: var(--wk-ink, #e8ecef);
+  color: var(--wk-ink);
   letter-spacing: -0.02em;
 }
 
 .layout-edit-hero__hint {
-  margin: 4px 0 0;
+  margin: var(--wk-space-1) 0 0;
   font-size: var(--set-fs-caption);
   color: var(--hos-text-secondary);
   line-height: 1.45;
@@ -346,12 +346,12 @@
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 20px;
+  gap: var(--wk-space-2);
+  padding: var(--wk-space-3) var(--wk-space-5);
   border-radius: var(--wk-radius-control);
   border: var(--hos-hairline) solid transparent;
-  background: var(--wk-accent-grad, linear-gradient(180deg, #ffb52e, #f2a20d));
-  color: var(--wk-on-accent, #171204);
+  background: var(--wk-accent-grad, linear-gradient(180deg, var(--wk-accent-bright), var(--wk-accent)));
+  color: var(--wk-on-accent);
   font-size: var(--set-fs-body-sm);
   font-weight: 680;
   cursor: pointer;

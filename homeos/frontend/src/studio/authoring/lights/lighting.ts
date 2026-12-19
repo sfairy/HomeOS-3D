@@ -882,35 +882,48 @@ export function scheduleLightPrecompile(runtime: StudioAppRuntime, delayMs = 360
               ;(isPrecompileComplete = false), (runtime.appCtx.isEnvironmentLoading = true)
               break
             }
-            const lightChangeRecords = pendingLightBatch.changes.map(
-              ({ light: pendingLightEntry, visible: nextVisibleState }: any) => ({
-                light: pendingLightEntry,
-                nextVisible: nextVisibleState,
-                visible: pendingLightEntry.visible,
-                intensity: pendingLightEntry.intensity,
-              }),
+            // 灯光切换只在「每个材质批次的同步 compile 调用」期间生效，批次间等待 program 链接时恢复现场，
+            // 既保留分组切灯的预编译覆盖，又不会让渲染在等待期间拿到被临时关灯的场景。
+            const compilePromise = precompileShaderPrograms(
+              activeRenderer,
+              threeScene,
+              runtime.appCtx.threeCamera,
+              shouldAbortPrecompile,
+              {
+                withBatchScope: () => {
+                  // 每批现取当前灯光值再恢复：预编译跨越多个任务，期间外部（如用户切灯）改了灯光时不能回滚成旧值。
+                  const lightChangeRecords = pendingLightBatch.changes.map(
+                    ({ light: pendingLightEntry, visible: nextVisibleState }: any) => ({
+                      light: pendingLightEntry,
+                      nextVisible: nextVisibleState,
+                      visible: pendingLightEntry.visible,
+                      intensity: pendingLightEntry.intensity,
+                    }),
+                  )
+                  for (const lightChangeEntry of lightChangeRecords)
+                    (lightChangeEntry.light.intensity = 0),
+                      (lightChangeEntry.light.visible = lightChangeEntry.nextVisible)
+                  const restoreLights = () => {
+                      for (const restoreLightEntry of lightChangeRecords)
+                        (restoreLightEntry.light.visible = restoreLightEntry.visible),
+                          (restoreLightEntry.light.intensity = restoreLightEntry.intensity)
+                    },
+                    restoreShadows = () =>
+                      runtime.setupSceneShadows(lightSceneRoot, {
+                        rebuildAtlas: false,
+                      })
+                  try {
+                    restoreShadows()
+                  } catch (shadowSetupError) {
+                    restoreLights()
+                    throw shadowSetupError
+                  }
+                  return () => {
+                    restoreLights(), restoreShadows()
+                  }
+                },
+              },
             )
-            let compilePromise: any = null
-            try {
-              for (const lightChangeEntry of lightChangeRecords)
-                (lightChangeEntry.light.intensity = 0), (lightChangeEntry.light.visible = lightChangeEntry.nextVisible)
-              runtime.setupSceneShadows(lightSceneRoot, {
-                rebuildAtlas: false,
-              }),
-                (compilePromise = precompileShaderPrograms(
-                  activeRenderer,
-                  threeScene,
-                  runtime.appCtx.threeCamera,
-                  shouldAbortPrecompile,
-                ))
-            } finally {
-              for (const restoreLightEntry of lightChangeRecords)
-                (restoreLightEntry.light.visible = restoreLightEntry.visible),
-                  (restoreLightEntry.light.intensity = restoreLightEntry.intensity)
-              runtime.setupSceneShadows(lightSceneRoot, {
-                rebuildAtlas: false,
-              })
-            }
             if (!(await compilePromise) || !shouldAbortPrecompile()) {
               ;(isPrecompileComplete = false),
                 (activeRenderer.domElement.dataset.lightPrecompileDeferred = 'true'),
@@ -962,29 +975,51 @@ export function scheduleExternalPrecompile(runtime: StudioAppRuntime, initialDel
             runtime.scheduleLightPrecompile()
           return
         }
+        const activeRenderer = runtime.appCtx.threeRenderer,
+          activeScene = runtime.appCtx.threeScene,
+          activeCamera = runtime.appCtx.threeCamera,
+          activeSceneRoot = runtime.appCtx.sceneRootNode
         ;(runtime.appCtx.isRendererUnavailable = true),
           (runtime.appCtx.isRecoveryRender = false),
-          (runtime.appCtx.threeRenderer.domElement.dataset.externalPrecompileState = 'working')
+          (activeRenderer.domElement.dataset.externalPrecompileState = 'working')
+        let isPrecompileComplete = false
         try {
-          runtime.setupSceneShadows(runtime.appCtx.sceneRootNode, {
+          runtime.setupSceneShadows(activeSceneRoot, {
             rebuildAtlas: false,
-          }),
-            runtime.appCtx.threeRenderer.compile(runtime.appCtx.threeScene, runtime.appCtx.threeCamera),
+          })
+          // 只编译外部模型共享材质，并按批提交；不再整场景 compile 一遍 —— 整场景一次性 link 是首屏 GPU 阻塞的主要来源。
+          isPrecompileComplete = await precompileShaderPrograms(
+            activeRenderer,
+            activeScene,
+            activeCamera,
+            () =>
+              !runtime.appCtx.isDisposed &&
+              runtime.appCtx.threeRenderer === activeRenderer &&
+              runtime.appCtx.threeScene === activeScene &&
+              runtime.appCtx.sceneRootNode === activeSceneRoot,
+            { materials: new Set(sharedMaterials), pollInterval: 16 },
+          )
+          if (isPrecompileComplete) {
             sharedMaterials.forEach((materialToCache: any) =>
               runtime.disposedMaterialSet.add(materialToCache as object),
-            ),
-            (runtime.appCtx.externalPrecompilePassCount += 1),
-            (runtime.appCtx.threeRenderer.domElement.dataset.externalPrecompileState = 'ready')
+            )
+            runtime.appCtx.externalPrecompilePassCount += 1
+            activeRenderer.domElement.dataset.externalPrecompileState = 'ready'
+          } else activeRenderer.domElement.dataset.externalPrecompileState = 'deferred'
         } catch (precompileError) {
           // 静默回退会让「模型发黑/首帧卡顿」无从排查：上游这里会向 HABridge 报一条 warning。
-          ;(runtime.appCtx.threeRenderer.domElement.dataset.externalPrecompileState = 'fallback'),
-            console.warn('外部模型预编译失败，已回退到逐帧编译。', precompileError)
+          activeRenderer.domElement.dataset.externalPrecompileState = 'fallback'
+          console.warn('外部模型预编译失败，已回退到逐帧编译。', precompileError)
         } finally {
-          ;(runtime.appCtx.isRendererUnavailable = false),
-            runtime.updateExternalModelDataset(),
-            runtime.appCtx.isRecoveryRender
-              ? runtime.scheduleExternalPrecompile(120)
-              : runtime.scheduleLightPrecompile()
+          ;(runtime.appCtx.isRendererUnavailable = false), runtime.updateExternalModelDataset()
+          if (
+            !runtime.appCtx.isDisposed &&
+            runtime.appCtx.threeRenderer === activeRenderer &&
+            (runtime.appCtx.sceneRootNode !== activeSceneRoot ||
+              (isPrecompileComplete && runtime.collectSharedMaterials().length > 0))
+          )
+            runtime.scheduleExternalPrecompile(120)
+          else if (!runtime.appCtx.isDisposed) runtime.scheduleLightPrecompile()
         }
       }, initialDelayMs)))
 }

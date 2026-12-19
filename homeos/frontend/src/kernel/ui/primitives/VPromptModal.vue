@@ -141,7 +141,7 @@ useBodyScrollLock(promptActive, '全局输入框')
 <style scoped>
 .hos-modal-prompt-error {
   margin-top: 8px;
-  font-size: var(--hos-fs-3);
-  color: #fca5a5;
+  font-size: var(--wk-fs-sm, 12px);
+  color: var(--wk-danger-text, #ff9aa0);
 }
 </style>

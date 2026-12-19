@@ -9,8 +9,7 @@
     :anchor-y="anchorY"
     :width="270"
     :height="popupHeight"
-    accent="#fbbf24"
-    accent-rgb="251, 191, 36"
+    accent="var(--wk-accent, #ff9d2e)"
     shell-class="popup-shell--narrow"
     @close="$emit('close')"
   >
@@ -25,6 +24,7 @@
           'flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all',
           isOn ? 'lcp-power-on text-black font-bold' : 'lcp-power-off font-medium',
         ]"
+        :aria-pressed="isOn"
         @click.stop="togglePower"
       >
         <Power class="w-3.5 h-3.5" />

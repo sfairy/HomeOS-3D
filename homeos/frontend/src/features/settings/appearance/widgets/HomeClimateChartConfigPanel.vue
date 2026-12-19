@@ -86,7 +86,7 @@
             : summary
         }}
       </p>
-      <button type="button" class="settings-btn-primary text-xs" @click="$emit('save')">
+      <button type="button" class="settings-btn-primary wk-text-xs" @click="$emit('save')">
         {{ '保存配置' }}
       </button>
     </div>

@@ -12,7 +12,7 @@
     <template #actions>
       <button
         type="button"
-        class="settings-btn-ghost text-xs"
+        class="settings-btn-ghost wk-text-xs"
         :disabled="envLoading"
         @click="refreshHaAreas"
       >
@@ -60,7 +60,7 @@
           />
         </template>
       </FlowBand>
-      <p class="rooms-hero-compact__hints mt-2.5">
+      <p class="rooms-hero-compact__hints wk-mt-2.5">
         <RouterLink :to="SETTINGS_ROUTES.rooms('catalog')" class="rooms-hero-compact__link">
           {{ '环境与健康 · 绑传感器' }}
         </RouterLink>
@@ -111,7 +111,7 @@
         <ul class="rooms-hub-scope-grid">
           <li v-for="item in scopeItems" :key="item.id" class="rooms-hub-scope-item">
             <span class="rooms-hub-scope-item__emoji">{{ item.emoji }}</span>
-            <div class="rooms-hub-scope-item__body min-w-0">
+            <div class="rooms-hub-scope-item__body wk-min-w-0">
               <p class="rooms-hub-scope-item__title">{{ item.title }}</p>
               <p class="rooms-hub-scope-item__desc">{{ item.description }}</p>
             </div>

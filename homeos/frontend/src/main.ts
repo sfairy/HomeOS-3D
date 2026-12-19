@@ -67,7 +67,7 @@ import { scrollRegion } from './app/directive/scroll-region'
 import { studioStartupReady } from '@/kernel/ui/studio-startup'
 import { ensureStudioLoadingStyle } from '@/kernel/ui/studio-loading-style'
 import { forgetLicenseAvailability } from '@/domain/license/license'
-import { adoptPreloadedStylesheets } from '@/studio/index'
+import { adoptPreloadedStylesheets, pruneAuthFontPreloadForPath } from '@/studio/index'
 import { defineChoiceControl } from '@/studio'
 
 // CSRF 兜底注入已收敛到单 HTTP 栈：`services/api/client` 在模块求值时调用`services/api/csrf.ts#installFetchCsrf()`，覆盖 studio 遗留的裸 fetch 写请求。
@@ -87,6 +87,9 @@ window.__homeos_vue__ = {
 }
 // 服务端注入的首屏样式表预载（`link[rel=preload][data-spa-preload]`）在这里**立刻认领**：升级成样式表并挪到外壳样式之后。
 adoptPreloadedStylesheets()
+// 非认证页（含 Vite 开发地址与匿名访问）立刻摘掉 index.html 里的 Orbitron preload：场景四片随后会被
+// 卸载，留着它浏览器会在 load 数秒后报「preloaded but not used」。认证页 / `/setup/*` 保留首帧字形。
+pruneAuthFontPreloadForPath(location.pathname)
 
 // 共用下拉控件 `<hb-choice>`：上游把它挂在 3d-studio / index / display 三页。本仓库是单 SPA 入口，在入口模块求值期注册一次即可覆盖全部路由；重复调用安全。
 defineChoiceControl()
@@ -127,7 +130,18 @@ router.afterEach((to, _from, failure) => {
   if (isStageRoute) document.body.classList.add(stageClass)
   else document.body.classList.remove(stageClass)
   // 与 .editor-chrome-root 等价的路由标记，替代 app.css 里根级 `body:not(:has(.editor-chrome-root))`。
-  document.body.classList.toggle('has-editor-chrome', to.name === 'studio-editor')
+  const isEditorRoute = to.name === 'studio-editor'
+  const isStudioRoute = to.name === 'studio'
+  const isDisplayRoute = DISPLAY_FAMILY_ROUTES.has(String(to.name || ''))
+  document.body.classList.toggle('has-editor-chrome', isEditorRoute)
+  // 创作面 / 展示作用域：与 has-editor-chrome 一同挂在 body/html 上，
+  // 让追加到 body 的弹窗 / 菜单 / toast / 子编辑器也拿到 --wk-* 桥接变量。
+  document.body.classList.toggle('studio-active', isStudioRoute)
+  document.body.classList.toggle('display-active', isDisplayRoute)
+  document.documentElement.classList.toggle('has-editor-chrome', isEditorRoute)
+  document.documentElement.classList.toggle('studio-active', isStudioRoute)
+  document.documentElement.classList.toggle('display-active', isDisplayRoute)
+  document.documentElement.classList.toggle(stageClass, isStageRoute)
   // 后台作用域：/settings 下全部 6 组 29 个 Tab 与 body 级设置弹窗/Teleport 浮层共用 --wk-* 主题，离开设置页立即摘除，避免倒灌其它业务页。
   const isSettingsRoute = to.name === 'settings' || String(to.path || '').startsWith('/settings')
   document.body.classList.toggle('settings-active', isSettingsRoute)

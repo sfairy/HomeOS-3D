@@ -1,5 +1,10 @@
 /* ══ 1. 这里必须用「压不掉」的写法，原因：原实现是 `:where(...)`，特异性 0 —— 任何组件里一句 `.x:focus { outline: none }`（特异性 0,1,0）都能逐个击穿它。 */
-:is(a, button, [role="button"], summary, [tabindex], input, select, textarea):focus-visible:focus-visible {
+/* 弹窗容器（dialog / role=dialog）与程序化聚焦目标（tabindex=-1）不画焦点环：
+   否则 showRuntimeDialog 的 dialog.focus() 会在整张弹窗外描一圈琥珀色外框。 */
+:is(a, button, [role="button"], summary, [tabindex]:not([tabindex="-1"]), input, select, textarea):not(
+  dialog,
+  [role="dialog"]
+):focus-visible:focus-visible {
   outline: var(--hos-focus-outline) !important;
   outline-offset: var(--hos-focus-offset) !important;
 }

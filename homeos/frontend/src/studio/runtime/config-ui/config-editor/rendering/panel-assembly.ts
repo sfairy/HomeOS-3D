@@ -52,6 +52,9 @@ import { purifierDeviceChanged } from '../../../climate/climate'
 import { fanReverseStateOptions, fanSourceAllowed, resolveFanBindingState } from '../../../fan/fan'
 import { normalizeInteraction3dLightingMode } from '@/studio/bridge/definition'
 import { createStandardLightEffectsEditor } from '../../light-effects-editor'
+import { createPopupPositionSection } from './popup-position-section'
+import { createFocusSection } from './focus-section'
+import type { DevicePopupPreset } from '@/studio/shared/popup-placement'
 import { openInteraction3dRangeEditor } from '../../range-dialog'
 import { openVacuumMapEditor } from '../../../vacuum/vacuum'
 import { purifierState } from '../../../purifier/purifier-state'
@@ -149,6 +152,47 @@ function hostDocumentOf(element: HTMLElement): Document {
   return element.ownerDocument || document
 }
 
+/** 为当前 3D 条目追加「弹窗位置」分区（所有设备配置共用）。 */
+function appendPopupPositionSection(
+  deps: PanelAssemblyDeps,
+  itemId: string | undefined,
+  preset: DevicePopupPreset = 'general',
+  previewItemId = itemId,
+): void {
+  if (!itemId) return
+  createPopupPositionSection({
+    host: {
+      createElement: deps.editorHost.createElement,
+      createButton: deps.editorHost.createButton,
+      errorMessageElement: deps.editorHost.errorMessageElement,
+      isDisposed: () => deps.editorHost.isDisposed,
+    },
+    draftProperties: deps.editorHost.draftProperties,
+    createSection: deps.createConfigSection,
+    itemId,
+    preset,
+    onChange: () => deps.refreshEditorPreview(),
+    onSetPopupEditing: (active: boolean) => {
+      const editorRuntime = deps.editorHost.editorRuntime
+      if (!editorRuntime?.setPopupEditing) throw new Error('3D 画面还未就绪，请稍候再调整弹窗位置。')
+      return editorRuntime.setPopupEditing(active, previewItemId)
+    },
+    getPopupEditing: () => deps.editorHost.editorRuntime?.popupEditing === true,
+  })
+}
+
+/** 把刚追加的「弹窗位置」分区挪到「聚焦 / 跟随视角」分区上方（组合类段落先建好了视角分区）。 */
+function placePopupPositionSectionAboveFocus(panelElement: HTMLElement): void {
+  const popupSectionElement = panelElement.querySelector<HTMLElement>('.i3d-popup-device-section')
+  const focusSectionElement = panelElement.querySelector<HTMLElement>('.i3d-focus-settings')
+  if (!popupSectionElement || !focusSectionElement) return
+  const sharedParent = focusSectionElement.parentElement
+  if (!sharedParent || sharedParent !== popupSectionElement.parentElement) return
+  // 视角分区已经排在弹窗位置前面时才需要挪动。
+  if (!(focusSectionElement.compareDocumentPosition(popupSectionElement) & Node.DOCUMENT_POSITION_FOLLOWING)) return
+  sharedParent.insertBefore(popupSectionElement, focusSectionElement)
+}
+
 type EntityStateSource = { get?: (entityId: string) => unknown } & Record<string, unknown>
 
 /** 取暖壁挂炉整面板：配置全在采暖段，不走通用模型列表。 */
@@ -176,10 +220,28 @@ function renderHeatingBoilerPanel(
       },
     })
     deps.editorHost.panelElement.append(extraSourcesSectionElement)
+    appendPopupPositionSection(deps, boiler.id || deps.editorHost.text)
+    createFocusSection({
+      editorHost: deps.editorHost,
+      createConfigSection: deps.createConfigSection,
+      createNumberRow: deps.createNumberRow,
+      refreshEditorPreview: deps.refreshEditorPreview,
+      renderPanel,
+      item: boiler,
+      itemId: boiler.id || deps.editorHost.text,
+      cameraPropertyKey: 'focusCamera',
+    })
   }
   deps.editorHost.panelElement.append(deps.editorHost.errorMessageElement)
   saveButtonElement.disabled =
-    deps.editorHost.isSaving || !deps.editorHost.isAccessAllowed || deps.editorHost.isCameraEditing
+    deps.editorHost.isSaving ||
+    !deps.editorHost.isAccessAllowed ||
+    deps.editorHost.isCameraEditing ||
+    deps.editorHost.isCameraCommandPending
+  if (deps.editorHost.isCameraEditing || deps.editorHost.isCameraCommandPending) {
+    for (const lockedControl of deps.editorHost.panelElement.querySelectorAll('input, select, button'))
+      if (!lockedControl.closest('.i3d-focus-settings')) lockedControl.disabled = true
+  }
 }
 
 /** 读绑定实体的状态：优先状态中枢的 get，退化为普通对象下标。 */
@@ -344,6 +406,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       editorHost.isTemperatureHumidityMode)
     ) {
       renderExtraControlsSection(),
+        editorHost.text && appendPopupPositionSection(deps, editorHost.text),
         editorHost.panelElement.append(editorHost.errorMessageElement),
         (saveButtonElement.disabled = editorHost.isSaving || !editorHost.isAccessAllowed)
       return
@@ -570,6 +633,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         .find((curtainGroupProbe: any) => curtainGroupEntryId(curtainGroupProbe) === editorHost.text)
     if (activeCurtainGroup) {
       renderCurtainGroupSection(activeCurtainGroup),
+        appendPopupPositionSection(deps, curtainGroupEntryId(activeCurtainGroup)),
+        placePopupPositionSectionAboveFocus(editorHost.panelElement),
         editorHost.panelElement.append(editorHost.errorMessageElement),
         (saveButtonElement.disabled =
           editorHost.isSaving ||
@@ -582,6 +647,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       isLightEditor && lightCombinationList.find((combinationProbe: any) => combinationProbe.id === editorHost.text)
     if (activeLightCombination) {
       renderLightCombinationSection(activeLightCombination),
+        appendPopupPositionSection(deps, activeLightCombination.id),
+        placePopupPositionSectionAboveFocus(editorHost.panelElement),
         editorHost.panelElement.append(editorHost.errorMessageElement),
         (saveButtonElement.disabled =
           editorHost.isSaving ||
@@ -2622,7 +2689,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               editorHost.createElement(
                 'p',
                 'i3d-note',
-                '选择同楼层另一扇普通窗帘；仅组合入口与弹窗，保留两层模型和设备绑定。',
+                '选择同楼层另一扇窗帘；仅组合入口与弹窗，保留两层模型和设备绑定。',
               ),
             )
         }
@@ -2644,8 +2711,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 renderPanel()
             },
           )
-        ;(curtainKindSelect.disabled = !!matchedCurtainGroup),
-          matchedCurtainGroup && (curtainKindSelect.title = '请先解除组合，再切换为梦幻帘')
+        ;(curtainKindSelect.disabled = false), (curtainKindSelect.title = '')
         const vacuumDeviceRowElement = createConfigRow(currentContainer),
           curtainFabricRowElement = editorHost.sceneMetadata.floors
             .find((pickedCurtainFabric: any) => pickedCurtainFabric.id === vector.floorId)
@@ -3234,6 +3300,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             createSettingRow(itemAppearanceRowElement, '图标', itemIconPickerButton)
         }
         if (matchedCurtainGroup) {
+          appendPopupPositionSection(deps, vector.id)
           createConfigSection('绑定管理', { collapsible: false, hideTitle: true }).append(
             editorHost.createElement('p', 'i3d-note', '删除此成员会自动解除组合，另一成员恢复原入口。'),
             removeItemButton,
@@ -3421,159 +3488,18 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           lightEffectBatchSectionElement.append(effectBatchTitleElement, effectBatchApplyButton),
           currentContainer.append(lightEffectBatchSectionElement)
       }
-      if (editorHost.deviceKind !== 'smallcar') {
-        const cameraPropertyKey =
-            editorHost.isVacuumMode && editorHost.vacuumCameraMode === 'follow' ? 'followCamera' : 'focusCamera',
-          // 「聚焦 / 跟随视角」常驻展开：相机按钮不随其他分区收起而消失，不参与折叠。
-          coverFocusSectionElement = createConfigSection(
-            cameraPropertyKey === 'followCamera' ? '跟随视角' : '聚焦视角',
-            { collapsible: false },
-          )
-        // 焦段 / 相机指令按钮在相机编辑期间要保持可用（见下方 `closest('.i3d-focus-settings')` 判断）。
-        coverFocusSectionElement.classList.add('i3d-focus-settings')
-        if (editorHost.isVacuumMode && !editorHost.isCameraEditing) {
-          const cameraModeActionsElement = editorHost.createElement('div', 'i3d-focus-actions')
-          for (const [cameraModeKey, cameraModeLabel] of [
-            ['focus', '聚焦视角'],
-            ['follow', '跟随视角'],
-          ]) {
-            const cameraModeButton = editorHost.createButton(cameraModeLabel, () => {
-              ;(editorHost.vacuumCameraMode = cameraModeKey), renderPanel()
-            })
-            cameraModeButton.setAttribute('aria-pressed', String(editorHost.vacuumCameraMode === cameraModeKey)),
-              (cameraModeButton.disabled = editorHost.isCameraCommandPending),
-              cameraModeActionsElement.append(cameraModeButton)
-          }
-          coverFocusSectionElement.append(cameraModeActionsElement)
-        }
-        cameraPropertyKey === 'followCamera' &&
-          coverFocusSectionElement.append(
-            editorHost.createElement(
-              'p',
-              'i3d-note',
-              '固定鸟瞰角度跟随机器人平移，不随机器人转向。调整角度和远近后保存；跟随时不弹出控制面板。',
-            ),
-          )
-        const queueCameraCommand = async (cameraCommand: any, cameraRangePayload: any = undefined) => {
-            const sceneReadySnapshot = editorHost.num,
-              isFocalLengthRangeCommand = cameraCommand === 'focus-focal-length',
-              pendingCameraQueue = editorHost.cameraCommandQueue
-            let cameraRangeResolve
-            ;(editorHost.cameraCommandQueue = new Promise((resolveCameraQueuePromise) => {
-              cameraRangeResolve = resolveCameraQueuePromise
-            })),
-              isFocalLengthRangeCommand ||
-                ((editorHost.isCameraCommandPending = true),
-                (editorHost.errorMessageElement.textContent = ''),
-                renderPanel())
-            // 预览重载后旧相机快照已失效，不能静默 return。
-            const isPreviewStale = () => !editorHost.isDisposed && sceneReadySnapshot !== editorHost.num
-            const reportStalePreview = () => {
-              editorHost.isDisposed || (editorHost.errorMessageElement.textContent = '预览已刷新，请重新调整视角。')
-            }
-            try {
-              if ((await pendingCameraQueue, editorHost.isDisposed)) return
-              if (isPreviewStale()) return reportStalePreview()
-              const focusResult = await editorHost.editorRuntime.focusCommand(
-                cameraPropertyKey === 'followCamera' && cameraCommand === 'edit-light-camera'
-                  ? 'edit-follow-camera'
-                  : cameraCommand,
-                vector.id,
-                cameraRangePayload,
-              )
-              if (editorHost.isDisposed) return
-              if (isPreviewStale()) return reportStalePreview()
-              cameraCommand === 'save-light-camera'
-                ? ((vector[cameraPropertyKey] = focusResult.camera),
-                  (editorHost.isCameraEditing = false),
-                  (editorHost.pendingCameraDraft = null),
-                  refreshEditorPreview())
-                : cameraCommand === 'cancel-light-camera'
-                  ? ((editorHost.isCameraEditing = false), (editorHost.pendingCameraDraft = null))
-                  : cameraCommand !== 'preview-light-camera' &&
-                    ((editorHost.isCameraEditing = true), (editorHost.pendingCameraDraft = focusResult.camera))
-            } catch (cameraCommandError: any) {
-              editorHost.isDisposed || (editorHost.errorMessageElement.textContent = cameraCommandError.message)
-            } finally {
-              // 无论成败，清 pending 并重绘。
-              cameraRangeResolve!(),
-                !editorHost.isDisposed &&
-                  !isFocalLengthRangeCommand &&
-                  ((editorHost.isCameraCommandPending = false), renderPanel())
-            }
-          },
-          cameraActionsElement = editorHost.createElement('div', 'i3d-focus-actions')
-        if ((coverFocusSectionElement.append(cameraActionsElement), editorHost.isCameraEditing)) {
-          const saveCameraButton = editorHost.createButton(
-            '保存视角',
-            () => void queueCameraCommand('save-light-camera'),
-          )
-          ;(saveCameraButton.className = 'primary'),
-            cameraActionsElement.append(
-              saveCameraButton,
-              editorHost.createButton('取消调整', () => void queueCameraCommand('cancel-light-camera')),
-            )
-          const coverProjectionGroupElement = editorHost.createElement('div', 'i3d-focus-actions')
-          coverProjectionGroupElement.setAttribute('role', 'group'),
-            coverProjectionGroupElement.setAttribute('aria-label', '聚焦投影'),
-            coverFocusSectionElement.append(coverProjectionGroupElement)
-          for (const [projectionKey, projectionLabel] of [
-            ['orthographic', '正交'],
-            ['perspective', '透视'],
-          ]) {
-            const projectionButton = editorHost.createButton(
-              projectionLabel,
-              () => void queueCameraCommand('focus-projection', projectionKey),
-            )
-            projectionButton.setAttribute(
-              'aria-pressed',
-              String((editorHost.pendingCameraDraft?.mode || 'orthographic') === projectionKey),
-            ),
-              coverProjectionGroupElement.append(projectionButton)
-          }
-          const focalLengthInput = createNumberRow(
-            coverFocusSectionElement,
-            '焦段（mm）',
-            Math.round(editorHost.pendingCameraDraft?.focalLength || 50),
-            18,
-            120,
-            1,
-            (pickedFocalLength: any) => void queueCameraCommand('focus-focal-length', pickedFocalLength),
-          )
-          focalLengthInput.disabled = editorHost.pendingCameraDraft?.mode !== 'perspective'
-        } else {
-          cameraActionsElement.append(
-            editorHost.createButton(
-              vector[cameraPropertyKey] ? '调整视角' : '设置视角',
-              () => void queueCameraCommand('edit-light-camera'),
-            ),
-            ...(cameraPropertyKey === 'followCamera'
-              ? []
-              : [editorHost.createButton('预览聚焦', () => void queueCameraCommand('preview-light-camera'))]),
-          )
-          const resetCameraButton = editorHost.createButton(
-            cameraPropertyKey === 'followCamera' ? '恢复默认鸟瞰' : '恢复自动聚焦',
-            async () => {
-              try {
-                await editorHost.editorRuntime.focusCommand('cancel-light-camera', vector.id),
-                  delete vector[cameraPropertyKey],
-                  refreshEditorPreview(),
-                  renderPanel()
-              } catch (cameraSaveError: any) {
-                editorHost.errorMessageElement.textContent = cameraSaveError.message
-              }
-            },
-          )
-          ;(resetCameraButton.disabled = !vector[cameraPropertyKey]),
-            (resetCameraButton.className = 'i3d-focus-reset'),
-            coverFocusSectionElement.append(resetCameraButton)
-        }
-        if (editorHost.isCameraCommandPending) {
-          for (const focusLockedControl of coverFocusSectionElement.querySelectorAll('button, input'))
-            focusLockedControl.disabled = true
-        }
-        editorHost.errorMessageElement.isConnected || coverFocusSectionElement.append(editorHost.errorMessageElement)
-      }
+      // 「弹窗位置」排在「聚焦视角」上面，调整顺序与聚焦设置保持固定相对位置。
+      appendPopupPositionSection(deps, vector.id)
+      if (editorHost.deviceKind !== 'smallcar')
+        createFocusSection({
+          editorHost,
+          createConfigSection,
+          createNumberRow,
+          refreshEditorPreview,
+          renderPanel,
+          item: vector,
+          itemId: vector.id,
+        })
       // 「绑定管理」只有一个删除按钮：不参与折叠、也不渲染标题，直接留按钮。
       createConfigSection('绑定管理', { collapsible: false, hideTitle: true }).append(removeItemButton)
     } else

@@ -392,7 +392,6 @@
                       ? 'sec-thumb--selected scale-[1.05] z-10'
                       : 'border-transparent opacity-30 hover:opacity-100',
                   ]"
-                  loading="lazy"
                   decoding="async"
                 />
               </button>

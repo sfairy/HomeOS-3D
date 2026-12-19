@@ -3,7 +3,7 @@
 </script>
 
 <template>
-    <dialog id="popup-name-dialog" class="settings-dialog popup-name-dialog">
+    <dialog id="popup-name-dialog" class="settings-dialog popup-name-dialog" aria-labelledby="popup-name-dialog-title">
         <div class="dialog-heading">
             <div><span>COMBO POPUP</span>
                 <h2 id="popup-name-dialog-title">新建组合弹窗</h2>
@@ -16,7 +16,7 @@
         </form>
     </dialog>
 
-    <dialog id="popup-module-dialog" class="settings-dialog popup-module-dialog">
+    <dialog id="popup-module-dialog" class="settings-dialog popup-module-dialog" aria-labelledby="popup-module-dialog-title">
         <div class="dialog-heading">
             <div><span>POPUP MODULE</span>
                 <h2 id="popup-module-dialog-title">添加弹窗模块</h2>
@@ -56,10 +56,10 @@
         </form>
     </dialog>
 
-    <dialog id="component-template-dialog" class="settings-dialog component-template-dialog">
+    <dialog id="component-template-dialog" class="settings-dialog component-template-dialog" aria-labelledby="component-template-title">
         <div class="dialog-heading">
             <div><span>COMPONENT LIBRARY</span>
-                <h2>控件模板</h2>
+                <h2 id="component-template-title">控件模板</h2>
             </div><button id="component-template-close" class="icon-button" type="button"
                 aria-label="关闭控件模板">&times;</button>
         </div>
@@ -69,10 +69,10 @@
         </div>
     </dialog>
 
-    <dialog id="floorplan-auto-diagram-dialog" class="settings-dialog floorplan-auto-diagram-dialog">
+    <dialog id="floorplan-auto-diagram-dialog" class="settings-dialog floorplan-auto-diagram-dialog" aria-labelledby="floorplan-auto-diagram-title">
         <div class="dialog-heading">
             <div><span>AUTO FLOOR PLAN</span>
-                <h2>户型图自动导图</h2>
+                <h2 id="floorplan-auto-diagram-title">户型图自动导图</h2>
             </div><button id="floorplan-auto-diagram-close" class="icon-button" type="button"
                 aria-label="关闭户型图自动导图">&times;</button>
         </div>
@@ -83,7 +83,7 @@
         </div>
     </dialog>
 
-    <dialog id="navigation-style-apply-dialog" class="settings-dialog navigation-style-apply-dialog">
+    <dialog id="navigation-style-apply-dialog" class="settings-dialog navigation-style-apply-dialog" aria-labelledby="navigation-style-apply-title">
         <div class="dialog-heading">
             <div><span>BATCH APPLY</span>
                 <h2 id="navigation-style-apply-title">应用导航按钮设置</h2>
@@ -110,10 +110,10 @@
         </div>
     </dialog>
 
-    <dialog id="effect-image-align-dialog" class="settings-dialog effect-image-align-dialog">
+    <dialog id="effect-image-align-dialog" class="settings-dialog effect-image-align-dialog" aria-labelledby="effect-image-align-title">
         <div class="dialog-heading">
             <div><span>ALIGN EFFECT IMAGE</span>
-                <h2>选择本页对齐图片</h2>
+                <h2 id="effect-image-align-title">选择本页对齐图片</h2>
             </div><button id="effect-image-align-close" class="icon-button" type="button"
                 aria-label="关闭对齐图片窗口">&times;</button>
         </div>
@@ -127,7 +127,7 @@
         </div>
     </dialog>
 
-    <dialog id="project-dialog" class="settings-dialog project-dialog">
+    <dialog id="project-dialog" class="settings-dialog project-dialog" aria-labelledby="project-dialog-title">
         <div class="dialog-heading">
             <div><span id="project-dialog-kicker">NEW PROJECT</span>
                 <h2 id="project-dialog-title">创建仪表盘项目</h2>
@@ -167,7 +167,7 @@
         </form>
     </dialog>
 
-    <dialog id="project-preview-dialog" class="settings-dialog project-preview-dialog">
+    <dialog id="project-preview-dialog" class="settings-dialog project-preview-dialog" aria-labelledby="project-preview-title">
         <div class="project-preview-heading">
             <div><span>QI GUANG PREVIEW</span>
                 <h2 id="project-preview-title">HomeOS预览</h2>
@@ -181,7 +181,7 @@
         </div>
     </dialog>
 
-    <dialog id="page-dialog" class="settings-dialog page-dialog">
+    <dialog id="page-dialog" class="settings-dialog page-dialog" aria-labelledby="page-dialog-title">
         <div class="dialog-heading">
             <div><span id="page-dialog-kicker">NEW PAGE</span>
                 <h2 id="page-dialog-title">新建页面</h2>
@@ -195,10 +195,10 @@
         </form>
     </dialog>
 
-    <dialog id="component-group-rename-dialog" class="settings-dialog page-dialog">
+    <dialog id="component-group-rename-dialog" class="settings-dialog page-dialog" aria-labelledby="component-group-rename-title">
         <div class="dialog-heading">
             <div><span>EDIT GROUP</span>
-                <h2>重命名组合</h2>
+                <h2 id="component-group-rename-title">重命名组合</h2>
             </div><button id="component-group-rename-close" class="icon-button" type="button"
                 aria-label="关闭组合重命名窗口">×</button>
         </div>
@@ -210,10 +210,10 @@
         </form>
     </dialog>
 
-    <dialog id="delete-project-dialog" class="settings-dialog delete-dialog">
+    <dialog id="delete-project-dialog" class="settings-dialog delete-dialog" aria-labelledby="delete-project-title">
         <div class="dialog-heading">
             <div><span>DANGER ZONE</span>
-                <h2>删除仪表盘项目</h2>
+                <h2 id="delete-project-title">删除仪表盘项目</h2>
             </div><button id="delete-project-close" class="icon-button" type="button" aria-label="关闭删除项目">×</button>
         </div>
         <form id="delete-project-form" class="settings-form">
@@ -227,10 +227,10 @@
         </form>
     </dialog>
 
-    <dialog id="copy-component-page-dialog" class="settings-dialog copy-component-page-dialog">
+    <dialog id="copy-component-page-dialog" class="settings-dialog copy-component-page-dialog" aria-labelledby="copy-component-page-title">
         <div class="dialog-heading">
             <div><span>COPY COMPONENT</span>
-                <h2>复制控件到其他区域</h2>
+                <h2 id="copy-component-page-title">复制控件到其他区域</h2>
             </div><button id="copy-component-page-close" class="icon-button" type="button"
                 aria-label="关闭复制控件窗口">×</button>
         </div>
@@ -257,10 +257,10 @@
         </form>
     </dialog>
 
-    <dialog id="copy-component-success-dialog" class="settings-dialog copy-component-success-dialog">
+    <dialog id="copy-component-success-dialog" class="settings-dialog copy-component-success-dialog" aria-labelledby="copy-component-success-title">
         <div class="dialog-heading">
             <div><span>COPY COMPLETE</span>
-                <h2>复制成功</h2>
+                <h2 id="copy-component-success-title">复制成功</h2>
             </div>
         </div>
         <div class="settings-form">
@@ -271,10 +271,10 @@
         </div>
     </dialog>
 
-    <dialog id="error-dialog" class="settings-dialog error-dialog">
+    <dialog id="error-dialog" class="settings-dialog error-dialog" aria-labelledby="error-dialog-title">
         <div class="dialog-heading">
             <div><span>OPERATION FAILED</span>
-                <h2>操作没有完成</h2>
+                <h2 id="error-dialog-title">操作没有完成</h2>
             </div><button id="error-dialog-close" class="icon-button" type="button" aria-label="关闭错误提示">×</button>
         </div>
         <div class="settings-form">
@@ -287,10 +287,10 @@
         </div>
     </dialog>
 
-    <dialog id="recovery-dialog" class="settings-dialog recovery-dialog">
+    <dialog id="recovery-dialog" class="settings-dialog recovery-dialog" aria-labelledby="recovery-dialog-title">
         <div class="dialog-heading">
             <div><span>UNSAVED CHANGES</span>
-                <h2 class="hos-modal-title">恢复未保存修改</h2>
+                <h2 id="recovery-dialog-title" class="hos-modal-title">恢复未保存修改</h2>
             </div>
         </div>
         <div class="settings-form">

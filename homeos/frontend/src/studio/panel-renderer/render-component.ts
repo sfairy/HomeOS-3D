@@ -69,7 +69,16 @@ export function renderComponent(
       renderComponentRecord.type === 'interaction3d' &&
         floorplanDiagramHostElement
           .querySelector('.hb-interaction3d-host')
-          ?.updateInteraction3d?.(renderComponentRecord, this.document),
+          ?.updateInteraction3d?.(
+            renderComponentRecord,
+            this.document,
+            this.entityMetadata,
+            this.entityTranslations,
+            this.entityCatalogSource,
+            this.page,
+            false,
+            this.deviceMetadata,
+          ),
       renderComponentRecord.type === 'floorplan-auto-diagram')
     ) {
       const isDiagramViewMode = renderComponentRecord.properties?.interactionMode === 'view',
@@ -152,6 +161,7 @@ export function renderComponent(
     entityMetadata: this.entityMetadata,
     deviceMetadata: this.deviceMetadata,
     entityTranslations: this.entityTranslations,
+    entityTranslationSource: this.entityCatalogSource,
     renderNamespace: this.renderNamespace,
     editable: !!this.options.editable,
     editorWorkspace: this.options.editorWorkspace === true,

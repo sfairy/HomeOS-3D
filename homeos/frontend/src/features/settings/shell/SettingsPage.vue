@@ -54,7 +54,7 @@
         :aria-label="'显示导航'"
         @click="toggleSidebar"
       >
-        <PanelLeft class="w-4 h-4 shrink-0" aria-hidden="true" />
+        <PanelLeft class="settings-sidebar-reopen__icon" aria-hidden="true" />
         <span>{{ '导航' }}</span>
       </button>
       <header

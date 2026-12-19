@@ -14,7 +14,7 @@ defineEmits(['retry'])
 </script>
 
 <template>
-  <div class="settings-premium-empty settings-premium-empty--amber mb-4">
+  <div class="settings-premium-empty settings-premium-empty--amber wk-mb-4">
     <AlertCircle class="settings-premium-empty__icon" />
     <p class="settings-premium-empty__title">{{ '联动配置加载失败' }}</p>
     <p class="settings-premium-empty__desc">{{ error }}</p>

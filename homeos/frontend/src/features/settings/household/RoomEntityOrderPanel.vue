@@ -1,16 +1,16 @@
 <!-- 房间内实体顺序：HA 实体注册表没有顺序字段，这里写入本地覆盖（`ha_area_entity_order`）。只影响本项目的列表与语音候选顺序，不回写 HA。 -->
 <template>
   <SettingsCard full static extra-class="rooms-entity-order-card">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="min-w-0">
-        <p class="font-semibold">{{ '房间内实体顺序' }}</p>
-        <p class="text-xs opacity-60">
+    <div class="wk-flex wk-flex-wrap wk-items-center wk-justify-between wk-gap-2">
+      <div class="wk-min-w-0">
+        <p class="wk-font-semibold">{{ '房间内实体顺序' }}</p>
+        <p class="wk-text-xs wk-opacity-60">
           {{ 'HA 实体没有顺序字段；这里只改本项目的展示顺序，不影响 HA。' }}
         </p>
       </div>
       <HosSelect
         variant="settings"
-        class="w-44"
+        class="wk-w-176"
         :model-value="selectedAreaId"
         @update:model-value="(value) => selectArea(String(value))"
       >
@@ -19,23 +19,23 @@
       </HosSelect>
     </div>
 
-    <div v-if="error" class="settings-note-box settings-note-box--danger mt-2">{{ error }}</div>
+    <div v-if="error" class="settings-note-box settings-note-box--danger wk-mt-2">{{ error }}</div>
 
-    <div v-if="selectedAreaId" class="mt-2">
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-xs opacity-60">{{ `${items.length} 个实体` }}</span>
+    <div v-if="selectedAreaId" class="wk-mt-2">
+      <div class="wk-flex wk-items-center wk-justify-between wk-gap-2">
+        <span class="wk-text-xs wk-opacity-60">{{ `${items.length} 个实体` }}</span>
         <button type="button" class="settings-btn-ghost" :disabled="loading" @click="load">
           {{ loading ? '加载中…' : '重新加载' }}
         </button>
       </div>
-      <ul v-if="items.length" class="mt-2 flex max-h-72 flex-col gap-1 overflow-y-auto">
+      <ul v-if="items.length" class="wk-mt-2 wk-flex wk-max-h-288 wk-flex-col wk-gap-1 wk-overflow-y-auto">
         <li
           v-for="(item, index) in items"
           :key="item.id"
-          class="flex items-center justify-between gap-2 rounded border border-white/10 px-2 py-1 text-sm"
+          class="wk-flex wk-items-center wk-justify-between wk-gap-2 wk-rounded wk-border wk-border-white-10 wk-px-2 wk-py-1 wk-text-sm"
         >
-          <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
-          <span class="flex gap-1">
+          <span class="wk-min-w-0 wk-flex-1 wk-truncate">{{ item.label }}</span>
+          <span class="wk-flex wk-gap-1">
             <button
               type="button"
               class="settings-btn-ghost"
@@ -55,7 +55,7 @@
           </span>
         </li>
       </ul>
-      <p v-else-if="!loading" class="mt-2 text-sm opacity-70">{{ '该房间还没有实体。' }}</p>
+      <p v-else-if="!loading" class="wk-mt-2 wk-text-sm wk-opacity-70">{{ '该房间还没有实体。' }}</p>
     </div>
   </SettingsCard>
 </template>

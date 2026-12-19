@@ -1,18 +1,19 @@
+/* important-rationale: 选中态主按钮与舞台内预览占满容器需覆盖宿主按钮/尺寸规则，集中在弹窗作用域内。 */
 /* DIY 材质工作台样式（对应上游 `theme-studio.css`）。只用设计令牌与 `--hb-*` 变量，不写死颜色：浮层压在 3D 画布上，三套主题（深蓝静境 / 暖阳原木 / 自然木语）切换时不能变成一块扎眼的白面板。 */
 
 .material-theme-studio {
   width: min(1440px, calc(var(--hos-screen-w, 100vw) * 0.97));
   height: min(880px, calc(var(--hos-screen-h, 100vh) * 0.94));
   padding: 0;
-  border: 1px solid var(--hb-border, #2a3444);
-  border-radius: 14px;
-  background: var(--hb-panel-bg, #0d1218);
-  color: var(--hb-text, #e6ebf2);
+  border: 1px solid var(--wk-line);
+  border-radius: var(--wk-radius-card, 15px);
+  background: var(--wk-surface);
+  color: var(--wk-ink);
   overflow: hidden;
 }
 
 .material-theme-studio::backdrop {
-  background: rgba(4, 8, 14, 0.78);
+  background: var(--wk-glass-dark);
   backdrop-filter: blur(3px);
 }
 
@@ -62,21 +63,21 @@
 .mts-header {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: var(--wk-space-4, 18px);
   flex-wrap: wrap;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--hb-border, #2a3444);
-  background: var(--hb-input-bg, #12181f);
+  padding: var(--wk-space-3, 12px) var(--wk-space-4, 18px);
+  border-bottom: 1px solid var(--wk-line);
+  background: var(--wk-field);
 }
 
 .mts-heading {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--wk-space-2-5, 10px);
 }
 
 .mts-heading h1 {
-  font-size: 15px;
+  font-size: var(--wk-fs-lg, 15px);
   font-weight: 600;
   margin: 0;
   white-space: nowrap;
@@ -85,45 +86,45 @@
 .mts-back {
   background: none;
   border: none;
-  color: var(--hb-text-dim, #9aa9b7);
+  color: var(--wk-muted);
   cursor: pointer;
-  font-size: 13px;
-  padding: 4px 2px;
+  font-size: var(--wk-fs-md, 13px);
+  padding: var(--wk-space-1, 4px) var(--wk-space-0-5, 2px);
 }
 
 .mts-back:hover {
-  color: var(--hb-text, #e6ebf2);
+  color: var(--wk-ink);
 }
 
 .mts-identity {
   display: flex;
-  gap: 10px;
+  gap: var(--wk-space-2-5, 10px);
   flex-wrap: wrap;
 }
 
 .mts-field {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  font-size: 11px;
-  color: var(--hb-text-dim, #8c98a6);
+  gap: var(--wk-space-0-5, 3px);
+  font-size: var(--wk-fs-micro, 11px);
+  color: var(--wk-muted);
 }
 
 .mts-field input,
 .mts-field select {
   min-width: 132px;
-  padding: 5px 8px;
-  border-radius: 7px;
-  border: 1px solid var(--hb-border, #2a3444);
-  background: var(--hb-panel-bg, #0d1218);
+  padding: var(--wk-space-1, 5px) var(--wk-space-2, 8px);
+  border-radius: var(--wk-radius-control, 7px);
+  border: 1px solid var(--wk-line);
+  background: var(--wk-surface);
   color: inherit;
-  font-size: 12px;
+  font-size: var(--wk-fs-base, 12px);
 }
 
 .mts-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5, 6px);
   margin-left: auto;
   flex-wrap: wrap;
 }
@@ -131,19 +132,19 @@
 .mts-actions button,
 .mts-actions summary,
 .mts-quiet {
-  padding: 6px 11px;
-  border-radius: 7px;
-  border: 1px solid var(--hb-border, #2a3444);
-  background: var(--hb-panel-bg, #0d1218);
+  padding: var(--wk-space-1-5, 6px) var(--wk-space-2-5, 11px);
+  border-radius: var(--wk-radius-control, 7px);
+  border: 1px solid var(--wk-line);
+  background: var(--wk-surface);
   color: inherit;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--wk-fs-base, 12px);
   list-style: none;
 }
 
 .mts-actions button:hover:not(:disabled),
 .mts-quiet:hover:not(:disabled) {
-  border-color: var(--hb-accent, #f2a20d);
+  border-color: var(--wk-accent);
 }
 
 .mts-actions button:disabled,
@@ -153,9 +154,9 @@
 }
 
 .mts-primary {
-  background: var(--hb-accent, #f2a20d) !important;
+  background: var(--wk-accent) !important;
   border-color: transparent !important;
-  color: #14181f !important;
+  color: var(--wk-on-accent, #201308) !important;
   font-weight: 600;
 }
 
@@ -174,13 +175,13 @@
   top: calc(100% + 6px);
   z-index: 4;
   display: grid;
-  gap: 4px;
+  gap: var(--wk-space-1, 4px);
   min-width: 132px;
-  padding: 6px;
-  border: 1px solid var(--hb-border, #2a3444);
-  border-radius: 9px;
-  background: var(--hb-input-bg, #12181f);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  padding: var(--wk-space-1-5, 6px);
+  border: 1px solid var(--wk-line);
+  border-radius: var(--wk-radius-button, 9px);
+  background: var(--wk-field);
+  box-shadow: 0 18px 40px var(--wk-line, rgba(0, 0, 0, 0.45));
 }
 
 .mts-more-menu .mts-quiet {
@@ -198,9 +199,9 @@
 
 .mts-slots {
   overflow: auto;
-  padding: 10px 8px 16px;
-  border-right: 1px solid var(--hb-border, #2a3444);
-  background: var(--hb-panel-bg, #0d1218);
+  padding: var(--wk-space-2-5, 10px) var(--wk-space-2, 8px) var(--wk-space-4, 16px);
+  border-right: 1px solid var(--wk-line);
+  background: var(--wk-surface);
 }
 
 .mts-slot-group + .mts-slot-group {
@@ -208,8 +209,8 @@
 }
 
 .mts-slot-group h2 {
-  font-size: 11px;
-  color: var(--hb-text-dim, #8c98a6);
+  font-size: var(--wk-fs-micro, 11px);
+  color: var(--wk-muted);
   margin: 8px 6px 4px;
   font-weight: 500;
 }
@@ -217,32 +218,32 @@
 .mts-slot {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2, 8px);
   width: 100%;
-  padding: 6px 8px;
+  padding: var(--wk-space-1-5, 6px) var(--wk-space-2, 8px);
   border: none;
-  border-radius: 7px;
+  border-radius: var(--wk-radius-control, 7px);
   background: transparent;
   color: inherit;
   text-align: left;
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: var(--wk-fs-base, 12px);
 }
 
 .mts-slot:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--wk-accent-faint, rgba(255, 255, 255, 0.05));
 }
 
 .mts-slot[aria-pressed="true"] {
-  background: rgba(242, 162, 13, 0.16);
-  color: var(--hb-accent, #f2a20d);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.16));
+  color: var(--wk-accent);
 }
 
 .mts-slot-swatch {
   width: 13px;
   height: 13px;
-  border-radius: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.26));
   flex: none;
 }
 
@@ -253,7 +254,7 @@
   height: 5px;
   margin-left: auto;
   border-radius: 50%;
-  background: var(--hb-accent, #f2a20d);
+  background: var(--wk-accent);
   flex: none;
 }
 
@@ -262,7 +263,7 @@
 .mts-center {
   position: relative;
   min-width: 0;
-  background: #070b10;
+  background: var(--wk-bg, #070b10);
   display: grid;
   grid-template-rows: 1fr auto auto;
 }
@@ -282,31 +283,31 @@
 
 .mts-scene-status {
   margin: 0;
-  padding: 6px 14px;
-  font-size: 11.5px;
-  color: var(--hb-text-dim, #8c98a6);
-  background: rgba(0, 0, 0, 0.35);
+  padding: var(--wk-space-1-5, 6px) var(--wk-space-3-5, 14px);
+  font-size: var(--wk-fs-base, 12px);
+  color: var(--wk-muted);
+  background: var(--wk-field-soft);
 }
 
 .mts-scene-status.is-error {
-  color: var(--hb-danger, #e06c75);
+  color: var(--wk-danger);
 }
 
 .mts-view-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 14px 10px;
-  border-top: 1px solid var(--hb-border, #2a3444);
+  gap: var(--wk-space-2-5, 10px);
+  padding: var(--wk-space-2, 8px) var(--wk-space-3-5, 14px) var(--wk-space-2-5, 10px);
+  border-top: 1px solid var(--wk-line);
 }
 
 .mts-view-bar button {
-  padding: 5px 12px;
-  border-radius: 7px;
-  border: 1px solid var(--hb-border, #2a3444);
-  background: var(--hb-input-bg, #12181f);
+  padding: var(--wk-space-1, 5px) var(--wk-space-3, 12px);
+  border-radius: var(--wk-radius-control, 7px);
+  border: 1px solid var(--wk-line);
+  background: var(--wk-field);
   color: inherit;
-  font-size: 12px;
+  font-size: var(--wk-fs-base, 12px);
   cursor: pointer;
 }
 
@@ -319,92 +320,92 @@
 
 .mts-properties {
   overflow: auto;
-  padding: 14px 16px 22px;
-  border-left: 1px solid var(--hb-border, #2a3444);
-  background: var(--hb-input-bg, #12181f);
+  padding: var(--wk-space-3-5, 14px) var(--wk-space-4, 16px) var(--wk-space-5, 22px);
+  border-left: 1px solid var(--wk-line);
+  background: var(--wk-field);
 }
 
 .mts-property-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--wk-space-2, 8px);
   margin-bottom: 10px;
 }
 
 .mts-property-title h2 {
-  font-size: 13.5px;
+  font-size: var(--wk-fs-md, 13px);
   margin: 0;
 }
 
 .mts-property-subtitle {
-  font-size: 11.5px;
+  font-size: var(--wk-fs-base, 12px);
   font-weight: 500;
-  color: var(--hb-text-dim, #8c98a6);
+  color: var(--wk-muted);
   margin: 0 0 8px;
 }
 
 .mts-tabs {
   display: flex;
-  gap: 2px;
-  padding: 3px;
+  gap: var(--wk-space-0-5, 2px);
+  padding: var(--wk-space-0-5, 3px);
   margin-bottom: 12px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
+  border-radius: var(--wk-radius-button, 9px);
+  background: var(--wk-accent-faint, rgba(255, 255, 255, 0.05));
 }
 
 .mts-tabs button {
   flex: 1;
   min-width: 0;
-  padding: 6px 4px;
+  padding: var(--wk-space-1-5, 6px) var(--wk-space-1, 4px);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--wk-radius-control, 7px);
   background: transparent;
-  color: var(--hb-text-dim, #8c98a6);
-  font-size: 12px;
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-base, 12px);
   cursor: pointer;
 }
 
 .mts-tabs button[aria-pressed="true"] {
-  background: var(--hb-panel-bg, #0d1218);
-  color: var(--hb-text, #e6ebf2);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  background: var(--wk-surface);
+  color: var(--wk-ink);
+  box-shadow: 0 1px 2px var(--wk-line, rgba(0, 0, 0, 0.4));
 }
 
 .mts-inherit-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 9px;
+  gap: var(--wk-space-2, 8px);
+  padding: var(--wk-space-1-5, 7px) var(--wk-space-2, 9px);
   margin-bottom: 10px;
-  border: 1px solid var(--hb-border, #2a3444);
-  border-radius: 8px;
-  font-size: 12px;
+  border: 1px solid var(--wk-line);
+  border-radius: var(--wk-radius-button, 9px);
+  font-size: var(--wk-fs-base, 12px);
   cursor: pointer;
 }
 
 .mts-inherit-row input {
-  accent-color: var(--hb-accent, #f2a20d);
+  accent-color: var(--wk-accent);
 }
 
 .mts-inherit-swatch {
   width: 16px;
   height: 16px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.28));
   flex: none;
 }
 
 .mts-inherit-value {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
-  color: var(--hb-text-dim, #8c98a6);
+  color: var(--wk-muted);
 }
 
 .mts-color-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--wk-space-2-5, 10px);
   margin-bottom: 10px;
 }
 
@@ -412,8 +413,8 @@
   width: 46px;
   height: 30px;
   padding: 0;
-  border: 1px solid var(--hb-border, #2a3444);
-  border-radius: 7px;
+  border: 1px solid var(--wk-line);
+  border-radius: var(--wk-radius-control, 7px);
   background: none;
   cursor: pointer;
 }
@@ -424,53 +425,53 @@
 }
 
 .mts-color-readout {
-  font-size: 12px;
+  font-size: var(--wk-fs-base, 12px);
   font-variant-numeric: tabular-nums;
-  color: var(--hb-text-dim, #8c98a6);
+  color: var(--wk-muted);
 }
 
 .mts-colors {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 6px;
+  gap: var(--wk-space-1-5, 6px);
   margin-bottom: 14px;
 }
 
 .mts-swatch {
   height: 26px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 6px;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.2));
+  border-radius: var(--wk-radius-control, 7px);
   cursor: pointer;
 }
 
 .mts-swatch.is-active {
-  outline: 2px solid var(--hb-accent, #f2a20d);
+  outline: 2px solid var(--wk-accent);
   outline-offset: 1px;
 }
 
 .mts-slider-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2, 8px);
   margin-bottom: 7px;
 }
 
 .mts-slider-label {
-  font-size: 12px;
-  color: var(--hb-text, #e6ebf2);
+  font-size: var(--wk-fs-base, 12px);
+  color: var(--wk-ink);
 }
 
 /* 数值胶囊：既是读数也是「恢复继承」按钮。 */
 .mts-value-pill {
   margin-left: auto;
-  padding: 2px 8px;
+  padding: var(--wk-space-0-5, 2px) var(--wk-space-2, 8px);
   min-width: 42px;
   border: 1px solid transparent;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--hb-text, #e6ebf2);
-  font-size: 11.5px;
+  border-radius: var(--wk-radius-pill, 9999px);
+  background: var(--wk-accent-faint, rgba(255, 255, 255, 0.06));
+  color: var(--wk-ink);
+  font-size: var(--wk-fs-base, 12px);
   font-variant-numeric: tabular-nums;
   text-align: center;
   cursor: default;
@@ -481,14 +482,14 @@ button.mts-value-pill {
 }
 
 button.mts-value-pill:hover {
-  border-color: var(--hb-accent, #f2a20d);
+  border-color: var(--wk-accent);
 }
 
 /* 未覆盖：胶囊变「幽灵」，和已覆盖的字段一眼区分。 */
 .mts-value-pill.is-inherited {
   background: transparent;
-  border-color: var(--hb-border, #2a3444);
-  color: var(--hb-text-dim, #8c98a6);
+  border-color: var(--wk-line);
+  color: var(--wk-muted);
 }
 
 .mts-slider {
@@ -508,17 +509,17 @@ button.mts-value-pill:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--wk-space-2-5, 10px);
   margin: 14px 0;
 }
 
 .mts-inline-field select {
-  padding: 5px 8px;
-  border-radius: 7px;
-  border: 1px solid var(--hb-border, #2a3444);
-  background: var(--hb-panel-bg, #0d1218);
+  padding: var(--wk-space-1, 5px) var(--wk-space-2, 8px);
+  border-radius: var(--wk-radius-control, 7px);
+  border: 1px solid var(--wk-line);
+  background: var(--wk-surface);
   color: inherit;
-  font-size: 12px;
+  font-size: var(--wk-fs-base, 12px);
 }
 
 .mts-switch {
@@ -538,8 +539,8 @@ button.mts-value-pill:hover {
 .mts-switch-track {
   width: 34px;
   height: 18px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
+  border-radius: var(--wk-radius-pill, 9999px);
+  background: var(--wk-line, rgba(255, 255, 255, 0.16));
   transition: background 0.15s ease;
 }
 
@@ -550,12 +551,12 @@ button.mts-value-pill:hover {
   height: 14px;
   margin: 2px;
   border-radius: 50%;
-  background: #eef1f5;
+  background: var(--wk-ink, #eef1f5);
   transition: transform 0.15s ease;
 }
 
 .mts-switch input:checked + .mts-switch-track {
-  background: var(--hb-accent, #f2a20d);
+  background: var(--wk-accent);
 }
 
 .mts-switch input:checked + .mts-switch-track::after {
@@ -566,19 +567,19 @@ button.mts-value-pill:hover {
 .mts-library {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--wk-space-1-5, 6px);
   max-height: 208px;
   overflow: auto;
-  padding: 2px;
+  padding: var(--wk-space-0-5, 2px);
   margin-bottom: 10px;
 }
 
 .mts-material {
   padding: 0;
-  border: 1px solid var(--hb-border, #2a3444);
-  border-radius: 7px;
+  border: 1px solid var(--wk-line);
+  border-radius: var(--wk-radius-control, 7px);
   overflow: hidden;
-  background: var(--hb-panel-bg, #0d1218);
+  background: var(--wk-surface);
   cursor: pointer;
   aspect-ratio: 1;
 }
@@ -591,7 +592,7 @@ button.mts-value-pill:hover {
 }
 
 .mts-material.is-active {
-  outline: 2px solid var(--hb-accent, #f2a20d);
+  outline: 2px solid var(--wk-accent);
 }
 
 .mts-upload-input {
@@ -604,24 +605,24 @@ button.mts-value-pill:hover {
 
 .mts-upload-button {
   display: block;
-  padding: 7px 10px;
-  border: 1px dashed var(--hb-border, #2a3444);
-  border-radius: 8px;
+  padding: var(--wk-space-1-5, 7px) var(--wk-space-2-5, 10px);
+  border: 1px dashed var(--wk-line);
+  border-radius: var(--wk-radius-button, 9px);
   text-align: center;
-  font-size: 11.5px;
-  color: var(--hb-text-dim, #8c98a6);
+  font-size: var(--wk-fs-base, 12px);
+  color: var(--wk-muted);
   cursor: pointer;
 }
 
 .mts-upload-button:hover {
-  border-color: var(--hb-accent, #f2a20d);
-  color: var(--hb-text, #e6ebf2);
+  border-color: var(--wk-accent);
+  color: var(--wk-ink);
 }
 
 .mts-muted {
   margin: 6px;
-  font-size: 11px;
-  color: var(--hb-text-dim, #8c98a6);
+  font-size: var(--wk-fs-micro, 11px);
+  color: var(--wk-muted);
   line-height: 1.5;
 }
 
@@ -637,7 +638,7 @@ button.mts-value-pill:hover {
     grid-column: 1 / -1;
     max-height: calc(var(--hos-screen-h, 100vh) * 0.42);
     border-left: none;
-    border-top: 1px solid var(--hb-border, #2a3444);
+    border-top: 1px solid var(--wk-line);
   }
 }
 
@@ -649,8 +650,8 @@ button.mts-value-pill:hover {
   }
 
   .mts-header {
-    padding: 8px 12px;
-    gap: 8px;
+    padding: var(--wk-space-2, 8px) var(--wk-space-3, 12px);
+    gap: var(--wk-space-2, 8px);
   }
 
   .mts-workspace {
@@ -658,8 +659,8 @@ button.mts-value-pill:hover {
   }
 
   .mts-slot {
-    font-size: 11.5px;
-    padding: 5px 6px;
+    font-size: var(--wk-fs-base, 12px);
+    padding: var(--wk-space-1, 5px) var(--wk-space-1-5, 6px);
   }
 
   .mts-colors {

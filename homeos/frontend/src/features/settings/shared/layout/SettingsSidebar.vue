@@ -1,7 +1,7 @@
 <!-- 设置页桌面端侧栏。 -->
 <template>
   <aside ref="rootRef" class="settings-sidebar">
-    <div class="sidebar-header px-4 pt-6 pb-4">
+    <div class="sidebar-header">
       <div class="sidebar-header__row">
         <div class="sidebar-brand">
           <div class="sidebar-brand-icon">⚙️</div>
@@ -17,12 +17,12 @@
           :aria-label="'隐藏侧栏'"
           @click="emit('toggle-collapse')"
         >
-          <PanelLeftClose class="w-4 h-4" aria-hidden="true" />
+          <PanelLeftClose class="sidebar-collapse-btn__icon" aria-hidden="true" />
         </button>
       </div>
     </div>
 
-    <div v-if="showSearch" class="sidebar-search px-3 pb-2">
+    <div v-if="showSearch" class="sidebar-search">
       <div class="sidebar-search__wrap">
         <Search class="sidebar-search__icon" aria-hidden="true" />
         <input
@@ -45,7 +45,7 @@
           :aria-label="'清除搜索'"
           @click="searchQuery = ''"
         >
-          <X class="w-3.5 h-3.5" />
+          <X class="sidebar-search__clear-icon" />
         </button>
       </div>
     </div>
@@ -74,7 +74,7 @@
       </div>
     </div>
 
-    <nav class="flex-1 px-3 overflow-y-auto pb-2" aria-label="设置导航">
+    <nav class="sidebar-nav" aria-label="设置导航">
       <template v-if="isSearchMode">
         <p v-if="!searchResults.length" class="sidebar-search-empty">{{ '无匹配设置项' }}</p>
         <button
@@ -89,9 +89,9 @@
           :aria-current="activeTab === item.id ? 'page' : undefined"
           @click="handleNavigate(item.id, item.groupId)"
         >
-          <component :is="item.icon" class="w-4 h-4 shrink-0" />
+          <component :is="item.icon" class="sidebar-tab__icon" />
           <span class="sidebar-search-result__body">
-            <span class="truncate">
+            <span class="sidebar-search-result__label">
               <template
                 v-for="(part, hi) in highlightSearchParts(item.label, searchQuery)"
                 :key="hi"
@@ -138,8 +138,8 @@
             :aria-controls="`settings-group-${group.id}`"
             @click="toggleGroup(group.id)"
           >
-            <component :is="group.icon" class="w-[18px] h-[18px] shrink-0 opacity-70" />
-            <span class="flex-1 text-left truncate">{{ group.label }}</span>
+            <component :is="group.icon" class="sidebar-group-header__icon" />
+            <span class="sidebar-group-header__label">{{ group.label }}</span>
             <span
               v-if="group.tabs.some((t) => pendingTabIds.includes(t.id))"
               class="sidebar-group-dirty"
@@ -172,8 +172,8 @@
                 :aria-current="activeTab === tab.id ? 'page' : undefined"
                 @click="handleNavigate(tab.id, group.id)"
               >
-                <component :is="tab.icon" class="w-4 h-4 shrink-0" />
-                <span class="truncate">{{ tab.label }}</span>
+                <component :is="tab.icon" class="sidebar-tab__icon" />
+                <span class="sidebar-tab__label">{{ tab.label }}</span>
                 <span
                   v-if="tab.independentSave || pendingTabIds.includes(tab.id)"
                   class="sidebar-tab-save-dot"
@@ -220,8 +220,8 @@
             :title="'保存导航、页面框架等布局配置（不含各面板内的独立保存项）'"
             @click="$emit('save')"
           >
-            <Loader2 v-if="saving" class="w-4 h-4 animate-spin" />
-            <Save v-else class="w-4 h-4" />
+            <Loader2 v-if="saving" class="wk-w-16 wk-h-16 wk-animate-spin" />
+            <Save v-else class="wk-w-16 wk-h-16" />
             <span>{{ saving ? '同步中...' : '保存布局配置' }}</span>
           </button>
         </div>
@@ -236,7 +236,7 @@
             :title="'修改本机密码'"
             @click="emit('change-password')"
           >
-            <KeyRound class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <KeyRound class="wk-w-14 wk-h-14 wk-shrink-0" aria-hidden="true" />
             <span>{{ '修改密码' }}</span>
           </button>
           <button
@@ -245,7 +245,7 @@
             :title="'退出登录'"
             @click="emit('logout')"
           >
-            <LogOut class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <LogOut class="wk-w-14 wk-h-14 wk-shrink-0" aria-hidden="true" />
             <span>{{ '退出' }}</span>
           </button>
         </div>

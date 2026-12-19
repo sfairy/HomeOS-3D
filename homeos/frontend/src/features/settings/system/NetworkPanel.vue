@@ -9,7 +9,7 @@
   >
     <template #actions>
       <button type="button" class="settings-btn-accent" :disabled="loading" @click="load">
-        <RefreshCw :class="['w-4 h-4', loading && 'animate-spin']" />
+        <RefreshCw :class="['wk-w-16 wk-h-16', loading && 'wk-animate-spin']" />
         {{ '刷新' }}
       </button>
     </template>
@@ -17,20 +17,20 @@
     <div v-if="error" class="settings-note-box settings-note-box--danger">{{ error }}</div>
 
     <SettingsCard full static>
-      <dl class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div v-for="row in rows" :key="row.label" class="flex flex-col">
-          <dt class="text-xs opacity-60">{{ row.label }}</dt>
-          <dd class="truncate font-mono text-sm">{{ row.value || '—' }}</dd>
+      <dl class="wk-grid wk-grid-cols-1 wk-gap-2 wk-sm-grid-cols-2">
+        <div v-for="row in rows" :key="row.label" class="wk-flex wk-flex-col">
+          <dt class="wk-text-xs wk-opacity-60">{{ row.label }}</dt>
+          <dd class="wk-truncate wk-font-mono wk-text-sm">{{ row.value || '—' }}</dd>
         </div>
       </dl>
     </SettingsCard>
 
-    <SettingsCard full static extra-class="mt-3">
-      <p class="font-semibold">{{ '升级' }}</p>
-      <p class="mt-1 text-sm opacity-75">
+    <SettingsCard full static extra-class="wk-mt-3">
+      <p class="wk-font-semibold">{{ '升级' }}</p>
+      <p class="wk-mt-1 wk-text-sm wk-opacity-75">
         {{ '容器不会自我替换镜像。请在宿主机执行 docker compose pull && docker compose up -d。' }}
       </p>
-      <button type="button" class="settings-btn-ghost mt-3" :disabled="upgrading" @click="upgrade">
+      <button type="button" class="settings-btn-ghost wk-mt-3" :disabled="upgrading" @click="upgrade">
         {{ upgrading ? '请求中…' : '查看升级说明' }}
       </button>
     </SettingsCard>

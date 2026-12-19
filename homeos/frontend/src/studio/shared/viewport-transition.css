@@ -22,7 +22,7 @@
   box-sizing: border-box;
   pointer-events: none;
   opacity: 1;
-  background: #0c131b57;
+  background: rgba(var(--wk-bg-deep-rgb, 10, 15, 20), 0.36);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   animation: hb-vp-enter 0.16s cubic-bezier(0.22, 0.61, 0.36, 1) both;
@@ -52,17 +52,17 @@
   max-width: min(260px, calc(100% - 24px));
   padding: 18px 24px 16px;
   box-sizing: border-box;
-  border: 1px solid rgba(145, 162, 181, 0.2);
-  border-radius: 18px;
-  background: #0c131bd1;
+  border: 1px solid var(--wk-line);
+  border-radius: var(--wk-radius-card, 15px);
+  background: var(--wk-glass-dark);
   box-shadow:
-    0 14px 36px #00000057,
-    inset 0 1px #ffffff0f;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: #e7edf5;
+    var(--wk-shadow-popover, 0 14px 36px rgba(0, 0, 0, 0.48)),
+    inset 0 1px rgba(255, 255, 255, 0.06);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--wk-ink, #f5f7f9);
   text-align: center;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--wk-font-sans, sans-serif);
   transform: scale(var(--hb-vp-scale, 1));
   animation: hb-vp-card-enter 0.18s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
@@ -88,11 +88,11 @@
   content: "";
   position: absolute;
   inset: 0;
-  border: 2px solid #243747;
-  border-radius: 13px;
+  border: 2px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--wk-radius-control, 7px);
 }
 .hb-viewport-transition-mark::after {
-  border-color: #ffad43 transparent transparent #ffad43;
+  border-color: var(--wk-accent, #ff9d2e) transparent transparent var(--wk-accent, #ff9d2e);
   animation: hb-vp-turn 1.35s linear infinite;
 }
 .hb-viewport-transition[data-tone="light"] .hb-viewport-transition-mark::before {
@@ -103,14 +103,13 @@
 }
 .hb-viewport-transition-label {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wk-fs-md, 13px);
   font-weight: 600;
   line-height: 1.45;
   letter-spacing: 0.02em;
   color: inherit;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
   max-width: 100%;
 }
 .hb-viewport-transition-label:empty {
@@ -166,21 +165,6 @@
   transition: opacity 0.16s ease;
 }
 
-/* 舞台接管快照（`i3d-handoff-snapshot`）。 */
-.i3d-handoff-snapshot {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
-  z-index: 3;
-  pointer-events: none;
-  opacity: 1;
-  transition: opacity 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-.i3d-handoff-snapshot.is-fading {
-  opacity: 0;
-}
 .interaction3d-stage .hb-vp-snapshot,
 .hb-interaction3d-runtime .hb-vp-snapshot {
   z-index: 4;
@@ -202,7 +186,6 @@
   .hb-viewport-transition,
   .hb-viewport-transition-card,
   .hb-viewport-transition-mark::after,
-  .i3d-handoff-snapshot,
   .hb-interaction3d-runtime.is-ready .i3d-frame,
   #editor-canvas.is-mode-switching,
   .custom-popup-editor.is-mode-switching {

@@ -9,14 +9,14 @@
 }
 
 .vox-dock {
-  margin-top: 10px;
+  margin-top: var(--wk-space-2-5);
 }
 
 .vox-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 12px;
+  gap: var(--wk-space-3);
+  margin-top: var(--wk-space-3);
 }
 
 /* ══ 状态头：开关 + 运行状态 ══ */
@@ -24,8 +24,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: var(--wk-space-3);
+  padding: var(--wk-space-3-5) var(--wk-space-4);
   border-radius: var(--wk-radius-nested);
   border: var(--hos-hairline) solid var(--wk-hairline);
   background: var(--wk-nested-bg);
@@ -61,7 +61,7 @@
 .vox-status__ring {
   position: absolute;
   inset: -4px;
-  border-radius: 14px;
+  border-radius: var(--wk-radius-card);
   border: var(--hos-hairline) solid rgba(var(--vox-accent-rgb), 0.45);
   opacity: 0;
   pointer-events: none;
@@ -82,7 +82,7 @@
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--wk-space-0-5);
   min-width: 0;
 }
 
@@ -111,15 +111,15 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--wk-space-3);
 }
 
 /* 状态胶囊 */
 .vox-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: var(--wk-space-1-5);
+  padding: var(--wk-space-1) var(--wk-space-2-5);
   border-radius: 999px;
   font-size: var(--wk-fs-micro);
   font-weight: 700;
@@ -176,7 +176,7 @@
   align-items: center;
   width: 100%;
   height: 100%;
-  padding: 4px;
+  padding: var(--wk-space-1);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.09);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.14);
@@ -218,14 +218,14 @@
 .vox-columns {
   display: grid;
   grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--wk-space-3);
   align-items: stretch;
 }
 
 .vox-stack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--wk-space-3);
   min-width: 0;
 }
 
@@ -251,7 +251,7 @@
 .vox-route {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 
 .vox-route__opt {
@@ -259,9 +259,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   min-width: 0;
-  padding: 12px 10px;
+  padding: var(--wk-space-3) var(--wk-space-2-5);
   border-radius: var(--wk-radius-nested);
   border: var(--hos-hairline) solid var(--wk-hairline);
   background: var(--wk-field);
@@ -291,7 +291,7 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--wk-radius-nested);
   color: rgba(var(--vox-accent-rgb), 0.95);
   background: rgba(var(--vox-accent-rgb), 0.12);
   border: var(--hos-hairline) solid rgba(var(--vox-accent-rgb), 0.22);
@@ -317,7 +317,7 @@
 .vox-route__desc {
   font-size: var(--wk-fs-micro);
   line-height: 1.35;
-  padding-right: 14px;
+  padding-right: var(--wk-space-3-5);
   opacity: 0.78;
 }
 
@@ -328,7 +328,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: var(--wk-fs-micro);
   letter-spacing: 0.06em;
-  /* 未激活态：10px 小字，0.4 在 #06060c 上仅 3.5:1（AA 要 4.5），提到第三档灰阶。激活态由 `.vox-route__opt.is-active` 的 accent 色覆盖，不受影响。 */
+  /* 未激活态：10px 小字，0.4 在 var(--wk-bg-deep) 上仅 3.5:1（AA 要 4.5），提到第三档灰阶。激活态由 `.vox-route__opt.is-active` 的 accent 色覆盖，不受影响。 */
   color: var(--set-text-tertiary);
 }
 
@@ -349,7 +349,7 @@
 .vox-throttle {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   cursor: text;
 }
 
@@ -357,7 +357,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--wk-space-2-5);
 }
 
 .vox-throttle__label {
@@ -369,7 +369,7 @@
 .vox-throttle__value {
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--wk-space-1);
 }
 
 .vox-throttle__input {
@@ -384,7 +384,7 @@
   font-variant-numeric: tabular-nums;
   color: rgba(var(--vox-accent-rgb), 0.95);
   outline: none;
-  border-radius: 4px;
+  border-radius: var(--wk-radius-control-sm);
 }
 
 .vox-throttle__input:focus-visible {
@@ -438,15 +438,15 @@
 .vox-wave {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--wk-space-1);
   height: 34px;
-  padding: 0 2px;
+  padding: 0 var(--wk-space-0-5);
 }
 
 .vox-wave > span {
   flex: 1 1 0;
   min-width: 2px;
-  border-radius: 2px;
+  border-radius: var(--wk-radius-control-sm);
   background: linear-gradient(180deg, rgba(var(--vox-accent-rgb), 0.75), rgba(var(--wk-accent-rgb), 0.35));
   opacity: 0.4;
   transform-origin: center;
@@ -461,7 +461,7 @@
 .vox-test {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 
 .vox-test__input {
@@ -475,9 +475,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   height: var(--wk-control-h);
-  padding: 0 16px;
+  padding: 0 var(--wk-space-4);
   border-radius: var(--wk-radius-button);
   border: var(--hos-hairline) solid var(--wk-accent-line);
   background: var(--wk-accent-grad);
@@ -554,7 +554,7 @@
   .vox-route__tag {
     position: static;
     align-self: flex-start;
-    /* 0.36 在 #06060c 上对比度约 3.0:1，11px 标签达不到 AA；提到第三档灰阶。 */
+    /* 0.36 在 var(--wk-bg-deep) 上对比度约 3.0:1，11px 标签达不到 AA；提到第三档灰阶。 */
     color: var(--set-text-tertiary);
   }
 

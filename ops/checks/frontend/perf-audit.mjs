@@ -168,6 +168,10 @@ const VERIFIED_CSS_MULTI_IMPORTERS = new Map([
     { count: 2, reason: '3D 视图与仪表盘编辑器入口各自独立加载（创作面，不在本次范围）' },
   ],
   [
+    'homeos/frontend/src/studio/shared/theme.css',
+    { count: 3, reason: '编辑器 / 绘制器 / 展示入口各自独立加载，且规则限定在对应 body 作用域内' },
+  ],
+  [
     'homeos/frontend/src/kernel/ui/list-page/premium-head.css',
     { count: 2, reason: '非后台列表页壳与设置页共享页头原语，构建入口不同（设置域组件已不再直接引用）' },
   ],

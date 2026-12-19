@@ -46,17 +46,19 @@
   --hb-rail-border-width: 1px;
   --hb-rail-margin: 0px;
   --hb-rail-margin-start: 0px;
-  --hb-rail-radius: var(--hos-radius-pill, 999px);
+  --hb-rail-radius: var(--hos-radius-pill, var(--wk-radius-pill, 9999px));
 
-  /* 配色：缺省指向项目色板（`hos-range-ui` 用的同一组令牌） */
-  --hb-rail-border-color: var(--muted, #89949d);
-  --hb-rail-track-color: var(--line, #303840);
-  --hb-rail-fill-color: var(--hos-range-ui-accent, #d6ae65);
-  --hb-rail-thumb-background: var(--hos-range-ui-accent, #d6ae65);
-  --hb-rail-thumb-border-color: transparent;
-  --hb-rail-thumb-filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
-  --hb-rail-thumb-shadow: inset 0 1px rgba(255, 255, 255, 0.18);
-  --hb-rail-focus-ring: var(--hos-range-ui-accent, #d6ae65);
+  /* 配色：与设备弹窗同源的暖色系 ── 琥珀渐变填充 + 中性玻璃凹槽 + 象牙拇指 */
+  --hb-rail-border-color: transparent;
+  --hb-rail-track-color: rgba(255, 255, 255, 0.1);
+  --hb-rail-fill-color: #ffab3d;
+  --hb-rail-fill-from: #ffab3d;
+  --hb-rail-fill-to: #ffd88c;
+  --hb-rail-thumb-background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+  --hb-rail-thumb-border-color: var(--hos-range-ui-accent, #ff9d2e);
+  --hb-rail-thumb-filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+  --hb-rail-thumb-shadow: inset 0 1px rgba(255, 255, 255, 0.8);
+  --hb-rail-focus-ring: #ffab3d;
 
   /* 端点内缩：拇指半径，让圆心贴住轨道端点 */
   --hb-rail-inset: calc(var(--hb-rail-thumb-size) / 2);
@@ -69,14 +71,17 @@
   --hb-rail-input-height: 14px;
   --hb-rail-thumb-size: 36px;
   --hb-rail-thumb-border: 5px;
-  --hb-rail-border-width: 4px;
+  --hb-rail-border-width: 0px;
   --hb-rail-radius: 99px;
-  --hb-rail-border-color: #252322;
-  --hb-rail-track-color: #3a342c;
-  --hb-rail-fill-color: #d6ae65;
-  --hb-rail-thumb-background: linear-gradient(145deg, #8a7865, #4e4339) padding-box;
-  --hb-rail-thumb-filter: drop-shadow(0 5px 7px #0009);
-  --hb-rail-thumb-shadow: inset 0 1px #ffffff2e;
+  --hb-rail-border-color: transparent;
+  --hb-rail-track-color: rgba(20, 18, 16, 0.5);
+  --hb-rail-fill-color: #ffab3d;
+  --hb-rail-fill-from: #ffab3d;
+  --hb-rail-fill-to: #ffd88c;
+  --hb-rail-thumb-background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%) padding-box;
+  --hb-rail-thumb-border-color: transparent;
+  --hb-rail-thumb-filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.45));
+  --hb-rail-thumb-shadow: inset 0 1px rgba(255, 255, 255, 0.9);
 }
 
 /* ── 轨道（画在 input 自身） ─────────────────────────────────────────── */
@@ -115,11 +120,22 @@
    */
   background: linear-gradient(
     90deg,
-    var(--hb-rail-fill-color) 0,
-    var(--hb-rail-fill-color) var(--hb-rail-progress, var(--hb-light-slider-progress, var(--progress-pct, 0%))),
+    var(--hb-rail-fill-from, var(--hb-rail-fill-color)) 0,
+    var(--hb-rail-fill-to, var(--hb-rail-fill-color))
+      var(--hb-rail-progress, var(--hb-light-slider-progress, var(--progress-pct, 0%))),
     var(--hb-rail-track-color) var(--hb-rail-progress, var(--hb-light-slider-progress, var(--progress-pct, 0%))),
     var(--hb-rail-track-color) 100%
   );
+  /*
+   * 轨道背景只铺在 padding box 且不重复：`input` 常带一圈透明/半透明 border
+   * （窗帘 3D 卡片 4px、2D 弹窗 4px）。默认 `background-origin: padding-box` +
+   * `background-clip: border-box` + 平铺，会把渐变在右侧边框里再平铺一次，
+   * 露出一截起始色的琥珀色「假端点」。裁到 padding box 并禁止平铺即可消除。
+   */
+  background-origin: padding-box;
+  background-clip: padding-box;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 :is(.hb-aligned-range, .i3d-aligned-range, input.hb-range):disabled {

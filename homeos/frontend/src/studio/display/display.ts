@@ -61,7 +61,7 @@ function syncAppleDisplaySurface(boardConfig: any, env = window) {
       typeof canvasBackground.color == 'string' &&
       env.CSS?.supports('color', canvasBackground.color)
         ? canvasBackground.color
-        : '#070b0e'
+        : '#0a0f14'
   documentNode.documentElement.style.setProperty('--display-surface-background', surfaceColor),
     documentNode.querySelector('meta[name="theme-color"]')?.setAttribute('content', surfaceColor)
 }

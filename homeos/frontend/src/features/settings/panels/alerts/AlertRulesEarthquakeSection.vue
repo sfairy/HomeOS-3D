@@ -54,7 +54,7 @@
           :is="coordsConfigured ? MapPinned : MapPinOff"
           class="alert-eew-coord-status__icon"
         />
-        <div class="min-w-0 flex-1">
+        <div class="wk-min-w-0 wk-flex-1">
           <span class="alert-eew-coord-status__title">
             {{ coordsConfigured ? '坐标已就绪' : '尚未配置家庭坐标' }}
           </span>
@@ -64,21 +64,21 @@
 
       <div class="alert-eew-coord-fields">
         <label>
-          <span class="settings-form-label mb-1.5">纬度</span>
+          <span class="settings-form-label wk-mb-1.5">纬度</span>
           <input
             v-model="cfg.latitude"
             type="text"
-            class="settings-field font-mono"
+            class="settings-field wk-font-mono"
             placeholder="30.5728"
             inputmode="decimal"
           />
         </label>
         <label>
-          <span class="settings-form-label mb-1.5">经度</span>
+          <span class="settings-form-label wk-mb-1.5">经度</span>
           <input
             v-model="cfg.longitude"
             type="text"
-            class="settings-field font-mono"
+            class="settings-field wk-font-mono"
             placeholder="104.0668"
             inputmode="decimal"
           />
@@ -86,8 +86,8 @@
       </div>
 
       <button type="button" class="alert-eew-sync-btn" :disabled="syncing" @click="syncFromHa">
-        <Loader2 v-if="syncing" class="w-4 h-4 animate-spin" />
-        <Download v-else class="w-4 h-4" />
+        <Loader2 v-if="syncing" class="wk-w-16 wk-h-16 wk-animate-spin" />
+        <Download v-else class="wk-w-16 wk-h-16" />
         从 HA 同步坐标
       </button>
 
@@ -127,9 +127,9 @@
         <div class="alert-eew-threshold-card alert-eew-threshold-card--mag">
           <div class="alert-eew-threshold-card__head">
             <div class="alert-eew-threshold-card__icon">
-              <Activity class="w-4 h-4" />
+              <Activity class="wk-w-16 wk-h-16" />
             </div>
-            <div class="min-w-0">
+            <div class="wk-min-w-0">
               <span class="alert-eew-threshold-card__label">最低震级</span>
               <span class="alert-eew-threshold-card__value">M{{ cfg.minMagnitude }}</span>
             </div>
@@ -143,9 +143,9 @@
         <div class="alert-eew-threshold-card alert-eew-threshold-card--dist">
           <div class="alert-eew-threshold-card__head">
             <div class="alert-eew-threshold-card__icon">
-              <MapPin class="w-4 h-4" />
+              <MapPin class="wk-w-16 wk-h-16" />
             </div>
-            <div class="min-w-0">
+            <div class="wk-min-w-0">
               <span class="alert-eew-threshold-card__label">最大距离</span>
               <span class="alert-eew-threshold-card__value">{{ cfg.maxDistance }} km</span>
             </div>
@@ -159,9 +159,9 @@
         <div class="alert-eew-threshold-card alert-eew-threshold-card--int">
           <div class="alert-eew-threshold-card__head">
             <div class="alert-eew-threshold-card__icon">
-              <Gauge class="w-4 h-4" />
+              <Gauge class="wk-w-16 wk-h-16" />
             </div>
-            <div class="min-w-0">
+            <div class="wk-min-w-0">
               <span class="alert-eew-threshold-card__label">最低烈度</span>
               <span class="alert-eew-threshold-card__value">{{ cfg.minLocalIntensity }} 度</span>
             </div>
@@ -190,12 +190,12 @@
         description="预警时用 Web Speech API 朗读；后端音箱走全局语音设置。"
         bordered
       />
-      <div class="alert-eew-tts-row mt-4">
-        <div class="min-w-0">
+      <div class="alert-eew-tts-row wk-mt-4">
+        <div class="wk-min-w-0">
           <p class="alert-eew-tts-row__title">启用浏览器 TTS</p>
           <p class="alert-eew-tts-row__desc">朗读震级、倒计时与避险提示（仅本机大屏浏览器）。</p>
         </div>
-        <label class="alert-eew-toggle shrink-0" title="启用浏览器 TTS">
+        <label class="alert-eew-toggle wk-shrink-0" title="启用浏览器 TTS">
           <input v-model="cfg.enableTts" type="checkbox" />
           <span
             class="alert-eew-toggle__track"
@@ -218,7 +218,7 @@
         bordered
       />
 
-      <div class="alert-eew-drill mt-4">
+      <div class="alert-eew-drill wk-mt-4">
         <div class="alert-eew-drill__body">
           <div
             class="alert-eew-drill__preview"
@@ -293,8 +293,8 @@
                 :disabled="testing"
                 @click="runTest"
               >
-                <Loader2 v-if="testing" class="w-4 h-4 animate-spin" />
-                <Zap v-else class="w-4 h-4" />
+                <Loader2 v-if="testing" class="wk-w-16 wk-h-16 wk-animate-spin" />
+                <Zap v-else class="wk-w-16 wk-h-16" />
                 {{ testing ? `${armingSec || '…'}s` : '开始演练' }}
               </button>
             </div>
@@ -310,12 +310,12 @@
       </div>
 
       <div class="alert-eew-wizard-row">
-        <div class="min-w-0">
+        <div class="wk-min-w-0">
           <p class="alert-eew-wizard-row__title">配置向导</p>
           <p class="alert-eew-wizard-row__desc">分步配置 HA 连接、家庭坐标与启用状态</p>
         </div>
-        <button type="button" class="settings-btn-ghost text-xs shrink-0" @click="openWizard">
-          <Wand2 class="w-3.5 h-3.5" />
+        <button type="button" class="settings-btn-ghost wk-text-xs wk-shrink-0" @click="openWizard">
+          <Wand2 class="wk-w-14 wk-h-14" />
           重新运行向导
         </button>
       </div>

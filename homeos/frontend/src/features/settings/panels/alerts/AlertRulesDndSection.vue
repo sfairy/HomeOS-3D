@@ -32,10 +32,10 @@
           <div class="hub-hero-bar">
             <div class="hub-hero-bar__main">
               <div class="hub-hero-bar__orb alert-dnd-hero__orb">
-                <Moon v-if="dndPreviewActive" class="w-4 h-4" />
-                <Sun v-else class="w-4 h-4" />
+                <Moon v-if="dndPreviewActive" class="wk-w-16 wk-h-16" />
+                <Sun v-else class="wk-w-16 wk-h-16" />
               </div>
-              <div class="min-w-0">
+              <div class="wk-min-w-0">
                 <p class="hub-hero-bar__eyebrow">{{ '当前状态 ·' }} {{ currentTimeLabel }}</p>
                 <h3 class="hub-hero-bar__title">
                   {{ dndPreviewActive ? '免打扰时段内' : '正常接收告警' }}
@@ -165,7 +165,7 @@
                   ]"
                   @click="applyDndPreset(preset)"
                 >
-                  <Moon class="w-3.5 h-3.5 shrink-0 opacity-70" />
+                  <Moon class="wk-w-14 wk-h-14 wk-shrink-0 wk-opacity-70" />
                   <span class="alert-dnd-preset__name">{{ preset.label }}</span>
                   <span class="alert-dnd-preset__range">{{
                     dndRangeLabel(preset.start, preset.end)
@@ -187,9 +187,9 @@
               <section class="ard-impact-block ard-impact-block--mute">
                 <header class="ard-impact-block__head">
                   <div class="ard-impact-block__orb">
-                    <BellOff class="w-4 h-4" />
+                    <BellOff class="wk-w-16 wk-h-16" />
                   </div>
-                  <div class="min-w-0">
+                  <div class="wk-min-w-0">
                     <h4 class="ard-impact-block__title">{{ '静默期间暂停' }}</h4>
                     <p class="ard-impact-block__sub">{{ '以下通道在静默时段不会推送' }}</p>
                   </div>
@@ -205,9 +205,9 @@
               <section class="ard-impact-block ard-impact-block--pass">
                 <header class="ard-impact-block__head">
                   <div class="ard-impact-block__orb">
-                    <ShieldAlert class="w-4 h-4" />
+                    <ShieldAlert class="wk-w-16 wk-h-16" />
                   </div>
-                  <div class="min-w-0">
+                  <div class="wk-min-w-0">
                     <h4 class="ard-impact-block__title">{{ '紧急仍送达' }}</h4>
                     <p class="ard-impact-block__sub">{{ '生命安全与危险级链路不受静默影响' }}</p>
                   </div>

@@ -14,7 +14,7 @@
     <div class="premium-head__glow" aria-hidden="true" />
     <div class="premium-head__main">
       <div v-if="resolvedIcon" class="premium-head__orb">
-        <component :is="resolvedIcon" class="w-5 h-5" />
+        <component :is="resolvedIcon" class="premium-head__orb-icon" />
       </div>
       <div class="premium-head__text premium-head__text--inline">
         <p v-if="eyebrow" class="premium-head__eyebrow premium-head__eyebrow--inline">{{ eyebrow }}</p>

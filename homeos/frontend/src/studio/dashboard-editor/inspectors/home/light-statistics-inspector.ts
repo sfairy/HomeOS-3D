@@ -63,7 +63,7 @@ export function syncLightStatisticsInspector(ctx: LightStatisticsInspectorContex
     setInspectorToggle(ctx.lightStatisticsCountVisibleElement, statisticsProperties.countVisible !== false),
     ctx.renderLightStatisticsButtonIcon(statisticsProperties.icon ?? 'mdi:lightbulb-group-outline'),
     (ctx.lightStatisticsIconColorElement.value = statisticsProperties.iconColor || '#8b9298'),
-    (ctx.lightStatisticsIconActiveColorElement.value = statisticsProperties.iconActiveColor || '#f2a20d'),
+    (ctx.lightStatisticsIconActiveColorElement.value = statisticsProperties.iconActiveColor || '#ff9d2e'),
     (ctx.lightStatisticsIconSizeElement.value = roundField(Number(statisticsProperties.iconSize ?? 42))),
     (ctx.lightStatisticsTitleColorElement.value = statisticsProperties.titleColor || '#b9bbc0'),
     (ctx.lightStatisticsTitleSizeElement.value = roundField(Number(statisticsProperties.titleSize ?? 32))),
@@ -72,7 +72,7 @@ export function syncLightStatisticsInspector(ctx: LightStatisticsInspectorContex
     )),
     (ctx.lightStatisticsTitleSpacingElement.value = roundField(Number(statisticsProperties.titleSpacing ?? 1.2))),
     (ctx.lightStatisticsCountColorElement.value = statisticsProperties.countColor || '#b9bbc0'),
-    (ctx.lightStatisticsCountActiveColorElement.value = statisticsProperties.countActiveColor || '#f2a20d'),
+    (ctx.lightStatisticsCountActiveColorElement.value = statisticsProperties.countActiveColor || '#ff9d2e'),
     (ctx.lightStatisticsCountSizeElement.value = roundField(Number(statisticsProperties.countSize ?? 34))),
     (ctx.lightStatisticsCountWeightElement.value = roundField(
       normalizedFontWeight(statisticsProperties.countWeight, 0.35),

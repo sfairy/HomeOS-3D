@@ -43,7 +43,7 @@
         <div class="settings-deploy-notes general-brand-notes">
           <div class="settings-deploy-note settings-deploy-note--indigo">
             <div class="settings-deploy-note__icon">
-              <Monitor class="w-4 h-4" />
+              <Monitor class="wk-w-16 wk-h-16" />
             </div>
             <div class="settings-deploy-note__body">
               <p class="settings-deploy-note__title">{{ '生效范围' }}</p>
@@ -96,16 +96,16 @@
           eyebrow="界面动效与渲染"
           :description="'调整界面动效、毛玻璃与图表动画的渲染开销以平衡视觉效果与功耗；3D 户型的画质在组件属性面板「渲染分辨率 / 地面反射」中单独设置。'"
         />
-        <div class="settings-choice-grid mt-5">
+        <div class="settings-choice-grid wk-mt-5">
           <button type="button"
             :class="perfBtnClass('high')"
             style="--choice-accent: var(--hos-color-accent)"
             @click="setPerformanceMode('high')"
           >
-            <Zap class="w-5 h-5" />
-            <div class="text-center">
-              <div class="text-xs font-bold flex items-center gap-1.5 justify-center">
-                <Sparkles class="w-3.5 h-3.5" />{{ '华丽模式' }}
+            <Zap class="wk-w-20 wk-h-20" />
+            <div class="wk-text-center">
+              <div class="wk-text-xs wk-font-bold wk-flex wk-items-center wk-gap-1.5 wk-justify-center">
+                <Sparkles class="wk-w-14 wk-h-14" />{{ '华丽模式' }}
               </div>
               <div class="sys-hint-micro">{{ '完整动效 · 开毛玻璃' }}</div>
             </div>
@@ -115,9 +115,9 @@
             style="--choice-accent: var(--hos-color-info-text)"
             @click="setPerformanceMode('medium')"
           >
-            <MonitorPlay class="w-5 h-5" />
-            <div class="text-center">
-              <div class="text-xs font-bold">{{ '均衡性能' }}</div>
+            <MonitorPlay class="wk-w-20 wk-h-20" />
+            <div class="wk-text-center">
+              <div class="wk-text-xs wk-font-bold">{{ '均衡性能' }}</div>
               <div class="sys-hint-micro">{{ '关毛玻璃与图表动画' }}</div>
             </div>
           </button>
@@ -126,26 +126,26 @@
             style="--choice-accent: var(--hos-color-warning-text)"
             @click="setPerformanceMode('low')"
           >
-            <SettingsIcon class="w-5 h-5" />
-            <div class="text-center">
-              <div class="text-xs font-bold">{{ '低功耗模式' }}</div>
+            <SettingsIcon class="wk-w-20 wk-h-20" />
+            <div class="wk-text-center">
+              <div class="wk-text-xs wk-font-bold">{{ '低功耗模式' }}</div>
               <div class="sys-hint-micro">{{ '静态界面 · 关阴影与模糊' }}</div>
             </div>
           </button>
         </div>
         <p
           v-if="autoDowngradeMode"
-          class="settings-note-box mt-4 sys-hint-note leading-relaxed"
+          class="settings-note-box wk-mt-4 sys-hint-note wk-leading-relaxed"
         >{{
           '当前终端因设备能力或帧率回落自动降为' +
           (autoDowngradeMode === 'low' ? '低功耗模式' : '均衡性能') +
           '（只影响这台终端，不会写入共享布局）；点选任一档位可固定为本机设置。'
         }}</p>
-        <p class="settings-note-box mt-6 sys-hint-note leading-relaxed">
+        <p class="settings-note-box wk-mt-6 sys-hint-note wk-leading-relaxed">
           {{ '通知、安防、能源等系统阈值在' }}
           <button
             type="button"
-            class="general-link--warn underline font-bold"
+            class="general-link--warn wk-underline wk-font-bold"
             @click="goParamsTab()"
           >
             {{ '高级参数' }}
@@ -153,7 +153,7 @@
           {{ '中配置；SQLite 历史保留见' }}
           <button
             type="button"
-            class="general-link--warn underline font-bold"
+            class="general-link--warn wk-underline wk-font-bold"
             @click="goParamsTab('other')"
           >
             {{ '其它参数' }}
@@ -235,9 +235,9 @@
               class="general-backdrop__cta"
               @click="backgroundManagerOpen = true"
             >
-              <FolderOpen class="w-4 h-4" />
+              <FolderOpen class="wk-w-16 wk-h-16" />
               <span>管理背景库</span>
-              <ChevronRight class="w-4 h-4" />
+              <ChevronRight class="wk-w-16 wk-h-16" />
             </button>
           </template>
         </CardIntro>
@@ -254,7 +254,6 @@
                 :src="slot.url"
                 alt=""
                 class="general-backdrop__img"
-                loading="lazy"
                 decoding="async"
                 @error="onBgPreviewError(slot.key)"
               />
@@ -262,12 +261,12 @@
             </div>
             <div class="general-backdrop__body">
               <label class="settings-form-label" :for="`backdrop-${slot.key}`">{{ slot.label }}</label>
-              <div class="relative mt-1">
+              <div class="wk-relative wk-mt-1">
                 <input aria-label="slot.placeholder"
                   :id="`backdrop-${slot.key}`"
                   v-model="layoutStore.layoutConfig[slot.model]"
                   type="text"
-                  class="settings-field font-mono text-xs pr-10"
+                  class="settings-field wk-font-mono wk-text-xs wk-pr-10"
                   :placeholder="slot.placeholder"
                 />
                 <button
@@ -277,7 +276,7 @@
                   :aria-label="`从背景图库拾取${slot.label}`"
                   @click="openBgPick(slot.key)"
                 >
-                  <Search class="w-3.5 h-3.5" />
+                  <Search class="wk-w-14 wk-h-14" />
                 </button>
               </div>
             </div>

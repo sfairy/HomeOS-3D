@@ -40,7 +40,20 @@ export function createStageLightCard({
   editing,
   source = () => 0,
 }: StageLightCardOptions) {
-  let disposed = false
+  let disposed = false,
+    previewFrameId = 0
+  const cancelPreviewFrame = () => {
+      previewFrameId && window.cancelAnimationFrame(previewFrameId), (previewFrameId = 0)
+    },
+    schedulePreviewFrame = () => {
+      if (previewFrameId) return
+      previewFrameId = window.requestAnimationFrame(() => {
+        previewFrameId = 0
+        if (disposed) return
+        wakeStage()
+        syncLightStates({ preview: true })
+      })
+    }
   const heading = create('header'),
     headingText = create('div', 'i3d-light-heading-text'),
     title = create('strong', '', '灯光'),
@@ -106,11 +119,8 @@ export function createStageLightCard({
     input.classList.add('i3d-control-range')
     input.setAttribute('aria-label', sliderLabel)
     const syncProgress = () => {
-      const progress = syncHtmlRangeProgress(input)
-      if (sliderKey === 'brightness')
-        input.style.background = `linear-gradient(90deg, #d6ae65 0%, #d6ae65 ${progress}, #3a342c ${progress}, #3a342c 100%)`
-      else
-        input.style.background = `linear-gradient(90deg, transparent 0%, transparent ${progress}, #3a342c ${progress}, #3a342c 100%), linear-gradient(90deg, #eaa95b, #f1e1bf, #b8d6f4)`
+      // 轨道配色完全交给主题 CSS（stage.css / natural-theme.css）按进度变量渲染，避免内联渐变覆盖主题。
+      syncHtmlRangeProgress(input)
     }
     const sliderHeading = create('div', 'i3d-slider-heading')
     sliderHeading.append(name, output)
@@ -129,12 +139,12 @@ export function createStageLightCard({
       if (!item || editing() || !lightPanelState(item).available) return
       previewSource = source()
       lightPreview.set(item.entityId, resolveServiceName(), Number(input.value))
-      wakeStage()
-      syncPanel()
-      syncLightStates({ preview: true })
+      // 拖动期间只做 3D 实时预览；用 rAF 合并高频 input，避免每帧重建面板或重复刷新整场灯光。
+      schedulePreviewFrame()
     })
     input.addEventListener('change', () => {
       if (previewSource !== source()) return
+      cancelPreviewFrame()
       void control(resolveServiceName(), Number(input.value))
     })
     controls.append(field)
@@ -259,7 +269,7 @@ export function createStageLightCard({
       controls.setAttribute('inert', '')
     }
     controls.removeAttribute('aria-hidden')
-    powerButton.disabled = isEditing || !lightState.available
+    powerButton.disabled = isEditing || !lightState.available || isCommandPending
     brightnessSlider.input.min = '1'
     brightnessSlider.input.max = '100'
     temperatureSlider.input.min = String(lightState.minimum)
@@ -271,8 +281,11 @@ export function createStageLightCard({
       slider.root.hidden = !isEnabled
       slider.input.disabled = isEditing || !lightState.available
       const nextValue = sliderValue ?? (slider === brightnessSlider ? 100 : lightState.minimum)
-      if (Number(slider.input.value) !== nextValue) slider.input.value = String(nextValue)
-      slider.value.value = sliderValue === null || sliderValue === undefined ? '—' : `${sliderValue}${unit}`
+      document.activeElement !== slider.input &&
+        Number(slider.input.value) !== nextValue &&
+        (slider.input.value = String(nextValue))
+      document.activeElement !== slider.input &&
+        (slider.value.value = sliderValue === null || sliderValue === undefined ? '—' : `${sliderValue}${unit}`)
       slider.syncProgress()
     }
     presetsElement.hidden =
@@ -320,6 +333,7 @@ export function createStageLightCard({
     update,
     dispose() {
       disposed = true
+      cancelPreviewFrame()
       modeMenu.dispose()
       colorPicker.dispose()
     },

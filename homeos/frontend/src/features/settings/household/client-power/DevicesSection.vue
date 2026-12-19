@@ -50,7 +50,7 @@ defineProps({
     </CardIntro>
 
     <div v-if="loading" class="charge-loading">
-      <Loader2 class="w-5 h-5 animate-spin opacity-40" />
+      <Loader2 class="wk-w-20 wk-h-20 wk-animate-spin wk-opacity-40" />
       <span>{{ '加载策略配置…' }}</span>
     </div>
 
@@ -74,7 +74,7 @@ defineProps({
           class="charge-empty-premium__link"
           @click="addClientFromPending(pending[0])"
         >
-          <Plus class="w-3.5 h-3.5" />
+          <Plus class="wk-w-14 wk-h-14" />
           {{ '添加第一台设备' }}
         </button>
       </div>
@@ -97,9 +97,9 @@ defineProps({
                 client.enabled && 'charge-device-card__avatar--on',
               ]"
             >
-              <Tablet v-if="deviceKindForClient(client) === 'tablet'" class="w-4 h-4" />
-              <Smartphone v-else-if="deviceKindForClient(client) === 'phone'" class="w-4 h-4" />
-              <Monitor v-else class="w-4 h-4" />
+              <Tablet v-if="deviceKindForClient(client) === 'tablet'" class="wk-w-16 wk-h-16" />
+              <Smartphone v-else-if="deviceKindForClient(client) === 'phone'" class="wk-w-16 wk-h-16" />
+              <Monitor v-else class="wk-w-16 wk-h-16" />
             </div>
             <div class="charge-device-card__meta">
               <h4 class="charge-device-card__name" :title="clientCardTitle(client)">
@@ -143,7 +143,7 @@ defineProps({
           <div class="charge-device-card__actions">
             <button
               type="button"
-              class="toggle-btn shrink-0"
+              class="toggle-btn wk-shrink-0"
               :class="{ on: client.enabled }"
               :aria-label="'启用 ' + (client.label || client.id)"
               @click="client.enabled = !client.enabled"
@@ -156,7 +156,7 @@ defineProps({
               :aria-label="'删除终端策略'"
               @click="removeClient(idx)"
             >
-              <Trash2 class="w-3.5 h-3.5" />
+              <Trash2 class="wk-w-14 wk-h-14" />
             </button>
           </div>
         </header>
@@ -198,7 +198,7 @@ defineProps({
                 min="0"
                 max="100"
                 :class="[
-                  'settings-field text-xs charge-threshold-input',
+                  'settings-field wk-text-xs charge-threshold-input',
                   clientThresholdInvalid(client) && 'charge-threshold-input--invalid',
                 ]"
                 :aria-label="'低于此电量打开充电器'"
@@ -212,7 +212,7 @@ defineProps({
                 min="0"
                 max="100"
                 :class="[
-                  'settings-field text-xs charge-threshold-input',
+                  'settings-field wk-text-xs charge-threshold-input',
                   clientThresholdInvalid(client) && 'charge-threshold-input--invalid',
                 ]"
                 :aria-label="'达到此电量关闭充电器'"
@@ -225,7 +225,7 @@ defineProps({
                 type="number"
                 min="0"
                 max="100"
-                class="settings-field text-xs charge-threshold-input"
+                class="settings-field wk-text-xs charge-threshold-input"
                 :aria-label="'峰段低于此电量仍强制充电'"
               />
             </label>
@@ -238,7 +238,7 @@ defineProps({
             <div class="charge-option" :class="{ 'charge-option--on': client.selfCharge.touEnabled }">
               <button
                 type="button"
-                class="toggle-btn shrink-0"
+                class="toggle-btn wk-shrink-0"
                 :class="{ on: client.selfCharge.touEnabled }"
                 :aria-label="'峰谷错峰充电'"
                 @click="client.selfCharge.touEnabled = !client.selfCharge.touEnabled"
@@ -256,7 +256,7 @@ defineProps({
             >
               <button
                 type="button"
-                class="toggle-btn shrink-0"
+                class="toggle-btn wk-shrink-0"
                 :class="{ on: client.presenceWakeEnabled !== false }"
                 :aria-label="'人来亮屏'"
                 @click="client.presenceWakeEnabled = client.presenceWakeEnabled === false"
@@ -274,19 +274,19 @@ defineProps({
         <footer class="charge-device-card__foot">
           <button
             type="button"
-            class="charge-device-card__save settings-btn-accent text-xs"
+            class="charge-device-card__save settings-btn-accent wk-text-xs"
             :disabled="saving || loading"
             @click="save"
           >
-            <Loader2 v-if="saving" class="w-3.5 h-3.5 animate-spin" />
-            <Save v-else class="w-3.5 h-3.5" />
+            <Loader2 v-if="saving" class="wk-w-14 wk-h-14 wk-animate-spin" />
+            <Save v-else class="wk-w-14 wk-h-14" />
             {{ saving ? '保存中…' : '保存配置' }}
           </button>
         </footer>
       </article>
 
       <button type="button" class="charge-add-btn" @click="addEmptyClient">
-        <Plus class="w-4 h-4" />
+        <Plus class="wk-w-16 wk-h-16" />
         {{ '添加终端策略' }}
       </button>
     </div>

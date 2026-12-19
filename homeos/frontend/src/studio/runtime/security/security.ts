@@ -7,7 +7,7 @@ import {
   SMOKE_EVENT_TYPE,
   securityAlarmEntityMode,
 } from '@/studio/platform/security-alarm-profile'
-import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
+import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { openConfigurationPicker, type ConfigurationChoice } from '../config-ui/configuration-picker'
 import { lockState } from '@/studio/bridge/lock-state-runtime'
 import { doorOpenerReading, resolveDoorMotion, type DoorOpenerMotionBinding } from './door-motion-source'
@@ -529,10 +529,27 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
     isSubmitting = false,
     isDisposed = false,
     pendingAction = '',
+    confirmationTimeoutId: any = null,
     updateEpoch = 0,
     draftLocked: boolean | null = null,
     draftTimeoutId: any = null
-  const clearLockDraft = () => {
+  const clearPendingAction = (shouldRefresh = false) => {
+      confirmationTimeoutId !== null && clearTimeout(confirmationTimeoutId),
+        (confirmationTimeoutId = null),
+        pendingAction !== '' || messageElement.textContent
+          ? ((pendingAction = ''), (messageElement.textContent = ''), shouldRefresh && !isDisposed && refreshPanel())
+          : (pendingAction = '')
+    },
+    armPendingActionTimeout = () => {
+      confirmationTimeoutId !== null && clearTimeout(confirmationTimeoutId)
+      confirmationTimeoutId = setTimeout(() => {
+        ;(confirmationTimeoutId = null),
+          (pendingAction = ''),
+          (messageElement.textContent = ''),
+          isDisposed || refreshPanel()
+      }, 8000)
+    },
+    clearLockDraft = () => {
       draftTimeoutId !== null && clearTimeout(draftTimeoutId), (draftTimeoutId = null), (draftLocked = null)
     },
     armLockDraftTimeout = () => {
@@ -556,10 +573,11 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
         if (actionName !== 'lock' && (pendingAction !== actionName || !messageElement.textContent)) {
           ;(pendingAction = actionName),
             (messageElement.textContent = '确认要' + actionLabel + '吗？再次点击执行。'),
+            armPendingActionTimeout(),
             refreshPanel()
           return
         }
-        ;(pendingAction = ''), (isSubmitting = true), (draftLocked = actionName === 'lock'), armLockDraftTimeout()
+        clearPendingAction(), (isSubmitting = true), (draftLocked = actionName === 'lock'), armLockDraftTimeout()
         const submitEpoch = updateEpoch,
           submittedComponent = currentComponent
         refreshPanel()
@@ -587,6 +605,8 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
         }
       })
   }
+  // 修改密码即视为放弃待确认动作，避免仍停留在「再次点击执行」状态。
+  codeInputElement.addEventListener('input', () => clearPendingAction(true))
   let lockSnapshot = lockState({})
   /** 电量芯片：名称（锂电池 / 干电池）+ 数值 + 底部电量条。 */
   function paintBatteryChip(chip: any, labelText: string, batteryText: string, batteryLevel: any) {
@@ -688,7 +708,11 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
   headingTextElement.className = 'i3d-popup-heading-text'
   headingTextElement.append(titleElement, metaElement)
   headingElement.append(headingTextElement, deviceVisual.root)
-  panelElement.append(headingElement, statusElement, detailsElement, codeInputElement, actionsElement, messageElement)
+  // 非紧凑弹窗把正文（详情、密码输入、操作按钮、错误信息）收进独立可滚动区，与标题区并列挂在根节点。
+  const bodyElement = createTextElement('div')
+  bodyElement.className = 'i3d-popup-body'
+  bodyElement.append(detailsElement, codeInputElement, actionsElement, messageElement)
+  panelElement.append(headingElement, statusElement, bodyElement)
   // 门锁提示统一走弹窗反馈聚合区（`lock-panel.js`）。
   const ownFeedbackSlot = hostFeedbackSlot ? null : createPopupFeedback({ element: panelElement }),
     feedbackSlot = hostFeedbackSlot || ownFeedbackSlot,
@@ -703,29 +727,25 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
     root: panelElement,
     update({ item: component, states: entityStates, editing: editing }: any) {
       ;(currentComponent?.id !== component.id || currentComponent?.entityId !== component.entityId) &&
-        (updateEpoch++,
-        (isSubmitting = false),
-        (pendingAction = ''),
-        clearLockDraft(),
-        (codeInputElement.value = ''),
-        (messageElement.textContent = '')),
+        (updateEpoch++, (isSubmitting = false), clearPendingAction(), clearLockDraft(), (codeInputElement.value = '')),
         (currentComponent = component),
         (isEditing = editing),
         (lockSnapshot = lockState(component, entityStates)),
+        (!lockSnapshot.available || lockSnapshot.busy) && clearPendingAction(),
         (titleElement.textContent = component.label || '门'),
         refreshPanel()
     },
     hide() {
       updateEpoch++,
         (isSubmitting = false),
-        (pendingAction = ''),
+        clearPendingAction(),
         clearLockDraft(),
         (codeInputElement.value = ''),
-        (messageElement.textContent = ''),
         (panelElement.hidden = true)
     },
     dispose() {
       ;(isDisposed = true),
+        clearPendingAction(),
         clearLockDraft(),
         (codeInputElement.value = ''),
         releaseMessage(),
@@ -1286,7 +1306,7 @@ export function createSecurityAlarmOverlay(hostElement: HTMLElement, { onDismiss
     update(readings: any[] = [], enabled = true, sceneStyle = 'default') {
       if (disposed) return
       if (shared.root.parentNode !== hostElement) hostElement.append(shared.root)
-      shared.sceneStyles.set(ownerKey, isWarmSceneStyle(sceneStyle) ? 'warm-wood' : 'default')
+      shared.sceneStyles.set(ownerKey, normalizeSceneStyle(sceneStyle))
       shared.eventSources.set(
         ownerKey,
         new Set(

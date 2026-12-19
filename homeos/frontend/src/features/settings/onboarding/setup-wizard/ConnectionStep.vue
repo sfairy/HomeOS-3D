@@ -34,7 +34,7 @@ defineProps({
     </div>
 
     <div v-if="!status?.steps?.connection?.done" class="sw-alert sw-alert--warn">
-      <AlertTriangle class="w-4 h-4 shrink-0 mt-0.5" />
+      <AlertTriangle class="wk-w-16 wk-h-16 wk-shrink-0 wk-mt-0.5" />
       <span>{{
         status?.steps?.connection?.hint || '请先在「HA 连接」中配置地址与 Token，回来这里会自动刷新'
       }}</span>
@@ -42,7 +42,7 @@ defineProps({
 
     <div v-if="!status?.ha?.connected" class="sw-actions">
       <RouterLink :to="SETTINGS_ROUTES.connection()" class="sw-btn sw-btn--sky">
-        <ExternalLink class="w-3.5 h-3.5" />
+        <ExternalLink class="wk-w-14 wk-h-14" />
         {{ '前往 HA 连接设置' }}
       </RouterLink>
     </div>

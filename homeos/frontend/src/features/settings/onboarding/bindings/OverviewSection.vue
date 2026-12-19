@@ -26,7 +26,7 @@
         </template>
       </FlowBand>
 
-      <p class="settings-note-callout settings-note-callout--sky mt-2.5">
+      <p class="settings-note-callout settings-note-callout--sky wk-mt-2.5">
         <span class="settings-note-callout__label">{{ '提示' }}</span>
         <span>{{
           '在此查看全局绑定状态与推荐；天气、监控、安防请进入对应子页配置。环境与生活账户在各自设置页完成。'

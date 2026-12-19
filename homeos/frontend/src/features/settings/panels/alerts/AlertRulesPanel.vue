@@ -59,7 +59,7 @@
 
     <p
       v-if="voiceSaveTip"
-      :class="['text-xs px-1', voiceSaveFailed ? 'text-danger' : 'text-success']"
+      :class="['wk-text-xs wk-px-1', voiceSaveFailed ? 'wk-text-danger' : 'wk-text-success']"
     >
       {{ voiceSaveTip }}
     </p>
@@ -136,7 +136,7 @@
                   <input
                     v-model="editing.messageTemplate"
                     :placeholder="ALERT_TEMPLATE_PLACEHOLDER"
-                    class="settings-field font-mono text-xs"
+                    class="settings-field wk-font-mono wk-text-xs"
                   />
                 </label>
               </div>
@@ -175,12 +175,12 @@
                       min="0"
                       step="any"
                       :placeholder="'冷却时长'"
-                      class="settings-field flex-1"
+                      class="settings-field wk-flex-1"
                     />
                     <HosSelect
                       variant="settings"
                       block
-                      class="flex-1 min-w-0"
+                      class="wk-flex-1 wk-min-w-0"
                       :model-value="cooldownUnit"
                       @update:model-value="setCooldownUnit($event)"
                     >
@@ -337,7 +337,7 @@
                     <HosSelect
                       variant="settings"
                       block
-                      class="flex-1 min-w-0"
+                      class="wk-flex-1 wk-min-w-0"
                       v-model="clause.condOp"
                       @change="syncClause(clause)"
                     >
@@ -351,7 +351,7 @@
                     <input aria-label="条件值"
                       v-model="clause.condValue"
                       type="number"
-                      class="settings-field flex-1"
+                      class="settings-field wk-flex-1"
                       @input="syncClause(clause)"
                     />
                   </div>
@@ -367,7 +367,7 @@
                     <HosSelect
                       variant="settings"
                       block
-                      class="flex-1 min-w-0"
+                      class="wk-flex-1 wk-min-w-0"
                       v-model="clause.condOp"
                       @change="syncClause(clause)"
                     >
@@ -381,7 +381,7 @@
                     </HosSelect>
                     <input aria-label="条件值"
                       v-model="clause.condValue"
-                      class="settings-field flex-1"
+                      class="settings-field wk-flex-1"
                       @input="syncClause(clause)"
                     />
                   </div>
@@ -390,7 +390,7 @@
               </div>
               <button
                 type="button"
-                class="settings-btn-ghost text-xs"
+                class="settings-btn-ghost wk-text-xs"
                 aria-label="添加条件"
                 @click="addClause"
               >
@@ -434,7 +434,7 @@
                     <HosSelect
                       variant="settings"
                       block
-                      class="flex-1 min-w-0"
+                      class="wk-flex-1 wk-min-w-0"
                       v-model="editing.condOp"
                       @change="syncConditionFromVisual"
                     >
@@ -448,7 +448,7 @@
                     <input aria-label="条件值"
                       v-model="editing.condValue"
                       type="number"
-                      class="settings-field flex-1"
+                      class="settings-field wk-flex-1"
                       @input="syncConditionFromVisual"
                     />
                   </div>
@@ -464,7 +464,7 @@
                     <HosSelect
                       variant="settings"
                       block
-                      class="flex-1 min-w-0"
+                      class="wk-flex-1 wk-min-w-0"
                       v-model="editing.condOp"
                       @change="syncConditionFromVisual"
                     >
@@ -478,7 +478,7 @@
                     </HosSelect>
                     <input aria-label="条件值"
                       v-model="editing.condValue"
-                      class="settings-field flex-1"
+                      class="settings-field wk-flex-1"
                       @input="syncConditionFromVisual"
                     />
                   </div>
@@ -492,7 +492,7 @@
               v-else
               v-model="editing.condition"
               :placeholder="'条件 DSL'"
-              class="settings-field font-mono text-xs"
+              class="settings-field wk-font-mono wk-text-xs"
             />
           </section>
           </div>

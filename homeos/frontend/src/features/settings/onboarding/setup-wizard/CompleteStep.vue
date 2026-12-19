@@ -86,7 +86,7 @@ onMounted(loadChecklist)
 <template>
   <div class="sw-step">
     <div class="sw-complete-celebrate">
-      <PartyPopper class="w-6 h-6" />
+      <PartyPopper class="wk-w-24 wk-h-24" />
       <p>{{ '关键配置已完成。建议继续完善户型图与常用入口，墙屏体验会更完整。' }}</p>
     </div>
 
@@ -101,10 +101,10 @@ onMounted(loadChecklist)
         ]"
       >
         <div class="sw-complete-card__icon">
-          <CheckCircle2 v-if="status?.steps?.[s.id]?.done" class="w-4 h-4" />
-          <Circle v-else class="w-4 h-4" />
+          <CheckCircle2 v-if="status?.steps?.[s.id]?.done" class="wk-w-16 wk-h-16" />
+          <Circle v-else class="wk-w-16 wk-h-16" />
         </div>
-        <div class="min-w-0">
+        <div class="wk-min-w-0">
           <p class="sw-complete-card__label">{{ s.label }}</p>
           <p
             v-if="status?.steps?.[s.id]?.hint && !status?.steps?.[s.id]?.done"
@@ -124,9 +124,9 @@ onMounted(loadChecklist)
 
     <div class="sw-complete-learning">
       <div class="sw-complete-learning__icon">
-        <Sparkles class="w-4 h-4" />
+        <Sparkles class="wk-w-16 wk-h-16" />
       </div>
-      <div class="min-w-0">
+      <div class="wk-min-w-0">
         <p class="sw-complete-learning__title">{{ `能源学习期 ${learningDays} 天` }}</p>
         <p class="sw-complete-learning__desc">
           {{ '期间收集基线并跳过功率突增告警，减少误报。历史数据默认保留' }}
@@ -142,7 +142,7 @@ onMounted(loadChecklist)
 
     <div
       v-if="checklistError"
-      class="settings-premium-empty settings-premium-empty--amber mt-4"
+      class="settings-premium-empty settings-premium-empty--amber wk-mt-4"
       role="alert"
     >
       <AlertCircle class="settings-premium-empty__icon" />
@@ -154,7 +154,7 @@ onMounted(loadChecklist)
         :disabled="loading"
         @click="loadChecklist"
       >
-        <RefreshCw :class="['w-3.5 h-3.5', loading && 'animate-spin']" />
+        <RefreshCw :class="['wk-w-14 wk-h-14', loading && 'wk-animate-spin']" />
         {{ '重试' }}
       </button>
     </div>
@@ -170,14 +170,14 @@ onMounted(loadChecklist)
           :aria-label="'关闭提示'"
           @click="dismissChecklist"
         >
-          <X class="w-3.5 h-3.5" />
+          <X class="wk-w-14 wk-h-14" />
         </button>
       </div>
       <ul class="sw-complete-checklist__list">
         <li v-for="item in checklist.items" :key="item.id" class="sw-complete-checklist__item">
-          <CheckCircle2 v-if="item.done" class="w-3.5 h-3.5 shrink-0 swc-icon-success" />
-          <Circle v-else class="w-3.5 h-3.5 shrink-0 swc-icon-warn" />
-          <div class="min-w-0">
+          <CheckCircle2 v-if="item.done" class="wk-w-14 wk-h-14 wk-shrink-0 swc-icon-success" />
+          <Circle v-else class="wk-w-14 wk-h-14 wk-shrink-0 swc-icon-warn" />
+          <div class="wk-min-w-0">
             <RouterLink
               v-if="!item.done && item.route"
               :to="itemRoute(item.route)"
@@ -197,12 +197,10 @@ onMounted(loadChecklist)
     <p v-else-if="loading" class="sw-complete-loading">{{ '加载任务清单…' }}</p>
 
     <div class="sw-complete-next">
-      <BookOpen class="w-4 h-4 shrink-0 swc-icon-success" />
+      <BookOpen class="wk-w-16 wk-h-16 wk-shrink-0 swc-icon-success" />
       <span>
         {{ '下一步：' }}
-        <RouterLink :to="SETTINGS_ROUTES.assets()" class="sw-complete-link">{{
-          '上传户型图'
-        }}</RouterLink>
+        <RouterLink to="/3d-studio" class="sw-complete-link">{{ '上传户型图' }}</RouterLink>
         {{ ' · ' }}
         <RouterLink :to="SETTINGS_ROUTES.layout()" class="sw-complete-link">{{
           '布局'
@@ -220,7 +218,7 @@ onMounted(loadChecklist)
           '安防场景'
         }}</RouterLink>
       </span>
-      <ArrowRight class="w-4 h-4 shrink-0 swc-icon-success-soft" />
+      <ArrowRight class="wk-w-16 wk-h-16 wk-shrink-0 swc-icon-success-soft" />
     </div>
   </div>
 </template>

@@ -1,6 +1,6 @@
 import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
 import { dreamBladesAllowed } from '@/studio/runtime/cover/dream-blades'
-import { createPurifierExtras } from '../climate/climate'
+import { createPurifierExtras, popupCatalogContext } from '../climate/climate'
 import {
   airerMapControlPosition,
   airerMapControlService,
@@ -588,8 +588,11 @@ export function createCoverGroupPanel({
     {
       root: rootElement,
       update(state: CoverGroupUpdateState = {}) {
-        const memberItems = state.item?.memberItems || []
-        rootElement.classList.toggle('is-vertical', state.item?.panelLayout === 'vertical'),
+        const memberItems = state.item?.memberItems || [],
+          isVerticalLayout = state.item?.panelLayout === 'vertical',
+          isDreamPair = !isVerticalLayout && memberItems.some((member: any) => member?.coverKind === 'dream')
+        rootElement.classList.toggle('is-vertical', isVerticalLayout),
+          rootElement.classList.toggle('is-dream-pair', isDreamPair),
           (titleElement.textContent = state.item?.label || '双层窗帘'),
           rootElement.setAttribute('aria-label', titleElement.textContent),
           panels.forEach((layerPanel, index) => {
@@ -599,6 +602,7 @@ export function createCoverGroupPanel({
               member
                 ? layerPanel.update({
                     item: member,
+                    showPositionHint: isDreamPair && member.coverKind !== 'dream',
                     state: state.states?.[member.id],
                     presentation: state.presentations?.[member.id],
                     editing: state.editing,
@@ -620,7 +624,7 @@ export function createCoverGroupPanel({
 /** 窗帘实例（后端 entity + 前端 kind 的混合形态，只用到这几个字段）。 */
 type CurtainLike = {
   id?: string
-  /** 窗帘形态：dream 表示梦幻帘，不参与分组。 */
+  /** 窗帘形态：dream 表示梦幻帘。 */
   coverKind?: string
   /** 所属楼层。 */
   floorId?: string
@@ -659,10 +663,7 @@ export function validCurtainGroups(environment: CurtainEnvironmentLike = {}) {
     const memberCurtains = groupMemberIds.map((candidateMemberId) => curtainsById.get(candidateMemberId))
     return memberCurtains.some(
       (memberCurtain) =>
-        !memberCurtain ||
-        memberCurtain.floorId !== candidateGroup.floorId ||
-        memberCurtain.coverKind === 'dream' ||
-        usedMemberIdSet.has(memberCurtain.id!),
+        !memberCurtain || memberCurtain.floorId !== candidateGroup.floorId || usedMemberIdSet.has(memberCurtain.id!),
     ) ||
       (memberCurtains[0]!.entityId && memberCurtains[0]!.entityId === memberCurtains[1]!.entityId!)
       ? false
@@ -674,13 +675,12 @@ export function curtainGroupCandidates(curtainEnvironment: CurtainEnvironmentLik
     groupedCurtainIdSet = new Set<string>(
       validCurtainGroups(curtainEnvironment).flatMap((existingGroup) => existingGroup.memberIds) as string[],
     )
-  return !anchorCurtain?.floorId || anchorCurtain.coverKind === 'dream' || groupedCurtainIdSet.has(anchorCurtain.id!)
+  return !anchorCurtain?.floorId || groupedCurtainIdSet.has(anchorCurtain.id!)
     ? []
     : curtainEnvironment.curtains!.filter(
         (candidateCurtain) =>
           candidateCurtain.id !== anchorCurtain.id &&
           candidateCurtain.floorId === anchorCurtain.floorId &&
-          candidateCurtain.coverKind !== 'dream' &&
           !groupedCurtainIdSet.has(candidateCurtain.id!) &&
           (!anchorCurtain.entityId || candidateCurtain.entityId !== anchorCurtain.entityId),
       )
@@ -692,7 +692,7 @@ export function createCurtainGroup(groupEnvironment: any, firstMemberId: any, se
       (eligibleCurtain) => eligibleCurtain.id === secondMemberId,
     )
   )
-    throw new Error('请选择同楼层未组合、实体不同的普通窗帘。')
+    throw new Error('请选择同楼层未组合、实体不同的窗帘。')
   const createdGroup = {
     id: groupId,
     label: '双层窗帘',
@@ -1654,8 +1654,12 @@ type CoverPanelViewModel = {
   error?: any
   /** 实体 → HA 显示精度（`number-formats` 通道）。 */
   numberFormats?: Record<string, number>
+  /** 弹窗目录上下文（设备目录名 + HA 来源 + 精度），由舞台随状态/目录消息下发。 */
+  catalogContext?: Record<string, any>
   /** 开窗器专属提示（关联窗扇缺失等），由舞台下发。 */
   windowNotice?: string
+  /** 横向双帘中含梦幻帘时，普通帘一侧显示“开合位置”提示。 */
+  showPositionHint?: boolean
 }
 
 export function createCoverPanel({
@@ -2367,7 +2371,8 @@ export function createCoverPanel({
           : null
     rootElement.classList.toggle('is-dream', isDreamCover),
       rootElement.classList.toggle('is-door-opener', isDoorOpenerItem),
-      (bladeHintElement.hidden = !isDreamCover),
+      (bladeHintElement.hidden = !isDreamCover && !viewModel.showPositionHint),
+      (bladeHintElement.textContent = viewModel.showPositionHint ? '开合位置' : '叶片角度'),
       (positionLabelElement.hidden = false),
       isDreamCover &&
         !viewModel.editing &&
@@ -2542,7 +2547,8 @@ export function createCoverPanel({
         (!deviceState.overallFeedbackAvailable || presentation.awaitingArrival || presentation.estimated) &&
         !presentation.moving &&
         (statusElement.textContent = '在线'),
-      (bladeHintElement.textContent = '叶片角度'),
+      (bladeHintElement.hidden = !isDreamCover && !viewModel.showPositionHint),
+      (bladeHintElement.textContent = viewModel.showPositionHint ? '开合位置' : '叶片角度'),
       // 删掉了「关闭到位后可调节叶片」：叶片能不能调已经由按钮禁用态与
       // 状态行说明，再挂一句只在「已关闭且能调」时出现的 title 反而像提示缺失。
       // 只剩「设备不回报整体状态」这一种需要额外解释的情形。
@@ -2655,6 +2661,7 @@ export function createCoverPanel({
         states: nextViewModel.states || {},
         editing: nextViewModel.editing,
         numberFormats: nextViewModel.numberFormats || {},
+        catalogContext: popupCatalogContext(nextViewModel),
       }),
       (deviceState =
         nextViewModel.state?.entityId === nextEntityId && typeof nextViewModel.state?.positionKnown == 'boolean'

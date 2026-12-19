@@ -26,8 +26,10 @@ import {
   StudioShortcutsOverlay,
   StudioTopBar,
 } from "@/studio/chrome/index";
+import { useMobileDrawers } from "@/studio/chrome/use-mobile-drawers";
 import "@/studio/chrome/chrome.css";
 import "@/studio/chrome/native-dialogs.css";
+import "@/studio/shared/theme.css";
 import { Undo2, Redo2, Focus, PanelsTopLeft } from "@lucide/vue";
 import { studioStartupFail, studioStartupPhase } from '@/kernel/ui/studio-startup'
 import { applyStudioPanelRatios } from '@/studio/shared/panel-ratios'
@@ -63,12 +65,48 @@ const showCreatorChrome = computed(
     route.query["auto-diagram-embed"] !== "1",
 );
 
+const {
+  isNarrow,
+  leftOpen: mobileLeftOpen,
+  rightOpen: mobileRightOpen,
+  setLeftOpen,
+  setRightOpen,
+} = useMobileDrawers();
+
+/** 窄屏左右栏按抽屉显示，默认闭合且一次只开一侧；桌面沿用持久化折叠偏好。嵌入舞台（3D 交互 / 自动导图）必须始终展开预览，不能被抽屉默认折叠。 */
+const libraryPanelClosed = computed(() =>
+  !showCreatorChrome.value
+    ? false
+    : isNarrow.value
+      ? !mobileLeftOpen.value
+      : floorplanStore.libraryCollapsed,
+);
+const rightPanelClosed = computed(() =>
+  !showCreatorChrome.value
+    ? false
+    : isNarrow.value
+      ? !mobileRightOpen.value
+      : floorplanStore.planFocus,
+);
+
 const rootClass = computed(() => [
   "studio-chrome-root",
   !showCreatorChrome.value ? "sc-embed-stage" : "",
-  floorplanStore.libraryCollapsed ? "sc-shell--library-rail" : "",
-  floorplanStore.planFocus ? "sc-shell--plan-focus" : "",
+  showCreatorChrome.value && !isNarrow.value && floorplanStore.libraryCollapsed ? "sc-shell--library-rail" : "",
+  showCreatorChrome.value && !isNarrow.value && floorplanStore.planFocus ? "sc-shell--plan-focus" : "",
+  showCreatorChrome.value && isNarrow.value && mobileLeftOpen.value ? "sc-shell--mobile-left-open" : "",
+  showCreatorChrome.value && isNarrow.value && mobileRightOpen.value ? "sc-shell--mobile-right-open" : "",
 ]);
+
+function toggleLibraryPanel() {
+  if (isNarrow.value) setLeftOpen(!mobileLeftOpen.value);
+  else floorplanStore.toggleLibrary();
+}
+
+function toggleRightPanel() {
+  if (isNarrow.value) setRightOpen(!mobileRightOpen.value);
+  else floorplanStore.togglePlanFocus();
+}
 
 let teardownStudio: (() => Promise<void> | void) | null = null;
 let embeddedResizeFrame = 0;
@@ -224,9 +262,12 @@ onBeforeUnmount(() => {
       :dirty="floorplanStore.dirty"
       :save-state="floorplanStore.saveState"
       show-left-toggle
-      :left-collapsed="floorplanStore.libraryCollapsed"
+      show-right-toggle
+      :left-collapsed="libraryPanelClosed"
+      :right-collapsed="rightPanelClosed"
       @back="goBack"
-      @toggle-left="floorplanStore.toggleLibrary()"
+      @toggle-left="toggleLibraryPanel"
+      @toggle-right="toggleRightPanel"
       @shortcuts="floorplanStore.showShortcuts = true"
     >
       <template #center>
@@ -239,6 +280,7 @@ onBeforeUnmount(() => {
                 'is-active': floorplanStore.workflowStep === step.id,
               }"
               :data-step="step.id"
+              :aria-current="floorplanStore.workflowStep === step.id ? 'step' : undefined"
               @click="jumpStep(step.id)"
             >
               <i>{{ index + 1 }}</i>{{ step.label }}
@@ -251,6 +293,7 @@ onBeforeUnmount(() => {
           type="button"
           class="sc-btn sc-btn--icon"
           title="撤销"
+          aria-label="撤销"
           :disabled="!floorplanStore.canUndo"
           @click="floorplanStore.command({ type: 'undo' })"
         >
@@ -260,6 +303,7 @@ onBeforeUnmount(() => {
           type="button"
           class="sc-btn sc-btn--icon"
           title="重做"
+          aria-label="重做"
           :disabled="!floorplanStore.canRedo"
           @click="floorplanStore.command({ type: 'redo' })"
         >
@@ -268,9 +312,10 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="sc-btn"
-          :class="{ 'sc-btn--active': floorplanStore.planFocus }"
+          :class="{ 'sc-btn--active': isNarrow ? mobileRightOpen : floorplanStore.planFocus }"
+          :aria-pressed="isNarrow ? mobileRightOpen : floorplanStore.planFocus"
           title="平面聚焦"
-          @click="floorplanStore.togglePlanFocus()"
+          @click="toggleRightPanel"
         >
           <Focus class="w-3.5 h-3.5" />
           平面聚焦
@@ -278,9 +323,10 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="sc-btn"
-          :class="{ 'sc-btn--active': !floorplanStore.libraryCollapsed }"
+          :class="{ 'sc-btn--active': isNarrow ? mobileLeftOpen : !floorplanStore.libraryCollapsed }"
+          :aria-pressed="isNarrow ? mobileLeftOpen : !floorplanStore.libraryCollapsed"
           title="资源库"
-          @click="floorplanStore.toggleLibrary()"
+          @click="toggleLibraryPanel"
         >
           <PanelsTopLeft class="w-3.5 h-3.5" />
           资源库
@@ -328,8 +374,8 @@ onBeforeUnmount(() => {
     <main ref="studioShellEl" class="studio-shell" data-editor-workspace="true">
         <aside
           class="library-panel panel-surface"
-          :class="{ 'is-collapsed': floorplanStore.libraryCollapsed }"
-          :aria-hidden="floorplanStore.libraryCollapsed"
+          :class="{ 'is-collapsed': libraryPanelClosed }"
+          :aria-hidden="libraryPanelClosed"
         >
             <section class="start-card">
                 <div class="start-card-row">
@@ -1408,8 +1454,8 @@ onBeforeUnmount(() => {
         <aside
           ref="detailsPanelEl"
           class="details-panel"
-          :class="{ 'is-collapsed': floorplanStore.planFocus }"
-          :aria-hidden="floorplanStore.planFocus"
+          :class="{ 'is-collapsed': rightPanelClosed }"
+          :aria-hidden="rightPanelClosed"
         >
             <!-- 预览卡预置在次视图里：boot 的 `layoutWorkspace` 会把它搬进来，先放好就没有「右栏上半格先是空的、随后 3D 预览才顶上来」的首帧重排。 -->
             <div class="editor-secondary-view"><section class="preview-card panel-surface">

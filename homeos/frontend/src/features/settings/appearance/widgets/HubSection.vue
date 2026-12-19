@@ -62,7 +62,7 @@ const widgetFlowSummary = computed(() => `目录 ${catalogCount.value} · 右侧
 
 <template>
   <div class="settings-hub-section">
-    <SettingsCard extra-class="overflow-visible settings-card--popout">
+    <SettingsCard extra-class="wk-overflow-visible settings-card--popout">
       <CardIntro
         :icon="Puzzle"
         icon-class="wh-icon-accent"
@@ -81,7 +81,7 @@ const widgetFlowSummary = computed(() => `目录 ${catalogCount.value} · 右侧
               :key="`sidebar-${group.catalogGroup}-${group.tier}`"
             >
               <div
-                class="px-3 py-2 text-[12px] font-bold uppercase tracking-widest"
+                class="wk-px-3 wk-py-2 wk-text-12-px wk-font-bold wk-uppercase wk-tracking-widest"
                 :class="catalogTierClass(group.tier)"
               >
                 {{ `侧边栏 · ${group.label}` }}
@@ -102,7 +102,7 @@ const widgetFlowSummary = computed(() => `目录 ${catalogCount.value} · 右侧
               :key="`dashboard-${group.catalogGroup}-${group.tier}`"
             >
               <div
-                class="px-3 py-2 text-[12px] font-bold uppercase tracking-widest"
+                class="wk-px-3 wk-py-2 wk-text-12-px wk-font-bold wk-uppercase wk-tracking-widest"
                 :class="catalogTierClass(group.tier, true)"
               >
                 {{ `面板级 · ${group.label}` }}
@@ -124,7 +124,7 @@ const widgetFlowSummary = computed(() => `目录 ${catalogCount.value} · 右侧
 
       <FlowBand
         :steps="widgetFlowSteps"
-        class="wh-flow-band mt-4"
+        class="wh-flow-band wk-mt-4"
         band-class="wh-flow-band__shell"
         collapsible
         default-collapsed
@@ -147,7 +147,7 @@ const widgetFlowSummary = computed(() => `目录 ${catalogCount.value} · 右侧
         </template>
       </FlowBand>
 
-      <div class="settings-widget-list mt-2.5">
+      <div class="settings-widget-list wk-mt-2.5">
         <SettingsEmptyState
           v-if="!rightPanelWidgets.length"
           :icon="Puzzle"

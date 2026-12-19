@@ -1,6 +1,9 @@
 /** 弹窗「附加功能」宿主（上游 `popup-extras.js`）。把 `createPurifierExtras` 装进弹窗里的 `.i3d-popup-extras.i3d-climate-panel`，负责按实体跟踪在途请求（`press` 服务 / `scene` 域），避免连点重复下发；其余排序、缩放、渲染仍由 `createPurifierExtras` 完成。 */
-import { createPurifierExtras } from '../climate/climate'
+import { createPurifierExtras, popupCatalogContext } from '../climate/climate'
+import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
+
+export { popupCatalogContext }
 
 export interface PopupExtrasOptions {
   host: HTMLElement
@@ -73,9 +76,13 @@ export function createPopupExtras({
     root: rootElement,
     update(nextViewModel: PopupExtrasViewModel) {
       if (isDisposed) return
-      viewModel = nextViewModel
-      if (parentStage) hostElement.dataset.sceneStyle = nextViewModel.theme || ''
-      extras.update(nextViewModel)
+      const catalogViewModel = {
+        ...nextViewModel,
+        catalogContext: popupCatalogContext(nextViewModel),
+      }
+      viewModel = catalogViewModel
+      if (parentStage) hostElement.dataset.sceneStyle = normalizeSceneStyle(nextViewModel.theme)
+      extras.update(catalogViewModel)
     },
     dispose() {
       if (isDisposed) return

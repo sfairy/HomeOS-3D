@@ -59,7 +59,7 @@ export function createHomeModePanelDerived(d: {
         ...tab,
         label: dirty ? `${String(tab.label).replace(/ \*$/, '')} *` : String(tab.label).replace(/ \*$/, ''),
         countTitle: dirty ? '有未保存修改' : undefined,
-        accent: isLive ? '#34d399' : tab.accent,
+        accent: isLive ? 'var(--wk-success)' : tab.accent,
       }
     }),
   )

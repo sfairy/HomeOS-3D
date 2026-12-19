@@ -35,7 +35,7 @@
   padding-right: 0;
   margin-right: 0;
   border-right: 0;
-  gap: 4px;
+  gap: var(--wk-space-1, 4px);
 }
 
 .editor-secondary-view .plan-panel > .plan-toolbar {
@@ -44,8 +44,8 @@
   flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px;
-  padding: 5px 8px;
+  gap: var(--wk-space-1-5, 6px);
+  padding: var(--wk-space-1, 5px) var(--wk-space-2, 8px);
   /* 不要写 `overflow: hidden` 兜底：按钮的悬停提示是向下展开的绝对定位伪元素
      （`.plan-history-button[aria-label]::after`），会被这里整条裁掉。 */
 }
@@ -56,8 +56,8 @@
   min-width: 0;
   margin-right: 0;
   overflow: hidden;
-  color: #aab7c2;
-  font-size: 10.5px;
+  color: var(--wk-ink-body, #aab7c2);
+  font-size: var(--wk-fs-micro, 11px);
   font-weight: 650;
   letter-spacing: 0.2px;
   text-overflow: ellipsis;
@@ -73,19 +73,19 @@
   margin-left: auto;
   margin-right: 0;
   justify-content: flex-end;
-  gap: 4px;
+  gap: var(--wk-space-1, 4px);
   align-items: center;
 }
 
-/* 删除 / 适应画布统一 30px、圆角 8、10.5px 字，与 3D 预览标题条同一套口径。 */
+/* 删除 / 适应画布统一 30px、圆角 8、11px 字，与 3D 预览标题条同一套口径。 */
 .editor-secondary-view .plan-toolbar .plan-history-button,
 .editor-secondary-view .plan-toolbar #fit-view {
   min-width: 30px;
   height: 30px;
   min-height: 30px;
-  padding: 0 9px;
-  border-radius: 8px;
-  font-size: 10.5px;
+  padding: 0 var(--wk-space-2, 9px);
+  border-radius: var(--wk-radius-button, 9px);
+  font-size: var(--wk-fs-micro, 11px);
   font-weight: 600;
   line-height: 1;
 }
@@ -111,15 +111,15 @@
 
 /* 「适应画布」是副视图唯一的主动作：一层极淡的暖色，与 3D 那边的主出口呼应。 */
 .editor-secondary-view .plan-toolbar #fit-view {
-  border-color: #ffa73a3d;
-  color: #ffc98b;
-  background: #ff9d2e12;
+  border-color: var(--wk-accent-soft, #ffa73a3d);
+  color: var(--wk-accent-text, #ffc98b);
+  background: var(--wk-accent-faint, #ff9d2e12);
 }
 
 .editor-secondary-view .plan-toolbar #fit-view:hover:not(:disabled) {
-  border-color: #ffa73a7a;
-  color: #ffd8a6;
-  background: #ff9d2e24;
+  border-color: var(--wk-accent-line, #ffa73a7a);
+  color: var(--wk-accent-text, #ffd8a6);
+  background: var(--wk-accent-soft, #ff9d2e24);
 }
 
 /*
@@ -145,10 +145,10 @@
   max-width: calc(100% - 12px);
   top: 6px;
   left: 6px;
-  padding: 4px 8px;
-  border-color: #ffa73a5c;
-  border-radius: 5px;
-  background: #1c1910eb;
+  padding: var(--wk-space-1, 4px) var(--wk-space-2, 8px);
+  border-color: var(--wk-accent-line, #ffa73a5c);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: var(--wk-surface, #1c1910eb);
 }
 
 .studio-shell[data-editor-workspace]
@@ -156,8 +156,8 @@
   #plan-stage[data-floor-align]
   .canvas-hud.top-left
   span {
-  color: #ffc98b;
-  font-size: 9.5px;
+  color: var(--wk-accent-text, #ffc98b);
+  font-size: var(--wk-fs-micro, 11px);
   font-weight: 600;
   letter-spacing: 0.2px;
 }
@@ -170,8 +170,8 @@
   small {
   display: block;
   margin-top: 2px;
-  color: #d9c49a;
-  font-size: 9px;
+  color: var(--wk-accent, #d9c49a);
+  font-size: var(--wk-fs-micro, 11px);
   line-height: 1.4;
   white-space: normal;
 }
@@ -197,14 +197,14 @@
  */
 .studio-shell[data-editor-workspace] .editor-primary-view .canvas-hud.top-left {
   max-width: min(400px, calc(100% - 20px));
-  padding: 6px 9px 7px;
+  padding: var(--wk-space-1-5, 6px) var(--wk-space-2, 9px) var(--wk-space-1-5, 7px);
 }
 
 .studio-shell[data-editor-workspace] .editor-primary-view .canvas-hud.top-left small {
   display: block;
   margin-top: 3px;
-  color: #93a1ac;
-  font-size: 10px;
+  color: var(--wk-ink-body, #93a1ac);
+  font-size: var(--wk-fs-micro, 11px);
   line-height: 1.5;
   /* 最长的提示（选择工具）约 70 字，400px / 10px 下正好两行。 */
   white-space: normal;
@@ -212,8 +212,8 @@
 
 /* 「选择工具」的提示里含 ⌘/Ctrl 这类窄字形，行高略收一点更好读。 */
 .studio-shell[data-editor-workspace] .editor-primary-view .canvas-hud.top-left span {
-  color: #e6ecf1;
-  font-size: 11px;
+  color: var(--wk-ink, #e6ecf1);
+  font-size: var(--wk-fs-micro, 11px);
   font-weight: 650;
 }
 
@@ -225,9 +225,9 @@
 
 .editor-secondary-view .canvas-hud.bottom-left {
   left: 8px;
-  gap: 8px;
-  padding: 5px 8px;
-  font-size: 9.5px;
+  gap: var(--wk-space-2, 8px);
+  padding: var(--wk-space-1, 5px) var(--wk-space-2, 8px);
+  font-size: var(--wk-fs-micro, 11px);
 }
 
 .editor-secondary-view .canvas-hud.bottom-right {
@@ -241,7 +241,7 @@
 
 .editor-secondary-view .canvas-hud.bottom-right span {
   min-width: 42px;
-  font-size: 9.5px;
+  font-size: var(--wk-fs-micro, 11px);
 }
 
 /* 操作提示在副视图里彻底让位：那儿看的是 3D，平面只是参考图，键鼠提示没有读者。 */
@@ -273,14 +273,14 @@
  */
 .preview-heading .preview-lighting-options button[aria-pressed='true'],
 .export-camera-row > .export-open-base-lighting[aria-pressed='true'] {
-  border-color: #ffa73ab0;
-  color: #ffe0b8;
-  background: #ff9d2e2b;
-  box-shadow: inset 0 0 0 1px #ffa73a2e;
+  border-color: var(--wk-accent-line-strong);
+  color: var(--wk-accent-text, #ffe0b8);
+  background: var(--wk-accent-soft, #ff9d2e2b);
+  box-shadow: inset 0 0 0 1px var(--wk-accent-soft, #ffa73a2e);
 }
 
 /* 键盘聚焦时再给一圈更亮的外环：面板可能被拖到按钮之外，焦点在哪要看得清。 */
 .preview-heading .preview-lighting-options button[aria-pressed='true']:focus-visible {
-  outline: 2px solid #ffca828c;
+  outline: 2px solid var(--wk-accent-line, #ffca828c);
   outline-offset: 2px;
 }

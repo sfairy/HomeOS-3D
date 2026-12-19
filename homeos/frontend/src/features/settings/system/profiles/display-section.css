@@ -25,7 +25,7 @@
 }
 
 .profile-card__bind-row {
-  margin-top: 6px;
+  margin-top: var(--wk-space-1-5);
   max-width: 220px;
 }
 
@@ -35,13 +35,13 @@
 }
 
 .profile-section__divider {
-  margin: 16px 0;
+  margin: var(--wk-space-4) 0;
   border-top: var(--hos-hairline) solid var(--set-border-subtle);
 }
 
 .pd-bind-row {
   display: grid;
-  gap: 12px;
+  gap: var(--wk-space-3);
 }
 
 @container hos-canvas (min-width: 768px) {

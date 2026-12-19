@@ -60,6 +60,12 @@ import { createOverviewDetail } from './scene/overview/detail'
 import { createOverviewStack, overviewFloorId as overviewFloorIdOf } from './scene/overview/stack'
 import { createFloorTransition } from './scene/floor/transition'
 import { createMotionPresentation } from './scene/motion-presentation'
+import {
+  hasPendingVisibleShaderWarmup,
+  precompileShaderPrograms,
+  visiblePrecompileBudgetMs,
+  whenVisibleShaderWarmupSettled,
+} from './scene/shader-precompile'
 import { transformSceneCamera } from '@/studio/bridge/scene/camera-frame'
 import { normalizeGroundReflection as normalizeGroundReflectionImpl } from '@/studio/bridge/scene/reflection-settings'
 import { sceneSyncFailureMessage, sceneUpdatePlan as sceneUpdatePlanImpl } from '@/studio/bridge/scene/update-plan'
@@ -104,6 +110,7 @@ import { fetchMaterialTheme } from './materials/material-theme-source'
 import { releaseSurfaceDetailTextures, releaseSurfaceStyleTextures } from './materials/surface'
 import { disposeOverlapAndPreview } from './editor-ui/overlap-and-preview'
 import { cacheObjectTransforms } from '@/studio/bridge/scene/matrix-cache'
+import { createViewGestureLimit, isViewGestureRaycastHit } from './scene/view-gesture'
 
 export {
   cameraSettings,
@@ -3103,6 +3110,204 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       syncViewOffset(),
       appCtx.threeCamera.updateMatrixWorld()
   }
+  let viewGestureSceneCache: {
+    root: any
+    revision: number
+    activeFloorId: string
+    floorMode: any
+    meshes: any[]
+    corners: any[]
+    limit: (position: any, displacement: any, near: number, layersMask?: number) => number
+  } | null = null
+  function getViewGestureSceneData() {
+    const root = appCtx.sceneRootNode as any
+    const revision = appCtx.sceneRevisionCount
+    const floorMode = getPreviewFloorMode()
+    const activeFloorId = appCtx.activeFloorId
+    if (
+      viewGestureSceneCache &&
+      viewGestureSceneCache.root === root &&
+      viewGestureSceneCache.revision === revision &&
+      viewGestureSceneCache.floorMode === floorMode &&
+      viewGestureSceneCache.activeFloorId === activeFloorId
+    )
+      return viewGestureSceneCache
+    const meshes: any[] = []
+    root.updateWorldMatrix(true, true)
+    root.traverse((node: any) => {
+      if (!node.isMesh || node.userData?.floorPlanGroundShadow || node.userData?.batchedWallContactShadowCount != null)
+        return
+      for (let ancestor = node; ancestor && ancestor !== root; ancestor = ancestor.parent)
+        if (
+          ancestor.userData?.environmentEffect ||
+          ['background', 'grid', 'light-source-preview'].includes(ancestor.userData?.exportRole)
+        )
+          return
+      meshes.push(node)
+    })
+    const sceneBounds = computeSceneBounds({ excludeModelLayers: retainedLayerKeySet })
+    const corners: any[] = []
+    if (sceneBounds && !sceneBounds.isEmpty()) {
+      for (const x of [sceneBounds.min.x, sceneBounds.max.x])
+        for (const y of [sceneBounds.min.y, sceneBounds.max.y])
+          for (const z of [sceneBounds.min.z, sceneBounds.max.z]) corners.push(new THREE.Vector3(x, y, z))
+    }
+    viewGestureSceneCache = {
+      root,
+      revision,
+      activeFloorId,
+      floorMode,
+      meshes,
+      corners,
+      limit: createViewGestureLimit(meshes),
+    }
+    return viewGestureSceneCache
+  }
+  function beginViewGesture(
+    clientX: number,
+    clientY: number,
+    { magnification = 1, overviewZoom }: { magnification?: number; overviewZoom?: number } = {},
+  ) {
+    const canvasElement = appCtx.threeRenderer?.domElement
+    if (!canvasElement || ctx.isSnapshotMode || !appCtx.sceneRootNode || !appCtx.threeCamera || !appCtx.orbitControls)
+      return null
+    const canvasRect = canvasElement.getBoundingClientRect()
+    if (!(canvasRect.width > 0 && canvasRect.height > 0)) return null
+    const camera = appCtx.threeCamera
+    const controls = appCtx.orbitControls
+    const sceneRoot = appCtx.sceneRootNode
+    const capturedFloorMode = getPreviewFloorMode()
+    const capturedActiveFloorId = appCtx.activeFloorId
+    const baseZoom = overviewZoom ?? camera.zoom
+    const raycaster = new THREE.Raycaster()
+    const pointerNdc = new THREE.Vector2()
+    raycaster.layers.mask = camera.layers.mask
+    const forwardVector = camera.getWorldDirection(new THREE.Vector3())
+    const targetPlane = new THREE.Plane()
+    const pointerRay = (x: number, y: number) => {
+      pointerNdc.set(
+        ((x - canvasRect.left) / canvasRect.width) * 2 - 1,
+        1 - ((y - canvasRect.top) / canvasRect.height) * 2,
+      )
+      raycaster.setFromCamera(pointerNdc, camera)
+      return raycaster.ray
+    }
+    const startRay = pointerRay(clientX, clientY)
+    const forwardDistanceScratch = new THREE.Vector3()
+    const sceneData = getViewGestureSceneData()
+    const startHit = raycaster.intersectObjects(sceneData.meshes, false).find((hit: any) => {
+      const hitForwardDistance = forwardDistanceScratch.subVectors(hit.point, camera.position).dot(forwardVector)
+      return hitForwardDistance > camera.near && hitForwardDistance < camera.far && isViewGestureRaycastHit(hit)
+    })
+    targetPlane.setFromNormalAndCoplanarPoint(forwardVector, controls.target)
+    const anchorPoint = startHit?.point || startRay.intersectPlane(targetPlane, new THREE.Vector3())
+    if (!anchorPoint) return null
+    targetPlane.setFromNormalAndCoplanarPoint(forwardVector, anchorPoint)
+    const cameraRightScratch = new THREE.Vector3()
+    const cameraUpScratch = new THREE.Vector3()
+    const cameraSpaceScratch = new THREE.Vector3()
+    const isSameScene = () =>
+      sceneRoot === appCtx.sceneRootNode &&
+      capturedActiveFloorId === appCtx.activeFloorId &&
+      capturedFloorMode === getPreviewFloorMode()
+    const perspectiveLimit = camera.isPerspectiveCamera
+      ? (cameraPosition: any, displacement: any) =>
+          isSameScene()
+            ? getViewGestureSceneData().limit(cameraPosition, displacement, camera.near, camera.layers.mask)
+            : 1
+      : null
+    let currentMagnification = magnification
+    controls.dispatchEvent({ type: 'start' })
+    return {
+      apply(point: { x: number; y: number }, factor: number) {
+        if (camera !== appCtx.threeCamera || controls !== appCtx.orbitControls || ctx.isSnapshotMode || !isSameScene())
+          return null
+        const previousZoom = camera.zoom
+        let anchorDistance = 1
+        const displacement = new THREE.Vector3()
+        if (perspectiveLimit) {
+          anchorDistance = forwardDistanceScratch.subVectors(anchorPoint, camera.position).dot(forwardVector)
+          const pointerDirection = pointerRay(point.x, point.y).direction
+          const directionDotForward = pointerDirection.dot(forwardVector)
+          if (anchorDistance <= 1e-8 || directionDotForward <= 1e-8) return null
+          const minAnchorDistance = Math.min(anchorDistance, Math.max(0.16, camera.near * 1.3))
+          const targetDistance = Math.max(
+            minAnchorDistance,
+            (anchorDistance * currentMagnification) / Math.max(factor, 1e-8),
+          )
+          displacement
+            .subVectors(anchorPoint, camera.position)
+            .addScaledVector(pointerDirection, -targetDistance / directionDotForward)
+        } else {
+          camera.zoom = baseZoom * factor
+          camera.updateProjectionMatrix()
+          if (!pointerRay(point.x, point.y).intersectPlane(targetPlane, displacement)) {
+            camera.zoom = previousZoom
+            camera.updateProjectionMatrix()
+            return null
+          }
+          displacement.subVectors(anchorPoint, displacement)
+        }
+        const planeOffset = perspectiveLimit ? displacement.dot(forwardVector) : 0
+        let minHorizontal = Infinity
+        let maxHorizontal = -Infinity
+        let minVertical = Infinity
+        let maxVertical = -Infinity
+        const projectionMatrix = camera.projectionMatrix.elements
+        for (const corner of sceneData.corners) {
+          cameraSpaceScratch.copy(corner).applyMatrix4(camera.matrixWorldInverse)
+          const depth = -cameraSpaceScratch.z - planeOffset
+          if (depth <= camera.near) continue
+          const scale = perspectiveLimit ? depth : 1
+          const halfWidth = (0.85 * scale) / projectionMatrix[0]
+          const halfHeight = (0.85 * scale) / projectionMatrix[5]
+          minHorizontal = Math.min(minHorizontal, cameraSpaceScratch.x - halfWidth)
+          maxHorizontal = Math.max(maxHorizontal, cameraSpaceScratch.x + halfWidth)
+          minVertical = Math.min(minVertical, cameraSpaceScratch.y - halfHeight)
+          maxVertical = Math.max(maxVertical, cameraSpaceScratch.y + halfHeight)
+        }
+        if (minHorizontal <= maxHorizontal) {
+          cameraRightScratch.setFromMatrixColumn(camera.matrixWorld, 0)
+          cameraUpScratch.setFromMatrixColumn(camera.matrixWorld, 1)
+          const clampedHorizontal = clamp(displacement.dot(cameraRightScratch), minHorizontal, maxHorizontal)
+          const clampedVertical = clamp(displacement.dot(cameraUpScratch), minVertical, maxVertical)
+          displacement
+            .copy(forwardVector)
+            .multiplyScalar(planeOffset)
+            .addScaledVector(cameraRightScratch, clampedHorizontal)
+            .addScaledVector(cameraUpScratch, clampedVertical)
+        }
+        if (perspectiveLimit) displacement.multiplyScalar(perspectiveLimit(camera.position, displacement))
+        if (previousZoom === camera.zoom && displacement.lengthSq() < 1e-16)
+          return perspectiveLimit && factor < currentMagnification ? ((currentMagnification = 1), 1) : null
+        let nextMagnification = factor
+        if (perspectiveLimit) {
+          const distanceRatio = (anchorDistance - displacement.dot(forwardVector)) / anchorDistance
+          nextMagnification = clamp(
+            currentMagnification / distanceRatio,
+            Math.min(currentMagnification, factor),
+            Math.max(currentMagnification, factor),
+          )
+          const nextTargetDistance = Math.max(0.001, camera.position.distanceTo(controls.target) * distanceRatio)
+          controls.minDistance = Math.min(controls.minDistance, nextTargetDistance)
+          controls.maxDistance = Math.max(controls.maxDistance, nextTargetDistance)
+          controls.target.copy(camera.position).addScaledVector(forwardVector, nextTargetDistance)
+        } else {
+          controls.maxZoom = Math.max(controls.maxZoom, camera.zoom)
+        }
+        controls.target.add(displacement)
+        camera.position.add(displacement)
+        if (constrainCameraPosition(camera.position, controls.target)) camera.lookAt(controls.target)
+        camera.updateMatrixWorld()
+        currentMagnification = nextMagnification <= 1 + 1e-6 ? 1 : nextMagnification
+        controls.dispatchEvent({ type: 'change' })
+        return currentMagnification
+      },
+      end() {
+        controls === appCtx.orbitControls && !ctx.isSnapshotMode && controls.dispatchEvent({ type: 'end' })
+      },
+    }
+  }
   const teardownRenderLoop = createRenderLoopTeardown({
     state: ctx,
     appCtx,
@@ -4447,6 +4652,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
             prepareReflectionTargets(),
             stageLoadTiming('presentation-background-ready'),
             await waitForStageReady(),
+            await whenVisibleShaderWarmupSettled(appCtx.threeRenderer),
             isCurrentAppInstance() &&
               (stageLoadTiming(isEmbedStageMode ? 'light-cache-not-required' : 'light-cache-ready'),
               stageLoadTiming('final-render-start'),
@@ -4524,6 +4730,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         force: true,
       })
     },
+    beginViewGesture,
   }
 }
 
@@ -5095,6 +5302,10 @@ export async function acquireRenderSurface(deps: AcquireRenderSurfaceDeps) {
       !shouldAbortSurface())
     )
       return
+    if (hasPendingVisibleShaderWarmup(appCtx.threeRenderer)) {
+      await whenVisibleShaderWarmupSettled(appCtx.threeRenderer)
+      if (!shouldAbortSurface()) return
+    }
     if (!acquiredSurfaceCanvas) {
       const lightCache = ensureLightCache(lampEntriesForCache)
       showCachedLights(lightCache),
@@ -6253,10 +6464,8 @@ export function prepareShadowAtlas(runtime: StudioAppRuntime) {
 
 /** presented 前的 shader 预热（B12）。 */
 
-/** 只依赖 compileAsync 的最小渲染器契约，避免把 three 类型拖进宿主侧构建。 */
-type CompilableRenderer = {
-  compileAsync?: (scene: unknown, camera: unknown) => Promise<unknown> | undefined
-}
+/** 只依赖 compile 的最小渲染器契约，避免把 three 类型拖进宿主侧构建。 */
+type CompilableRenderer = Parameters<typeof precompileShaderPrograms>[0]
 
 type ShaderWarmupOptions = {
   renderer: CompilableRenderer
@@ -6276,7 +6485,7 @@ function idleCapableGlobal(): IdleCapableGlobal {
 
 /** 在空闲时段预热 scene/camera 的 program；返回取消函数（渲染器销毁时调用）。失败静默：预热只影响流畅度，任何异常都不应打断渲染器初始化。 */
 function scheduleShaderWarmup({ renderer, scene, camera, idleTimeoutMs = 1200 }: ShaderWarmupOptions): () => void {
-  if (typeof renderer?.compileAsync !== 'function') return () => {}
+  if (typeof renderer?.compile !== 'function') return () => {}
   const idleGlobal = idleCapableGlobal()
   let canceled = false
   let idleCallbackId: number | null = null
@@ -6284,8 +6493,21 @@ function scheduleShaderWarmup({ renderer, scene, camera, idleTimeoutMs = 1200 }:
     idleCallbackId = null
     if (canceled) return
     try {
-      const compilePromise = renderer.compileAsync?.(scene, camera)
-      compilePromise?.catch?.(() => {})
+      // 不再走 `compileAsync`：它内部会一次性同步 compile 整场景，是 GPU 进程最容易被判超时的一笔提交。
+      // 改为分片编译并在批间等待 program 就绪，与外部模型 / 灯光预编译共用同一条串行队列。
+      precompileShaderPrograms(
+        renderer,
+        scene as Parameters<typeof precompileShaderPrograms>[1],
+        camera as Parameters<typeof precompileShaderPrograms>[2],
+        () => !canceled,
+        {
+          visibleOnly: true,
+          pollInterval: 16,
+          budgetMs: visiblePrecompileBudgetMs,
+        },
+      ).catch(() => {
+        /* 预热失败静默降级 */
+      })
     } catch {
       /* 预热失败静默降级 */
     }

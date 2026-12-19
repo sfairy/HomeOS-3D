@@ -2092,7 +2092,7 @@ export function bootEditor(): void {
         },
       }
     }
-    const MAX_LIGHT_STATISTICS_ENTITIES = 100
+    const MAX_LIGHT_STATISTICS_ENTITIES = 500
     const effectIconLabelElementById = new WeakMap(),
       scrollPreviewLabelsByRow = new WeakMap(),
       effectIconLabelSelector = '[data-overflow-scroll-preview], .inspector-picker-value, .inspector-entity-name-line'
@@ -2219,6 +2219,11 @@ export function bootEditor(): void {
           ),
         getEntities: () => editorCtx.entities,
         getCatalogSource: () => editorCtx.haSource || '',
+        getPopupCatalog: () => ({
+          entityMetadata: editorCtx.editorRenderer?.entityMetadata,
+          deviceMetadata: editorCtx.editorRenderer?.deviceMetadata,
+          entityTranslationSource: editorCtx.editorRenderer?.entityCatalogSource,
+        }),
         ensureEntities: () =>
           editorCtx.isAreEntitiesLoaded ? Promise.resolve() : editorCtx.entitiesLoadPromise || ensureEntitiesLoaded(),
         entityPickerText: formatEntitySummary,

@@ -45,15 +45,15 @@
         </div>
       </div>
 
-      <div class="mt-2.5">
-        <label class="settings-form-label mb-1.5">{{ 'HA 气象实体 ID' }}</label>
+      <div class="wk-mt-2.5">
+        <label class="settings-form-label wk-mb-1.5">{{ 'HA 气象实体 ID' }}</label>
         <EntityInput
           v-model="weatherEntityId"
           :placeholder="'weather.home'"
           domain-filter="weather"
         />
       </div>
-      <p class="settings-note-callout settings-note-callout--sky mt-4">
+      <p class="settings-note-callout settings-note-callout--sky wk-mt-4">
         <span class="settings-note-callout__label">{{ '提示' }}</span>
         <span>{{
           '指定大屏读取天气的实体。同前缀自动匹配 AQI（sensor.{城市}_aqi）、生活指数（sensor.{城市}_clothing 等）与预警（binary_sensor.{城市}_warning）。'

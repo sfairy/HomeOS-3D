@@ -10,7 +10,7 @@
   >
     <template #actions>
       <button type="button" class="settings-btn-accent" :disabled="loading" @click="load">
-        <RefreshCw :class="['w-5 h-5', loading && 'animate-spin']" />
+        <RefreshCw :class="['wk-w-20 wk-h-20', loading && 'wk-animate-spin']" />
         {{ '刷新' }}
       </button>
     </template>
@@ -24,7 +24,7 @@
     >
       <template #actions>
         <button type="button" class="settings-premium-empty__btn settings-premium-empty__btn--accent" :disabled="loading" @click="load">
-          <RefreshCw :class="['w-3.5 h-3.5', loading && 'animate-spin']" />
+          <RefreshCw :class="['wk-w-14 wk-h-14', loading && 'wk-animate-spin']" />
           {{ '重试' }}
         </button>
       </template>
@@ -50,7 +50,7 @@
               :disabled="unbinding"
               @click="toggleSelectAll"
             >
-              <CheckSquare :class="['w-4 h-4']" />
+              <CheckSquare :class="['wk-w-16 wk-h-16']" />
               {{ selectedCount === zombieBindings.length && selectedCount > 0 ? '取消全选' : '全选' }}
             </button>
             <button
@@ -59,7 +59,7 @@
               :disabled="selectedCount === 0 || unbinding"
               @click="confirmUnbind"
             >
-              <Trash2 :class="['w-4 h-4', unbinding && 'animate-spin']" />
+              <Trash2 :class="['wk-w-16 wk-h-16', unbinding && 'wk-animate-spin']" />
               {{ unbinding ? '解绑中…' : `解绑选中 (${selectedCount})` }}
             </button>
           </div>
@@ -267,15 +267,15 @@ onMounted(load)
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px 14px;
+  gap: var(--wk-space-3);
+  padding: var(--wk-space-4) var(--wk-space-5) var(--wk-space-3-5);
   border-bottom: var(--hos-hairline) solid var(--hos-line-2);
 }
 
 .devices-mgmt-card__title {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--wk-space-3);
 }
 
 .devices-mgmt-card__icon {
@@ -291,7 +291,7 @@ onMounted(load)
 }
 
 .devices-mgmt-card__hint {
-  margin: 4px 0 0;
+  margin: var(--wk-space-1) 0 0;
   font-size: var(--set-fs-micro, 12px);
   line-height: 1.5;
   color: var(--hos-fg-2);
@@ -300,7 +300,7 @@ onMounted(load)
 .devices-mgmt-card__actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 
 .devices-mgmt-count {
@@ -310,11 +310,11 @@ onMounted(load)
 }
 
 .devices-mgmt-warning {
-  margin: 8px 20px 4px;
-  padding: 8px 12px;
-  border-radius: var(--hos-radius-control, 8px);
-  background: rgba(245, 158, 11, 0.12);
-  border: var(--hos-hairline) solid rgba(245, 158, 11, 0.35);
+  margin: var(--wk-space-2) var(--wk-space-5) var(--wk-space-1);
+  padding: var(--wk-space-2) var(--wk-space-3);
+  border-radius: var(--hos-radius-control, var(--wk-radius-nested));
+  background: rgba(var(--wk-warning-rgb), 0.12);
+  border: var(--hos-hairline) solid rgba(var(--wk-warning-rgb), 0.35);
   font-size: var(--set-fs-micro, 12px);
   line-height: 1.5;
   color: var(--hos-fg-2);
@@ -328,8 +328,8 @@ onMounted(load)
 .devices-mgmt-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 20px;
+  gap: var(--wk-space-3);
+  padding: var(--wk-space-3) var(--wk-space-5);
   border-bottom: var(--hos-hairline) solid var(--hos-line-1);
 }
 
@@ -367,21 +367,21 @@ onMounted(load)
 }
 
 .devices-mgmt-row__meta {
-  margin: 4px 0 0;
+  margin: var(--wk-space-1) 0 0;
   font-size: var(--set-fs-micro, 12px);
   color: var(--hos-fg-2);
   word-break: break-all;
 }
 
 .devices-mgmt-zombies {
-  padding: 4px 0;
+  padding: var(--wk-space-1) 0;
 }
 
 .devices-mgmt-group__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 20px 6px;
+  padding: var(--wk-space-3) var(--wk-space-5) var(--wk-space-1-5);
 }
 
 .devices-mgmt-group__label {

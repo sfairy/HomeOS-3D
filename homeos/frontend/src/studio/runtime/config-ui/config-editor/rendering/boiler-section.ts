@@ -469,7 +469,12 @@ function openBoilerModelPicker(
       if (!pickedModel?.id) return
       const liveBoiler = ensureBoilerBinding(editorHost, environment, floorId)
       const previousLabel = liveBoiler.label
-      liveBoiler.modelId = String(pickedModel.id)
+      const nextModelId = String(pickedModel.id)
+      if (String(liveBoiler.modelId || '') !== nextModelId) {
+        delete liveBoiler.focusCamera
+        delete liveBoiler.followCamera
+      }
+      liveBoiler.modelId = nextModelId
       liveBoiler.floorId = floorId
       if (!previousLabel || previousLabel === BOILER_COPY.label)
         liveBoiler.label = String(pickedModel.name || BOILER_COPY.label)

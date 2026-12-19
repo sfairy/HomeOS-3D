@@ -45,7 +45,7 @@ export function percentageBarSeries(component: any) {
         {
           entityId: component.bindings?.entity?.entityId || '',
           label: '',
-          color: '#f2a20d',
+          color: '#ff9d2e',
         },
       ]
 }
@@ -131,7 +131,7 @@ export function applyPercentageBarChange(
       entityId: '',
       attribute: '',
       label: '',
-      color: ['#f2a20d', '#68cc3e', '#94a5b3'][map.length % 3],
+      color: ['#ff9d2e', '#68cc3e', '#94a5b3'][map.length % 3],
     }),
       (shouldRefit = true)
   else {

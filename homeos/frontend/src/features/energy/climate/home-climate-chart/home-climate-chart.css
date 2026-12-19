@@ -84,7 +84,7 @@
 
 .hcc-card__subtitle {
   font-size: var(--premium-fs-micro);
-  color: rgba(148, 163, 184, 0.5);
+  color: var(--wk-muted, #8794a1);
   line-height: 1.15;
   white-space: nowrap;
   min-width: 0;
@@ -111,7 +111,7 @@
   font-size: var(--premium-fs-micro);
   font-weight: 600;
   line-height: 1.25;
-  color: rgba(148, 163, 184, 0.7);
+  color: var(--wk-muted, #8794a1);
   cursor: pointer;
   transition:
     background 0.18s,
@@ -303,8 +303,8 @@
   margin-right: 1px;
   /* 图标按基线对齐会整体偏低，这里上抬一点点，和数字的视觉中线对齐 */
   transform: translateY(-0.06em);
-  color: var(--hcc-level-color, rgba(148, 163, 184, 0.5));
-  opacity: 0.72;
+  color: var(--hcc-level-color, var(--wk-muted, #8794a1));
+  opacity: 0.85;
 }
 
 .hcc-card__summary-value {
@@ -366,7 +366,7 @@
 /* 无读数 / 无法分级时退回中性灰，不假装「舒适」 */
 .hcc-card__summary-cell.is-temp-unknown,
 .hcc-card__summary-cell.is-hum-unknown {
-  --hcc-level-color: rgba(148, 163, 184, 0.52);
+  --hcc-level-color: var(--wk-muted, #8794a1);
 }
 
 /* 空态 */

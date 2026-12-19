@@ -30,7 +30,7 @@ const widgetConfig = inject(WIDGET_PANEL_CONFIG_KEY)
     description="配置顶栏快捷图标与 HA 汇总传感器；至少保留 1 个按钮，最多 4 个。"
   >
     <div class="widget-config-shell__section">
-      <div class="flex items-center justify-between mb-1">
+      <div class="wk-flex wk-items-center wk-justify-between wk-mb-1">
         <p class="widget-config-shell__section-label">{{ '显示按钮（固定一行）' }}</p>
         <span class="quick-btn-counter">{{ quickSelectedCount }} / {{ maxQuickButtons }}</span>
       </div>
@@ -52,7 +52,7 @@ const widgetConfig = inject(WIDGET_PANEL_CONFIG_KEY)
           <span v-if="isQuickButtonOn(opt.id)" class="quick-btn-order">{{
             quickButtonOrder(opt.id)
           }}</span>
-          <component v-else :is="opt.icon" class="w-4 h-4" />
+          <component v-else :is="opt.icon" class="wk-w-16 wk-h-16" />
           <span>{{ opt.label }}</span>
         </button>
       </div>
@@ -60,19 +60,19 @@ const widgetConfig = inject(WIDGET_PANEL_CONFIG_KEY)
 
     <div class="settings-widget-config__grid">
       <div>
-        <label class="settings-form-label mb-1">{{ '灯光' }}</label>
+        <label class="settings-form-label wk-mb-1">{{ '灯光' }}</label>
         <EntityInput v-model="widgetConfig.lights" placeholder="sensor.lights" domain-filter="sensor" />
       </div>
       <div>
-        <label class="settings-form-label mb-1">{{ '温控' }}</label>
+        <label class="settings-form-label wk-mb-1">{{ '温控' }}</label>
         <EntityInput v-model="widgetConfig.climates" placeholder="sensor.climates" domain-filter="sensor" />
       </div>
       <div>
-        <label class="settings-form-label mb-1">{{ '电池' }}</label>
+        <label class="settings-form-label wk-mb-1">{{ '电池' }}</label>
         <EntityInput v-model="widgetConfig.battery" placeholder="sensor.battery" domain-filter="sensor" />
       </div>
       <div>
-        <label class="settings-form-label mb-1">{{ '离线' }}</label>
+        <label class="settings-form-label wk-mb-1">{{ '离线' }}</label>
         <EntityInput v-model="widgetConfig.offline" placeholder="sensor.offline" domain-filter="sensor" />
       </div>
     </div>

@@ -82,7 +82,7 @@ const sections = computed(() => {
             >
               <component
                 :is="resolveHomeModeIcon(m.icon, Home)"
-                class="w-3.5 h-3.5 shrink-0 opacity-80"
+                class="wk-w-14 wk-h-14 wk-shrink-0 wk-opacity-80"
               />
               <span class="home-mode-switcher__item-label">{{ m.name }}</span>
               <Check
@@ -102,7 +102,7 @@ const sections = computed(() => {
             :disabled="acting"
             @click="emit('toggle-off')"
           >
-            <Power class="w-3.5 h-3.5" />
+            <Power class="wk-w-14 wk-h-14" />
             <span>{{ `退出「${activeMode.name || '当前模式'}」` }}</span>
           </button>
           <div v-if="activeMode?.settleMinutes" class="home-mode-switcher__hint">
@@ -119,7 +119,7 @@ const sections = computed(() => {
               @click="emit('restore-pending', item)"
             >
               <span class="hmsm-dot-fail">●</span>
-              <span class="truncate">{{ item.name }}</span>
+              <span class="wk-truncate">{{ item.name }}</span>
               <span class="home-mode-switcher__log-reason">{{ item.entities }} 个设备</span>
             </button>
           </div>
@@ -132,12 +132,12 @@ const sections = computed(() => {
               class="home-mode-switcher__log-item"
             >
               <span :class="log.success === false ? 'hmsm-dot-fail' : 'hmsm-dot-home'">●</span>
-              <span class="truncate">{{ log.modeName }}</span>
+              <span class="wk-truncate">{{ log.modeName }}</span>
               <span class="home-mode-switcher__log-reason">{{ log.reason }}</span>
             </div>
           </div>
           <div v-if="modes.length === 0" class="home-mode-switcher__empty">
-            <Home class="w-4 h-4 inline opacity-50" />
+            <Home class="wk-w-16 wk-h-16 wk-inline wk-opacity-50" />
             {{ '暂无模式' }}
           </div>
           <RouterLink

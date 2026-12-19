@@ -23,6 +23,7 @@
       type="button"
       class="media-modal__aux"
       :class="{ 'media-modal__aux--on': attrs?.shuffle }"
+      :aria-pressed="!!attrs?.shuffle"
       :aria-label="'随机播放'"
       @click="toggleShuffle"
     >
@@ -60,6 +61,7 @@
       type="button"
       class="media-modal__aux"
       :class="{ 'media-modal__aux--on': attrs?.repeat && attrs.repeat !== 'off' }"
+      :aria-pressed="!!(attrs?.repeat && attrs.repeat !== 'off')"
       :aria-label="'循环播放'"
       @click="toggleRepeat"
     >
@@ -73,6 +75,7 @@
       type="button"
       class="media-modal__vol-btn"
       :aria-label="'静音'"
+      :aria-pressed="!!isMuted"
       @click="toggleMute"
     >
       <VolumeX v-if="isMuted || volume === 0" :size="20" />

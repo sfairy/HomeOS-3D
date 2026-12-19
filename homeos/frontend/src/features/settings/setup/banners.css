@@ -5,10 +5,10 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
-  padding: 6px 14px;
-  background: rgb(245 158 11 / 0.1);
-  border-bottom: 1px solid rgb(245 158 11 / 0.22);
+  gap: var(--wk-space-2) var(--wk-space-3);
+  padding: var(--wk-space-1-5) var(--wk-space-3-5);
+  background: rgba(var(--wk-warning-rgb), 0.1);
+  border-bottom: 1px solid rgba(var(--wk-warning-rgb), 0.22);
   font-size: var(--premium-fs-micro);
   color: var(--wk-accent-text);
 }
@@ -18,14 +18,14 @@
 }
 .cold-entity-perf-bar__actions {
   display: flex;
-  gap: 8px;
+  gap: var(--wk-space-2);
   flex-shrink: 0;
 }
 .cold-entity-perf-bar__btn {
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: rgb(245 158 11 / 0.2);
-  border: 1px solid rgb(245 158 11 / 0.35);
+  padding: var(--wk-space-0-5) var(--wk-space-2);
+  border-radius: var(--wk-radius-control-sm);
+  background: rgba(var(--wk-warning-rgb), 0.2);
+  border: 1px solid rgba(var(--wk-warning-rgb), 0.35);
   color: var(--wk-warning-text);
   font-size: var(--premium-fs-micro);
   text-decoration: none;
@@ -40,11 +40,11 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: var(--wk-space-2) var(--wk-space-3);
   min-height: 40px;
-  padding: 0 16px;
-  background: rgb(16 185 129 / 0.1);
-  border-bottom: 1px solid rgb(16 185 129 / 0.22);
+  padding: 0 var(--wk-space-4);
+  background: rgba(var(--wk-success-rgb), 0.1);
+  border-bottom: 1px solid rgba(var(--wk-success-rgb), 0.22);
   font-size: var(--premium-fs-micro);
   color: var(--wk-success);
 }
@@ -58,19 +58,19 @@
 }
 .setup-checklist-bar__actions {
   display: flex;
-  gap: 8px;
+  gap: var(--wk-space-2);
   flex-shrink: 0;
 }
 .setup-checklist-bar__btn {
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: rgb(16 185 129 / 0.2);
-  border: 1px solid rgb(16 185 129 / 0.35);
+  padding: var(--wk-space-0-5) var(--wk-space-2);
+  border-radius: var(--wk-radius-control-sm);
+  background: rgba(var(--wk-success-rgb), 0.2);
+  border: 1px solid rgba(var(--wk-success-rgb), 0.35);
   color: var(--wk-ink);
   font-size: var(--premium-fs-micro);
 }
 .setup-checklist-bar__btn--ghost {
   background: transparent;
-  border-color: rgb(148 163 184 / 0.35);
+  border-color: rgba(var(--wk-muted-rgb), 0.35);
   color: var(--set-neutral);
 }

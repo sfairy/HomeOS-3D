@@ -6,18 +6,19 @@
 }
 
 .bind-env-workspace-card__tabs {
-  padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px) 0;
+  padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5)) var(--hos-panel-padding-compact-x, var(--wk-space-4))
+    0;
   border-bottom: var(--hos-hairline) solid var(--wk-hairline);
   background: var(--wk-nested-bg);
   box-shadow: none;
 }
 
 .bind-env-workspace-card__tabs .settings-orch-dock--plain {
-  padding: 0 0 10px;
+  padding: 0 0 var(--wk-space-2-5);
 }
 
 .bind-env-workspace-card__tabs .settings-orch-shell {
-  padding: 8px 10px;
+  padding: var(--wk-space-2) var(--wk-space-2-5);
   border-radius: var(--wk-radius-nested);
   background: var(--wk-field);
   border: var(--hos-hairline) solid var(--wk-hairline);
@@ -31,7 +32,8 @@
 }
 
 .bind-env-workspace-card__body {
-  padding: var(--hos-panel-padding-default, 20px) var(--settings-inset-x, 2rem) var(--hos-space-2xl, 24px);
+  padding: var(--hos-panel-padding-default, var(--wk-space-5)) var(--settings-inset-x, var(--wk-space-8))
+    var(--hos-space-2xl, var(--wk-space-6));
 }
 
 .bind-env-head-actions {
@@ -39,7 +41,7 @@
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 
 .bind-env-head-icon {
@@ -52,15 +54,15 @@
 }
 
 .bind-env-note {
-  margin-top: 10px;
+  margin-top: var(--wk-space-2-5);
 }
 
 .bind-env-room-tabs {
-  margin-top: 16px;
+  margin-top: var(--wk-space-4);
 }
 
 .bind-env-room-tabs .settings-orch-shell {
-  padding: 8px 10px;
+  padding: var(--wk-space-2) var(--wk-space-2-5);
   border-radius: var(--hos-r-2);
   background: rgba(0, 0, 0, 0.16);
   border: var(--hos-hairline) solid rgba(var(--hos-color-accent-rgb), 0.08);
@@ -68,7 +70,7 @@
 
 .bind-env-head-desc {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--wk-space-1);
   font-size: var(--set-fs-micro, 12px);
   line-height: 1.55;
   color: var(--hos-fg-2);
@@ -78,25 +80,25 @@
 .bind-env-infer-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
 }
 
 .bind-env-io-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--wk-space-4);
 }
 
 .bind-env-io-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 
 @container hos-canvas (max-width: 720px) {
   .bind-env-workspace-card__body {
-    padding: 16px;
+    padding: var(--wk-space-4);
   }
 
   .bind-env-head-actions {

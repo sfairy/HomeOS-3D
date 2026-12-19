@@ -12,9 +12,9 @@ const emit = defineEmits(['seed', 'create', 'install-preset'])
 </script>
 
 <template>
-  <div class="hm-split flex-1 min-h-0">
-    <div class="hm-split__main flex flex-col overflow-y-auto px-6 py-6 gap-6">
-      <div class="flex flex-wrap gap-2 justify-end shrink-0">
+  <div class="hm-split wk-flex-1 wk-min-h-0">
+    <div class="hm-split__main wk-flex wk-flex-col wk-overflow-y-auto wk-px-6 wk-py-6 wk-gap-6">
+      <div class="wk-flex wk-flex-wrap wk-gap-2 wk-justify-end wk-shrink-0">
         <button type="button" class="hm-toolbar-btn" @click="emit('seed')">
           {{ '初始化默认' }}
         </button>

@@ -102,7 +102,7 @@ export function syncTitleButtonInspector(ctx: TitleButtonInspectorContext, title
     (ctx.titleButtonFrameSpacingElement.value = roundField(Number(titleProperties.frameSpacing ?? 100))),
     (ctx.titleButtonFrameOffsetXElement.value = roundField(Number(titleProperties.frameOffsetX ?? 0))),
     (ctx.titleButtonFrameOffsetYElement.value = roundField(Number(titleProperties.frameOffsetY ?? 0))),
-    (ctx.titleButtonMarkerColorElement.value = titleProperties.markerColor || '#f2a20d'),
+    (ctx.titleButtonMarkerColorElement.value = titleProperties.markerColor || '#ff9d2e'),
     (ctx.titleButtonMarkerSizeElement.value = roundField(Number(titleProperties.markerSize ?? 10))),
     (ctx.titleButtonMarkerLeftElement.value = roundField(Number(titleProperties.markerLeft ?? 1.8))),
     (ctx.titleButtonMarkerTopElement.value = roundField(Number(titleProperties.markerTop ?? 84)))

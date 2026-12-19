@@ -1,7 +1,7 @@
 {
   "name": "homeos-monorepo",
   "private": true,
-  "version": "0.9.8",
+  "version": "0.9.9",
   "type": "module",
   "packageManager": "bun@1.4.5",
   "engines": {
@@ -103,15 +103,15 @@
   ],
   "overrides": {
     "form-data": "4.0.7",
-    "ws": "8.23.3",
+    "ws": "8.23.4",
     "body-parser": "2.4.0",
     "brace-expansion": "5.1.6",
-    "js-yaml": "5.6.0",
+    "js-yaml": "5.6.1",
     "valibot": "1.6.0",
     "find-my-way": "9.10.2",
     "fast-uri": "4.2.4",
     "follow-redirects": "1.16.3",
-    "minimatch": "11.0.18",
+    "minimatch": "11.0.19",
     "file-type": "22.4.0",
     "socket.io-parser": "4.2.8",
     "multer": "2.5.0",
@@ -120,7 +120,7 @@
     "postcss": "8.5.35",
     "typescript": "7.1.2",
     "pinia": "4.1.1",
-    "vue-router": "5.7.5",
+    "vue-router": "5.7.6",
     "vite": "8.4.4"
   },
   "devDependencies": {
@@ -129,7 +129,7 @@
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
     "@types/node": "^26.6.12",
-    "@vue/content-mapper": "4.0.0-alpha.14",
+    "@vue/content-mapper": "4.0.0-alpha.15",
     "draco3dgltf": "^1.5.9",
     "esbuild": "^0.28.2",
     "lightningcss": "^1.33.0",

@@ -3,13 +3,13 @@
   right: 16px;
   bottom: max(16px, env(safe-area-inset-bottom));
   z-index: 10001;
-  border: 1px solid #314842;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
   border-radius: 24px;
   padding: 12px 18px;
-  background: #142b25ee;
-  color: #b7f2dc;
+  background: var(--wk-surface-2, #17212b);
+  color: var(--wk-success-text, #8cebc0);
   font: 600 14px system-ui;
-  box-shadow: 0 4px 20px #0003;
+  box-shadow: 0 4px 20px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
   cursor: pointer;
 }
 .apple-install-dialog {
@@ -22,15 +22,15 @@
   max-height: calc(var(--hos-screen-h, 100dvh) - 40px);
   overflow: auto;
   padding: 28px;
-  border: 1px solid #34453f;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
   border-radius: 24px;
-  background: #14201d;
-  color: #f3f7f5;
+  background: var(--wk-surface, #111820);
+  color: var(--wk-ink, #f5f7f9);
   font: 14px/1.6 system-ui;
-  box-shadow: 0 24px 90px #0008;
+  box-shadow: 0 24px 90px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
 }
 .apple-install-dialog::backdrop {
-  background: #07110ec9;
+  background: var(--wk-scrim, rgba(4, 6, 9, 0.82));
   backdrop-filter: blur(5px);
 }
 .apple-install-dialog h2 {
@@ -46,11 +46,11 @@
 .apple-install-eyebrow {
   font-size: 11px;
   letter-spacing: 2px;
-  color: #85cbb3;
+  color: var(--wk-success, #5fd69a);
   margin: 14px 0 6px;
 }
 .apple-install-intro {
-  color: #bed0c8;
+  color: var(--wk-ink-body, #d9e0e5);
   margin: 0 0 24px;
 }
 .apple-install-steps {
@@ -70,8 +70,8 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  background: #25483a;
-  color: #a8efd0;
+  background: var(--wk-success, #5fd69a);
+  color: var(--wk-success-text, #8cebc0);
   border-radius: 50%;
 }
 .apple-install-steps strong {
@@ -79,21 +79,21 @@
 }
 .apple-install-steps p {
   margin: 4px 0 0;
-  color: #aabcb3;
+  color: var(--wk-ink-body, #d9e0e5);
   font-size: 13px;
 }
 .apple-install-dialog details {
-  border-top: 1px solid #32463e;
+  border-top: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
   padding-top: 14px;
 }
 .apple-install-dialog summary {
   cursor: pointer;
-  color: #bde9d5;
+  color: var(--wk-success-text, #8cebc0);
 }
 .apple-install-dialog details p,
 .apple-install-footnote {
   font-size: 12px;
-  color: #9cafa5;
+  color: var(--wk-muted, #8794a1);
 }
 .apple-install-done {
   display: block;
@@ -101,8 +101,8 @@
   min-height: 46px;
   border: 0;
   border-radius: 13px;
-  background: #96e7c6;
-  color: #15382a;
+  background: var(--wk-success, #5fd69a);
+  color: var(--wk-surface-2, #17212b);
   font: 600 15px system-ui;
   cursor: pointer;
   margin-top: 22px;

@@ -1,11 +1,11 @@
 .settings-flow-overview {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--wk-space-3-5);
 }
 
 .settings-flow-overview__stats {
-  padding-top: 12px;
+  padding-top: var(--wk-space-3);
   border-top: var(--hos-hairline) solid var(--premium-border-strong);
 }
 
@@ -14,17 +14,17 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--hos-space-md, 12px) var(--hos-space-sm, 8px);
-  padding: 4px 0 2px;
+  gap: var(--hos-space-md, var(--wk-space-3)) var(--hos-space-sm, var(--wk-space-2));
+  padding: var(--wk-space-1) 0 var(--wk-space-0-5);
 }
 
 .settings-flow__node {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--wk-space-1);
   min-width: 88px;
-  padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px);
+  padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5)) var(--hos-panel-padding-compact-x, var(--wk-space-4));
   border-radius: var(--hos-radius-card);
   background: var(--set-glass-bg-subtle);
   border: var(--hos-hairline) solid var(--set-border-subtle);

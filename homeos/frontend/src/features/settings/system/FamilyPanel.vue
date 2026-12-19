@@ -29,7 +29,7 @@
           <div class="fam-tiles">
             <div class="fam-tile fam-tile--mode" :class="isModeActive && 'fam-tile--on'">
               <span class="fam-tile__icon">
-                <Sparkles class="w-4 h-4" />
+                <Sparkles class="wk-w-16 wk-h-16" />
               </span>
               <span class="fam-tile__text">
                 <span class="fam-tile__val" :title="activeModeFullName || activeModeName">
@@ -44,7 +44,7 @@
 
             <div class="fam-tile fam-tile--dnd" :class="dndActive && 'fam-tile--on'">
               <span class="fam-tile__icon">
-                <Moon class="w-4 h-4" />
+                <Moon class="wk-w-16 wk-h-16" />
               </span>
               <span class="fam-tile__text">
                 <span class="fam-tile__val fam-tile__val--num">{{ dndLabel }}</span>
@@ -60,7 +60,7 @@
               :class="notifyEnabledCount === notifyPrefCount && 'fam-tile--on'"
             >
               <span class="fam-tile__icon">
-                <Bell class="w-4 h-4" />
+                <Bell class="wk-w-16 wk-h-16" />
               </span>
               <span class="fam-tile__text">
                 <span class="fam-tile__val fam-tile__val--num">
@@ -79,7 +79,7 @@
         <SettingsCard static extra-class="family-profile">
           <header class="acc-section-head">
             <div class="acc-section-head__orb acc-section-head__orb--secure">
-              <UserRound class="w-4 h-4" />
+              <UserRound class="wk-w-16 wk-h-16" />
             </div>
             <div class="acc-section-head__copy">
               <h3 class="acc-section-head__title">{{ '我的资料' }}</h3>
@@ -124,7 +124,7 @@
                   :title="item.label"
                   @click="selectAvatarPreset(item.id)"
                 >
-                  <component :is="item.icon" class="w-4 h-4" />
+                  <component :is="item.icon" class="wk-w-16 wk-h-16" />
                 </button>
                 <button
                   type="button"
@@ -133,8 +133,8 @@
                   title="上传自定义头像"
                   @click="pickAvatarFile"
                 >
-                  <Loader2 v-if="avatarUploading" class="w-4 h-4 animate-spin" />
-                  <Upload v-else class="w-4 h-4" />
+                  <Loader2 v-if="avatarUploading" class="wk-w-16 wk-h-16 wk-animate-spin" />
+                  <Upload v-else class="wk-w-16 wk-h-16" />
                 </button>
                 <input
                   ref="avatarFileInput"
@@ -153,7 +153,7 @@
                   :disabled="profileSaving || avatarUploading"
                   @click="saveProfile"
                 >
-                  <Save class="w-3.5 h-3.5" />
+                  <Save class="wk-w-14 wk-h-14" />
                   {{ profileSaving ? '保存中…' : '保存资料' }}
                 </button>
                 <span v-if="profileTip" class="family-profile__tip" :class="{ 'is-fail': !profileTipOk }">
@@ -168,7 +168,7 @@
         <SettingsCard static extra-class="fam-status-workspace">
           <header class="acc-section-head">
             <div class="acc-section-head__orb acc-section-head__orb--secure">
-              <Eye class="w-4 h-4" />
+              <Eye class="wk-w-16 wk-h-16" />
             </div>
             <div class="acc-section-head__copy">
               <h3 class="acc-section-head__title">{{ '状态详情' }}</h3>
@@ -188,7 +188,7 @@
             >
               <header class="family-status-card__head">
                 <div class="family-status-card__icon">
-                  <Sparkles class="w-4 h-4" />
+                  <Sparkles class="wk-w-16 wk-h-16" />
                 </div>
                 <div class="family-status-card__meta">
                   <p class="family-status-card__label">{{ '当前家庭模式' }}</p>
@@ -244,7 +244,7 @@
             >
               <header class="family-status-card__head">
                 <div class="family-status-card__icon">
-                  <Moon class="w-4 h-4" />
+                  <Moon class="wk-w-16 wk-h-16" />
                 </div>
                 <div class="family-status-card__meta">
                   <p class="family-status-card__label">{{ '勿扰时段' }}</p>
@@ -288,7 +288,7 @@
             <article class="family-status-card family-status-card--notify family-status-card--wide">
               <header class="family-status-card__head">
                 <div class="family-status-card__icon">
-                  <Bell class="w-4 h-4" />
+                  <Bell class="wk-w-16 wk-h-16" />
                 </div>
                 <div class="family-status-card__meta">
                   <p class="family-status-card__label">{{ '我的通知偏好' }}</p>
@@ -304,8 +304,8 @@
                   :key="pref.key"
                   :class="['family-status-pref', pref.enabled && 'family-status-pref--on']"
                 >
-                  <Check v-if="pref.enabled" class="w-3.5 h-3.5" />
-                  <X v-else class="w-3.5 h-3.5" />
+                  <Check v-if="pref.enabled" class="wk-w-14 wk-h-14" />
+                  <X v-else class="wk-w-14 wk-h-14" />
                   <span>{{ pref.label }}</span>
                 </li>
               </ul>

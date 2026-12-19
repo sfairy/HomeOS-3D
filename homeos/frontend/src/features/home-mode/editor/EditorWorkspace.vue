@@ -72,9 +72,9 @@ const emit = defineEmits([
 </script>
 
 <template>
-  <div class="hm-split flex-1 min-h-0">
-    <div class="hm-split__main flex flex-col min-h-0 hm-workspace">
-      <div class="hm-editor-head shrink-0 hm-editor-head--compact">
+  <div class="hm-split wk-flex-1 wk-min-h-0">
+    <div class="hm-split__main wk-flex wk-flex-col wk-min-h-0 hm-workspace">
+      <div class="hm-editor-head wk-shrink-0 hm-editor-head--compact">
         <div class="hm-editor-head__card">
           <div class="hm-editor-head__top">
             <div class="hm-editor-head__icon" aria-hidden="true">
@@ -115,7 +115,7 @@ const emit = defineEmits([
               @click="activeSection = sec.id"
             >
               <span v-if="sec.emoji" class="hm-segment__emoji">{{ sec.emoji }}</span>
-              <component v-else-if="sec.icon" :is="sec.icon" class="w-3.5 h-3.5 shrink-0" />
+              <component v-else-if="sec.icon" :is="sec.icon" class="wk-w-14 wk-h-14 wk-shrink-0" />
               <span>{{ sec.label }}</span>
               <span v-if="sec.count != null" class="hm-segment__count">{{ sec.count }}</span>
             </button>
@@ -123,7 +123,7 @@ const emit = defineEmits([
         </div>
       </div>
 
-      <div class="hm-panel-scroll flex-1 min-h-0 flex flex-col overflow-x-hidden overflow-y-auto">
+      <div class="hm-panel-scroll wk-flex-1 wk-min-h-0 wk-flex wk-flex-col wk-overflow-x-hidden wk-overflow-y-auto">
         <section :key="activeTab" class="hm-panel hm-panel--fill">
           <BasicSection
             v-show="activeSection === 'basic'"
@@ -181,7 +181,7 @@ const emit = defineEmits([
         </section>
       </div>
 
-      <div class="hm-mode-footer shrink-0" :class="{ 'hm-mode-footer--runtime-only': embedded }">
+      <div class="hm-mode-footer wk-shrink-0" :class="{ 'hm-mode-footer--runtime-only': embedded }">
         <p v-if="activeDraftDirty && !embedded" class="hm-mode-footer__hint">
           {{ '有未保存修改，请先保存后再激活以确保使用最新配置' }}
         </p>
@@ -217,7 +217,7 @@ const emit = defineEmits([
               :title="activeDraftDirty ? '请先保存修改' : ''"
               @click="emit('activate')"
             >
-              <Play class="w-3.5 h-3.5" /> {{ '立即激活' }}
+              <Play class="wk-w-14 wk-h-14" /> {{ '立即激活' }}
             </button>
             <button
               v-if="activeTabIsLive && !activeDraft.isNew"
@@ -226,7 +226,7 @@ const emit = defineEmits([
               :disabled="acting"
               @click="emit('deactivate', activeTab)"
             >
-              <Power class="w-3.5 h-3.5" /> {{ '退出模式' }}
+              <Power class="wk-w-14 wk-h-14" /> {{ '退出模式' }}
             </button>
           </div>
           <button

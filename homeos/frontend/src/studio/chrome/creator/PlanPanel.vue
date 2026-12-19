@@ -192,8 +192,9 @@ const floorplanStore = useStudioFloorplanStore()
                 </div>
                 <div class="canvas-hud bottom-left"><span id="cursor-position">X 0.00 m · Y 0.00 m</span><span
                         id="snap-indicator">吸附：开启</span></div>
-                <div class="canvas-hud bottom-right"><button id="zoom-out" type="button">−</button><span
-                        id="zoom-value">100%</span><button id="zoom-in" type="button">＋</button></div>
+                <div class="canvas-hud bottom-right"><button id="zoom-out" type="button" aria-label="缩小画布"
+                        title="缩小画布">−</button><span id="zoom-value">100%</span><button id="zoom-in" type="button"
+                        aria-label="放大画布" title="放大画布">＋</button></div>
                 <div id="drop-hint" class="drop-hint">松开即可放置</div>
             </div>
         </section>

@@ -48,6 +48,12 @@ interface SecurityChoiceRecord {
 }
 import { mountInteraction3d } from '/api/v1/modules/interaction3d/core/runtime.js'
 import { createExtraSourcesSection } from '../config-ui/config-editor/rendering/extra-sources-section'
+import {
+  applyPopupPositionEdit,
+  createPopupPositionSection,
+  syncPopupPositionEditing,
+  syncPopupPositionSections,
+} from '../config-ui/config-editor/rendering/popup-position-section'
 import { changePopupPrimary, primaryDeviceId } from '@/studio/shared/extra-sources'
 import { openPresenceEditor } from '../presence/presence'
 import { openWindowConfigMergeDialog, type WindowModelEntry, type WindowSecurityConfig } from './security'
@@ -61,12 +67,13 @@ import { appendConfigurationCounts } from '../config-ui/config-list-summary'
 import { domElement } from '@/studio/shared/util/dom'
 import { runtimeStyleHref } from '@/studio/shared/util/asset-revision'
 import { normalizeSecurityDraftProperties } from '@/studio/shared/util/security-draft'
-import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
+import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 export async function openSecurityEditor({
   component: component,
   panelDocument: documentApi,
   entities: entities = [],
   pickers: pickers,
+  getEntityTranslations: getEntityTranslations,
   onSave: onSaveConfig,
   editorView: initialEditorView = null,
   editingFloorId = '',
@@ -246,11 +253,12 @@ export async function openSecurityEditor({
             !isDisposed && isAccessAllowed && findSelectedItem() === cameraItem && proceed()
           }),
           cancelButtonElement = createButton('取消', closeConfirmDialog)
-        confirmDialogElement.append(
-          createElement('p', 'i3d-add-dialog-body', message),
-          cancelButtonElement,
-          confirmButtonElement,
-        ),
+        confirmDialogElement.setAttribute('aria-label', '确认更换'),
+          confirmDialogElement.append(
+            createElement('p', 'i3d-add-dialog-body', message),
+            cancelButtonElement,
+            confirmButtonElement,
+          ),
           confirmDialogElement.addEventListener('cancel', (cancelEvent: any) => {
             cancelEvent.preventDefault(), closeConfirmDialog()
           }),
@@ -1599,7 +1607,7 @@ export async function openSecurityEditor({
                 },
               ],
           true,
-          isWarmSceneStyle(draftProperties.sceneStyle) ? 'warm-wood' : 'default',
+          normalizeSceneStyle(draftProperties.sceneStyle),
         )
         previewButton.dataset.running = String(!wasRunning)
         previewButton.textContent = wasRunning ? '预览报警' : '结束预览'
@@ -1627,6 +1635,27 @@ export async function openSecurityEditor({
           }),
         )
     } else if (selectedItem) {
+      /** 「弹窗位置」分区：摄像头排在「聚焦视角」上方（聚焦视角常驻面板最下方），其余安防设备仍在末尾。 */
+      const createSelectedPopupPositionSection = () =>
+        createPopupPositionSection({
+          host: {
+            createElement,
+            createButton,
+            errorMessageElement,
+            isDisposed: () => isDisposed,
+          },
+          draftProperties,
+          createSection: (sectionTitle: string, sectionOptions?: { collapsible?: boolean }) =>
+            createSectionHeading(sectionTitle, sectionOptions || {}),
+          itemId: String(selectedItem.id || ''),
+          preset: securityKind === 'camera' ? 'camera' : 'general',
+          onChange: () => markPropertiesDirty(),
+          onSetPopupEditing: (active: boolean) => {
+            if (!editorRuntime?.setPopupEditing) throw new Error('3D 画面还未就绪，请稍候再调整弹窗位置。')
+            return editorRuntime.setPopupEditing(active, toItemKey(selectedItem))
+          },
+          getPopupEditing: () => editorRuntime?.popupEditing === true,
+        })
       const bindingSectionElement = createSectionHeading('基础绑定'),
         bindingGridElement = createElement('div', 'i3d-security-scope-grid')
       bindingSectionElement.append(bindingGridElement), (currentContainerElement = bindingGridElement)
@@ -2713,6 +2742,8 @@ export async function openSecurityEditor({
           },
         ),
           (currentContainerElement = cameraLabelPositionSectionElement)
+        // 「弹窗位置」排在「聚焦视角」上方。
+        createSelectedPopupPositionSection(), (currentContainerElement = cameraLabelPositionSectionElement)
         const resetToModelButtonElement = createButton('恢复跟随模型', () => {
           delete selectedItem.x, delete selectedItem.y, delete selectedItem.height, markPropertiesDirty(), renderPanel()
         })
@@ -2861,6 +2892,7 @@ export async function openSecurityEditor({
         createSectionHeading('批量设置').append(
           createButton('一键应用到其他' + getKindLabel(), () => openBatchApplyDialog(selectedItem)),
         )
+      if (securityKind !== 'camera') createSelectedPopupPositionSection()
       const bindingManagementSectionElement = createSectionHeading('绑定管理', {
           collapsible: false,
           hideTitle: true,
@@ -2909,6 +2941,18 @@ export async function openSecurityEditor({
         context: {
           document: documentApi,
           editable: true,
+          getPopupCatalog: () => {
+            const pickerCatalog = pickers?.getPopupCatalog?.() || {},
+              rendererTranslations = getEntityTranslations?.() || {}
+            return {
+              entityMetadata: pickerCatalog.entityMetadata || rendererTranslations.entityMetadata,
+              deviceMetadata: pickerCatalog.deviceMetadata || rendererTranslations.deviceMetadata,
+              entityTranslationSource:
+                pickerCatalog.entityTranslationSource !== undefined
+                  ? pickerCatalog.entityTranslationSource
+                  : rendererTranslations.entityTranslationSource,
+            }
+          },
         },
         editing: true,
         editingModule: 'security',
@@ -2928,6 +2972,18 @@ export async function openSecurityEditor({
         },
         onEdit(editEvent: any) {
           if (!(isDisposed || !isAccessAllowed)) {
+            if (editEvent.action === 'popup-editing-state') {
+              // 画布拖拽状态变化（含 Esc / 关闭弹窗）：同步「在画布上拖拽调整 / 完成调整」按钮。
+              syncPopupPositionEditing(panelElement, editEvent.active === true)
+            }
+            if (editEvent.action === 'popup-position') {
+              // 画布上直接拖动弹窗：写回当前设备的弹窗位置覆盖，并同步「弹窗位置」分区的百分比输入框。
+              const appliedPopupPosition = applyPopupPositionEdit(draftProperties, editEvent, panelElement)
+              if (appliedPopupPosition) {
+                syncPopupPositionSections(panelElement, appliedPopupPosition)
+                markPropertiesDirty()
+              }
+            }
             if (editEvent.action === 'device-layout') {
               const layoutCamera = draftProperties.security?.cameras?.find(
                   (cameraLayoutProbe: any) => cameraLayoutProbe.id === editEvent.id,

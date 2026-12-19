@@ -88,7 +88,7 @@ export const PAGE_ASSETS = {
   editor: {
     title: '仪表盘编辑器 · HomeOS',
     viewport: 'width=device-width,initial-scale=1,viewport-fit=cover',
-    themeColor: '#080d18',
+    themeColor: '#0a0f14',
     manifest: '/static/assets/manifest/manifest-h5.webmanifest',
     stylesheets: [
       '/static/global-log.css',
@@ -102,7 +102,7 @@ export const PAGE_ASSETS = {
   studio: {
     title: '户型图绘制',
     viewport: 'width=device-width,initial-scale=1',
-    themeColor: '#111820',
+    themeColor: '#0a0f14',
     manifest: '/static/assets/manifest/manifest-h5.webmanifest',
     /* `studio-plan-secondary.css` 必须排在 `studio.css` 之后：副视图那几条要靠后置顺序
        压过 studio.css 里带 `:not(#id)` 的隐藏规则（详见该文件头部注释）。 */
@@ -116,7 +116,7 @@ export const PAGE_ASSETS = {
   display: {
     title: 'HomeOS Display',
     viewport: 'width=device-width,initial-scale=1,viewport-fit=cover',
-    themeColor: '#172029',
+    themeColor: '#0a0f14',
     manifest: '/static/assets/manifest/dashboard.webmanifest',
     stylesheets: [
       '/static/renderer/renderer.css',
@@ -239,12 +239,48 @@ function placeManagedStylesheet(el: HTMLLinkElement, cursor: Element | null): El
   return el
 }
 
+/**
+ * 认证场景品牌字 Orbitron 的 preload（见 `frontend/index.html`）。
+ *
+ * 它不是 `data-spa-managed`，所以 `applyStylesheets` 不会把它当受管样式表摘掉；
+ * 后端 `strip_auth_scene_assets` 只在带登录 Cookie 的非入户页剥离，而 Vite 开发地址
+ * （HMR）与匿名访问仍会把这条原样送到浏览器。离开认证路由（或冷开非入户页）后
+ * 场景四片被卸载，字体再无人消费 —— 浏览器便在 load 数秒后报
+ * 「preloaded but not used」。这里按期望样式表集合兜底摘除，与后端剥离保持同口径。
+ */
+const AUTH_FONT_PRELOAD_SELECTOR = 'link[rel="preload"][as="font"][href*="/static/auth/scene/fonts/"]'
+
+/** 清理不被当前路由样式表消费的认证场景字体 preload（认证页保留，首帧字形不退化）。 */
+function pruneUnusedAuthFontPreloads(desired: ReadonlySet<string>): void {
+  if (desired.has(hrefKey(AUTH_SCENE_STYLESHEETS[2])) || desired.has(hrefKey(AUTH_SCENE_STYLESHEETS[0]))) return
+  for (const el of [...document.head.querySelectorAll<HTMLLinkElement>(AUTH_FONT_PRELOAD_SELECTOR)]) {
+    el.remove()
+  }
+}
+
+/**
+ * 必须保留认证场景样式的页面（与后端 `frontend_static._AUTH_PAGE_PATHS` 同口径）。
+ * 入口模块求值期（路由守卫之前）先按路径名把非认证页的字体 preload 摘掉，避免
+ * 后端冷启动窗口里 preload 早已下载却等到守卫超时才被认领。
+ */
+const AUTH_PAGE_PATHS = new Set(['/login', '/register', '/reset-password', '/activate', '/license-recovery', '/setup'])
+
+/** 按当前地址提前清理非认证页的 Orbitron preload（认证页与 `/setup/*` 保留）。 */
+export function pruneAuthFontPreloadForPath(pathname: string): void {
+  const normalized = pathname.replace(/\/+$/, '') || '/'
+  if (AUTH_PAGE_PATHS.has(normalized) || normalized.startsWith('/setup/')) return
+  for (const el of [...document.head.querySelectorAll<HTMLLinkElement>(AUTH_FONT_PRELOAD_SELECTOR)]) {
+    el.remove()
+  }
+}
+
 /** 让受管样式表按 `urls` 的顺序、紧跟在 SPA 外壳样式之后挂载（已在位则一条 DOM 变更都不产生）。 */
 function applyStylesheets(urls: readonly string[]): void {
   const anchor: Element | null = document.head.querySelector(ANCHOR_SELECTOR)
   // 期望集合按**路径**比对：预装的 `<link>` 已经带逐文件 `?v=<hash>`，
   // 裸路径比对会把它们判成多余、摘掉再挂（首帧闪烁 + 二次下载）。
   const desired = new Set(urls.map((url) => hrefKey(url)))
+  pruneUnusedAuthFontPreloads(desired)
   const targetHref = (url: string) => versionedAssetUrl(url)
   for (const el of [...document.head.querySelectorAll<HTMLLinkElement>(`link[${MANAGED_ATTR}]`)]) {
     if (!desired.has(hrefKey(el.getAttribute('href') || ''))) el.remove()

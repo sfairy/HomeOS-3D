@@ -186,7 +186,7 @@ defineExpose({ open, close })
 }
 
 .change-password::backdrop {
-  background: rgba(4, 8, 12, 0.72);
+  background: var(--wk-overlay);
   backdrop-filter: none;
 }
 
@@ -207,7 +207,7 @@ defineExpose({ open, close })
 }
 
 .change-password__head h2 {
-  margin: 4px 0 0;
+  margin: var(--wk-space-1) 0 0;
   font-size: var(--wk-fs-title);
   font-weight: 680;
   line-height: var(--wk-lh-tight);
@@ -275,7 +275,7 @@ defineExpose({ open, close })
 .change-password__reveal {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
   font-size: var(--wk-fs-sm);
   color: var(--wk-muted);
 }
@@ -297,7 +297,7 @@ defineExpose({ open, close })
 .change-password__actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
-  margin-top: 4px;
+  gap: var(--wk-space-2-5);
+  margin-top: var(--wk-space-1);
 }
 </style>

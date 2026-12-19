@@ -259,6 +259,25 @@ function bindNavigationEditEvents(componentId: any, editorView: any, handleEditE
       navigationEditBindingByComponentId.get(componentId)?.handleEditEvent?.(editEvent)
     }))
 }
+const popupEditBindingByComponentId = new Map()
+/** 弹窗检查器专属的编辑事件订阅：与导航位置订阅各自独立，互不覆盖。 */
+function bindPopupEditEvents(componentId: any, editorView: any, handleEditEvent: any) {
+  const existingBinding = popupEditBindingByComponentId.get(componentId)
+  if (existingBinding?.view === editorView) {
+    existingBinding.handleEditEvent = handleEditEvent
+    return
+  }
+  existingBinding?.unsubscribe?.()
+  const popupEditBinding = {
+    view: editorView,
+    handleEditEvent: handleEditEvent,
+    unsubscribe: null as any,
+  }
+  popupEditBindingByComponentId.set(componentId, popupEditBinding),
+    (popupEditBinding.unsubscribe = editorView?.subscribeEdit?.((editEvent: any) => {
+      popupEditBindingByComponentId.get(componentId)?.handleEditEvent?.(editEvent)
+    }))
+}
 export function renderInteraction3dInspector(hostElement: any, targetComponent: any, editorOptions: any) {
   inspectorAbortByHost.get(hostElement)?.abort()
   const inspectorAbortController = new AbortController()
@@ -636,6 +655,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
           entities: editorOptions.entities,
           states: editorOptions.states,
           pickers: editorOptions.pickers,
+          getEntityTranslations: editorOptions.getEntityTranslations,
           onSave: (savedDeviceProperties: any) =>
             editorOptions.onChange(
               {
@@ -671,6 +691,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
           ...entry,
           entities: editorOptions.entities,
           pickers: editorOptions.pickers,
+          getEntityTranslations: editorOptions.getEntityTranslations,
           onSave: async (savedSecurityConfig: any) => {
             await editorOptions.onChange({
               properties: {
@@ -705,6 +726,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
           entities: editorOptions.entities,
           states: editorOptions.states,
           pickers: editorOptions.pickers,
+          getEntityTranslations: editorOptions.getEntityTranslations,
           onSave: (savedVacuumProperties: any) =>
             editorOptions.onChange(
               {
@@ -775,6 +797,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
           entities: editorOptions.entities,
           states: editorOptions.states,
           pickers: editorOptions.pickers,
+          getEntityTranslations: editorOptions.getEntityTranslations,
           onSave: (savedLightingProperties: any) =>
             editorOptions.onChange(
               {
@@ -808,6 +831,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
           entities: editorOptions.entities,
           states: editorOptions.states,
           pickers: editorOptions.pickers,
+          getEntityTranslations: editorOptions.getEntityTranslations,
           onSave: (savedEnvironmentProperties: any) =>
             editorOptions.onChange(
               {
@@ -2774,125 +2798,115 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   const popupSettingsSection = createElement('section', 'inspector-section i3d-popup-settings'),
     popupLayout = structuredClone(properties.popupLayout || {}),
     /* 不透明度是**组件级**属性（不属于某个预设），但两个预设的布局预览都按它作画，
-       所以放在循环外共用：滑条改它就更新，预览按钮 / 位置拖动的每次 preview 都带上它。 */
+       所以放在循环外共用：位置拖动 / 数字输入的每次 preview 都带上它。 */
     readPopupOpacity = () =>
       Number.isFinite(properties.popupOpacity) ? Math.max(0, Math.min(100, properties.popupOpacity)) : 74
   let popupOpacityPercent = readPopupOpacity()
+  const popupPresetSyncByKey = new Map<string, (state: { x?: number; y?: number }) => void>(),
+    popupPresetDragControlsByKey = new Map<string, { button: HTMLButtonElement; note: HTMLElement }>()
+  /** 3D 画布拖动弹窗结束：回写当前预设的横 / 纵百分比，并同步下面的输入框。 */
+  function handlePopupEditEvent(editEvent: any) {
+    if (editEvent?.action === 'popup-preset-editing-state') {
+      // 关闭预览 / Esc / 切换预设时，运行时结束了拖拽态：原地还原按钮与说明，避免停留在「完成调整」。
+      const presetControls = popupPresetDragControlsByKey.get(String(editEvent.preset || ''))
+      if (!presetControls) return
+      const editingActive = editEvent.active === true
+      presetControls.button.textContent = editingActive ? '完成调整' : '在画布上拖拽调整'
+      presetControls.button.classList.toggle('primary', editingActive)
+      presetControls.button.setAttribute('aria-pressed', String(editingActive))
+      presetControls.note.hidden = !editingActive
+      presetControls.note.textContent =
+        '在画布上拖动弹窗即可调整位置，松手后会写进下面的横向 / 纵向百分比；再点一次上方按钮结束调整。'
+      return
+    }
+    if (editEvent?.action !== 'popup-preset-position') return
+    const syncPreset = popupPresetSyncByKey.get(String(editEvent.preset || ''))
+    if (!syncPreset) return
+    if (Number.isFinite(editEvent.x) && Number.isFinite(editEvent.y))
+      syncPreset({ x: Number(editEvent.x), y: Number(editEvent.y) })
+  }
+  if (editorView) bindPopupEditEvents(targetComponent.id, editorView, handlePopupEditEvent)
   for (const [popupPresetKey, popupPresetLabel] of [
     ['general', '通用弹窗'],
     ['camera', '摄像头弹窗'],
   ]) {
     const popupGroupSection = createElement('section', 'i3d-popup-setting-group'),
-      popupHeadingElement = createElement('div', 'i3d-popup-setting-heading')
-    popupHeadingElement.append(createElement('h4', '', popupPresetLabel)),
-      popupGroupSection.append(popupHeadingElement),
-      popupSettingsSection.append(popupGroupSection)
+      popupHeadingElement = createElement('h4', '', popupPresetLabel)
+    popupGroupSection.append(popupHeadingElement), popupSettingsSection.append(popupGroupSection)
     const popupPresetConfig: PopupPresetConfig = {
-        scale: 1,
-        ...popupLayout[popupPresetKey],
-      },
-      previewPopupLayout = (
-        previewLayout: Record<string, any> = { ...popupPresetConfig, opacity: popupOpacityPercent },
-        previewOptions: { showHeightLimit?: boolean } = {},
-      ) => {
-        isViewEditing ||
-          getInteraction3dEditorView(targetComponent.id)?.previewPopupLayout?.(
-            popupPresetKey,
-            {
-              ...previewLayout,
-            },
-            previewOptions,
-          )
-      },
-      previewPopupButton = createElement('button', 'secondary-button', '预览')
-    ;(previewPopupButton.type = 'button'),
-      (previewPopupButton.disabled = isViewEditing),
-      previewPopupButton.setAttribute('aria-label', '预览' + popupPresetLabel),
-      previewPopupButton.addEventListener('click', () => previewPopupLayout()),
-      popupHeadingElement.append(previewPopupButton)
-    // 未勾「自定义大小与位置」时自动适配画布并封顶 75%，勾上才显示滑条。
-    const popupLayoutHintElement = createElement(
-        'p',
-        'i3d-popup-layout-hint',
-        '自动适配画布，最大高度为画布的 75%，长内容内部滚动。',
-      ),
-      popupCustomControlsElement = createElement('div', 'i3d-popup-custom-controls')
-    popupGroupSection.append(popupLayoutHintElement, popupCustomControlsElement)
-    const popupScaleInput = createElement('input'),
-      popupScaleOutputElement = createElement('output'),
-      popupScaleSettingElement = createElement('div', 'i3d-vignette-setting')
-    Object.assign(popupScaleInput, {
-      name: 'i3d-popup-' + popupPresetKey + '-scale',
-      type: 'range',
-      min: '50',
-      max: '1000',
-      step: '5',
-      value: String(Math.round(popupPresetConfig.scale! * 100)),
-      disabled: isViewEditing,
-    }),
-      popupScaleInput.setAttribute('aria-label', popupPresetLabel + '大小'),
-      (popupScaleOutputElement.textContent = popupScaleInput.value + '%'),
-      syncHtmlRangeProgress(popupScaleInput),
-      popupScaleSettingElement.append(popupScaleInput, popupScaleOutputElement),
-      createLabeledField(popupCustomControlsElement, '等比例大小', popupScaleSettingElement)
-    const popupMaxHeightInput = createElement('input'),
-      popupMaxHeightOutputElement = createElement('output'),
-      popupMaxHeightSettingElement = createElement('div', 'i3d-vignette-setting')
-    Object.assign(popupMaxHeightInput, {
-      name: 'i3d-popup-' + popupPresetKey + '-max-height',
-      type: 'range',
-      min: '30',
-      max: '95',
-      step: '5',
-      value: String(popupPresetConfig.maxHeight ?? 75),
-      disabled: isViewEditing,
-    }),
-      popupMaxHeightInput.setAttribute('aria-label', popupPresetLabel + '最大高度'),
-      (popupMaxHeightOutputElement.textContent = popupMaxHeightInput.value + '%'),
-      syncHtmlRangeProgress(popupMaxHeightInput),
-      popupMaxHeightSettingElement.append(popupMaxHeightInput, popupMaxHeightOutputElement),
-      createLabeledField(popupCustomControlsElement, '最大高度（占画布）', popupMaxHeightSettingElement)
-    const popupCustomPositionInput = createElement('input')
-    Object.assign(popupCustomPositionInput, {
-      name: 'i3d-popup-' + popupPresetKey + '-custom',
-      type: 'checkbox',
-      checked:
-        typeof popupPresetConfig.custom === 'boolean'
-          ? popupPresetConfig.custom
-          : Number(popupPresetConfig.scale) !== 1 ||
-            Number.isFinite(popupPresetConfig.maxHeight) ||
-            Number.isFinite(popupPresetConfig.x) ||
-            Number.isFinite(popupPresetConfig.y),
-      disabled: isViewEditing,
-    }),
-      popupCustomPositionInput.setAttribute('aria-label', popupPresetLabel + '自定义大小与位置'),
-      createLabeledField(popupGroupSection, '自定义大小与位置', popupCustomPositionInput),
-      (popupCustomPositionInput.parentElement.className = 'i3d-setting-toggle i3d-view-toggle')
-    const popupPositionElement = createElement('div', 'i3d-popup-position')
-    popupCustomControlsElement.append(popupPositionElement)
-    const popupPositionInputsByAxis: Record<string, DomControl> = {},
-      commitPopupLayout = () => {
-        previewPopupLayout({ ...popupPresetConfig, opacity: popupOpacityPercent }),
-          (popupLayout[popupPresetKey] = {
-            ...popupPresetConfig,
-          }),
-          commitChange({
-            properties: {
-              popupLayout: structuredClone(popupLayout),
-            },
-          })
-      },
-      syncPopupPositionControls = () => {
-        const customEnabled = popupCustomPositionInput.checked
-        ;(popupCustomControlsElement.hidden = !customEnabled),
-          (popupLayoutHintElement.textContent = customEnabled
-            ? '大小和位置实时预览；内容超过最大高度时内部滚动。'
-            : '自动适配画布，最大高度为画布的 75%，长内容内部滚动。'),
-          (popupScaleInput.disabled = isViewEditing || !customEnabled),
-          (popupMaxHeightInput.disabled = isViewEditing || !customEnabled)
-        for (const popupPositionInput of Object.values(popupPositionInputsByAxis))
-          popupPositionInput.disabled = isViewEditing || !customEnabled
-      }
+      scale: 1,
+      ...popupLayout[popupPresetKey],
+    }
+    const previewPopupLayout = (
+      previewLayout: Record<string, any> = { ...popupPresetConfig, opacity: popupOpacityPercent },
+      previewOptions: { showHeightLimit?: boolean } = {},
+    ) => {
+      isViewEditing ||
+        getInteraction3dEditorView(targetComponent.id)?.previewPopupLayout?.(
+          popupPresetKey,
+          {
+            ...previewLayout,
+          },
+          previewOptions,
+        )
+    }
+    const activeEditorView = () => getInteraction3dEditorView(targetComponent.id)
+    const isPopupPresetEditing = () =>
+      activeEditorView()?.popupEditing === true && activeEditorView()?.popupEditingPreset === popupPresetKey
+    const dragPopupButton = createElement(
+      'button',
+      isPopupPresetEditing() ? 'primary' : '',
+      isPopupPresetEditing() ? '完成调整' : '在画布上拖拽调整',
+    )
+    ;(dragPopupButton.type = 'button'),
+      (dragPopupButton.disabled = !properties.sceneId || isViewEditing),
+      dragPopupButton.setAttribute('aria-pressed', String(isPopupPresetEditing()))
+    const dragPopupNoteElement = createElement('p', 'inspector-section-note')
+    ;(dragPopupNoteElement.hidden = !isPopupPresetEditing()),
+      (dragPopupNoteElement.textContent =
+        '在画布上拖动弹窗即可调整位置，松手后会写进下面的横向 / 纵向百分比；再点一次上方按钮结束调整。')
+    const dragPopupRowElement = createElement('div', 'i3d-navigation-drag-row')
+    dragPopupRowElement.append(dragPopupButton), popupGroupSection.append(dragPopupRowElement, dragPopupNoteElement)
+    popupPresetDragControlsByKey.set(popupPresetKey, { button: dragPopupButton, note: dragPopupNoteElement })
+    let popupCustomEnabled =
+      typeof popupPresetConfig.custom === 'boolean'
+        ? popupPresetConfig.custom
+        : Number(popupPresetConfig.scale) !== 1 ||
+          Number.isFinite(popupPresetConfig.maxHeight) ||
+          Number.isFinite(popupPresetConfig.x) ||
+          Number.isFinite(popupPresetConfig.y)
+    const commitPopupLayout = () => {
+      previewPopupLayout({ ...popupPresetConfig, opacity: popupOpacityPercent }),
+        (popupLayout[popupPresetKey] = {
+          ...popupPresetConfig,
+        }),
+        commitChange({
+          properties: {
+            popupLayout: structuredClone(popupLayout),
+          },
+        })
+    }
+    const popupPositionElement = createElement('div', 'i3d-finishing-row')
+    popupGroupSection.append(popupPositionElement)
+    const popupPositionInputsByAxis: Record<string, DomControl> = {}
+    const popupScaleInput = createElement('input')
+    const popupMaxHeightInput = createElement('input')
+    /** 第一次改动大小 / 位置 / 最大高度时才把配置切成「自定义」，并把当前输入框的值落进配置。 */
+    const ensurePopupCustom = () => {
+      if (popupCustomEnabled) return
+      popupCustomEnabled = true
+      popupPresetConfig.custom = true
+      popupPresetConfig.x = Number(popupPositionInputsByAxis.x.value)
+      popupPresetConfig.y = Number(popupPositionInputsByAxis.y.value)
+      popupPresetConfig.scale = Math.max(50, Math.min(1000, Number(popupScaleInput.value) || 100)) / 100
+      popupPresetConfig.maxHeight = Math.max(30, Math.min(95, Number(popupMaxHeightInput.value) || 75))
+    }
+    const syncPopupPresetInputs = () => {
+      popupPositionInputsByAxis.x.value = String(popupPresetConfig.x ?? 100)
+      popupPositionInputsByAxis.y.value = String(popupPresetConfig.y ?? 0)
+      popupScaleInput.value = String(Math.round((popupPresetConfig.scale ?? 1) * 100))
+      popupMaxHeightInput.value = String(popupPresetConfig.maxHeight ?? 75)
+    }
     for (const [popupAxisKey, popupAxisLabel, popupAxisDefault] of [
       ['x', '横向', 100],
       ['y', '纵向', 0],
@@ -2901,157 +2915,147 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       ;(popupPositionInputsByAxis[popupAxisKey] = popupAxisInput),
         Object.assign(popupAxisInput, {
           name: 'i3d-popup-' + popupPresetKey + '-' + popupAxisKey,
-          type: 'range',
+          type: 'number',
           min: '0',
           max: '100',
           step: '1',
           value: String(popupPresetConfig[popupAxisKey] ?? popupAxisDefault),
+          disabled: isViewEditing,
         }),
         popupAxisInput.setAttribute(
           'aria-label',
-          '' + popupPresetLabel + (popupAxisKey === 'x' ? '横向位置' : '纵向位置'),
-        )
-      const popupAxisOutputElement = createElement('output'),
-        popupAxisSettingElement = createElement('div', 'i3d-vignette-setting')
-      ;(popupAxisOutputElement.textContent = popupAxisInput.value + '%'),
-        syncHtmlRangeProgress(popupAxisInput),
-        popupAxisSettingElement.append(popupAxisInput, popupAxisOutputElement),
-        popupAxisInput.addEventListener('input', () => {
-          popupAxisInput.disabled ||
-            (syncHtmlRangeProgress(popupAxisInput),
-            (popupAxisOutputElement.textContent = popupAxisInput.value + '%'),
-            previewPopupLayout({
-              ...popupPresetConfig,
-              [popupAxisKey]: Number(popupAxisInput.value),
-            }))
-        }),
+          '' + popupPresetLabel + (popupAxisKey === 'x' ? '横向（%）' : '纵向（%）'),
+        ),
         popupAxisInput.addEventListener('change', () => {
           if (popupAxisInput.disabled) return
-          const typedPopupPosition = popupAxisInput.value.trim() === '' ? NaN : Number(popupAxisInput.value)
-          if (!Number.isFinite(typedPopupPosition)) {
+          if (!Number.isFinite(popupAxisInput.valueAsNumber)) {
             popupAxisInput.value = String(popupPresetConfig[popupAxisKey] ?? popupAxisDefault)
             return
           }
-          ;(popupPresetConfig[popupAxisKey] = Math.max(0, Math.min(100, typedPopupPosition))),
-            (popupAxisInput.value = String(popupPresetConfig[popupAxisKey])),
-            (popupAxisOutputElement.textContent = popupAxisInput.value + '%'),
-            syncHtmlRangeProgress(popupAxisInput),
-            commitPopupLayout()
+          ensurePopupCustom()
+          const typedPopupPosition = Math.max(0, Math.min(100, popupAxisInput.valueAsNumber))
+          popupPresetConfig[popupAxisKey] = typedPopupPosition
+          popupAxisInput.value = String(typedPopupPosition)
+          commitPopupLayout()
         }),
-        createLabeledField(popupPositionElement, popupAxisLabel, popupAxisSettingElement)
+        createLabeledField(popupPositionElement, popupAxisLabel + '（%）', popupAxisInput)
     }
-    popupCustomPositionInput.addEventListener('change', () => {
-      popupCustomPositionInput.disabled ||
-        ((popupPresetConfig.custom = popupCustomPositionInput.checked),
-        popupCustomPositionInput.checked
-          ? ((popupPresetConfig.x = Number(popupPositionInputsByAxis.x.value)),
-            (popupPresetConfig.y = Number(popupPositionInputsByAxis.y.value)))
-          : (delete popupPresetConfig.x, delete popupPresetConfig.y),
-        syncPopupPositionControls(),
-        commitPopupLayout())
+    const popupSizeRowElement = createElement('div', 'i3d-finishing-row')
+    popupGroupSection.append(popupSizeRowElement)
+    Object.assign(popupScaleInput, {
+      name: 'i3d-popup-' + popupPresetKey + '-scale',
+      type: 'number',
+      min: '50',
+      max: '1000',
+      step: '5',
+      value: String(Math.round((popupPresetConfig.scale ?? 1) * 100)),
+      disabled: isViewEditing,
     }),
-      popupMaxHeightInput.addEventListener('pointerdown', () => {
-        popupMaxHeightInput.disabled ||
-          previewPopupLayout(
-            { ...popupPresetConfig, opacity: popupOpacityPercent },
-            {
-              showHeightLimit: true,
-            },
-          )
-      }),
-      popupMaxHeightInput.addEventListener('input', () => {
-        if (popupMaxHeightInput.disabled) return
-        syncHtmlRangeProgress(popupMaxHeightInput),
-          (popupMaxHeightOutputElement.textContent = popupMaxHeightInput.value + '%')
-        const draftedPopupLayout = getInteraction3dEditorView(targetComponent.id)?.previewPopupHeightDraft?.(
-          popupPresetKey,
-          { ...popupPresetConfig, opacity: popupOpacityPercent },
-          Number(popupMaxHeightInput.value),
-        ) || {
-          ...popupPresetConfig,
-          maxHeight: Number(popupMaxHeightInput.value),
+      popupScaleInput.setAttribute('aria-label', popupPresetLabel + '大小（%）'),
+      popupScaleInput.addEventListener('change', () => {
+        if (popupScaleInput.disabled) return
+        if (!Number.isFinite(popupScaleInput.valueAsNumber)) {
+          popupScaleInput.value = String(Math.round((popupPresetConfig.scale ?? 1) * 100))
+          return
         }
-        previewPopupLayout({ ...popupPresetConfig, ...draftedPopupLayout }, { showHeightLimit: true })
+        ensurePopupCustom()
+        const typedPopupScale = Math.max(50, Math.min(1000, popupScaleInput.valueAsNumber))
+        popupPresetConfig.scale = typedPopupScale / 100
+        popupScaleInput.value = String(typedPopupScale)
+        commitPopupLayout()
       }),
+      createLabeledField(popupSizeRowElement, '等比例大小（%）', popupScaleInput)
+    Object.assign(popupMaxHeightInput, {
+      name: 'i3d-popup-' + popupPresetKey + '-max-height',
+      type: 'number',
+      min: '30',
+      max: '95',
+      step: '5',
+      value: String(popupPresetConfig.maxHeight ?? 75),
+      disabled: isViewEditing,
+    }),
+      popupMaxHeightInput.setAttribute('aria-label', popupPresetLabel + '最大高度（%）'),
       popupMaxHeightInput.addEventListener('change', () => {
         if (popupMaxHeightInput.disabled) return
-        const typedPopupMaxHeight = Number(popupMaxHeightInput.value)
-        if (!Number.isFinite(typedPopupMaxHeight)) {
+        if (!Number.isFinite(popupMaxHeightInput.valueAsNumber)) {
           popupMaxHeightInput.value = String(popupPresetConfig.maxHeight ?? 75)
           return
         }
-        const draftedPopupLayout = getInteraction3dEditorView(targetComponent.id)?.previewPopupHeightDraft?.(
+        ensurePopupCustom()
+        const typedPopupMaxHeight = Math.max(30, Math.min(95, popupMaxHeightInput.valueAsNumber))
+        popupPresetConfig.maxHeight = typedPopupMaxHeight
+        const draftedPopupLayout = activeEditorView()?.previewPopupHeightDraft?.(
           popupPresetKey,
           { ...popupPresetConfig, opacity: popupOpacityPercent },
-          Math.max(30, Math.min(95, typedPopupMaxHeight)),
+          typedPopupMaxHeight,
         ) || {
           ...popupPresetConfig,
-          maxHeight: Math.max(30, Math.min(95, typedPopupMaxHeight)),
+          maxHeight: typedPopupMaxHeight,
         }
-        Object.assign(popupPresetConfig, draftedPopupLayout),
-          (popupMaxHeightInput.value = String(popupPresetConfig.maxHeight)),
-          syncHtmlRangeProgress(popupMaxHeightInput),
-          (popupMaxHeightOutputElement.textContent = popupMaxHeightInput.value + '%'),
-          commitPopupLayout()
+        Object.assign(popupPresetConfig, draftedPopupLayout), syncPopupPresetInputs(), commitPopupLayout()
       }),
-      popupScaleInput.addEventListener('input', () => {
-        syncHtmlRangeProgress(popupScaleInput),
-          (popupScaleOutputElement.textContent = popupScaleInput.value + '%'),
-          popupScaleInput.disabled ||
-            previewPopupLayout({
-              ...popupPresetConfig,
-              scale: Number(popupScaleInput.value) / 100,
-            })
-      }),
-      popupScaleInput.addEventListener('change', () => {
-        if (popupScaleInput.disabled) return
-        const typedPopupScale = Number(popupScaleInput.value)
-        Number.isFinite(typedPopupScale) &&
-          ((popupPresetConfig.scale = Math.max(0.5, Math.min(10, typedPopupScale / 100))), commitPopupLayout())
-      })
-    const resetPopupPresetButton = createElement('button', 'secondary-button', '恢复默认')
+      createLabeledField(popupSizeRowElement, '最大高度（%）', popupMaxHeightInput)
+    const resetPopupPresetButton = createElement('button', 'secondary-button', '恢复默认位置与大小')
     ;(resetPopupPresetButton.type = 'button'),
       (resetPopupPresetButton.disabled = isViewEditing),
-      resetPopupPresetButton.setAttribute('aria-label', '恢复' + popupPresetLabel + '默认大小和位置'),
+      resetPopupPresetButton.setAttribute('aria-label', '恢复' + popupPresetLabel + '默认位置与大小'),
       resetPopupPresetButton.addEventListener('click', () => {
-        if (!resetPopupPresetButton.disabled) {
-          delete popupLayout[popupPresetKey],
-            (popupPresetConfig.scale = 1),
-            delete popupPresetConfig.x,
-            delete popupPresetConfig.y,
-            delete popupPresetConfig.maxHeight,
-            delete popupPresetConfig.custom,
-            (popupScaleInput.value = '100'),
-            syncHtmlRangeProgress(popupScaleInput),
-            (popupScaleOutputElement.textContent = '100%'),
-            (popupMaxHeightInput.value = '75'),
-            syncHtmlRangeProgress(popupMaxHeightInput),
-            (popupMaxHeightOutputElement.textContent = '75%'),
-            (popupCustomPositionInput.checked = false),
-            (popupPositionInputsByAxis.x.value = '100'),
-            (popupPositionInputsByAxis.y.value = '0'),
-            syncHtmlRangeProgress(popupPositionInputsByAxis.x as any),
-            syncHtmlRangeProgress(popupPositionInputsByAxis.y as any),
-            syncPopupPositionControls()
-          for (const popupAxisControl of Object.values(popupPositionInputsByAxis))
-            popupAxisControl.parentElement!.children[1].textContent = popupAxisControl.value + '%'
+        if (resetPopupPresetButton.disabled) return
+        delete popupLayout[popupPresetKey],
+          (popupPresetConfig.scale = 1),
+          delete popupPresetConfig.x,
+          delete popupPresetConfig.y,
+          delete popupPresetConfig.maxHeight,
+          delete popupPresetConfig.custom,
+          (popupCustomEnabled = false),
+          syncPopupPresetInputs(),
           previewPopupLayout(),
-            commitChange({
-              properties: {
-                popupLayout: structuredClone(popupLayout),
-              },
-            })
-        }
+          commitChange({
+            properties: {
+              popupLayout: structuredClone(popupLayout),
+            },
+          })
       }),
-      popupHeadingElement.append(resetPopupPresetButton),
-      syncPopupPositionControls()
+      popupGroupSection.append(resetPopupPresetButton)
+    dragPopupButton.addEventListener('click', async () => {
+      if (dragPopupButton.disabled) return
+      dragPopupButton.disabled = true
+      try {
+        const activeView = await ensureEditorView()
+        if (!activeView) return
+        bindPopupEditEvents(targetComponent.id, activeView, handlePopupEditEvent)
+        if (isPopupPresetEditing()) {
+          await activeView.setPopupEditing?.(false)
+        } else {
+          await activeView.setPopupEditing?.(true, popupPresetKey)
+          const previewOpened = activeView.previewPopupLayout?.(
+            popupPresetKey,
+            { ...popupPresetConfig, opacity: popupOpacityPercent },
+            { showHeightLimit: true },
+          )
+          if (previewOpened === false) {
+            await activeView.setPopupEditing?.(false)
+            throw new Error('3D 画面正在其他调整模式中，请先结束后再试。')
+          }
+        }
+        renderInteraction3dInspector(hostElement, targetComponent, editorOptions)
+      } catch (popupEditingError: any) {
+        ;(dragPopupNoteElement.hidden = false),
+          (dragPopupNoteElement.textContent = popupEditingError?.message || '弹窗位置调整暂时不可用，请稍后再试。')
+      } finally {
+        dragPopupButton.disabled = false
+      }
+    })
+    popupPresetSyncByKey.set(popupPresetKey, (state) => {
+      if (!Number.isFinite(state.x) || !Number.isFinite(state.y)) return
+      popupCustomEnabled = true
+      popupPresetConfig.custom = true
+      popupPresetConfig.x = Math.max(0, Math.min(100, Number(state.x)))
+      popupPresetConfig.y = Math.max(0, Math.min(100, Number(state.y)))
+      syncPopupPresetInputs()
+      commitPopupLayout()
+    })
   }
-  const closePreviewButton = createElement('button', 'secondary-button i3d-popup-preview-close', '关闭预览')
-  ;(closePreviewButton.type = 'button'),
-    closePreviewButton.addEventListener('click', () =>
-      getInteraction3dEditorView(targetComponent.id)?.closePopupLayoutPreview?.(),
-    ),
-    popupSettingsSection.append(closePreviewButton)
   /* 滑条值直接写入 `popupOpacity`，不做取反，与同面板「墙体透明度」（wallOpacity = 值 / 100，
    * tooltip「0% 全透明，100% 实心」）保持同一口径：填充段长度 = 滑条位置 = 弹窗实心程度。
    * `title` 负责把方向讲清楚，避免「透明度」这个标签被读成「越大越虚」。 */

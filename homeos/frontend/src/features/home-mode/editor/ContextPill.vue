@@ -25,7 +25,7 @@ function activate() {
     @keydown.space.prevent="activate"
   >
     <div class="hm-context-pill__icon">
-      <component :is="pill.icon" class="w-3.5 h-3.5" />
+      <component :is="pill.icon" class="wk-w-14 wk-h-14" />
     </div>
     <div class="hm-context-pill__body">
       <span class="hm-context-pill__label">{{ pill.label }}</span>

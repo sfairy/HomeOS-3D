@@ -86,7 +86,7 @@ const isEditing = computed(() => props.afhEditId === props.fw.id)
           ]"
           @click="toggleAfhEditor(fw.id)"
         >
-          <SettingsIcon class="w-3.5 h-3.5" />
+          <SettingsIcon class="wk-w-14 wk-h-14" />
           <span>{{ isEditing ? '收起' : '配置' }}</span>
         </button>
 
@@ -98,8 +98,8 @@ const isEditing = computed(() => props.afhEditId === props.fw.id)
             :aria-label="fw.visible === false ? '显示组件' : '隐藏组件'"
             @click="toggleFloatingVisible(fw)"
           >
-            <Eye v-if="fw.visible !== false" class="w-4 h-4" />
-            <EyeOff v-else class="w-4 h-4" />
+            <Eye v-if="fw.visible !== false" class="wk-w-16 wk-h-16" />
+            <EyeOff v-else class="wk-w-16 wk-h-16" />
           </button>
         </div>
 
@@ -109,7 +109,7 @@ const isEditing = computed(() => props.afhEditId === props.fw.id)
           aria-label="删除浮动组件"
           @click="removeFloatingWidgetById(fw.id)"
         >
-          <Trash2 class="w-4 h-4" />
+          <Trash2 class="wk-w-16 wk-h-16" />
         </button>
       </div>
     </header>

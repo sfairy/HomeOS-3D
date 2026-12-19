@@ -68,7 +68,7 @@ export const navigationPreviewClickComponentId = {
     frameOffsetX: 0,
     frameOffsetY: 0,
     markerVisible: true,
-    markerColor: '#f2a20d',
+    markerColor: '#ff9d2e',
     markerSize: 10,
     markerLeft: 1.8,
     markerTop: 84,

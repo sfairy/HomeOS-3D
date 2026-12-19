@@ -2,6 +2,7 @@ import { clampNumber } from '@/studio/shared/util/number'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import { createSvgElement as createSvgNode } from '@/studio/shared/util/dom'
 import { fixedContainingBlockOrigin } from '@/kernel/ui/popup/position-dropdown'
+import { installViewGestures } from '../core/view-gestures'
 
 const coercedFiniteNumberOr = (inputValue: any, fallback = 0) =>
     Number.isFinite(Number(inputValue)) ? Number(inputValue) : fallback,
@@ -91,7 +92,7 @@ export function mountRegionRangeEditor(
     (editorElement.hidden = true),
     editorElement.setAttribute('aria-label', '平面光区编辑'),
     (editorElement.innerHTML =
-      '\n    <svg aria-label="灯具与照射范围" role="group"></svg>\n    <header class="p2r-top"><div class="p2r-title">平面光区编辑<small>拖动边角调整范围，按住 Shift 等比例缩放</small></div><span class="p2r-compact-caption">自由拖动 · Shift 等比</span></header>\n    <div class="p2r-panel">\n      <h3>照射范围</h3>\n      <div class="p2r-view-switch" role="group" aria-label="编辑视图">\n        <button type="button" data-action="view-plan" aria-pressed="true">平面编辑</button>\n        <button type="button" data-action="view-3d" aria-pressed="false">3D 预览</button>\n      </div>\n      <div class="p2r-selectors">\n        <label class="p2r-field">楼层<select data-field="floor" aria-label="楼层"></select></label>\n        <label class="p2r-field">灯具<select data-field="fixture" aria-label="灯具"></select></label>\n      </div>\n      <div class="p2r-grid">\n        <label class="p2r-field p2r-shape">光区形状<select data-field="shape" aria-label="光区形状"><option value="circle">圆／椭圆</option><option value="square">矩形</option></select></label>\n        <label class="p2r-field"><span data-width-label>宽度（米）</span><input data-field="width" aria-label="宽度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>\n        <label class="p2r-field"><span data-depth-label>深度（米）</span><input data-field="depth" aria-label="深度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>\n        <label class="p2r-field p2r-rotation">旋转（度）<input data-field="rotation" aria-label="旋转（度）" type="number" min="-180" max="180" step="1" inputmode="decimal"></label>\n        <label class="p2r-field p2r-soft-field">边缘柔和度<span class="p2r-softness"><input data-field="softness" class="hos-range-ui" aria-label="边缘柔和度" type="range" min="5" max="100" step="1"><output data-soft-value>35%</output></span></label>\n      </div>\n      <h3>离地照明范围</h3>\n      <div class="p2r-grid">\n        <label class="p2r-field">最低照到（米）<input data-field="heightMin" aria-label="最低照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>\n        <label class="p2r-field">最高照到（米）<input data-field="heightMax" aria-label="最高照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>\n      </div>\n      <p class="p2r-status" data-height-summary></p>\n      <p class="p2r-status">从本层地面算起，0 米是地面；留空自动。切到“3D 预览”可边调高度边看效果。</p>\n      <div class="p2r-options">\n        <label class="p2r-check i3d-setting-toggle"><input data-field="moveCenter" type="checkbox">允许移动范围中心</label>\n        <label class="p2r-check i3d-setting-toggle"><input data-field="group" type="checkbox">同组一起调</label>\n        <label class="p2r-check i3d-setting-toggle"><input data-field="preview" type="checkbox"><span data-preview-label>仅预览当前灯</span></label>\n      </div>\n      <p class="p2r-status" data-edit-scope hidden></p>\n      <div class="p2r-actions"><button type="button" data-action="reset-center">中心回到灯位</button><button type="button" data-action="reset">恢复模型默认</button><button type="button" class="p2r-done" data-action="close">完成</button></div>\n      <p class="p2r-status" role="status" aria-live="polite"></p>\n    </div>\n    <div class="p2r-help">外边界为光照衰减到零的位置 · 范围不代表墙体挡光</div>'),
+      '\n    <svg aria-label="灯具与照射范围" role="group"></svg>\n    <header class="p2r-top"><div class="p2r-title"></div><button type="button" data-action="fit" title="重新显示完整户型和当前光区">适应画布</button></header>\n    <div class="p2r-panel">\n      <h3>照射范围</h3>\n      <div class="p2r-view-switch" role="group" aria-label="编辑视图">\n        <button type="button" data-action="view-plan" aria-pressed="true">平面编辑</button>\n        <button type="button" data-action="view-3d" aria-pressed="false">3D 预览</button>\n      </div>\n      <div class="p2r-selectors">\n        <label class="p2r-field">楼层<select data-field="floor" aria-label="楼层"></select></label>\n        <label class="p2r-field">灯具<select data-field="fixture" aria-label="灯具"></select></label>\n      </div>\n      <div class="p2r-grid">\n        <label class="p2r-field p2r-shape">光区形状<select data-field="shape" aria-label="光区形状"><option value="circle">圆／椭圆</option><option value="square">矩形</option></select></label>\n        <label class="p2r-field"><span data-width-label>宽度（米）</span><input data-field="width" aria-label="宽度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>\n        <label class="p2r-field"><span data-depth-label>深度（米）</span><input data-field="depth" aria-label="深度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>\n        <label class="p2r-field p2r-rotation">旋转（度）<input data-field="rotation" aria-label="旋转（度）" type="number" min="-180" max="180" step="1" inputmode="decimal"></label>\n        <label class="p2r-field p2r-soft-field">边缘柔和度<span class="p2r-softness"><input data-field="softness" class="hos-range-ui" aria-label="边缘柔和度" type="range" min="5" max="100" step="1"><output data-soft-value>35%</output></span></label>\n      </div>\n      <h3>离地照明范围</h3>\n      <div class="p2r-grid">\n        <label class="p2r-field">最低照到（米）<input data-field="heightMin" aria-label="最低照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>\n        <label class="p2r-field">最高照到（米）<input data-field="heightMax" aria-label="最高照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>\n      </div>\n      <p class="p2r-status" data-height-summary></p>\n      <p class="p2r-status">从本层地面算起，0 米是地面；留空自动。切到“3D 预览”可边调高度边看效果。</p>\n      <div class="p2r-options">\n        <label class="p2r-check i3d-setting-toggle"><input data-field="moveCenter" type="checkbox">允许移动范围中心</label>\n        <label class="p2r-check i3d-setting-toggle"><input data-field="group" type="checkbox">同组一起调</label>\n        <label class="p2r-check i3d-setting-toggle"><input data-field="preview" type="checkbox"><span data-preview-label>仅预览当前灯</span></label>\n      </div>\n      <p class="p2r-status" data-edit-scope hidden></p>\n      <div class="p2r-actions"><button type="button" data-action="reset-center">中心回到灯位</button><button type="button" data-action="reset">恢复模型默认</button><button type="button" class="p2r-done" data-action="close">完成</button></div>\n      <p class="p2r-status" role="status" aria-live="polite"></p>\n    </div>\n    <div class="p2r-help">外边界为光照衰减到零的位置 · 范围不代表墙体挡光</div>'),
     (editorElement.querySelector('[data-action=close]').hidden = standalone),
     editorHost.container.append(editorElement)
   const svgElement = editorElement.querySelector('svg'),
@@ -123,12 +124,15 @@ export function mountRegionRangeEditor(
     savedCameraState3d: any = null,
     savedCameraStatePlan: any = null,
     dragState: any = null,
+    viewDragState: any = null,
+    viewGestureController: any = null,
     animationFrameId = 0,
     isFitPending = false,
     isFittingCamera = false,
     cameraChangeUnsubscribe: any = null,
     lastWidthPx = 0,
-    lastHeightPx = 0
+    lastHeightPx = 0,
+    lastPanelTopOffsetPx = 0
   const getRegionLighting = () => editorHost.regionLighting,
     getSelectedRegion = () => regions.find((matchingRegion: any) => matchingRegion.key === selectedRegionKey),
     findFloorById = (floorId: any) =>
@@ -273,7 +277,7 @@ export function mountRegionRangeEditor(
     } else statusElement.textContent = '当前楼层暂无可编辑灯具，请切换楼层。'
     saveErrorText
       ? ((statusElement.textContent = '本次保存未成功：' + saveErrorText + '。当前预览仍保留。'),
-        (statusElement.style.color = '#ffc28d'))
+        (statusElement.style.color = 'var(--wk-warning-text, #ffd07a)'))
       : statusElement.style.removeProperty('color'),
       formControls.sync()
   }
@@ -657,8 +661,54 @@ export function mountRegionRangeEditor(
         (groundPlane.constant = -getLampWorldHeight()),
         raycaster.ray.intersectPlane(groundPlane, new three.Vector3()))
   }
+  function beginEditorViewGesture({ x, y }: { x: number; y: number }) {
+    if (dragState || viewDragState) return null
+    const viewInput = editorHost.beginViewGesture?.(x, y, {
+      overviewZoom: 1,
+      magnification: editorHost.camera?.zoom ?? 1,
+    })
+    return viewInput
+      ? {
+          apply(point: { x: number; y: number }, scaleFactor: number) {
+            viewInput.apply(point, clampNumber((editorHost.camera?.zoom ?? 1) * scaleFactor, 0.5, 10))
+            wake()
+          },
+          end() {
+            viewInput.end()
+          },
+        }
+      : null
+  }
+  function endEditorViewGesture(pointerEvent?: any) {
+    if (!viewDragState || (pointerEvent && pointerEvent.pointerId !== viewDragState.id)) return
+    const { id, input } = viewDragState
+    viewDragState = null
+    input.end()
+    svgElement.hasPointerCapture(id) && svgElement.releasePointerCapture(id)
+  }
+  function cancelEditorViewInteraction() {
+    endEditorViewGesture()
+    viewGestureController?.cancel?.()
+  }
+  function syncViewHeader() {
+    const fitButton = editorElement.querySelector('[data-action=fit]')
+    fitButton && (fitButton.hidden = isThreeDPreview)
+    const titleElement = editorElement.querySelector('.p2r-title')
+    titleElement &&
+      (titleElement.textContent = isThreeDPreview
+        ? '3D 高度预览 · 拖动旋转，滚轮缩放'
+        : '拖空白处平移 · 滚轮或双指缩放')
+  }
   function handlePointerDown(pointerDownEvent: any) {
-    if (pointerDownEvent.button !== 0 || !isOpen || isThreeDPreview) return
+    if (
+      pointerDownEvent.button !== 0 ||
+      !isOpen ||
+      isThreeDPreview ||
+      dragState ||
+      viewDragState ||
+      pointerDownEvent.defaultPrevented
+    )
+      return
     const grabHandleElement = pointerDownEvent.target.closest?.('[data-range-handle]')
     if (grabHandleElement && getSelectedRegion()) {
       if (grabHandleElement.dataset.rangeHandle === 'move' && !getSelectedRegion().moveCenterEnabled) return
@@ -677,11 +727,23 @@ export function mountRegionRangeEditor(
         svgElement.setPointerCapture(pointerDownEvent.pointerId)
     } else {
       const regionMarkerElement = pointerDownEvent.target.closest?.('[data-region-key]')
-      regionMarkerElement &&
-        (pointerDownEvent.preventDefault(), selectRegionByKey(regionMarkerElement.dataset.regionKey))
+      if (regionMarkerElement) {
+        pointerDownEvent.preventDefault()
+        selectRegionByKey(regionMarkerElement.dataset.regionKey)
+        return
+      }
+      const viewInput = beginEditorViewGesture({ x: pointerDownEvent.clientX, y: pointerDownEvent.clientY })
+      if (!viewInput) return
+      pointerDownEvent.preventDefault()
+      viewDragState = { id: pointerDownEvent.pointerId, input: viewInput }
+      svgElement.setPointerCapture(viewDragState.id)
     }
   }
   function handlePointerMove(pointerMoveEvent: any) {
+    if (viewDragState && pointerMoveEvent.pointerId === viewDragState.id) {
+      viewDragState.input.apply({ x: pointerMoveEvent.clientX, y: pointerMoveEvent.clientY }, 1)
+      return
+    }
     if (!dragState || pointerMoveEvent.pointerId !== dragState.pointerId) return
     const moveGroundPoint = pickGroundPoint(pointerMoveEvent)
     if (!moveGroundPoint) return
@@ -757,7 +819,8 @@ export function mountRegionRangeEditor(
   }
   function set3dPreviewEnabled(shouldUse3dPreview: any) {
     if (!isOpen || isThreeDPreview === shouldUse3dPreview) return
-    finishDrag(null),
+    cancelEditorViewInteraction(),
+      finishDrag(null),
       isThreeDPreview
         ? (savedCameraState3d = deepCloneObject(editorHost.cameraState(true)))
         : (savedCameraStatePlan = deepCloneObject(editorHost.cameraState(true))),
@@ -765,12 +828,7 @@ export function mountRegionRangeEditor(
       (svgElement.style.display = isThreeDPreview ? 'none' : ''),
       editorElement.querySelector('[data-action=view-plan]').setAttribute('aria-pressed', String(!isThreeDPreview)),
       editorElement.querySelector('[data-action=view-3d]').setAttribute('aria-pressed', String(isThreeDPreview)),
-      (editorElement.querySelector('.p2r-title').textContent = isThreeDPreview
-        ? '3D 高度预览 · 拖动旋转，滚轮缩放'
-        : '俯视范围编辑 · 拖动边角调整'),
-      (editorElement.querySelector('.p2r-compact-caption').textContent = isThreeDPreview
-        ? '拖动旋转 · 双指缩放'
-        : '自由拖动 · Shift 等比')
+      syncViewHeader()
     const cameraStateToRestore = isThreeDPreview ? savedCameraState3d : savedCameraStatePlan
     cameraStateToRestore ? editorHost.restoreCamera(cameraStateToRestore) : fitCameraToContent(),
       syncCameraInteraction(),
@@ -831,6 +889,28 @@ export function mountRegionRangeEditor(
         point: new three.Vector3(0, 0, 0),
         radius: 2.5,
       })
+    if (!isThreeDPreview) {
+      for (const regionForBounds of regions)
+        if (String(regionForBounds.floorId) === activeFloorId)
+          groundSamplePoints.push({
+            point: new three.Vector3().fromArray(regionForBounds.lampCenter || regionForBounds.center),
+            radius: 0,
+          })
+      const selectedRegionForBounds = getSelectedRegion()
+      if (selectedRegionForBounds) {
+        const [selectedAxisX, selectedAxisZ] = selectedRegionForBounds.axis
+        for (const offsetAlongX of [-selectedRegionForBounds.width / 2, selectedRegionForBounds.width / 2])
+          for (const offsetAlongZ of [-selectedRegionForBounds.depth / 2, selectedRegionForBounds.depth / 2])
+            groundSamplePoints.push({
+              point: new three.Vector3(
+                selectedRegionForBounds.center[0] + offsetAlongX * selectedAxisX - offsetAlongZ * selectedAxisZ,
+                getLampWorldHeight(),
+                selectedRegionForBounds.center[2] + offsetAlongX * selectedAxisZ + offsetAlongZ * selectedAxisX,
+              ),
+              radius: 0,
+            })
+      }
+    }
     let horizontalMin = Infinity,
       horizontalMax = -Infinity,
       verticalMin = Infinity,
@@ -855,23 +935,30 @@ export function mountRegionRangeEditor(
     const fitEditorRect = editorElement.getBoundingClientRect(),
       fitPanelRect = panelElement.getBoundingClientRect()
     if (!(fitEditorRect.width < 2 || fitEditorRect.height < 2)) {
-      isFittingCamera = true
+      cancelEditorViewInteraction(), (isFittingCamera = true)
       try {
         const fitViewBox =
-            fitEditorRect.width <= 620
-              ? {
-                  x: 14,
-                  y: 52,
-                  width: fitEditorRect.width - 28,
-                  height: Math.max(70, fitPanelRect.top - fitEditorRect.top - 62),
-                }
-              : {
-                  x: 18,
-                  y: 68,
-                  width: Math.max(70, fitPanelRect.left - fitEditorRect.left - 35),
-                  height: Math.max(70, fitEditorRect.height - 115),
-                },
-          nextCameraState = deepCloneObject(topViewCameraState)
+          fitEditorRect.width <= 620
+            ? {
+                x: 14,
+                y: 52,
+                width: fitEditorRect.width - 28,
+                height: Math.max(70, fitPanelRect.top - fitEditorRect.top - 62),
+              }
+            : {
+                x: 18,
+                y: 68,
+                width: Math.max(70, fitPanelRect.left - fitEditorRect.left - 35),
+                height: Math.max(70, fitEditorRect.height - 115),
+              }
+        if (!isThreeDPreview && getSelectedRegion()) {
+          const fitInset = Math.min(28, fitViewBox.width * 0.12, fitViewBox.height * 0.12)
+          ;(fitViewBox.x += fitInset),
+            (fitViewBox.y += fitInset),
+            (fitViewBox.width -= fitInset * 2),
+            (fitViewBox.height -= fitInset * 2)
+        }
+        const nextCameraState = deepCloneObject(topViewCameraState)
         let upVector = new three.Vector3().fromArray(topViewCameraState.up || [0, 0, -1]).normalize()
         const viewDirection = new three.Vector3()
           .fromArray(topViewCameraState.target)
@@ -917,6 +1004,7 @@ export function mountRegionRangeEditor(
           wake(),
           (lastWidthPx = fitEditorRect.width),
           (lastHeightPx = fitEditorRect.height),
+          (lastPanelTopOffsetPx = fitPanelRect.top - fitEditorRect.top),
           renderSvgOverlay()
       } finally {
         isFittingCamera = false
@@ -934,11 +1022,12 @@ export function mountRegionRangeEditor(
           isOpen &&
             (reloadRegionList(),
             syncFormState(),
+            fitRequested && isThreeDPreview && (savedCameraState3d = null),
             fitRequested && !isThreeDPreview ? fitCameraToContent() : renderSvgOverlay())
       })))
   }
   function setActiveFloor(floorIdToSelect: any) {
-    dragState && finishDrag(null)
+    cancelEditorViewInteraction(), dragState && finishDrag(null)
     const wasIn3dPreview = isThreeDPreview
     wasIn3dPreview && set3dPreviewEnabled(false),
       (activeFloorId = String(floorIdToSelect)),
@@ -1103,7 +1192,8 @@ export function mountRegionRangeEditor(
   function handleActionClick(actionClickEvent: any) {
     const actionName = actionClickEvent.target.closest?.('[data-action]')?.dataset.action
     if (
-      (actionName === 'view-plan' && set3dPreviewEnabled(false),
+      (actionName === 'fit' && !isThreeDPreview && !dragState && fitCameraToContent(),
+      actionName === 'view-plan' && set3dPreviewEnabled(false),
       actionName === 'view-3d' && set3dPreviewEnabled(true),
       actionName === 'close' && closeEditor(),
       actionName === 'reset-center' &&
@@ -1152,15 +1242,37 @@ export function mountRegionRangeEditor(
     editorElement.addEventListener('click', handleActionClick),
     svgElement.addEventListener('pointerdown', handlePointerDown),
     svgElement.addEventListener('pointermove', handlePointerMove),
-    svgElement.addEventListener('pointerup', (pointerUpEvent: any) => finishDrag(pointerUpEvent)),
-    svgElement.addEventListener('pointercancel', (pointerCancelEvent: any) => finishDrag(pointerCancelEvent, true)),
-    svgElement.addEventListener('lostpointercapture', (lostPointerCaptureEvent: any) =>
-      finishDrag(lostPointerCaptureEvent),
-    )
+    (viewGestureController = installViewGestures({
+      surface: svgElement,
+      captureElementBlur: false,
+      canStart: () => isOpen && !isThreeDPreview && !isFittingCamera,
+      canPan: () => !dragState && !viewDragState,
+      isSurface: (target: any) => !!target && svgElement.contains(target),
+      claim() {
+        endEditorViewGesture()
+        finishDrag(null, true)
+      },
+      begin: beginEditorViewGesture,
+    }))
+  function handlePointerInteractionEnd(pointerEndEvent: any) {
+    endEditorViewGesture(pointerEndEvent)
+    finishDrag(pointerEndEvent, pointerEndEvent.type === 'pointercancel')
+  }
+  for (const pointerEndType of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    svgElement.addEventListener(pointerEndType, handlePointerInteractionEnd)
+  function handleEditorBlur() {
+    endEditorViewGesture()
+    finishDrag(null, true)
+  }
   const resizeObserver = new editorWindow.ResizeObserver(() => {
-    if (!isOpen || isFittingCamera) return
-    const observedRect = editorElement.getBoundingClientRect()
-    Math.abs(observedRect.width - lastWidthPx) > 1 || Math.abs(observedRect.height - lastHeightPx) > 1
+    if (!isOpen || isFittingCamera || dragState) return
+    const observedRect = editorElement.getBoundingClientRect(),
+      mobilePanelTopMoved =
+        editorElement.clientWidth <= 620 &&
+        Math.abs(panelElement.getBoundingClientRect().top - observedRect.top - lastPanelTopOffsetPx) > 1
+    Math.abs(observedRect.width - lastWidthPx) > 1 ||
+    Math.abs(observedRect.height - lastHeightPx) > 1 ||
+    mobilePanelTopMoved
       ? scheduleRender({
           fit: true,
         })
@@ -1177,8 +1289,7 @@ export function mountRegionRangeEditor(
         (savedCameraState3d = null),
         (savedCameraStatePlan = null),
         (svgElement.style.display = ''),
-        (editorElement.querySelector('.p2r-title').textContent = '俯视范围编辑 · 拖动边角调整'),
-        (editorElement.querySelector('.p2r-compact-caption').textContent = '自由拖动 · Shift 等比'),
+        syncViewHeader(),
         editorElement.querySelector('[data-action=view-plan]').setAttribute('aria-pressed', 'true'),
         editorElement.querySelector('[data-action=view-3d]').setAttribute('aria-pressed', 'false'),
         (hasPreviousControlsEnabled = editorHost.controls?.enabled),
@@ -1199,6 +1310,7 @@ export function mountRegionRangeEditor(
         (topViewCameraState = deepCloneObject(editorHost.cameraState(true))),
         suspendOrbitControls(),
         editorDocumentNode.addEventListener('keydown', handleEditorKeyDown, true),
+        editorWindow.addEventListener('blur', handleEditorBlur),
         (cameraChangeUnsubscribe = editorHost.onCameraChange?.(() => {
           !isFittingCamera && !isThreeDPreview && scheduleRender()
         })),
@@ -1216,7 +1328,8 @@ export function mountRegionRangeEditor(
   }
   function closeEditor() {
     isOpen &&
-      (formControls.close(),
+      (cancelEditorViewInteraction(),
+      formControls.close(),
       finishDrag(null),
       (isOpen = false),
       (editorElement.hidden = true),
@@ -1224,6 +1337,7 @@ export function mountRegionRangeEditor(
       cameraChangeUnsubscribe?.(),
       (cameraChangeUnsubscribe = null),
       editorDocumentNode.removeEventListener('keydown', handleEditorKeyDown, true),
+      editorWindow.removeEventListener('blur', handleEditorBlur),
       getRegionLighting()?.setPreview?.(null),
       editorHost.setFloor(requestedFloorSelection),
       editorHost.restoreCamera(openedCameraState),
@@ -1241,13 +1355,19 @@ export function mountRegionRangeEditor(
   }
   function disposeEditor() {
     isDisposed ||
-      (closeEditor(), (isDisposed = true), formControls.dispose(), resizeObserver.disconnect(), editorElement.remove())
+      (closeEditor(),
+      (isDisposed = true),
+      viewGestureController?.dispose?.(),
+      (viewGestureController = null),
+      formControls.dispose(),
+      resizeObserver.disconnect(),
+      editorElement.remove())
   }
   return {
     open: openEditor,
     close: closeEditor,
     flush() {
-      formControls.close(), finishDrag(null), commitOverrides()
+      cancelEditorViewInteraction(), formControls.close(), finishDrag(null), commitOverrides()
     },
     isOpen: () => isOpen,
     syncCameraInteraction: syncCameraInteraction,

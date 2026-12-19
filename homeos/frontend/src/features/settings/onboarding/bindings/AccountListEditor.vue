@@ -1,7 +1,7 @@
 <!-- 能源账户列表编辑器。支持多账户行编辑、设主账户、粘贴逗号分隔号码自动拆行，按户号后 4 位检测命名冲突，并同步到 source 的 accountEntries / accountString。 -->
 <template>
   <div class="account-list-editor">
-    <label :class="['settings-form-label mb-1.5', labelClass]">{{ accountLabel }}</label>
+    <label :class="['settings-form-label wk-mb-1.5', labelClass]">{{ accountLabel }}</label>
 
     <div v-if="suffixConflicts.length" class="account-list-editor__warn">
       {{ '以下户号后 4 位重复，约定命名实体会冲突：' }}
@@ -51,7 +51,7 @@
     </div>
 
     <div class="account-list-editor__foot">
-      <button type="button" class="settings-btn-ghost text-xs" @click="addRow">
+      <button type="button" class="settings-btn-ghost wk-text-xs" @click="addRow">
         {{ '+ 添加账户' }}
       </button>
       <p class="bind-energy-hint account-list-editor__hint">

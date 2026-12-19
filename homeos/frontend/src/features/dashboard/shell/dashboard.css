@@ -11,7 +11,7 @@
   overflow: visible;
   isolation: isolate;
   box-shadow:
-    0 -8px 40px rgba(0, 0, 0, 0.5),
+    0 -8px 40px var(--wk-shadow-color, rgba(0, 0, 0, 0.6)),
     inset 0 1px 0 var(--glass-bg-md);
 }
 
@@ -52,11 +52,11 @@
   height: 1px;
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0),
-    rgba(255, 159, 10, 0.25) 15%,
-    rgba(10, 132, 255, 0.2) 50%,
-    rgba(191, 90, 242, 0.2) 85%,
-    rgba(0, 0, 0, 0)
+    transparent,
+    var(--wk-accent-line, rgba(255, 157, 46, 0.32)) 15%,
+    var(--wk-accent-soft, rgba(255, 157, 46, 0.12)) 50%,
+    var(--wk-accent-soft, rgba(255, 157, 46, 0.12)) 85%,
+    transparent
   );
   opacity: 0.6;
   z-index: 1;
@@ -94,7 +94,7 @@
 }
 
 .power-card {
-  --ef-accent: #fbbf24;
+  --ef-accent: var(--wk-accent, #ff9d2e);
   position: relative;
   /* 网格项：宽度由列宽决定，显式 width:100% 避免被内容宽度反向撑开 */
   width: 100%;
@@ -111,7 +111,12 @@
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   border: 1px solid var(--hos-border-hairline);
-  background: linear-gradient(180deg, var(--glass-bg-sm), var(--glass-bg-xs)), rgba(var(--shell-scrim-card-rgb), 0.35);
+  /* 与侧栏信息卡片同源的中性半透明玻璃底：透出底栏玻璃，不再落不透明钢蓝实底 */
+  background: linear-gradient(
+    180deg,
+    var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 0%,
+    var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 100%
+  );
   transition:
     background 0.28s ease,
     border-color 0.28s ease,
@@ -133,35 +138,39 @@
 .power-card:hover {
   transform: translateY(-2px);
   border-color: var(--hos-border-hairline-strong);
-  background: linear-gradient(180deg, var(--glass-bg-md), var(--glass-bg-xs)), rgba(var(--shell-scrim-card-rgb), 0.4);
+  background: linear-gradient(
+    180deg,
+    var(--wk-line, rgba(255, 255, 255, 0.09)) 0%,
+    var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 100%
+  );
 }
 
 .power-card--yellow {
-  --ef-accent: #fbbf24;
+  --ef-accent: var(--wk-accent, #ff9d2e);
 }
 .power-card--purple {
-  --ef-accent: #c084fc;
+  --ef-accent: var(--wk-accent, #ff9d2e);
 }
 .power-card--cyan {
-  --ef-accent: #22d3ee;
+  --ef-accent: var(--wk-info, #43d2e6);
 }
 .power-card--green {
-  --ef-accent: #4ade80;
+  --ef-accent: var(--wk-success, #5fd69a);
 }
 .power-card--gold {
-  --ef-accent: #f5d76e;
+  --ef-accent: var(--wk-accent, #ff9d2e);
 }
 .power-card--blue {
-  --ef-accent: #60a5fa;
+  --ef-accent: var(--wk-info, #43d2e6);
 }
 .power-card--orange {
-  --ef-accent: #fb923c;
+  --ef-accent: var(--wk-accent, #ff9d2e);
 }
 .power-card--rose {
-  --ef-accent: #fb7185;
+  --ef-accent: var(--wk-danger, #ff6b72);
 }
 .power-card--teal {
-  --ef-accent: #2dd4bf;
+  --ef-accent: var(--wk-info, #43d2e6);
 }
 
 @container hos-canvas (max-width: 640px) {
@@ -169,7 +178,7 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: var(--glass-off-bg-heavy);
-    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 -4px 24px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
   }
 
   .power-panel__glow {
@@ -214,7 +223,7 @@
     transform: none;
   }
 
-  /* 折叠按钮热区：与下方 `@media (pointer: coarse)` 那份保持一致。窄画布也可能是手指在点，44×44 透明伪元素两边都要有。 */
+  /* 折叠按钮热区：窄画布与 `@media (pointer: coarse)` 两份声明保持一致，避免热区漂移。 */
   .panel-collapse-btn::before {
     content: "";
     position: absolute;
@@ -230,7 +239,7 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: var(--glass-off-bg-heavy);
-    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 -4px 24px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
   }
 
   .power-panel__glow {
@@ -274,6 +283,16 @@
   .power-card:hover {
     transform: none;
   }
+
+  .panel-collapse-btn::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
 }
 
 .power-card__icon-wrap {
@@ -283,9 +302,10 @@
   width: 34px;
   height: 34px;
   border-radius: var(--hos-radius-card);
-  background: color-mix(in srgb, var(--ef-accent, #fbbf24) 22%, #12141c);
+  /* 低饱和彩色玻璃芯片：不再用高比例实底混色压出高饱和色块 */
+  background: color-mix(in srgb, var(--ef-accent, #ff9d2e) 14%, transparent);
   /* 固定 1px 实色边，避免 0.5px 发丝边在移动端圆角处泛白晕 */
-  border: 1px solid color-mix(in srgb, var(--ef-accent, #fbbf24) 40%, #1a1d28);
+  border: 1px solid color-mix(in srgb, var(--ef-accent, #ff9d2e) 30%, transparent);
   flex-shrink: 0;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
@@ -317,7 +337,7 @@
 }
 
 .power-card__value {
-  color: color-mix(in srgb, var(--ef-accent, #fbbf24) 72%, #fff);
+  color: color-mix(in srgb, var(--ef-accent, #fbbf24) 72%, var(--wk-ink, #f5f7f9));
   font-variant-numeric: tabular-nums;
   font-size: var(--premium-fs-title);
   font-weight: 700;
@@ -335,7 +355,7 @@
 .power-card__unit {
   font-size: var(--premium-fs-micro);
   font-weight: 600;
-  color: color-mix(in srgb, var(--ef-accent, #fbbf24) 48%, rgba(255, 255, 255, 0.42));
+  color: color-mix(in srgb, var(--ef-accent, #fbbf24) 48%, var(--wk-ink-body, #d9e0e5));
   letter-spacing: 0.02em;
   text-transform: lowercase;
 }
@@ -386,7 +406,7 @@
   font-size: var(--premium-fs-micro);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: color-mix(in srgb, var(--ef-accent, #fbbf24) 62%, #fff);
+  color: color-mix(in srgb, var(--ef-accent, #fbbf24) 62%, var(--wk-ink, #f5f7f9));
   line-height: 1.3;
 }
 
@@ -479,7 +499,7 @@
 }
 
 .panel-collapse-btn:hover {
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--wk-ink, #f5f7f9);
   background: rgba(var(--page-accent-rgb), 0.12);
   border-color: rgba(var(--page-accent-rgb), 0.18);
 }
@@ -491,19 +511,6 @@
   border-radius: 0 6px 6px 0;
   border-right: var(--hos-hairline) solid var(--surface-border);
   border-left: none;
-}
-
-/* 触控（coarse）：折叠按钮热区扩至 44×44，视觉不变 —— 透明伪元素居中延展，避免墙屏误触 */
-@media (pointer: coarse), (hover: none) {
-  .panel-collapse-btn::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 44px;
-    height: 44px;
-    transform: translate(-50%, -50%);
-  }
 }
 
 /* 右侧面板容器：毛玻璃背景 + 左细线分隔 + 内部滚动 */
@@ -526,7 +533,7 @@
   display: flex;
   overflow: hidden auto;
   scrollbar-width: none;
-  box-shadow: -4px 0 28px rgba(0, 0, 0, 0.22);
+  box-shadow: -4px 0 28px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
 }
 
 /* paint 包含只给「常规部件态」的面板。 */
@@ -539,7 +546,7 @@
   border-left: none;
   border-right: var(--hos-hairline) solid var(--dashboard-sidebar-border);
   border-radius: 0 var(--radius-ipad-2xl) var(--radius-ipad-2xl) 0;
-  box-shadow: 4px 0 28px rgba(0, 0, 0, 0.22);
+  box-shadow: 4px 0 28px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
 }
 
 /* 面板左侧渐变装饰线：蓝色→透明→紫色 */
@@ -619,9 +626,13 @@
   height: 100% !important;
 }
 
-/* 信息卡片：毛玻璃 + 圆角 + 悬停抬升 */
+/* 信息卡片：毛玻璃 + 圆角 + 悬停抬升。表面只用中性半透明高光叠加，透出侧栏底层（不落不透明钢蓝实底），与侧栏整体玻璃感一致。 */
 .info-card {
-  background: var(--page-card-tint-soft), var(--hos-surface-1);
+  background: linear-gradient(
+    180deg,
+    var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 0%,
+    var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 100%
+  );
   border: var(--hos-hairline) solid var(--hos-border-subtle);
   border-radius: var(--hos-radius-panel, var(--radius-ipad-xl));
   padding: var(--hos-panel-padding-default, 20px);
@@ -645,10 +656,14 @@
 
 /* 卡片悬停：背景变亮 + 边框微亮 + 抬升 2px 投影收紧到 3px：偏移与模糊都小于 20px 圆角，四角不会再叠出暗斑。 */
 .info-card:hover {
-  background: var(--hos-surface-2, var(--hos-bg-tint-1));
+  background: linear-gradient(
+    180deg,
+    var(--wk-line, rgba(255, 255, 255, 0.09)) 0%,
+    var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 100%
+  );
   border-color: var(--hos-border-strong, var(--premium-border-strong));
   transform: translateY(var(--hos-hover-lift, -1px));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 1px 3px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
 }
 
 /* 卡片顶部细线光泽：页面色渐变 */
@@ -662,15 +677,15 @@
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, var(--page-accent, #0a84ff) 40%, white),
-    color-mix(in srgb, var(--page-accent, #0a84ff) 20%, white),
+    color-mix(in srgb, var(--page-accent, var(--wk-accent, #ff9d2e)) 40%, white),
+    color-mix(in srgb, var(--page-accent, var(--wk-accent, #ff9d2e)) 20%, white),
     transparent
   );
   z-index: 2;
   pointer-events: none;
 }
 
-/* 卡片底部微光渐变 */
+/* 卡片底部微光渐变：只叠一层极淡高光，避免底部压出不透明冷色块 */
 .info-card::after {
   content: "";
   position: absolute;
@@ -678,7 +693,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(180deg, transparent 88%, var(--glass-bg-xs));
+  background: linear-gradient(180deg, transparent 88%, var(--wk-line-faint, rgba(255, 255, 255, 0.04)));
   pointer-events: none;
   border-radius: inherit;
 }
@@ -738,6 +753,26 @@
   .panel-collapse-btn {
     background: rgba(var(--shell-scrim-dock-rgb), 0.92);
   }
+
+  .shell-right-sidebar .info-panel-outer {
+    max-width: min(320px, calc(var(--hos-screen-w, 100vw) * 0.46));
+  }
+
+  .info-panel {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .shell-footer .power-panel {
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .power-panel__body {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+  }
 }
 
 /* 触控端还原折叠按钮的 22px 视觉宽度。 */
@@ -754,4 +789,33 @@
   overflow: hidden;
   pointer-events: none;
   border-radius: inherit;
+}
+
+/* 520px / 竖屏：右侧栏与底部 Power 卡限宽不溢出，浮动图层保持内容区内裁切。 */
+@container hos-canvas (max-width: 640px) {
+  .shell-right-sidebar .info-panel-outer {
+    max-width: min(320px, calc(var(--hos-screen-w, 100vw) * 0.46));
+  }
+
+  .info-panel {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .shell-footer .power-panel {
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .power-panel__body {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 640px) {
+  .info-panel-outer {
+    max-width: calc(var(--hos-screen-w, 100vw) * 0.46);
+  }
 }

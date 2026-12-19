@@ -906,9 +906,9 @@ function useAlertRulesPanelRuleEditor(options: {
   }
 
   function levelClass(level: AlertLevel | string) {
-    if (level === 'danger') return 'bg-red-500/20 text-red-400'
-    if (level === 'warn') return 'bg-amber-500/20 text-amber-400'
-    return 'bg-blue-500/20 text-blue-400'
+    if (level === 'danger') return 'wk-bg-danger-soft wk-text-danger'
+    if (level === 'warn') return 'wk-bg-warning-soft wk-text-warning'
+    return 'wk-bg-info-soft wk-text-info'
   }
 
   /** 冷却输入框展示值（受 cooldownUnit 影响）。源数据始终是 `cooldownMinutes`（分钟），小时单位时读写按 60 换算，因此切换单位不会丢失精度、也不需要额外转换步骤。 */

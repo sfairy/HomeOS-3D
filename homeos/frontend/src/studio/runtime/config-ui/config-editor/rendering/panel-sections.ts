@@ -765,16 +765,17 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
     const reportStaleCommand = () => {
       editorHost.isDisposed || (editorHost.errorMessageElement.textContent = '预览已刷新，请重新调整视角。')
     }
+    let commandSucceeded = false
     try {
-      if ((await previousCameraQueue, editorHost.isDisposed)) return
-      if (isCommandStale()) return reportStaleCommand()
+      if ((await previousCameraQueue, editorHost.isDisposed)) return false
+      if (isCommandStale()) return (reportStaleCommand(), false)
       const focusCommand = await editorHost.editorRuntime.focusCommand(
         cameraCommandName,
         curtainGroupEntryId(curtainGroup),
         cameraCommandPayload,
       )
-      if (editorHost.isDisposed) return
-      if (isCommandStale()) return reportStaleCommand()
+      if (editorHost.isDisposed) return false
+      if (isCommandStale()) return (reportStaleCommand(), false)
       cameraCommandName === 'save-light-camera'
         ? ((curtainGroup.focusCamera = focusCommand.camera),
           (editorHost.isCameraEditing = false),
@@ -783,6 +784,7 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
         : cameraCommandName === 'cancel-light-camera'
           ? ((editorHost.isCameraEditing = false), (editorHost.pendingCameraDraft = null))
           : ((editorHost.isCameraEditing = true), (editorHost.pendingCameraDraft = focusCommand.camera))
+      commandSucceeded = true
     } catch (cameraError: any) {
       editorHost.isDisposed || (editorHost.errorMessageElement.textContent = cameraError.message)
     } finally {
@@ -790,6 +792,7 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
       resolveCameraCommand!(),
         !editorHost.isDisposed && !isFocalLengthCommand && ((editorHost.isCameraCommandPending = false), renderPanel())
     }
+    return commandSucceeded
   }
   if (editorHost.isCameraEditing) {
     const entrySectionElement = editorHost.createButton(
@@ -838,10 +841,11 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
       editorHost.createButton('预览聚焦', () => void queueGroupCameraCommand('preview-light-camera')),
     )
     const resetFocusButtonElement = editorHost.createButton('恢复自动聚焦', async () => {
-      await queueGroupCameraCommand('cancel-light-camera'),
-        delete curtainGroup.focusCamera,
-        refreshEditorPreview(),
-        renderPanel()
+      const cameraCancelled = await queueGroupCameraCommand('cancel-light-camera')
+      if (!cameraCancelled) return
+      delete curtainGroup.focusCamera
+      refreshEditorPreview()
+      renderPanel()
     })
     ;(resetFocusButtonElement.className = 'i3d-focus-reset'),
       (resetFocusButtonElement.disabled = !curtainGroup.focusCamera),
@@ -1054,15 +1058,22 @@ export function renderLightCombinationSection(deps: PanelSectionsDeps, combinati
     const reportStale = () => {
       if (!editorHost.isDisposed) editorHost.errorMessageElement.textContent = '预览已刷新，请重新调整视角。'
     }
+    let commandSucceeded = false
     try {
       await previousQueue
-      if (editorHost.isDisposed || isStale()) return isStale() ? reportStale() : undefined
+      if (editorHost.isDisposed || isStale()) {
+        if (isStale()) reportStale()
+        return false
+      }
       const focusCommand = await editorHost.editorRuntime.focusCommand(
         cameraCommandName,
         combination.id,
         cameraCommandPayload,
       )
-      if (editorHost.isDisposed || isStale()) return isStale() ? reportStale() : undefined
+      if (editorHost.isDisposed || isStale()) {
+        if (isStale()) reportStale()
+        return false
+      }
       if (cameraCommandName === 'save-light-camera') {
         combination.focusCamera = focusCommand.camera
         editorHost.isCameraEditing = false
@@ -1075,6 +1086,7 @@ export function renderLightCombinationSection(deps: PanelSectionsDeps, combinati
         editorHost.isCameraEditing = true
         editorHost.pendingCameraDraft = focusCommand.camera
       }
+      commandSucceeded = true
     } catch (cameraError: any) {
       if (!editorHost.isDisposed) editorHost.errorMessageElement.textContent = cameraError.message
     } finally {
@@ -1084,6 +1096,7 @@ export function renderLightCombinationSection(deps: PanelSectionsDeps, combinati
         renderPanel()
       }
     }
+    return commandSucceeded
   }
   if (editorHost.isCameraEditing) {
     const saveButton = editorHost.createButton('保存视角', () => void queueComboCameraCommand('save-light-camera'))
@@ -1129,7 +1142,8 @@ export function renderLightCombinationSection(deps: PanelSectionsDeps, combinati
       editorHost.createButton('预览聚焦', () => void queueComboCameraCommand('preview-light-camera')),
     )
     const resetFocusButton = editorHost.createButton('恢复自动聚焦', async () => {
-      await queueComboCameraCommand('cancel-light-camera')
+      const cameraCancelled = await queueComboCameraCommand('cancel-light-camera')
+      if (!cameraCancelled) return
       delete combination.focusCamera
       refreshEditorPreview()
       renderPanel()

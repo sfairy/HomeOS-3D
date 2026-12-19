@@ -3,9 +3,10 @@ import { createInteraction3dCover } from './cover'
 import { createInteraction3dFocusLayout } from './presets'
 import { hostLoadTiming } from '@/studio/bridge/scene/load-timing'
 import { runtimeScriptUrl, runtimeStyleHref } from '@/studio/shared/util/asset-revision'
+import { apiResponseErrorCode } from '@/kernel/core/user-message'
 import { loadDiagnosticText, refreshStageResource } from '@/studio/shared/util/load-diagnostics'
-/** 在 Error 上挂 HTTP 状态码：授权校验失败时调用方按它分支。 */
-type AccessError = Error & { status?: number }
+/** 在 Error 上挂 HTTP 状态码与结构化错误码：授权校验失败时调用方按它分支。 */
+type AccessError = Error & { status?: number; code?: string }
 
 /** 宿主元素上的 bridge 扩展方法：3D 预览块挂在画布 DOM 里，编辑器通过这两个方法控制页面可见性与内容刷新。 */
 type Interaction3dHostElement = HTMLElement & {
@@ -16,8 +17,20 @@ type Interaction3dHostElement = HTMLElement & {
    * 关闭时同时退出视图/范围编辑并清掉弹窗预览。
    */
   setInteraction3dEditable?: (editable: boolean) => void
-  /** 内容更新：组件定义或宿主文档变化时调用。 */
-  updateInteraction3d?: (nextComponent: any, contentDocument: any) => void
+  /**
+   * 内容更新：组件定义、宿主文档或目录元数据变化时调用。
+   * `preserveState` 为 true 且非编辑态、所有输入引用都没变时只刷新宿主状态，不重算弹窗。
+   */
+  updateInteraction3d?: (
+    nextComponent: any,
+    contentDocument: any,
+    entityMetadata?: any,
+    entityTranslations?: any,
+    entityTranslationSource?: any,
+    page?: any,
+    preserveState?: boolean,
+    deviceMetadata?: any,
+  ) => void
   /**
    * 3D 画面是否「已挂载但尚未呈现」（`editor-canvas-welcome.js` 的探针）。
    * 编辑器欢迎叠层据此决定是否继续等这一块 3D 出画面。
@@ -35,10 +48,15 @@ export type Interaction3dEditorView = {
   viewEditing?: boolean
   /** 是否处于导航位置调整态。 */
   navigationEditing?: boolean
+  /** 是否处于弹窗位置拖拽调整态。 */
+  popupEditing?: boolean
+  /** 仪表盘检查器里当前正在拖拽调整的弹窗预设（`general` / `camera`）。 */
+  popupEditingPreset?: string
   /** 是否处于范围编辑态。 */
   rangeEditing?: boolean
   setViewEditing?: (editing: boolean) => void
   setNavigationEditing?: (editing: boolean) => void
+  setPopupEditing?: (editing: boolean, target?: string) => Promise<unknown> | unknown
   subscribeEdit?: (listener: (editEvent: any) => void) => () => void
   setAuthorized?: (authorized: boolean) => void
   setPageVisible?: (visible: boolean) => void
@@ -90,14 +108,19 @@ export async function requestInteraction3dAccess(lifecycle?: AbortSignal) {
       signal: accessSignal,
     })
     if (!accessResponse.ok) {
-      const accessError = new Error(
-        accessResponse.status === 403
-          ? '3D 交互授权不可用，请在授权信息中查看。'
-          : accessResponse.status === 401
-            ? '登录状态已失效，请重新登录。'
-            : '暂时无法验证 3D 交互授权，请稍候重试。',
-      )
-      throw (((accessError as AccessError).status = accessResponse.status), accessError)
+      const accessStatus = accessResponse.status,
+        accessBody =
+          accessStatus === 401 || accessStatus === 403 ? await accessResponse.json().catch(() => null) : null,
+        accessError = new Error(
+          accessStatus === 403
+            ? '3D 交互授权不可用，请在授权信息中查看。'
+            : accessStatus === 401
+              ? '登录状态已失效，请重新登录。'
+              : '暂时无法验证 3D 交互授权，请稍候重试。',
+        ) as AccessError
+      accessError.status = accessStatus
+      accessError.code = apiResponseErrorCode(accessResponse, accessBody)
+      throw accessError
     }
     const responseBody = await accessResponse.json()
     if (
@@ -174,6 +197,7 @@ export function cancelOtherInteraction3dViews(currentEditorId: string) {
       otherEditorId !== currentEditorId &&
         otherEditorView.navigationEditing &&
         otherEditorView.setNavigationEditing?.(false),
+      otherEditorId !== currentEditorId && otherEditorView.popupEditing && otherEditorView.setPopupEditing?.(false),
       otherEditorId !== currentEditorId && otherEditorView.closePopupLayoutPreview?.(),
       otherEditorId !== currentEditorId && otherEditorView.rangeEditing && otherEditorView.closeRangeEditor?.()
 }
@@ -242,11 +266,45 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
       focusLayout.refresh()
   }
   hostElement.classList.toggle('is-background-hidden', component.properties?.backgroundVisible === false),
-    (hostElement.updateInteraction3d = (nextComponent, contentDocument) => {
+    (hostElement.updateInteraction3d = (
+      nextComponent,
+      contentDocument,
+      entityMetadata = options.entityMetadata,
+      entityTranslations = options.entityTranslations,
+      entityTranslationSource = options.entityTranslationSource,
+      page = options.page,
+      preserveState = false,
+      deviceMetadata = options.deviceMetadata,
+    ) => {
+      if (
+        preserveState &&
+        !options.editable &&
+        nextComponent === component &&
+        contentDocument === options.document &&
+        page === options.page &&
+        entityMetadata === options.entityMetadata &&
+        deviceMetadata === options.deviceMetadata &&
+        entityTranslations === options.entityTranslations &&
+        entityTranslationSource === options.entityTranslationSource
+      ) {
+        interaction3dInstance?.refreshHostStates?.()
+        return
+      }
       ;(component = nextComponent),
         (options.document = contentDocument),
+        (options.page = page),
         hostElement.classList.toggle('is-background-hidden', component.properties?.backgroundVisible === false),
-        interaction3dInstance?.update(component.properties || {}, undefined, null, component),
+        interaction3dInstance?.update(
+          component.properties || {},
+          undefined,
+          null,
+          component,
+          entityMetadata,
+          entityTranslations,
+          entityTranslationSource,
+          deviceMetadata,
+        ),
+        Object.assign(options, { entityMetadata, deviceMetadata, entityTranslations, entityTranslationSource }),
         focusLayout.refresh()
     })
   // 当前失败短码：屏上提示、编辑器欢迎层与客服工单都读它，而不是原始英文错误。

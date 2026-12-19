@@ -2,13 +2,13 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  margin: 10px 0 14px;
+  gap: var(--wk-space-3);
+  margin: var(--wk-space-2-5) 0 var(--wk-space-3-5);
   flex-wrap: wrap;
 }
 
 .voice-section__eyebrow {
-  margin: 0 0 4px;
+  margin: 0 0 var(--wk-space-1);
   font-size: var(--hos-fs-2);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -27,11 +27,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 
 .voice-section__badge {
-  padding: var(--hos-chip-pad-y, 6px) var(--hos-chip-pad-x, 12px);
+  padding: var(--hos-chip-pad-y, var(--wk-space-1-5)) var(--hos-chip-pad-x, var(--wk-space-3));
   border-radius: var(--hos-r-pill);
   font-size: var(--hos-fs-2);
   font-weight: 600;
@@ -43,11 +43,11 @@
 .voice-cmd-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--wk-space-2-5);
 }
 
 .voice-cmd-card {
-  padding: 14px;
+  padding: var(--wk-space-3-5);
   border-radius: var(--hos-r-2);
   background: linear-gradient(160deg, rgba(var(--hos-color-accent-strong-rgb), 0.06) 0%, rgba(0, 0, 0, 0.2) 100%);
   border: var(--hos-hairline) solid rgba(var(--hos-color-accent-strong-rgb), 0.16);
@@ -63,8 +63,8 @@
 .voice-cmd-card__head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: var(--wk-space-2-5);
+  margin-bottom: var(--wk-space-3);
   flex-wrap: wrap;
 }
 
@@ -90,8 +90,8 @@
 
 .voice-cmd-card__service-badge {
   flex-shrink: 0;
-  padding: 4px 8px;
-  border-radius: 8px;
+  padding: var(--wk-space-1) var(--wk-space-2);
+  border-radius: var(--wk-radius-nested);
   font-family: ui-monospace, monospace;
   font-size: var(--hos-fs-2);
   font-weight: 600;

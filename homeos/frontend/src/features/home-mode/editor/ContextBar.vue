@@ -21,20 +21,20 @@ function onPillClick(section) {
 </script>
 
 <template>
-  <div v-if="contextLoadWarnings.length" class="px-6 py-2 shrink-0">
-    <div class="settings-inline-hint settings-inline-hint--amber text-xs">
+  <div v-if="contextLoadWarnings.length" class="wk-px-6 wk-py-2 wk-shrink-0">
+    <div class="settings-inline-hint settings-inline-hint--amber wk-text-xs">
       <span>{{ '部分上下文加载失败：' }}{{ contextLoadWarnings.join('、') }}</span>
     </div>
   </div>
 
   <details v-if="embedded" class="hm-context-dock" :open="!isDefaultCollapsed">
     <summary class="hm-context-dock__summary">{{ '上下文概览' }} · {{ dockSummary }}</summary>
-    <div class="hm-context-pills px-6 py-3 shrink-0">
+    <div class="hm-context-pills wk-px-6 wk-py-3 wk-shrink-0">
       <ContextPill v-for="pill in contextPills" :key="pill.id" :pill="pill" @pill-click="onPillClick" />
     </div>
   </details>
 
-  <div v-else class="hm-context-pills px-6 py-3 shrink-0">
+  <div v-else class="hm-context-pills wk-px-6 wk-py-3 wk-shrink-0">
     <ContextPill v-for="pill in contextPills" :key="pill.id" :pill="pill" @pill-click="onPillClick" />
   </div>
 </template>

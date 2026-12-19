@@ -3,10 +3,10 @@
 </script>
 
 <template>
-    <dialog id="scale-dialog" class="scale-dialog">
+    <dialog id="scale-dialog" class="scale-dialog" aria-labelledby="scale-dialog-title">
         <form id="scale-form" method="dialog"> <button id="scale-close" class="dialog-close" type="button"
                 aria-label="关闭">×</button> <span class="dialog-index">02 · SCALE REFERENCE</span>
-            <h2>这条参考线实际有多长？</h2>
+            <h2 id="scale-dialog-title">这条参考线实际有多长？</h2>
             <p>请填写图纸上这段距离的真实尺寸。之后墙长、窗宽和家具大小都会按这个比例计算。</p>
             <div class="measurement-preview"><span id="reference-pixels">0 px</span><i>→</i><label><input
                         id="reference-meters" type="number" min="0.1" max="100" step="0.01" value="3"> 米</label></div>
@@ -16,10 +16,10 @@
     </dialog>
 
     <!-- 设置灯组所属区域：区域来自 HA，只能从已有区域中选择。 -->
-    <dialog id="light-group-area-dialog" class="scale-dialog light-group-rename-dialog">
+    <dialog id="light-group-area-dialog" class="scale-dialog light-group-rename-dialog" aria-labelledby="light-group-area-title">
         <form id="light-group-area-form" method="dialog"> <button id="light-group-area-close" class="dialog-close"
                 type="button" aria-label="关闭">×</button> <span class="dialog-index">LIGHT GROUP AREA</span>
-            <h2>设置区域</h2>
+            <h2 id="light-group-area-title">设置区域</h2>
             <p>为“<strong id="light-group-area-name"></strong>”选择所属区域，选择“未分类”可移出区域。</p> <label
                 class="light-group-rename-field">所属区域<select id="light-group-area-select"></select></label>
             <div class="dialog-actions"><button id="light-group-area-cancel" type="button">取消</button><button
@@ -27,10 +27,10 @@
         </form>
     </dialog>
 
-    <dialog id="light-group-rename-dialog" class="scale-dialog light-group-rename-dialog">
+    <dialog id="light-group-rename-dialog" class="scale-dialog light-group-rename-dialog" aria-labelledby="light-group-rename-title">
         <form id="light-group-rename-form" method="dialog"> <button id="light-group-rename-close" class="dialog-close"
                 type="button" aria-label="关闭">×</button> <span class="dialog-index">LIGHT GROUP</span>
-            <h2>重命名灯组</h2>
+            <h2 id="light-group-rename-title">重命名灯组</h2>
             <p>输入新的灯组名称，组内灯具不会发生变化。</p> <label class="light-group-rename-field">灯组名称<input id="light-group-rename-input"
                     maxlength="24" autocomplete="off" required></label>
             <div class="dialog-actions"><button id="light-group-rename-cancel" type="button">取消</button><button
@@ -38,10 +38,10 @@
         </form>
     </dialog>
 
-    <dialog id="floor-rename-dialog" class="scale-dialog light-group-rename-dialog">
+    <dialog id="floor-rename-dialog" class="scale-dialog light-group-rename-dialog" aria-labelledby="floor-rename-title">
         <form id="floor-rename-form" method="dialog"> <button id="floor-rename-close" class="dialog-close" type="button"
                 aria-label="关闭">×</button> <span class="dialog-index">FLOOR</span>
-            <h2>重命名楼层</h2>
+            <h2 id="floor-rename-title">重命名楼层</h2>
             <p>名称会用于楼层列表、视角和多层导出。</p> <label class="light-group-rename-field">楼层名称<input id="floor-rename-input"
                     maxlength="24" autocomplete="off" required></label>
             <div class="dialog-actions"><button id="floor-rename-cancel" type="button">取消</button><button
@@ -50,11 +50,11 @@
     </dialog>
 
     <!-- 删除楼层确认：删除不可撤销，必须先让用户看到楼层名再确认。 -->
-    <dialog id="floor-delete-dialog" class="scale-dialog floor-delete-dialog">
+    <dialog id="floor-delete-dialog" class="scale-dialog floor-delete-dialog" aria-labelledby="floor-delete-title">
         <form id="floor-delete-form" method="dialog">
             <button id="floor-delete-close" class="dialog-close" type="button" aria-label="关闭删除楼层提示">×</button>
             <span class="dialog-index">DELETE FLOOR</span>
-            <h2>删除这个楼层？</h2>
+            <h2 id="floor-delete-title">删除这个楼层？</h2>
             <p>确定删除“<strong id="floor-delete-name"></strong>”吗？这一层的绘图数据不会保留，此操作无法撤销。</p>
             <div class="dialog-actions"><button id="floor-delete-cancel" type="button">取消</button><button
                     id="floor-delete-confirm" class="floor-delete-confirm" type="submit">删除楼层</button></div>
@@ -62,11 +62,11 @@
     </dialog>
 
     <!-- 删除导出存档确认：只删保存的视角与设置，不动楼层与户型。 -->
-    <dialog id="export-preset-delete-dialog" class="scale-dialog floor-delete-dialog">
+    <dialog id="export-preset-delete-dialog" class="scale-dialog floor-delete-dialog" aria-labelledby="export-preset-delete-title">
         <form id="export-preset-delete-form" method="dialog">
             <button id="export-preset-delete-close" class="dialog-close" type="button" aria-label="关闭删除存档提示">×</button>
             <span class="dialog-index">DELETE PRESET</span>
-            <h2>删除这个导出存档？</h2>
+            <h2 id="export-preset-delete-title">删除这个导出存档？</h2>
             <p>确定删除“<strong id="export-preset-delete-name"></strong>”吗？只会删除保存的导出视角和设置，不会删除楼层或户型。</p>
             <div class="dialog-actions"><button id="export-preset-delete-cancel" type="button">取消</button><button
                     id="export-preset-delete-confirm" class="floor-delete-confirm" type="submit">删除存档</button></div>
@@ -99,11 +99,11 @@
         </form>
     </dialog>
 
-    <dialog id="export-preset-rename-dialog" class="scale-dialog light-group-rename-dialog">
+    <dialog id="export-preset-rename-dialog" class="scale-dialog light-group-rename-dialog" aria-labelledby="export-preset-rename-title">
         <form id="export-preset-rename-form" method="dialog"> <button id="export-preset-rename-close"
                 class="dialog-close" type="button" aria-label="关闭">×</button> <span class="dialog-index">EXPORT
                 PRESET</span>
-            <h2>重命名导出存档</h2>
+            <h2 id="export-preset-rename-title">重命名导出存档</h2>
             <p>可以按楼层命名，例如“一层视角”或“二层顶视”。</p> <label class="light-group-rename-field">存档名称<input
                     id="export-preset-rename-input" maxlength="24" autocomplete="off" required></label>
             <div class="dialog-actions"><button id="export-preset-rename-cancel" type="button">取消</button><button
@@ -125,10 +125,10 @@
         </form>
     </dialog>
 
-    <dialog id="save-conflict-dialog" class="scale-dialog export-notice-dialog save-conflict-dialog">
+    <dialog id="save-conflict-dialog" class="scale-dialog export-notice-dialog save-conflict-dialog" aria-labelledby="save-conflict-title">
         <form method="dialog">
             <span class="dialog-index">SAVE CONFLICT</span>
-            <h2 class="hos-modal-title">其他页面已经修改了户型</h2>
+            <h2 id="save-conflict-title" class="hos-modal-title">其他页面已经修改了户型</h2>
             <p>为避免覆盖另一处修改，自动保存已暂停。请选择加载服务器版本，或明确使用当前页面覆盖。</p>
             <div class="export-notice-summary"><span>当前页面内容</span><strong>仍保留，尚未丢失</strong></div>
             <div class="dialog-actions hos-modal-footer">
@@ -138,7 +138,8 @@
         </form>
     </dialog>
 
-    <dialog id="light-property-apply-dialog" class="scale-dialog light-group-rename-dialog light-property-apply-dialog">
+    <dialog id="light-property-apply-dialog" class="scale-dialog light-group-rename-dialog light-property-apply-dialog"
+        aria-labelledby="light-property-apply-title">
         <form id="light-property-apply-form" method="dialog"> <button id="light-property-apply-close"
                 class="dialog-close" type="button" aria-label="关闭">×</button> <span class="dialog-index">APPLY TO
                 LIGHTS</span>
@@ -155,10 +156,10 @@
         </form>
     </dialog>
 
-    <dialog id="material-preset-dialog" class="scale-dialog light-group-rename-dialog">
+    <dialog id="material-preset-dialog" class="scale-dialog light-group-rename-dialog" aria-labelledby="material-preset-title">
         <form id="material-preset-form" method="dialog"> <button id="material-preset-close" class="dialog-close"
                 type="button" aria-label="关闭">×</button> <span class="dialog-index">CUSTOM STYLE</span>
-            <h2>存为我的预设</h2>
+            <h2 id="material-preset-title">存为我的预设</h2>
             <p>把当前物件的整套配色与表面参数存成一个个人预设。之后在同类物件的「材质风格」里就能直接选用，换项目也还在。</p>
             <label class="light-group-rename-field">预设名称<input id="material-preset-name" maxlength="16"
                     autocomplete="off" required></label>
@@ -167,10 +168,10 @@
         </form>
     </dialog>
 
-    <dialog id="material-apply-dialog" class="scale-dialog light-group-rename-dialog">
+    <dialog id="material-apply-dialog" class="scale-dialog light-group-rename-dialog" aria-labelledby="material-apply-title">
         <form id="material-apply-form" method="dialog"> <button id="material-apply-close" class="dialog-close"
                 type="button" aria-label="关闭">×</button> <span class="dialog-index">APPLY TO SAME MODEL</span>
-            <h2>应用到同类物件</h2>
+            <h2 id="material-apply-title">应用到同类物件</h2>
             <p>会把当前物件的材质风格、逐槽颜色与表面参数复制给 <strong id="material-apply-count"></strong>，覆盖它们原有的材质改动。此操作可以用撤销回退。</p>
             <label class="material-apply-option"><input id="material-apply-include-hidden" type="checkbox"
                     checked><span>同时应用到其它楼层被隐藏的物件</span></label>
@@ -179,11 +180,11 @@
         </form>
     </dialog>
 
-    <dialog id="export-overwrite-dialog" class="scale-dialog export-notice-dialog">
+    <dialog id="export-overwrite-dialog" class="scale-dialog export-notice-dialog" aria-labelledby="export-overwrite-title">
         <form method="dialog">
             <button id="export-overwrite-close" class="dialog-close" type="button" aria-label="关闭同名导图提示">×</button>
             <span class="dialog-index">EXPORT EXISTS</span>
-            <h2 class="hos-modal-title">同名导图已经存在</h2>
+            <h2 id="export-overwrite-title" class="hos-modal-title">同名导图已经存在</h2>
             <p>导图“<strong id="export-overwrite-name"></strong>”已经保存在 NAS 中。覆盖会整体替换原文件夹，原来存在但本次未勾选的文件也会删除。</p>
             <div class="export-notice-summary"><span>已有仪表盘引用</span><strong>同名图片将自动更新</strong></div>
             <div class="dialog-actions hos-modal-footer">
@@ -194,7 +195,8 @@
         </form>
     </dialog>
 
-    <dialog id="export-complete-dialog" class="scale-dialog export-notice-dialog export-complete-dialog">
+    <dialog id="export-complete-dialog" class="scale-dialog export-notice-dialog export-complete-dialog"
+        aria-labelledby="export-complete-title">
         <form method="dialog">
             <button id="export-complete-close" class="dialog-close" type="button" aria-label="关闭导图完成提示">×</button>
             <span class="dialog-index">EXPORT COMPLETE</span>
@@ -207,11 +209,11 @@
         </form>
     </dialog>
 
-    <dialog id="export-dialog" class="export-dialog">
+    <dialog id="export-dialog" class="export-dialog" aria-labelledby="export-dialog-title">
         <div class="export-workspace">
             <header class="export-heading">
                 <div><span class="dialog-index">EXPORT WORKSPACE</span>
-                    <h2>导出3D户型图</h2>
+                    <h2 id="export-dialog-title">导出3D户型图</h2>
                     <small>当前风格：<span id="export-scene-style">默认风格</span> · 导出包含临时隐藏物品</small>
                     <p>先确定图像比例，再拖动、缩放和旋转户型，所有导出层将使用完全相同的视角。</p>
                 </div><button id="export-close" type="button" aria-label="关闭导图工作区">×</button>

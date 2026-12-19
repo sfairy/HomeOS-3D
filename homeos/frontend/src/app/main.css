@@ -323,11 +323,13 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
   border-radius: var(--hos-radius-pill);
   background: linear-gradient(
     to right,
-    var(--track-fill-from, var(--accent-from, var(--accent, #0a84ff))) 0%,
-    var(--track-fill-to, var(--accent-to, var(--accent, #0a84ff))) var(--progress-pct, var(--progress, 0%)),
-    var(--track-bg, rgba(255, 255, 255, 0.04)) var(--progress-pct, var(--progress, 0%)),
-    var(--track-bg, rgba(255, 255, 255, 0.04)) 100%
+    var(--track-fill-from, var(--accent-from, var(--hos-range-ui-fill-from, #ffab3d))) 0%,
+    var(--track-fill-to, var(--accent-to, var(--hos-range-ui-fill-to, #ffd88c)))
+      var(--progress-pct, var(--progress, 0%)),
+    var(--track-bg, var(--hos-range-ui-track, rgba(255, 255, 255, 0.1))) var(--progress-pct, var(--progress, 0%)),
+    var(--track-bg, var(--hos-range-ui-track, rgba(255, 255, 255, 0.1))) 100%
   );
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num-slider):not(.alert-dnd-range):not(
@@ -337,8 +339,9 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
 ):not(.i3d-opacity-range):not(.vox-range):not(.mts-range)::-moz-range-track {
   height: 6px;
   border-radius: var(--hos-radius-pill);
-  background: var(--track-bg, rgba(255, 255, 255, 0.04));
+  background: var(--track-bg, var(--hos-range-ui-track, rgba(255, 255, 255, 0.1)));
   border: none;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num-slider):not(.alert-dnd-range):not(
@@ -350,8 +353,8 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
   border-radius: var(--hos-radius-pill);
   background: linear-gradient(
     to right,
-    var(--track-fill-from, var(--accent-from, var(--accent, #0a84ff))),
-    var(--track-fill-to, var(--accent-to, var(--accent, #0a84ff)))
+    var(--track-fill-from, var(--accent-from, var(--hos-range-ui-fill-from, #ffab3d))),
+    var(--track-fill-to, var(--accent-to, var(--hos-range-ui-fill-to, #ffd88c)))
   );
 }
 
@@ -366,14 +369,15 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
 ):not(.i3d-opacity-range):not(.vox-range):not(.mts-range)::-webkit-slider-thumb {
   appearance: none;
   cursor: pointer;
-  background: #ffffff; /* 必要硬编码：滑块手柄纯白圆点，保证在彩色轨道上的高对比 */
-  border: none;
+  background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+  border: 2px solid var(--hos-range-ui-accent, #ff9d2e);
   border-radius: 50%;
+  box-sizing: border-box;
   width: 24px;
   height: 24px;
   box-shadow:
-    0 2px 8px rgba(0, 0, 0, 0.22),
-    0 0 0 4px rgba(var(--accent-rgb), 0.15);
+    0 2px 8px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(255, 157, 46, 0.16);
   margin-top: -9px;
   transition:
     transform 0.4s var(--ease-bounce),
@@ -390,8 +394,8 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
 ):not(.i3d-opacity-range):not(.vox-range):not(.mts-range)::-webkit-slider-thumb:hover {
   transform: scale(1.1);
   box-shadow:
-    0 3px 12px rgba(0, 0, 0, 0.28),
-    0 0 0 6px rgba(var(--accent-rgb), 0.12);
+    0 3px 12px rgba(0, 0, 0, 0.38),
+    0 0 0 5px rgba(255, 157, 46, 0.14);
 }
 
 /** thumb 拖拽中：放大 1.18 倍 + 光晕进一步扩大 */
@@ -402,8 +406,8 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
 ):not(.i3d-opacity-range):not(.vox-range):not(.mts-range):active::-webkit-slider-thumb {
   transform: scale(1.18);
   box-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.32),
-    0 0 0 8px rgba(var(--accent-rgb), 0.08);
+    0 4px 16px rgba(0, 0, 0, 0.42),
+    0 0 0 7px rgba(255, 157, 46, 0.1);
 }
 
 /* ---- 6b. 共享紧凑滑块（设置页 / 媒体音量等） ---- */
@@ -427,11 +431,13 @@ input[type="range"].sm-emergency-range::-webkit-slider-runnable-track {
   border-radius: var(--hos-radius-pill);
   background: linear-gradient(
     to right,
-    var(--track-fill-from, var(--accent-from, var(--accent, #0a84ff))) 0%,
-    var(--track-fill-to, var(--accent-to, var(--accent, #0a84ff))) var(--progress-pct, var(--progress, 0%)),
-    var(--track-bg, var(--premium-border-strong)) var(--progress-pct, var(--progress, 0%)),
-    var(--track-bg, var(--premium-border-strong)) 100%
+    var(--track-fill-from, var(--accent-from, var(--hos-range-ui-fill-from, #ffab3d))) 0%,
+    var(--track-fill-to, var(--accent-to, var(--hos-range-ui-fill-to, #ffd88c)))
+      var(--progress-pct, var(--progress, 0%)),
+    var(--track-bg, var(--hos-range-ui-track, rgba(255, 255, 255, 0.1))) var(--progress-pct, var(--progress, 0%)),
+    var(--track-bg, var(--hos-range-ui-track, rgba(255, 255, 255, 0.1))) 100%
   );
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 input[type="range"].hos-range::-moz-range-track,
@@ -439,8 +445,9 @@ input[type="range"].media-range::-moz-range-track,
 input[type="range"].sm-emergency-range::-moz-range-track {
   height: 6px;
   border-radius: var(--hos-radius-pill);
-  background: var(--track-bg, var(--premium-glass-bg-hover));
+  background: var(--track-bg, var(--hos-range-ui-track, rgba(255, 255, 255, 0.1)));
   border: none;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 input[type="range"].hos-range::-moz-range-progress,
@@ -450,8 +457,8 @@ input[type="range"].sm-emergency-range::-moz-range-progress {
   border-radius: var(--hos-radius-pill);
   background: linear-gradient(
     to right,
-    var(--track-fill-from, var(--accent-from, var(--accent, #0a84ff))),
-    var(--track-fill-to, var(--accent-to, var(--accent, #0a84ff)))
+    var(--track-fill-from, var(--accent-from, var(--hos-range-ui-fill-from, #ffab3d))),
+    var(--track-fill-to, var(--accent-to, var(--hos-range-ui-fill-to, #ffd88c)))
   );
 }
 
@@ -460,13 +467,16 @@ input[type="range"].media-range::-webkit-slider-thumb,
 input[type="range"].sm-emergency-range::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
+  box-sizing: border-box;
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #ffffff; /* 必要硬编码：滑块手柄纯白圆点，保证在彩色轨道上的高对比 */
-  border: 2px solid rgba(255, 255, 255, 0.28);
+  background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+  border: 2px solid var(--hos-range-ui-accent, #ff9d2e);
   margin-top: -6px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(255, 157, 46, 0.16);
   cursor: pointer;
   position: relative;
   z-index: 1;
@@ -475,12 +485,15 @@ input[type="range"].sm-emergency-range::-webkit-slider-thumb {
 input[type="range"].hos-range::-moz-range-thumb,
 input[type="range"].media-range::-moz-range-thumb,
 input[type="range"].sm-emergency-range::-moz-range-thumb {
+  box-sizing: border-box;
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #ffffff; /* 必要硬编码：滑块手柄纯白圆点，保证在彩色轨道上的高对比 */
-  border: 2px solid rgba(255, 255, 255, 0.28);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+  border: 2px solid var(--hos-range-ui-accent, #ff9d2e);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(255, 157, 46, 0.16);
   cursor: pointer;
 }
 
@@ -519,16 +532,17 @@ input[type="range"].hos-range-ui {
   /* 1px 描边正好吃掉轨道上下沿，填充 / 灰槽画满 6px 内容盒 */
   height: 8px;
   padding: 0;
-  border: 1px solid var(--muted, var(--hos-line-3));
+  border: 1px solid var(--hos-range-ui-track, rgba(255, 255, 255, 0.1));
   border-radius: var(--hos-radius-pill);
   outline: none;
   background: linear-gradient(
     to right,
-    var(--hos-range-ui-accent) 0,
-    var(--hos-range-ui-accent) var(--progress-pct, 0%),
-    var(--line, var(--hos-line-2)) var(--progress-pct, 0%),
-    var(--line, var(--hos-line-2)) 100%
+    var(--hos-range-ui-fill-from, #ffab3d) 0,
+    var(--hos-range-ui-fill-to, #ffd88c) var(--progress-pct, 0%),
+    var(--hos-range-ui-track, rgba(255, 255, 255, 0.1)) var(--progress-pct, 0%),
+    var(--hos-range-ui-track, rgba(255, 255, 255, 0.1)) 100%
   );
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
 
@@ -542,13 +556,17 @@ input[type="range"].hos-range-ui::-webkit-slider-runnable-track {
 input[type="range"].hos-range-ui::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
+  box-sizing: border-box;
   width: 16px;
   height: 16px;
   /* 轨道内容盒 6px，圆点 16px：上移 (16 - 6) / 2 才正好居中 8px 轨道 */
   margin-top: -5px;
-  border: 0;
+  border: 2px solid var(--hos-range-ui-accent, #ff9d2e);
   border-radius: 50%;
-  background: var(--hos-range-ui-accent);
+  background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(255, 157, 46, 0.16);
 }
 
 input[type="range"].hos-range-ui::-moz-range-track {
@@ -556,21 +574,26 @@ input[type="range"].hos-range-ui::-moz-range-track {
   height: 6px;
   border: 0;
   border-radius: var(--hos-radius-pill);
-  background: var(--line, var(--hos-line-2));
+  background: var(--hos-range-ui-track, rgba(255, 255, 255, 0.1));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 input[type="range"].hos-range-ui::-moz-range-progress {
   height: 6px;
   border-radius: var(--hos-radius-pill);
-  background: var(--hos-range-ui-accent);
+  background: linear-gradient(to right, var(--hos-range-ui-fill-from, #ffab3d), var(--hos-range-ui-fill-to, #ffd88c));
 }
 
 input[type="range"].hos-range-ui::-moz-range-thumb {
+  box-sizing: border-box;
   width: 16px;
   height: 16px;
-  border: 0;
+  border: 2px solid var(--hos-range-ui-accent, #ff9d2e);
   border-radius: 50%;
-  background: var(--hos-range-ui-accent);
+  background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(255, 157, 46, 0.16);
 }
 
 /* 原生滑块禁用时会整体压暗；自绘轨道没有这层默认表现，必须自己补，
@@ -612,6 +635,10 @@ input[type="range"].hos-range-ui:disabled {
    * 已经过审的观感割裂。宿主若要自己的色相，在宿主规则里写一行覆盖即可。
    */
   --hos-range-ui-accent: #f2a20d;
+  /* 统一滑条配色：琥珀渐变填充 + 中性玻璃凹槽 + 象牙拇指（与设备弹窗同一套暖色系）。 */
+  --hos-range-ui-fill-from: #ffab3d;
+  --hos-range-ui-fill-to: #ffd88c;
+  --hos-range-ui-track: rgba(255, 255, 255, 0.1);
   --accent-rgb: 10, 132, 255; /* 主色调 RGB，供 rgba() 使用 */
   --accent-rose: #ff375f; /* 玫瑰红 */
 
@@ -1690,8 +1717,10 @@ html[data-glass-effect="static"] .popup-shell {
    为什么写成 `:root :focus-visible`：那些 `outline: none` 挂在类/属性选择器上
    （特异性 0,1,0～0,1,1），单写 `:focus-visible`（0,1,0）压不住；
    加一层 `:root` 提到 0,2,0，既够用又不引入 `!important`（样式棘轮会拦）。
-   只影响 `:focus-visible`（键盘聚焦），鼠标点击不会出现焦点环。 */
-:root :focus-visible {
+   只影响 `:focus-visible`（键盘聚焦），鼠标点击不会出现焦点环。
+   弹窗容器（dialog / role=dialog）和程序化聚焦目标（tabindex=-1）不画外框：
+   否则 showRuntimeDialog 的 dialog.focus() 会在整张弹窗卡片外描一圈焦点环。 */
+:root :where(:not(dialog, [role="dialog"], [tabindex="-1"])):focus-visible {
   outline: var(--hos-focus-outline);
   outline-offset: 2px;
 }

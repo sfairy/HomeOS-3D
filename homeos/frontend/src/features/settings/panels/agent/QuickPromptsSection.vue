@@ -163,7 +163,7 @@ onScopeDispose(() => {
           title="删除这一条"
           @click="removeRow(index)"
         >
-          <Trash2 class="w-4 h-4" />
+          <Trash2 class="wk-w-16 wk-h-16" />
         </button>
       </div>
 
@@ -174,11 +174,11 @@ onScopeDispose(() => {
 
     <div class="aqp-actions">
       <button type="button" class="settings-btn-ghost" :disabled="!canAdd" @click="addRow">
-        <Plus class="w-4 h-4" />
+        <Plus class="wk-w-16 wk-h-16" />
         {{ canAdd ? '添加一条' : `最多 ${AGENT_QUICK_PROMPT_LIMITS.maxItems} 条` }}
       </button>
       <button type="button" class="settings-btn-ghost" @click="resetToDefault">
-        <RotateCcw class="w-4 h-4" />
+        <RotateCcw class="wk-w-16 wk-h-16" />
         恢复默认
       </button>
       <span class="aqp-actions__spacer"></span>
@@ -191,7 +191,7 @@ onScopeDispose(() => {
         :disabled="!dirty || saving"
         @click="save"
       >
-        <Save class="w-4 h-4" />
+        <Save class="wk-w-16 wk-h-16" />
         {{ saving ? '保存中…' : '保存快捷指令' }}
       </button>
     </div>
@@ -202,15 +202,15 @@ onScopeDispose(() => {
 .aqp-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--wk-space-2);
+  margin-top: var(--wk-space-3);
 }
 
 /* 四列：文案短、指令长、说明最短、删除按钮定宽；窄栏折成三行 */
 .aqp-row {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr) minmax(0, 1fr) auto;
-  gap: 8px;
+  gap: var(--wk-space-2);
   align-items: center;
 }
 
@@ -230,7 +230,7 @@ onScopeDispose(() => {
 }
 
 .aqp-empty {
-  padding: 12px 0;
+  padding: var(--wk-space-3) 0;
   font-size: var(--set-fs-micro);
   color: var(--set-text-secondary);
 }
@@ -239,8 +239,8 @@ onScopeDispose(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 14px;
+  gap: var(--wk-space-2);
+  margin-top: var(--wk-space-3-5);
 }
 
 .aqp-actions__spacer {

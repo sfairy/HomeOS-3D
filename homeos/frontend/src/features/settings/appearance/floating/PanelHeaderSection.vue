@@ -61,14 +61,14 @@ const floatingFlowSteps = computed((): SettingsFlowStep[] => [
             :class="['fp-overview-actions__lock', isAfhLocked ? 'fp-lock-btn' : 'fp-unlock-btn']"
             @click="emit('toggle-afh-lock')"
           >
-            <Lock v-if="isAfhLocked" class="w-3.5 h-3.5" />
-            <Unlock v-else class="w-3.5 h-3.5" />
+            <Lock v-if="isAfhLocked" class="wk-w-14 wk-h-14" />
+            <Unlock v-else class="wk-w-14 wk-h-14" />
             <span>{{ isAfhLocked ? '解锁拖拽' : '锁定拖拽' }}</span>
           </button>
           <PopoutMenu v-model="showAddFloating" :width="224" :max-height="320">
             <template #trigger>
               <button type="button" class="settings-btn-accent fp-overview-actions__add">
-                <Plus class="w-3.5 h-3.5" />
+                <Plus class="wk-w-14 wk-h-14" />
                 {{ '添加组件' }}
               </button>
             </template>
@@ -80,7 +80,7 @@ const floatingFlowSteps = computed((): SettingsFlowStep[] => [
 
     <FlowBand
       :steps="floatingFlowSteps"
-      class="fp-flow-band mt-4"
+      class="fp-flow-band wk-mt-4"
       band-class="fp-flow-band__shell"
       collapsible
       default-collapsed

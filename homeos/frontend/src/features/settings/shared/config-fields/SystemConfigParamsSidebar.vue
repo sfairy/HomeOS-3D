@@ -2,7 +2,7 @@
 <template>
   <aside class="params-sidebar">
     <div class="params-sidebar__search">
-      <Search class="w-4 h-4 shrink-0 opacity-40" aria-hidden="true" />
+      <Search class="wk-w-16 wk-h-16 wk-shrink-0 wk-opacity-40" aria-hidden="true" />
       <input
         ref="searchRef"
         :value="globalSearch"
@@ -22,7 +22,7 @@
         :aria-label="'清除搜索'"
         @click="emit('update:globalSearch', '')"
       >
-        <X class="w-3.5 h-3.5" />
+        <X class="wk-w-14 wk-h-14" />
       </button>
     </div>
 
@@ -38,7 +38,7 @@
           :aria-expanded="isCategoryExpanded(cat.id)"
           @click="toggleCategory(cat.id)"
         >
-          <component :is="cat.icon" class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <component :is="cat.icon" class="wk-w-14 wk-h-14 wk-shrink-0" aria-hidden="true" />
           <span class="params-sidebar__group-label">{{ cat.label }}</span>
           <span class="params-sidebar__group-count">
             <span v-if="categoryPendingCount(cat)" class="params-sidebar__pending-dot" />
@@ -68,7 +68,7 @@
           >
             <component
               :is="sectionMeta(section.key).icon"
-              class="w-3.5 h-3.5 shrink-0 opacity-70"
+              class="wk-w-14 wk-h-14 wk-shrink-0 wk-opacity-70"
               aria-hidden="true"
             />
             <span class="params-sidebar__item-label" :title="section.label">{{ section.label }}</span>
@@ -136,6 +136,7 @@
 </template>
 
 <script setup>
+import { nextTick, onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Search, X, ChevronDown } from '@lucide/vue'
 import {
@@ -183,6 +184,24 @@ const {
   onDelegatedAction,
   sectionMeta,
 } = useSystemConfigParamsSidebar(props, emit)
+
+async function scrollActiveIntoView() {
+  await nextTick()
+  const nav = navRef.value
+  if (!nav) return
+  const active = nav.querySelector('.params-sidebar__item--active')
+  if (active && typeof active.scrollIntoView === 'function') {
+    active.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }
+}
+
+onMounted(scrollActiveIntoView)
+watch(
+  () => [props.activeSection, props.activeCategory, props.expertMode],
+  () => {
+    scrollActiveIntoView()
+  },
+)
 
 function sectionMatchCount(sectionKey) {
   return Number(props.searchMatchMap?.[sectionKey] || 0)

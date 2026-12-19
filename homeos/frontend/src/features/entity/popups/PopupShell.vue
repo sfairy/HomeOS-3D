@@ -22,10 +22,8 @@
 <script setup lang="ts">
 /** 实体弹窗通用外壳：基于 AnchoredPopupShell 封装锚点定位、强调色与滑动关闭。 */
 import { computed } from 'vue'
-import { getEntityDomain } from '@homeos/shared'
 import AnchoredPopupShell from '@/features/entity/popups/AnchoredPopupShell.vue'
 import { useEntityPopupAnchor } from '@/domain/entity/popup/use-entity-popup-anchor'
-import { entityDomainColor } from '@/kernel/index'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import { hexToRgbChannels } from '@/kernel/ui/color'
 
@@ -65,12 +63,14 @@ const innerClasses = computed(() => {
 })
 
 const shellStyle = computed(() => {
-  const domain = getEntityDomain(props.entity?.entity_id)
-  const accent = props.accent || entityDomainColor(domain)
+  // 展示/弹层统一琥珀强调；保留显式 accent 入参供数据可视化扩展，但不再按域名回退成蓝/紫色。
+  const accent = props.accent || 'var(--wk-accent, #ff9d2e)'
+  const accentRgb =
+    props.accentRgb || (accent.includes('var(') ? 'var(--wk-accent-rgb, 255, 157, 46)' : hexToRgbChannels(accent))
   return {
     width: `${props.width}px`,
     '--hos-color-accent': accent,
-    '--hos-color-accent-rgb': props.accentRgb || hexToRgbChannels(accent),
+    '--hos-color-accent-rgb': accentRgb,
   }
 })
 

@@ -4,7 +4,7 @@
     <header class="sm-mode-head">
       <div class="sm-mode-head__top">
         <div :class="['sm-mode-head__icon', modeBg(modeKey)]" aria-hidden="true">
-          <component :is="modeIcon(modeKey)" class="w-5 h-5" :class="modeIconColor(modeKey)" />
+          <component :is="modeIcon(modeKey)" class="wk-w-20 wk-h-20" :class="modeIconColor(modeKey)" />
         </div>
         <div class="sm-mode-head__main">
           <div class="sm-mode-head__title-row">
@@ -84,17 +84,17 @@
       <div class="sm-actions-head">
         <div class="sm-actions-head__copy">
           <h3 class="sm-actions-title">
-            <Zap class="w-3.5 h-3.5 smc-text-warn" />
+            <Zap class="wk-w-14 wk-h-14 smc-text-warn" />
             {{ '联动动作' }}
           </h3>
           <p class="sm-actions-sub">{{ '实体服务调用列表，自上而下依次执行' }}</p>
         </div>
         <div class="sm-actions-btns">
           <button type="button" class="sm-btn sm-btn--batch" @click="showBatch = !showBatch">
-            <Layers class="w-3 h-3" /> {{ showBatch ? '收起批量' : '批量添加' }}
+            <Layers class="wk-w-12 wk-h-12" /> {{ showBatch ? '收起批量' : '批量添加' }}
           </button>
           <button type="button" class="sm-btn sm-btn--add" @click="$emit('addAction')">
-            <Plus class="w-3 h-3" /> {{ '单条添加' }}
+            <Plus class="wk-w-12 wk-h-12" /> {{ '单条添加' }}
           </button>
         </div>
       </div>
@@ -132,7 +132,7 @@
         <div v-if="batchDomain" class="sm-batch-entities">
           <div class="sm-batch-entities__head">
             <span>{{ '选择目标实体' }}</span>
-            <div class="flex gap-2">
+            <div class="wk-flex wk-gap-2">
               <button
                 type="button"
                 class="sm-link"
@@ -162,16 +162,16 @@
 
       <div v-if="!mode.actions?.length" class="sm-empty">
         <div class="sm-empty__icon">
-          <Zap class="w-5 h-5" />
+          <Zap class="wk-w-20 wk-h-20" />
         </div>
         <p class="sm-empty__title">{{ '暂无联动动作' }}</p>
         <p class="sm-empty__desc">{{ '切换到此场景时不会执行任何设备操作' }}</p>
         <div class="sm-empty__actions">
           <button type="button" class="sm-btn sm-btn--add" @click="$emit('addAction')">
-            <Plus class="w-3 h-3" /> {{ '添加第一条' }}
+            <Plus class="wk-w-12 wk-h-12" /> {{ '添加第一条' }}
           </button>
           <button type="button" class="sm-btn sm-btn--batch" @click="showBatch = true">
-            <Layers class="w-3 h-3" /> {{ '批量添加' }}
+            <Layers class="wk-w-12 wk-h-12" /> {{ '批量添加' }}
           </button>
         </div>
       </div>

@@ -17,7 +17,7 @@
         <div class="diag-hero-layout">
           <div class="diag-hero-main">
             <div :class="['diag-hero-orb', `diag-hero-orb--${overallStatus.tone}`]">
-              <component :is="overallStatus.icon" class="w-5 h-5 shrink-0" />
+              <component :is="overallStatus.icon" class="wk-w-20 wk-h-20 wk-shrink-0" />
               <span class="diag-hero-orb__ring" aria-hidden="true" />
             </div>
             <div class="diag-hero-copy">
@@ -33,7 +33,7 @@
             class="diag-hero-chip"
             :title="'上次拉取诊断数据的时间'"
           >
-            <RefreshCw class="w-4 h-4 shrink-0" />
+            <RefreshCw class="wk-w-16 wk-h-16 wk-shrink-0" />
             <div class="diag-hero-chip__text">
               <span class="diag-hero-chip__label">{{ '上次刷新' }}</span>
               <span class="diag-hero-chip__val">{{ lastFetched }}</span>
@@ -116,7 +116,7 @@
           :style="{ '--tile-accent': tile.accent }"
         >
           <div class="diag-metric-tile__icon">
-            <component :is="tile.icon" class="w-4 h-4" />
+            <component :is="tile.icon" class="wk-w-16 wk-h-16" />
           </div>
           <div class="diag-metric-tile__body">
             <span :class="['diag-metric-tile__val', tile.small && 'diag-metric-tile__val--sm']">
@@ -148,7 +148,7 @@
             aria-hidden="true"
           />
           <div class="diag-service-card__icon">
-            <component :is="card.icon" class="w-6 h-6" />
+            <component :is="card.icon" class="wk-w-24 wk-h-24" />
           </div>
           <div class="diag-service-card__body">
             <span class="diag-service-card__label">{{ card.label }}</span>
@@ -179,7 +179,7 @@
           </div>
           <div class="diag-kv-item">
             <span class="diag-kv-item__k">{{ 'WebSocket' }}</span>
-            <span class="diag-kv-item__v font-mono">{{ wsClients }} {{ '客户端' }}</span>
+            <span class="diag-kv-item__v wk-font-mono">{{ wsClients }} {{ '客户端' }}</span>
           </div>
           <div class="diag-kv-item">
             <span class="diag-kv-item__k">{{ '前端 Trace' }}</span>
@@ -227,7 +227,7 @@
           :style="{ '--tile-accent': tile.accent }"
         >
           <div class="diag-metric-tile__icon">
-            <component :is="tile.icon" class="w-4 h-4" />
+            <component :is="tile.icon" class="wk-w-16 wk-h-16" />
           </div>
           <div class="diag-metric-tile__body">
             <span :class="['diag-metric-tile__val', tile.small && 'diag-metric-tile__val--sm']">
@@ -242,7 +242,7 @@
       <div class="diag-gauge-grid">
         <div class="diag-gauge-card diag-gauge-card--cpu">
           <div class="diag-gauge-card__head">
-            <span class="diag-gauge-card__title"><Cpu class="w-5 h-5" /> CPU</span>
+            <span class="diag-gauge-card__title"><Cpu class="wk-w-20 wk-h-20" /> CPU</span>
             <span :class="['diag-gauge-card__pct', cpuPct >= 85 && 'diag-gauge-card__pct--warn']"
               >{{ cpuPct }}%</span
             >
@@ -260,7 +260,7 @@
         </div>
         <div class="diag-gauge-card diag-gauge-card--memory">
           <div class="diag-gauge-card__head">
-            <span class="diag-gauge-card__title"><Database class="w-5 h-5" /> {{ '堆内存' }}</span>
+            <span class="diag-gauge-card__title"><Database class="wk-w-20 wk-h-20" /> {{ '堆内存' }}</span>
             <span
               :class="[
                 'diag-gauge-card__pct',
@@ -295,7 +295,7 @@
           </div>
           <div class="diag-kv-item">
             <span class="diag-kv-item__k">{{ '后端版本' }}</span>
-            <span class="diag-kv-item__v font-mono">{{ health?.version ?? '—' }}</span>
+            <span class="diag-kv-item__v wk-font-mono">{{ health?.version ?? '—' }}</span>
           </div>
           <div class="diag-kv-item">
             <span class="diag-kv-item__k">{{ 'RSS / 堆' }}</span>
@@ -303,14 +303,14 @@
           </div>
           <div v-if="memoryDetail" class="diag-kv-item">
             <span class="diag-kv-item__k">{{ '实体 L1 缓存' }}</span>
-            <span class="diag-kv-item__v font-mono"
+            <span class="diag-kv-item__v wk-font-mono"
               >~{{ memoryDetail.estimatedEntityStoreMb }} MB ·
               {{ memoryDetail.entityCount }} 条</span
             >
           </div>
           <div v-if="memoryDetail" class="diag-kv-item">
             <span class="diag-kv-item__k">{{ 'WS 补发缓冲' }}</span>
-            <span class="diag-kv-item__v font-mono"
+            <span class="diag-kv-item__v wk-font-mono"
               >{{ memoryDetail.recentChangesCount }} / {{ memoryDetail.recentChangesMax }}</span
             >
           </div>
@@ -345,7 +345,7 @@
         <div v-if="haSyncLatencyRows.length" class="diag-kv-grid diag-kv-grid--3">
           <div v-for="row in haSyncLatencyRows" :key="row.stage" class="diag-kv-item">
             <span class="diag-kv-item__k">{{ row.label }}</span>
-            <span class="diag-kv-item__v font-mono"
+            <span class="diag-kv-item__v wk-font-mono"
               >p50 {{ row.p50 }} · p99 {{ row.p99 }} · n={{ row.count }}</span
             >
           </div>
@@ -359,27 +359,27 @@
         <div class="diag-kv-grid diag-kv-grid--3">
           <div class="diag-kv-item">
             <span class="diag-kv-item__k">{{ '派生索引重建' }}</span>
-            <span class="diag-kv-item__v font-mono">{{
+            <span class="diag-kv-item__v wk-font-mono">{{
               entitiesStore.perfStats.derivedRebuilds
             }}</span>
           </div>
           <div class="diag-kv-item">
             <span class="diag-kv-item__k">{{ 'WS 批次数' }}</span>
-            <span class="diag-kv-item__v font-mono"
+            <span class="diag-kv-item__v wk-font-mono"
               >{{ entitiesStore.perfStats.wsBatchCount }} ·
               {{ entitiesStore.perfStats.lastWsBatchSize }}</span
             >
           </div>
           <div class="diag-kv-item">
             <span class="diag-kv-item__k">{{ '关键 apply' }}</span>
-            <span class="diag-kv-item__v font-mono"
+            <span class="diag-kv-item__v wk-font-mono"
               >{{ entitiesStore.perfStats.criticalApplyCount }} ·
               {{ entitiesStore.perfStats.lastCriticalApplyMs }}ms</span
             >
           </div>
           <div class="diag-kv-item">
             <span class="diag-kv-item__k">{{ '传感器 apply' }}</span>
-            <span class="diag-kv-item__v font-mono"
+            <span class="diag-kv-item__v wk-font-mono"
               >{{ entitiesStore.perfStats.lastSensorApplyMs }}ms</span
             >
           </div>
@@ -389,7 +389,7 @@
           </div>
           <div class="diag-kv-item">
             <span class="diag-kv-item__k">{{ '待派发队列' }}</span>
-            <span class="diag-kv-item__v font-mono">{{
+            <span class="diag-kv-item__v wk-font-mono">{{
               entitiesStore.getPendingListenerCount()
             }}</span>
           </div>
@@ -409,7 +409,7 @@
             :class="['diag-action-btn', baselineSampling && 'diag-action-btn--active']"
             @click="toggleBaselineSampling"
           >
-            <Activity class="w-5 h-5" />
+            <Activity class="wk-w-20 wk-h-20" />
             {{ baselineSampling ? '停止基线采样' : '开始基线采样' }}
           </button>
           <button
@@ -418,7 +418,7 @@
             :disabled="!canCopyBaseline"
             @click="copyBaselineJson"
           >
-            <Copy class="w-5 h-5" />
+            <Copy class="wk-w-20 wk-h-20" />
             {{ '复制基线 JSON' }}
           </button>
         </div>

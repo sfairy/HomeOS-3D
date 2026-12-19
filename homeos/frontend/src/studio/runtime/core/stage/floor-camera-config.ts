@@ -12,6 +12,15 @@ export function buildFloorCameraConfig(
       pageAppearance.floorCameras?.[pageAppearance.floorSelection] || pageAppearance.camera,
       pageAppearance.floorSelection,
     )),
+    pageAppearance.lightCombinations &&
+      (pageAppearance.lightCombinations = pageAppearance.lightCombinations.map((configCombinationEntry: any) => ({
+        ...configCombinationEntry,
+        ...(configCombinationEntry.focusCamera
+          ? {
+              focusCamera: transformFloorCamera(configCombinationEntry.focusCamera, pageAppearance.floorSelection),
+            }
+          : {}),
+      }))),
     (pageAppearance.lights = (pageAppearance.lights || []).map((configLightEntry: any) => ({
       ...configLightEntry,
       ...(configLightEntry.focusCamera
@@ -44,8 +53,12 @@ export function buildFloorCameraConfig(
   ) {
     for (const environmentGroupName of [
       'airConditioners',
+      'heatingBoilers',
       'airers',
+      'windowOpeners',
+      'doorOpeners',
       'fans',
+      'exhaustFans',
       'airPurifiers',
       'waterHeaters',
       'curtains',

@@ -430,7 +430,7 @@ watch(
                 type="button"
                 class="tab-bar__tab tab-bar__tab--more"
                 :class="{ 'tab-bar__tab--active': navMoreActive || navMoreOpen }"
-                :style="{ '--tab-accent': '#94a3b8', '--tab-icon-accent': '#94a3b8' }"
+                :style="{ '--tab-accent': 'var(--wk-muted, #8794a1)', '--tab-icon-accent': 'var(--wk-muted, #8794a1)' }"
                 :aria-label="'更多导航'"
                 :aria-expanded="navMoreOpen"
                 aria-haspopup="menu"

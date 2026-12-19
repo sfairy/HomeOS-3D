@@ -181,22 +181,22 @@ export function useSecurityModes() {
 
   function modeIconColor(key: string) {
     const map: Record<string, string> = {
-      armed_away: 'text-red-400',
-      armed_home: 'text-amber-400',
-      armed_night: 'text-violet-400',
-      disarmed: 'text-emerald-400',
+      armed_away: 'wk-text-danger',
+      armed_home: 'wk-text-warning',
+      armed_night: 'wk-text-info',
+      disarmed: 'wk-text-success',
     }
-    return map[key] || 'text-gray-400'
+    return map[key] || 'wk-text-muted'
   }
 
   function modeBg(key: string) {
     const map: Record<string, string> = {
-      armed_away: 'bg-red-500/10',
-      armed_home: 'bg-amber-500/10',
-      armed_night: 'bg-violet-500/10',
-      disarmed: 'bg-emerald-500/10',
+      armed_away: 'wk-bg-danger-soft',
+      armed_home: 'wk-bg-warning-soft',
+      armed_night: 'wk-bg-info-soft',
+      disarmed: 'wk-bg-success-soft',
     }
-    return map[key] || 'bg-gray-500/10'
+    return map[key] || 'wk-bg-accent-soft'
   }
 
   const modeAccent = (key: string) =>
@@ -224,7 +224,7 @@ export function useSecurityModes() {
         label: '紧急求助',
         emoji: securityModeTabEmoji('emergency'),
         count: emergencyActionCount(),
-        accent: '#ef4444',
+        accent: 'var(--wk-danger)',
       },
     ]
   })
@@ -494,7 +494,7 @@ function useSecurityModesEmergency() {
       min: 20,
       max: 100,
       variant: 'danger',
-      trackColor: 'rgba(255,255,255,0.1)',
+      trackColor: 'var(--wk-line-strong)',
     })
   })
 

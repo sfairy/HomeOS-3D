@@ -16,7 +16,7 @@
         class="settings-btn-accent"
         @click="showCreateProfile = !showCreateProfile"
       >
-        <Plus class="w-4 h-4" /> {{ '新建方案' }}
+        <Plus class="wk-w-16 wk-h-16" /> {{ '新建方案' }}
       </button>
     </template>
 

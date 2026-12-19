@@ -643,7 +643,7 @@ export function useSetupWizardEnvStep(envMap: ReturnType<typeof useEnvSensorMap>
       id: room.id,
       label: sensorMap.value[room.id]?.label?.trim() || room.defaultLabel,
       emoji: envRoomTabEmoji(room.id),
-      accent: envRoomBound(room.id) ? '#34d399' : '#64748b',
+      accent: envRoomBound(room.id) ? 'var(--wk-success)' : 'var(--wk-muted)',
       count: envRoomBound(room.id) ? String(envRoomSensorCount(room.id)) : undefined,
     })),
   )

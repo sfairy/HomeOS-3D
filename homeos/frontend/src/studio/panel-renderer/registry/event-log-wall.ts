@@ -58,7 +58,7 @@ export function renderEventLogWall(eventLogWallComponent: any, eventLogWallRende
   for (const [eventLogWallColorKey, eventLogWallColorFallback] of [
     ['on', '#fb923c'],
     ['off', '#93c5fd'],
-    ['attr', '#7dd3fc'],
+    ['attr', '#8ec5e4'],
     ['climate', '#67e8f9'],
     ['alert', '#f87171'],
     ['muted', '#9ca3af'],

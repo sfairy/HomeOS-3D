@@ -12,7 +12,7 @@
     <template #actions>
       <RouterLink
         :to="SETTINGS_ROUTES.params('pricing')"
-        class="settings-btn-ghost text-xs shrink-0"
+        class="settings-btn-ghost wk-text-xs wk-shrink-0"
       >
         {{ '阶梯电价' }}
       </RouterLink>

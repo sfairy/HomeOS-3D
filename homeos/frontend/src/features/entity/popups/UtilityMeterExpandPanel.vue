@@ -1,25 +1,25 @@
 <template>
   <div :class="`${prefix}-expand`">
-    <div :class="`${prefix}-expand-tabs`">
-      <button type="button"
+    <div :class="`${prefix}-expand-tabs`" role="tablist" aria-label="用量统计视图">
+      <button type="button" role="tab" :aria-selected="expTab === 'day'"
         :class="[`${prefix}-expand-tab`, expTab === 'day' && `${prefix}-expand-tab--active`]"
         @click.stop="$emit('switchTab', 'day')"
       >
         {{ '日' }}
       </button>
-      <button type="button"
+      <button type="button" role="tab" :aria-selected="expTab === 'month'"
         :class="[`${prefix}-expand-tab`, expTab === 'month' && `${prefix}-expand-tab--active`]"
         @click.stop="$emit('switchTab', 'month')"
       >
         {{ '月' }}
       </button>
-      <button type="button"
+      <button type="button" role="tab" :aria-selected="expTab === 'year'"
         :class="[`${prefix}-expand-tab`, expTab === 'year' && `${prefix}-expand-tab--active`]"
         @click.stop="$emit('switchTab', 'year')"
       >
         {{ '年' }}
       </button>
-      <button type="button"
+      <button type="button" role="tab" :aria-selected="expTab === 'calendar'"
         :class="[`${prefix}-expand-tab`, expTab === 'calendar' && `${prefix}-expand-tab--active`]"
         @click.stop="$emit('switchTab', 'calendar')"
       >
@@ -52,9 +52,11 @@
 
     <div v-if="expTab === 'calendar'" :class="`${prefix}-calendar`">
       <div :class="`${prefix}-calendar-header`">
-        <button type="button" :class="`${prefix}-cal-nav`" @click.stop="$emit('calPrev')">&lt;</button>
+        <button type="button" :class="`${prefix}-cal-nav`" aria-label="上个月" title="上个月"
+          @click.stop="$emit('calPrev')">&lt;</button>
         <span :class="`${prefix}-cal-title`">{{ `${calYear}年${calMonth}月` }}</span>
-        <button type="button" :class="`${prefix}-cal-nav`" @click.stop="$emit('calNext')">&gt;</button>
+        <button type="button" :class="`${prefix}-cal-nav`" aria-label="下个月" title="下个月"
+          @click.stop="$emit('calNext')">&gt;</button>
         <button type="button" :class="`${prefix}-cal-today`" @click.stop="$emit('calToday')">{{ '本月' }}</button>
       </div>
       <div :class="`${prefix}-cal-grid`">

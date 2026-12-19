@@ -6,6 +6,10 @@ import { postHostMessage } from './stage-shared'
 import { vacuumStatusPresentation } from '../../vacuum/vacuum'
 import { syncUnderfloorHeatingVisibility } from '../../climate/underfloor-heating-state'
 import { setMarkerAttr } from './stage-handlers'
+import { carPortraitPanelOpen } from './camera-motion'
+import { documentIdOf } from './entry-id'
+import { devicePopupSettings, popupDeviceKeys, popupSettingsCustomEnabled } from '@/studio/shared/popup-placement'
+import type { PopupDragState } from './popup-drag'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：每次调用现取，等价闭包读值。族内互调留在模块内。 */
 interface StageLayersSyncDeps {
@@ -33,6 +37,7 @@ interface StageLayersSyncDeps {
   collectCoverBindings: any
   fanMotion: any
   isEditing: any
+  popupEditing: any
   text: any
   focusedItemId: any
   televisionSyncSnapshot: any
@@ -48,6 +53,8 @@ interface StageLayersSyncDeps {
   floorTabsElement: any
   toolbarElement: any
   lightPanelSection: any
+  popupDragState?: PopupDragState
+  popupDragHandle?: HTMLElement | null
   combinationPanel?: any
   speakerPanel: any
   /** ⚠ 必须钉死接收者的包装（裸全局转发会 Illegal invocation）。 */
@@ -76,16 +83,6 @@ interface StageLayersSyncDeps {
   canvasElement: any
   outgoingGhostAnimation: any
   lastInteractionMs: any
-}
-
-/** 弹窗布局是否带用户自定义参数（与 `popupPlacement` 内部的 `popupCustomEnabled` 同口径）。 */
-function popupSettingsCustomEnabled(settings: any): boolean {
-  if (!settings || typeof settings !== 'object') return false
-  if (typeof settings.custom === 'boolean') return settings.custom
-  const scale = typeof settings.scale === 'number' && Number.isFinite(settings.scale) ? settings.scale : 1
-  return (
-    scale !== 1 || Number.isFinite(settings.maxHeight) || Number.isFinite(settings.x) || Number.isFinite(settings.y)
-  )
 }
 
 /** 投影仪与音响的状态灯：与 NAS 浮层同一份快照，只是绑定集合不同。 */
@@ -324,8 +321,15 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
         height: height,
       }
     : null
-  // 分类栏的 CSS 宽度（未乘缩放）：Tab 槽位 50px × 个数 + 容器左右内边距 6px
-  const categoryBarWidth = deps.configuredModuleKinds.length * 50 + 6
+  // 分类栏的 CSS 宽度（未乘缩放）：Tab 槽位 50px × 个数 + 容器左右内边距 6px。
+  // 必须以 DOM 里实际可见的页签数量为准：`configuredModuleKinds` 只反映配置里启用的模块，
+  // 而嵌入预览在 `refreshStageUi` 首次运行前会把 6 个页签全量渲染出来；按配置数量（常为 2）
+  // 估算缩放上限会得到 2×，导致 6 个页签在 520px 宽度下溢出并被左右裁掉。
+  const renderedModuleTabCount = deps.navigationLayerElement.querySelectorAll(
+    '.i3d-module-tabs button:not([hidden])',
+  ).length
+  const categoryCount = renderedModuleTabCount || deps.configuredModuleKinds.length || 6
+  const categoryBarWidth = categoryCount * 50 + 6
   /** 分类栏装得下的缩放上限（按舞台宽度收敛，两侧各留 12px，下限 1×）。 */
   const categoryFitScale = Math.max(1, (presentationWidth - 24) / categoryBarWidth)
   const navigationConfig = deps.options.navigation || {},
@@ -461,16 +465,52 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     '--i3d-navigation-bottom',
     Math.max(12, navigationBottomOffset - 50 * categoryScaleFactor) + 'px',
   )
-  const generalPopupSettings = deps.options.popupLayout?.general,
+  const focusedPopupEntry = deps.findBindingById(deps.focusedItemId),
+    focusedPopupKeys = popupDeviceKeys(focusedPopupEntry, deps.focusedItemId),
+    focusedPopupPreset: 'general' | 'camera' = focusedPopupEntry?.deviceKind === 'camera' ? 'camera' : 'general',
+    baseGeneralPopupSettings = devicePopupSettings(deps.options.popupLayout, focusedPopupPreset, focusedPopupKeys)
+  // 画布直接拖动期间先按本地草稿坐标定位；等编辑器回传的 popupLayout 已包含同一坐标后自动释放覆盖。
+  const popupDragOverride = deps.popupDragState?.override
+  let generalPopupSettings = baseGeneralPopupSettings
+  if (popupDragOverride) {
+    const matchesFocusedPopup = popupDragOverride.keys.some((dragKey) => focusedPopupKeys.includes(dragKey))
+    if (!matchesFocusedPopup) {
+      deps.popupDragState && (deps.popupDragState.override = null)
+    } else {
+      const baseMatchesDraggedPosition =
+        baseGeneralPopupSettings &&
+        popupSettingsCustomEnabled(baseGeneralPopupSettings) &&
+        Math.round(Number(baseGeneralPopupSettings.x)) === popupDragOverride.placement.x &&
+        Math.round(Number(baseGeneralPopupSettings.y)) === popupDragOverride.placement.y
+      if (baseMatchesDraggedPosition) {
+        deps.popupDragState && (deps.popupDragState.override = null)
+      } else {
+        generalPopupSettings = {
+          ...(baseGeneralPopupSettings ?? {}),
+          ...popupDragOverride.placement,
+          custom: true,
+        }
+      }
+    }
+  }
+  const isCarPortraitPopup = carPortraitPanelOpen(
+      { options: deps.options, canvasElement: deps.canvasElement },
+      focusedPopupEntry,
+    ),
+    customGeneralPopupSettings = popupSettingsCustomEnabled(generalPopupSettings) ? (generalPopupSettings ?? {}) : {},
+    popupSettings = isCarPortraitPopup
+      ? {
+          ...customGeneralPopupSettings,
+          custom: true,
+          x: 50,
+          y: 90,
+          // 保留用户显式设定的最大高度，仅缺省时退到竖屏小车的紧凑弹窗高度。
+          maxHeight: Number.isFinite(customGeneralPopupSettings.maxHeight) ? customGeneralPopupSettings.maxHeight : 40,
+        }
+      : generalPopupSettings,
     isLightCombinationPanel = deps.lightPanelSection.classList.contains('is-light-combination'),
-    isDefaultLightCombination = isLightCombinationPanel && !popupSettingsCustomEnabled(generalPopupSettings),
+    isDefaultLightCombination = isLightCombinationPanel && !popupSettingsCustomEnabled(popupSettings),
     combinationPanelHeight = 506
-  if (isLightCombinationPanel)
-    writeLayoutStyle(
-      deps.lightPanelSection,
-      '--i3d-combination-height',
-      `${isDefaultLightCombination ? combinationPanelHeight : 460}px`,
-    )
   const popupPlacement = deps.computePopupPlacement({
     width: presentationWidth,
     height: presentationHeight,
@@ -478,19 +518,55 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     panelHeight: isDefaultLightCombination ? combinationPanelHeight : speakerPanelReservedHeight,
     defaultTop: popupDefaultTop,
     defaultScale: 2,
-    settings: isDefaultLightCombination
-      ? { ...(generalPopupSettings || {}), custom: true, maxHeight: 92 }
-      : generalPopupSettings,
+    settings: isDefaultLightCombination ? { custom: true, maxHeight: 92 } : popupSettings,
     fitContent: isDefaultLightCombination,
+    fitHeight: isDefaultLightCombination ? combinationPanelHeight : undefined,
     minContentHeight: lightPanelContentHeight,
   })
+  writeLayoutStyle(deps.lightPanelSection, '--i3d-control-max-height', popupPlacement.maxHeight + 'px')
+  if (isLightCombinationPanel)
+    deps.combinationPanel?.measure?.(isDefaultLightCombination ? combinationPanelHeight : popupPlacement.maxHeight)
   writeLayoutStyle(deps.lightPanelSection, '--i3d-control-top', popupPlacement.top + 'px')
   writeLayoutStyle(deps.lightPanelSection, '--i3d-control-scale', String(popupPlacement.scale))
-  writeLayoutStyle(deps.lightPanelSection, '--i3d-control-max-height', popupPlacement.maxHeight + 'px')
   writeLayoutStyle(deps.lightPanelSection, 'right', popupPlacement.right + 'px')
-  deps.combinationPanel?.measure?.(
-    Math.min(popupPlacement.maxHeight, isDefaultLightCombination ? combinationPanelHeight : 460),
-  )
+  const isPopupDragEnabled =
+    deps.isEditing === true &&
+    deps.popupEditing === true &&
+    !!focusedPopupEntry &&
+    focusedPopupKeys.length > 0 &&
+    !isCarPortraitPopup &&
+    deps.lightPanelSection.classList.contains('is-open')
+  deps.lightPanelSection.classList.toggle('is-popup-draggable', isPopupDragEnabled)
+  if (deps.popupDragState) {
+    deps.popupDragState.geometry = isPopupDragEnabled
+      ? {
+          focusedItemId: deps.focusedItemId,
+          documentId: documentIdOf(focusedPopupEntry) || deps.focusedItemId,
+          keys: focusedPopupKeys,
+          preset: focusedPopupPreset,
+          width: presentationWidth,
+          height: presentationHeight,
+          margin: popupPlacement.margin,
+          scaledWidth: popupPlacement.width,
+          scaledHeight: popupPlacement.height,
+          left: popupPlacement.left,
+          top: popupPlacement.top,
+          scale: popupPlacement.scale,
+        }
+      : null
+  }
+  const popupDragHandle = deps.popupDragHandle
+  if (popupDragHandle) {
+    if (isPopupDragEnabled) {
+      popupDragHandle.hidden = false
+      popupDragHandle.style.left = popupPlacement.left + popupPlacement.width / 2 - 19 * popupPlacement.scale + 'px'
+      popupDragHandle.style.top = popupPlacement.top + 5 * popupPlacement.scale + 'px'
+      popupDragHandle.style.transform = 'scale(' + popupPlacement.scale + ')'
+      popupDragHandle.style.transformOrigin = 'top left'
+    } else {
+      popupDragHandle.hidden = true
+    }
+  }
   writeLayoutStyle(deps.presentationLayerElement, 'width', presentationWidth + 'px')
   writeLayoutStyle(deps.presentationLayerElement, 'height', presentationHeight + 'px')
   writeLayoutStyle(

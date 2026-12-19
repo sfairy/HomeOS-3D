@@ -12,7 +12,7 @@
         <template #actions>
           <button
             type="button"
-            class="settings-btn-ghost shrink-0"
+            class="settings-btn-ghost wk-shrink-0"
             :disabled="patrolling"
             @click="runPatrol"
           >
@@ -29,7 +29,7 @@
         <ul>
           <li v-for="item in conflicts" :key="item.ruleId">{{ item.reason }}</li>
         </ul>
-        <button type="button" class="settings-btn-accent mt-2" :disabled="creating" @click="submit(true)">
+        <button type="button" class="settings-btn-accent wk-mt-2" :disabled="creating" @click="submit(true)">
           {{ editingId ? '仍然保存' : '仍然创建' }}
         </button>
       </div>
@@ -46,23 +46,23 @@
 
         <div class="settings-form-grid settings-form-grid--2 agent-form-block">
           <div>
-            <label class="settings-form-label mb-1.5">规则名称</label>
+            <label class="settings-form-label wk-mb-1.5">规则名称</label>
             <input aria-label="规则名称" v-model="form.name" class="settings-field" type="text" placeholder="客厅无人关灯" />
           </div>
           <div>
-            <label class="settings-form-label mb-1.5">房间</label>
+            <label class="settings-form-label wk-mb-1.5">房间</label>
             <HosSelect v-model="form.areaId" variant="settings" block>
               <option value="">全屋（任意房间）</option>
               <option v-for="area in areas" :key="area.id" :value="area.id">{{ area.name }}</option>
             </HosSelect>
           </div>
           <div>
-            <label class="settings-form-label mb-1.5">无人多少分钟后命中</label>
+            <label class="settings-form-label wk-mb-1.5">无人多少分钟后命中</label>
             <input aria-label="无人多少分钟后命中" v-model.number="form.idleMinutes" class="settings-field" type="number" min="0" max="1440" />
-            <p class="agent-band-hint mt-2">0 表示沿用「主动管家」里的全局阈值</p>
+            <p class="agent-band-hint wk-mt-2">0 表示沿用「主动管家」里的全局阈值</p>
           </div>
           <div>
-            <label class="settings-form-label mb-1.5">目标设备类型</label>
+            <label class="settings-form-label wk-mb-1.5">目标设备类型</label>
             <div class="agent-policy-domains">
               <label v-for="domain in domainOptions" :key="domain.id" class="agent-policy-domain">
                 <input v-model="form.domains" type="checkbox" class="settings-checkbox" :value="domain.id" />
@@ -346,53 +346,53 @@ onMounted(() => {
 
 <style scoped>
 .agent-policy-conflicts {
-  margin-top: 10px;
-  padding: 10px 12px;
+  margin-top: var(--wk-space-2-5);
+  padding: var(--wk-space-2-5) var(--wk-space-3);
   border: 1px solid var(--hos-color-warning, var(--wk-accent));
-  border-radius: 10px;
+  border-radius: var(--wk-radius-nested);
   font-size: var(--wk-fs-sm);
-  color: var(--hos-text-secondary, #cbd5e1);
+  color: var(--hos-text-secondary, var(--wk-ink-body));
 }
 .agent-policy-conflicts__title {
   font-weight: 600;
-  margin-bottom: 4px;
+  margin-bottom: var(--wk-space-1);
 }
 .agent-policy-conflicts ul {
   list-style: disc;
-  padding-left: 16px;
+  padding-left: var(--wk-space-4);
 }
 .agent-policy-domains {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--wk-space-3);
 }
 .agent-policy-domain {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   font-size: var(--wk-fs-base);
 }
 .agent-policy-tag {
-  margin-left: 6px;
-  padding: 0 6px;
+  margin-left: var(--wk-space-1-5);
+  padding: 0 var(--wk-space-1-5);
   border-radius: 999px;
   font-size: var(--wk-fs-sm);
   font-weight: 500;
 }
 .agent-policy-tag[data-tone='on'] {
-  background: rgba(34, 197, 94, 0.16);
-  color: #4ade80;
+  background: rgba(var(--wk-success-rgb), 0.16);
+  color: var(--wk-success-text);
 }
 .agent-policy-tag[data-tone='off'] {
-  background: rgba(137, 148, 157, 0.16);
+  background: rgba(var(--wk-muted-rgb), 0.16);
   color: var(--wk-muted);
 }
 .agent-sched-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: 12px;
+  margin-top: var(--wk-space-3);
 }
 .agent-sched-logs {
-  margin-top: 8px;
+  margin-top: var(--wk-space-2);
 }
 </style>

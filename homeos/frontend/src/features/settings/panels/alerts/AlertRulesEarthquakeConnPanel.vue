@@ -13,19 +13,19 @@
       <template #actions>
         <button
           type="button"
-          class="settings-btn-ghost text-xs shrink-0"
+          class="settings-btn-ghost wk-text-xs wk-shrink-0"
           :disabled="loading"
           @click="$emit('refresh')"
         >
-          <Loader2 v-if="loading" class="w-3.5 h-3.5 animate-spin" />
+          <Loader2 v-if="loading" class="wk-w-14 wk-h-14 wk-animate-spin" />
           刷新
         </button>
       </template>
     </SectionHead>
 
-    <p v-if="hint" class="alert-eew-conn-hint mt-3">{{ hint }}</p>
+    <p v-if="hint" class="alert-eew-conn-hint wk-mt-3">{{ hint }}</p>
 
-    <div class="alert-eew-conn-grid mt-4">
+    <div class="alert-eew-conn-grid wk-mt-4">
       <article
         v-for="src in sources"
         :key="src.id"
@@ -62,7 +62,7 @@
       </article>
     </div>
 
-    <div class="alert-eew-conn-filters mt-4">
+    <div class="alert-eew-conn-filters wk-mt-4">
       <div class="alert-eew-conn-filters__head">
         <p class="alert-eew-conn-filters__title">最近过滤</p>
         <span v-if="filters.length" class="alert-eew-conn-filters__count">{{ filters.length }}</span>

@@ -6,7 +6,7 @@
         <div class="diag-export-banner">
           <div class="diag-export-banner__main">
             <div class="diag-export-banner__orb">
-              <FileText class="w-9 h-9" />
+              <FileText class="wk-w-36 wk-h-36" />
               <span class="diag-export-banner__orb-ring" aria-hidden="true" />
             </div>
             <div class="diag-export-banner__copy">
@@ -29,10 +29,10 @@
               class="diag-action-btn diag-action-btn--primary"
               @click="copyDiag"
             >
-              <Copy class="w-5 h-5" /> {{ '复制诊断' }}
+              <Copy class="wk-w-20 wk-h-20" /> {{ '复制诊断' }}
             </button>
             <button type="button" class="diag-action-btn" @click="downloadDiagTxt">
-              <Download class="w-5 h-5" /> {{ '下载 TXT' }}
+              <Download class="wk-w-20 wk-h-20" /> {{ '下载 TXT' }}
             </button>
           </div>
         </div>
@@ -44,7 +44,7 @@
             :class="['diag-export-field', field.tone && `diag-export-field--${field.tone}`]"
           >
             <span class="diag-export-field__k">{{ field.label }}</span>
-            <span :class="['diag-export-field__v', field.mono && 'font-mono']">{{
+            <span :class="['diag-export-field__v', field.mono && 'wk-font-mono']">{{
               field.value
             }}</span>
           </div>
@@ -52,7 +52,7 @@
 
         <div v-if="diagExportSyncErrors.length" class="diag-export-errors">
           <div class="diag-export-errors__head">
-            <AlertTriangle class="w-5 h-5 shrink-0" />
+            <AlertTriangle class="wk-w-20 wk-h-20 wk-shrink-0" />
             <span>{{ 'HA 联动同步近期异常' }}（{{ diagExportSyncErrors.length }}）</span>
           </div>
           <ul class="diag-export-errors__list">
@@ -77,7 +77,7 @@
         <div class="diag-export-guides">
           <article v-for="guide in diagExportGuides" :key="guide.id" class="diag-export-guide">
             <div class="diag-export-guide__icon" :style="{ '--guide-accent': guide.accent }">
-              <component :is="guide.icon" class="w-6 h-6" />
+              <component :is="guide.icon" class="wk-w-24 wk-h-24" />
             </div>
             <div class="diag-export-guide__body">
               <h4 class="diag-export-guide__title">{{ guide.title }}</h4>
@@ -86,7 +86,7 @@
                 <code v-for="code in guide.codes" :key="code">{{ code }}</code>
               </div>
               <RouterLink v-if="guide.linkTo" :to="guide.linkTo" class="diag-export-guide__link">
-                <Link2 class="w-4 h-4" /> {{ guide.linkLabel }}
+                <Link2 class="wk-w-16 wk-h-16" /> {{ guide.linkLabel }}
               </RouterLink>
             </div>
           </article>
@@ -96,7 +96,7 @@
 
     <SettingsCard v-else-if="loading" full extra-class="diag-metrics-loading-card">
       <div class="diag-metrics-loading">
-        <RefreshCw class="w-8 h-8 animate-spin dl-icon-info-soft" />
+        <RefreshCw class="wk-w-32 wk-h-32 wk-animate-spin dl-icon-info-soft" />
         <p>{{ '正在生成诊断文本…' }}</p>
       </div>
     </SettingsCard>
@@ -111,11 +111,11 @@
       />
       <button
         type="button"
-        class="diag-action-btn diag-action-btn--primary mt-4"
+        class="diag-action-btn diag-action-btn--primary wk-mt-4"
         :disabled="loading"
         @click="fetchAll"
       >
-        <RefreshCw :class="['w-5 h-5', loading && 'animate-spin']" /> {{ '重新加载' }}
+        <RefreshCw :class="['wk-w-20 wk-h-20', loading && 'wk-animate-spin']" /> {{ '重新加载' }}
       </button>
     </SettingsCard>
   </div>

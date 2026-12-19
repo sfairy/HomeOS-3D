@@ -19,7 +19,7 @@
         {{ embedCount ? `${embedCount} 个页面` : '暂无页面' }}
       </span>
       <button type="button" class="settings-btn-accent" @click="addEmbed">
-        <Plus class="w-4 h-4" />
+        <Plus class="wk-w-16 wk-h-16" />
         {{ '添加网页' }}
       </button>
     </template>
@@ -83,7 +83,7 @@
                   :title="'选择图标'"
                   @click.stop="iconPickerOpen = !iconPickerOpen"
                 >
-                  <component :is="embedIconMap[activeEmbed.icon || 'MonitorPlay']" class="w-4 h-4" />
+                  <component :is="embedIconMap[activeEmbed.icon || 'MonitorPlay']" class="wk-w-16 wk-h-16" />
                   <span class="embed-icon-picker__label">{{ embedIconLabel(activeEmbed.icon) }}</span>
                   <ChevronDown
                     :class="[
@@ -117,7 +117,7 @@
                         :aria-label="embedIconLabel(iconName)"
                         @click="pickEmbedIcon(iconName)"
                       >
-                        <component :is="embedIconMap[iconName]" class="w-4 h-4" />
+                        <component :is="embedIconMap[iconName]" class="wk-w-16 wk-h-16" />
                       </button>
                     </div>
                   </Transition>
@@ -170,7 +170,7 @@
                     :aria-label="'复制 URL'"
                     @click="copyEmbedUrl(activeEmbed.url)"
                   >
-                    <Copy class="w-4 h-4" />
+                    <Copy class="wk-w-16 wk-h-16" />
                   </button>
                 </div>
                 <p v-if="embedUrlWarning(activeEmbed.url)" class="embed-hint embed-hint--warn">
@@ -199,7 +199,7 @@
                 class="settings-premium-empty__btn settings-premium-empty__btn--accent"
                 @click="addEmbed"
               >
-                <Plus class="w-3.5 h-3.5" />
+                <Plus class="wk-w-14 wk-h-14" />
                 {{ '添加网页' }}
               </button>
             </template>

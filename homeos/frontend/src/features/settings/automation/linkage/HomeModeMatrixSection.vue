@@ -107,7 +107,7 @@ function setLink(arming: string, value: unknown) {
         </div>
         <button
           type="button"
-          class="toggle-btn shrink-0"
+          class="toggle-btn wk-shrink-0"
           :class="{ on: homeModeLinkOn }"
           :disabled="loading"
           :aria-label="'布防变更 → 家庭模式'"
@@ -118,7 +118,7 @@ function setLink(arming: string, value: unknown) {
       </div>
 
       <div v-if="modesLoading" class="linkage-loading">
-        <Loader2 class="w-5 h-5 animate-spin opacity-40" />
+        <Loader2 class="wk-w-20 wk-h-20 wk-animate-spin wk-opacity-40" />
         <span>{{ '加载家庭模式…' }}</span>
       </div>
       <div v-else class="hm-sec-matrix">

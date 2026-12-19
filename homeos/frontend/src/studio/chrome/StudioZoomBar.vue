@@ -21,15 +21,15 @@ function onPlus() {
 
 <template>
   <div class="sc-zoom-bar" role="group" aria-label="画布缩放">
-    <button type="button" class="sc-btn sc-btn--icon" title="缩小" @click="onMinus">
-      <Minus class="w-3.5 h-3.5" />
+    <button type="button" class="sc-btn sc-btn--icon" aria-label="缩小" title="缩小" @click="onMinus">
+      <Minus class="sc-icon" aria-hidden="true" />
     </button>
     <span class="sc-zoom-bar__label">{{ Math.round(zoom * 100) }}%</span>
-    <button type="button" class="sc-btn sc-btn--icon" title="放大" @click="onPlus">
-      <Plus class="w-3.5 h-3.5" />
+    <button type="button" class="sc-btn sc-btn--icon" aria-label="放大" title="放大" @click="onPlus">
+      <Plus class="sc-icon" aria-hidden="true" />
     </button>
-    <button type="button" class="sc-btn sc-btn--icon" title="适应窗口" @click="emit('fit')">
-      <Maximize2 class="w-3.5 h-3.5" />
+    <button type="button" class="sc-btn sc-btn--icon" aria-label="适应窗口" title="适应窗口" @click="emit('fit')">
+      <Maximize2 class="sc-icon" aria-hidden="true" />
     </button>
   </div>
 </template>

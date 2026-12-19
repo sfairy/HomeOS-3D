@@ -26,17 +26,17 @@
           />
         </template>
       </FlowBand>
-      <div class="bind-energy-dock mt-2.5">
+      <div class="bind-energy-dock wk-mt-2.5">
         <OrchTabs v-model="voiceInputTab" :tabs="voiceInputTabs" plain />
       </div>
-      <div v-show="voiceInputTab === 'mode'" class="mt-2.5 voice-mode-cards">
+      <div v-show="voiceInputTab === 'mode'" class="wk-mt-2.5 voice-mode-cards">
         <button
           type="button"
           class="voice-mode-card"
           :class="{ 'voice-mode-card--active': voice.interactionMode === 'push' }"
           @click="voice.interactionMode = 'push'"
         >
-          <Mic class="w-5 h-5" />
+          <Mic class="wk-w-20 wk-h-20" />
           <span class="voice-mode-card__title">{{ '长按说话' }}</span>
           <span class="voice-mode-card__desc">{{ '按住按钮说话，松手识别' }}</span>
         </button>
@@ -46,13 +46,13 @@
           :class="{ 'voice-mode-card--active': voice.interactionMode === 'wake' }"
           @click="voice.interactionMode = 'wake'"
         >
-          <Radio class="w-5 h-5" />
+          <Radio class="wk-w-20 wk-h-20" />
           <span class="voice-mode-card__title">{{ '唤醒词待命' }}</span>
           <span class="voice-mode-card__desc">{{ '连续聆听，说出唤醒词后下指令' }}</span>
         </button>
       </div>
 
-      <div v-show="voiceInputTab === 'wake'" class="mt-2.5 space-y-3">
+      <div v-show="voiceInputTab === 'wake'" class="wk-mt-2.5 wk-space-y-3">
         <label
           class="voice-toggle-card"
           :class="{ 'voice-toggle-card--on': voice.wakeWordEnabled }"
@@ -80,35 +80,35 @@
           </div>
         </label>
         <div>
-          <label class="settings-form-label mb-1.5">{{ '唤醒词（逗号分隔多个）' }}</label>
+          <label class="settings-form-label wk-mb-1.5">{{ '唤醒词（逗号分隔多个）' }}</label>
           <input aria-label="'小智，你好家居'"
             v-model="wakeWordsText"
             type="text"
             class="settings-field"
             :placeholder="'小智，你好家居'"
           />
-          <div v-if="voice.wakeWords.length" class="voice-wake-chips mt-2">
+          <div v-if="voice.wakeWords.length" class="voice-wake-chips wk-mt-2">
             <span v-for="w in voice.wakeWords" :key="w" class="voice-wake-chip">{{ w }}</span>
           </div>
         </div>
       </div>
 
-      <div v-show="voiceInputTab === 'stt'" class="mt-2.5 space-y-4">
+      <div v-show="voiceInputTab === 'stt'" class="wk-mt-2.5 wk-space-y-4">
         <div>
-          <label class="settings-form-label mb-1.5">{{ '识别引擎' }}</label>
+          <label class="settings-form-label wk-mb-1.5">{{ '识别引擎' }}</label>
           <HosSelect variant="settings" block v-model="voice.sttMode">
             <option value="auto">{{ '自动（HA STT → 浏览器）' }}</option>
             <option value="browser">{{ '浏览器 Web Speech（免 HA STT）' }}</option>
             <option value="ha">{{ 'Home Assistant STT（不回退）' }}</option>
           </HosSelect>
         </div>
-        <div class="space-y-2">
-          <label class="settings-form-label mb-1.5">{{ '本机麦克风' }}</label>
+        <div class="wk-space-y-2">
+          <label class="settings-form-label wk-mb-1.5">{{ '本机麦克风' }}</label>
           <div class="voice-mic-row">
             <HosSelect
               variant="settings"
               block
-              class="flex-1"
+              class="wk-flex-1"
               :model-value="inputDeviceId"
               @update:model-value="setInputDeviceId"
             >
@@ -119,7 +119,7 @@
             </HosSelect>
             <button
               type="button"
-              class="settings-btn-ghost shrink-0"
+              class="settings-btn-ghost wk-shrink-0"
               :disabled="micBusy"
               @click="onRequestMic"
             >
@@ -143,7 +143,7 @@
         </div>
         <div class="settings-form-grid">
           <div>
-            <label class="settings-form-label mb-1.5">{{ '识别语言' }}</label>
+            <label class="settings-form-label wk-mb-1.5">{{ '识别语言' }}</label>
             <input aria-label="'zh-CN'"
               v-model="voice.language"
               type="text"
@@ -152,7 +152,7 @@
             />
           </div>
           <div>
-            <label class="settings-form-label mb-1.5">{{ 'HA STT 实体' }}</label>
+            <label class="settings-form-label wk-mb-1.5">{{ 'HA STT 实体' }}</label>
             <EntityInput
               v-model="voice.sttEntityId"
               :placeholder="'留空自动探测'"
@@ -203,18 +203,18 @@
         </div>
 
         <div class="voice-conv-test">
-          <label class="settings-form-label mb-1.5">{{ 'Assistant 对话测试' }}</label>
+          <label class="settings-form-label wk-mb-1.5">{{ 'Assistant 对话测试' }}</label>
           <div class="voice-conv-test__row">
             <input aria-label="'例如：打开客厅灯'"
               v-model="convTestText"
               type="text"
-              class="settings-field flex-1"
+              class="settings-field wk-flex-1"
               :placeholder="'例如：打开客厅灯'"
               @keyup.enter="runConversationTest"
             />
             <button
               type="button"
-              class="settings-btn-accent shrink-0"
+              class="settings-btn-accent wk-shrink-0"
               :disabled="convTestBusy || !convTestText.trim()"
               @click="runConversationTest"
             >

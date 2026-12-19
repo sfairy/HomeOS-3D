@@ -1,6 +1,6 @@
 .hazard-status-panel {
   margin: 0;
-  padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px);
+  padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5)) var(--hos-panel-padding-compact-x, var(--wk-space-4));
   border-radius: var(--hos-r-2);
   background: rgba(0, 0, 0, 0.18);
   border: var(--hos-hairline) solid var(--hos-color-accent-line);
@@ -9,8 +9,8 @@
 .hazard-status-panel__head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: var(--wk-space-2);
+  margin-bottom: var(--wk-space-2-5);
 }
 
 .hazard-status-panel__title {
@@ -24,7 +24,7 @@
 
 .hazard-status-panel__badge {
   margin-left: auto;
-  padding: 2px 8px;
+  padding: var(--wk-space-0-5) var(--wk-space-2);
   border-radius: var(--hos-r-pill);
   font-size: var(--set-fs-micro, 12px);
   font-weight: 700;
@@ -51,7 +51,7 @@
 .hazard-status-panel__list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -60,9 +60,9 @@
 .hazard-status-row {
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr) auto;
-  gap: 8px;
+  gap: var(--wk-space-2);
   align-items: center;
-  padding: 6px 8px;
+  padding: var(--wk-space-1-5) var(--wk-space-2);
   border-radius: var(--hos-r-2);
   background: rgba(255, 255, 255, 0.02);
 }
@@ -89,7 +89,7 @@
 .hazard-status-row__state {
   font-size: var(--set-fs-micro, 12px);
   font-weight: 700;
-  padding: 2px 6px;
+  padding: var(--wk-space-0-5) var(--wk-space-1-5);
   border-radius: var(--hos-r-pill);
 }
 

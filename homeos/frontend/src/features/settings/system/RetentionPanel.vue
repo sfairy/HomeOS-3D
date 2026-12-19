@@ -10,7 +10,7 @@
   >
     <template #actions>
       <button type="button" class="settings-btn-accent" :disabled="loading" @click="load">
-        <RefreshCw :class="['w-5 h-5', loading && 'animate-spin']" />
+        <RefreshCw :class="['wk-w-20 wk-h-20', loading && 'wk-animate-spin']" />
         {{ '刷新' }}
       </button>
     </template>
@@ -29,7 +29,7 @@
           :disabled="loading"
           @click="load"
         >
-          <RefreshCw :class="['w-3.5 h-3.5', loading && 'animate-spin']" />
+          <RefreshCw :class="['wk-w-14 wk-h-14', loading && 'wk-animate-spin']" />
           {{ '重试' }}
         </button>
       </template>
@@ -98,7 +98,7 @@
               :disabled="saving || !dirty"
               @click="save"
             >
-              <Save :class="['w-4 h-4', saving && 'animate-spin']" />
+              <Save :class="['wk-w-16 wk-h-16', saving && 'wk-animate-spin']" />
               {{ saving ? '保存中…' : '保存策略' }}
             </button>
           </div>
@@ -125,7 +125,7 @@
             :disabled="!batchValid"
             @click="applyBatch"
           >
-            <Layers :class="['w-4 h-4']" />
+            <Layers :class="['wk-w-16 wk-h-16']" />
             {{ '应用到全部' }}
           </button>
           <span class="retention-batch__meta">{{ `共 ${rows.length} 张表` }}</span>
@@ -336,15 +336,15 @@ onMounted(load)
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 16px 20px 14px;
+  gap: var(--wk-space-3);
+  padding: var(--wk-space-4) var(--wk-space-5) var(--wk-space-3-5);
   border-bottom: var(--hos-hairline) solid var(--hos-line-2);
 }
 
 .retention-card__title {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--wk-space-3);
   min-width: 0;
 }
 
@@ -361,7 +361,7 @@ onMounted(load)
 }
 
 .retention-card__hint {
-  margin: 4px 0 0;
+  margin: var(--wk-space-1) 0 0;
   font-size: var(--set-fs-micro, 12px);
   line-height: 1.5;
   color: var(--hos-fg-2);
@@ -370,15 +370,15 @@ onMounted(load)
 .retention-card__actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--wk-space-2-5);
 }
 
 /* 上次清理状态徽标 */
 .retention-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: var(--wk-space-1-5);
+  padding: var(--wk-space-1) var(--wk-space-2-5);
   border-radius: var(--hos-r-pill);
   font-size: var(--set-fs-micro, 12px);
   color: var(--hos-fg-2);
@@ -392,12 +392,12 @@ onMounted(load)
   height: 6px;
   border-radius: 50%;
   background: var(--hos-color-accent);
-  box-shadow: 0 0 6px rgba(250, 204, 21, 0.6);
+  box-shadow: 0 0 6px rgba(var(--wk-warning-rgb), 0.6);
 }
 
 /* 已修改提示 chip */
 .retention-dirty-chip {
-  padding: 4px 10px;
+  padding: var(--wk-space-1) var(--wk-space-2-5);
   border-radius: var(--hos-r-pill);
   font-size: var(--set-fs-micro, 12px);
   color: var(--hos-color-accent);
@@ -413,8 +413,8 @@ onMounted(load)
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px 20px;
+  gap: var(--wk-space-2-5);
+  padding: var(--wk-space-3) var(--wk-space-5);
   border-bottom: var(--hos-hairline) solid var(--hos-line-1);
   background: linear-gradient(
     90deg,
@@ -452,12 +452,12 @@ onMounted(load)
 .retention-stats {
   display: grid;
   grid-template-columns: 1.6fr repeat(3, 1fr);
-  gap: 12px;
-  padding: 16px 20px;
+  gap: var(--wk-space-3);
+  padding: var(--wk-space-4) var(--wk-space-5);
 }
 
 .retention-stat {
-  padding: 14px 16px;
+  padding: var(--wk-space-3-5) var(--wk-space-4);
   border-radius: var(--hos-r-2);
   background: rgba(255, 255, 255, 0.03);
   border: var(--hos-hairline) solid var(--hos-line-2);
@@ -487,7 +487,7 @@ onMounted(load)
 }
 
 .retention-stat__label {
-  margin: 4px 0 0;
+  margin: var(--wk-space-1) 0 0;
   font-size: var(--set-fs-micro, 12px);
   color: var(--hos-fg-2);
 }
@@ -496,8 +496,8 @@ onMounted(load)
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 28px 20px;
+  gap: var(--wk-space-2);
+  padding: calc(var(--wk-space-6) + var(--wk-space-1)) var(--wk-space-5);
 }
 
 .retention-empty__icon {
@@ -522,8 +522,8 @@ onMounted(load)
   display: grid;
   grid-template-columns: 1.6fr 0.7fr 0.8fr 0.9fr;
   align-items: center;
-  gap: 12px;
-  padding: 10px 20px;
+  gap: var(--wk-space-3);
+  padding: var(--wk-space-2-5) var(--wk-space-5);
 }
 
 .retention-table__head {
@@ -559,7 +559,7 @@ onMounted(load)
   bottom: 0;
   width: 3px;
   background: var(--hos-color-accent);
-  border-radius: 0 3px 3px 0;
+  border-radius: 0 var(--wk-radius-control-sm) var(--wk-radius-control-sm) 0;
 }
 
 .retention-table__main {
@@ -574,7 +574,7 @@ onMounted(load)
 }
 
 .retention-table__meta {
-  margin: 4px 0 0;
+  margin: var(--wk-space-1) 0 0;
   font-size: var(--set-fs-micro, 12px);
   color: var(--hos-fg-2);
 }
@@ -599,8 +599,8 @@ onMounted(load)
   /* 高度钉到 sm 档：6px 内边距 + 行高 + 发丝边框凑出 33px。 */
   height: var(--hos-control-h-sm);
   width: 76px;
-  padding: 0 28px 0 8px;
-  border-radius: 8px;
+  padding: 0 calc(var(--wk-space-6) + var(--wk-space-1)) 0 var(--wk-space-2);
+  border-radius: var(--wk-radius-nested);
   border: var(--hos-hairline) solid var(--hos-line-3);
   background: rgba(255, 255, 255, 0.04);
   color: var(--hos-fg-body);
@@ -633,8 +633,8 @@ onMounted(load)
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 20px;
+  gap: var(--wk-space-3);
+  padding: var(--wk-space-2-5) var(--wk-space-5);
   font-size: var(--set-fs-micro, 12px);
   color: var(--hos-fg-2);
   border-top: var(--hos-hairline) solid var(--hos-line-1);
@@ -651,24 +651,24 @@ onMounted(load)
   .retention-table__head,
   .retention-table__row {
     grid-template-columns: 1.3fr 0.6fr 0.7fr 0.8fr;
-    padding: 10px 14px;
+    padding: var(--wk-space-2-5) var(--wk-space-3-5);
   }
   .retention-card__head {
-    padding: 16px 14px 12px;
+    padding: var(--wk-space-4) var(--wk-space-3-5) var(--wk-space-3);
   }
   .retention-batch {
-    padding: 10px 14px;
+    padding: var(--wk-space-2-5) var(--wk-space-3-5);
   }
   .retention-batch__meta {
     margin-left: 0;
     width: 100%;
   }
   .retention-stats {
-    padding: 14px;
-    gap: 10px;
+    padding: var(--wk-space-3-5);
+    gap: var(--wk-space-2-5);
   }
   .retention-table__foot {
-    padding: 10px 14px;
+    padding: var(--wk-space-2-5) var(--wk-space-3-5);
   }
 }
 </style>

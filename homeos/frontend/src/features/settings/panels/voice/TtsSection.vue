@@ -230,7 +230,7 @@
                   :disabled="testingTts || !testTtsText.trim()"
                   @click="onPreview"
                 >
-                  <Loader2 v-if="testingTts" class="vox-test__icon animate-spin" />
+                  <Loader2 v-if="testingTts" class="vox-test__icon wk-animate-spin" />
                   <Volume2 v-else class="vox-test__icon" />
                   {{ '试听' }}
                 </button>
@@ -365,8 +365,8 @@
               :disabled="testingAdvisor"
               @click="$emit('test-daily-advisor')"
             >
-              <Loader2 v-if="testingAdvisor" class="w-3.5 h-3.5 animate-spin" />
-              <Volume2 v-else class="w-3.5 h-3.5" />
+              <Loader2 v-if="testingAdvisor" class="wk-w-14 wk-h-14 wk-animate-spin" />
+              <Volume2 v-else class="wk-w-14 wk-h-14" />
               {{ '试听当前问候' }}
             </button>
           </section>

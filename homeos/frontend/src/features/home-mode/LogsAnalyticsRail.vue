@@ -83,7 +83,7 @@ watch(isNarrow, (narrow) => {
 
 <style scoped>
 .mode-logs-analytics {
-  margin: 0 0 14px;
+  margin: 0 0 var(--wk-space-3-5);
 }
 .mode-logs-analytics__disclosure {
   margin: 0;
@@ -95,11 +95,11 @@ watch(isNarrow, (narrow) => {
 .mode-logs-analytics__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--wk-space-3);
 }
 .mode-logs-analytics__card {
   min-height: 200px;
-  padding: 12px 14px;
+  padding: var(--wk-space-3) var(--wk-space-3-5);
   border-radius: var(--hos-r-3);
   border: var(--hos-hairline, 1px) solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.03);
@@ -110,7 +110,7 @@ watch(isNarrow, (narrow) => {
   font-size: var(--hos-fs-2);
   font-weight: 700;
   color: rgba(255, 255, 255, 0.78);
-  margin-bottom: 6px;
+  margin-bottom: var(--wk-space-1-5);
 }
 .mode-logs-analytics__chart {
   flex: 1;
@@ -126,8 +126,8 @@ watch(isNarrow, (narrow) => {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 9px 14px;
+    gap: var(--wk-space-2-5);
+    padding: var(--wk-space-2-5) var(--wk-space-3-5);
     border-radius: var(--hos-r-3);
     border: var(--hos-hairline, 1px) solid rgba(255, 255, 255, 0.08);
     background: rgba(255, 255, 255, 0.03);
@@ -150,7 +150,7 @@ watch(isNarrow, (narrow) => {
   }
   /* 展开后图表与折叠条之间留一口气，避免贴死。 */
   .mode-logs-analytics__disclosure[open] .mode-logs-analytics__grid {
-    margin-top: 10px;
+    margin-top: var(--wk-space-2-5);
   }
 }
 </style>

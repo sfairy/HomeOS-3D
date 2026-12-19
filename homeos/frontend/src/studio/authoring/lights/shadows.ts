@@ -4,6 +4,7 @@ import { finite } from '../loaders/normalization'
 import { maxTextureUnitLimit, shadowTextureUnits, reservedTextureUnits } from '../scene/payload/scene-payload'
 import { trimSharedGeometryCache, trimSharedMaterialCache } from '../shared-geometry-cache'
 import { activeNaturalWoodLibrary } from '../materials/natural-wood/model-theme'
+import { hasPendingVisibleShaderWarmup, whenVisibleShaderWarmupSettled } from '../scene/shader-precompile'
 
 export function collectShadowCandidates(runtime: StudioAppRuntime, shadowSearchRoot = runtime.appCtx.sceneRootNode) {
   const shadowCandidates: any = []
@@ -155,7 +156,20 @@ export function setupSceneShadows(
   )
 }
 
+const warmupDeferredRuntimes = new WeakSet<object>()
+
 export function setShadowFreeze(runtime: StudioAppRuntime, isFrozen = true) {
+  if (hasPendingVisibleShaderWarmup(runtime.appCtx.threeRenderer)) {
+    // 可见着色器预热还在逐批进行：本帧先不画，避免按需链接整场景 program 把 GPU 进程压垮。
+    if (!warmupDeferredRuntimes.has(runtime)) {
+      warmupDeferredRuntimes.add(runtime)
+      whenVisibleShaderWarmupSettled(runtime.appCtx.threeRenderer).then(() => {
+        warmupDeferredRuntimes.delete(runtime)
+        !runtime.appCtx.isDisposed && runtime.renderStudioFrame()
+      })
+    }
+    return
+  }
   runtime.appCtx.isShadowFrozen &&
     (!runtime.isEmbedStageMode ||
       Math.abs(runtime.appCtx.threeRenderer.getPixelRatio() - runtime.computeRenderPixelRatio(false)) > 0.000001 ||

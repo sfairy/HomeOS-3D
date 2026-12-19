@@ -112,10 +112,10 @@ const props = defineProps({
   theme: {
     type: Object,
     default: () => ({
-      accent: '#fb923c',
-      accentSoft: 'rgba(249, 115, 22, 0.14)',
-      usage: '#4ade80',
-      cost: '#facc15',
+      accent: 'var(--wk-accent, #ff9d2e)',
+      accentSoft: 'var(--wk-accent-soft, rgba(255, 157, 46, 0.12))',
+      usage: 'var(--wk-success, #5fd69a)',
+      cost: 'var(--wk-warning, #ffb020)',
     }),
   },
   title: { type: String, required: true },

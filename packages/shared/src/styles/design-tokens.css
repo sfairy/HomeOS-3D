@@ -217,6 +217,8 @@
      #111820 半透玻璃面板、橙色强调 #ff9d2e、发丝边框、15/9/7 圆角与 36px 表单。
      旧令牌（--hos-* / --premium-* / --set-* / --a-* / --hb-*）只在后台加载域内桥接到这里，
      不反向污染 /devices、/security 等非后台页面。 */
+  --wk-bg-deep-rgb: 10, 15, 20;
+  --wk-bg-rgb: 12, 18, 24;
   --wk-bg-deep: #0a0f14;
   --wk-bg: #0c1218;
   --wk-surface: #111820;
@@ -228,9 +230,13 @@
   --wk-line-strong: rgba(255, 255, 255, 0.16);
   --wk-hairline: rgba(255, 255, 255, 0.09);
   --wk-ink: #f5f7f9;
+  --wk-ink-rgb: 245, 247, 249;
   --wk-ink-body: #d9e0e5;
+  --wk-ink-body-rgb: 217, 224, 229;
   --wk-muted: #8794a1;
+  --wk-muted-rgb: 135, 148, 161;
   --wk-muted-dim: #6f7d88;
+  --wk-muted-dim-rgb: 111, 125, 136;
   --wk-accent: #ff9d2e;
   --wk-accent-rgb: 255, 157, 46;
   --wk-accent-bright: #ffb358;
@@ -256,6 +262,7 @@
   --wk-warning-rgb: 255, 176, 32;
   --wk-info-soft: rgba(67, 210, 230, 0.12);
   --wk-info-line: rgba(67, 210, 230, 0.32);
+  --wk-info-line-strong: rgba(67, 210, 230, 0.5);
   --wk-info-text: #8ce8eb;
   --wk-success-soft: rgba(95, 214, 154, 0.12);
   --wk-success-line: rgba(95, 214, 154, 0.32);
@@ -269,6 +276,29 @@
   --wk-state-active-bg: var(--wk-accent-soft);
   --wk-state-active-line: var(--wk-accent-line);
   --wk-state-active-text: var(--wk-accent-text);
+  /* 实心语义按钮：用于主操作/危险操作等必须实心的按钮，深底浅字保证 ≥4.5:1 对比度。
+     它们与上方浅色语义色（--wk-danger/--wk-success/--wk-info）是不同用途：
+     浅色语义色只用于文字、描边、指示点与半透明底，不可直接当按钮底色配白字。 */
+  --wk-danger-solid: #9d403d;
+  --wk-danger-solid-hover: #b74b48;
+  --wk-danger-solid-border: #c76a67;
+  --wk-danger-solid-grad: linear-gradient(180deg, #b14845, #963a38);
+  --wk-on-danger: #fff0ef;
+  --wk-success-solid: #2f7d5b;
+  --wk-success-solid-hover: #39926b;
+  --wk-success-solid-border: #54b58a;
+  --wk-on-success: #f2fff8;
+  --wk-info-solid: #1d6f80;
+  --wk-info-solid-hover: #238092;
+  --wk-info-solid-border: #4aa9b9;
+  --wk-on-info: #f0fcff;
+  /* 半透玻璃与中性填充：浮层 HUD、工具条、遮罩保持原来的通透层次，不落到不透明面板色。 */
+  --wk-glass-dark: rgba(12, 18, 24, 0.82);
+  --wk-glass-panel: rgba(23, 33, 43, 0.86);
+  --wk-glass-soft: rgba(10, 15, 20, 0.72);
+  --wk-field-soft: rgba(16, 23, 30, 0.56);
+  --wk-cell-soft: rgba(255, 255, 255, 0.06);
+  --wk-cell-soft-hover: rgba(255, 255, 255, 0.1);
 
   /* 表面材质与层级：半透玻璃面板（studio .panel-surface）/ 嵌套凹槽 / 浮层 */
   --wk-panel-bg:
@@ -284,8 +314,17 @@
   --wk-shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.48);
   --wk-shadow-dialog: 0 25px 100px rgba(0, 0, 0, 0.6);
   --wk-shadow-accent: 0 7px 18px rgba(240, 126, 23, 0.18);
-  --wk-focus-ring: 0 0 0 2px rgba(255, 157, 46, 0.14);
+  --wk-shadow-accent-hover: 0 8px 22px rgba(240, 126, 23, 0.26);
+  --wk-focus-ring: 0 0 0 2px var(--wk-bg-deep), 0 0 0 4px var(--wk-accent);
   --wk-focus-border: rgba(255, 167, 58, 0.72);
+  --wk-focus-outline: 2px solid var(--wk-accent-bright);
+  /* 壳层 / 浮层专用表面色：避免在页面样式里散落 #hex 与 rgba 字面量 */
+  --wk-sidebar-bg: linear-gradient(180deg, #0d141c 0%, #0b1118 100%);
+  --wk-topbar-bg: rgba(17, 24, 32, 0.84);
+  --wk-bg-glow: rgba(66, 93, 118, 0.16);
+  --wk-overlay: rgba(6, 10, 14, 0.72);
+  --wk-scrollbar-thumb: #2a333c;
+  --wk-switch-knob: #fffaf3;
 
   --wk-radius-control-sm: 6px;
   --wk-radius-control: 7px;
@@ -343,6 +382,110 @@
   --wk-gap-field: var(--wk-space-2-5);
   --wk-gap-section: var(--wk-space-3);
   --wk-pad-control-x: var(--wk-space-2-5);
+  --wk-radius-pill: 9999px;
+
+  /* 字体与派生色：编辑器 / 户型图 / 展示 / 舞台在收口层共享同一组补充令牌。 */
+  --wk-font-sans:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --wk-font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --wk-accent-deep-rgb: 243, 138, 34;
+  --wk-accent-bright-rgb: 255, 179, 88;
+  --wk-glass-blur: 16px;
+  --wk-glass-sat: 160%;
+  --wk-glass-tint: rgba(17, 24, 32, 0.72);
+  --wk-glass-tint-strong: rgba(17, 24, 32, 0.88);
+  --wk-glass-border: rgba(255, 255, 255, 0.08);
+  --wk-panel-head-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent);
+  --wk-scrollbar-track: transparent;
+  --wk-scrollbar-thumb-hover: #3a4652;
+  /* 细描边 / 阴影 / 遮罩补充：展示渲染层高频半透层级不散落字面量。 */
+  --wk-line-faint: rgba(255, 255, 255, 0.04);
+  --wk-line-soft: rgba(255, 255, 255, 0.07);
+  --wk-shadow-color: rgba(0, 0, 0, 0.6);
+  --wk-shadow-color-soft: rgba(0, 0, 0, 0.3);
+  --wk-scrim: rgba(4, 6, 9, 0.82);
+  --wk-scrim-soft: rgba(4, 6, 9, 0.56);
+  /* 设备/数据视觉调色板：仅用于设备状态与材质视觉（如空调冷暖、媒体灯效、空气/水质、色轮光谱），
+     不参与 UI 强调色；UI 强调一律使用 --wk-accent。色轮/取色器光谱属数据可视化，保持完整色相。 */
+  --wk-vis-climate: #8ec5e4;
+  --wk-vis-climate-soft: rgba(142, 197, 228, 0.12);
+  --wk-vis-media: #80c8e7;
+  --wk-vis-media-soft: rgba(128, 200, 231, 0.28);
+  --wk-vis-air: #76cfa1;
+  --wk-vis-air-soft: rgba(118, 207, 161, 0.13);
+  --wk-vis-water: #42c8ff;
+  --wk-vis-device-accent: #c9a26d;
+  --wk-vis-device-normal: #386b43;
+  --wk-vis-device-warning: #8b5518;
+  --wk-vis-climate-cool: #73c8ff;
+  --wk-vis-climate-heat: #ff8a65;
+  --wk-vis-climate-dry: #63d2c3;
+  --wk-vis-climate-fan: #dfeaf2;
+  --wk-vis-climate-other: #c9a26d;
+  --wk-vis-climate-off: #65717a;
+  --wk-vis-kelvin: linear-gradient(90deg, #eaa95b, #f1e1bf, #b8d6f4);
+  --wk-vis-spectrum: conic-gradient(
+    from -90deg at 50% 50%,
+    #ff3030,
+    #ff00bd 44deg,
+    #442dff 92deg,
+    #00a6ff 142deg,
+    #00ecff 180deg,
+    #00ef84 228deg,
+    #17ed32 270deg,
+    #ffe400 318deg,
+    #ff3030 360deg
+  );
+  --wk-hairline-width: 1px;
+  --wk-dur-fast: 0.15s;
+  --wk-dur-base: 0.2s;
+  --wk-dur-slow: 0.25s;
+  --wk-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --wk-ease-bounce: cubic-bezier(0.22, 1.2, 0.36, 1);
+
+  /* 设备视觉色（仅用于设备功能性视觉、材质、灯光/场景数据；不得当作 UI 强调色）。 */
+  --wk-visual-light: #ffb020;
+  --wk-visual-light-rgb: 255, 176, 32;
+  --wk-visual-climate: #43d2e6;
+  --wk-visual-climate-rgb: 67, 210, 230;
+  --wk-visual-cover: #8fa6b8;
+  --wk-visual-media: #a78bfa;
+  --wk-visual-vacuum: #f5d06b;
+  --wk-visual-security: #ff6b72;
+  --wk-visual-energy: #5fd69a;
+  --wk-visual-presence: #ff9d2e;
+  --wk-visual-camera: #8fa6b8;
+
+  /* 暖色场景（暖阳原木 / 自然木语）面板与弹窗配色：浅色内容面板的独立色阶，
+     不能映射到深色 UI 令牌（否则浅底会变成冷白、正文变成深蓝灰）。 */
+  --wk-wood-ink: #3d3b35;
+  --wk-wood-copy: #65665d;
+  --wk-wood-muted: #777a70;
+  --wk-wood-low: #747e76;
+  --wk-wood-adjacent: #74786e;
+  --wk-wood-edge: rgba(132, 120, 100, 0.3);
+  --wk-wood-rule: rgba(118, 107, 86, 0.12);
+  --wk-wood-track: rgba(134, 143, 120, 0.15);
+  --wk-wood-field: rgba(133, 120, 93, 0.06);
+  --wk-wood-selected: #e6e2d7;
+  --wk-wood-cell: rgba(255, 255, 255, 0.44);
+  --wk-wood-cell-edge: rgba(169, 158, 137, 0.35);
+  --wk-wood-icon: #74796b;
+  --wk-wood-icon-bg: rgba(138, 120, 85, 0.07);
+  --wk-wood-accent: #94703b;
+  --wk-wood-on-fill: #fffdf7;
+  --wk-wood-on-edge: rgba(167, 139, 87, 0.6);
+  --wk-wood-sent-fill: rgba(198, 163, 103, 0.05);
+  --wk-wood-panel: linear-gradient(145deg, #fdfbf6 0%, #f7f3eb 48%, #efe9df 100%);
+  --wk-wood-shadow: rgba(65, 53, 31, 0.21);
+  --wk-wood-backdrop: rgba(50, 43, 31, 0.23);
+  --wk-wood-range-low: #8e9f7a;
+  --wk-wood-range-high: #bd9e62;
+  --wk-wood-chart: #8c9c70;
+  --wk-wood-mark: #785528;
+  --wk-wood-weekend: #8d5144;
+  --wk-wood-today: #496646;
 }
 
 /* 暖色场景（暖阳原木 / 自然木语）的滑轨配色档案。放这里既能保留上游的精确色值，也避免同一组颜色在场景样式里再抄一份。 */
@@ -356,10 +499,10 @@
   --hos-color-wood-temperature: linear-gradient(90deg, #e4ad6b, #f3ead9, #a8c7dd);
   --hos-color-wood-accent: #ae8c59;
   --hos-color-wood-track: #ded4c3;
-  --hos-color-cover-rail-border: #3b4a52;
-  --hos-color-cover-thumb-grad: linear-gradient(145deg, #8ea8b4, #4a5a62);
-  --hos-color-cover-accent: #b99264;
-  --hos-color-temperature-grad: linear-gradient(90deg, #eaa95b, #f1e1bf, #b8d6f4);
+  --hos-color-cover-rail-border: transparent;
+  --hos-color-cover-thumb-grad: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+  --hos-color-cover-accent: #ffab3d;
+  --hos-color-temperature-grad: linear-gradient(90deg, #ffab54 0%, #ffd9b0 38%, #f5f1ea 50%, #b9d7f2 78%, #93c3ee 100%);
 }
 
 /* 文字选中：暖铜半透明底 + 近白字（旧规则用 --accent-rgb，桥接后同色） */

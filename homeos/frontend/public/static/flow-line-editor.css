@@ -1,7 +1,7 @@
 .flow-line-template-preview svg {
   width: 85%;
   height: 85%;
-  filter: drop-shadow(0 0 5px #42d9ef66);
+  filter: drop-shadow(0 0 5px rgba(var(--wk-accent-rgb, 255, 157, 46), 0.4));
 }
 .flow-line-canvas-editor {
   position: absolute;
@@ -15,7 +15,7 @@
 .flow-line-draw-stage {
   position: absolute;
   transform-origin: 0 0;
-  outline: 1px solid var(--hos-color-accent);
+  outline: 1px solid var(--wk-accent, #ff9d2e);
   overflow: visible;
 }
 .flow-line-draw-stage > svg,
@@ -44,31 +44,31 @@
   right: 10px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5, 6px);
   flex-wrap: wrap;
-  padding: 10px;
-  border: 1px solid #39434b;
-  border-radius: 5px;
-  background: #1b2227;
-  box-shadow: 0 4px 16px #0005;
+  padding: var(--wk-space-2-5, 10px);
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--wk-panel-bg-solid, #111820);
+  box-shadow: var(--wk-shadow-popover, 0 14px 36px rgba(0, 0, 0, 0.48));
 }
 .flow-line-draw-tools strong {
-  font-size: 11px;
-  margin-right: 4px;
-  color: #dce2e6;
+  font-size: var(--wk-fs-micro, 11px);
+  margin-right: var(--wk-space-1, 4px);
+  color: var(--wk-ink, #f5f7f9);
 }
 .flow-line-draw-tools button,
 .flow-line-draw-tools select {
-  min-height: 28px;
+  min-height: var(--wk-control-h-xs, 28px);
   padding: 4px 8px;
-  font-size: 10px;
+  font-size: var(--wk-fs-micro, 11px);
 }
 .flow-line-draw-tools label {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  color: #aeb8be;
+  gap: var(--wk-space-1-5, 6px);
+  font-size: var(--wk-fs-micro, 11px);
+  color: var(--wk-ink-body, #d9e0e5);
   white-space: nowrap;
 }
 .flow-line-draw-tools label > .custom-select {
@@ -80,35 +80,35 @@
 }
 .flow-line-draw-tools [data-hint] {
   flex-basis: 100%;
-  font-size: 10px;
-  line-height: 1.6;
-  color: #8d989f;
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: var(--wk-lh-relaxed, 1.6);
+  color: var(--wk-muted, #8794a1);
   margin: 0;
 }
 .flow-line-draw-tools [data-count] {
-  font-size: 10px;
-  color: #8d989f;
+  font-size: var(--wk-fs-micro, 11px);
+  color: var(--wk-muted, #8794a1);
 }
 .flow-line-draw-tools [data-error] {
   flex-basis: 100%;
-  color: #ed7979;
-  font-size: 11px;
+  color: var(--wk-danger-text, #ff9aa0);
+  font-size: var(--wk-fs-micro, 11px);
   margin: 0;
 }
 .flow-line-draw-tools [data-save] {
-  border-color: var(--hos-color-accent);
-  color: #ffe6b9;
-  background: var(--accent-soft);
+  border-color: var(--wk-accent, #ff9d2e);
+  color: var(--wk-accent-text, #ffc071);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
 }
 .flow-line-axis-guide {
-  stroke: var(--hos-color-accent);
+  stroke: var(--wk-accent, #ff9d2e);
   stroke-width: 1;
   stroke-dasharray: 5 7;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
 }
 .flow-line-draw-ghost {
-  stroke: var(--hos-color-accent);
+  stroke: var(--wk-accent, #ff9d2e);
   stroke-width: 2;
   stroke-dasharray: 5 7;
   opacity: 0.7;
@@ -120,21 +120,32 @@
   outline: none;
 }
 .flow-line-node-handle {
-  fill: #1b2227;
-  stroke: var(--hos-color-accent);
+  fill: var(--wk-panel-bg-solid, #111820);
+  stroke: var(--wk-accent, #ff9d2e);
   stroke-width: 2;
 }
 .flow-line-draw-node.selected .flow-line-node-handle,
 .flow-line-draw-node:focus .flow-line-node-handle {
-  fill: var(--hos-color-accent);
-  stroke: #fff;
+  fill: var(--wk-accent, #ff9d2e);
+  stroke: var(--wk-ink, #f5f7f9);
 }
 #flow-line-inspector .field-note {
-  font-size: 11px;
-  line-height: 1.6;
-  color: #7f91a7;
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: var(--wk-lh-relaxed, 1.6);
+  color: var(--wk-muted, #8794a1);
 }
 .flow-line-path-editing .hb-component-selection-overlay,
 .flow-line-path-editing .hb-multi-selection-bounds {
   display: none;
+}
+
+/* ── 焦点环：SVG 画布节点与工具条按钮在键盘操作时清晰可见 ── */
+.flow-line-draw-tools :where(button, select, input, label):focus-visible,
+.flow-line-draw-node:focus-visible {
+  outline: var(--wk-focus-outline, 2px solid var(--wk-accent-bright, #ffb358));
+  outline-offset: 2px;
+}
+.flow-line-draw-stage > svg:focus-visible {
+  outline: var(--wk-focus-outline, 2px solid var(--wk-accent-bright, #ffb358));
+  outline-offset: 2px;
 }

@@ -170,19 +170,21 @@ export function ecovacsTraceSvg({
   return `<svg xmlns="${SVG_NAMESPACE}" width="${width}" height="${height}" viewBox="${viewBox.join(' ')}" fill="none" stroke="#c2edff" stroke-opacity=".9" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${pathMarkup}</svg>`
 }
 
-/** 追觅 JSON 轨迹：`size` 9 元组 + `path/paths` 段数组。 */
+/** 追觅 JSON 轨迹：`size` 尾部元组（宽度/高度/分辨率/角度/边界）+ `path/paths` 段数组。不同固件会在前面多塞若干字段，按首个嵌套数组动态定位。 */
 export function dreameTracePaths(payload: any): number[][] | null {
   const size = payload?.size
+  if (!Array.isArray(size) || payload.empty_map === true) return null
+  const nestedIndex = size.findIndex(Array.isArray)
+  if (nestedIndex < 6 || !size.slice(0, nestedIndex).every(Number.isFinite)) return null
+  const [width, height, resolution, angle, bounds] = size.slice(nestedIndex - 4, nestedIndex + 1)
   if (
-    !Array.isArray(size) ||
-    size.length < 9 ||
-    payload.empty_map === true ||
-    !size.slice(0, 8).every(Number.isFinite) ||
-    !(size[4] > 0 && size[5] > 0 && size[6] > 0) ||
-    size[7] % 90 !== 0 ||
-    !Array.isArray(size[8]) ||
-    size[8].length !== 4 ||
-    !size[8].every(Number.isFinite)
+    width <= 0 ||
+    height <= 0 ||
+    resolution <= 0 ||
+    angle % 90 !== 0 ||
+    !Array.isArray(bounds) ||
+    bounds.length !== 4 ||
+    !bounds.every(Number.isFinite)
   )
     return null
   const paths = payload.path ?? payload.paths

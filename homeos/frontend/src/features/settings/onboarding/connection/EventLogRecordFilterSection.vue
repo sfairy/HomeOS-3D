@@ -79,9 +79,9 @@ function applyQuickPreset() {
           class="el-record-filter__icon"
           :class="enabled ? 'el-record-filter__icon--on' : 'el-record-filter__icon--off'"
         >
-          <FileText class="w-4 h-4" />
+          <FileText class="wk-w-16 wk-h-16" />
         </div>
-        <div class="min-w-0">
+        <div class="wk-min-w-0">
           <p class="el-record-filter__title">{{ '启用事件记录筛选' }}</p>
           <p class="el-record-filter__desc">
             {{ '控制哪些实体的状态变更写入 EventLog。不影响实时状态同步与 WebSocket 推送。' }}
@@ -231,9 +231,9 @@ function applyQuickPreset() {
         <header class="el-record-filter__card-head">
           <div class="el-record-filter__entity-head">
             <div class="el-record-filter__entity-icon">
-              <ShieldOff class="w-4 h-4" />
+              <ShieldOff class="wk-w-16 wk-h-16" />
             </div>
-            <div class="min-w-0">
+            <div class="wk-min-w-0">
               <span class="el-record-filter__label">{{ '排除的实体' }}</span>
               <p class="el-record-filter__card-desc">
                 {{ '无论域筛选如何，选中的 entity_id 均不会写入 EventLog。' }}
@@ -255,7 +255,7 @@ function applyQuickPreset() {
 
       <footer class="el-record-filter__footer">
         <button type="button" class="el-record-filter__save-btn" :disabled="saving" @click="save">
-          <Loader2 v-if="saving" class="el-record-filter__save-icon animate-spin" />
+          <Loader2 v-if="saving" class="el-record-filter__save-icon wk-animate-spin" />
           <Save v-else class="el-record-filter__save-icon" />
           {{ saving ? '保存中…' : '保存筛选规则' }}
         </button>
@@ -270,9 +270,9 @@ function applyQuickPreset() {
                 : 'el-record-filter__feedback--warn',
           ]"
         >
-          <Loader2 v-if="feedback.ok === undefined" class="w-3.5 h-3.5 animate-spin shrink-0" />
-          <CheckCircle2 v-else-if="feedback.ok" class="w-3.5 h-3.5 shrink-0" />
-          <AlertCircle v-else class="w-3.5 h-3.5 shrink-0" />
+          <Loader2 v-if="feedback.ok === undefined" class="wk-w-14 wk-h-14 wk-animate-spin wk-shrink-0" />
+          <CheckCircle2 v-else-if="feedback.ok" class="wk-w-14 wk-h-14 wk-shrink-0" />
+          <AlertCircle v-else class="wk-w-14 wk-h-14 wk-shrink-0" />
           <span>{{ feedback.message }}</span>
         </p>
       </footer>
@@ -280,7 +280,7 @@ function applyQuickPreset() {
 
     <footer v-else class="el-record-filter__footer el-record-filter__footer--disabled">
       <button type="button" class="el-record-filter__save-btn" :disabled="saving" @click="save">
-        <Loader2 v-if="saving" class="el-record-filter__save-icon animate-spin" />
+        <Loader2 v-if="saving" class="el-record-filter__save-icon wk-animate-spin" />
         <Save v-else class="el-record-filter__save-icon" />
         {{ saving ? '保存中…' : '保存筛选规则' }}
       </button>
@@ -295,9 +295,9 @@ function applyQuickPreset() {
               : 'el-record-filter__feedback--warn',
         ]"
       >
-        <Loader2 v-if="feedback.ok === undefined" class="w-3.5 h-3.5 animate-spin shrink-0" />
-        <CheckCircle2 v-else-if="feedback.ok" class="w-3.5 h-3.5 shrink-0" />
-        <AlertCircle v-else class="w-3.5 h-3.5 shrink-0" />
+        <Loader2 v-if="feedback.ok === undefined" class="wk-w-14 wk-h-14 wk-animate-spin wk-shrink-0" />
+        <CheckCircle2 v-else-if="feedback.ok" class="wk-w-14 wk-h-14 wk-shrink-0" />
+        <AlertCircle v-else class="wk-w-14 wk-h-14 wk-shrink-0" />
         <span>{{ feedback.message }}</span>
       </p>
     </footer>

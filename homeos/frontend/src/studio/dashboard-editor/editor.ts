@@ -274,9 +274,22 @@ export function deferHiddenEditorDialogs(dialogElements = document.querySelector
         dialogElement.isConnected || document.body.append(dialogElement)
       }
     ;(dialogElement.show = (...showArguments) => (ensureAttached(), originalShow(...showArguments))),
-      (dialogElement.showModal = (...showModalArguments) => (
-        ensureAttached(), originalShowModal(...showModalArguments)
-      )),
+      (dialogElement.showModal = (...showModalArguments) => {
+        ensureAttached()
+        originalShowModal(...showModalArguments)
+        // 初始焦点：优先落到首个可编辑字段，避免打开编辑类弹窗时停在右上角关闭按钮。
+        window.requestAnimationFrame(() => {
+          if (!dialogElement.open) return
+          const active = document.activeElement
+          const firstField = dialogElement.querySelector<HTMLElement>(
+            'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])',
+          )
+          const activeIsClose = active instanceof Element && active.matches('.dialog-close, .icon-button')
+          if (firstField && (!dialogElement.contains(active) || active === dialogElement || activeIsClose)) {
+            firstField.focus({ preventScroll: true })
+          }
+        })
+      }),
       dialogElement.addEventListener('close', () => {
         window.requestAnimationFrame(() => {
           !dialogElement.open && dialogElement.isConnected && dialogElement.remove()

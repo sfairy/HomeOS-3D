@@ -10,7 +10,7 @@
   >
     <template #actions>
       <button type="button" class="settings-btn-accent" :disabled="loading" @click="load">
-        <RefreshCw :class="['w-5 h-5', loading && 'animate-spin']" />
+        <RefreshCw :class="['wk-w-20 wk-h-20', loading && 'wk-animate-spin']" />
         {{ '刷新' }}
       </button>
     </template>
@@ -34,7 +34,7 @@
           :disabled="loading"
           @click="load"
         >
-          <RefreshCw :class="['w-3.5 h-3.5', loading && 'animate-spin']" />
+          <RefreshCw :class="['wk-w-14 wk-h-14', loading && 'wk-animate-spin']" />
           {{ '重试' }}
         </button>
       </template>
@@ -199,7 +199,7 @@
             <template v-if="fact.sensitive">
               <span class="license-account__value">{{ revealValue(fact) }}</span>
               <button type="button" class="license-reveal" @click="toggleReveal(fact.key)">
-                <component :is="isRevealed(fact.key) ? EyeOff : Eye" class="w-3.5 h-3.5" />
+                <component :is="isRevealed(fact.key) ? EyeOff : Eye" class="wk-w-14 wk-h-14" />
                 {{ isRevealed(fact.key) ? hideHint(fact.key) : '点击显示' }}
               </button>
             </template>
@@ -215,7 +215,7 @@
               <template v-if="fact.sensitive">
                 <code class="license-secret">{{ revealValue(fact) }}</code>
                 <button type="button" class="license-reveal" @click="toggleReveal(fact.key)">
-                  <component :is="isRevealed(fact.key) ? EyeOff : Eye" class="w-3.5 h-3.5" />
+                  <component :is="isRevealed(fact.key) ? EyeOff : Eye" class="wk-w-14 wk-h-14" />
                   {{ isRevealed(fact.key) ? hideHint(fact.key) : '点击显示' }}
                 </button>
               </template>
@@ -232,15 +232,15 @@
               :disabled="busy || !status?.canRetry"
               @click="onRetry"
             >
-              <PlugZap class="w-4 h-4" />
+              <PlugZap class="wk-w-16 wk-h-16" />
               {{ actionBusy === 'retry' ? '连接中…' : '重新连接授权后台' }}
             </button>
             <button type="button" class="settings-btn-ghost" :disabled="busy" @click="goActivate">
-              <KeyRound class="w-4 h-4" />
+              <KeyRound class="wk-w-16 wk-h-16" />
               {{ '重新激活' }}
             </button>
             <button type="button" class="settings-btn-ghost" :disabled="busy" @click="copyDiagnostics">
-              <Copy class="w-4 h-4" />
+              <Copy class="wk-w-16 wk-h-16" />
               {{ copied ? '已复制' : '复制诊断信息' }}
             </button>
           </div>

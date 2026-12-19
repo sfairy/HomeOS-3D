@@ -97,7 +97,7 @@
 
         <div class="dp-default__actions">
           <button type="button" class="settings-btn-ghost settings-btn--sm" @click="startEdit(row)">
-            <Pencil class="w-3.5 h-3.5" />
+            <Pencil class="wk-w-14 wk-h-14" />
             {{ '编辑' }}
           </button>
           <button
@@ -106,7 +106,7 @@
             :disabled="deleting === row.id"
             @click="remove(row)"
           >
-            <Trash class="w-3.5 h-3.5" />
+            <Trash class="wk-w-14 wk-h-14" />
             {{ '删除' }}
           </button>
         </div>

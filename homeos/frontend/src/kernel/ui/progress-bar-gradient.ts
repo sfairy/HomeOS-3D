@@ -7,19 +7,19 @@ type ProgressGradient = { from: string; to: string; glow?: string }
 
 /** @type {Record<string, ProgressGradient>} */
 const PROGRESS_VARIANTS: Record<string, ProgressGradient> = {
-  accent: { from: '#0A84FF', to: '#5AC8FA', glow: 'rgba(10, 132, 255, 0.45)' }, // 主强调色（蓝）
+  accent: { from: '#ffab3d', to: '#ffd88c', glow: 'rgba(255, 171, 61, 0.4)' }, // 主强调色（琥珀金，统一设备进度条）
   success: { from: '#30D158', to: '#34C759', glow: 'rgba(48, 209, 88, 0.45)' }, // 成功/正向
   warn: { from: '#FF9F0A', to: '#FFCC00', glow: 'rgba(255, 159, 10, 0.45)' }, // 警告
   danger: { from: '#FF3B30', to: '#FF6961', glow: 'rgba(255, 59, 48, 0.5)' }, // 危险/超额
   info: { from: '#64D2FF', to: '#5AC8FA', glow: 'rgba(100, 210, 255, 0.4)' }, // 信息提示
   green: { from: '#30D158', to: '#34D399', glow: 'rgba(48, 209, 88, 0.4)' }, // 绿色（通用）
-  amber: { from: '#FF9F0A', to: '#FFCC00', glow: 'rgba(255, 159, 10, 0.4)' }, // 琥珀/橙黄
+  amber: { from: '#ffab3d', to: '#ffd88c', glow: 'rgba(255, 171, 61, 0.4)' }, // 琥珀/橙黄（统一暖色系）
   blue: { from: '#0A84FF', to: '#64D2FF', glow: 'rgba(10, 132, 255, 0.4)' }, // 蓝色（通用）
   teal: { from: '#5AC8FA', to: '#2DD4BF', glow: 'rgba(90, 200, 250, 0.4)' }, // 青色
   purple: { from: '#5856D6', to: '#AF52DE', glow: 'rgba(88, 86, 214, 0.4)' }, // 紫色
   orange: { from: '#FF9500', to: '#FF6B00', glow: 'rgba(255, 149, 0, 0.45)' }, // 橙色
   sync: { from: '#FF9F0A', to: '#FFB340', glow: 'rgba(255, 159, 10, 0.4)' }, // 同步任务
-  media: { from: '#0A84FF', to: '#5AC8FA', glow: 'rgba(10, 132, 255, 0.4)' }, // 影视/媒体
+  media: { from: '#ffab3d', to: '#ffd88c', glow: 'rgba(255, 171, 61, 0.4)' }, // 影视/媒体（与设备进度条同一套琥珀暖色系）
   emerald: { from: '#30D158', to: '#34D399', glow: 'rgba(48, 209, 88, 0.4)' }, // 翠绿
   cpu: { from: '#30D158', to: '#34C759', glow: 'rgba(48, 209, 88, 0.35)' }, // CPU 使用率
   mem: { from: '#0A84FF', to: '#64D2FF', glow: 'rgba(10, 132, 255, 0.35)' }, // 内存使用率

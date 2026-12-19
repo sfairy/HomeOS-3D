@@ -9,7 +9,7 @@
 
   <FlowBand
     :steps="connectionFlowSteps"
-    class="conn-overview-flow mt-4"
+    class="conn-overview-flow wk-mt-4"
     band-class="conn-flow-band"
     collapsible
     default-collapsed
@@ -28,10 +28,10 @@
     </template>
   </FlowBand>
 
-  <div class="settings-deploy-notes settings-deploy-notes--full mt-2.5">
+  <div class="settings-deploy-notes settings-deploy-notes--full wk-mt-2.5">
     <div class="settings-deploy-note settings-deploy-note--emerald">
       <div class="settings-deploy-note__icon">
-        <PlugZap class="w-4 h-4" />
+        <PlugZap class="wk-w-16 wk-h-16" />
       </div>
       <div class="settings-deploy-note__body">
         <p class="settings-deploy-note__title">{{ '局域网 · 单 HA' }}</p>
@@ -43,7 +43,7 @@
     </div>
   </div>
 
-  <div v-if="backendReachable === false" class="settings-inline-hints mt-4">
+  <div v-if="backendReachable === false" class="settings-inline-hints wk-mt-4">
     <div class="settings-inline-hint settings-inline-hint--rose">
       <AlertCircle class="settings-inline-hint__icon" />
       <span>
@@ -64,7 +64,7 @@
       entitiesStore.totalCount > 2000 ||
       (entitiesStore.totalCount > 0 && entitiesStore.totalCount < 100)
     "
-    class="settings-inline-hints mt-4"
+    class="settings-inline-hints wk-mt-4"
   >
     <div
       v-if="entitiesStore.entitiesStale"
@@ -77,7 +77,7 @@
       v-if="entitiesStore.totalCount > 2000 && entitiesStore.entityLoadPhase !== 'ready'"
       class="settings-inline-hint settings-inline-hint--indigo"
     >
-      <Loader2 class="settings-inline-hint__icon animate-spin" />
+      <Loader2 class="settings-inline-hint__icon wk-animate-spin" />
       <span>{{
         '大户型实体加载中 {n}%（顶栏进度条）…'.replace(
           '{n}',

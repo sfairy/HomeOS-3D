@@ -1,4 +1,5 @@
-import { showRuntimeDialog } from './popups'
+import { bindRuntimeDialogEscape, showRuntimeDialog } from './popups'
+import { weatherSceneStyle } from './weather-forecast'
 import { PanelRenderer } from './renderer'
 import {
   COVER_CLOSED_POSITION_EPSILON,
@@ -69,7 +70,13 @@ import {
   renderRegisteredComponent,
 } from './registry/index'
 import { createUiIcon } from '../shared/ui'
+import {
+  AIR_QUALITY_ACCENTS,
+  AIR_QUALITY_GAUGE_PROGRESS,
+  resolveAirQualityDisplay,
+} from '../shared/air-purifier-quality'
 import { popupPlacement as popupPlacementImpl } from '../bridge/presets'
+import { attachPopupLayoutDrag, type PopupLayoutDragMetrics } from './popup-drag'
 
 export function showAirPurifierDetails(
   this: PanelRenderer,
@@ -91,6 +98,8 @@ export function showAirPurifierDetails(
   airPurifierDialogTitle.textContent =
     airPurifierTitle ||
     componentDialogTitle(airPurifierComponent, airPurifierStateSnapshot.attributes?.friendly_name || '空气净化器')
+  airPurifierDialog.setAttribute('aria-label', airPurifierDialogTitle.textContent)
+  airPurifierDialog.setAttribute('aria-label', airPurifierDialogTitle.textContent)
   const airPurifierDialogStatus = document.createElement('span')
   airPurifierDialogTitleBox.append(airPurifierDialogTitle, airPurifierDialogStatus)
   const airPurifierPowerButton = document.createElement('button')
@@ -288,93 +297,28 @@ export function showAirPurifierDetails(
     for (const [handlerKey, handlerValue] of waterHeaterExtensionControls.stateHandlers || [])
       stateHandlerByEntityId.set(handlerKey, handlerValue)
   }
-  const qualityLevelLabels = {
-    excellent: '空气优',
-    good: '空气良',
-    moderate: '一般',
-    fair: '一般',
-    poor: '较差',
-    unhealthy: '较差',
-    very_poor: '很差',
-  }
   let airQualityState = airQualityIndexEntityId ? unwrappedEntityState(this.states, airQualityIndexEntityId) : null
   const particulateMetricGroup = airPurifierMetricGroups.find(
       (particulateGroupItem) => particulateGroupItem.key === 'pm25',
     ),
-    resolveQualityLevel = () => {
+    refreshParticulate = () => {
       const particulateSelectedCandidate = particulateMetricGroup
           ? resolveSelectedCandidate(particulateMetricGroup)
           : null,
-        particulateValue = isMetricValueValid(lookupEntityState(particulateSelectedCandidate))
-      return particulateValue == null
-        ? {
-            text: '--',
-            level: 'unknown',
-          }
-        : particulateValue <= 35
-          ? {
-              text: '空气优',
-              level: 'excellent',
-            }
-          : particulateValue <= 75
-            ? {
-                text: '空气良',
-                level: 'good',
-              }
-            : particulateValue <= 115
-              ? {
-                  text: '轻度污染',
-                  level: 'warning',
-                }
-              : {
-                  text: '空气较差',
-                  level: 'poor',
-                }
-    },
-    refreshParticulate = () => {
-      const trimmedStateText = String(airQualityState?.state || '').trim(),
-        lowerCase2 = trimmedStateText.toLowerCase()
-      let qualityDisplayValue = ['unknown', 'unavailable', ''].includes(lowerCase2)
-          ? ''
-          : (qualityLevelLabels as any)[lowerCase2] || trimmedStateText,
-        qualityLevel = 'good'
-      qualityDisplayValue
-        ? /very.?poor|severe|很差|重度|严重/.test(lowerCase2) || /poor|unhealthy|较差|中度/.test(lowerCase2)
-          ? (qualityLevel = 'poor')
-          : /moderate|fair|一般|轻度|污染/.test(lowerCase2)
-            ? (qualityLevel = 'warning')
-            : /excellent|优/.test(lowerCase2) && (qualityLevel = 'excellent')
-        : ({ text: qualityDisplayValue, level: qualityLevel } = resolveQualityLevel()),
-        (airPurifierQualityNumberElement.textContent = qualityDisplayValue || '--'),
+        particulateValue = isMetricValueValid(lookupEntityState(particulateSelectedCandidate)),
+        { text: qualityDisplayValue, level: qualityLevel } = resolveAirQualityDisplay({
+          airQualityText: airQualityState?.state,
+          pm25Value: particulateValue,
+        })
+      ;(airPurifierQualityNumberElement.textContent = qualityDisplayValue || '--'),
         (airPurifierQualityUnitElement.textContent = ''),
         airPurifierGaugeBox.style.setProperty(
           '--hb-air-purifier-progress',
-          {
-            excellent: 72,
-            good: 58,
-            warning: 42,
-            poor: 26,
-            unknown: 0,
-          }[qualityLevel] + '%',
+          AIR_QUALITY_GAUGE_PROGRESS[qualityLevel] + '%',
         ),
         airPurifierGaugeBox.classList.toggle('is-warning', qualityLevel === 'warning'),
         airPurifierGaugeBox.classList.toggle('is-poor', qualityLevel === 'poor')
-      const accentColor =
-          {
-            excellent: '#76cfa1',
-            good: '#76cfa1',
-            warning: '#e4b15f',
-            poor: '#db7770',
-            unknown: '#7d8990',
-          }[qualityLevel] || '#76cfa1',
-        accentSoftColor =
-          {
-            excellent: 'rgba(118,207,161,.13)',
-            good: 'rgba(118,207,161,.13)',
-            warning: 'rgba(228,177,95,.15)',
-            poor: 'rgba(219,119,112,.15)',
-            unknown: 'rgba(125,137,144,.13)',
-          }[qualityLevel] || 'rgba(118,207,161,.13)'
+      const { accent: accentColor, soft: accentSoftColor } = AIR_QUALITY_ACCENTS[qualityLevel]
       airPurifierDialog.style.setProperty('--hb-air-purifier-accent', accentColor),
         airPurifierDialog.style.setProperty('--hb-air-purifier-accent-soft', accentSoftColor)
     },
@@ -455,6 +399,7 @@ export function showAirPurifierDetails(
   ;(airPurifierDialogOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (this.options.editable ? '' : ' hb-runtime-no-select')),
     (airPurifierDialogOverlay.tabIndex = -1),
+    (airPurifierDialogOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(this.document, this.page)),
     airPurifierDialogOverlay.append(airPurifierDialog),
     this.container.append(airPurifierDialogOverlay),
     (this.detailsDialog = airPurifierDialog),
@@ -470,9 +415,7 @@ export function showAirPurifierDetails(
     ),
     airPurifierDialogCloseButton.addEventListener('click', () => airPurifierDialog.close()),
     this.bindRuntimeDialogOutsideDismiss(airPurifierDialogOverlay, airPurifierDialog, airPurifierDialogCard),
-    airPurifierDialogOverlay.addEventListener('keydown', (airPurifierKeyEvent) => {
-      airPurifierKeyEvent.key === 'Escape' && airPurifierDialog.close()
-    }),
+    bindRuntimeDialogEscape(airPurifierDialog, () => airPurifierDialog.close()),
     airPurifierDialog.addEventListener(
       'close',
       () => {
@@ -732,6 +675,8 @@ export function showEntityDetails(
   const entityDetailsHeading = domElement(document, 'div', 'hb-entity-details-heading')
   const entityDetailsHeadingRow = document.createElement('div'),
     entityDetailsTitle = document.createElement('strong')
+  entityDetailsTitle.id = 'hb-entity-details-dialog-title'
+  entityDetailsDialog.setAttribute('aria-labelledby', 'hb-entity-details-dialog-title')
   ;(entityDetailsTitle.textContent = isLightEntity
     ? componentDialogTitle(entityDetailsComponent, '灯光')
     : isCoverEntity
@@ -1468,12 +1413,12 @@ export function showEntityDetails(
               })
           },
           modeColors: {
-            cool: entityDetailsComponent.properties?.airflowCoolColor || '#73c8ff',
-            heat: entityDetailsComponent.properties?.airflowHeatColor || '#ff8a65',
-            // 除湿 / 送风没有独立配置项，用与 3D 羽流、舞台面板一致的一套语义色。
-            dry: '#63d2c3',
-            fan: '#dfeaf2',
-            other: entityDetailsComponent.properties?.airflowOtherColor || '#dce2e6',
+            cool: entityDetailsComponent.properties?.airflowCoolColor || 'var(--wk-vis-climate-cool, #73c8ff)',
+            heat: entityDetailsComponent.properties?.airflowHeatColor || 'var(--wk-vis-climate-heat, #ff8a65)',
+            // 除湿 / 送风没有独立配置项，用与 3D 羽流、舞台面板一致的一套语义色令牌。
+            dry: 'var(--wk-vis-climate-dry, #63d2c3)',
+            fan: 'var(--wk-vis-climate-fan, #dfeaf2)',
+            other: entityDetailsComponent.properties?.airflowOtherColor || 'var(--wk-vis-climate-other, #c9a26d)',
           },
         })
     : null
@@ -1738,6 +1683,7 @@ export function showEntityDetails(
   ;(entityDetailsOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (this.options.editable ? '' : ' hb-runtime-no-select')),
     (entityDetailsOverlay.tabIndex = -1),
+    (entityDetailsOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(this.document, this.page)),
     entityDetailsOverlay.append(entityDetailsDialog),
     this.container.append(entityDetailsOverlay),
     (this.detailsDialog = entityDetailsDialog)
@@ -1907,9 +1853,7 @@ export function showEntityDetails(
   }
   entityDetailsCloseButton.addEventListener('click', () => entityDetailsDialog.close()),
     this.bindRuntimeDialogOutsideDismiss(entityDetailsOverlay, entityDetailsDialog, entityDetailsCard),
-    entityDetailsOverlay.addEventListener('keydown', (entityDetailsOverlayKeyEvent) => {
-      entityDetailsOverlayKeyEvent.key === 'Escape' && entityDetailsDialog.close()
-    }),
+    bindRuntimeDialogEscape(entityDetailsDialog, () => entityDetailsDialog.close()),
     entityDetailsDialog.addEventListener(
       'close',
       () => {
@@ -1994,9 +1938,9 @@ export function showPresenceDetails(
         },
       } as any
     )[sensorKind]
-  let presenceState = entityStateOrUnknown(this.states, presenceEntityId)
+  let presenceState = entityStateOrUnknown(this.states, presenceEntityId),
+    historyPoints = this.historySeries.get(presenceEntityId)?.points || []
   const historyHours = Math.max(1, Math.min(168, Number(presenceComponent.properties?.historyHours || 24))),
-    historyPoints = this.historySeries.get(presenceEntityId)?.points || [],
     occupiedColor =
       presenceComponent.properties?.iconOnColor || presenceComponent.properties?.occupiedColor || '#ffffff',
     clearColor = presenceComponent.properties?.iconColor || presenceComponent.properties?.clearColor || '#758189',
@@ -2024,6 +1968,8 @@ export function showPresenceDetails(
     presenceComponent,
     presenceState.attributes?.friendly_name || presencePresentationConfig.title,
   )
+  presenceDialog.setAttribute('aria-label', presenceTitle.textContent)
+  presenceDialog.setAttribute('aria-label', presenceTitle.textContent)
   const presenceStateLabel = document.createElement('span')
   presenceTitleRow.append(presenceTitle, presenceStateLabel)
   const presenceCloseButton = document.createElement('button')
@@ -2284,19 +2230,24 @@ export function showPresenceDetails(
   ;(presenceOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (this.options.editable ? '' : ' hb-runtime-no-select')),
     (presenceOverlay.tabIndex = -1),
+    (presenceOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(this.document, this.page)),
     presenceOverlay.append(presenceDialog),
     this.container.append(presenceOverlay),
     (this.detailsDialog = presenceDialog),
     (this.detailsStateSync = {
       dialog: presenceDialog,
+      entityId: presenceEntityId,
+      // 历史数据异步刷新后重算时间轴与占用时长，避免弹窗停留在打开时的快照。
+      refreshHistory: () => {
+        historyPoints = this.historySeries.get(presenceEntityId)?.points || []
+        applyPresenceState(presenceState)
+      },
       handlers: presenceHandlersByEntityId,
     }),
     this.registerRuntimeDialogScale(presenceOverlay, presenceDialog, 760, 560),
     presenceCloseButton.addEventListener('click', () => presenceDialog.close()),
     this.bindRuntimeDialogOutsideDismiss(presenceOverlay, presenceDialog, presenceCard),
-    presenceOverlay.addEventListener('keydown', (presenceOverlayKeyEvent) => {
-      presenceOverlayKeyEvent.key === 'Escape' && presenceDialog.close()
-    }),
+    bindRuntimeDialogEscape(presenceDialog, () => presenceDialog.close()),
     presenceDialog.addEventListener(
       'close',
       () => {
@@ -2339,13 +2290,17 @@ export function showVacuumDetails(
     vacuumTitleText =
       String(vacuumStateOptions.attributes?.friendly_name || '扫地机器人').replace(/^\d+/, '') || '扫地机器人'
   vacuumTitle.textContent = componentDialogTitle(vacuumComponent, vacuumTitleText)
+  vacuumDialog.setAttribute('aria-label', vacuumTitle.textContent)
+  vacuumDialog.setAttribute('aria-label', vacuumTitle.textContent)
   const vacuumSubtitleLabel = domElement(document, 'span', 'hb-vacuum-details-subtitle')
   const vacuumCloseButton = document.createElement('button')
   ;(vacuumCloseButton.type = 'button'),
     vacuumCloseButton.setAttribute('aria-label', '关闭扫地机器人详情'),
     (vacuumCloseButton.textContent = '×'),
     vacuumTitleRow.append(vacuumTitle, vacuumSubtitleLabel),
-    vacuumHeading.append(vacuumTitleRow, vacuumCloseButton)
+    vacuumHeading.append(vacuumTitleRow),
+    // 3D 聚焦弹窗靠点外部 / Esc 关闭，标题栏不放关闭按钮（否则会挤在标题与机身缩略图中间）。
+    interaction3dInstance || vacuumHeading.append(vacuumCloseButton)
   const vacuumLayout = domElement(document, 'div', 'hb-vacuum-details-layout')
   // 内容滚动体：矮视口/多扩展控制时只滚内容，标题栏保持可见（见 renderer.css）。
   const vacuumPopupBody = domElement(document, 'div', 'i3d-vacuum-popup-body')
@@ -2876,6 +2831,7 @@ export function showVacuumDetails(
   ;(vacuumOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (this.options.editable ? '' : ' hb-runtime-no-select')),
     (vacuumOverlay.tabIndex = -1),
+    (vacuumOverlay.dataset.runtimeDialogTheme = weatherSceneStyle(this.document, this.page)),
     vacuumOverlay.append(vacuumDialog),
     this.container.append(vacuumOverlay),
     (this.detailsDialog = vacuumDialog)
@@ -2896,7 +2852,8 @@ export function showVacuumDetails(
     dialog: vacuumDialog,
     handlers: vacuumHandlersByEntityId,
   }
-  let vacuumResizeObserver: any = null
+  let vacuumResizeObserver: any = null,
+    detachVacuumDrag: (() => void) | null = null
   if (interaction3dInstance) {
     vacuumOverlay.classList.add('i3d-vacuum-dialog-layer'),
       (interaction3dInstance.root || this.container).append(vacuumOverlay),
@@ -2912,6 +2869,8 @@ export function showVacuumDetails(
           ) / 100,
         ),
       )
+    let vacuumDragOverride: { x: number; y: number } | null = null,
+      vacuumDragMetrics: PopupLayoutDragMetrics | null = null
     const resizeVacuumDialog = () => {
       const interactionRoot = interaction3dInstance.root || this.container,
         presentationLayout = interaction3dInstance.getPresentationLayout?.(),
@@ -2933,7 +2892,27 @@ export function showVacuumDetails(
             : clientHeight,
         scaleX = clientWidth / Math.max(1, logicalWidth),
         scaleY = clientHeight / Math.max(1, logicalHeight),
+        interactionRootRect = interactionRoot.getBoundingClientRect?.(),
+        runtimeScaleRatio =
+          interactionRootRect?.width > 0 && clientWidth > 0 ? interactionRootRect.width / clientWidth : 1,
         dialogMaxHeight = Math.max(12, Math.min(logicalHeight * 0.56 - 400, logicalHeight - 812)),
+        basePopupLayout = interaction3dInstance.getPopupLayout?.()
+      if (
+        vacuumDragOverride &&
+        basePopupLayout &&
+        basePopupLayout.custom !== false &&
+        Math.round(Number(basePopupLayout.x)) === vacuumDragOverride.x &&
+        Math.round(Number(basePopupLayout.y)) === vacuumDragOverride.y
+      )
+        vacuumDragOverride = null
+      const vacuumPopupSettings = vacuumDragOverride
+          ? {
+              ...(basePopupLayout || {}),
+              custom: true,
+              x: vacuumDragOverride.x,
+              y: vacuumDragOverride.y,
+            }
+          : basePopupLayout,
         popupPlacement = popupPlacementImpl({
           width: logicalWidth,
           height: logicalHeight,
@@ -2943,7 +2922,7 @@ export function showVacuumDetails(
             400,
           defaultScale: 2,
           defaultTop: dialogMaxHeight,
-          settings: interaction3dInstance.getPopupLayout?.(),
+          settings: vacuumPopupSettings,
         }),
         renderedScaleX = popupPlacement.scale * scaleX,
         renderedScaleY = popupPlacement.scale * scaleY,
@@ -2956,23 +2935,66 @@ export function showVacuumDetails(
           '--i3d-popup-content-height',
           Math.max(180, Math.round(logicalHeight * 0.56 - 150)) + 'px',
         )
+      vacuumDragMetrics = {
+        width: logicalWidth,
+        height: logicalHeight,
+        margin: popupPlacement.margin,
+        scaledWidth: popupPlacement.width,
+        scaledHeight: popupPlacement.height,
+        left: popupPlacement.left,
+        top: popupPlacement.top,
+        cssScaleX: scaleX,
+        cssScaleY: scaleY,
+        clientScaleX: scaleX * runtimeScaleRatio,
+        clientScaleY: scaleY * runtimeScaleRatio,
+      }
     }
     ;(vacuumDialog.resizeInteraction3d = resizeVacuumDialog),
       (vacuumResizeObserver = new ResizeObserver(resizeVacuumDialog)),
       vacuumResizeObserver.observe(interaction3dInstance.root || this.container),
       vacuumResizeObserver.observe(vacuumDialog),
-      interaction3dInstance.frame && vacuumResizeObserver.observe(interaction3dInstance.frame),
-      resizeVacuumDialog()
+      interaction3dInstance.frame && vacuumResizeObserver.observe(interaction3dInstance.frame)
+    if (
+      interaction3dInstance.popupLayoutEditing === true &&
+      typeof interaction3dInstance.onPopupPositionChange === 'function'
+    ) {
+      vacuumDialog.classList.add('is-popup-draggable')
+      detachVacuumDrag = attachPopupLayoutDrag({
+        surfaces: [vacuumDialog, vacuumCard, vacuumHeading],
+        isEnabled: () =>
+          interaction3dInstance.popupLayoutEditing === true &&
+          typeof interaction3dInstance.onPopupPositionChange === 'function',
+        getMetrics: () => vacuumDragMetrics,
+        applyPosition: (left, top, metrics) => {
+          vacuumDialog.style.top = top * metrics.cssScaleY + 'px'
+          vacuumDialog.style.right = (metrics.width - left - metrics.scaledWidth) * metrics.cssScaleX + 'px'
+        },
+        onPreview: (x, y) => {
+          vacuumDragOverride = { x, y }
+        },
+        onChange: (x, y, final) => {
+          vacuumDragOverride = { x, y }
+          interaction3dInstance.onPopupPositionChange({ x, y }, final)
+        },
+        onDraggingChange: (dragging, moved) => {
+          vacuumDialog.classList.toggle('is-popup-dragging', dragging)
+          if (!dragging && !moved && vacuumDragOverride) {
+            vacuumDragOverride = null
+            resizeVacuumDialog()
+          }
+        },
+      })
+    }
+    resizeVacuumDialog()
   } else this.registerRuntimeDialogScale(vacuumOverlay, vacuumDialog, 840, vacuumExtensionControls ? 560 : 458)
-  vacuumCloseButton.addEventListener('click', () => vacuumDialog.close()),
+  interaction3dInstance || vacuumCloseButton.addEventListener('click', () => vacuumDialog.close()),
     this.bindRuntimeDialogOutsideDismiss(vacuumOverlay, vacuumDialog, vacuumCard),
-    vacuumOverlay.addEventListener('keydown', (vacuumOverlayKeyEvent) => {
-      vacuumOverlayKeyEvent.key === 'Escape' && vacuumDialog.close()
-    }),
+    bindRuntimeDialogEscape(vacuumDialog, () => vacuumDialog.close()),
     vacuumDialog.addEventListener(
       'close',
       () => {
         ;(isVacuumActioning = true),
+          detachVacuumDrag?.(),
           vacuumResizeObserver?.disconnect(),
           this.clearRuntimeDialogScale(vacuumDialog),
           this.detailsDialog === vacuumDialog && (this.detailsDialog = null),

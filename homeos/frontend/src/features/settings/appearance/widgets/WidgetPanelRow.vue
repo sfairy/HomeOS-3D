@@ -87,10 +87,10 @@ function toggleConfig() {
             isHidden && 'widget-panel-row__orb--hidden',
           ]"
         >
-          <component :is="getWidgetIcon(widget.type)" class="w-4 h-4" />
+          <component :is="getWidgetIcon(widget.type)" class="wk-w-16 wk-h-16" />
         </div>
         <div class="widget-panel-row__meta">
-          <div class="flex items-center gap-2 flex-wrap">
+          <div class="wk-flex wk-items-center wk-gap-2 wk-flex-wrap">
             <h3 class="widget-panel-row__name">{{ getWidgetName(widget.type) }}</h3>
             <span v-if="isHidden" class="widget-panel-row__badge">{{ '已隐藏' }}</span>
             <span
@@ -109,7 +109,7 @@ function toggleConfig() {
           v-if="hasConfig"
           type="button"
           :class="[
-            'settings-btn-ghost text-xs',
+            'settings-btn-ghost wk-text-xs',
             isEditing ? 'settings-btn-ghost--purple-active' : 'settings-btn-ghost--purple',
           ]"
           @click="toggleConfig"
@@ -126,7 +126,7 @@ function toggleConfig() {
             aria-label="上移"
             @click="emit('move', index, -1)"
           >
-            <ChevronUp class="w-4 h-4" />
+            <ChevronUp class="wk-w-16 wk-h-16" />
           </button>
           <button
             type="button"
@@ -136,7 +136,7 @@ function toggleConfig() {
             aria-label="下移"
             @click="emit('move', index, 1)"
           >
-            <ChevronDown class="w-4 h-4" />
+            <ChevronDown class="wk-w-16 wk-h-16" />
           </button>
           <button
             type="button"
@@ -147,29 +147,29 @@ function toggleConfig() {
             :title="widget.config?.cardHeight ? `高度 ${widget.config.cardHeight}px` : '自定义高度'"
             @click="emit('open-height', widget)"
           >
-            <Ruler class="w-4 h-4" />
+            <Ruler class="wk-w-16 wk-h-16" />
           </button>
           <button
             type="button"
-            class="settings-list-btn !p-2"
+            class="settings-list-btn wk-p-2"
             :class="isHidden ? 'wpr-vis-off' : 'wpr-vis-on'"
             :title="isHidden ? '显示' : '隐藏'"
             :aria-label="isHidden ? '显示微件' : '隐藏微件'"
             @click="emit('toggle-visible', widget)"
           >
-            <EyeOff v-if="isHidden" class="w-4 h-4" />
-            <Eye v-else class="w-4 h-4" />
+            <EyeOff v-if="isHidden" class="wk-w-16 wk-h-16" />
+            <Eye v-else class="wk-w-16 wk-h-16" />
           </button>
         </div>
 
         <button
           type="button"
-          class="settings-list-btn settings-list-btn--danger !p-2"
+          class="settings-list-btn settings-list-btn--danger wk-p-2"
           title="删除"
           aria-label="删除微件"
           @click="emit('delete', widget.id)"
         >
-          <Trash2 class="w-4 h-4" />
+          <Trash2 class="wk-w-16 wk-h-16" />
         </button>
       </div>
     </div>

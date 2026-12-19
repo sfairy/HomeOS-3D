@@ -1,15 +1,16 @@
 .alert-rule-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 
 .alert-rule-row {
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px) 12px 16px;
+  gap: var(--wk-space-3);
+  padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5)) var(--hos-panel-padding-compact-x, var(--wk-space-4))
+    var(--wk-space-3) var(--wk-space-4);
   border-radius: var(--hos-radius-card);
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.18) 100%);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.07);
@@ -44,7 +45,7 @@
   top: 8px;
   bottom: 8px;
   width: 3px;
-  border-radius: 0 3px 3px 0;
+  border-radius: 0 var(--wk-radius-control-sm) var(--wk-radius-control-sm) 0;
   background: var(--rule-accent, var(--set-info));
   box-shadow: none;
 }
@@ -57,7 +58,7 @@
 .alert-rule-row__title-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
   flex-wrap: wrap;
 }
 
@@ -68,7 +69,7 @@
 }
 
 .alert-rule-row__level {
-  padding: 2px 8px;
+  padding: var(--wk-space-0-5) var(--wk-space-2);
   border-radius: var(--hos-radius-pill);
   font-size: var(--set-fs-micro, 12px);
   font-weight: 680;
@@ -81,7 +82,7 @@
 }
 
 .alert-rule-row__entity {
-  margin: 4px 0 0;
+  margin: var(--wk-space-1) 0 0;
   font-size: var(--premium-fs-micro);
   font-family: ui-monospace, monospace;
   color: var(--hos-text-secondary);
@@ -91,7 +92,7 @@
 }
 
 .alert-rule-row__condition {
-  margin: 4px 0 0;
+  margin: var(--wk-space-1) 0 0;
   font-size: var(--premium-fs-micro);
   font-family: ui-monospace, monospace;
   color: var(--hos-text-secondary);
@@ -103,7 +104,7 @@
 .alert-rule-row__actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   flex-shrink: 0;
 }
 
@@ -168,7 +169,7 @@
 }
 
 .alert-rule-row__btn {
-  padding: 6px 10px;
+  padding: var(--wk-space-1-5) var(--wk-space-2-5);
   border-radius: var(--hos-radius-card);
   font-size: var(--premium-fs-micro);
   font-weight: 600;
@@ -197,8 +198,8 @@
   align-items: center;
   justify-content: center;
   width: 32px;
-  padding: 6px;
-  color: rgba(253, 164, 175, 0.88);
+  padding: var(--wk-space-1-5);
+  color: var(--wk-danger-text);
   background: rgba(var(--wk-danger-rgb), 0.06);
   border-color: rgba(var(--wk-danger-rgb), 0.18);
 }

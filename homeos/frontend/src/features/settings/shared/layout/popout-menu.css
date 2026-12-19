@@ -37,11 +37,11 @@
 
 .settings-popout-menu-panel::-webkit-scrollbar-thumb {
   background: var(--hos-line-3);
-  border-radius: 4px;
+  border-radius: var(--wk-radius-control-sm);
 }
 
 .settings-popout-group-head {
-  padding: 4px 12px;
+  padding: var(--wk-space-1) var(--wk-space-3);
   font-size: var(--hos-fs-2);
   font-weight: 680;
   letter-spacing: 0.05em;

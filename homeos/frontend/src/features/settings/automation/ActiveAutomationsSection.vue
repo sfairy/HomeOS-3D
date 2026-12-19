@@ -138,10 +138,10 @@ defineExpose({ reload })
 .active-auto-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--wk-space-2-5);
   align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: var(--wk-space-2-5);
 }
 
 .active-auto-head__main {
@@ -150,7 +150,7 @@ defineExpose({ reload })
 }
 
 .active-auto-title {
-  margin: 0 0 2px;
+  margin: 0 0 var(--wk-space-0-5);
   font-size: var(--wk-fs-md);
   font-weight: 600;
 }
@@ -165,13 +165,13 @@ defineExpose({ reload })
 .active-auto-head__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--wk-space-2);
   align-items: center;
 }
 
 .active-auto-filter {
-  padding: 6px 10px;
-  border-radius: 8px;
+  padding: var(--wk-space-1-5) var(--wk-space-2-5);
+  border-radius: var(--wk-radius-nested);
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(0, 0, 0, 0.28);
   color: inherit;
@@ -179,27 +179,27 @@ defineExpose({ reload })
 }
 
 .active-auto-alert {
-  margin: 0 0 10px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  margin: 0 0 var(--wk-space-2-5);
+  padding: var(--wk-space-2) var(--wk-space-3);
+  border-radius: var(--wk-radius-nested);
   font-size: var(--wk-fs-sm);
-  color: #ffb3c0;
-  background: rgba(255, 55, 95, 0.12);
-  border: 1px solid rgba(255, 55, 95, 0.35);
+  color: var(--wk-danger-text);
+  background: rgba(var(--wk-danger-rgb), 0.12);
+  border: 1px solid rgba(var(--wk-danger-rgb), 0.35);
 }
 
 .active-auto-empty {
-  margin: 4px 0;
+  margin: var(--wk-space-1) 0;
   font-size: var(--wk-fs-base);
   opacity: 0.6;
 }
 
 .active-auto-group + .active-auto-group {
-  margin-top: 12px;
+  margin-top: var(--wk-space-3);
 }
 
 .active-auto-group__title {
-  margin: 0 0 6px;
+  margin: 0 0 var(--wk-space-1-5);
   font-size: var(--wk-fs-sm);
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -212,15 +212,15 @@ defineExpose({ reload })
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
 }
 
 .active-auto-row {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  gap: var(--wk-space-0-5);
+  padding: var(--wk-space-2) var(--wk-space-3);
+  border-radius: var(--wk-radius-nested);
   border: 1px solid rgba(255, 255, 255, 0.07);
   background: rgba(255, 255, 255, 0.03);
   /* 长实体 id 必须能折行，否则窄屏会把卡片撑破。 */

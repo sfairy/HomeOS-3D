@@ -18,7 +18,7 @@
         :title="'左移'"
         @click="moveSort(-1)"
       >
-        <ChevronLeft class="w-4 h-4" />
+        <ChevronLeft class="wk-w-16 wk-h-16" />
       </button>
       <div class="settings-orch-shell">
         <button
@@ -29,7 +29,7 @@
           :aria-label="'向左'"
           @click="scrollNav(-1)"
         >
-          <ChevronLeft class="w-4 h-4" />
+          <ChevronLeft class="wk-w-16 wk-h-16" />
         </button>
         <div
           ref="trackRef"
@@ -62,7 +62,7 @@
           >
             <div class="settings-orch-orb">
               <span v-if="tab.emoji" class="settings-orch-emoji">{{ tab.emoji }}</span>
-              <component v-else-if="tab.icon" :is="tab.icon" class="w-4 h-4" />
+              <component v-else-if="tab.icon" :is="tab.icon" class="wk-w-16 wk-h-16" />
               <span
                 v-if="tab.count != null && !toolbar"
                 :class="['settings-orch-count', 'settings-orch-count--badge', tab.countClass]"
@@ -91,7 +91,7 @@
           :aria-label="'向右'"
           @click="scrollNav(1)"
         >
-          <ChevronRight class="w-4 h-4" />
+          <ChevronRight class="wk-w-16 wk-h-16" />
         </button>
       </div>
       <button
@@ -103,7 +103,7 @@
         :title="'右移'"
         @click="moveSort(1)"
       >
-        <ChevronRight class="w-4 h-4" />
+        <ChevronRight class="wk-w-16 wk-h-16" />
       </button>
       <div v-if="$slots.actions" class="settings-orch-toolbar-actions">
         <slot name="actions" />
@@ -115,7 +115,7 @@
       <div v-if="ghost" class="settings-orch-drag-ghost" :style="ghostStyle">
         <div class="settings-orch-orb">
           <span v-if="ghost.emoji" class="settings-orch-emoji">{{ ghost.emoji }}</span>
-          <component v-else-if="ghost.icon" :is="ghost.icon" class="w-4 h-4" />
+          <component v-else-if="ghost.icon" :is="ghost.icon" class="wk-w-16 wk-h-16" />
         </div>
         <span class="settings-orch-label">{{ ghost.label }}</span>
       </div>

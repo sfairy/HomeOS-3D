@@ -10,7 +10,7 @@
   height: 100%;
   min-height: 0;
   overflow: visible;
-  color: #dce2e6;
+  color: var(--wk-ink, #f5f7f9);
   font:
     12px / 1.5 Helvetica Neue,
     PingFang SC,
@@ -27,7 +27,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #f4f5f6;
+  color: var(--wk-ink, #f5f7f9);
   font-size: 20px;
   font-weight: 680;
   letter-spacing: 0.025em;
@@ -35,7 +35,7 @@
 }
 .i3d-cover-heading p {
   margin: 2px 0 0;
-  color: #7e898f;
+  color: var(--wk-muted, #8794a1);
   font-size: 11px;
   line-height: 14px;
 }
@@ -72,7 +72,7 @@
 }
 .i3d-cover-panel .hb-cover-details-position output {
   width: 100%;
-  color: #b99264;
+  color: var(--wk-accent, #ff9d2e);
   font-size: 20px;
   font-weight: 620;
   text-align: center;
@@ -93,7 +93,7 @@
   justify-content: space-between;
 }
 .i3d-cover-panel .hb-cover-details-position-legend small {
-  color: #6f7980;
+  color: var(--wk-muted-dim, #6f7d88);
   font-size: 11px;
 }
 .i3d-cover-panel .hb-cover-details-actions {
@@ -112,11 +112,11 @@
   align-items: center;
   justify-content: center;
   gap: 13px;
-  border: 1px solid rgba(131, 151, 162, 0.36);
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
   border-radius: 16px;
-  color: #c4d2d9;
+  color: var(--wk-ink-body, #d9e0e5);
   background: linear-gradient(145deg, #36424ac2, #192026b8);
-  box-shadow: inset 0 1px #e2eaef12;
+  box-shadow: inset 0 1px var(--wk-line-soft, rgba(255, 255, 255, 0.07));
   transition:
     border-color 0.18s ease,
     background 0.18s ease,
@@ -125,19 +125,19 @@
 }
 .i3d-cover-panel .hb-cover-details-actions button:hover,
 .i3d-cover-panel .hb-cover-details-actions button.is-active {
-  border-color: #a8c5d3bd;
-  color: #e7f5fb;
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  color: var(--wk-ink, #f5f7f9);
   background: linear-gradient(145deg, #64899973, #202e36c7);
 }
 .i3d-cover-panel .hb-cover-details-actions button:active {
   transform: scale(0.96);
 }
 .i3d-cover-panel .hb-cover-details-actions button.is-pending {
-  border-color: #a8c5d3bd;
-  box-shadow: inset 0 0 0 1px #a8c5d34d;
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  box-shadow: inset 0 0 0 1px var(--wk-bg-glow, rgba(66, 93, 118, 0.16));
 }
 .i3d-cover-panel .hb-cover-details-actions i {
-  color: #a8c5d3;
+  color: var(--wk-info-text, #8ce8eb);
   font:
     500 29px / 1 Helvetica Neue,
     PingFang SC,
@@ -159,32 +159,36 @@
 .i3d-cover-panel .hb-cover-details-actions button {
   cursor: pointer;
 }
-.i3d-cover-panel .hb-cover-details-actions button:disabled,
-.i3d-cover-panel .hb-cover-details-position input:disabled {
+.i3d-cover-panel .hb-cover-details-actions button:disabled {
   opacity: 0.45;
   cursor: default;
 }
+/* 禁用态保一点暖色：整条 0.45 透明会把象牙拇指压成灰块、琥珀填充压成土褐色。 */
+.i3d-cover-panel .hb-cover-details-position input:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
 .i3d-cover-panel .hb-cover-details-actions button:disabled:hover {
-  border-color: #8397a25c;
-  color: #c4d2d9;
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  color: var(--wk-ink-body, #d9e0e5);
   background: linear-gradient(145deg, #36424ac2, #192026b8);
 }
 .i3d-cover-panel button:focus-visible,
 .i3d-cover-panel input:focus-visible {
-  outline: 2px solid #a8c5d3;
+  outline: 2px solid var(--wk-info-line, rgba(67, 210, 230, 0.32));
   outline-offset: 3px;
 }
 .i3d-cover-feedback {
   flex: none;
   min-height: 28px;
   margin: 0;
-  color: #8c979e;
+  color: var(--wk-muted, #8794a1);
   font-size: 11px;
   line-height: 14px;
   overflow-wrap: anywhere;
 }
 .i3d-cover-feedback.is-error {
-  color: #eeb0a0;
+  color: var(--wk-danger-text, #ff9aa0);
 }
 .i3d-cover-panel [hidden] {
   display: none !important;
@@ -198,7 +202,7 @@
 .i3d-cover-blade-hint {
   flex: none;
   margin: 4px 0 0;
-  color: #b9b3a9;
+  color: var(--wk-ink-body, #d9e0e5);
   font-size: 11px;
 }
 .i3d-cover-panel.is-dream .i3d-cover-controls-slot {
@@ -267,7 +271,7 @@
   left: -8px;
   top: 0;
   bottom: 0;
-  border-left: 1px solid #8a969733;
+  border-left: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
 }
 .i3d-cover-group-panel .hb-cover-details-controls {
   width: calc(100% / 0.85);
@@ -288,6 +292,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.i3d-cover-group-panel.is-dream-pair .hb-cover-details-position-legend {
+  margin-inline: 0;
+  white-space: nowrap;
+}
+.i3d-cover-group-panel.is-dream-pair .hb-cover-details-position-legend small {
+  font-size: var(--wk-fs-micro, 11px);
 }
 /* 并排时每列只有约 150px，整尺寸角标（112px）会把标题挤成「左..」：缩小角标并让出标题宽度。 */
 .interaction3d-stage .i3d-cover-group-panel:not(.is-vertical) .i3d-cover-heading {
@@ -312,7 +323,7 @@
 }
 .i3d-cover-group-panel.is-vertical > .i3d-cover-panel + .i3d-cover-panel {
   padding-top: 16px;
-  border-top: 1px solid #8a969733;
+  border-top: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
 }
 .i3d-cover-group-title,
 .i3d-cover-group-panel.is-vertical > .i3d-cover-panel + .i3d-cover-panel:before {
@@ -372,7 +383,7 @@
   --hb-rail-thumb-size: 37px;
   --hb-rail-thumb-border: 4px;
   --hb-rail-thumb-background: var(--hos-color-cover-thumb-grad) padding-box;
-  --hb-rail-thumb-filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+  --hb-rail-thumb-filter: drop-shadow(0 4px 6px var(--wk-scrim-soft, rgba(4, 6, 9, 0.56)));
   --hb-rail-track-height: 12px;
   /* 本项目的滑轨形态是「轨道画在 `input` 自身」（见 `range-control.css` 头注释），input 的背景就是可见轨道 —— 所以高度必须等于轨道高度。 */
   --hb-rail-input-height: 12px;

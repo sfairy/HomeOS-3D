@@ -85,8 +85,8 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--hos-radius-pill);
-  background: #ff3b30;
-  color: #fff;
+  background: var(--wk-danger-solid, #9d403d);
+  color: var(--wk-on-danger, #fff0ef);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   font-size: var(--premium-fs-micro);
   font-weight: 700;
@@ -102,36 +102,46 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* 待机态：只叠中性半透明白色高光，让侧栏底层（暖色页面背景 / 场景）透出来，
+   与 .info-card 一层磨砂的质感一致；若落不透明钢蓝实底，暖色背景下会像一块突兀的冷色补丁。 */
 .action-btn--idle {
-  background: var(--premium-glass-bg);
-  border-color: var(--premium-border);
+  background: linear-gradient(
+    180deg,
+    var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 0%,
+    var(--wk-line-faint, rgba(255, 255, 255, 0.04)) 100%
+  );
+  border-color: var(--hos-border-subtle, var(--wk-line, rgba(255, 255, 255, 0.09)));
 }
 
 .action-btn--idle .icon-wrapper {
-  background: var(--premium-glass-bg-hover);
+  background: var(--hos-bg-tint-2, rgba(255, 255, 255, 0.075));
 }
 
 .action-btn--idle .stat-icon {
-  color: rgba(148, 163, 184, 0.38);
+  color: rgba(255, 255, 255, 0.48);
 }
 
 .action-btn--idle .stat-label {
-  color: rgba(148, 163, 184, 0.45);
+  color: rgba(255, 255, 255, 0.64);
 }
 
 .action-btn--idle:hover {
-  background: var(--premium-glass-bg-hover);
-  border-color: var(--premium-border-strong);
+  background: linear-gradient(
+    180deg,
+    var(--wk-line, rgba(255, 255, 255, 0.09)) 0%,
+    var(--wk-line-soft, rgba(255, 255, 255, 0.07)) 100%
+  );
+  border-color: var(--hos-border-strong, var(--wk-line-strong, rgba(255, 255, 255, 0.16)));
   transform: translateY(-1px);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
 .action-btn--idle:hover .stat-icon {
-  color: rgba(148, 163, 184, 0.55);
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .action-btn--idle:hover .stat-label {
-  color: rgba(148, 163, 184, 0.6);
+  color: rgba(255, 255, 255, 0.88);
 }
 
 .action-btn--active::before {

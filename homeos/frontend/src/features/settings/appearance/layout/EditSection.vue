@@ -30,7 +30,7 @@
               <span class="layout-edit-hero__badge-dot" />
               EDITOR
             </div>
-            <div class="min-w-0">
+            <div class="wk-min-w-0">
               <p class="layout-edit-hero__title">仪表盘编辑器</p>
               <p class="layout-edit-hero__hint">
                 编辑页面、控件、主题与实体绑定；保存后总览首页立即生效
@@ -42,7 +42,7 @@
             class="layout-edit-hero__cta"
             @click.stop="openDashboardEditor"
           >
-            <PenLine class="w-4 h-4" />
+            <PenLine class="wk-w-16 wk-h-16" />
             {{ '打开编辑器' }}
           </button>
         </div>
@@ -57,7 +57,7 @@
               <span class="layout-edit-hero__badge-dot" />
               DRAW
             </div>
-            <div class="min-w-0">
+            <div class="wk-min-w-0">
               <p class="layout-edit-hero__title">3D 户型图绘制</p>
               <p class="layout-edit-hero__hint">
                 绘制户型、家具、灯光与灯组，并生成三维视角与设备热区
@@ -69,7 +69,7 @@
             class="layout-edit-hero__cta layout-edit-hero__cta--studio"
             @click.stop="openFloorplanStudio"
           >
-            <Shapes class="w-4 h-4" />
+            <Shapes class="wk-w-16 wk-h-16" />
             {{ '打开绘制工具' }}
           </button>
         </div>

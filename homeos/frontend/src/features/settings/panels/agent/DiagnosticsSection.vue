@@ -10,7 +10,7 @@
         :description="'设备掉线、恢复与低电量会自动记录；意图门判定、执行实证与学习变更也写在同一处，便于回答「刚才为什么没执行」。日志同样受设备可见性约束，受限账号查不到无权设备的记录。'"
       >
         <template #actions>
-          <button type="button" class="settings-btn-ghost shrink-0" :disabled="loading" @click="refresh">
+          <button type="button" class="settings-btn-ghost wk-shrink-0" :disabled="loading" @click="refresh">
             {{ loading ? '刷新中…' : '刷新' }}
           </button>
         </template>
@@ -23,21 +23,21 @@
       <div class="agent-model-body">
         <div class="settings-form-grid settings-form-grid--2 agent-form-block">
           <div>
-            <label class="settings-form-label mb-1.5">类型</label>
+            <label class="settings-form-label wk-mb-1.5">类型</label>
             <HosSelect v-model="kind" variant="settings" block :searchable="false">
               <option value="">全部</option>
               <option v-for="item in kindOptions" :key="item.id" :value="item.id">{{ item.label }}</option>
             </HosSelect>
           </div>
           <div>
-            <label class="settings-form-label mb-1.5">级别</label>
+            <label class="settings-form-label wk-mb-1.5">级别</label>
             <HosSelect v-model="level" variant="settings" block :searchable="false">
               <option value="">全部</option>
               <option v-for="item in levelOptions" :key="item.id" :value="item.id">{{ item.label }}</option>
             </HosSelect>
           </div>
           <div class="settings-form-grid__span-2">
-            <label class="settings-form-label mb-1.5">搜索</label>
+            <label class="settings-form-label wk-mb-1.5">搜索</label>
             <input aria-label="搜索"
               v-model="search"
               class="settings-field"

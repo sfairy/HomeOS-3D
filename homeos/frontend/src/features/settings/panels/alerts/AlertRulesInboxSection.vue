@@ -1,7 +1,7 @@
 <!-- 应用内告警规则收件箱。展示规则列表（名称/级别/实体/条件），提供新建、编辑、删除、测试入口，并引导跳转至实体自定义播报配置。 -->
 <template>
   <div class="settings-hub-section alert-inbox-hub">
-    <SettingsCard static extra-class="!py-3 !px-4 ar-inbox-workspace">
+    <SettingsCard static extra-class="wk-py-3 wk-px-4 ar-inbox-workspace">
       <FlowBand
         :steps="inboxFlowSteps"
         collapsible
@@ -21,17 +21,17 @@
       </FlowBand>
     </SettingsCard>
 
-    <SettingsCard extra-class="ar-voice-card !py-3 !px-4">
-      <div class="flex items-center justify-between gap-3 flex-wrap">
-        <div class="min-w-0">
-          <p class="text-xs font-medium ar-voice-title">{{ '📍 实体自定义播报' }}</p>
-          <p class="text-[12px] ar-voice-desc mt-1 leading-relaxed">
+    <SettingsCard extra-class="ar-voice-card wk-py-3 wk-px-4">
+      <div class="wk-flex wk-items-center wk-justify-between wk-gap-3 wk-flex-wrap">
+        <div class="wk-min-w-0">
+          <p class="wk-text-xs wk-font-medium ar-voice-title">{{ '📍 实体自定义播报' }}</p>
+          <p class="wk-text-12-px ar-voice-desc wk-mt-1 wk-leading-relaxed">
             {{ '为指定实体配置独立 TTS 话术（如门磁打开、传感器触发时朗读）。' }}
           </p>
         </div>
         <button
           type="button"
-          class="settings-btn-accent text-xs shrink-0"
+          class="settings-btn-accent wk-text-xs wk-shrink-0"
           @click="openVoiceEntityTts"
         >
           {{ '去配置' }}
@@ -127,7 +127,7 @@
               :aria-label="'删除规则'"
               @click="removeRule(rule.id)"
             >
-              <Trash2 class="w-3 h-3" />
+              <Trash2 class="wk-w-12 wk-h-12" />
             </button>
           </div>
         </article>

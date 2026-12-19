@@ -40,6 +40,8 @@ POPUP_SCALE_RANGE = (0.5, 10.0)
 
 #: 面板最大高度占画布的百分比区间（与前端滑杆 min/max 一致）。
 POPUP_MAX_HEIGHT_RANGE = (30.0, 95.0)
+#: 单设备弹窗位置覆盖（`popupLayout.devices`）的条目上限，防止异常大对象落库。
+MAX_POPUP_DEVICE_OVERRIDES = 512
 #: 顶部导航偏移上限。
 MAX_NAVIGATION_OFFSET = 300
 #: 楼层字典上限（编号与相机共用）。
@@ -228,8 +230,17 @@ def _validate_popup_placement(ctx: ValidationContext, placement: Any) -> None:
 
 def _validate_popup_layout(ctx: ValidationContext, properties: dict) -> None:
     popup_layout = properties.get('popupLayout', {})
-    ctx.require_mapping(popup_layout, {'general', 'camera'})
-    for placement in popup_layout.values():
+    ctx.require_mapping(popup_layout, {'general', 'camera', 'devices'})
+    for key, placement in popup_layout.items():
+        if key == 'devices':
+            continue
+        _validate_popup_placement(ctx, placement)
+    device_overrides = popup_layout.get('devices', {})
+    if not isinstance(device_overrides, dict) or len(device_overrides) > MAX_POPUP_DEVICE_OVERRIDES:
+        ctx.fail()
+    for item_id, placement in device_overrides.items():
+        if not ctx.text(item_id) or not item_id:
+            ctx.fail()
         _validate_popup_placement(ctx, placement)
 
 

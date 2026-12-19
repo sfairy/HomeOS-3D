@@ -570,7 +570,8 @@ export function renderPagedPickerDialog(
   deps.closePopupRenameDialog(), onPopupNameCancelButtonClick && deps.closeOtherPickerMenus()
   const popupNameSubmitEventElement = document.createElement('dialog')
   ;(popupNameSubmitEventElement.className = 'editor-paged-picker-dialog'),
-    (popupNameSubmitEventElement.dataset.editorPickerKind = popupBeingRenamedConfig)
+    (popupNameSubmitEventElement.dataset.editorPickerKind = popupBeingRenamedConfig),
+    popupNameSubmitEventElement.setAttribute('aria-label', String(popupBeingRenamedRef || '选择内容'))
   const popupNameSubmitEventElementElement = document.createElement('div')
   popupNameSubmitEventElementElement.className =
     'editor-paged-picker-card' + (onShowPageComponentsButtonClickState ? ' with-toolbar' : '')
@@ -913,9 +914,12 @@ interface ScenePopupEditorHost {
 export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHost) {
   const editorDocument = scenePopupEditorHost.document || document
   const editorRoot = domElement(editorDocument, 'section', 'hb-scene-popup-editor')
+  editorRoot.setAttribute('role', 'dialog')
+  editorRoot.setAttribute('aria-modal', 'false')
+  editorRoot.setAttribute('aria-labelledby', 'hb-scene-popup-editor-title')
   editorRoot.setAttribute('aria-label', '情景弹窗设置')
   editorRoot.innerHTML =
-    '<header class="hb-scene-popup-editor-header"><button type="button" data-scene-edit-action="back">← 返回控件属性</button><h2>情景弹窗设置</h2><span data-scene-editor-status></span><button type="button" data-scene-edit-action="undo" aria-label="撤销">撤销</button><button type="button" data-scene-edit-action="redo" aria-label="重做">重做</button><button type="button" data-scene-edit-action="preview">预览弹窗</button><button type="button" class="primary" data-scene-edit-action="save">保存</button></header>' +
+    '<header class="hb-scene-popup-editor-header"><button type="button" data-scene-edit-action="back">← 返回控件属性</button><h2 id="hb-scene-popup-editor-title">情景弹窗设置</h2><span data-scene-editor-status></span><button type="button" data-scene-edit-action="undo" aria-label="撤销">撤销</button><button type="button" data-scene-edit-action="redo" aria-label="重做">重做</button><button type="button" data-scene-edit-action="preview">预览弹窗</button><button type="button" class="primary" data-scene-edit-action="save">保存</button></header>' +
     '<div class="hb-scene-popup-editor-layout"><aside class="hb-scene-popup-editor-list"><div class="hb-scene-popup-list-heading"><h3>情景列表</h3><span data-scene-count></span></div><div data-scene-items></div><button type="button" data-scene-edit-action="add">＋ 添加情景</button><div class="hb-scene-popup-list-actions"><button type="button" data-scene-edit-action="up" aria-label="上移情景">↑</button><button type="button" data-scene-edit-action="down" aria-label="下移情景">↓</button><button type="button" data-scene-edit-action="remove">删除</button></div></aside><main class="hb-scene-popup-editor-preview"><span>弹窗预览</span><div class="hb-scene-popup-editor-stage"></div></main><aside class="hb-scene-popup-editor-properties" aria-label="情景项属性"></aside></div>'
 
   const sceneItemListElement = editorRoot.querySelector<HTMLElement>('[data-scene-items]')!

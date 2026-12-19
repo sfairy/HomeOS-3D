@@ -55,7 +55,7 @@
           :disabled="statusLoading"
           @click="$emit('refresh')"
         >
-          <Loader2 v-if="statusLoading" class="w-3 h-3 animate-spin inline" />
+          <Loader2 v-if="statusLoading" class="wk-w-12 wk-h-12 wk-animate-spin wk-inline" />
           刷新状态
         </button>
         <router-link to="/earthquake-history" class="alert-eew-link-btn">地震信息</router-link>

@@ -132,7 +132,7 @@ onMounted(() => {
 .circuit-usage__est {
   margin-left: 3px;
   font-style: normal;
-  font-size: 10px;
+  font-size: var(--wk-fs-micro, 11px);
   opacity: 0.8;
 }
 
@@ -166,7 +166,8 @@ onMounted(() => {
   flex: 1 1 auto;
   height: 4px;
   border-radius: var(--hos-radius-pill);
-  background: var(--hos-surface-3);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   overflow: hidden;
 }
 
@@ -174,12 +175,7 @@ onMounted(() => {
   display: block;
   height: 100%;
   border-radius: var(--hos-radius-pill);
-  /* 用强调色派生渐变：不在弹窗里引入新的品牌色 */
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--hos-color-accent) 70%, transparent),
-    var(--hos-color-accent)
-  );
+  background: linear-gradient(90deg, #ffab3d 0%, #ffd88c 100%);
 }
 
 .circuit-usage__value {
@@ -190,7 +186,7 @@ onMounted(() => {
 
 .circuit-usage__more {
   margin: 0;
-  font-size: 10px;
+  font-size: var(--wk-fs-micro, 11px);
   color: var(--hos-text-tertiary);
 }
 </style>

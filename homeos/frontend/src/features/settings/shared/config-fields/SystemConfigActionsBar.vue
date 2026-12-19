@@ -10,9 +10,9 @@
             savedTipOk ? 'config-actions__tip--ok' : 'config-actions__tip--err',
           ]"
         >
-          <Check v-if="savedTipOk" class="w-3.5 h-3.5 shrink-0" />
-          <AlertCircle v-else class="w-3.5 h-3.5 shrink-0" />
-          <span class="min-w-0 truncate">{{ savedTip }}</span>
+          <Check v-if="savedTipOk" class="wk-w-14 wk-h-14 wk-shrink-0" />
+          <AlertCircle v-else class="wk-w-14 wk-h-14 wk-shrink-0" />
+          <span class="wk-min-w-0 wk-truncate">{{ savedTip }}</span>
           <button
             v-if="conflictReload"
             type="button"
@@ -29,22 +29,22 @@
     <div class="config-actions__tools">
       <div class="config-actions__group">
         <button class="sys-action-btn" :disabled="exporting" type="button" @click="emit('export')">
-          <Download class="w-4 h-4" />
+          <Download class="wk-w-16 wk-h-16" />
           {{ exporting ? '导出中…' : '导出' }}
         </button>
         <button class="sys-action-btn" :disabled="importing" type="button" @click="pickFile">
-          <Upload class="w-4 h-4" />
+          <Upload class="wk-w-16 wk-h-16" />
           {{ importing ? '导入中…' : '导入' }}
         </button>
         <input aria-hidden="true" tabindex="-1"
           ref="fileInput"
           type="file"
           accept="application/json,.json"
-          class="hidden"
+          class="wk-hidden"
           @change="onFileChange"
         />
         <button class="sys-action-btn" :disabled="loading" type="button" @click="emit('reload')">
-          <RefreshCw :class="['w-4 h-4', loading && 'animate-spin']" />
+          <RefreshCw :class="['wk-w-16 wk-h-16', loading && 'wk-animate-spin']" />
           {{ '刷新' }}
         </button>
       </div>
@@ -63,13 +63,13 @@
           {{ '取消修改' }}
         </button>
         <button
-          class="save-btn config-actions__save config-actions__pending-block !w-auto !px-4 !py-2"
+          class="save-btn config-actions__save config-actions__pending-block wk-w-auto wk-px-4 wk-py-2"
           type="button"
           :disabled="saving || loading"
           @click="emit('save')"
         >
-          <Loader2 v-if="saving" class="w-4 h-4 animate-spin" />
-          <Save v-else class="w-4 h-4" />
+          <Loader2 v-if="saving" class="wk-w-16 wk-h-16 wk-animate-spin" />
+          <Save v-else class="wk-w-16 wk-h-16" />
           {{ saving ? '保存中…' : '保存更改' }}
         </button>
       </template>

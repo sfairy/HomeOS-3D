@@ -314,7 +314,7 @@ export function useDiagnosticsPanel() {
   const perf = useDiagnosticsPerf()
 
   const subnavSections = computed(() => [
-    { id: 'overview', label: '系统概览', emoji: '📊', accent: 'var(--hos-color-accent-strong)' },
+    { id: 'overview', label: '系统概览', emoji: '📊', accent: 'var(--wk-accent)' },
     { id: 'runtime', label: '运行日志', emoji: '🖥️', accent: 'var(--hos-color-accent)' },
     { id: 'jobs', label: '调度作业', emoji: '⏱️', accent: 'var(--hos-color-accent)' },
     { id: 'log', label: '诊断导出', emoji: '📄', accent: 'var(--hos-color-accent)' },
@@ -329,16 +329,16 @@ export function useDiagnosticsPanel() {
       emoji: '💚',
       accent:
         data.overallStatus.value.tone === 'bad'
-          ? 'var(--hos-color-danger-text, #f87171)'
+          ? 'var(--wk-danger-text)'
           : data.overallStatus.value.tone === 'warn'
-            ? 'var(--hos-color-warning-text, #fbbf24)'
-            : 'var(--hos-color-accent-strong)',
+            ? 'var(--wk-warning-text)'
+            : 'var(--wk-accent)',
     },
     {
       id: 'connect',
       label: '连接同步',
       emoji: '🔌',
-      accent: data.haOk.value ? 'var(--hos-color-accent-strong)' : 'var(--hos-color-danger-text, #f87171)',
+      accent: data.haOk.value ? 'var(--wk-accent)' : 'var(--wk-danger-text)',
     },
     {
       id: 'runtime',
@@ -409,9 +409,9 @@ function useDiagnosticsSummary(deps: {
   })
   const haWsModeClass = computed(() => {
     const mode = diag.value?.ha?.wsMode || 'standalone'
-    if (mode === 'leader') return 'text-emerald-400'
-    if (mode === 'follower') return 'text-amber-400'
-    return 'text-gray-400'
+    if (mode === 'leader') return 'wk-text-success'
+    if (mode === 'follower') return 'wk-text-warning'
+    return 'wk-text-muted'
   })
   const entityCount = computed(() => diag.value?.entities?.count ?? '—')
   const wsClients = computed(() => diag.value?.websocket?.clients ?? 0)
@@ -442,7 +442,7 @@ function useDiagnosticsSummary(deps: {
       label: '实体数',
       value: entityCount.value,
       icon: Layers,
-      accent: 'var(--hos-color-accent-strong)',
+      accent: 'var(--wk-accent)',
     },
     { key: 'ws', label: 'WS 客户端', value: wsClients.value, icon: Radio, accent: 'var(--hos-color-accent)' },
     {
@@ -469,7 +469,7 @@ function useDiagnosticsSummary(deps: {
       label: '实体数',
       value: entityCount.value,
       icon: Layers,
-      accent: 'var(--hos-color-accent-strong)',
+      accent: 'var(--wk-accent)',
     },
     {
       key: 'uptime',
@@ -865,9 +865,9 @@ function useDiagnosticsPerf() {
     const fpsNum = Number(fps.value)
     let fpsAccent = 'var(--hos-color-accent)'
     if (Number.isFinite(fpsNum)) {
-      if (fpsNum >= 55) fpsAccent = 'var(--hos-color-accent-strong)'
-      else if (fpsNum >= 45) fpsAccent = 'var(--hos-color-warning-text, #fbbf24)'
-      else fpsAccent = 'var(--hos-color-danger-text, #f87171)'
+      if (fpsNum >= 55) fpsAccent = 'var(--wk-accent)'
+      else if (fpsNum >= 45) fpsAccent = 'var(--wk-warning-text)'
+      else fpsAccent = 'var(--wk-danger-text)'
     }
     const userMode = layoutStore.layoutConfig.performanceMode || 'high'
     const adaptive = adaptiveTier.value !== 'high' ? `自适应 ${perfModeLabel(adaptiveTier.value)}` : null
@@ -1048,7 +1048,7 @@ function useDiagnosticsExport(deps: {
     {
       id: 'health',
       icon: HeartPulse,
-      accent: 'var(--hos-color-accent-strong)',
+      accent: 'var(--wk-accent)',
       title: '健康轮询',
       desc: '外部探针可轮询健康接口，响应含缓存状态与基础资源占用。',
       codes: ['GET /health', 'GET /api/v1/system/health'],

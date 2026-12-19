@@ -7,8 +7,7 @@
     :anchor-y="anchorY"
     :width="320"
     :height="380"
-    accent="#38bdf8"
-    accent-rgb="56, 189, 248"
+    accent="var(--wk-accent, #ff9d2e)"
     @close="$emit('close')"
   >
     <PopupHead :title="entityName" :icon="Thermometer">
@@ -89,6 +88,7 @@
             'popup-off-btn shrink-0',
             liveEntity?.state === 'off' ? 'ccp-off-btn--active' : 'ccp-off-btn--idle',
           ]"
+          :aria-pressed="liveEntity?.state === 'off'"
           @click.stop="setHvacMode('off')"
         >
           <Power class="w-3.5 h-3.5" />
@@ -101,6 +101,7 @@
         v-for="mode in activeHvacModes"
         :key="mode"
         :class="['mode-card', liveEntity?.state === mode ? modeInfo(mode).activeClass : '']"
+        :aria-pressed="liveEntity?.state === mode"
         @click.stop="setHvacMode(mode)"
       >
         <component
@@ -130,6 +131,7 @@
           v-for="mode in fanModes"
           :key="mode"
           :class="['fan-mode-btn', liveEntity?.attributes?.fan_mode === mode ? 'active' : '']"
+          :aria-pressed="liveEntity?.attributes?.fan_mode === mode"
           @click.stop="setFanMode(mode)"
         >
           {{ getFanModeLabel(mode) }}
@@ -143,6 +145,7 @@
           'flex flex-col items-center justify-center p-5 rounded-full transition-all duration-300 w-[76px] h-[76px]',
           liveEntity?.state === 'on' ? 'ccp-fan-btn--on' : 'ccp-fan-btn--off',
         ]"
+        :aria-pressed="liveEntity?.state === 'on'"
         @click.stop="toggleFan"
       >
         <Fan
@@ -225,6 +228,7 @@
           v-for="mode in swingModes"
           :key="mode"
           :class="['fan-mode-btn', liveEntity?.attributes?.swing_mode === mode ? 'active' : '']"
+          :aria-pressed="liveEntity?.attributes?.swing_mode === mode"
           @click.stop="setSwingMode(mode)"
         >
           {{ mode }}
@@ -249,6 +253,7 @@
             'preset-btn',
             liveEntity?.attributes?.preset_mode === p ? 'preset-btn--active' : '',
           ]"
+          :aria-pressed="liveEntity?.attributes?.preset_mode === p"
           @click.stop="setPreset(p)"
         >
           {{ getPresetLabel(p) }}

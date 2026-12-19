@@ -144,7 +144,7 @@ export function useHomeModeEditor(modesRef: Ref<HomeModeRecord[] | null | undefi
         id: mode.id,
         label: draft?.name || mode.name,
         ...tabIconFields(draft?.icon || mode.icon),
-        accent: '#818cf8',
+        accent: 'var(--wk-accent)',
       })
     }
     for (const [id, dRaw] of Object.entries(drafts.value)) {
@@ -154,7 +154,7 @@ export function useHomeModeEditor(modesRef: Ref<HomeModeRecord[] | null | undefi
         id,
         label: draft.name || '新模式',
         emoji: '✨',
-        accent: '#a78bfa',
+        accent: 'var(--wk-accent-text)',
       })
     }
     return tabs

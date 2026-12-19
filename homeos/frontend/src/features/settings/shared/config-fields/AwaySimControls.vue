@@ -130,16 +130,16 @@ onMounted(refresh)
 
 <style scoped>
 .away-sim-controls {
-  margin: 0 0 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--set-glass-bg-hover, rgba(255, 255, 255, 0.04));
-  border: 1px solid var(--set-border-subtle, rgba(255, 255, 255, 0.08));
+  margin: 0 0 var(--wk-space-3);
+  padding: var(--wk-space-2-5) var(--wk-space-3);
+  border-radius: var(--wk-radius-nested);
+  background: var(--set-glass-bg-hover);
+  border: 1px solid var(--set-border-subtle);
 }
 .away-sim-controls__head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
   flex-wrap: wrap;
 }
 .away-sim-controls__title {
@@ -148,28 +148,28 @@ onMounted(refresh)
 }
 .away-sim-controls__status {
   font-size: var(--wk-fs-sm);
-  padding: 1px 8px;
+  padding: var(--wk-space-0-5) var(--wk-space-2);
   border-radius: 999px;
-  background: var(--set-warn-bg, rgba(245, 158, 11, 0.15));
-  color: var(--set-warn, #f59e0b);
+  background: var(--set-warn-bg, rgba(var(--wk-warning-rgb), 0.15));
+  color: var(--set-warn, var(--wk-warning));
 }
 .away-sim-controls__status[data-on='1'] {
-  background: var(--set-success-bg, rgba(34, 197, 94, 0.15));
-  color: var(--set-success, #22c55e);
+  background: var(--set-success-bg, rgba(var(--wk-success-rgb), 0.15));
+  color: var(--set-success, var(--wk-success));
 }
 .away-sim-controls__meta,
 .away-sim-controls__error {
-  margin: 6px 0 0;
+  margin: var(--wk-space-1-5) 0 0;
   font-size: var(--wk-fs-sm);
   color: var(--hos-text-secondary);
 }
 .away-sim-controls__error {
-  color: var(--set-danger, #ef4444);
+  color: var(--set-danger, var(--wk-danger));
 }
 .away-sim-controls__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+  gap: var(--wk-space-1-5);
+  margin-top: var(--wk-space-2);
 }
 </style>

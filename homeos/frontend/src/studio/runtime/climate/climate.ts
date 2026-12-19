@@ -155,6 +155,8 @@ type ClimatePanelViewModel = {
   error?: any
   /** 实体 → HA 显示精度（`number-formats` 通道）。 */
   numberFormats?: Record<string, number>
+  /** 弹窗目录上下文（设备目录名 + HA 来源 + 精度），由舞台随状态/目录消息下发。 */
+  catalogContext?: Record<string, any>
 }
 type ClimateStateBranch = ReturnType<typeof climateState>
 /** 三分支键的并集。 */
@@ -367,7 +369,8 @@ export function createClimatePanel({
     renderedGroupsSignature = '',
     choiceButtons: any = [],
     pendingControlPromise = Promise.resolve(),
-    pendingControlCount = 0
+    pendingControlCount = 0,
+    controlSubmissionSequence = 0
   // 错误与进度提示都挂到聚合区：同源重复只留一条，并把 HA 原始报错译成人话。
   const feedbackSource = () => viewModel.item?.entityId || '',
     feedbackLabel = () => titleElement.textContent || '',
@@ -392,10 +395,11 @@ export function createClimatePanel({
         clearTemperatureDraft(),
         clearModeDraft()
     },
-    armPendingTimeout = () => {
+    armPendingTimeout = (timeoutInstanceId = instanceId, timeoutSubmission = controlSubmissionSequence) => {
       temperatureTimeoutId !== null && clearTimeout(temperatureTimeoutId)
       temperatureTimeoutId = setTimeout(() => {
-        ;(temperatureTimeoutId = null), clearTemperatureDraft(), clearModeDraft(), isDisposed || render()
+        if (isDisposed || timeoutInstanceId !== instanceId || timeoutSubmission !== controlSubmissionSequence) return
+        ;(temperatureTimeoutId = null), clearTemperatureDraft(), clearModeDraft(), render()
       }, 8000)
     },
     resolvePresetLabel = (presetValue: any) => {
@@ -429,34 +433,35 @@ export function createClimatePanel({
                 : 'other',
     resolveClimateAccent = (visualModeValue: any) =>
       visualModeValue === 'cool'
-        ? '#73c8ff'
+        ? 'var(--wk-vis-climate-cool, #73c8ff)'
         : visualModeValue === 'heat'
-          ? '#ff8a65'
+          ? 'var(--wk-vis-climate-heat, #ff8a65)'
           : visualModeValue === 'dry'
-            ? '#63d2c3'
+            ? 'var(--wk-vis-climate-dry, #63d2c3)'
             : visualModeValue === 'fan'
-              ? '#dfeaf2'
+              ? 'var(--wk-vis-climate-fan, #dfeaf2)'
               : visualModeValue === 'off'
-                ? '#65717a'
-                : '#c9a26d'
+                ? 'var(--wk-vis-climate-off, #65717a)'
+                : 'var(--wk-vis-climate-other, #c9a26d)'
   function resolveTemperature() {
     return draftTemperature ?? deviceState.temperature
   }
-  function applyOptimisticCommand(command: any) {
+  function applyOptimisticCommand(command: any, submissionContext = { instance: instanceId, sequence: 0 }) {
     if (!command?.service) return
+    const armOptimisticTimeout = () => armPendingTimeout(submissionContext.instance, submissionContext.sequence)
     if (command.service === 'set_temperature') {
       'temperature' in (command.data || {})
         ? (draftTemperature = command.data.temperature)
         : (pendingRangeValues = {
             ...command.data,
           })
-      armPendingTimeout()
+      armOptimisticTimeout()
       return
     }
     if (command.service === 'set_hvac_mode' || command.service === 'set_operation_mode') {
       const nextMode = String(command.data?.hvac_mode || command.data?.operation_mode || '').trim()
       if (nextMode) {
-        ;(draftMode = nextMode), (draftPowerOn = nextMode !== 'off'), armPendingTimeout()
+        ;(draftMode = nextMode), (draftPowerOn = nextMode !== 'off'), armOptimisticTimeout()
       }
       return
     }
@@ -464,16 +469,16 @@ export function createClimatePanel({
       const nextPreset = String(command.data?.preset_mode || '').trim()
       if (nextPreset) {
         // 净化器/新风：选运行模式即表示要开机
-        ;(draftPresetMode = nextPreset), (draftPowerOn = true), armPendingTimeout()
+        ;(draftPresetMode = nextPreset), (draftPowerOn = true), armOptimisticTimeout()
       }
       return
     }
     if (command.service === 'set_percentage') {
-      ;(draftPresetMode = null), (draftPowerOn = true), armPendingTimeout()
+      ;(draftPresetMode = null), (draftPowerOn = true), armOptimisticTimeout()
       return
     }
     if (command.service === 'turn_off') {
-      ;(draftPowerOn = false), (draftMode = 'off'), armPendingTimeout()
+      ;(draftPowerOn = false), (draftMode = 'off'), armOptimisticTimeout()
       return
     }
     if (command.service === 'turn_on') {
@@ -481,7 +486,7 @@ export function createClimatePanel({
         (deviceState.entityId && modeHistory.get(deviceState.entityId)) ||
         (deviceState.mode && deviceState.mode !== 'off' ? deviceState.mode : '') ||
         'cool'
-      ;(draftPowerOn = true), (draftMode = restoreMode), armPendingTimeout()
+      ;(draftPowerOn = true), (draftMode = restoreMode), armOptimisticTimeout()
     }
   }
   function syncTemperature(temperature = resolveTemperature()) {
@@ -521,6 +526,7 @@ export function createClimatePanel({
   async function sendControl(command: any) {
     if (!canControl()) return
     const instanceAtSend = instanceId,
+      submissionAtSend = ++controlSubmissionSequence,
       previousControlPromise = pendingControlCount ? pendingControlPromise : null
     let resolvePendingControl
     ;(pendingControlPromise = new Promise((resolvePromise) => {
@@ -529,7 +535,7 @@ export function createClimatePanel({
       pendingControlCount++,
       (isSending = true),
       (errorText = ''),
-      applyOptimisticCommand(command),
+      applyOptimisticCommand(command, { instance: instanceAtSend, sequence: submissionAtSend }),
       render()
     let feedbackSession: any = null
     try {
@@ -565,7 +571,8 @@ export function createClimatePanel({
         !isDisposed &&
           instanceAtSend === instanceId &&
           ((errorText = controlError?.message || '设备控制失败，请重试。'),
-          pendingControlCount === 1 && clearPendingState())
+          // 任一排队指令失败都清除草稿态并重渲染，避免多条指令排队时草稿永久停留在失败值。
+          clearPendingState())
     } finally {
       resolvePendingControl!(),
         !isDisposed &&
@@ -1100,6 +1107,7 @@ export function createClimatePanel({
     const nextEntityId = nextViewModel.item?.entityId || ''
     nextEntityId !== deviceState.entityId &&
       (instanceId++,
+      (controlSubmissionSequence = 0),
       (pendingControlCount = 0),
       (pendingControlPromise = Promise.resolve()),
       (isSending = false),
@@ -1116,6 +1124,7 @@ export function createClimatePanel({
         states: nextViewModel.states || {},
         editing: nextViewModel.editing || nextViewModel.busy,
         numberFormats: nextViewModel.numberFormats || {},
+        catalogContext: popupCatalogContext(nextViewModel),
       }),
       (deviceState =
         nextViewModel.state?.entityId === nextEntityId && Array.isArray(nextViewModel.state?.modes)
@@ -1203,6 +1212,7 @@ export function createClimatePanel({
       dispose: dispose,
       cancelPending() {
         instanceId++,
+          (controlSubmissionSequence = 0),
           popupPickers.close(),
           (pendingControlCount = 0),
           (pendingControlPromise = Promise.resolve()),
@@ -1710,7 +1720,19 @@ function entityUsable(entityId: any, state: any) {
     (state.state !== 'unknown' || /^(button|input_button|scene)\./.test(entityId))
   )
 }
-/** 附加卡片标题去噪（上游 `purifier-extras.js` 的 `re`）：去掉域名后缀 `(switch)`，再去掉设备名前缀。 */
+/** 弹窗目录上下文：兼容直接平铺字段和 `catalogContext` 聚合字段两种形状（上游 `popupCatalogContext`）。 */
+export function popupCatalogContext(source: any) {
+  if (source?.catalogContext) return source.catalogContext
+  const { haSource, popupCatalogSource, popupDeviceNames, linkedDeviceNames, numberFormats } = source || {}
+  return Object.freeze({
+    haSource: haSource,
+    popupCatalogSource: popupCatalogSource,
+    popupDeviceNames: popupDeviceNames,
+    linkedDeviceNames: linkedDeviceNames,
+    numberFormats: numberFormats,
+  })
+}
+/** 附加卡片标题去噪（上游 `purifier-extras.js` 的 `le`）：去掉域名后缀 `(switch)`，再去掉设备名前缀；保留负数与编号前缀。 */
 function formatExtraEntityTitle(entityId: any, friendlyName: string, deviceNames: any[]) {
   const domain = String(entityId).split('.')[0],
     stripDomainSuffix = (label: string) => {
@@ -1721,12 +1743,13 @@ function formatExtraEntityTitle(entityId: any, friendlyName: string, deviceNames
     candidates = deviceNames
       .filter((candidateName: any) => typeof candidateName == 'string' && candidateName.trim())
       .map((candidateName: string) => candidateName.trim())
-      .sort((leftName: string, rightName: string) => rightName.length - leftName.length)
   for (const deviceName of candidates) {
     if (!friendlyName.startsWith(deviceName)) continue
     const remainder = friendlyName.slice(deviceName.length)
     if (!/^[\s·•:：_—–-]/u.test(remainder)) continue
-    const cleanedRemainder = remainder.replace(/^[\s·•:：_—–-]+/u, '')
+    const cleanedRemainder = remainder
+      .replace(/^(?:[\s·•:：_]|[—–-](?!\s*(?:\d|\.\d)))+/u, '')
+      .replace(/^[—–-]\s*(?=\d+(?:号|区|路|组))/u, '')
     if (cleanedRemainder.trim()) return stripDomainSuffix(cleanedRemainder)
   }
   return stripDomainSuffix(friendlyName)
@@ -1927,6 +1950,11 @@ type PurifierExtrasViewModel = {
   item?: any
   editing?: any
   states?: any
+  haSource?: string
+  popupCatalogSource?: string
+  popupDeviceNames?: Record<string, string>
+  linkedDeviceNames?: Record<string, string>
+  catalogContext?: Record<string, any>
   /** 实体 → HA 显示精度（`number-formats` 通道）。 */
   numberFormats?: Record<string, number>
 }
@@ -2129,8 +2157,10 @@ export function createPurifierExtras({
     selectedEntityId: any = null,
     /** 最近一次可用状态缓存：状态短暂变 unknown 时布局/范围仍沿用上次读数（上游 `Y`）。 */
     availableStateByEntityId = new Map<string, any>(),
-    /** 清洗后的标题缓存（上游 `pt`）：状态里暂时缺 `friendly_name` 时仍沿用上次标题，不退回实体 ID / 正在读取。 */
-    extraTitleByEntityId = new Map<string, string>()
+    /** 最近一次原始 `friendly_name` 缓存（上游 `tt`）：状态里暂时缺 `friendly_name` 时仍沿用上次名称，不退回实体 ID / 正在读取。 */
+    extraTitleByEntityId = new Map<string, string>(),
+    /** 当前已跟踪的 HA 来源（上游 `Z`）；切换来源时清空缓存并重建卡片，避免旧来源状态/标题串台。 */
+    trackedHaSource: string | undefined
   const createEl = (tag: any, text = '') => domElement(doc, tag, '', text)
   let openSelect: any = null,
     rafId: any = null
@@ -2239,7 +2269,10 @@ export function createPurifierExtras({
       (openSelect = record),
       !record.menu.showPopover &&
         doc.body &&
-        ((record.menu.dataset.theme = hostElement.closest?.('[data-scene-style]')?.dataset.sceneStyle || ''),
+        ((record.menu.dataset.theme =
+          hostElement.closest?.('[data-scene-style], [data-runtime-dialog-theme]')?.dataset.sceneStyle ||
+          hostElement.closest?.('[data-scene-style], [data-runtime-dialog-theme]')?.dataset.runtimeDialogTheme ||
+          ''),
         doc.body.append(record.menu),
         (record.portal = true)),
       (record.menu.hidden = false),
@@ -2611,9 +2644,21 @@ export function createPurifierExtras({
       handle.addEventListener('pointercancel', () => finishDrag(true)),
       handle.addEventListener('lostpointercapture', () => finishDrag(true))
   }
+  function stateMatchesHaSource(stateEntry: any) {
+    const entryHaSource = stateEntry?.newState?.haSource ?? stateEntry?.haSource
+    return typeof trackedHaSource != 'string' || typeof entryHaSource != 'string' || entryHaSource === trackedHaSource
+  }
+  function filterStatesByHaSource(stateMap: any) {
+    if (typeof trackedHaSource != 'string' || !stateMap || typeof stateMap != 'object') return stateMap
+    let filteredMap = stateMap
+    for (const stateEntityId of Object.keys(stateMap))
+      stateMatchesHaSource(stateMap[stateEntityId]) ||
+        (filteredMap === stateMap && (filteredMap = { ...stateMap }), delete filteredMap[stateEntityId])
+    return filteredMap
+  }
   function readState(trackedEntityId: any) {
     const stateEntry = viewModel.states?.[trackedEntityId]
-    return stateEntry?.newState || stateEntry
+    return stateMatchesHaSource(stateEntry) ? stateEntry?.newState || stateEntry : undefined
   }
   /** 优先使用当前可用状态，否则回落到最近一次可用读数或当前原始状态（上游 `lt`）。 */
   function latestAvailableState(trackedEntityId: any) {
@@ -2623,12 +2668,16 @@ export function createPurifierExtras({
       : availableStateByEntityId.get(String(trackedEntityId)) || entityState
   }
   function refreshRows() {
-    const numberFormats = viewModel.numberFormats || {},
-      primaryTitleDeviceNames = [
-        viewModel.item?.deviceName,
-        viewModel.item?.label,
-        attributesOf(readState(viewModel.item?.entityId)).friendly_name,
-      ],
+    let filteredStates: any
+    const catalogCtx = popupCatalogContext(viewModel),
+      numberFormats = catalogCtx.numberFormats || viewModel.numberFormats || {},
+      catalogMismatch =
+        typeof trackedHaSource == 'string' &&
+        typeof catalogCtx.popupCatalogSource == 'string' &&
+        catalogCtx.popupCatalogSource !== trackedHaSource,
+      primaryTitleDeviceNames = [viewModel.item?.label, attributesOf(readState(viewModel.item?.entityId)).friendly_name]
+        .filter((candidateName: any) => typeof candidateName == 'string')
+        .sort((leftName: string, rightName: string) => rightName.length - leftName.length),
       extraDeviceNameById = new Map<string, any>(
         (viewModel.item?.extraDevices || []).map((extraDeviceEntry: any) => [
           extraDeviceEntry.deviceId,
@@ -2668,24 +2717,28 @@ export function createPurifierExtras({
         ;(row.pending = false), (row.expected = null), (row.error.textContent = '')
       }
       const rawFriendlyName = stateAttributes.friendly_name
-      if (typeof rawFriendlyName == 'string' && rawFriendlyName.trim()) {
-        const sourceDeviceName = row.item.sourceDeviceId ? extraDeviceNameById.get(row.item.sourceDeviceId) : undefined,
-          titleDeviceNames = row.item.independent
+      if (typeof rawFriendlyName == 'string' && rawFriendlyName.trim())
+        extraTitleByEntityId.set(row.item.entityId, rawFriendlyName)
+      const cachedFriendlyName = extraTitleByEntityId.get(row.item.entityId),
+        popupDeviceName =
+          catalogCtx.popupDeviceNames?.[row.item.entityId]?.trim() || viewModel.item?.deviceName?.trim(),
+        titleDeviceNames =
+          row.item.independent || catalogMismatch
             ? []
             : row.item.sourceDeviceId
-              ? [sourceDeviceName]
-              : primaryTitleDeviceNames
-        extraTitleByEntityId.set(
-          row.item.entityId,
-          formatExtraEntityTitle(row.item.entityId, rawFriendlyName, titleDeviceNames),
-        )
-      }
-      const configuredLabel = typeof row.item.label === 'string' && row.item.label.trim() ? row.item.label : null
+              ? [
+                  catalogCtx.linkedDeviceNames?.[row.item.sourceDeviceId]?.trim() ||
+                    extraDeviceNameById.get(row.item.sourceDeviceId),
+                ]
+              : popupDeviceName
+                ? [popupDeviceName]
+                : primaryTitleDeviceNames,
+        configuredLabel = typeof row.item.label == 'string' && row.item.label.trim() ? row.item.label : null
       // 标题只印名字：实体 ID 对用户没有语义，缺名字时才回退到实体 ID。
       if (
         ((row.title.textContent =
           configuredLabel ||
-          extraTitleByEntityId.get(row.item.entityId) ||
+          (cachedFriendlyName && formatExtraEntityTitle(row.item.entityId, cachedFriendlyName, titleDeviceNames)) ||
           (entityState ? row.item.entityId : '正在读取…')),
         (row.title.title = (rawFriendlyName || row.title.textContent) + '\n' + row.item.entityId),
         row.presentationBar
@@ -2713,7 +2766,7 @@ export function createPurifierExtras({
               modelAvailable: viewModel.item?.modelAvailable,
             },
             state: entityState,
-            states: viewModel.states || {},
+            states: (filteredStates ??= filterStatesByHaSource(viewModel.states || {})) || {},
             editing: !!viewModel.editing,
             numberFormats: numberFormats,
           }),
@@ -2850,9 +2903,19 @@ export function createPurifierExtras({
         candidate?.item?.floorId,
         candidate?.item?.modelId,
       ])
+    const nextHaSource = (nextViewModel.catalogContext ?? nextViewModel).haSource
+    if (typeof nextHaSource == 'string' && nextHaSource !== trackedHaSource) {
+      if (trackedHaSource !== undefined || extraTitleByEntityId.size || availableStateByEntityId.size) {
+        resetActions()
+        extraTitleByEntityId.clear()
+        availableStateByEntityId.clear()
+        trackedHaSource = undefined
+      }
+      trackedHaSource = nextHaSource
+    }
     if (contextSignature(viewModel) !== contextSignature(nextViewModel)) {
-      availableStateByEntityId.clear()
       extraTitleByEntityId.clear()
+      availableStateByEntityId.clear()
     }
     viewModel = nextViewModel
     // 面板不可见时不重排卡片，避免隐藏状态下的无谓布局与测量
@@ -3377,6 +3440,7 @@ export function createPurifierExtras({
       isVisible = false
       availableStateByEntityId.clear()
       extraTitleByEntityId.clear()
+      trackedHaSource = undefined
       resetActions()
     },
   }

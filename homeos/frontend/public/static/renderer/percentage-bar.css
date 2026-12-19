@@ -1,7 +1,7 @@
 .hb-percentage-chart {
-  --bar-color: #f2a20d;
-  --chart-text: #dce1e5;
-  --chart-muted: #74818a;
+  --bar-color: var(--wk-accent, #ff9d2e);
+  --chart-text: var(--wk-ink-body, #d9e0e5);
+  --chart-muted: var(--wk-muted-dim, #6f7d88);
   --label-height: calc(var(--label-gap, 16px) + var(--label-size, 11px) * 2.9);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -81,11 +81,11 @@
     color-mix(in srgb, var(--bar-color) 18%, transparent)
   );
   -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
+    linear-gradient(var(--wk-ink-body, #d9e0e5) 0 0) content-box,
+    linear-gradient(var(--wk-ink-body, #d9e0e5) 0 0);
   mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
+    linear-gradient(var(--wk-ink-body, #d9e0e5) 0 0) content-box,
+    linear-gradient(var(--wk-ink-body, #d9e0e5) 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
 }
@@ -136,7 +136,7 @@
   color: var(--chart-label, #94a5b3);
 }
 .hb-percentage-column.is-unavailable {
-  --bar-color: #74818a !important;
+  --bar-color: var(--wk-muted-dim, #6f7d88) !important;
 }
 .hb-percentage-column.is-unavailable .hb-percentage-value {
   color: var(--chart-muted);

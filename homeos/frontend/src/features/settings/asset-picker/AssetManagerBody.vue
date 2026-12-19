@@ -1,15 +1,15 @@
 <template>
   <div class="asset-body">
     <div v-if="loading && items.length === 0" class="asset-body__state">
-      <Loader2 class="w-8 h-8 amb-icon-info animate-spin" />
-      <p class="text-xs amb-text-muted mt-3">{{ '加载中…' }}</p>
+      <Loader2 class="wk-w-32 wk-h-32 amb-icon-info wk-animate-spin" />
+      <p class="wk-text-xs amb-text-muted wk-mt-3">{{ '加载中…' }}</p>
     </div>
 
     <div v-else-if="sortedItems.length === 0" class="asset-body__state">
       <div class="asset-body__empty-icon">
-        <FolderOpen class="w-12 h-12" />
+        <FolderOpen class="wk-w-48 wk-h-48" />
       </div>
-      <p class="text-sm amb-text-muted mt-2">{{ '还没有背景图，点右上角上传' }}</p>
+      <p class="wk-text-sm amb-text-muted wk-mt-2">{{ '还没有背景图，点右上角上传' }}</p>
     </div>
 
     <VirtualGrid
@@ -88,6 +88,6 @@ defineProps<{
   color: var(--set-info, var(--wk-accent-text));
 }
 .amb-text-muted {
-  color: var(--set-text-secondary, rgba(255, 255, 255, 0.55));
+  color: var(--set-text-secondary);
 }
 </style>

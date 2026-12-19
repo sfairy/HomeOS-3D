@@ -324,7 +324,7 @@ function buildFooterItemTabs(
     id: item.id,
     label: resolveFooterItemLabel(item, itemIndex, fieldOptionsFn, sourceOptions).slice(0, 14),
     emoji: item.icon || '⚡',
-    accent: DASHBOARD_FOOTER_COLOR_ACCENT[item.color] || '#fbbf24',
+    accent: DASHBOARD_FOOTER_COLOR_ACCENT[item.color] || 'var(--wk-accent)',
     disabled: !item.enabled,
   }))
 }
@@ -705,9 +705,9 @@ export function usePanelWidgets(rightPanelWidgets: Ref<PanelWidget[]>) {
 export const WIDGET_PANEL_CONFIG_KEY = Symbol('widgetPanelConfig')
 
 export function catalogTierClass(tier: string, dashboard = false) {
-  if (tier === 'core') return dashboard ? 'text-amber-300/80 bg-amber-400/5' : 'text-purple-300/80'
-  if (tier === 'admin') return 'text-rose-400/70 bg-rose-500/5'
-  return dashboard ? 'text-amber-400/45' : 'text-gray-500'
+  if (tier === 'core') return dashboard ? 'wk-text-accent wk-bg-accent-soft' : 'wk-text-accent'
+  if (tier === 'admin') return 'wk-text-warning wk-bg-warning-soft'
+  return dashboard ? 'wk-text-muted' : 'wk-text-muted'
 }
 
 export function widgetHasConfigPanel(type: string) {

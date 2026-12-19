@@ -10,7 +10,7 @@
     <div class="hm-section-head">
       <div>
         <h4 class="hm-section-head__title">
-          <Clock class="w-4 h-4 ht-text-danger" />
+          <Clock class="wk-w-16 wk-h-16 ht-text-danger" />
           {{ '自动触发器' }}
         </h4>
         <p class="hm-section-head__desc">
@@ -23,7 +23,7 @@
           <button type="button" class="hm-chip-btn" @click="collapseAll">{{ '收起详情' }}</button>
         </template>
         <button type="button" class="hm-chip-btn hm-chip-btn--sky" @click="$emit('add-trigger')">
-          <Plus class="w-3 h-3" /> {{ '添加触发器' }}
+          <Plus class="wk-w-12 wk-h-12" /> {{ '添加触发器' }}
         </button>
       </div>
     </div>
@@ -44,7 +44,7 @@
         {{ '留空时仅支持顶栏手动切换；可添加定时、门锁或状态变化触发' }}
       </p>
       <button type="button" class="hm-premium-empty__btn" @click="$emit('add-trigger')">
-        <Plus class="w-3.5 h-3.5" /> {{ '添加第一个触发器' }}
+        <Plus class="wk-w-14 wk-h-14" /> {{ '添加第一个触发器' }}
       </button>
     </div>
 
@@ -114,7 +114,7 @@
                     :aria-label="'删除触发器'"
                     @click="activeDraft.triggers.splice(tidx, 1)"
                   >
-                    <Trash2 class="w-3.5 h-3.5" />
+                    <Trash2 class="wk-w-14 wk-h-14" />
                   </button>
                 </div>
 

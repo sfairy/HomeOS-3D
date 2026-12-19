@@ -19,7 +19,7 @@ defineEmits(['refresh', 'save'])
       :aria-label="'刷新人员状态'"
       @click="$emit('refresh')"
     >
-      <RefreshCw class="w-3.5 h-3.5" />
+      <RefreshCw class="wk-w-14 wk-h-14" />
     </button>
     <button
       type="button"
@@ -27,7 +27,7 @@ defineEmits(['refresh', 'save'])
       :disabled="saving"
       @click="$emit('save')"
     >
-      <Save class="w-3.5 h-3.5" />
+      <Save class="wk-w-14 wk-h-14" />
       {{ saving ? '保存中…' : '保存' }}
     </button>
   </div>

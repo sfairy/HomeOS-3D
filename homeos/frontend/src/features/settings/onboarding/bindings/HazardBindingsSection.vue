@@ -9,7 +9,7 @@
       <section class="hazard-bind__card hazard-bind__card--sensors">
         <header class="hazard-bind__card-head">
           <div class="hazard-bind__card-icon hazard-bind__card-icon--violet">
-            <Flame class="w-4 h-4" />
+            <Flame class="wk-w-16 wk-h-16" />
           </div>
           <div class="hazard-bind__card-meta">
             <p class="hazard-bind__eyebrow">{{ '探测器' }}</p>
@@ -34,7 +34,7 @@
                 <span
                   :class="['hazard-bind__field-icon', `hazard-bind__field-icon--${field.tone}`]"
                 >
-                  <component :is="field.icon" class="w-3.5 h-3.5" />
+                  <component :is="field.icon" class="wk-w-14 wk-h-14" />
                 </span>
                 <span>{{ field.label }}</span>
               </label>
@@ -103,7 +103,7 @@
       <section class="hazard-bind__card hazard-bind__card--actions">
         <header class="hazard-bind__card-head">
           <div class="hazard-bind__card-icon hazard-bind__card-icon--cyan">
-            <Zap class="w-4 h-4" />
+            <Zap class="wk-w-16 wk-h-16" />
           </div>
           <div class="hazard-bind__card-meta">
             <p class="hazard-bind__eyebrow">{{ '联动' }}</p>
@@ -125,7 +125,7 @@
                 <span
                   :class="['hazard-bind__field-icon', `hazard-bind__field-icon--${field.tone}`]"
                 >
-                  <component :is="field.icon" class="w-3.5 h-3.5" />
+                  <component :is="field.icon" class="wk-w-14 wk-h-14" />
                 </span>
                 <span>{{ field.label }}</span>
               </label>

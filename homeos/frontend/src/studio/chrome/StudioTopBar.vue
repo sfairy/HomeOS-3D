@@ -56,8 +56,14 @@ const saveClass = computed(() => {
     </div>
 
     <div class="sc-topbar__nav">
-      <button type="button" class="sc-btn sc-btn--ghost" @click="emit('back')">
-        <ArrowLeft class="w-3.5 h-3.5" />
+      <button
+        type="button"
+        class="sc-btn sc-btn--ghost"
+        :aria-label="backLabel || '返回'"
+        :title="backLabel || '返回'"
+        @click="emit('back')"
+      >
+        <ArrowLeft class="sc-icon" aria-hidden="true" />
         {{ backLabel || '返回' }}
       </button>
       <button
@@ -65,22 +71,24 @@ const saveClass = computed(() => {
         type="button"
         class="sc-btn sc-btn--icon"
         :class="{ 'sc-btn--active': !leftCollapsed }"
+        :aria-label="leftCollapsed ? '展开左侧面板' : '收起左侧面板'"
         :aria-pressed="!leftCollapsed"
-        title="切换左侧面板"
+        :title="leftCollapsed ? '展开左侧面板' : '收起左侧面板'"
         @click="emit('toggleLeft')"
       >
-        <PanelLeft class="w-3.5 h-3.5" />
+        <PanelLeft class="sc-icon" aria-hidden="true" />
       </button>
       <button
         v-if="showRightToggle"
         type="button"
         class="sc-btn sc-btn--icon"
         :class="{ 'sc-btn--active': !rightCollapsed }"
+        :aria-label="rightCollapsed ? '展开右侧面板' : '收起右侧面板'"
         :aria-pressed="!rightCollapsed"
-        title="切换右侧面板"
+        :title="rightCollapsed ? '展开右侧面板' : '收起右侧面板'"
         @click="emit('toggleRight')"
       >
-        <PanelRight class="w-3.5 h-3.5" />
+        <PanelRight class="sc-icon" aria-hidden="true" />
       </button>
     </div>
 
@@ -96,10 +104,11 @@ const saveClass = computed(() => {
       <button
         type="button"
         class="sc-btn sc-btn--icon"
+        aria-label="快捷键"
         title="快捷键"
         @click="emit('shortcuts')"
       >
-        <Keyboard class="w-3.5 h-3.5" />
+        <Keyboard class="sc-icon" aria-hidden="true" />
       </button>
       <slot name="actions" />
     </div>

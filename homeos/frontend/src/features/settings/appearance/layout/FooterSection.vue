@@ -15,7 +15,7 @@
             :class="['ef-visibility-btn', footerCfg.enabled && 'ef-visibility-btn--on']"
             @click="$emit('toggle-dashboard-footer')"
           >
-            <component :is="footerCfg.enabled ? Eye : EyeOff" class="w-3.5 h-3.5" />
+            <component :is="footerCfg.enabled ? Eye : EyeOff" class="wk-w-14 wk-h-14" />
             {{ footerCfg.enabled ? '隐藏底栏' : '显示底栏' }}
           </button>
         </template>
@@ -47,11 +47,11 @@
                 :disabled="!presetToAdd"
                 @click="$emit('add-preset')"
               >
-                <Plus class="w-3.5 h-3.5" />
+                <Plus class="wk-w-14 wk-h-14" />
                 {{ '添加' }}
               </button>
               <button type="button" class="ef-action" @click="$emit('add-custom-entity')">
-                <Sparkles class="w-3.5 h-3.5" />
+                <Sparkles class="wk-w-14 wk-h-14" />
                 {{ '模板实体' }}
               </button>
               <button
@@ -59,7 +59,7 @@
                 class="ef-action ef-action--muted"
                 @click="$emit('reset-dashboard-footer')"
               >
-                <RotateCcw class="w-3.5 h-3.5" />
+                <RotateCcw class="wk-w-14 wk-h-14" />
                 {{ '恢复默认' }}
               </button>
             </div>
@@ -137,7 +137,7 @@
                 class="ef-remove"
                 @click="$emit('remove-footer-item', activeFooterItemIdx)"
               >
-                <Trash2 class="w-3.5 h-3.5" />
+                <Trash2 class="wk-w-14 wk-h-14" />
                 {{ '移除' }}
               </button>
             </div>
@@ -146,7 +146,7 @@
               <section class="ef-section ef-section--display">
                 <header class="ef-section__head">
                   <div class="ef-section__icon">
-                    <Type class="w-3.5 h-3.5" />
+                    <Type class="wk-w-14 wk-h-14" />
                   </div>
                   <h4 class="ef-section__title">{{ '显示名称' }}</h4>
                 </header>
@@ -178,7 +178,7 @@
               >
                 <header class="ef-section__head">
                   <div class="ef-section__icon ef-section__icon--amber">
-                    <Database class="w-3.5 h-3.5" />
+                    <Database class="wk-w-14 wk-h-14" />
                   </div>
                   <h4 class="ef-section__title">{{ '账户绑定' }}</h4>
                 </header>
@@ -291,7 +291,7 @@
               <section v-else class="ef-section ef-section--entity">
                 <header class="ef-section__head">
                   <div class="ef-section__icon ef-section__icon--sky">
-                    <Radio class="w-3.5 h-3.5" />
+                    <Radio class="wk-w-14 wk-h-14" />
                   </div>
                   <h4 class="ef-section__title">{{ 'HA 实体' }}</h4>
                 </header>

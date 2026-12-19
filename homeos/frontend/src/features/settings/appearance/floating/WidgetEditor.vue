@@ -102,7 +102,7 @@ const activeTone = computed(() => {
               v-model="rawHtmlModel"
               rows="10"
               class="afh-input afh-input--mono afh-input--area"
-              :placeholder="'<div class=&quot;p-4 rounded-xl bg-white/10&quot;>...</div>'"
+              :placeholder="'<div class=&quot;wk-p-4 wk-rounded-xl wk-bg-white-10&quot;>...</div>'"
             />
           </label>
 

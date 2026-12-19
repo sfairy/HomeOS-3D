@@ -966,17 +966,17 @@
 .sun-presence-summary {
   font-size: var(--premium-fs-micro);
   font-weight: 600;
-  color: rgba(148, 163, 184, 0.72);
+  color: var(--wk-ink-body, #d9e0e5);
   line-height: 1.35;
 }
 
 .sun-presence-summary--home {
-  color: rgba(134, 239, 172, 0.92);
+  color: var(--wk-success-text, #8cebc0);
 }
 
 .sun-presence-mode {
   font-size: var(--premium-fs-micro);
-  color: rgba(148, 163, 184, 0.55);
+  color: var(--wk-muted, #8794a1);
   flex-shrink: 0;
   padding-top: 1px;
 }
@@ -985,7 +985,7 @@
   margin: 0;
   font-size: var(--premium-fs-micro);
   line-height: 1.45;
-  color: rgba(148, 163, 184, 0.5);
+  color: var(--wk-muted, #8794a1);
   flex-shrink: 0;
 }
 
@@ -1079,13 +1079,13 @@
 .sun-person-status {
   font-size: var(--premium-fs-micro);
   font-weight: 600;
-  color: rgba(148, 163, 184, 0.72);
+  color: var(--wk-ink-body, #d9e0e5);
   flex-shrink: 0;
   white-space: nowrap;
 }
 
 .sun-person-status--home {
-  color: #86efac;
+  color: var(--wk-success-text, #8cebc0);
 }
 
 .sun-icon {

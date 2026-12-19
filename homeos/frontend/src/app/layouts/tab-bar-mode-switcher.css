@@ -39,8 +39,8 @@
 }
 
 .tab-bar .home-mode-switcher__presence:not(.home-mode-switcher__presence--away) {
-  color: rgb(134, 239, 172);
-  background: rgba(34, 197, 94, 0.12);
+  color: var(--wk-success-text, #8cebc0);
+  background: var(--wk-success-soft, rgba(95, 214, 154, 0.12));
 }
 
 .tab-bar .home-mode-switcher__btn {
@@ -61,7 +61,7 @@
 }
 
 .tab-bar .home-mode-switcher__btn--active {
-  color: #fff;
+  color: var(--wk-ink, #f5f7f9);
   font-weight: 650;
   border-color: transparent;
   background: color-mix(in srgb, var(--tab-accent, var(--accent)) 12%, transparent);
@@ -110,7 +110,7 @@
 }
 
 .tab-bar .tab-bar__tab--active {
-  color: #fff;
+  color: var(--wk-ink, #f5f7f9);
   font-weight: 650;
   background: color-mix(in srgb, var(--tab-accent, var(--accent)) 12%, transparent);
   box-shadow: none;

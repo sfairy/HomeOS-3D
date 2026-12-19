@@ -26,17 +26,19 @@
   border-radius: 3px;
   background: linear-gradient(
     to right,
-    var(--track-fill-from, var(--accent-from, var(--accent, #fbbf24))) 0%,
-    var(--track-fill-to, var(--accent-to, var(--accent, #fbbf24))) var(--progress-pct, var(--progress, 0%)),
-    var(--track-bg, var(--premium-border-strong)) var(--progress-pct, var(--progress, 0%)),
-    var(--track-bg, var(--premium-border-strong)) 100%
+    var(--track-fill-from, var(--accent-from, #ffab3d)) 0%,
+    var(--track-fill-to, var(--accent-to, #ffd88c)) var(--progress-pct, var(--progress, 0%)),
+    var(--track-bg, rgba(255, 255, 255, 0.1)) var(--progress-pct, var(--progress, 0%)),
+    var(--track-bg, rgba(255, 255, 255, 0.1)) 100%
   );
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .slider-range::-moz-range-track {
   height: 6px;
   border-radius: 3px;
-  background: var(--track-bg, var(--premium-glass-bg-hover));
+  background: var(--track-bg, rgba(255, 255, 255, 0.1));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .slider-range::-moz-range-progress {
@@ -44,8 +46,8 @@
   border-radius: 3px;
   background: linear-gradient(
     to right,
-    var(--track-fill-from, var(--accent-from, var(--accent, #fbbf24))),
-    var(--track-fill-to, var(--accent-to, var(--accent, #fbbf24)))
+    var(--track-fill-from, var(--accent-from, #ffab3d)),
+    var(--track-fill-to, var(--accent-to, #ffd88c))
   );
 }
 
@@ -56,9 +58,11 @@
   height: 18px;
   margin-top: -6px;
   border-radius: 50%;
-  background: white;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+  border: 2px solid var(--accent, var(--wk-accent, #ff9d2e));
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(var(--accent-rgb, 255, 157, 46), 0.18);
   cursor: pointer;
 }
 
@@ -66,9 +70,11 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: white;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+  border: 2px solid var(--accent, var(--wk-accent, #ff9d2e));
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(var(--accent-rgb, 255, 157, 46), 0.18);
   cursor: pointer;
 }
 
@@ -82,7 +88,7 @@
   border-radius: var(--hos-radius-card);
   overflow: hidden;
   cursor: crosshair;
-  border: var(--hos-hairline) solid rgba(255, 255, 255, 0.1);
+  border: var(--hos-hairline) solid var(--wk-line, rgba(255, 255, 255, 0.09));
 }
 
 .color-palette-bar {
@@ -105,8 +111,8 @@
   border: 3px solid white;
   border-radius: 50%;
   box-shadow:
-    0 0 8px rgba(0, 0, 0, 0.4),
-    0 0 0 1px rgba(0, 0, 0, 0.2);
+    0 0 8px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    0 0 0 1px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
   transform: translate(-50%, -50%);
   pointer-events: none;
   transition:
@@ -126,7 +132,7 @@
   width: 22px;
   height: 22px;
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
   cursor: pointer;
   transition: transform 0.15s;
 }

@@ -101,8 +101,8 @@
       <section v-if="isTabVisible('sun')" class="weather-hub-config__block">
         <div class="weather-hub-config__block-head">
           <div class="weather-hub-config__block-head-copy">
-            <h4 class="weather-hub-config__block-title mb-0">{{ '日出 · 在家成员' }}</h4>
-            <p class="weather-hub-config__hint mb-0">{{ '展示安防联动中配置的人员在家/离家状态' }}</p>
+            <h4 class="weather-hub-config__block-title wk-mb-0">{{ '日出 · 在家成员' }}</h4>
+            <p class="weather-hub-config__hint wk-mb-0">{{ '展示安防联动中配置的人员在家/离家状态' }}</p>
           </div>
           <button
             type="button"
@@ -144,7 +144,7 @@
               {{ member.name }}
             </button>
           </div>
-          <p v-else class="weather-hub-config__hint mb-0">{{ '暂无可选人员，请先在安防联动中配置' }}</p>
+          <p v-else class="weather-hub-config__hint wk-mb-0">{{ '暂无可选人员，请先在安防联动中配置' }}</p>
         </div>
       </section>
     </div>
@@ -156,7 +156,7 @@
     />
     <div v-else class="weather-hub-config__foot">
       <p class="weather-hub-config__foot-hint">{{ footHint }}</p>
-      <button type="button" class="settings-btn-primary text-xs" @click="$emit('save')">
+      <button type="button" class="settings-btn-primary wk-text-xs" @click="$emit('save')">
         {{ '保存配置' }}
       </button>
     </div>

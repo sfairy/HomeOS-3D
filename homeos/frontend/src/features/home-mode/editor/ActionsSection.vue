@@ -4,7 +4,7 @@
     <div class="hm-section-head">
       <div>
         <h4 class="hm-section-head__title">
-          <Zap class="w-4 h-4 ha-text-warn" />
+          <Zap class="wk-w-16 wk-h-16 ha-text-warn" />
           {{ '全屋动作' }}
         </h4>
         <p class="hm-section-head__desc">
@@ -22,13 +22,13 @@
           class="hm-chip-btn"
           @click="$emit('duplicate')"
         >
-          <Copy class="w-3 h-3" /> {{ '复制' }}
+          <Copy class="wk-w-12 wk-h-12" /> {{ '复制' }}
         </button>
         <button type="button" class="hm-chip-btn hm-chip-btn--blue" @click="$emit('toggle-batch')">
-          <Layers class="w-3 h-3" /> {{ '批量添加' }}
+          <Layers class="wk-w-12 wk-h-12" /> {{ '批量添加' }}
         </button>
         <button type="button" class="hm-chip-btn hm-chip-btn--green" @click="$emit('add-action')">
-          <Plus class="w-3 h-3" /> {{ '单条' }}
+          <Plus class="wk-w-12 wk-h-12" /> {{ '单条' }}
         </button>
       </div>
     </div>
@@ -99,14 +99,14 @@
       </p>
       <div class="hm-premium-empty__actions">
         <button type="button" class="hm-premium-empty__btn" @click="$emit('add-action')">
-          <Plus class="w-3.5 h-3.5" /> {{ '添加单条动作' }}
+          <Plus class="wk-w-14 wk-h-14" /> {{ '添加单条动作' }}
         </button>
         <button
           type="button"
           class="hm-premium-empty__btn hm-premium-empty__btn--ghost"
           @click="$emit('toggle-batch')"
         >
-          <Layers class="w-3.5 h-3.5" /> {{ '批量添加' }}
+          <Layers class="wk-w-14 wk-h-14" /> {{ '批量添加' }}
         </button>
       </div>
     </div>
@@ -162,7 +162,7 @@
                     title="拖动排序"
                     @click.stop
                   >
-                    <GripVertical class="w-4 h-4" />
+                    <GripVertical class="wk-w-16 wk-h-16" />
                   </div>
                   <span class="hm-action-card__index">{{ aidx + 1 }}</span>
                   <HosSelect
@@ -186,7 +186,7 @@
                       aria-label="上移"
                       @click="moveAction(aidx, -1)"
                     >
-                      <ChevronUp class="w-3.5 h-3.5" />
+                      <ChevronUp class="wk-w-14 wk-h-14" />
                     </button>
                     <button
                       type="button"
@@ -195,7 +195,7 @@
                       aria-label="下移"
                       @click="moveAction(aidx, 1)"
                     >
-                      <ChevronDown class="w-3.5 h-3.5" />
+                      <ChevronDown class="wk-w-14 wk-h-14" />
                     </button>
                     <button
                       type="button"
@@ -203,7 +203,7 @@
                       :aria-label="'删除动作'"
                       @click="activeDraft.actions.splice(aidx, 1)"
                     >
-                      <Trash2 class="w-3.5 h-3.5" />
+                      <Trash2 class="wk-w-14 wk-h-14" />
                     </button>
                   </div>
                 </div>
@@ -321,11 +321,11 @@
                       class="hm-action-card__advanced-toggle"
                       @click="toggleAdvanced(aidx)"
                     >
-                      <Settings class="w-3.5 h-3.5" />
+                      <Settings class="wk-w-14 wk-h-14" />
                       <span>{{
                         advancedMap[aidx] ? '收起高级配置' : '高级配置 (service_data)'
                       }}</span>
-                      <ChevronDown :class="['w-3.5 h-3.5', advancedMap[aidx] && 'rotate-180']" />
+                      <ChevronDown :class="['wk-w-14 wk-h-14', advancedMap[aidx] && 'wk-rotate-180']" />
                     </button>
                     <div v-show="advancedMap[aidx]" class="hm-action-card__advanced-body">
                       <textarea aria-label="服务数据（JSON）"

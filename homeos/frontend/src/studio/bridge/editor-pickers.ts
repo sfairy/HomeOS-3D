@@ -71,6 +71,9 @@ type EditorPickersOptions = {
   elements?: any
   /** 设备类型：light / cover / vacuum…，决定可选设备目录。 */
   deviceKind?: string
+  getCatalogSource?: (...args: any[]) => any
+  /** 弹窗目录上下文回调：宿主返回实体/设备目录与当前 HA 来源，运行时据此清理弹窗标题前缀。 */
+  getPopupCatalog?: (...args: any[]) => any
   fetchAreas?: (...args: any[]) => any
   fetchDevices?: (...args: any[]) => any
   [dependencyName: string]: any
@@ -321,6 +324,7 @@ export function createInteraction3dEditorPickers({
   elements: elements,
   deviceKind: deviceKind = 'light',
   getCatalogSource: getCatalogSource,
+  getPopupCatalog: getPopupCatalog,
   fetchAreas: fetchAreas = async () => {
     const areasResponse = await fetch('/api/v1/ha/areas')
     if (!areasResponse.ok) throw new Error('房间目录暂时不可用')
@@ -583,6 +587,7 @@ export function createInteraction3dEditorPickers({
     },
     entityCatalog: buildEntityCatalog,
     getCatalogSource: () => String(getCatalogSource?.() || ''),
+    getPopupCatalog: getPopupCatalog,
     /** 按实体 id 读实时状态：调用方要取 `attributes.friendly_name`（HA 改名立即生效）。 */
     entityState(entityId: unknown) {
       const stateKey = String(entityId || '')

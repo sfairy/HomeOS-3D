@@ -1,6 +1,6 @@
 <!-- 通知播报规则区段。 -->
 <template>
-  <div class="alert-notify-tts space-y-3">
+  <div class="alert-notify-tts wk-space-y-3">
     <SettingsCard static extra-class="arn-workspace">
       <FlowBand
         :steps="notifyFlowSteps"
@@ -31,24 +31,24 @@
         }}</span>
         <button
           type="button"
-          class="settings-btn-ghost text-xs"
+          class="settings-btn-ghost wk-text-xs"
           :disabled="!voice.ttsAlerts?.enabled"
           @click="addCustomAlert"
         >
-          <Plus class="w-3.5 h-3.5" /> {{ '添加规则' }}
+          <Plus class="wk-w-14 wk-h-14" /> {{ '添加规则' }}
         </button>
       </header>
     </SettingsCard>
 
-    <div v-if="voice.customTtsAlerts.length" class="space-y-3">
+    <div v-if="voice.customTtsAlerts.length" class="wk-space-y-3">
       <div v-for="(rule, idx) in voice.customTtsAlerts" :key="rule.id" class="alert-custom-card">
         <div class="alert-custom-card__head">
-          <label class="settings-check-row !mb-0 flex-1">
+          <label class="settings-check-row wk-mb-0 wk-flex-1">
             <input v-model="rule.enabled" type="checkbox" class="settings-checkbox" />
             <input
               v-model="rule.label"
               type="text"
-              class="settings-field text-xs flex-1"
+              class="settings-field wk-text-xs wk-flex-1"
               :placeholder="'规则名称'"
             />
           </label>
@@ -58,16 +58,16 @@
             :aria-label="'删除播报规则'"
             @click="removeCustomAlert(idx)"
           >
-            <Trash2 class="w-4 h-4" />
+            <Trash2 class="wk-w-16 wk-h-16" />
           </button>
         </div>
         <div class="settings-form-grid">
           <div>
-            <label class="settings-form-label mb-1">{{ '通知级别' }}</label>
+            <label class="settings-form-label wk-mb-1">{{ '通知级别' }}</label>
             <HosSelect
               variant="settings"
               block
-              trigger-class="text-xs"
+              trigger-class="wk-text-xs"
               v-model="rule.notificationLevel"
             >
               <option value="">{{ '任意' }}</option>
@@ -77,20 +77,20 @@
             </HosSelect>
           </div>
           <div>
-            <label class="settings-form-label mb-1">{{ '消息包含' }}</label>
+            <label class="settings-form-label wk-mb-1">{{ '消息包含' }}</label>
             <input aria-label="'门铃'"
               v-model="rule.messageContains"
               type="text"
-              class="settings-field text-xs"
+              class="settings-field wk-text-xs"
               :placeholder="'门铃'"
             />
           </div>
-          <div class="col-span-2">
-            <label class="settings-form-label mb-1">{{ '来源包含' }}</label>
+          <div class="wk-col-span-2">
+            <label class="settings-form-label wk-mb-1">{{ '来源包含' }}</label>
             <input aria-label="'alert-rule / advisor-tip'"
               v-model="rule.sourceContains"
               type="text"
-              class="settings-field text-xs"
+              class="settings-field wk-text-xs"
               :placeholder="'alert-rule / advisor-tip'"
             />
           </div>
@@ -124,7 +124,7 @@
           :disabled="!voice.ttsAlerts?.enabled"
           @click="addCustomAlert"
         >
-          <Plus class="w-3.5 h-3.5" /> {{ '添加规则' }}
+          <Plus class="wk-w-14 wk-h-14" /> {{ '添加规则' }}
         </button>
       </template>
     </SettingsEmptyState>

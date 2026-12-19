@@ -9,19 +9,19 @@
     page-class="sm-panel"
   >
     <template #actions>
-      <button type="button" class="settings-btn-ghost text-xs" @click="exportModesJson">
-        <Download class="w-3.5 h-3.5" /> {{ '导出' }}
+      <button type="button" class="settings-btn-ghost wk-text-xs" @click="exportModesJson">
+        <Download class="wk-w-14 wk-h-14" /> {{ '导出' }}
       </button>
       <label
-        class="settings-btn-ghost text-xs cursor-pointer"
-        :class="importingModes && 'opacity-60 pointer-events-none'"
+        class="settings-btn-ghost wk-text-xs wk-cursor-pointer"
+        :class="importingModes && 'wk-opacity-60 wk-pointer-events-none'"
       >
-        <Loader2 v-if="importingModes" class="w-3.5 h-3.5 animate-spin" />
-        <Upload v-else class="w-3.5 h-3.5" /> {{ importingModes ? '导入中…' : '导入' }}
+        <Loader2 v-if="importingModes" class="wk-w-14 wk-h-14 wk-animate-spin" />
+        <Upload v-else class="wk-w-14 wk-h-14" /> {{ importingModes ? '导入中…' : '导入' }}
         <input
           type="file"
           accept="application/json,.json"
-          class="hidden"
+          class="wk-hidden"
           :disabled="importingModes"
           @change="onImportFile"
         />

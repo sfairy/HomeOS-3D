@@ -45,7 +45,7 @@ defineProps({
           :title="'清除所有离线终端的发现记录'"
           @click="dismissAllOfflinePending(pending.filter((p) => pendingOffline(p)))"
         >
-          <Trash2 class="w-3.5 h-3.5" />
+          <Trash2 class="wk-w-14 wk-h-14" />
           {{ `清除离线 (${pendingOfflineCount})` }}
         </button>
       </template>
@@ -72,9 +72,9 @@ defineProps({
                 `charge-device-card__avatar--${deviceKind(p)}`,
               ]"
             >
-              <Tablet v-if="deviceKind(p) === 'tablet'" class="w-4 h-4" />
-              <Smartphone v-else-if="deviceKind(p) === 'phone'" class="w-4 h-4" />
-              <Monitor v-else class="w-4 h-4" />
+              <Tablet v-if="deviceKind(p) === 'tablet'" class="wk-w-16 wk-h-16" />
+              <Smartphone v-else-if="deviceKind(p) === 'phone'" class="wk-w-16 wk-h-16" />
+              <Monitor v-else class="wk-w-16 wk-h-16" />
             </div>
             <div class="charge-device-card__meta">
               <div class="charge-device-card__title-row">
@@ -124,15 +124,15 @@ defineProps({
               :title="'清除该离线终端的发现记录'"
               @click="dismissPending(p, pendingCardTitle(p))"
             >
-              <Trash2 class="w-3.5 h-3.5" />
+              <Trash2 class="wk-w-14 wk-h-14" />
               {{ '清除' }}
             </button>
             <button
               type="button"
-              class="charge-pending-add-btn settings-btn-accent text-xs"
+              class="charge-pending-add-btn settings-btn-accent wk-text-xs"
               @click="addClientFromPending(p)"
             >
-              <Plus class="w-3.5 h-3.5" />
+              <Plus class="wk-w-14 wk-h-14" />
               {{ '添加设备' }}
             </button>
           </div>

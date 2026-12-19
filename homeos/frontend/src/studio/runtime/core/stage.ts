@@ -94,6 +94,7 @@ import {
 export { createStageModelIndex } from './stage/stage-shared'
 import { buildMetadata } from './stage/build-metadata'
 import { documentIdOf, entryMatchesId, withStagePrefix } from './stage/entry-id'
+import { devicePopupSettings, popupDeviceKeys } from '@/studio/shared/popup-placement'
 import {
   createHandleHostMessage,
   createPickMarkerAtPoint,
@@ -121,6 +122,7 @@ import {
   activateMarkerCore,
   beginMarkerDragCore,
   endMarkerDragCore,
+  carPortraitPanelOpen,
 } from './stage/camera-motion'
 import {
   syncNasOverlayCore,
@@ -132,6 +134,7 @@ import {
 import { selectFloorCore, openRangeEditorCore, refreshStageUiCore, adoptSceneUpdateCore } from './stage/refresh'
 import { rebuildCurtainMotionCore } from './stage/curtain-motion'
 import { bindNavigationDragCore } from './stage/navigation-drag'
+import { createPopupDragController, createPopupDragState } from './stage/popup-drag'
 import { createStageContext } from './stage/stage-context'
 import { createWeatherGroundEmitter, type WeatherGroundBounds } from './stage/weather-ground'
 import { onPermanentPageHide } from './page-disposal'
@@ -234,6 +237,7 @@ export function mountStage(mountOptions: any) {
   const carTires = createCarTires({ THREE: three, container: markerLayerElement })
   const scratchQuaternion = new three.Quaternion()
   const presentationLayerElement = createStageElement('div', 'i3d-presentation')
+  const popupDragState = createPopupDragState()
   const securityAlarmOverlay = createSecurityAlarmOverlay(presentationLayerElement)
   const focusVignetteElement = createStageElement('div', 'i3d-focus-vignette')
   focusVignetteElement.setAttribute('aria-hidden', 'true')
@@ -273,6 +277,12 @@ export function mountStage(mountOptions: any) {
   ;(restoreViewButton.type = 'button'), (restoreViewButton.hidden = true), toolbarElement.append(restoreViewButton)
   const lightPanelSection = createStageElement('section', 'i3d-light-panel')
   lightPanelSection.setAttribute('aria-label', '灯光控制'), lightPanelSection.setAttribute('inert', '')
+  const popupDragHandle = createStageElement('button', 'i3d-popup-drag-handle')
+  popupDragHandle.type = 'button'
+  popupDragHandle.hidden = true
+  popupDragHandle.title = '拖动调整弹窗位置'
+  popupDragHandle.setAttribute('aria-label', '拖动调整弹窗位置')
+  popupDragHandle.dataset.popupDragHandle = 'true'
   const lightPanelHeader = createStageElement('header'),
     lightHeadingElement = createStageElement('div', 'i3d-light-heading-text'),
     lightTitleElement = createStageElement('strong', '', '灯光'),
@@ -1492,6 +1502,9 @@ export function mountStage(mountOptions: any) {
       get isEditing() {
         return ctx.isEditing
       },
+      get popupEditing() {
+        return ctx.popupEditing
+      },
       get text() {
         return ctx.text
       },
@@ -1543,6 +1556,12 @@ export function mountStage(mountOptions: any) {
       },
       toolbarElement,
       lightPanelSection,
+      get popupDragState() {
+        return popupDragState
+      },
+      get popupDragHandle() {
+        return popupDragHandle
+      },
       get combinationPanel() {
         return lightCombinationPanel
       },
@@ -1903,10 +1922,28 @@ export function mountStage(mountOptions: any) {
       floorTabsElement,
       moduleEmptyElement,
       lightPanelSection,
+      popupDragHandle,
       viewHelpElement,
     ),
     navigationLayerElement.append(toolbarElement),
     element.append(focusVignetteElement, presentationLayerElement)
+  const popupDragController = createPopupDragController({
+    panelElement: lightPanelSection,
+    handleElement: popupDragHandle,
+    presentationLayerElement,
+    dragState: popupDragState,
+    isEditing: () => ctx.isEditing === true && ctx.popupEditing === true,
+    onPlacementChange: (placement, final, geometry) => {
+      postHostMessage({
+        type: 'edit',
+        action: 'popup-position',
+        id: geometry.documentId || geometry.focusedItemId,
+        keys: geometry.keys,
+        placement: placement,
+        final: final,
+      })
+    },
+  })
   /** 天气地面投影：把地板矩形投影成归一化屏幕四边形发回宿主，让雨滴溅在真实地板上。地板包围盒按 `sceneRevision` 缓存（切户型才重算），相机姿态作为指纹交给`createWeatherGroundEmitter` 自己节流，这条路径在相机滑动时每帧都会被调到。 */
   let weatherGroundBoundsCache: {
     revision: unknown
@@ -3136,6 +3173,9 @@ export function mountStage(mountOptions: any) {
       get navigationEditing() {
         return ctx.navigationEditing
       },
+      get popupEditing() {
+        return ctx.popupEditing
+      },
       get isNavigationVisible() {
         return ctx.isNavigationVisible
       },
@@ -4065,10 +4105,14 @@ export function mountStage(mountOptions: any) {
   }
   const computeFocusInset = () => {
     const insetFocusedEntry = getFocusedEntry(),
-      popupPlacementConfig =
-        ctx.options.popupLayout?.[insetFocusedEntry?.deviceKind === 'camera' ? 'camera' : 'general']
+      popupPlacementConfig = devicePopupSettings(
+        ctx.options.popupLayout,
+        insetFocusedEntry?.deviceKind === 'camera' ? 'camera' : 'general',
+        popupDeviceKeys(insetFocusedEntry, ctx.focusedItemId),
+      )
     if (
-      (Number.isFinite(popupPlacementConfig?.x) && popupPlacementConfig.x < 75) ||
+      carPortraitPanelOpen({ options: ctx.options, canvasElement }, insetFocusedEntry) ||
+      (Number.isFinite(popupPlacementConfig?.x) && (popupPlacementConfig?.x ?? 100) < 75) ||
       (!ctx.isEditing && isPanelDeviceKind(insetFocusedEntry) && insetFocusedEntry?.clickAction === 'focus')
     )
       return 0
@@ -4870,6 +4914,11 @@ export function mountStage(mountOptions: any) {
     },
     // HA 显示精度（`number-formats` 通道）；面板/温湿度标签按此格式化数值。
     numberFormats: {} as Record<string, number>,
+    // 弹窗目录上下文（`number-formats` 通道）：当前 HA 来源、目录来源与设备名映射。
+    haSource: undefined as string | undefined,
+    popupCatalogSource: undefined as string | undefined,
+    popupDeviceNames: {} as Record<string, string>,
+    linkedDeviceNames: {} as Record<string, string>,
     get statusHistoryStates() {
       return deviceStatusHistoryStates
     },
@@ -4915,7 +4964,13 @@ export function mountStage(mountOptions: any) {
     stageEntryId,
     focusExitPointer: ctx.focusExitPointer,
     focusMarkerById,
-    focusedItemId: ctx.focusedItemId,
+    // 必须走 getter：舞台会在聚焦 / 打开弹窗时改写 `ctx.focusedItemId`，静态快照会让 `focusMarkerById` 之后的校验永远读到初始空值。
+    get focusedItemId() {
+      return ctx.focusedItemId
+    },
+    set focusedItemId(value: any) {
+      ctx.focusedItemId = value
+    },
     followToggleButton,
     followVacuumId: ctx.followVacuumId,
     get furthestFloorOrder() {
@@ -5107,6 +5162,12 @@ export function mountStage(mountOptions: any) {
     },
     set navigationEditing(value: any) {
       ctx.navigationEditing = value
+    },
+    get popupEditing() {
+      return ctx.popupEditing
+    },
+    set popupEditing(value: any) {
+      ctx.popupEditing = value
     },
     nextCoverFeedbackDelay,
     noopStageCallback,
@@ -5406,6 +5467,7 @@ export function mountStage(mountOptions: any) {
     // P5：子系统 dispose 走可门禁小块（完整 mountStage 拆分另开，避免本轮 mega-split）
     runStageDisposeSteps([
       { label: 'viewGestures', run: () => viewGestureHandle?.dispose() },
+      { label: 'popupDrag', run: () => popupDragController.dispose() },
       { label: 'markerHold', run: () => markerHold.dispose() },
       { label: 'lightModeMenu', run: () => lightModeMenu.dispose() },
       { label: 'lightColorPicker', run: () => lightColorPicker.dispose() },

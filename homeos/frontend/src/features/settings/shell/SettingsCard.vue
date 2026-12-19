@@ -27,7 +27,7 @@ const props = defineProps({
 
 /** 根据各变体 prop 组合最终的 class 列表 */
 const cardClasses = computed(() => [
-  'settings-card hos-panel h-auto shrink-0',
+  'settings-card hos-panel wk-h-auto wk-shrink-0',
   !props.flat && !props.nested && (props.static ? 'hos-panel--default' : 'hos-panel--glass hos-panel--interactive'),
   props.flat && 'settings-card--flat hos-panel--flat',
   props.nested && 'settings-card--nested hos-panel--nested',

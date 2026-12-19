@@ -18,7 +18,7 @@
         @cancel="resetDraft"
       />
       <button type="button" class="settings-btn-ghost" :disabled="loading" @click="load">
-        <RefreshCw :class="['w-4 h-4', loading && 'animate-spin']" />
+        <RefreshCw :class="['wk-w-16 wk-h-16', loading && 'wk-animate-spin']" />
         {{ '刷新' }}
       </button>
     </template>
@@ -26,16 +26,16 @@
     <div v-if="error" class="settings-note-box settings-note-box--danger">{{ error }}</div>
 
     <SettingsCard full static>
-      <p class="font-semibold">{{ '连接配置' }}</p>
-      <p class="mt-1 text-xs opacity-60">
+      <p class="wk-font-semibold">{{ '连接配置' }}</p>
+      <p class="wk-mt-1 wk-text-xs wk-opacity-60">
         {{ '这里是 MoviePilot / Music Assistant 的唯一定义处：顶栏「影视」Tab、图片代理、入库通知都读这份配置。令牌保存后不回显；留空表示沿用已保存的令牌。测试使用的是已保存的配置。' }}
       </p>
 
-      <div class="settings-form-grid settings-form-grid--2 mt-3">
-        <div class="flex min-w-0 flex-col gap-2">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-sm font-semibold">{{ 'Music Assistant' }}</p>
-            <span class="text-xs opacity-60">{{ stored.maToken ? '令牌已保存' : '未保存令牌' }}</span>
+      <div class="settings-form-grid settings-form-grid--2 wk-mt-3">
+        <div class="wk-flex wk-min-w-0 wk-flex-col wk-gap-2">
+          <div class="wk-flex wk-items-center wk-justify-between wk-gap-2">
+            <p class="wk-text-sm wk-font-semibold">{{ 'Music Assistant' }}</p>
+            <span class="wk-text-xs wk-opacity-60">{{ stored.maToken ? '令牌已保存' : '未保存令牌' }}</span>
           </div>
           <label class="settings-form-label">{{ '地址' }}</label>
           <input aria-label="http://192.168.1.10:8095"
@@ -53,14 +53,14 @@
             autocomplete="new-password"
             :placeholder="stored.maToken ? '已保存，留空则不修改' : '未启用鉴权时可留空'"
           />
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="wk-flex wk-flex-wrap wk-items-center wk-gap-2">
             <button type="button" class="settings-btn-ghost" :disabled="testing" @click="test('ma')">
               测试 Music Assistant
             </button>
             <button
               v-if="stored.maToken"
               type="button"
-              class="settings-btn-ghost text-xs"
+              class="settings-btn-ghost wk-text-xs"
               :disabled="saving"
               @click="markClear('maToken')"
             >
@@ -69,10 +69,10 @@
           </div>
         </div>
 
-        <div class="flex min-w-0 flex-col gap-2">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-sm font-semibold">{{ 'MoviePilot' }}</p>
-            <span class="text-xs opacity-60">{{ stored.mpToken ? '令牌已保存' : '未保存令牌' }}</span>
+        <div class="wk-flex wk-min-w-0 wk-flex-col wk-gap-2">
+          <div class="wk-flex wk-items-center wk-justify-between wk-gap-2">
+            <p class="wk-text-sm wk-font-semibold">{{ 'MoviePilot' }}</p>
+            <span class="wk-text-xs wk-opacity-60">{{ stored.mpToken ? '令牌已保存' : '未保存令牌' }}</span>
           </div>
           <label class="settings-form-label">{{ '地址' }}</label>
           <input aria-label="http://192.168.1.10:3000"
@@ -90,14 +90,14 @@
             autocomplete="new-password"
             :placeholder="stored.mpToken ? '已保存，留空则不修改' : '未启用鉴权时可留空'"
           />
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="wk-flex wk-flex-wrap wk-items-center wk-gap-2">
             <button type="button" class="settings-btn-ghost" :disabled="testing" @click="test('mp')">
               测试 MoviePilot
             </button>
             <button
               v-if="stored.mpToken"
               type="button"
-              class="settings-btn-ghost text-xs"
+              class="settings-btn-ghost wk-text-xs"
               :disabled="saving"
               @click="markClear('mpToken')"
             >
@@ -107,9 +107,9 @@
         </div>
       </div>
 
-      <div class="mt-3 flex flex-wrap items-end gap-3">
-        <div class="w-48">
-          <label class="settings-form-label mb-1.5">{{ '入库轮询间隔（秒）' }}</label>
+      <div class="wk-mt-3 wk-flex wk-flex-wrap wk-items-end wk-gap-3">
+        <div class="wk-w-192">
+          <label class="settings-form-label wk-mb-1.5">{{ '入库轮询间隔（秒）' }}</label>
           <input aria-label="入库轮询间隔（秒）"
             v-model.number="draft.arrivalIntervalSeconds"
             class="settings-field"
@@ -119,19 +119,19 @@
             step="10"
           />
         </div>
-        <p class="text-xs opacity-60">{{ '允许 30–3600 秒，默认 90 秒；保存后立刻补跑一次轮询，让新间隔生效。' }}</p>
+        <p class="wk-text-xs wk-opacity-60">{{ '允许 30–3600 秒，默认 90 秒；保存后立刻补跑一次轮询，让新间隔生效。' }}</p>
       </div>
     </SettingsCard>
 
-    <SettingsCard full static extra-class="mt-3">
-      <p class="font-semibold">{{ '点歌' }}</p>
-      <p class="mt-1 text-xs opacity-60">
+    <SettingsCard full static extra-class="wk-mt-3">
+      <p class="wk-font-semibold">{{ '点歌' }}</p>
+      <p class="wk-mt-1 wk-text-xs wk-opacity-60">
         {{ '只在搜索结果唯一命中时提交播放；同名多首会返回候选，不替你猜。目标音箱取「设备画像 → 房间默认播放设备」。' }}
       </p>
 
-      <div class="settings-form-grid settings-form-grid--2 mt-3">
+      <div class="settings-form-grid settings-form-grid--2 wk-mt-3">
         <div>
-          <label class="settings-form-label mb-1.5">{{ '歌名' }}</label>
+          <label class="settings-form-label wk-mb-1.5">{{ '歌名' }}</label>
           <input aria-label="如：稻香"
             v-model="song.track"
             class="settings-field"
@@ -142,7 +142,7 @@
           />
         </div>
         <div>
-          <label class="settings-form-label mb-1.5">{{ '歌手（可选）' }}</label>
+          <label class="settings-form-label wk-mb-1.5">{{ '歌手（可选）' }}</label>
           <input aria-label="如：周杰伦"
             v-model="song.artist"
             class="settings-field"
@@ -154,9 +154,9 @@
         </div>
       </div>
 
-      <div class="mt-2 flex flex-wrap items-end gap-3">
-        <div class="w-56">
-          <label class="settings-form-label mb-1.5">{{ '房间（可选）' }}</label>
+      <div class="wk-mt-2 wk-flex wk-flex-wrap wk-items-end wk-gap-3">
+        <div class="wk-w-224">
+          <label class="settings-form-label wk-mb-1.5">{{ '房间（可选）' }}</label>
           <HosSelect v-model="song.areaId" variant="settings" block :searchable="false">
             <option value="">{{ '不指定（全屋唯一音箱时自动选）' }}</option>
             <option v-for="area in areas" :key="area.areaId" :value="area.areaId">{{ area.name }}</option>
@@ -170,39 +170,39 @@
         </button>
       </div>
 
-      <p v-if="songResult" class="mt-2 text-sm" :class="songOk ? 'opacity-80' : 'text-amber-400'">
+      <p v-if="songResult" class="wk-mt-2 wk-text-sm" :class="songOk ? 'wk-opacity-80' : 'wk-text-warning'">
         {{ songResult }}
       </p>
-      <ul v-if="candidates.length" class="mt-2 text-sm opacity-80">
+      <ul v-if="candidates.length" class="wk-mt-2 wk-text-sm wk-opacity-80">
         <li v-for="(line, index) in candidates" :key="`${line}-${index}`">· {{ line }}</li>
       </ul>
     </SettingsCard>
 
-    <SettingsCard full static extra-class="mt-3">
-      <p class="font-semibold">{{ 'Music Assistant 播放器' }}</p>
-      <p v-if="playersMessage" class="mt-1 text-xs text-amber-400">{{ playersMessage }}</p>
-      <ul v-if="players.length" class="mt-2 text-sm opacity-80">
+    <SettingsCard full static extra-class="wk-mt-3">
+      <p class="wk-font-semibold">{{ 'Music Assistant 播放器' }}</p>
+      <p v-if="playersMessage" class="wk-mt-1 wk-text-xs wk-text-warning">{{ playersMessage }}</p>
+      <ul v-if="players.length" class="wk-mt-2 wk-text-sm wk-opacity-80">
         <li v-for="player in players" :key="player.playerId">
           · {{ player.name }}（{{ player.type || 'unknown' }}）{{ player.available ? '' : ' · 不可用' }}
         </li>
       </ul>
-      <p v-else-if="!playersMessage" class="mt-2 text-sm opacity-70">{{ '暂无播放器' }}</p>
+      <p v-else-if="!playersMessage" class="wk-mt-2 wk-text-sm wk-opacity-70">{{ '暂无播放器' }}</p>
     </SettingsCard>
 
-    <SettingsCard full static extra-class="mt-3">
-      <div class="flex items-center justify-between gap-3">
-        <p class="font-semibold">{{ '最近入库' }}</p>
+    <SettingsCard full static extra-class="wk-mt-3">
+      <div class="wk-flex wk-items-center wk-justify-between wk-gap-3">
+        <p class="wk-font-semibold">{{ '最近入库' }}</p>
         <button type="button" class="settings-btn-ghost" :disabled="polling" @click="poll">
           {{ polling ? '轮询中…' : '立即轮询' }}
         </button>
       </div>
-      <ul v-if="arrivals.length" class="mt-2 text-sm opacity-80">
+      <ul v-if="arrivals.length" class="wk-mt-2 wk-text-sm wk-opacity-80">
         <li v-for="item in arrivals" :key="item.id">
           · {{ item.title }}{{ item.season ? ` ${item.season}` : '' }}
-          <span v-if="!item.notifiedAt" class="opacity-60">（待通知）</span>
+          <span v-if="!item.notifiedAt" class="wk-opacity-60">（待通知）</span>
         </li>
       </ul>
-      <p v-else class="mt-2 text-sm opacity-70">{{ '暂无入库记录' }}</p>
+      <p v-else class="wk-mt-2 wk-text-sm wk-opacity-70">{{ '暂无入库记录' }}</p>
     </SettingsCard>
   </PageShell>
 </template>

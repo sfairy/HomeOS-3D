@@ -6,7 +6,7 @@
   >
     <div class="sm-mode-hero">
       <div class="sm-mode-hero__icon sme-orb-danger">
-        <AlertTriangle class="w-6 h-6 sme-icon-danger" />
+        <AlertTriangle class="wk-w-24 wk-h-24 sme-icon-danger" />
       </div>
       <div class="sm-mode-hero__meta">
         <h3 class="sm-emergency-title">{{ '紧急求助 SOS' }}</h3>
@@ -53,7 +53,7 @@
       >
         <div class="sm-emergency-block__head">
           <h4>{{ '重点灯池' }}</h4>
-          <div class="flex gap-2">
+          <div class="wk-flex wk-gap-2">
             <button type="button" class="sm-link" @click="importAwayLightPool()">
               {{ '导入离家模拟灯池' }}
             </button>
@@ -131,7 +131,7 @@
     <div class="sm-actions-head">
       <div>
         <h3 class="sm-actions-title">
-          <Zap class="w-3.5 h-3.5 sme-icon-warn" />
+          <Zap class="wk-w-14 wk-h-14 sme-icon-warn" />
           {{ '自定义联动动作' }}
         </h3>
         <p class="sm-actions-sub">
@@ -144,10 +144,10 @@
       </div>
       <div class="sm-actions-btns">
         <button type="button" class="sm-btn sm-btn--batch" @click="toggleEmShowBatch()">
-          <Layers class="w-3 h-3" /> {{ '批量添加' }}
+          <Layers class="wk-w-12 wk-h-12" /> {{ '批量添加' }}
         </button>
         <button type="button" class="sm-btn sm-btn--add" @click="addEmergencyAction()">
-          <Plus class="w-3 h-3" /> {{ '单条添加' }}
+          <Plus class="wk-w-12 wk-h-12" /> {{ '单条添加' }}
         </button>
       </div>
     </div>
@@ -190,7 +190,7 @@
       <div v-if="emBatchDomain" class="sm-batch-entities">
         <div class="sm-batch-entities__head">
           <span>{{ '选择目标实体' }}</span>
-          <div class="flex gap-2">
+          <div class="wk-flex wk-gap-2">
             <button
               type="button"
               class="sm-link"
@@ -223,7 +223,7 @@
 
     <div v-if="!emergencyConfig.actions?.length" class="sm-empty">
       <div class="sm-empty__icon">
-        <Zap class="w-5 h-5" />
+        <Zap class="wk-w-20 wk-h-20" />
       </div>
       <p class="sm-empty__title">{{ '暂无自定义动作' }}</p>
       <p class="sm-empty__desc">

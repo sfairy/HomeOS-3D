@@ -5,7 +5,7 @@
 .charge-hero-stack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--wk-space-3-5);
 }
 
 .charge-overview-card.settings-card--static {
@@ -38,13 +38,13 @@
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 
 .charge-control-actions__refresh {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   font-size: var(--set-fs-micro, 12px);
 }
 
@@ -55,19 +55,19 @@
 .charge-control-meta {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 14px 20px;
-  margin-top: 16px;
-  padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px);
+  gap: var(--wk-space-3-5) var(--wk-space-5);
+  margin-top: var(--wk-space-4);
+  padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5)) var(--hos-panel-padding-compact-x, var(--wk-space-4));
   border-radius: var(--hos-radius-card);
-  background: var(--set-mini-surface-bg, rgba(0, 0, 0, 0.14));
-  border: var(--hos-hairline) solid var(--set-mini-surface-border, rgba(255, 255, 255, 0.06));
+  background: var(--set-mini-surface-bg);
+  border: var(--hos-hairline) solid var(--set-mini-surface-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
 .charge-control-meta__item {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--wk-space-2);
   min-width: 0;
 }
 
@@ -81,15 +81,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   min-width: 0;
 }
 
 .charge-control-meta__id {
   display: inline;
   margin: 0;
-  padding: 4px 8px;
-  border-radius: 8px;
+  padding: var(--wk-space-1) var(--wk-space-2);
+  border-radius: var(--wk-radius-nested);
   background: rgba(var(--page-accent-rgb), 0.12);
   color: var(--page-accent, var(--set-success));
   font-size: var(--set-fs-micro, 12px);
@@ -102,7 +102,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   font-size: var(--set-fs-micro, 12px);
   color: var(--set-text-tertiary);
 }
@@ -111,8 +111,8 @@
   /* 高度钉到 xs 档：4px 内边距 + 行高 + 发丝边框凑出 27px。 */
   height: var(--control-height-xs);
   width: 56px;
-  padding: 0 8px;
-  border-radius: 8px;
+  padding: 0 var(--wk-space-2);
+  border-radius: var(--wk-radius-nested);
   border: var(--hos-hairline) solid var(--set-border-strong);
   background: rgba(0, 0, 0, 0.25);
   color: var(--set-text-primary);
@@ -135,7 +135,7 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--wk-radius-control-sm);
   color: var(--set-text-tertiary);
   background: var(--set-glass-bg);
   border: var(--hos-hairline) solid var(--premium-border-strong);
@@ -159,8 +159,8 @@
 .charge-id-note__tag {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: var(--wk-space-0-5) var(--wk-space-2);
+  border-radius: var(--wk-radius-control-sm);
   font-size: var(--set-fs-micro, 12px);
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -203,8 +203,8 @@
 .charge-section-kicker {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin: 8px 0 0;
+  gap: var(--wk-space-2);
+  margin: var(--wk-space-2) 0 0;
   font-size: var(--set-fs-micro, 12px);
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -234,7 +234,7 @@
 }
 
 .charge-device-list--pending {
-  margin-top: 16px;
+  margin-top: var(--wk-space-4);
 }
 
 .charge-device-card--pending {
@@ -274,13 +274,13 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 
 .charge-device-card__badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: var(--wk-space-0-5) var(--wk-space-2);
   border-radius: var(--hos-radius-pill);
   font-size: var(--set-fs-micro, 12px);
   font-weight: 700;
@@ -296,9 +296,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   height: 36px;
-  padding: 0 14px;
+  padding: 0 var(--wk-space-3-5);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -307,16 +307,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   height: 36px;
-  padding: 0 12px;
+  padding: 0 var(--wk-space-3);
   font-size: var(--set-fs-micro, 12px);
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
   border-radius: var(--hos-radius-card);
   color: var(--set-danger);
-  background: rgba(251, 113, 133, 0.08);
+  background: rgba(var(--wk-danger-rgb), 0.08);
   border: var(--hos-hairline) solid var(--set-danger-border);
   transition:
     color 0.15s ease,
@@ -326,14 +326,14 @@
 
 .charge-pending-clear-btn:hover {
   color: var(--wk-danger-text);
-  background: rgba(251, 113, 133, 0.16);
-  border-color: rgba(251, 113, 133, 0.4);
+  background: rgba(var(--wk-danger-rgb), 0.16);
+  border-color: rgba(var(--wk-danger-rgb), 0.4);
 }
 
 .charge-metric-pill {
   display: inline-flex;
   align-items: center;
-  padding: 4px 8px;
+  padding: var(--wk-space-1) var(--wk-space-2);
   border-radius: var(--hos-radius-control);
   font-size: var(--set-fs-micro, 12px);
   font-weight: 500;
@@ -353,8 +353,8 @@
 .charge-loading {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 20px;
+  gap: var(--wk-space-2-5);
+  margin-top: var(--wk-space-5);
   font-size: var(--set-fs-micro, 12px);
   color: var(--set-text-tertiary);
 }
@@ -362,16 +362,16 @@
 .charge-device-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-top: 16px;
+  gap: var(--wk-space-3-5);
+  margin-top: var(--wk-space-4);
 }
 
 .charge-empty-premium {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 40px 24px 36px;
+  gap: var(--wk-space-2-5);
+  padding: calc(var(--wk-space-8) + var(--wk-space-2)) var(--wk-space-6) calc(var(--wk-space-8) + var(--wk-space-1));
   text-align: center;
   border-radius: var(--wk-radius-card);
   background: var(--wk-nested-bg);
@@ -385,7 +385,7 @@
   justify-content: center;
   width: 72px;
   height: 72px;
-  margin-bottom: 4px;
+  margin-bottom: var(--wk-space-1);
 }
 
 .charge-empty-premium__glow {
@@ -417,9 +417,9 @@
 .charge-empty-premium__link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  padding: 8px 14px;
+  gap: var(--wk-space-1-5);
+  margin-top: var(--wk-space-1-5);
+  padding: var(--wk-space-2) var(--wk-space-3-5);
   border-radius: var(--hos-radius-card);
   font-size: var(--set-fs-micro, 12px);
   font-weight: 600;
@@ -434,8 +434,8 @@
 }
 
 .charge-device-card {
-  padding: var(--hos-panel-padding-default, 20px);
-  border-radius: var(--hos-radius-panel, 20px);
+  padding: var(--hos-panel-padding-default, var(--wk-space-5));
+  border-radius: var(--hos-radius-panel, var(--wk-radius-card));
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0.01) 100%);
   border: var(--hos-hairline) solid var(--premium-border-strong);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
@@ -462,9 +462,9 @@
 .charge-device-card__alerts {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: -4px 0 12px;
-  padding: 8px 10px;
+  gap: var(--wk-space-1-5);
+  margin: calc(-1 * var(--wk-space-1)) 0 var(--wk-space-3);
+  padding: var(--wk-space-2) var(--wk-space-2-5);
   border-radius: var(--hos-radius-card);
   background: rgba(var(--page-accent-secondary-rgb), 0.06);
   border: var(--hos-hairline) solid rgba(var(--page-accent-secondary-rgb), 0.18);
@@ -482,14 +482,14 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 12px;
+  gap: var(--wk-space-3-5);
+  margin-bottom: var(--wk-space-3);
 }
 
 .charge-device-card__identity {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--wk-space-3);
   min-width: 0;
 }
 
@@ -525,14 +525,14 @@
 .charge-device-card__meta {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--wk-space-1);
   min-width: 0;
 }
 
 .charge-device-card__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--wk-space-1);
 }
 
 .charge-device-card__name {
@@ -547,12 +547,12 @@
 }
 
 .charge-device-card__status {
-  margin: 2px 0 0;
+  margin: var(--wk-space-0-5) 0 0;
   font-size: var(--set-fs-micro, 12px);
   color: var(--set-text-tertiary);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   flex-wrap: wrap;
 }
 
@@ -564,7 +564,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0;
-  margin-left: 4px;
+  margin-left: var(--wk-space-1);
   font-weight: 700;
   letter-spacing: 0.04em;
   background: var(--wk-accent);
@@ -591,7 +591,7 @@
 .charge-device-card__actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
   flex-shrink: 0;
 }
 
@@ -602,14 +602,14 @@
   width: 32px;
   height: 32px;
   border-radius: var(--hos-radius-card);
-  color: #fb7185;
-  background: rgba(251, 113, 133, 0.08);
-  border: var(--hos-hairline) solid rgba(251, 113, 133, 0.2);
+  color: var(--wk-danger-text);
+  background: rgba(var(--wk-danger-rgb), 0.08);
+  border: var(--hos-hairline) solid rgba(var(--wk-danger-rgb), 0.2);
 }
 
 /* client-power-battery.css */
 .charge-battery {
-  margin-bottom: 14px;
+  margin-bottom: var(--wk-space-3-5);
 }
 
 .charge-battery--charging .charge-battery__track {
@@ -699,7 +699,7 @@
   top: -3px;
   width: 2px;
   height: 14px;
-  border-radius: 1px;
+  border-radius: var(--wk-radius-control-sm);
   transform: translateX(-50%);
 }
 
@@ -717,7 +717,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 8px;
+  margin-top: var(--wk-space-2);
   font-size: var(--set-fs-micro, 12px);
   color: var(--set-text-label);
 }
@@ -734,14 +734,14 @@
 .charge-device-card__fields {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--wk-space-3);
   width: 100%;
 }
 
 .charge-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   font-size: var(--set-fs-micro, 12px);
   color: var(--set-text-secondary);
   min-width: 0;
@@ -750,7 +750,7 @@
 .charge-field__label {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
   min-width: 0;
 }
 
@@ -758,7 +758,7 @@
   display: inline-flex;
   align-items: center;
   margin: 0;
-  padding: 1px 8px;
+  padding: var(--wk-space-0-5) var(--wk-space-2);
   border-radius: var(--hos-radius-pill);
   font-size: var(--wk-fs-sm);
   font-style: normal;
@@ -786,7 +786,7 @@
 .charge-device-card__thresholds {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
-  gap: 10px 12px;
+  gap: var(--wk-space-2-5) var(--wk-space-3);
 }
 
 .charge-field--threshold {
@@ -810,7 +810,7 @@
 }
 
 .charge-device-card__hint {
-  margin: -4px 0 0;
+  margin: calc(-1 * var(--wk-space-1)) 0 0;
   font-size: var(--wk-fs-sm);
   font-weight: 600;
   color: var(--set-warn);
@@ -820,15 +820,15 @@
 .charge-device-card__options {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--wk-space-2-5);
 }
 
 .charge-option {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--wk-space-2-5);
   min-width: 0;
-  padding: 10px 12px;
+  padding: var(--wk-space-2-5) var(--wk-space-3);
   border-radius: var(--hos-radius-card);
   background: rgba(255, 255, 255, 0.03);
   border: var(--hos-hairline, 1px) solid rgba(255, 255, 255, 0.07);
@@ -845,14 +845,14 @@
 .charge-option__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--wk-space-0-5);
   min-width: 0;
 }
 
 .charge-option__text strong {
   font-size: var(--wk-fs-sm);
   font-weight: 700;
-  color: var(--set-text-primary, rgba(255, 255, 255, 0.88));
+  color: var(--set-text-primary);
 }
 
 .charge-option__text small {
@@ -868,8 +868,8 @@
 .charge-device-card__foot {
   display: flex;
   justify-content: flex-end;
-  margin-top: 14px;
-  padding-top: 12px;
+  margin-top: var(--wk-space-3-5);
+  padding-top: var(--wk-space-3);
   border-top: var(--hos-hairline) solid rgba(255, 255, 255, 0.06);
 }
 
@@ -877,9 +877,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   height: 36px;
-  padding: 0 16px;
+  padding: 0 var(--wk-space-4);
   white-space: nowrap;
 }
 
@@ -901,9 +901,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
   width: 100%;
-  padding: 14px;
+  padding: var(--wk-space-3-5);
   border-radius: var(--hos-radius-card);
   font-size: var(--set-fs-micro, 12px);
   font-weight: 600;
@@ -928,7 +928,7 @@
   color: var(--set-success);
 }
 .cpd-orb-success {
-  background: var(--set-success-bg, rgba(16, 185, 129, 0.12));
+  background: var(--set-success-bg, rgba(var(--wk-success-rgb), 0.12));
   border: var(--hos-hairline) solid var(--set-success-border, rgba(var(--set-success-rgb), 0.22));
 }
 
@@ -943,11 +943,11 @@
 
 /* HeroSection */
 .charge-overview-workspace.settings-card--static {
-  padding: 12px 16px;
+  padding: var(--wk-space-3) var(--wk-space-4);
   overflow: hidden;
 }
 
 /* ClientPowerPanel */
 .charge-hub {
-  gap: 16px;
+  gap: var(--wk-space-4);
 }

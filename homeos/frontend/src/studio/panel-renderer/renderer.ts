@@ -2060,6 +2060,8 @@ export class PanelRenderer {
       popupOpacity?: number
       getPresentationLayout?: any
       getPopupLayout?: any
+      popupLayoutEditing?: boolean
+      onPopupPositionChange?: (placement: { x: number; y: number }, final: boolean) => void
     },
   ): any {
     return openInteraction3dVacuumDetails(this, vacuumDetailsOptions, onDialogClose, arg)

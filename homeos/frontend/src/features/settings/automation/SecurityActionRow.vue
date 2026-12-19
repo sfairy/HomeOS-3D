@@ -29,7 +29,7 @@
       v-model="act.entity_id"
       :placeholder="'实体 ID'"
       :domain-filter="act.domain || ''"
-      wrapper-class="sm-action-row__entity [&_.ei-wrap]:bg-black/30 [&_input]:text-sm [&_input]:py-2.5"
+      wrapper-class="sm-action-row__entity sm-action-row__entity--compact"
     />
     <button
       type="button"
@@ -38,7 +38,7 @@
       :aria-label="'删除动作'"
       @click="emit('remove')"
     >
-      <Trash2 class="w-3.5 h-3.5" />
+      <Trash2 class="wk-w-14 wk-h-14" />
     </button>
   </div>
 </template>

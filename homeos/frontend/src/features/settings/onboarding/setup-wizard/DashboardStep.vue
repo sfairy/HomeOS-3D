@@ -44,7 +44,7 @@ const links = [
     </p>
 
     <div class="sw-dashboard-step__status" :class="done ? 'is-done' : 'is-pending'">
-      <component :is="done ? CheckCircle2 : Circle" class="w-4 h-4 shrink-0" />
+      <component :is="done ? CheckCircle2 : Circle" class="wk-w-16 wk-h-16 wk-shrink-0" />
       <span>{{ done ? '仪表板基础已就绪' : hint || '建议绘制 3D 户型或收藏至少 1 个常用设备' }}</span>
     </div>
 
@@ -52,13 +52,13 @@ const links = [
       <li v-for="item in links" :key="item.id">
         <RouterLink :to="item.to" class="sw-dashboard-step__link">
           <span class="sw-dashboard-step__orb">
-            <component :is="item.icon" class="w-4 h-4" />
+            <component :is="item.icon" class="wk-w-16 wk-h-16" />
           </span>
-          <span class="min-w-0 flex-1">
+          <span class="wk-min-w-0 wk-flex-1">
             <span class="sw-dashboard-step__title">{{ item.title }}</span>
             <span class="sw-dashboard-step__desc">{{ item.desc }}</span>
           </span>
-          <ArrowRight class="w-4 h-4 shrink-0 opacity-50" />
+          <ArrowRight class="wk-w-16 wk-h-16 wk-shrink-0 wk-opacity-50" />
         </RouterLink>
       </li>
     </ul>
@@ -67,7 +67,7 @@ const links = [
 
 <style scoped>
 .sw-dashboard-step__lead {
-  margin: 0 0 14px;
+  margin: 0 0 var(--wk-space-3-5);
   font-size: var(--premium-fs-caption);
   line-height: 1.55;
   color: rgba(255, 255, 255, 0.62);
@@ -76,18 +76,18 @@ const links = [
 .sw-dashboard-step__status {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
-  padding: 10px 12px;
+  gap: var(--wk-space-2);
+  margin-bottom: var(--wk-space-4);
+  padding: var(--wk-space-2-5) var(--wk-space-3);
   border-radius: var(--hos-radius-card);
   font-size: var(--set-fs-micro, 12px);
   font-weight: 600;
 }
 
 .sw-dashboard-step__status.is-done {
-  background: rgba(52, 211, 153, 0.1);
+  background: rgba(var(--wk-success-rgb), 0.1);
   color: var(--wk-success-text);
-  border: 1px solid rgba(52, 211, 153, 0.25);
+  border: 1px solid rgba(var(--wk-success-rgb), 0.25);
 }
 
 .sw-dashboard-step__status.is-pending {
@@ -102,15 +102,15 @@ const links = [
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 
 .sw-dashboard-step__link {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--wk-space-3);
   min-height: 56px;
-  padding: 12px 14px;
+  padding: var(--wk-space-3) var(--wk-space-3-5);
   border-radius: var(--hos-radius-card);
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.03);
@@ -144,7 +144,7 @@ const links = [
 
 .sw-dashboard-step__desc {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--wk-space-0-5);
   font-size: var(--set-fs-micro, 12px);
   color: var(--hos-text-secondary);
   line-height: 1.4;

@@ -78,7 +78,7 @@
             @click="filter = opt.id"
           >
             {{ opt.label }}
-            <span v-if="opt.count != null" class="opacity-60">({{ opt.count }})</span>
+            <span v-if="opt.count != null" class="wk-opacity-60">({{ opt.count }})</span>
           </button>
         </div>
         <span class="fav-total-badge">{{ `${totalFavoriteCount} 个设备` }}</span>
@@ -95,7 +95,7 @@
           <div class="fav-category-card__body">
             <div class="fav-category-card__head">
               <div :class="['fav-category-card__orb', cat.orbClass]">
-                <component :is="cat.icon" :class="['w-5 h-5', cat.color]" />
+                <component :is="cat.icon" :class="['wk-w-20 wk-h-20', cat.color]" />
               </div>
               <div class="fav-category-card__info">
                 <h3 class="fav-category-card__label">{{ cat.label }}</h3>
@@ -134,7 +134,7 @@
             <span class="fav-category-card__action">{{
               cat.configured ? '编辑设备' : '开始配置'
             }}</span>
-            <ChevronRight class="w-4 h-4 fav-category-card__chevron" />
+            <ChevronRight class="wk-w-16 wk-h-16 fav-category-card__chevron" />
           </div>
         </button>
       </div>

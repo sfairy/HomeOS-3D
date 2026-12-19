@@ -221,7 +221,7 @@ async function swapCreatorPageAssets(nextAssets: PageAssets) {
   const root = typeof document !== 'undefined' ? document.documentElement : null
   if (root) {
     // 闸门期间整块路由内容不可见，露出来的是 <html> 的底色。直接用它自己的 #050912 会在「深色户型图 → 浅色编辑器」时闪一下黑；换成目标页自己的 themeColor，这一瞬就像一次干净的换页底色，而不是「页面坏了」。
-    root.style.setProperty('--page-swap-bg', nextAssets.themeColor || '#050912')
+    root.style.setProperty('--page-swap-bg', nextAssets.themeColor || '#0a0f14')
     root.dataset.pageAssetsPending = '1'
   }
   try {

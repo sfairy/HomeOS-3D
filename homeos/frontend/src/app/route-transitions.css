@@ -157,7 +157,7 @@ html[data-hos-page-hidden] .route-fade-leave-active {
 }
 
 .app-shell--light-backdrop .shell-footer.power-panel {
-  background: rgba(10, 10, 18, 0.66);
+  background: var(--wk-scrim-soft, rgba(4, 6, 9, 0.56));
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   backdrop-filter: blur(18px) saturate(160%);
 }

@@ -27,7 +27,7 @@ defineProps({
         <div v-if="icon" class="widget-config-shell__orb" aria-hidden="true">
           <component :is="icon" class="widget-config-shell__orb-icon" />
         </div>
-        <div class="min-w-0">
+        <div class="wk-min-w-0">
           <p v-if="eyebrow" class="widget-config-shell__eyebrow">{{ eyebrow }}</p>
           <h4 v-if="title" class="widget-config-shell__title">{{ title }}</h4>
           <p v-if="description" class="widget-config-shell__desc">{{ description }}</p>

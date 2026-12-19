@@ -5,8 +5,8 @@
 .account-list-editor {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  gap: var(--wk-space-2-5);
+  padding: var(--wk-space-3-5);
   border-radius: var(--hos-radius-card);
   border: var(--hos-hairline) solid var(--hos-glass-border);
   background: rgba(0, 0, 0, 0.14);
@@ -20,7 +20,7 @@
 }
 
 .account-list-editor__warn {
-  padding: 8px 10px;
+  padding: var(--wk-space-2) var(--wk-space-2-5);
   border-radius: var(--hos-radius-card);
   font-size: var(--premium-fs-micro);
   color: var(--set-warn);
@@ -31,9 +31,9 @@
 
 .account-list-editor__warn-tag {
   display: inline-block;
-  margin-left: 4px;
-  padding: 1px 6px;
-  border-radius: 6px;
+  margin-left: var(--wk-space-1);
+  padding: var(--wk-space-0-5) var(--wk-space-1-5);
+  border-radius: var(--wk-radius-control-sm);
   background: rgba(var(--set-warn-rgb), 0.15);
   font-weight: 700;
 }
@@ -41,15 +41,15 @@
 .account-list-editor__rows {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 
 .account-list-editor__row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
   min-width: 0;
-  padding: 8px;
+  padding: var(--wk-space-2);
   border-radius: var(--hos-radius-card);
   background: rgba(255, 255, 255, 0.03);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.06);
@@ -86,7 +86,7 @@
 }
 
 .account-list-editor__primary:hover {
-  color: rgba(253, 224, 71, 0.85);
+  color: var(--wk-warning-text);
   background: rgba(var(--set-warn-rgb), 0.08);
   transform: scale(1.04);
 }
@@ -130,7 +130,7 @@
 
 .account-list-editor__remove:hover:not(:disabled) {
   color: var(--set-danger);
-  background: rgba(239, 68, 68, 0.1);
+  background: rgba(var(--wk-danger-rgb), 0.1);
 }
 
 .account-list-editor__remove:disabled {
@@ -142,12 +142,12 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  padding-top: 2px;
+  gap: var(--wk-space-1-5);
+  padding-top: var(--wk-space-0-5);
 }
 
 .account-list-editor__foot .settings-btn-ghost {
-  padding: var(--hos-chip-pad-y, 6px) var(--hos-chip-pad-x, 12px);
+  padding: var(--hos-chip-pad-y, var(--wk-space-1-5)) var(--hos-chip-pad-x, var(--wk-space-3));
   border-radius: var(--hos-radius-card);
   font-weight: 700;
   border: var(--hos-hairline) dashed rgba(255, 255, 255, 0.14);
@@ -177,13 +177,13 @@
 .hazard-bind {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-top: 4px;
+  gap: var(--wk-space-3-5);
+  margin-top: var(--wk-space-1);
 }
 
 .hazard-bind__alert {
   margin: 0;
-  padding: 10px 12px;
+  padding: var(--wk-space-2-5) var(--wk-space-3);
   border-radius: var(--hos-r-2);
   font-size: var(--hos-fs-2);
   line-height: 1.5;
@@ -198,7 +198,7 @@
 .hazard-bind__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--wk-space-3);
   align-items: stretch;
 }
 
@@ -214,7 +214,7 @@
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  padding: 16px;
+  padding: var(--wk-space-4);
   border-radius: var(--hos-r-2);
   background: rgba(0, 0, 0, 0.22);
   border: var(--hos-hairline) solid var(--hos-line-3);
@@ -224,7 +224,7 @@
 .hazard-bind__card-body {
   display: grid;
   flex: 1;
-  gap: 8px;
+  gap: var(--wk-space-2);
   min-height: 0;
 }
 
@@ -239,7 +239,7 @@
   justify-content: center;
   min-height: 0;
   overflow: hidden;
-  padding: 8px 10px 8px;
+  padding: var(--wk-space-2) var(--wk-space-2-5) var(--wk-space-2);
   border-radius: var(--hos-r-2);
   background: rgba(255, 255, 255, 0.02);
   border: var(--hos-hairline) solid var(--hos-line-2);
@@ -257,8 +257,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
+  gap: var(--wk-space-3);
+  margin-bottom: var(--wk-space-2);
 }
 
 .hazard-bind__card-icon {
@@ -290,7 +290,7 @@
 }
 
 .hazard-bind__eyebrow {
-  margin: 0 0 2px;
+  margin: 0 0 var(--wk-space-0-5);
   font-size: var(--hos-fs-2);
   font-weight: 700;
   letter-spacing: var(--wk-tracking-caps);
@@ -307,7 +307,7 @@
 
 .hazard-bind__badge {
   flex-shrink: 0;
-  padding: 4px 10px;
+  padding: var(--wk-space-1) var(--wk-space-2-5);
   border-radius: var(--hos-r-pill);
   font-size: var(--hos-fs-2);
   font-weight: 700;
@@ -322,14 +322,14 @@
 
 .hazard-bind__card-desc {
   position: relative;
-  margin: 0 0 12px;
+  margin: 0 0 var(--wk-space-3);
   font-size: var(--hos-fs-2);
   line-height: 1.45;
   color: var(--hos-fg-2);
 }
 
 .hazard-bind__card-desc--compact {
-  margin-bottom: 10px;
+  margin-bottom: var(--wk-space-2-5);
 }
 
 .hazard-bind__field-box:hover {
@@ -355,14 +355,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: var(--wk-space-2);
+  margin-bottom: var(--wk-space-1-5);
 }
 
 .hazard-bind__field-label {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
   font-size: var(--hos-fs-2);
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -375,7 +375,7 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 8px;
+  border-radius: var(--wk-radius-nested);
 }
 
 .hazard-bind__field-icon--rose {
@@ -399,7 +399,7 @@
 .hazard-bind__field-count,
 .hazard-bind__field-status {
   flex-shrink: 0;
-  padding: 2px 8px;
+  padding: var(--wk-space-0-5) var(--wk-space-2);
   border-radius: var(--hos-r-pill);
   font-size: var(--hos-fs-2);
   font-weight: 700;
@@ -441,7 +441,7 @@
 }
 
 .hazard-bind__field-hint {
-  margin: 6px 0 0;
+  margin: var(--wk-space-1-5) 0 0;
   font-size: var(--hos-fs-2);
   line-height: 1.45;
   color: var(--hos-fg-2);
@@ -450,10 +450,10 @@
 .hazard-bind__drill-dock {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   min-height: 0;
   overflow: hidden;
-  padding: 8px;
+  padding: var(--wk-space-2);
   border-radius: var(--hos-r-2);
   background: rgba(255, 255, 255, 0.02);
   border: var(--hos-hairline) solid var(--hos-color-accent-line);
@@ -463,7 +463,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--wk-space-2);
   flex-shrink: 0;
 }
 
@@ -481,7 +481,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
   flex: 1;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   min-height: 0;
 }
 
@@ -490,11 +490,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--wk-space-1);
   min-width: 0;
   min-height: 0;
   height: 100%;
-  padding: 6px 4px;
+  padding: var(--wk-space-1-5) var(--wk-space-1);
   border-radius: var(--hos-r-2);
   border: var(--hos-hairline) solid var(--hos-line-3);
   background: rgba(255, 255, 255, 0.03);
@@ -591,8 +591,8 @@
 .hazard-bind__footer {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  gap: var(--wk-space-2-5);
+  padding: var(--wk-space-3-5);
   border-radius: var(--hos-r-2);
   background: rgba(0, 0, 0, 0.18);
   border: var(--hos-hairline) solid var(--hos-line-2);
@@ -601,12 +601,12 @@
 .hazard-bind__footer-meta {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--wk-space-2-5);
 }
 
 .hazard-bind__summary {
   margin: 0;
-  padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px);
+  padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5)) var(--hos-panel-padding-compact-x, var(--wk-space-4));
   border-radius: var(--hos-r-2);
   font-size: var(--hos-fs-2);
   line-height: 1.55;
@@ -617,8 +617,8 @@
 
 .hazard-bind__summary-label {
   display: inline-block;
-  margin-right: 8px;
-  padding: 1px 6px;
+  margin-right: var(--wk-space-2);
+  padding: var(--wk-space-0-5) var(--wk-space-1-5);
   border-radius: var(--hos-r-pill);
   font-size: var(--hos-fs-2);
   font-weight: 680;
@@ -632,7 +632,7 @@
   position: relative;
   flex-shrink: 0;
   margin: 0;
-  padding: 6px 8px;
+  padding: var(--wk-space-1-5) var(--wk-space-2);
   border-radius: var(--hos-r-2);
   font-size: var(--hos-fs-2);
   line-height: 1.4;
@@ -653,18 +653,18 @@
 .hazard-bind__actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--wk-space-2-5);
 }
 
 .hazard-bind__actions-secondary {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 
 .hazard-bind__drill-note {
   margin: 0;
-  padding: 10px 12px;
+  padding: var(--wk-space-2-5) var(--wk-space-3);
   border-radius: var(--hos-r-2);
   font-size: var(--hos-fs-3);
   line-height: 1.45;
@@ -677,7 +677,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: var(--hos-chip-pad-y, 6px) var(--hos-chip-pad-x, 12px);
+  padding: var(--hos-chip-pad-y, var(--wk-space-1-5)) var(--hos-chip-pad-x, var(--wk-space-3));
   border-radius: var(--hos-r-pill);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.04);
@@ -723,8 +723,8 @@
 .bind-energy-status {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: var(--hos-panel-padding-compact-y, 14px) var(--hos-panel-padding-compact-x, 16px);
+  gap: var(--wk-space-3);
+  padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5)) var(--hos-panel-padding-compact-x, var(--wk-space-4));
   border-radius: var(--hos-radius-card);
   background: rgba(0, 0, 0, 0.18);
   border: var(--hos-hairline) dashed rgba(255, 255, 255, 0.12);
@@ -734,9 +734,9 @@
 .bind-energy-notice {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin: 0 0 10px;
-  padding: 8px 12px;
+  gap: var(--wk-space-2);
+  margin: 0 0 var(--wk-space-2-5);
+  padding: var(--wk-space-2) var(--wk-space-3);
   border-radius: var(--hos-r-2);
   font-size: var(--hos-fs-2);
   line-height: var(--hos-lh-snug);
@@ -749,7 +749,7 @@
   width: 14px;
   height: 14px;
   flex-shrink: 0;
-  margin-top: 1px;
+  margin-top: var(--wk-space-0-5);
 }
 
 .bind-energy-status--bound {
@@ -777,7 +777,7 @@
 .bind-energy-status__copy {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--wk-space-0-5);
   min-width: 0;
 }
 
@@ -795,9 +795,9 @@
 .bind-energy-modes {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px;
-  margin-bottom: 8px;
+  gap: var(--wk-space-1);
+  padding: var(--wk-space-1);
+  margin-bottom: var(--wk-space-2);
   border-radius: var(--hos-radius-pill);
   background: rgba(0, 0, 0, 0.22);
   border: var(--hos-hairline) solid var(--hos-glass-border);
@@ -806,7 +806,7 @@
 .bind-energy-mode {
   /* 高度钉到 sm 档：chip 内边距 + 行高 + 发丝边框凑出 33px。 */
   height: var(--control-height-sm);
-  padding: 0 var(--hos-chip-pad-x, 12px);
+  padding: 0 var(--hos-chip-pad-x, var(--wk-space-3));
   border-radius: var(--hos-radius-pill);
   font-size: var(--premium-fs-caption);
   font-weight: 600;
@@ -840,14 +840,14 @@
 .bind-account-stage {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-top: 6px;
+  gap: var(--wk-space-3-5);
+  margin-top: var(--wk-space-1-5);
 }
 
 .bind-account-stage__tabs {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--wk-space-2);
   min-width: 0;
 }
 
@@ -863,8 +863,8 @@
 .bind-account-mapping {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px;
+  gap: var(--wk-space-3-5);
+  padding: var(--wk-space-4);
   border-radius: var(--wk-radius-card);
   border: var(--hos-hairline) solid var(--wk-hairline);
   background: var(--wk-nested-bg);
@@ -881,17 +881,17 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--wk-space-3);
 }
 
 .bind-account-mapping__head--compact {
-  margin-bottom: 2px;
+  margin-bottom: var(--wk-space-0-5);
 }
 
 .bind-account-mapping__head-main {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--wk-space-3);
   min-width: 0;
   flex: 1;
 }
@@ -928,7 +928,7 @@
 }
 
 .bind-account-mapping__desc {
-  margin: 4px 0 0;
+  margin: var(--wk-space-1) 0 0;
   font-size: var(--premium-fs-micro);
   line-height: 1.5;
   color: var(--hos-text-secondary);
@@ -938,14 +938,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
 }
 
 .bind-account-mapping__chart {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-top: 12px;
+  gap: var(--wk-space-2-5);
+  padding-top: var(--wk-space-3);
   border-top: var(--hos-hairline) dashed var(--hos-glass-border);
 }
 
@@ -960,9 +960,9 @@
 .bind-account-anchor-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--hos-radius-card, 14px);
+  gap: var(--wk-space-3);
+  padding: var(--wk-space-4);
+  border-radius: var(--hos-radius-card, var(--wk-radius-card));
   border: var(--hos-hairline) solid rgba(var(--page-accent-rgb, var(--module-accent-bindings-rgb)), 0.22);
   background: linear-gradient(
     155deg,
@@ -975,7 +975,7 @@
 .bind-account-anchor-card__head {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--wk-space-3);
 }
 
 .bind-account-anchor-card__orb {
@@ -1004,7 +1004,7 @@
 }
 
 .bind-account-anchor-card__desc {
-  margin: 4px 0 0;
+  margin: var(--wk-space-1) 0 0;
   font-size: var(--premium-fs-micro);
   line-height: 1.5;
   color: var(--hos-text-secondary);
@@ -1014,7 +1014,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: 10px;
+  gap: var(--wk-space-2-5);
 }
 
 .bind-account-anchor-card__input {
@@ -1026,9 +1026,9 @@
 .bind-account-action {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wk-space-2);
   min-height: var(--control-height-md);
-  padding: 8px 14px;
+  padding: var(--wk-space-2) var(--wk-space-3-5);
   border-radius: var(--hos-radius-card);
   font-size: var(--premium-fs-caption);
   font-weight: 700;
@@ -1059,7 +1059,7 @@
 .bind-account-action__arrow {
   width: 13px;
   height: 13px;
-  margin-left: 2px;
+  margin-left: var(--wk-space-0-5);
   opacity: 0.6;
   transition:
     transform 0.2s ease,
@@ -1110,7 +1110,7 @@
 
 /* 映射字段单元 */
 .bind-account-field {
-  padding: 10px 10px 8px;
+  padding: var(--wk-space-2-5) var(--wk-space-2-5) var(--wk-space-2);
   border-radius: var(--hos-radius-card);
   background: rgba(255, 255, 255, 0.03);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.06);
@@ -1131,14 +1131,14 @@
 
 .bind-account-field__label {
   display: block;
-  margin: 0 0 6px;
+  margin: 0 0 var(--wk-space-1-5);
   font-size: var(--premium-fs-micro);
   font-weight: 700;
   color: var(--set-text-tertiary);
 }
 
 .bind-account-field__unit {
-  margin-left: 2px;
+  margin-left: var(--wk-space-0-5);
   font-weight: 600;
   color: var(--hos-text-secondary);
 }

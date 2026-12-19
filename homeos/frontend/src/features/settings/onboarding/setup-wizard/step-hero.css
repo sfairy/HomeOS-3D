@@ -3,9 +3,9 @@
   overflow: hidden;
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 14px;
-  padding: var(--hos-panel-padding-default, 20px);
+  gap: var(--wk-space-3-5);
+  margin-bottom: var(--wk-space-3-5);
+  padding: var(--hos-panel-padding-default, var(--wk-space-5));
   border-radius: var(--hos-r-2);
   border: var(--hos-hairline) solid var(--sw-hero-border);
   background: var(--sw-hero-bg);
@@ -93,11 +93,14 @@
 .sw-step-hero__body {
   position: relative;
   z-index: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
 }
 
 .sw-step-hero__title {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--set-fs-body);
   font-weight: 680;
   color: var(--wk-ink);
@@ -105,7 +108,8 @@
 }
 
 .sw-step-hero__desc {
-  margin: 4px 0 0;
+  margin: var(--wk-space-1) 0 0;
+  overflow-wrap: anywhere;
   font-size: var(--set-fs-caption);
   color: var(--set-text-label);
   line-height: 1.45;
@@ -113,10 +117,14 @@
 
 .sw-step-hero__tip {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin: 10px 0 0;
-  padding: 4px 10px;
+  gap: var(--wk-space-1-5);
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin: var(--wk-space-2-5) 0 0;
+  padding: var(--wk-space-1) var(--wk-space-2-5);
   border-radius: var(--hos-r-pill);
   font-size: var(--set-fs-micro);
   font-weight: 700;
@@ -129,6 +137,12 @@
   .sw-step-hero {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .sw-step-hero__body {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
   }
 
   .sw-step-hero__emoji {

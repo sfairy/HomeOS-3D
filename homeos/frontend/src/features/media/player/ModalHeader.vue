@@ -33,6 +33,7 @@
               type="button"
               class="media-modal__menu-item"
               :class="{ 'media-modal__menu-item--on': attrs?.shuffle }"
+              :aria-pressed="!!attrs?.shuffle"
               @click="toggleShuffle"
             >
               <Shuffle :size="14" />
@@ -43,6 +44,7 @@
               type="button"
               class="media-modal__menu-item"
               :class="{ 'media-modal__menu-item--on': attrs?.repeat && attrs.repeat !== 'off' }"
+              :aria-pressed="!!(attrs?.repeat && attrs.repeat !== 'off')"
               @click="toggleRepeat"
             >
               <Repeat :size="14" />
@@ -56,6 +58,7 @@
                 type="button"
                 class="media-modal__menu-chip"
                 :class="{ 'media-modal__menu-chip--active': attrs?.source === src }"
+                :aria-pressed="attrs?.source === src"
                 @click="setSource(src)"
               >
                 {{ src }}

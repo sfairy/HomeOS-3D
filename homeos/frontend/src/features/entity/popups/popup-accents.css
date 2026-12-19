@@ -13,6 +13,6 @@
   background-color: var(--accent, #fbbf24);
 }
 .lcp-power-off {
-  background-color: rgb(55, 65, 81);
-  color: var(--set-text-secondary, rgba(255, 255, 255, 0.55));
+  background-color: var(--wk-surface-3, #1b2631);
+  color: var(--wk-muted, #8794a1);
 }

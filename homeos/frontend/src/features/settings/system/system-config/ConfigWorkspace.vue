@@ -4,7 +4,7 @@
     :key="section.key"
     flat
     static
-    extra-class="!p-0 params-panel-card params-panel-card--body"
+    extra-class="wk-p-0 params-panel-card params-panel-card--body"
     :style="{ '--panel-accent': sectionMeta(section.key).accent }"
   >
     <SystemConfigSectionDock :section-key="section.key" />

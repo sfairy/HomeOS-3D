@@ -6,21 +6,19 @@
 .settings-dialog.error-dialog,
 .hos-modal-native-dialog,
 .settings-dialog.i3d-unsaved-dialog {
-  --hos-accent: 10, 132, 255;
-  --hos-accent-end: 88, 86, 214;
-  /* 按钮色单独成对：危险对话框会把 --hos-accent 改红，主按钮仍保持蓝紫。 */
-  --native-dialog-primary: 10, 132, 255;
-  --native-dialog-primary-end: 88, 86, 214;
-  --native-dialog-danger: 255, 69, 58;
-  --native-dialog-danger-end: 220, 38, 38;
-  --shell-blur: 56px;
-  --shell-sat: 220%;
-  --shell-bg: radial-gradient(ellipse at 0% 0%, rgba(255, 255, 255, 0.035) 0%, transparent 55%), rgba(12, 12, 18, 0.9);
-  --shell-border: var(--hos-hairline, 1px) solid var(--premium-border-strong, rgba(255, 255, 255, 0.12));
-  --shell-radius: var(--hos-radius-shell, 24px);
-  --shell-shadow:
-    var(--premium-shadow, 0 32px 100px rgba(0, 0, 0, 0.62)), 0 0 0 var(--hos-hairline, 1px) rgba(255, 255, 255, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --hos-accent: var(--wk-accent-rgb);
+  --hos-accent-end: var(--wk-accent-rgb);
+  /* 按钮色单独成对：危险对话框会把 --hos-accent 改红，主按钮保持琥珀。 */
+  --native-dialog-primary: var(--wk-accent-rgb);
+  --native-dialog-primary-end: var(--wk-accent-rgb);
+  --native-dialog-danger: var(--wk-danger-rgb);
+  --native-dialog-danger-end: var(--wk-danger-rgb);
+  --shell-blur: 0px;
+  --shell-sat: 100%;
+  --shell-bg: var(--wk-panel-bg-solid, #111820);
+  --shell-border: 1px solid var(--wk-line);
+  --shell-radius: var(--wk-radius-dialog, 15px);
+  --shell-shadow: var(--wk-shadow-dialog);
 
   position: fixed;
   inset: 0;
@@ -35,12 +33,12 @@
   overscroll-behavior: contain;
   border: var(--shell-border);
   border-radius: var(--shell-radius);
-  color: var(--hos-text-strong);
+  color: var(--wk-ink);
   background: var(--shell-bg);
   -webkit-backdrop-filter: blur(var(--shell-blur)) saturate(var(--shell-sat));
   backdrop-filter: blur(var(--shell-blur)) saturate(var(--shell-sat));
   box-shadow: var(--shell-shadow);
-  animation: hos-modal-in var(--hos-dur-slower) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)) backwards;
+  animation: hos-modal-in 0.24s var(--wk-ease-bounce) backwards;
 }
 
 .scale-dialog.studio-exit-dialog,
@@ -48,8 +46,8 @@
 .hos-modal-native-dialog.hos-modal-panel--danger,
 .settings-dialog.delete-dialog,
 .settings-dialog.i3d-unsaved-dialog {
-  --hos-accent: 255, 69, 58;
-  --hos-accent-end: 239, 68, 68;
+  --hos-accent: var(--wk-danger-rgb);
+  --hos-accent-end: var(--wk-danger-rgb);
 }
 
 .scale-dialog::backdrop,
@@ -58,9 +56,9 @@
 .settings-dialog.error-dialog::backdrop,
 .hos-modal-native-dialog::backdrop,
 .settings-dialog.i3d-unsaved-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.55);
-  -webkit-backdrop-filter: blur(8px) saturate(150%);
-  backdrop-filter: blur(8px) saturate(150%);
+  background: var(--wk-overlay);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .scale-dialog::before,
@@ -94,7 +92,7 @@
 .settings-dialog.i3d-unsaved-dialog {
   position: relative;
   z-index: 1;
-  padding: 22px 26px 20px;
+  padding: var(--wk-space-5, 20px) var(--wk-space-5, 20px) var(--wk-space-4, 16px);
 }
 
 .scale-dialog .dialog-index,
@@ -103,11 +101,12 @@
   margin: 0 0 6px;
   /* 与标题同一口径（16 + 44 + 8）：眉标比正文更容易写长，留窄了会钻到按钮底下。 */
   padding-right: 68px;
-  color: var(--hos-text-secondary, rgba(255, 255, 255, 0.48));
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 700;
+  letter-spacing: var(--wk-tracking-caps, 0.08em);
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 .scale-dialog h2,
@@ -116,8 +115,8 @@
 .hos-modal-native-dialog .hos-modal-title {
   /* 右侧让位只对**真有**关闭按钮的弹窗有意义。 */
   margin: 0 68px 10px 0;
-  color: rgba(255, 255, 255, 0.95);
-  font-size: 18px;
+  color: var(--wk-ink);
+  font-size: var(--wk-fs-page, 18px);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.3;
@@ -146,9 +145,10 @@
 .settings-dialog.i3d-unsaved-dialog > p,
 .hos-modal-native-dialog .hos-modal-body p {
   margin: 0;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 13px;
-  line-height: 1.65;
+  color: var(--wk-ink-body);
+  font-size: var(--wk-fs-md, 13px);
+  line-height: var(--wk-lh-relaxed, 1.6);
+  overflow-wrap: anywhere;
 }
 
 .scale-dialog .dialog-close,
@@ -158,32 +158,32 @@
   top: 16px;
   right: 16px;
   z-index: 3;
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
+  width: var(--wk-control-h, 36px);
+  height: var(--wk-control-h, 36px);
+  min-height: var(--wk-control-h, 36px);
   display: grid;
   place-items: center;
   padding: 0;
-  border: var(--hos-hairline, 1px) solid var(--premium-border, rgba(255, 255, 255, 0.08));
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--hos-text-secondary, rgba(255, 255, 255, 0.55));
-  font-size: 20px;
+  border: 1px solid var(--wk-hairline);
+  border-radius: var(--wk-radius-control, 7px);
+  background: var(--wk-surface-2);
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-title, 16px);
   line-height: 1;
   cursor: pointer;
   transition:
-    transform var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
-    opacity var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
-    background-color var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
-    border-color var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
-    box-shadow var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
-    color var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1));
+    transform var(--wk-dur-slow) var(--wk-ease-bounce),
+    opacity var(--wk-dur-slow) var(--wk-ease-bounce),
+    background-color var(--wk-dur-slow) var(--wk-ease-bounce),
+    border-color var(--wk-dur-slow) var(--wk-ease-bounce),
+    box-shadow var(--wk-dur-slow) var(--wk-ease-bounce),
+    color var(--wk-dur-slow) var(--wk-ease-bounce);
 }
 
 .scale-dialog .dialog-close:hover:not(:disabled),
 .settings-dialog .dialog-heading .icon-button:hover:not(:disabled) {
-  color: var(--hos-text-strong);
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--wk-ink);
+  background: var(--wk-surface-3);
   transform: scale(1.06) rotate(90deg);
 }
 
@@ -191,44 +191,44 @@
 .settings-dialog .dialog-actions,
 .hos-modal-native-dialog .hos-modal-footer,
 .settings-dialog.i3d-unsaved-dialog .dialog-actions {
-  margin-top: 22px;
+  margin-top: var(--wk-space-4, 16px);
   display: flex;
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: var(--hos-hairline, 1px) solid rgba(255, 255, 255, 0.04);
+  gap: var(--wk-space-3, 12px);
+  padding-top: var(--wk-space-4, 16px);
+  border-top: 1px solid var(--wk-hairline);
 }
 
 .scale-dialog .dialog-actions button,
 .settings-dialog .dialog-actions button,
 .hos-modal-native-dialog .hos-modal-btn,
 .settings-dialog.i3d-unsaved-dialog .dialog-actions button {
-  min-width: 112px;
-  height: 44px;
-  padding: 0 18px;
-  border: var(--hos-hairline, 1px) solid rgba(255, 255, 255, 0.07);
-  border-radius: var(--hos-radius-card, 12px);
-  color: rgba(255, 255, 255, 0.78);
-  background: rgba(255, 255, 255, 0.05);
-  font-size: 13px;
+  min-width: 96px;
+  height: var(--wk-control-h, 36px);
+  padding: 0 var(--wk-space-3-5, 14px);
+  border: 1px solid var(--wk-hairline);
+  border-radius: var(--wk-radius-button, 9px);
+  color: var(--wk-ink-body);
+  background: var(--wk-surface-2);
+  font-size: var(--wk-fs-md, 13px);
   font-weight: 600;
   cursor: pointer;
   transition:
-    transform var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
-    opacity var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
-    background-color var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
-    border-color var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
-    box-shadow var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
-    color var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1));
+    transform var(--wk-dur-slow) var(--wk-ease-bounce),
+    opacity var(--wk-dur-slow) var(--wk-ease-bounce),
+    background-color var(--wk-dur-slow) var(--wk-ease-bounce),
+    border-color var(--wk-dur-slow) var(--wk-ease-bounce),
+    box-shadow var(--wk-dur-slow) var(--wk-ease-bounce),
+    color var(--wk-dur-slow) var(--wk-ease-bounce);
 }
 
 .scale-dialog .dialog-actions button:hover:not(:disabled),
 .settings-dialog .dialog-actions button:hover:not(:disabled),
 .hos-modal-native-dialog .hos-modal-btn:hover:not(:disabled),
 .settings-dialog.i3d-unsaved-dialog .dialog-actions button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--wk-surface-3);
   transform: translateY(-1px);
 }
 
@@ -237,33 +237,37 @@
 .hos-modal-native-dialog .hos-modal-btn--primary,
 .settings-dialog.i3d-unsaved-dialog .dialog-actions .primary {
   border: none;
-  color: var(--hos-on-accent);
-  background: linear-gradient(135deg, rgb(var(--native-dialog-primary)), rgb(var(--native-dialog-primary-end)));
-  box-shadow: 0 4px 20px rgba(10, 132, 255, 0.38);
+  color: var(--wk-on-accent);
+  background: var(--wk-accent-grad);
+  box-shadow: var(--wk-shadow-accent, 0 7px 18px rgba(240, 126, 23, 0.18));
 }
 
 .scale-dialog .dialog-actions .primary-action:hover:not(:disabled),
 .settings-dialog .dialog-actions .primary:hover:not(:disabled),
 .hos-modal-native-dialog .hos-modal-btn--primary:hover:not(:disabled),
 .settings-dialog.i3d-unsaved-dialog .dialog-actions .primary:hover:not(:disabled) {
+  color: var(--wk-on-accent);
+  border-color: transparent;
+  background: var(--wk-accent-grad-hover, linear-gradient(180deg, #ffba53, #f7942d));
   filter: brightness(1.08);
   transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 8px 28px rgba(10, 132, 255, 0.48);
+  box-shadow: var(--wk-shadow-accent-hover, 0 8px 22px rgba(240, 126, 23, 0.26));
 }
 
 .hos-modal-native-dialog .hos-modal-btn--danger,
 .settings-dialog.delete-dialog .dialog-actions .danger {
-  border: none;
-  color: var(--hos-on-accent);
-  background: linear-gradient(135deg, rgb(var(--native-dialog-danger)), rgb(var(--native-dialog-danger-end)));
-  box-shadow: 0 4px 20px rgba(255, 69, 58, 0.38);
+  border: 1px solid var(--wk-danger-line);
+  color: var(--wk-danger-text);
+  background: var(--wk-danger-soft);
+  box-shadow: none;
 }
 
 .hos-modal-native-dialog .hos-modal-btn--danger:hover:not(:disabled),
 .settings-dialog.delete-dialog .dialog-actions .danger:hover:not(:disabled) {
-  filter: brightness(1.08);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 28px rgba(255, 69, 58, 0.48);
+  filter: none;
+  transform: none;
+  background: rgba(var(--wk-danger-rgb), 0.18);
+  box-shadow: none;
 }
 
 .scale-dialog .export-notice-summary {
@@ -273,34 +277,97 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border: var(--hos-hairline, 1px) solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--hos-radius-card, 12px);
-  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--wk-hairline);
+  border-radius: var(--wk-radius-button, 9px);
+  background: var(--wk-field-soft);
 }
 
 .scale-dialog .export-notice-summary span {
   flex: none;
-  color: rgba(255, 255, 255, 0.45);
-  font-size: 11px;
+  color: var(--wk-muted);
+  font-size: var(--wk-fs-micro, 11px);
   letter-spacing: 0.04em;
 }
 
 .scale-dialog .export-notice-summary strong {
   min-width: 0;
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 12px;
+  color: var(--wk-ink);
+  font-size: var(--wk-fs-base, 12px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-@media (max-width: 480px) {
+/* ── 焦点可见：关闭按钮 / 操作按钮 / 表单控件 ── */
+.scale-dialog :where(button, a, input, select, textarea):focus-visible,
+.settings-dialog :where(button, a, input, select, textarea):focus-visible,
+.hos-modal-native-dialog :where(button, a, input, select, textarea):focus-visible {
+  outline: var(--wk-focus-outline);
+  outline-offset: 2px;
+}
+
+.scale-dialog .dialog-close:focus-visible,
+.settings-dialog .dialog-heading .icon-button:focus-visible {
+  border-color: var(--wk-focus-border);
+}
+
+/* ── 减少动效：弹窗只做瞬时出现 ── */
+@media (prefers-reduced-motion: reduce) {
+  .scale-dialog,
+  .settings-dialog,
+  .hos-modal-native-dialog {
+    animation: none !important;
+  }
+
+  .scale-dialog .dialog-close:hover:not(:disabled),
+  .settings-dialog .dialog-heading .icon-button:hover:not(:disabled),
+  .scale-dialog .dialog-actions button:hover:not(:disabled),
+  .settings-dialog .dialog-actions button:hover:not(:disabled),
+  .hos-modal-native-dialog .hos-modal-btn:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* 通用原生设置弹窗：内容超长时在视口内滚动，不裁切底部操作区。 */
+.settings-dialog {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.settings-dialog .dialog-heading,
+.settings-dialog .dialog-actions {
+  min-width: 0;
+}
+
+.settings-dialog .dialog-actions {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 520px) {
+  .scale-dialog,
+  .settings-dialog,
+  .hos-modal-native-dialog {
+    width: calc(var(--hos-screen-w, 100vw) - 24px);
+    max-width: calc(var(--hos-screen-w, 100vw) - 24px);
+    max-height: calc(var(--hos-screen-h, 100dvh) - 24px);
+  }
+
+  .scale-dialog form,
+  .settings-dialog.delete-dialog .settings-form,
+  .settings-dialog.recovery-dialog .settings-form,
+  .settings-dialog.error-dialog .settings-form,
+  .hos-modal-native-dialog > form,
+  .settings-dialog.i3d-unsaved-dialog {
+    padding: var(--wk-space-4, 16px);
+  }
+
   .scale-dialog .dialog-actions,
   .settings-dialog .dialog-actions,
   .hos-modal-native-dialog .hos-modal-footer,
   .settings-dialog.i3d-unsaved-dialog .dialog-actions {
     justify-content: stretch;
   }
+
   .scale-dialog .dialog-actions button,
   .settings-dialog .dialog-actions button,
   .hos-modal-native-dialog .hos-modal-btn,

@@ -12,15 +12,15 @@ const INK_STROKE_RATIO = 7.3 / 796
 const PRESENTATION_POLL_MS = 120
 const PRESENTATION_TIMEOUT_MS = 12_000
 
-/** 七色墨迹渐变，**原值照搬**（粉 → 橙 → 黄 → 绿 → 青 → 蓝 → 紫）。上游把七档硬编码在 `editor-canvas-welcome.js` 的 `w` 数组里，渐变锚点是`(13, 72) → (783, 72)`，所以整句是**一道固定的彩虹**：笔迹走过去颜色不流动。 */
-const INK_GRADIENT_STOPS: ReadonlyArray<readonly [number, string]> = [
-  [0, '#ff89a6'],
-  [0.17, '#ffae6c'],
-  [0.33, '#eccc66'],
-  [0.49, '#a9d87d'],
-  [0.66, '#73dbc4'],
-  [0.82, '#83b8f6'],
-  [1, '#db9af0'],
+/** 欢迎笔迹墨色梯度：统一到深钢蓝 → 琥珀设计令牌；锚点保持 `(13, 72) → (783, 72)`，颜色不随笔迹流动。 */
+const INK_GRADIENT_TOKENS: ReadonlyArray<readonly [number, string, string]> = [
+  [0, '--wk-muted', '#8794a1'],
+  [0.17, '--wk-ink-body', '#d9e0e5'],
+  [0.33, '--wk-ink', '#f5f7f9'],
+  [0.49, '--wk-accent', '#ff9d2e'],
+  [0.66, '--wk-accent-bright', '#ffb358'],
+  [0.82, '--wk-accent-text', '#ffc071'],
+  [1, '--wk-accent-deep', '#f38a22'],
 ]
 /** 渐变起止点（上游 13 / 783 相对 796 的比例）。 */
 const INK_GRADIENT_FROM = 13 / INK_WIDTH
@@ -164,7 +164,10 @@ function buildInk(state: InkState) {
     canvasWidth * INK_GRADIENT_TO,
     0,
   )
-  for (const [offset, color] of INK_GRADIENT_STOPS) inkGradient.addColorStop(offset, color)
+  const hostStyle = state.view.getComputedStyle(host)
+  for (const [offset, token, fallback] of INK_GRADIENT_TOKENS) {
+    inkGradient.addColorStop(offset, hostStyle.getPropertyValue(token).trim() || fallback)
+  }
   targetContext.strokeStyle = inkGradient
   targetContext.lineWidth = INK_STROKE_RATIO * canvasWidth
   // 按实测升部/降部把整行垂直居中（花体的长尾不会顶出画布）。

@@ -26,8 +26,8 @@ defineProps<{
 .room-ref-badges {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-left: 6px;
+  gap: var(--wk-space-1);
+  margin-left: var(--wk-space-1-5);
   vertical-align: middle;
 }
 
@@ -35,8 +35,8 @@ defineProps<{
   display: inline-flex;
   align-items: center;
   min-height: 18px;
-  padding: 0 6px;
-  border-radius: 6px;
+  padding: 0 var(--wk-space-1-5);
+  border-radius: var(--wk-radius-control-sm);
   font-size: var(--set-fs-micro, 12px);
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -46,7 +46,7 @@ defineProps<{
 
 .room-ref-badge--env {
   color: var(--wk-success-text);
-  background: rgba(52, 211, 153, 0.12);
-  border-color: rgba(52, 211, 153, 0.28);
+  background: rgba(var(--wk-success-rgb), 0.12);
+  border-color: rgba(var(--wk-success-rgb), 0.28);
 }
 </style>

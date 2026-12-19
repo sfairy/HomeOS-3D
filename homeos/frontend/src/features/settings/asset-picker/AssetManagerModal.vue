@@ -13,7 +13,7 @@
           <div class="hos-modal-head">
             <div class="hos-modal-head-left">
               <div class="hos-modal-head-icon hos-modal-head-icon--blue">
-                <Images class="w-5 h-5" />
+                <Images class="wk-w-20 wk-h-20" />
               </div>
               <div>
                 <h3 id="asset-manager-title" class="hos-modal-title">{{ title }}</h3>
@@ -21,7 +21,7 @@
               </div>
             </div>
             <button type="button" class="hos-modal-close" aria-label="关闭" @click="$emit('close')">
-              <X class="w-5 h-5" />
+              <X class="wk-w-20 wk-h-20" />
             </button>
           </div>
 

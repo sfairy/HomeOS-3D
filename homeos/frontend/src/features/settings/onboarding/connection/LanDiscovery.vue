@@ -3,9 +3,9 @@
   <section class="conn-scan">
     <header class="conn-scan__head">
       <div class="conn-scan__icon">
-        <Radar class="w-4 h-4" />
+        <Radar class="wk-w-16 wk-h-16" />
       </div>
-      <div class="min-w-0 flex-1">
+      <div class="wk-min-w-0 wk-flex-1">
         <h4 class="conn-scan__title">{{ '扫描局域网' }}</h4>
         <p class="conn-scan__desc">
           {{ '自动查找本网段里的 Home Assistant；也可手动指定网段再扫' }}
@@ -17,8 +17,8 @@
         :disabled="scanning || !subnets.length"
         @click="startScan"
       >
-        <Loader2 v-if="scanning" class="w-3.5 h-3.5 animate-spin" />
-        <Radar v-else class="w-3.5 h-3.5" />
+        <Loader2 v-if="scanning" class="wk-w-14 wk-h-14 wk-animate-spin" />
+        <Radar v-else class="wk-w-14 wk-h-14" />
         {{ scanning ? '扫描中…' : '开始扫描' }}
       </button>
     </header>
@@ -47,7 +47,7 @@
 
     <ul v-if="candidates.length" class="conn-scan__list">
       <li v-for="item in candidates" :key="`${item.host}:${item.port}`" class="conn-scan__item">
-        <div class="min-w-0">
+        <div class="wk-min-w-0">
           <p class="conn-scan__host">{{ `${item.host}:${item.port}` }}</p>
           <p class="conn-scan__meta">
             {{ item.locationName || 'Home Assistant' }}

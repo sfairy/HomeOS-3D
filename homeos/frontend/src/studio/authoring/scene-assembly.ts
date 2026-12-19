@@ -94,11 +94,7 @@ import { generateId } from './editor-ui/naming'
 import { confirmFloorDeletion } from './editor-ui/dialogs'
 import { resolveHeatingPolylines } from './scene/underfloor-heating'
 import type { HeatingPolyline } from './scene/underfloor-heating'
-import {
-  precompileShaderPrograms,
-  scheduleIdleShaderPrecompileFill,
-  visiblePrecompileBudgetMs,
-} from './scene/shader-precompile'
+import { precompileShaderPrograms, scheduleIdleShaderPrecompileFill } from './scene/shader-precompile'
 import { scheduleNearbyModelUpgradesAfterReady } from './persistence'
 import { beginViewportTransition, createPlanCrossfade } from '@/studio/shared/viewport-transition'
 
@@ -3619,7 +3615,12 @@ export function requestSceneRebuild(runtime: StudioAppRuntime, rebuildOptions: S
           runtime.updateExternalModelDataset(),
           (rendererLost || runtime.collectSharedMaterials().length) && runtime.scheduleExternalPrecompile(),
           (runtime.appCtx.isSceneDirty = false),
-          runtime.refreshPreviewSync()
+          runtime.refreshPreviewSync(),
+          runtime.appCtx.threeRenderer &&
+            runtime.appCtx.threeScene &&
+            runtime.appCtx.threeCamera &&
+            !runtime.appCtx.isWindowHidden &&
+            void warmVisibleSceneShaders(runtime)
       }))
 }
 
@@ -3714,6 +3715,34 @@ export function createFloorMaterial(runtime: StudioAppRuntime, slot: 'floorWood'
 
 type WarmupRuntime = Parameters<typeof scheduleNearbyModelUpgradesAfterReady>[0]['runtime']
 
+/** 首屏可见预热的时间上限：不卡死异常驱动，但给足逐批链接的完成窗口，避免剩余 program 退回首帧一次性按需编译。 */
+const sceneVisibleWarmupBudgetMs = 6000
+const visibleSceneWarmupGenerations = new WeakMap<object, number>()
+
+/**
+ * 首屏 / 场景重建后的可见优先预热（带渲染闸门）：
+ * 逐批提交并在批间等待 program 链接，主渲染在预热完成前主动让出，
+ * 避免首次 `renderer.render` 把整场景着色器一次性压进 GPU 进程。
+ */
+export function warmVisibleSceneShaders(runtime: StudioAppRuntime) {
+  const renderer = runtime.appCtx.threeRenderer,
+    scene = runtime.appCtx.threeScene,
+    camera = runtime.appCtx.threeCamera
+  if (!renderer || !scene || !camera) return Promise.resolve(false)
+  const generation = (visibleSceneWarmupGenerations.get(runtime) ?? 0) + 1
+  visibleSceneWarmupGenerations.set(runtime, generation)
+  const isWarmupCurrent = () =>
+    visibleSceneWarmupGenerations.get(runtime) === generation &&
+    !runtime.appCtx.isDisposed &&
+    !runtime.assetLoaderState.disposed
+  return precompileShaderPrograms(renderer, scene, camera, isWarmupCurrent, {
+    visibleOnly: true,
+    gateRender: true,
+    pollInterval: 16,
+    budgetMs: sceneVisibleWarmupBudgetMs,
+  }).catch(() => false)
+}
+
 /** 可见优先预编译 → idle fill → 近场模型升级。 */
 async function completeSceneReadyWarmup(params: {
   runtime: WarmupRuntime
@@ -3728,8 +3757,9 @@ async function completeSceneReadyWarmup(params: {
     // Q01：可见优先 → 尽快让出首帧；非可见 program 交给 idle fill。
     await precompileShaderPrograms(floors, scene, camera, isSceneStable, {
       visibleOnly: true,
+      gateRender: true,
       pollInterval: 16,
-      budgetMs: visiblePrecompileBudgetMs,
+      budgetMs: sceneVisibleWarmupBudgetMs,
     })
   } catch {
     /* 着色器预编译是预热优化：失败时退回按需编译，不影响渲染正确性 */
@@ -3763,15 +3793,16 @@ export async function waitForSceneRevision(runtime: StudioAppRuntime) {
         }
         await new Promise(requestAnimationFrame)
       }
-      if (shouldWaitForScene)
-        return (
-          (runtime.appCtx.isSceneStillLoading = false),
-          runtime.updateExternalModelDataset(),
-          runtime.scheduleExternalPrecompile(),
-          (runtime.appCtx.isSceneDirty = false),
-          runtime.refreshPreviewSync(),
-          true
-        )
+      if (shouldWaitForScene) {
+        runtime.appCtx.isSceneStillLoading = false
+        runtime.updateExternalModelDataset()
+        runtime.scheduleExternalPrecompile()
+        runtime.appCtx.isSceneDirty = false
+        runtime.refreshPreviewSync()
+        // 首屏先逐批完成可见着色器预热（渲染帧让出），再交给 whenPresented 做首次整帧渲染。
+        await warmVisibleSceneShaders(runtime)
+        return true
+      }
     } finally {
       floorsBuildTask.return()
     }

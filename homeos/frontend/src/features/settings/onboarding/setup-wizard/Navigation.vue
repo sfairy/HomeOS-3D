@@ -30,15 +30,15 @@ const nextLabel = computed(() => {
 <template>
   <div class="sw-nav">
     <button type="button" class="sw-nav__prev" :disabled="currentStep === 0" @click="emit('prev')">
-      <ChevronLeft class="w-4 h-4" />
+      <ChevronLeft class="wk-w-16 wk-h-16" />
       {{ '上一步' }}
     </button>
     <p :class="['sw-nav__hint', hint && (hintOk ? 'sw-nav__hint--ok' : 'sw-nav__hint--err')]">
       {{ hint || (currentStep === 0 ? '随时可以回来修改' : '进度已自动保存') }}
     </p>
     <button type="button" class="sw-nav__next" :disabled="saving" @click.stop="emit('next')">
-      <PartyPopper v-if="stepId === 'complete'" class="w-4 h-4" />
-      <ChevronRight v-else class="w-4 h-4" />
+      <PartyPopper v-if="stepId === 'complete'" class="wk-w-16 wk-h-16" />
+      <ChevronRight v-else class="wk-w-16 wk-h-16" />
       {{ nextLabel }}
     </button>
   </div>

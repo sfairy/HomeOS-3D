@@ -1,11 +1,11 @@
 .bind-doorbell-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--wk-space-2-5);
 }
 
 .bind-doorbell-card {
-  padding: 14px;
+  padding: var(--wk-space-3-5);
   border-radius: var(--hos-r-2);
   background: linear-gradient(160deg, var(--hos-color-accent-soft) 0%, rgba(0, 0, 0, 0.2) 100%);
   border: var(--hos-hairline) solid var(--hos-color-accent-line);
@@ -24,8 +24,8 @@
 .bind-doorbell-card__head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: var(--wk-space-2-5);
+  margin-bottom: var(--wk-space-3);
 }
 
 .bind-doorbell-card__index {
@@ -71,7 +71,7 @@
 
 .bind-doorbell-card__fields {
   display: grid;
-  gap: 12px;
+  gap: var(--wk-space-3);
 }
 
 @container hos-canvas (min-width: 720px) {
@@ -83,7 +83,7 @@
 .bind-doorbell-card__field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--wk-space-1-5);
   min-width: 0;
 }
 
@@ -97,8 +97,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: var(--hos-space-3xl, 32px) var(--hos-space-xl, 20px);
+  gap: var(--wk-space-2);
+  padding: var(--hos-space-3xl, var(--wk-space-8)) var(--hos-space-xl, var(--wk-space-5));
   border-radius: var(--hos-r-2);
   background: rgba(0, 0, 0, 0.15);
   border: var(--hos-hairline) dashed var(--hos-color-accent-line);

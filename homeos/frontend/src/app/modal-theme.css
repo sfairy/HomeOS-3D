@@ -56,6 +56,9 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   width: 100%;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: calc(var(--hos-screen-w, 100vw) - 24px);
+  max-height: calc(var(--hos-screen-h, 100dvh) - 24px);
   overflow: hidden;
   color: #fff;
   animation: hos-modal-in 0.5s var(--ease-bounce) backwards;
@@ -113,10 +116,10 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
 
 /* 尺寸变体 */
 .hos-modal-panel--sm {
-  max-width: 460px;
+  max-width: min(460px, calc(var(--hos-screen-w, 100vw) - 24px));
 }
 .hos-modal-panel--md {
-  max-width: 580px;
+  max-width: min(580px, calc(var(--hos-screen-w, 100vw) - 24px));
   max-height: calc(var(--hos-screen-h, 100vh) * 0.85);
 }
 /* --lg 原本用硬 600px：平板横屏 / 整页缩放比 >1 时会高过可视区，弹窗底部按钮被推出屏幕且无法滚动。与 --md/--xl 统一走视口高度，并给宽度加视口上限。 */
@@ -130,12 +133,12 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   border-radius: 32px;
 }
 .hos-modal-panel--pin {
-  max-width: 22rem;
+  max-width: min(22rem, calc(var(--hos-screen-w, 100vw) - 24px));
   border-radius: 36px;
   padding: 32px 28px;
 }
 .hos-modal-panel--doorbell {
-  max-width: 36rem;
+  max-width: min(36rem, calc(var(--hos-screen-w, 100vw) - 24px));
   border-radius: var(--hos-radius-panel, 20px);
   overflow: hidden;
 }
@@ -157,9 +160,11 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   position: relative;
   z-index: 1;
   display: flex;
+  flex-shrink: 0;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+  min-width: 0;
   padding: 22px 26px;
   border-bottom: var(--hos-hairline) solid rgba(255, 255, 255, 0.05);
   background: rgba(255, 255, 255, 0.012);
@@ -176,8 +181,13 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
 
 .hos-modal-head-left {
   display: flex;
+  flex: 1 1 auto;
   align-items: flex-start;
   gap: 14px;
+  min-width: 0;
+}
+
+.hos-modal-head-left > :where(div, h2, h3, p) {
   min-width: 0;
 }
 
@@ -213,6 +223,8 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
 
 .hos-modal-title {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -222,6 +234,8 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
 
 .hos-modal-subtitle {
   margin: 4px 0 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--premium-fs-caption);
   color: var(--hos-text-secondary);
   line-height: 1.45;
@@ -260,13 +274,17 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
 .hos-modal-body {
   position: relative;
   z-index: 1;
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 24px;
   color: rgba(255, 255, 255, 0.72);
   font-size: var(--premium-fs-body);
   line-height: 1.65;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .hos-modal-body--flush {
@@ -284,9 +302,12 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   position: relative;
   z-index: 1;
   display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
+  min-width: 0;
   padding: 18px 26px;
   border-top: var(--hos-hairline) solid rgba(255, 255, 255, 0.04);
   background: rgba(0, 0, 0, 0.22);
@@ -301,6 +322,10 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
 
 /* 按钮 */
 .hos-modal-btn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
   border: none;
   border-radius: var(--hos-radius-card);
@@ -473,7 +498,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
 .hos-modal-link {
   font-size: var(--premium-fs-caption);
   font-weight: 700;
-  color: #60a5fa;
+  color: var(--wk-accent-text, #ffc071);
   background: none;
   border: none;
   cursor: pointer;
@@ -481,7 +506,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
 }
 
 .hos-modal-link:hover {
-  color: #93c5fd;
+  color: var(--wk-ink, #f5f7f9);
 }
 
 .hos-modal-empty {
@@ -515,14 +540,14 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
 }
 
 .hos-modal-pin-dot--filled {
-  background: #60a5fa;
-  border-color: #60a5fa;
-  box-shadow: 0 0 10px rgba(96, 165, 250, 0.5);
+  background: var(--wk-accent, #ff9d2e);
+  border-color: var(--wk-accent, #ff9d2e);
+  box-shadow: 0 0 10px var(--wk-accent-line, rgba(255, 157, 46, 0.32));
 }
 
 .hos-modal-pin-dot--success {
-  background: #34d399;
-  border-color: #34d399;
+  background: var(--wk-success, #5fd69a);
+  border-color: var(--wk-success, #5fd69a);
   box-shadow: 0 0 10px rgba(52, 211, 153, 0.5);
 }
 
@@ -629,16 +654,18 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
   opacity: 0;
 }
 
-/* ══ 设置页作用域（body.settings-active）：设置弹窗 / Teleport 浮层统一到后台钢蓝 + 琥珀体系 ══
+/* ══ 设置页作用域（:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)）：设置弹窗 / Teleport 浮层统一到后台钢蓝 + 琥珀体系 ══
    只作用于设置页激活时的 body 级弹窗（LockModal / PickerModal / AssetManagerModal /
    ExitEditConfirmDialog / 媒体列表 / 地震与安防向导等），不改变 /devices、/security 等页面弹窗。 */
-body.settings-active .hos-modal-backdrop {
-  background: rgba(6, 10, 14, 0.72);
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-backdrop {
+  background: var(--wk-overlay);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
-body.settings-active .hos-modal-panel {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-panel {
   --hos-accent: var(--wk-accent-rgb);
   --hos-accent-end: var(--wk-accent-rgb);
   --shell-blur: 0px;
@@ -646,45 +673,56 @@ body.settings-active .hos-modal-panel {
   --shell-bg: var(--wk-surface);
   --shell-border: 1px solid var(--wk-line);
   --shell-radius: var(--wk-radius-dialog);
-  --shell-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  --shell-shadow: var(--wk-shadow-dialog);
   color: var(--wk-ink);
   animation: hos-modal-in 0.18s ease-out backwards;
 }
 
-body.settings-active .hos-modal-panel::before {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-panel::before {
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--wk-accent-line), transparent);
   animation: none;
 }
 
-body.settings-active .hos-modal-panel::after {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-panel::after {
   display: none;
 }
 
-body.settings-active .hos-modal-panel--danger {
-  --hos-accent: 255, 107, 114;
-  --hos-accent-end: 255, 107, 114;
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-panel--danger {
+  --hos-accent: var(--wk-danger-rgb);
+  --hos-accent-end: var(--wk-danger-rgb);
 }
 
-body.settings-active .hos-modal-panel--purple,
-body.settings-active .hos-modal-panel--amber {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-panel--purple,
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-panel--amber {
   --hos-accent: var(--wk-accent-rgb);
   --hos-accent-end: var(--wk-accent-rgb);
 }
 
-body.settings-active .hos-modal-panel--xl,
-body.settings-active .hos-modal-panel--pin,
-body.settings-active .hos-modal-panel--doorbell {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-panel--xl,
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-panel--pin,
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-panel--doorbell {
   border-radius: var(--wk-radius-dialog);
 }
 
-body.settings-active .hos-modal-head {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-head {
   border-bottom-color: var(--wk-hairline);
   background: var(--wk-panel-head-bg);
 }
 
-body.settings-active .hos-modal-head__orb,
-body.settings-active .hos-modal-hero-icon {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-head__orb,
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-hero-icon {
   border-radius: var(--wk-radius-card);
   background: var(--wk-accent-soft);
   border-color: var(--wk-accent-line);
@@ -692,9 +730,10 @@ body.settings-active .hos-modal-hero-icon {
   box-shadow: none;
 }
 
-body.settings-active .hos-modal-btn {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-btn {
   height: var(--wk-control-h);
-  padding: 0 14px;
+  padding: 0 var(--wk-space-3-5);
   border-radius: var(--wk-radius-control);
   font-size: var(--wk-fs-base);
   transition:
@@ -704,47 +743,56 @@ body.settings-active .hos-modal-btn {
     box-shadow 0.15s ease;
 }
 
-body.settings-active .hos-modal-btn--primary {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-btn--primary {
   color: var(--wk-on-accent);
-  background: var(--wk-accent);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14) inset;
+  background: var(--wk-accent-grad);
+  box-shadow: var(--wk-shadow-accent);
 }
 
-body.settings-active .hos-modal-btn--primary:hover {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-btn--primary:hover {
   filter: none;
   transform: none;
-  background: var(--wk-accent-bright);
-  box-shadow: none;
+  background: var(--wk-accent-grad-hover);
+  box-shadow: var(--wk-shadow-accent-hover);
 }
 
-body.settings-active .hos-modal-btn--ghost {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-btn--ghost {
   color: var(--wk-ink);
   background: var(--wk-surface-2);
   border-color: var(--wk-hairline);
 }
 
-body.settings-active .hos-modal-btn--ghost:hover {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-btn--ghost:hover {
   transform: none;
-  background: #242c34;
+  background: var(--wk-surface-3);
   box-shadow: none;
 }
 
-body.settings-active .hos-modal-btn--danger {
-  background: var(--wk-danger);
-  color: #1b0809;
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-btn--danger {
+  background: var(--wk-danger-soft);
+  border-color: var(--wk-danger-line);
+  color: var(--wk-danger-text);
   box-shadow: none;
 }
 
-body.settings-active .hos-modal-btn--danger:hover {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-btn--danger:hover {
   filter: none;
   transform: none;
   box-shadow: none;
 }
 
-body.settings-active .hos-modal-input,
-body.settings-active .hos-modal-search {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-input,
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-search {
   min-height: var(--wk-control-h);
-  padding: 6px 10px;
+  padding: var(--wk-space-1-5) var(--wk-space-2-5);
   border: 1px solid var(--wk-hairline);
   border-radius: var(--wk-radius-control);
   background: var(--wk-field);
@@ -752,17 +800,21 @@ body.settings-active .hos-modal-search {
   font-size: var(--wk-fs-base);
 }
 
-body.settings-active .hos-modal-search {
-  padding-left: 36px;
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-search {
+  padding-left: calc(var(--wk-space-8) + var(--wk-space-1));
 }
 
-body.settings-active .hos-modal-input:focus,
-body.settings-active .hos-modal-search:focus {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-input:focus,
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-search:focus {
   border-color: var(--wk-accent-line);
   box-shadow: var(--wk-focus-ring);
 }
 
-body.settings-active .hos-modal-list-row {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-list-row {
   height: 52px;
   min-height: 52px;
   border-radius: var(--wk-radius-card);
@@ -770,41 +822,97 @@ body.settings-active .hos-modal-list-row {
   background: var(--wk-field);
 }
 
-body.settings-active .hos-modal-list-row:hover {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-list-row:hover {
   background: var(--wk-surface-2);
   border-color: var(--wk-line);
 }
 
-body.settings-active .hos-modal-list-row--selected {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-list-row--selected {
   background: var(--wk-accent-soft);
   border-color: var(--wk-accent-line);
 }
 
-body.settings-active .hos-modal-link {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-link {
   color: var(--wk-accent-text);
 }
 
-body.settings-active .hos-modal-link:hover {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-link:hover {
   color: var(--wk-accent-bright);
 }
 
-body.settings-active .hos-modal-pin-dot--filled {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-pin-dot--filled {
   background: var(--wk-accent);
   border-color: var(--wk-accent);
   box-shadow: none;
 }
 
-body.settings-active .hos-modal-pin-key {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-pin-dot--success {
+  background: var(--wk-success);
+  border-color: var(--wk-success);
+  box-shadow: none;
+}
+
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-pin-dot--error {
+  background: var(--wk-danger);
+  border-color: var(--wk-danger);
+  box-shadow: none;
+}
+
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-pin-key {
   border-radius: var(--wk-radius-card);
   background: var(--wk-surface-2);
   border-color: var(--wk-hairline);
   color: var(--wk-ink);
 }
 
-body.settings-active .hos-modal-pin-key:hover {
-  background: #242c34;
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-pin-key:hover {
+  background: var(--wk-surface-3);
 }
 
-body.settings-active .hos-modal-glow {
+:is(body.settings-active, body.has-editor-chrome, body.studio-active, body.display-active, body.interaction3d-stage)
+  .hos-modal-glow {
   display: none;
+}
+
+/* ── 窄屏（≤520）：确认/输入/通知弹窗留足安全边距、标题为关闭按钮让位、底部按钮全宽堆叠 ── */
+@media (max-width: 520px) {
+  .hos-modal-root {
+    padding: 12px;
+  }
+
+  .hos-modal-head {
+    gap: 12px;
+    padding: 16px 16px 12px;
+  }
+
+  .hos-modal-head:has(.hos-modal-close) {
+    padding-right: 64px;
+  }
+
+  .hos-modal-body {
+    padding: 16px;
+  }
+
+  .hos-modal-body--flush {
+    padding-top: 0;
+  }
+
+  .hos-modal-footer {
+    gap: 8px;
+    padding: 12px 16px 16px;
+  }
+
+  .hos-modal-footer .hos-modal-btn {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
 }

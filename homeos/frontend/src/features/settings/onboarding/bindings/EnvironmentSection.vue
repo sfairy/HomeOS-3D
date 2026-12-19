@@ -51,7 +51,7 @@
                   :disabled="envLoading"
                   @click="$emit('infer-env-map')"
                 >
-                  <Sparkles class="w-3.5 h-3.5" />
+                  <Sparkles class="wk-w-14 wk-h-14" />
                   {{ '智能推断' }}
                 </button>
               </div>
@@ -67,11 +67,11 @@
             </span>
           </p>
 
-          <div v-if="envLoading" class="settings-premium-empty settings-premium-empty--emerald mt-4">
-            <Loader2 class="settings-premium-empty__icon animate-spin" />
+          <div v-if="envLoading" class="settings-premium-empty settings-premium-empty--emerald wk-mt-4">
+            <Loader2 class="settings-premium-empty__icon wk-animate-spin" />
             <p class="settings-premium-empty__title">{{ '加载房间配置…' }}</p>
           </div>
-          <div v-else class="env-room-panel mt-4">
+          <div v-else class="env-room-panel wk-mt-4">
             <div v-if="envRoomList.length" class="bind-energy-dock bind-env-room-tabs">
               <OrchTabs v-model="envRoomTab" :tabs="envRoomTabs" />
             </div>
@@ -88,7 +88,7 @@
                   class="env-room-editor__remove"
                   @click="$emit('remove-env-room', activeEnvRoom.id)"
                 >
-                  <Trash2 class="w-3.5 h-3.5" />
+                  <Trash2 class="wk-w-14 wk-h-14" />
                   {{ '隐藏房间' }}
                 </button>
               </div>
@@ -112,7 +112,7 @@
                     :key="field.key"
                     class="bind-env-sensor-cell"
                   >
-                    <label :class="['settings-form-label mb-1.5', field.labelClass]">{{
+                    <label :class="['settings-form-label wk-mb-1.5', field.labelClass]">{{
                       field.shortLabel
                     }}</label>
                     <EntityInput
@@ -141,7 +141,7 @@
                       :key="field.key"
                       class="bind-env-sensor-cell"
                     >
-                      <label :class="['settings-form-label mb-1.5', field.labelClass]">{{
+                      <label :class="['settings-form-label wk-mb-1.5', field.labelClass]">{{
                         field.shortLabel
                       }}</label>
                       <EntityInput
@@ -190,12 +190,12 @@
             <button type="button" class="settings-btn-ghost" @click="$emit('export-env-csv')">
               {{ '导出 CSV' }}
             </button>
-            <label class="settings-btn-ghost cursor-pointer">
+            <label class="settings-btn-ghost wk-cursor-pointer">
               {{ '导入 CSV' }}
               <input
                 type="file"
                 accept=".csv,text/csv"
-                class="hidden"
+                class="wk-hidden"
                 @change="$emit('env-csv-file', $event)"
               />
             </label>
@@ -221,12 +221,12 @@
 
         <div
           v-if="envLoading"
-          class="settings-premium-empty settings-premium-empty--emerald mt-3"
+          class="settings-premium-empty settings-premium-empty--emerald wk-mt-3"
         >
-          <Loader2 class="settings-premium-empty__icon animate-spin" />
+          <Loader2 class="settings-premium-empty__icon wk-animate-spin" />
           <p class="settings-premium-empty__title">{{ '加载房间配置…' }}</p>
         </div>
-        <div v-else class="env-room-panel mt-3">
+        <div v-else class="env-room-panel wk-mt-3">
           <div
             v-if="envRoomList.length"
             class="bind-energy-dock env-room-tabs rooms-catalog-tabs"
@@ -248,7 +248,7 @@
             <div class="env-room-editor__bar">
               <div class="rooms-editor-preview">
                 <span class="rooms-editor-preview__emoji">{{ activeRoomEmoji }}</span>
-                <div class="min-w-0">
+                <div class="wk-min-w-0">
                   <p class="rooms-editor-preview__title">
                     {{ effectiveLabel(activeEnvRoom.id) }}
                     <RoomReferenceBadges :badges="badgesForRoom(activeEnvRoom.id)" />
@@ -265,7 +265,7 @@
                 class="env-room-editor__remove"
                 @click="$emit('remove-env-room', activeEnvRoom.id)"
               >
-                <Trash2 class="w-3.5 h-3.5" />
+                <Trash2 class="wk-w-14 wk-h-14" />
                 {{ '隐藏房间' }}
               </button>
             </div>

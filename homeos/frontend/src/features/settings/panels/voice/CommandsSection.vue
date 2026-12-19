@@ -32,24 +32,24 @@
           }}</span>
           <button
             type="button"
-            class="settings-btn-ghost text-[12px]"
+            class="settings-btn-ghost wk-text-12-px"
             @click="$emit('import-presets', false)"
           >
             {{ '追加导入' }}
           </button>
           <button
             type="button"
-            class="settings-btn-ghost text-[12px]"
+            class="settings-btn-ghost wk-text-12-px"
             @click="$emit('import-presets-replace')"
           >
             {{ '覆盖导入' }}
           </button>
           <button
             type="button"
-            class="settings-btn-accent text-[12px]"
+            class="settings-btn-accent wk-text-12-px"
             @click="$emit('add-command')"
           >
-            <Plus class="w-3.5 h-3.5" /> {{ '添加' }}
+            <Plus class="wk-w-14 wk-h-14" /> {{ '添加' }}
           </button>
         </div>
       </header>
@@ -73,16 +73,16 @@
               :aria-label="'删除此命令'"
               @click="$emit('remove-command', idx)"
             >
-              <Trash2 class="w-3.5 h-3.5" />
+              <Trash2 class="wk-w-14 wk-h-14" />
             </button>
           </header>
           <div class="settings-form-grid voice-cmd-card__grid">
             <div>
-              <label class="settings-form-label mb-1">{{ '域' }}</label>
+              <label class="settings-form-label wk-mb-1">{{ '域' }}</label>
               <HosSelect
                 variant="settings"
                 block
-                trigger-class="font-mono text-xs"
+                trigger-class="wk-font-mono wk-text-xs"
                 :value="cmd.domain"
                 @change="$emit('domain-change', cmd, $event)"
               >
@@ -90,23 +90,23 @@
               </HosSelect>
             </div>
             <div>
-              <label class="settings-form-label mb-1">{{ '服务' }}</label>
+              <label class="settings-form-label wk-mb-1">{{ '服务' }}</label>
               <HosSelect
                 variant="settings"
                 block
-                trigger-class="font-mono text-xs"
+                trigger-class="wk-font-mono wk-text-xs"
                 v-model="cmd.service"
                 @change="$emit('service-change', cmd)"
               >
                 <option v-for="s in servicesForCmd(cmd)" :key="s" :value="s">{{ s }}</option>
               </HosSelect>
             </div>
-            <div class="col-span-2">
-              <label class="settings-form-label mb-1">{{ '目标设备' }}</label>
+            <div class="wk-col-span-2">
+              <label class="settings-form-label wk-mb-1">{{ '目标设备' }}</label>
               <HosSelect
                 variant="settings"
                 block
-                trigger-class="font-mono text-xs"
+                trigger-class="wk-font-mono wk-text-xs"
                 :key="`${idx}-${cmd.domain}`"
                 :value="entityScope(cmd)"
                 @change="$emit('entity-scope-change', cmd, $event)"
@@ -117,18 +117,18 @@
               <EntityInput
                 v-if="entityScope(cmd) === 'specific'"
                 :model-value="entityInputValue(cmd)"
-                class="mt-1.5"
+                class="wk-mt-1.5"
                 :domain-filter="cmd.domain"
                 :placeholder="`选择 ${cmd.domain} 实体`"
                 @update:model-value="$emit('entity-input', cmd, $event)"
               />
             </div>
-            <div v-if="needsClimateMode(cmd)" class="col-span-2">
-              <label class="settings-form-label mb-1">{{ '空调模式' }}</label>
+            <div v-if="needsClimateMode(cmd)" class="wk-col-span-2">
+              <label class="settings-form-label wk-mb-1">{{ '空调模式' }}</label>
               <HosSelect
                 variant="settings"
                 block
-                trigger-class="font-mono text-xs"
+                trigger-class="wk-font-mono wk-text-xs"
                 :value="cmd.serviceData?.hvac_mode || 'cool'"
                 @change="$emit('climate-mode', cmd, $event)"
               >
@@ -156,7 +156,7 @@
             class="settings-premium-empty__btn settings-premium-empty__btn--accent"
             @click="$emit('add-command')"
           >
-            <Plus class="w-3.5 h-3.5" />
+            <Plus class="wk-w-14 wk-h-14" />
             {{ '添加命令' }}
           </button>
           <button
@@ -169,7 +169,7 @@
         </template>
       </SettingsEmptyState>
 
-      <p class="settings-note-callout settings-note-callout--sky mt-2.5">
+      <p class="settings-note-callout settings-note-callout--sky wk-mt-2.5">
         <span class="settings-note-callout__label">{{ '提示' }}</span>
         <span>{{
           '「开灯」控制全屋；「客厅开灯」按房间关键词匹配。启用 HA Assistant 后优先由 Assistant 理解。'

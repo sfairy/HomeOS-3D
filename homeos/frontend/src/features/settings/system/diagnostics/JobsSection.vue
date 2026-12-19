@@ -16,7 +16,7 @@
         </div>
         <div class="diag-runtime-toolbar__actions">
           <button type="button" class="diag-action-btn" :disabled="loading" @click="refresh">
-            <RefreshCw :class="['w-5 h-5', loading && 'animate-spin']" /> {{ '刷新' }}
+            <RefreshCw :class="['wk-w-20 wk-h-20', loading && 'wk-animate-spin']" /> {{ '刷新' }}
           </button>
         </div>
       </div>
@@ -34,18 +34,18 @@
           :disabled="loading"
           @click="refresh"
         >
-          <RefreshCw :class="['w-3.5 h-3.5', loading && 'animate-spin']" />
+          <RefreshCw :class="['wk-w-14 wk-h-14', loading && 'wk-animate-spin']" />
           {{ '重试' }}
         </button>
       </div>
 
       <div v-else-if="loading && !jobs.length" class="diag-runtime-empty">
-        <RefreshCw class="w-6 h-6 animate-spin" />
+        <RefreshCw class="wk-w-24 wk-h-24 wk-animate-spin" />
         <span>{{ '正在拉取作业状态…' }}</span>
       </div>
 
       <div v-else-if="!jobs.length" class="diag-runtime-empty">
-        <Clock3 class="w-6 h-6 opacity-50" />
+        <Clock3 class="wk-w-24 wk-h-24 wk-opacity-50" />
         <span>{{ '暂未登记任何调度作业' }}</span>
       </div>
 

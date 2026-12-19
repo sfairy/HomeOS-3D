@@ -12,7 +12,7 @@
     <template #actions>
       <template v-if="bindingsSection === 'security'">
         <button type="button" class="settings-btn-accent" @click="addDoorbellRoute">
-          <Plus class="w-3.5 h-3.5" /> {{ '添加门铃' }}
+          <Plus class="wk-w-14 wk-h-14" /> {{ '添加门铃' }}
         </button>
         <PendingSaveAction
           :pending="pendingChanges"
@@ -25,7 +25,7 @@
       </template>
       <template v-else-if="bindingsSection === 'cameras'">
         <button type="button" class="settings-btn-accent" @click="addCamera">
-          <Video class="w-3.5 h-3.5" /> {{ '添加监控' }}
+          <Video class="wk-w-14 wk-h-14" /> {{ '添加监控' }}
         </button>
         <PendingSaveAction
           :pending="pendingChanges"
