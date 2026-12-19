@@ -146,7 +146,9 @@ body.hb-store-loading .hb-topbar::after {
   left: 12px;
   height: 2px;
   border-radius: 2px;
-  background: var(--hb-accent-grad);
+  /* 导航 active 指示器用弱描边色 —— HomeOS Studio 顶栏无 accent 渐变装饰，
+     用中性描边保留选中感但不抢眼 */
+  background: var(--hb-line-strong);
   content: "";
 }
 
@@ -210,8 +212,9 @@ body.hb-store-loading .hb-topbar::after {
   background: color-mix(in srgb, var(--hb-surface) 60%, transparent);
 }
 
-/* 页脚上缘由素线换成「两端隐去、中央偏琥珀」的发丝线：整页最后一条水平线
-   与卡片上缘的那套指示灯语言。 */
+/* 页脚上缘由素线换成两端隐去的中性发丝线。
+   注：去掉中央 accent 段 —— 原设计用 --hb-accent-line 在中间 18%~82% 处制造琥珀色高光，
+   但前后台共享页脚导致所有页面底部都出现一条暖色中线，与 HomeOS Studio 的中性发丝线风格冲突。 */
 .hb-site-footer::before {
   position: absolute;
   top: 0;
@@ -221,9 +224,9 @@ body.hb-store-loading .hb-topbar::after {
   background: linear-gradient(
     90deg,
     transparent,
-    var(--hb-line-strong) 18%,
-    var(--hb-accent-line) 50%,
-    var(--hb-line-strong) 82%,
+    var(--hb-line-soft) 15%,
+    var(--hb-line-strong) 50%,
+    var(--hb-line-soft) 85%,
     transparent
   );
   content: "";

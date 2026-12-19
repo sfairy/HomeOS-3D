@@ -37,18 +37,19 @@
 }
 
 /* 下缘指示灯 + 左侧能量条 + 左上 / 右下 HUD 角线，全在这一个伪元素上分层铺开。
-   左侧能量条只占中间 56% 高度，是为了避开上下两个圆角。 */
+   注：装饰线统一用弱描边色而非 accent，避免每个横幅头部都出现暖色垂条 ——
+   accent 色留给标题渐变文字和状态呼吸点，装饰层只提供网格质感。 */
 .hb-page-head::after,
 .hb-account-heading::after {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(90deg, transparent, var(--hb-accent-line) 22%, transparent 78%),
-    linear-gradient(180deg, transparent, var(--hb-accent) 24%, var(--hb-accent) 76%, transparent),
-    linear-gradient(var(--hb-accent-line), var(--hb-accent-line)),
-    linear-gradient(var(--hb-accent-line), var(--hb-accent-line)),
-    linear-gradient(var(--hb-accent-line), var(--hb-accent-line)),
-    linear-gradient(var(--hb-accent-line), var(--hb-accent-line));
+    linear-gradient(90deg, transparent, var(--hb-line-strong) 22%, transparent 78%),
+    linear-gradient(180deg, transparent, var(--hb-line-strong) 24%, var(--hb-line-strong) 76%, transparent),
+    linear-gradient(var(--hb-line), var(--hb-line)),
+    linear-gradient(var(--hb-line), var(--hb-line)),
+    linear-gradient(var(--hb-line), var(--hb-line)),
+    linear-gradient(var(--hb-line), var(--hb-line));
   background-position: 50% 100%, 0 50%, 14px 14px, 14px 14px, right 14px bottom 14px, right 14px bottom 14px;
   background-size: calc(100% - 72px) 1px, 3px 56%, 20px 1px, 1px 20px, 20px 1px, 1px 20px;
   background-repeat: no-repeat;

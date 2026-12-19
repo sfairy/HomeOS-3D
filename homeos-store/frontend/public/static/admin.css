@@ -630,17 +630,19 @@ body {
   animation: hb-head-drift 26s linear infinite;
 }
 
-/* 下缘指示灯 + 左侧能量条 + 左上 / 右下 HUD 角线（与前台页头同一套语言） */
+/* 下缘指示灯 + 左侧能量条 + 左上 / 右下 HUD 角线（与前台页头同一套语言）。
+   注：装饰线统一用弱描边色而非域色，避免工作区面板头出现多条域色竖线——
+   域色留给导航分组导轨和状态 chip，装饰层只提供网格质感。 */
 .panel-head::after {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background-image: linear-gradient(90deg, transparent, rgba(var(--hb-tone-rgb), 0.42) 22%, transparent 78%),
-    linear-gradient(180deg, transparent, var(--a-tint) 24%, var(--a-tint) 76%, transparent),
-    linear-gradient(var(--a-tint-line), var(--a-tint-line)),
-    linear-gradient(var(--a-tint-line), var(--a-tint-line)),
-    linear-gradient(var(--a-tint-line), var(--a-tint-line)),
-    linear-gradient(var(--a-tint-line), var(--a-tint-line));
+  background-image: linear-gradient(90deg, transparent, var(--hb-line-strong) 22%, transparent 78%),
+    linear-gradient(180deg, transparent, var(--hb-line-strong) 24%, var(--hb-line-strong) 76%, transparent),
+    linear-gradient(var(--hb-line), var(--hb-line)),
+    linear-gradient(var(--hb-line), var(--hb-line)),
+    linear-gradient(var(--hb-line), var(--hb-line)),
+    linear-gradient(var(--hb-line), var(--hb-line));
   background-position: 50% 100%, 0 50%, 14px 14px, 14px 14px, right 14px bottom 14px, right 14px bottom 14px;
   background-size: calc(100% - 72px) 1px, 3px 56%, 20px 1px, 1px 20px, 20px 1px, 1px 20px;
   background-repeat: no-repeat;
@@ -683,13 +685,15 @@ body {
   letter-spacing: -0.02em;
 }
 
+/* 注释：原先在 h2 前画一道 3px × 17px 域色渐变短条（--a-tint-grad），
+   但视觉上它紧挨着标题文字，被用户描述为"字体中间有条黄线"。
+   HomeOS Studio 面板标题无此装饰，视觉统一故移除。域色留给侧栏分组导轨。 */
 .panel-head__text h2::before {
-  width: 3px;
-  height: 17px;
-  flex: 0 0 3px;
-  border-radius: 2px;
-  background: var(--a-tint-grad);
-  content: "";
+  content: none;
+  width: 0;
+  height: 0;
+  flex: 0 0 0;
+  background: transparent;
 }
 
 .panel-head__text p {
@@ -2771,88 +2775,9 @@ body {
 }
 
 /* ════════════════════════════════════════════════════════════════════════
-   后台主题统一（--wk-* / 3D Studio + 仪表盘编辑器同源）
-   仅随 admin.css 在 /admin* 注入，不影响 storefront 的 --hb-* 默认值。
+   后台主题统一 —— 仅统一 accent 色（避免自定义色污染后台），
+   背景/文字/描边等基础令牌由 Store theme.css 桥接到 HomeOS 真源。
    ════════════════════════════════════════════════════════════════════════ */
-
-/* 1) 令牌桥接：把商店主题令牌在后台加载域内重映射到 --wk-*（3D 户型图同源） */
-:root {
-  --hb-sky-deep: var(--wk-bg-deep);
-  --hb-sky-low: var(--wk-bg);
-  --hb-sky-mid: var(--wk-surface);
-  --hb-sky-high: var(--wk-surface-2);
-  --hb-sky-haze: var(--wk-line);
-  --hb-sky-deep-rgb: 10, 15, 20;
-  --hb-sky-low-rgb: 12, 18, 24;
-  --hb-sky-high-rgb: 23, 33, 43;
-  --hb-bg: var(--wk-bg-deep);
-  --hb-surface: var(--wk-bg);
-  --hb-surface-soft: var(--wk-surface);
-  --hb-surface-raised: var(--wk-surface-2);
-  --hb-field: var(--wk-field);
-  --hb-line: var(--wk-line);
-  --hb-line-soft: var(--wk-hairline);
-  --hb-line-strong: var(--wk-line-strong);
-  --hb-ink: var(--wk-ink);
-  --hb-ink-soft: var(--wk-ink-body);
-  --hb-muted-rgb: 135, 148, 161;
-  --hb-muted: var(--wk-muted);
-  --hb-muted-dim: var(--wk-muted-dim);
-  --hb-accent-rgb: var(--wk-accent-rgb);
-  --hb-accent: var(--wk-accent);
-  --hb-accent-bright: var(--wk-accent-bright);
-  --hb-accent-deep: var(--wk-accent-deep);
-  --hb-accent-soft: var(--wk-accent-soft);
-  --hb-accent-line: var(--wk-accent-line);
-  --hb-accent-text: var(--wk-accent-text);
-  --hb-accent-faint: var(--wk-accent-faint);
-  --hb-accent-grad: var(--wk-accent-grad);
-  --hb-accent-grad-hover: var(--wk-accent-grad-hover);
-  --hb-accent-glow: var(--wk-shadow-accent);
-  --hb-focus-ring: 0 0 0 1px var(--wk-accent), 0 0 0 3px var(--wk-accent-soft);
-  --hb-on-bright: var(--wk-on-accent);
-  --hb-radius-xs: var(--wk-radius-control-sm);
-  --hb-radius-sm: var(--wk-radius-control);
-  --hb-radius-md: var(--wk-radius-card);
-  --hb-radius-lg: var(--wk-radius-dialog);
-  --hb-radius-xl: var(--wk-radius-dialog);
-  --hb-elev-1: 0 1px 2px rgba(0, 0, 0, 0.22);
-  --hb-elev-2: var(--wk-shadow-popover);
-  --hb-card-bg: var(--wk-panel-bg);
-  --hb-topbar-h: var(--wk-topbar-h);
-  --hb-danger: var(--wk-danger);
-  --hb-danger-rgb: var(--wk-danger-rgb);
-  --hb-danger-soft: var(--wk-danger-soft);
-  --hb-danger-line: var(--wk-danger-line);
-  --hb-danger-text: var(--wk-danger-text);
-  --hb-success: var(--wk-success);
-  --hb-success-rgb: var(--wk-success-rgb);
-  --hb-success-soft: var(--wk-success-soft);
-  --hb-success-line: var(--wk-success-line);
-  --hb-success-text: var(--wk-success-text);
-  --hb-warning: var(--wk-warning);
-  --hb-warning-rgb: var(--wk-warning-rgb);
-  --hb-warning-soft: var(--wk-warning-soft);
-  --hb-warning-line: var(--wk-warning-line);
-  --hb-warning-text: var(--wk-warning-text);
-  --a-radius: var(--wk-radius-card);
-  --a-radius-sm: var(--wk-radius-control);
-  --a-line: var(--wk-line);
-  --a-line-soft: var(--wk-hairline);
-  --a-surface: var(--wk-bg);
-  --a-surface-3: var(--wk-surface-2);
-  --a-glass: var(--wk-panel-bg);
-  --a-glass-blur: none;
-  --a-hairline: inset 0 0 0 1px var(--wk-hairline);
-  --a-elev-1: var(--wk-shadow-card);
-  --a-elev-2: var(--wk-shadow-popover);
-  --a-tint: var(--wk-accent);
-  --a-tint-bright: var(--wk-accent-text);
-  --a-tint-soft: var(--wk-accent-soft);
-  --a-tint-faint: var(--wk-accent-faint);
-  --a-tint-line: var(--wk-accent-line);
-  --a-tint-grad: var(--wk-accent-grad);
-}
 
 html,
 body.hb-admin-body {
@@ -2912,25 +2837,26 @@ body.hb-admin-body {
   --hb-tone-line: var(--wk-line);
 }
 
-/* 3) 外壳、侧栏、顶部栏：与 HomeOS 设置页同规范（240px 侧栏 / 56px 玻璃顶栏 / 深钢蓝画布） */
-/* 商户自定义配色只作用于 storefront 与调色板预览；后台壳层固定使用 3D 户型图同源主橙，避免自定义色污染后台。 */
+/* 3) 外壳、侧栏、顶部栏：与 HomeOS Studio / Settings / Store 前台同色源 ——
+   桥接 Store theme.css 已对齐 HomeOS 真源的 --hb-accent* 系列，
+   避免后台 accent 色与前台分裂。商户自定义配色只作用于 storefront。 */
 .admin-shell,
 .hb-admin-body #admin-login {
-  --wk-accent: #ff9d2e;
-  --wk-accent-rgb: 255, 157, 46;
-  --wk-accent-bright: #ffb358;
-  --wk-accent-deep: #f38a22;
-  --wk-accent-text: #ffc071;
-  --wk-accent-soft: rgba(255, 157, 46, 0.12);
-  --wk-accent-soft-strong: rgba(255, 157, 46, 0.18);
-  --wk-accent-line: rgba(255, 157, 46, 0.32);
-  --wk-accent-line-strong: rgba(255, 167, 58, 0.5);
-  --wk-accent-faint: rgba(255, 157, 46, 0.06);
-  --wk-accent-grad: linear-gradient(180deg, #ffac3c, #f38a22);
-  --wk-accent-grad-hover: linear-gradient(180deg, #ffba53, #f7942d);
-  --wk-shadow-accent: 0 7px 18px rgba(240, 126, 23, 0.18);
-  --wk-focus-ring: 0 0 0 2px rgba(255, 157, 46, 0.14);
-  --wk-focus-border: rgba(255, 167, 58, 0.72);
+  --wk-accent: var(--hb-accent);
+  --wk-accent-rgb: var(--hb-accent-rgb);
+  --wk-accent-bright: var(--hb-accent-bright);
+  --wk-accent-deep: var(--hb-accent-deep);
+  --wk-accent-text: var(--hb-accent-text);
+  --wk-accent-soft: var(--hb-accent-soft);
+  --wk-accent-soft-strong: var(--hb-accent-soft-strong);
+  --wk-accent-line: var(--hb-accent-line);
+  --wk-accent-line-strong: rgba(var(--hb-accent-rgb), 0.5);
+  --wk-accent-faint: var(--hb-accent-faint);
+  --wk-accent-grad: var(--hb-accent-grad);
+  --wk-accent-grad-hover: var(--hb-accent-grad-hover);
+  --wk-shadow-accent: var(--hb-accent-glow);
+  --wk-focus-ring: var(--hb-focus-ring);
+  --wk-focus-border: var(--hb-accent);
 }
 
 .admin-shell {
@@ -2955,7 +2881,8 @@ body.hb-admin-body {
   width: 32px;
   height: 32px;
   flex-basis: 32px;
-  border-color: var(--wk-accent-line);
+  /* logo 边框用弱描边而非 accent 色 —— 避免四个装饰性金边在侧栏顶部抢眼 */
+  border-color: var(--hb-line-strong);
   border-radius: var(--wk-radius-button);
   background: var(--wk-accent-soft);
   box-shadow: none;
@@ -2994,11 +2921,14 @@ body.hb-admin-body {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+/* 侧栏分组标题导轨 —— 回归域色语义：每个分组 data-domain 映射到 --hb-tone，
+   五个域五段不同颜色（operations 暖金 / catalog 橙 / licensing 薄荷 / data 蓝紫 / system 青）。
+   覆盖层删掉统一 --wk-accent，让原始定义生效。 */
 .nav-group__toggle::before {
   width: 2px;
   height: 12px;
   flex-basis: 2px;
-  background: var(--wk-accent);
+  background: var(--a-tint);
   opacity: 0.4;
 }
 
@@ -3044,20 +2974,21 @@ body.hb-admin-body {
 }
 
 .admin-side a.nav-link.active {
-  border-color: var(--wk-accent-line);
   color: var(--wk-accent-text);
   font-weight: 600;
   background: var(--wk-accent-soft);
-  box-shadow: inset 0 0 0 1px var(--wk-accent-line);
+  /* 去掉 accent 边框和 inset 内阴影 —— HomeOS Studio 侧栏 active 态只有弱底，无金边装饰。
+     视觉统一：侧栏 active 仅用背景色区分，边框回归默认透明。 */
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .admin-side a.nav-link.active::before {
-  top: 50%;
-  left: 4px;
-  width: 2px;
-  height: 14px;
-  border-radius: 2px;
-  background: var(--wk-accent);
+  /* 去掉左侧 2px 竖条 indicator —— HomeOS Studio 侧栏无此装饰。
+     active 态由背景色 + 文字变色足够区分，不需要额外的色条。 */
+  content: none;
+  width: 0;
+  height: 0;
 }
 
 .nav-badge {
@@ -3089,7 +3020,8 @@ body.hb-admin-body {
 
 .who__avatar,
 .admin-topbar__left .who__avatar {
-  border-color: var(--wk-accent-line);
+  /* 头像用弱描边而非 accent 色 —— HomeOS Studio 头像无 accent 边框装饰 */
+  border-color: var(--hb-line-strong);
   color: var(--wk-accent-text);
   background: var(--wk-accent-soft);
 }
@@ -3411,17 +3343,10 @@ body.hb-admin-body {
 }
 
 .panel-head::after {
-  display: block;
-  position: absolute;
-  top: -1px;
-  left: var(--wk-space-4);
-  width: 32px;
-  height: 2px;
-  inset: auto;
-  border-radius: 0 0 2px 2px;
-  background: var(--wk-accent);
-  content: "";
-  pointer-events: none;
+  /* 注释：原设计在面板头底部画一条 32×2px accent 水平条作为"下缘指示灯"，
+     但视觉上它会叠在 h2 标题左侧边缘，被用户描述为"字体中间有条黄线"。
+     HomeOS Studio 面板头无此装饰，视觉统一故移除。 */
+  display: none;
 }
 
 .panel-head__text::before {
@@ -3453,7 +3378,8 @@ body.hb-admin-body {
 
 .panel-head__domain {
   padding: 2px var(--wk-space-2);
-  border-color: var(--wk-accent-line);
+  /* 域名标签边框用域色导轨线而非通用 accent —— 每个域（operations/catalog/...）用自己的色调边框 */
+  border-color: var(--hb-line-strong);
   border-radius: var(--wk-radius-control-sm);
   color: var(--wk-accent-text);
   background: var(--wk-accent-soft);
@@ -3498,7 +3424,8 @@ body.hb-admin-body {
 .admin-tabs__tab[data-tone][aria-selected='true'] {
   color: var(--wk-accent-text);
   background: var(--wk-accent-soft);
-  box-shadow: inset 0 0 0 1px var(--wk-accent-line);
+  /* tab 选中态边框用弱描边+半透明 accent 内阴影，保留选中感但不过于抢眼 */
+  box-shadow: inset 0 0 0 1px var(--hb-line-strong);
 }
 
 .admin-tabs__tab[aria-selected='true']::after,
@@ -3829,7 +3756,7 @@ body.hb-admin-body {
   }
 
   .panel-head::after {
-    left: var(--wk-space-3);
+    display: none;
   }
 
   .panel-head__text h2 {
