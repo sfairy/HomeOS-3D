@@ -3,7 +3,8 @@
   inset: -25%;
   background-size: cover;
   background-position: center;
-  filter: blur(48px) saturate(1.25);
+  /* 48px 模糊半径过重，屏内预览降到 24px 视觉近似，GPU 负担约 1/4 */
+  filter: blur(24px) saturate(1.25);
   opacity: 0.42;
   /* 缩放**不做过渡**：`filter: blur()` 的栅格化结果依赖图层自身的 transform，只要 transform 在变，浏览器就要按 48px 半径重算整个 ~2.2 视口面积的模糊（平板 GPU 上 20–40ms/帧），1.4s 的进入动画会整段掉帧。这里保留固定缩放（视觉尺寸不变），只过渡 opacity —— 模糊只需栅格化一次。 */
   transform: scale(1.08);
@@ -129,8 +130,7 @@
     background-color 0.2s,
     border-color 0.2s,
     box-shadow 0.2s,
-    color 0.2s,
-    filter 0.2s;
+    color 0.2s;
 }
 
 .media-modal__view-toggle:hover {
@@ -344,8 +344,7 @@
     background-color 0.2s,
     border-color 0.2s,
     box-shadow 0.2s,
-    color 0.2s,
-    filter 0.2s;
+    color 0.2s;
 }
 
 .media-modal__menu-chip:hover {

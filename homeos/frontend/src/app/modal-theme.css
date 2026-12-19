@@ -247,8 +247,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
     background-color 0.3s var(--ease-bounce),
     border-color 0.3s var(--ease-bounce),
     box-shadow 0.3s var(--ease-bounce),
-    color 0.3s var(--ease-bounce),
-    filter 0.3s var(--ease-bounce);
+    color 0.3s var(--ease-bounce);
 }
 
 .hos-modal-close:hover {
@@ -316,8 +315,7 @@ html[data-glass-effect="static"] .hos-modal-backdrop {
     background-color 0.35s var(--ease-bounce),
     border-color 0.35s var(--ease-bounce),
     box-shadow 0.35s var(--ease-bounce),
-    color 0.35s var(--ease-bounce),
-    filter 0.35s var(--ease-bounce);
+    color 0.35s var(--ease-bounce);
 }
 
 .hos-modal-btn--ghost {

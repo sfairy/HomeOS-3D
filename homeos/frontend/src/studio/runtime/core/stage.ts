@@ -181,7 +181,9 @@ export function mountStage(mountOptions: any) {
     map = new Map(),
     lightGroupByKey = new Map(),
     sceneCacheByKey = new Map(),
-    scratchVector = new three.Vector3()
+    scratchVector = new three.Vector3(),
+    scratchRaycaster = new three.Raycaster(),
+    scratchPointerNdc = new three.Vector2()
   const vector = createLightPreview(),
     lightHistoryScope = document.body?.dataset?.i3dLightHistoryScope
   if (lightHistoryScope)
@@ -4501,15 +4503,14 @@ export function mountStage(mountOptions: any) {
     const worldPoint = mountOptions.worldPoint(floorMarkerItem.floorId, 0, 0, floorMarkerItem.height)
     if (!worldPoint) return null
     const floorCanvasRect = element.getBoundingClientRect(),
-      floorRaycaster = new three.Raycaster(),
-      pointerNdc = new three.Vector2(
+      pointerNdc = scratchPointerNdc.set(
         ((floorPointerEvent.clientX - floorCanvasRect.left) / floorCanvasRect.width) * 2 - 1,
         1 - ((floorPointerEvent.clientY - floorCanvasRect.top) / floorCanvasRect.height) * 2,
       )
     mountOptions.presentationRay
-      ? mountOptions.presentationRay(floorMarkerItem.floorId, pointerNdc, floorRaycaster)
-      : floorRaycaster.setFromCamera(pointerNdc, mountOptions.camera)
-    const intersectPlane = floorRaycaster.ray.intersectPlane(
+      ? mountOptions.presentationRay(floorMarkerItem.floorId, pointerNdc, scratchRaycaster)
+      : scratchRaycaster.setFromCamera(pointerNdc, mountOptions.camera)
+    const intersectPlane = scratchRaycaster.ray.intersectPlane(
       new three.Plane(new three.Vector3(0, 1, 0), -worldPoint.y),
       new three.Vector3(),
     )

@@ -23,8 +23,8 @@
       rgba(0, 0, 0, 0) 55%
     ),
     var(--page-card-tint-soft), var(--hos-surface-panel);
-  -webkit-backdrop-filter: var(--premium-blur, blur(24px) saturate(180%));
-  backdrop-filter: var(--premium-blur, blur(24px) saturate(180%));
+  -webkit-backdrop-filter: var(--premium-blur, blur(24px) saturate(160%));
+  backdrop-filter: var(--premium-blur, blur(24px) saturate(160%));
   box-shadow: var(--hos-shadow-panel), var(--hos-surface-inset);
 }
 

@@ -20,8 +20,7 @@
     background-color 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
     border-color 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
     box-shadow 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
-    color 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
-    filter 0.35s cubic-bezier(0.25, 0.1, 0.25, 1);
+    color 0.35s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 .temp-adjust-btn:hover {
@@ -106,8 +105,7 @@
     background-color 0.2s ease,
     border-color 0.2s ease,
     box-shadow 0.2s ease,
-    color 0.2s ease,
-    filter 0.2s ease;
+    color 0.2s ease;
 }
 
 .temp-slider::-webkit-slider-thumb:hover {
@@ -234,8 +232,7 @@
     background-color 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
     border-color 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
     box-shadow 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
-    color 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
-    filter 0.35s cubic-bezier(0.25, 0.1, 0.25, 1);
+    color 0.35s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 .mode-card:hover {
@@ -283,8 +280,7 @@
     background-color 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
     border-color 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
     box-shadow 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
-    color 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
-    filter 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+    color 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 /* 风扇/风速按钮 */
@@ -304,8 +300,7 @@
     background-color 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
     border-color 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
     box-shadow 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
-    color 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
-    filter 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+    color 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 .fan-mode-btn:hover {

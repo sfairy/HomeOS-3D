@@ -177,8 +177,7 @@
     background-color var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
     border-color var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
     box-shadow var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
-    color var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
-    filter var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1));
+    color var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1));
 }
 
 .scale-dialog .dialog-close:hover:not(:disabled),
@@ -222,8 +221,7 @@
     background-color var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
     border-color var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
     box-shadow var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
-    color var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1)),
-    filter var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1));
+    color var(--hos-dur-slow) var(--ease-bounce, cubic-bezier(0.22, 1.2, 0.36, 1));
 }
 
 .scale-dialog .dialog-actions button:hover:not(:disabled),

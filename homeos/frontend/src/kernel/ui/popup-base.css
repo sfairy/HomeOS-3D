@@ -146,8 +146,7 @@
     background-color 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
     border-color 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
     box-shadow 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
-    color 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
-    filter 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+    color 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 .popup-close-btn:hover {
