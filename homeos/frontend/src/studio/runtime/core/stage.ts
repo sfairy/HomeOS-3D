@@ -126,6 +126,7 @@ import {
   syncNasOverlayCore,
   syncEnvironmentLayersCore,
   syncLayoutMetricsCore,
+  invalidateFloorTabsMeasure,
   syncStageVisibilityCore,
 } from './stage/layers-sync'
 import { selectFloorCore, openRangeEditorCore, refreshStageUiCore, adoptSceneUpdateCore } from './stage/refresh'
@@ -150,6 +151,7 @@ export function mountStage(mountOptions: any) {
   const { THREE: three, container: element, canvas: canvasElement } = mountOptions
   // 换层 / 页面卸载时解绑
   let viewGestureHandle: { dispose: () => void } | null = null
+  let stageOffscreenObserver: IntersectionObserver | null = null
   const ctx = createStageContext()
   ctx.pageBehavior = resolvePageBehavior()
   // 外移到 stage/preview-markers.ts 的两个函数在这里收口宿主值：调用点保持不变，签名收敛在入口。
@@ -1166,7 +1168,7 @@ export function mountStage(mountOptions: any) {
             : 'cover:' + curtainGroupBinding!.id,
       )
       coverGroupElement &&
-        curtainGroupBinding!.memberItems.forEach((groupMemberBinding, groupMemberIndex) => {
+        curtainGroupBinding!.memberItems.forEach((groupMemberBinding: any, groupMemberIndex: number) => {
           const memberCoverElement = coverGroupElement.children[groupMemberIndex],
             memberCoverState = readCoverFeedback(groupMemberBinding)
           memberCoverElement?.classList.toggle(
@@ -1181,8 +1183,10 @@ export function mountStage(mountOptions: any) {
         })
     }
   }
+  // 依赖袋全部由 getter/常量组成，单例复用即可；逐帧新建会反复创建几十个 getter 闭包。
+  let stageCurtainMotionDepsCache: any = null
   function stageCurtainMotionDeps() {
-    return {
+    return (stageCurtainMotionDepsCache ||= {
       get mountOptions() {
         return mountOptions
       },
@@ -1197,6 +1201,9 @@ export function mountStage(mountOptions: any) {
       },
       get deviceStates() {
         return ctx.deviceStates
+      },
+      get editing() {
+        return ctx.isEditing
       },
       syncCoverIconStates,
       get collectCoverBindings() {
@@ -1233,7 +1240,7 @@ export function mountStage(mountOptions: any) {
         return ctx.startupProgress
       },
       nextCoverFeedbackDelay,
-    }
+    })
   }
 
   function rebuildCurtainMotion() {
@@ -1401,8 +1408,10 @@ export function mountStage(mountOptions: any) {
       style: ctx.options.materialThemeId ? 'custom' : ctx.options.sceneStyle,
     })
   }
+  // 逐帧调用的 syncNasOverlay / syncEnvironmentLayers 共用同一依赖袋，避免每帧重建几十个访问器。
+  let stageLayersSyncDepsCache: any = null
   function stageLayersSyncDeps() {
-    return {
+    return (stageLayersSyncDepsCache ||= {
       get startupProgress() {
         return ctx.startupProgress
       },
@@ -1612,7 +1621,7 @@ export function mountStage(mountOptions: any) {
       set lastInteractionMs(value) {
         ctx.lastInteractionMs = value
       },
-    }
+    })
   }
 
   function syncNasOverlay() {
@@ -2061,9 +2070,20 @@ export function mountStage(mountOptions: any) {
       }
     })
   }
+  // 分组结果只随配置 / 场景模型变化；缓存后 syncCoverIconStates 与 collectGroupedCovers 不再反复建数组/对象。
+  let curtainGroupsCache: { options: any; modelRoot: any; sceneRevision: any; groups: any[] } | null = null
   function buildCurtainGroups() {
+    const modelRoot = mountOptions.modelRoot,
+      sceneRevision = mountOptions.sceneRevision
+    if (
+      curtainGroupsCache &&
+      curtainGroupsCache.options === ctx.options &&
+      curtainGroupsCache.modelRoot === modelRoot &&
+      curtainGroupsCache.sceneRevision === sceneRevision
+    )
+      return curtainGroupsCache.groups
     const sourceCoverBindings = collectCoverBindings()
-    return validCurtainGroups(ctx.options.environment)
+    const groups = validCurtainGroups(ctx.options.environment)
       .map(
         (
           curtainGroupSource: CurtainGroupLike & {
@@ -2102,6 +2122,8 @@ export function mountStage(mountOptions: any) {
         },
       )
       .filter(Boolean)
+    curtainGroupsCache = { options: ctx.options, modelRoot, sceneRevision, groups }
+    return groups
   }
   function collectGroupedCovers() {
     const groupMemberIdSet = new Set(
@@ -2419,31 +2441,39 @@ export function mountStage(mountOptions: any) {
         ctx.isEditing && ctx.activeModule !== 'security' && ctx.selectedSecurityKind !== 'presence'
           ? []
           : ctx.options.security?.presenceSensors || [],
-      presenceSyncSignatureParts = [
-        ctx.options,
-        ctx.deviceStates,
-        mountOptions.sceneRevision,
-        ctx.selectedFloorId,
-        isPresenceVisualsEnabled,
-        ctx.isPresencePressed,
-        ctx.activeModule,
-        ctx.selectedSecurityKind,
-      ]
-    ;(ctx.presenceSyncSignature &&
-      presenceSyncSignatureParts.every(
-        (presenceSignatureValue, presenceSignatureIndex) =>
-          presenceSignatureValue === ctx.presenceSyncSignature[presenceSignatureIndex],
-      )) ||
-      ((ctx.presenceSyncSignature = presenceSyncSignatureParts),
-      presenceScene.sync(
-        presenceBindingList,
-        ctx.deviceStates,
-        isPresenceVisualsEnabled,
-        ctx.selectedFloorId,
-        ctx.isEditing,
-        ctx.isPresencePressed,
-        ctx.activeModule,
-      ))
+      presenceSyncSignature = ctx.presenceSyncSignature
+    // 该函数每帧调用：逐项标量比较，命中时零分配直接返回。
+    if (
+      presenceSyncSignature &&
+      presenceSyncSignature.options === ctx.options &&
+      presenceSyncSignature.states === ctx.deviceStates &&
+      presenceSyncSignature.revision === mountOptions.sceneRevision &&
+      presenceSyncSignature.selectedFloorId === ctx.selectedFloorId &&
+      presenceSyncSignature.enabled === isPresenceVisualsEnabled &&
+      presenceSyncSignature.isPresencePressed === ctx.isPresencePressed &&
+      presenceSyncSignature.activeModule === ctx.activeModule &&
+      presenceSyncSignature.selectedSecurityKind === ctx.selectedSecurityKind
+    )
+      return
+    ctx.presenceSyncSignature = {
+      options: ctx.options,
+      states: ctx.deviceStates,
+      revision: mountOptions.sceneRevision,
+      selectedFloorId: ctx.selectedFloorId,
+      enabled: isPresenceVisualsEnabled,
+      isPresencePressed: ctx.isPresencePressed,
+      activeModule: ctx.activeModule,
+      selectedSecurityKind: ctx.selectedSecurityKind,
+    }
+    presenceScene.sync(
+      presenceBindingList,
+      ctx.deviceStates,
+      isPresenceVisualsEnabled,
+      ctx.selectedFloorId,
+      ctx.isEditing,
+      ctx.isPresencePressed,
+      ctx.activeModule,
+    )
   }
   function isVacuumTrackingActive() {
     return (
@@ -2461,36 +2491,42 @@ export function mountStage(mountOptions: any) {
   function syncVacuumMotion(force = false) {
     if (ctx.startupProgress === 0) return
     const isVacuumSyncEnabled = isVacuumTrackingActive(),
-      vacuumSyncSignatureParts = [
-        ctx.options,
-        ctx.deviceStates,
-        mountOptions.sceneRevision,
-        mountOptions.environmentRevision,
-        mountOptions.modelRoot,
-        mountOptions.document,
-        isVacuumSyncEnabled,
-        vacuumHaSession,
-      ]
-    ;(!force &&
-      ctx.vacuumSyncSignature &&
-      vacuumSyncSignatureParts.every(
-        (vacuumSignatureValue, vacuumSignatureIndex) =>
-          vacuumSignatureValue === ctx.vacuumSyncSignature[vacuumSignatureIndex],
-      )) ||
-      ((ctx.vacuumSyncSignature = vacuumSyncSignatureParts),
-      syncRoborockPolling(isVacuumSyncEnabled),
-      (() => {
-        const bindings = vacuumBindingsForMap(ctx.options.devices?.vacuums || [], ctx.deviceStates)
-        for (const binding of bindings)
-          vacuumStatusPresentation(binding, ctx.deviceStates).docked && polledRoborockPositions.delete(binding.id)
-        vacuumMotion.sync(
-          bindings,
-          ctx.deviceStates,
-          isVacuumSyncEnabled,
-          Object.fromEntries(polledRoborockPositions),
-          vacuumHaSession,
-        )
-      })())
+      vacuumSyncSignature = ctx.vacuumSyncSignature
+    // 每帧调用：命中标量快照时零分配返回，避免每次构造签名数组。
+    if (
+      !force &&
+      vacuumSyncSignature &&
+      vacuumSyncSignature.options === ctx.options &&
+      vacuumSyncSignature.states === ctx.deviceStates &&
+      vacuumSyncSignature.revision === mountOptions.sceneRevision &&
+      vacuumSyncSignature.environmentRevision === mountOptions.environmentRevision &&
+      vacuumSyncSignature.modelRoot === mountOptions.modelRoot &&
+      vacuumSyncSignature.document === mountOptions.document &&
+      vacuumSyncSignature.enabled === isVacuumSyncEnabled &&
+      vacuumSyncSignature.session === vacuumHaSession
+    )
+      return
+    ctx.vacuumSyncSignature = {
+      options: ctx.options,
+      states: ctx.deviceStates,
+      revision: mountOptions.sceneRevision,
+      environmentRevision: mountOptions.environmentRevision,
+      modelRoot: mountOptions.modelRoot,
+      document: mountOptions.document,
+      enabled: isVacuumSyncEnabled,
+      session: vacuumHaSession,
+    }
+    syncRoborockPolling(isVacuumSyncEnabled)
+    const bindings = vacuumBindingsForMap(ctx.options.devices?.vacuums || [], ctx.deviceStates)
+    for (const binding of bindings)
+      vacuumStatusPresentation(binding, ctx.deviceStates).docked && polledRoborockPositions.delete(binding.id)
+    vacuumMotion.sync(
+      bindings,
+      ctx.deviceStates,
+      isVacuumSyncEnabled,
+      Object.fromEntries(polledRoborockPositions),
+      vacuumHaSession,
+    )
   }
 
   /** 石头位置轮询：只对「开了轮询、没有三点标定、正在清扫/回充」的绑定取数。 */
@@ -2529,32 +2565,42 @@ export function mountStage(mountOptions: any) {
         ctx.isPresentedVisible &&
         !document.hidden,
       isVacuumTrackingEnabled = isVacuumTrackingActive(),
-      vacuumMapSignatureParts = [
-        ctx.options,
-        ctx.deviceStates,
-        mountOptions.sceneRevision,
-        mountOptions.environmentRevision,
-        mountOptions.modelRoot,
-        mountOptions.document,
-        ctx.selectedFloorId,
-        isVacuumMapVisible,
-        isVacuumTrackingEnabled,
-        vacuumHaSession,
-      ]
-    ;(ctx.vacuumMapSignature &&
-      vacuumMapSignatureParts.every(
-        (vacuumMapSignatureValue, vacuumMapSignatureIndex) =>
-          vacuumMapSignatureValue === ctx.vacuumMapSignature[vacuumMapSignatureIndex],
-      )) ||
-      ((ctx.vacuumMapSignature = vacuumMapSignatureParts),
-      vacuumMaps.sync(
-        vacuumBindingsForMap(collectVacuumBindings(), ctx.deviceStates),
-        isVacuumMapVisible,
-        ctx.selectedFloorId,
-        ctx.deviceStates,
-        { tracking: isVacuumTrackingEnabled, session: vacuumHaSession },
-      ),
-      syncVacuumMotion())
+      vacuumMapSignature = ctx.vacuumMapSignature
+    // 每帧调用：命中标量快照时零分配返回，避免每次构造签名数组。
+    if (
+      vacuumMapSignature &&
+      vacuumMapSignature.options === ctx.options &&
+      vacuumMapSignature.states === ctx.deviceStates &&
+      vacuumMapSignature.revision === mountOptions.sceneRevision &&
+      vacuumMapSignature.environmentRevision === mountOptions.environmentRevision &&
+      vacuumMapSignature.modelRoot === mountOptions.modelRoot &&
+      vacuumMapSignature.document === mountOptions.document &&
+      vacuumMapSignature.selectedFloorId === ctx.selectedFloorId &&
+      vacuumMapSignature.visible === isVacuumMapVisible &&
+      vacuumMapSignature.tracking === isVacuumTrackingEnabled &&
+      vacuumMapSignature.session === vacuumHaSession
+    )
+      return
+    ctx.vacuumMapSignature = {
+      options: ctx.options,
+      states: ctx.deviceStates,
+      revision: mountOptions.sceneRevision,
+      environmentRevision: mountOptions.environmentRevision,
+      modelRoot: mountOptions.modelRoot,
+      document: mountOptions.document,
+      selectedFloorId: ctx.selectedFloorId,
+      visible: isVacuumMapVisible,
+      tracking: isVacuumTrackingEnabled,
+      session: vacuumHaSession,
+    }
+    vacuumMaps.sync(
+      vacuumBindingsForMap(collectVacuumBindings(), ctx.deviceStates),
+      isVacuumMapVisible,
+      ctx.selectedFloorId,
+      ctx.deviceStates,
+      { tracking: isVacuumTrackingEnabled, session: vacuumHaSession },
+    )
+    syncVacuumMotion()
   }
   document.addEventListener('visibilitychange', syncVacuumMap)
   function collectVacuumBindings() {
@@ -2684,20 +2730,79 @@ export function mountStage(mountOptions: any) {
           lightCombinations: ctx.options.lightCombinations || [],
         }) as any[])
       : ctx.options.lights || []
-  const currentModuleBindings = () =>
-    (ctx.activeModule === 'security'
-      ? collectSecurityBindings()
-      : ctx.activeModule === 'window-opener'
-        ? windowOpeners()
-        : ctx.activeModule === 'door-opener'
-          ? collectDoorOpenerBindings()
-          : ctx.activeModule === 'light'
-            ? currentLightEntries()
-            : [
-                ...collectModuleBindings(),
-                ...(ctx.activeModule === 'vacuum' && !ctx.isEditing ? collectVacuumShortcuts() : []),
-              ]
+  /** 绑定表的缓存键：仅在配置对象、楼层、模块或编辑预览状态变化时重算。 */
+  let bindingCacheKey: any[] | null = null,
+    moduleBindingCache: any[] = [],
+    markerBindingCache: any[] = [],
+    markerBindingCacheKey: any[] | null = null
+  const isVacuumBindingModule = () => ctx.activeModule === 'vacuum' || ctx.activeModule === 'vacuum-shortcut'
+  function currentBindingKey() {
+    const vacuumModule = isVacuumBindingModule()
+    return [
+      ctx.options,
+      mountOptions.document,
+      ctx.selectedFloorId,
+      ctx.activeModule,
+      ctx.isEditing,
+      ctx.showAllLabels,
+      ctx.text,
+      ctx.editingVacuumId,
+      isOverviewOrAllFloors(),
+      ctx.activeModule === 'light' ? ctx.options.lightCombinations : null,
+      // 模型索引随场景根/场景版本失效（位置与可定位性由户型模型决定）。
+      mountOptions.modelRoot,
+      mountOptions.sceneRevision,
+      mountOptions.environmentRevision,
+      ctx.selectedSecurityKind,
+      // 扫地机快捷绑定按状态过滤（清扫中/暂停隐藏），位置由 offset 决定。
+      vacuumModule ? ctx.deviceStates : null,
+      vacuumModule ? vacuumMotion.poseRevision : 0,
+    ]
+  }
+  function isBindingKeyMatched(cachedKey: any[] | null) {
+    if (!cachedKey) return false
+    const vacuumModule = isVacuumBindingModule()
+    return (
+      cachedKey[0] === ctx.options &&
+      cachedKey[1] === mountOptions.document &&
+      cachedKey[2] === ctx.selectedFloorId &&
+      cachedKey[3] === ctx.activeModule &&
+      cachedKey[4] === ctx.isEditing &&
+      cachedKey[5] === ctx.showAllLabels &&
+      cachedKey[6] === ctx.text &&
+      cachedKey[7] === ctx.editingVacuumId &&
+      cachedKey[8] === isOverviewOrAllFloors() &&
+      cachedKey[9] === (ctx.activeModule === 'light' ? ctx.options.lightCombinations : null) &&
+      cachedKey[10] === mountOptions.modelRoot &&
+      cachedKey[11] === mountOptions.sceneRevision &&
+      cachedKey[12] === mountOptions.environmentRevision &&
+      cachedKey[13] === ctx.selectedSecurityKind &&
+      cachedKey[14] === (vacuumModule ? ctx.deviceStates : null) &&
+      cachedKey[15] === (vacuumModule ? vacuumMotion.poseRevision : 0)
+    )
+  }
+  const currentModuleBindings = () => {
+    if (isBindingKeyMatched(bindingCacheKey)) return moduleBindingCache
+    const nextBindings = (
+      ctx.activeModule === 'security'
+        ? collectSecurityBindings()
+        : ctx.activeModule === 'window-opener'
+          ? windowOpeners()
+          : ctx.activeModule === 'door-opener'
+            ? collectDoorOpenerBindings()
+            : ctx.activeModule === 'light'
+              ? currentLightEntries()
+              : [
+                  ...collectModuleBindings(),
+                  ...(ctx.activeModule === 'vacuum' && !ctx.isEditing ? collectVacuumShortcuts() : []),
+                ]
     ).filter(matchesSelectedFloor)
+    // 匹配结果在下方复用，避免 `currentBindingKey()` 连续分配两次。
+    bindingCacheKey = currentBindingKey()
+    moduleBindingCache = nextBindings
+    markerBindingCacheKey = null
+    return nextBindings
+  }
   /** 「显示本类全部标签」的条目键（`showAllLabels`）。 */
   /** 当前模块所属大类里的其它设备（`_0x519d14` 分支表）。 */
   function collectPreviewReferenceBindings(): any[] {
@@ -2743,10 +2848,11 @@ export function mountStage(mountOptions: any) {
   const markerBindings = () => {
     const baseBindings = currentModuleBindings()
     if (!ctx.isEditing || !ctx.showAllLabels || ctx.activeModule === 'light') return baseBindings
+    if (markerBindingCacheKey && isBindingKeyMatched(markerBindingCacheKey)) return markerBindingCache
     const previewReferenceBindings = collectPreviewReferenceBindings()
     if (!previewReferenceBindings.length) return baseBindings
     const baseKeySet = new Set(baseBindings.map(previewReferenceKey))
-    return [
+    markerBindingCache = [
       ...baseBindings.map((baseMarkerItem: any) => ({
         ...baseMarkerItem,
         previewSelection: previewSelectionOf(baseMarkerItem),
@@ -2767,6 +2873,8 @@ export function mountStage(mountOptions: any) {
           previewReference: true,
         })),
     ]
+    markerBindingCacheKey = bindingCacheKey
+    return markerBindingCache
   }
   /** 点击「本类」预览标记：让配置编辑器切到对应设备（`_0x5ce536`）。 */
   function selectPreviewReference(previewReferenceId: any) {
@@ -2830,8 +2938,9 @@ export function mountStage(mountOptions: any) {
     for (const floorTabElement of floorTabsElement.children)
       floorTabElement.setAttribute('aria-pressed', String(floorTabElement.dataset.floor === ctx.selectedFloorId))
   }
+  let stageRefreshDepsCache: any = null
   function stageRefreshDeps() {
-    return {
+    return (stageRefreshDepsCache ||= {
       get isEditing() {
         return ctx.isEditing
       },
@@ -3081,7 +3190,7 @@ export function mountStage(mountOptions: any) {
       get handleHostMessage() {
         return handleHostMessage
       },
-    }
+    })
   }
 
   function selectFloor(targetFloorId: any) {
@@ -3598,7 +3707,7 @@ export function mountStage(mountOptions: any) {
     const ghostAnimation = ctx.outgoingGhostAnimation
     if (((ctx.outgoingGhostAnimation = null), !!ghostAnimation)) {
       for (const ghostAnimationEntry of ghostAnimation.animations) ghostAnimationEntry.cancel()
-      ghostAnimation.ghost.remove(), markerLayerElement.removeAttribute('inert')
+      ghostAnimation.ghost?.remove(), markerLayerElement.removeAttribute('inert')
     }
   }
   /** 分类过渡采样：只在 `selectModule()` 的一次切换期间开启。采样结果通过 `reportLifecycle` 上报（`category-transition-profile` / `-slow`）。 */
@@ -5180,7 +5289,13 @@ export function mountStage(mountOptions: any) {
     requestRender: () => mountOptions.requestRender?.(),
   })
   const uninstallNativeSelectionGuard = installNativeSelectionGuard(element)
-  const resizeObserver = new ResizeObserver(() => (weatherGround.sync(), syncLayoutMetrics()))
+  const resizeObserver = new ResizeObserver((entries) => {
+    for (const resizeEntry of entries) {
+      if (resizeEntry.target === floorTabsElement) invalidateFloorTabsMeasure(floorTabsElement)
+    }
+    weatherGround.sync()
+    syncLayoutMetrics()
+  })
   resizeObserver.observe(element),
     resizeObserver.observe(lightPanelSection),
     resizeObserver.observe(navigationLayerElement),
@@ -5223,121 +5338,155 @@ export function mountStage(mountOptions: any) {
         ? mountOptions.profileFrameWork('stage-updates', () => renderStageFrame(frameStepTimestamp))
         : renderStageFrame(frameStepTimestamp),
   })),
-    syncAvailability(),
-    onPermanentPageHide(window, () => {
-      releaseCategoryDiagnostics(),
-        stateUpdatePlanner.invalidate(),
-        stageModelIndex.invalidate(),
-        animationVisibility.invalidate(),
-        lockMotion.dispose(),
-        mountOptions.setLockMoving?.(false),
-        windowMotion.dispose(),
-        mountOptions.setWindowMoving?.(false),
-        lockPanel.dispose(),
-        securityAlarmOverlay.dispose(),
-        sceneBackgroundController.dispose(),
-        mountOptions.setBackgroundTheme?.(null),
-        ctx.moduleTabsAnimation?.cancel(),
-        (ctx.moduleTabsAnimation = null),
-        cancelGhostAnimation(),
-        document.removeEventListener('visibilitychange', syncVacuumMap),
-        window.removeEventListener('message', handleHostMessage),
-        vacuumMaps.dispose(),
-        vacuumMotion.dispose(),
-        roborockPoller.dispose(),
-        presenceScene.dispose(),
-        presenceWaves.dispose(),
-        ctx.followVacuumId && stopVacuumFollow(false)
-      for (const roomTimeoutHandleRef of vacuumOverlayByKey.values()) clearTimeout(roomTimeoutHandleRef)
-      vacuumOverlayByKey.clear(),
-        (ctx.canEditLightRange = false),
-        ctx.rangeEditorHandle?.dispose(),
-        mountOptions.setCurtainSync?.(null),
-        mountOptions.setTelevisionSync?.(null),
-        mountOptions.setStartupDeviceSync?.(null),
-        coverPanel.dispose(),
-        coverGroupPanel.dispose(),
-        curtainMotion.dispose(),
-        coverFeedback.clear(),
-        dreamTiltFeedback.clear(),
-        tiltPreviewByCoverKey.clear()
-      for (const pendingControlRequestId of mediaControlRequestsByRequestId.keys())
-        settleMediaRequest(pendingControlRequestId, '页面已关闭。')
-      for (const pendingSceneRequestId of coverControlRequestsByRequestId.keys())
-        failCoverRequest(pendingSceneRequestId, '页面已关闭。')
-      // P5：子系统 dispose 走可门禁小块（完整 mountStage 拆分另开，避免本轮 mega-split）
-      runStageDisposeSteps([
-        { label: 'viewGestures', run: () => viewGestureHandle?.dispose() },
-        { label: 'markerHold', run: () => markerHold.dispose() },
-        { label: 'lightModeMenu', run: () => lightModeMenu.dispose() },
-        { label: 'lightColorPicker', run: () => lightColorPicker.dispose() },
-        { label: 'lightCombinationPanel', run: () => lightCombinationPanel.dispose() },
-        { label: 'lightStateCache', run: () => lightStateCache.flush() },
-        { label: 'sceneSync', run: () => sceneSync() },
-        { label: 'weatherGround', run: () => weatherGround.dispose() },
-        { label: 'screenOutlines', run: () => screenOutlines.dispose() },
-        { label: 'editorSelectionOutlines', run: () => editorSelectionOutlines.dispose() },
-        { label: 'editorSelectionElement', run: () => editorSelectionElement.remove() },
-        { label: 'nasPanel', run: () => nasPanel.dispose() },
-        { label: 'nasStatus', run: () => nasStatus.dispose() },
-        { label: 'projectorStatus', run: () => projectorStatus.dispose() },
-        {
-          label: 'statusTickers',
-          run: () => {
-            for (const disposedTicker of [
-              ...Object.values(speakerStatusByModelType),
-              ...Object.values(waterHeaterStatusByModelType),
-              ...Object.values(entries),
-            ])
-              disposedTicker.dispose()
-          },
+    // 共享 IntersectionObserver：舞台离屏时给根节点挂 `data-hos-offscreen`，CSS 暂停子树内无限动画。
+    (() => {
+      if (typeof IntersectionObserver !== 'function') return
+      const offscreenObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const targetElement = entry.target as HTMLElement
+            if (entry.isIntersecting) targetElement.removeAttribute('data-hos-offscreen')
+            else targetElement.setAttribute('data-hos-offscreen', '1')
+          }
         },
-        { label: 'devicePanel', run: () => devicePanel.dispose() },
-        { label: 'cameraStatus', run: () => cameraStatus.dispose() },
-        { label: 'cameraViews', run: () => cameraViews.dispose() },
-        { label: 'speakerPanel', run: () => speakerPanel.dispose() },
-        { label: 'speakerRings', run: () => speakerRings.dispose() },
-        { label: 'fanMotion', run: () => fanMotion.dispose() },
-        { label: 'airerMotion', run: () => airerMotion.dispose() },
-        { label: 'carPresence', run: () => carPresence.dispose() },
-        { label: 'carOpenings', run: () => carOpenings.dispose() },
-        { label: 'televisionPanel', run: () => televisionPanel.dispose() },
-        { label: 'televisionScreens', run: () => televisionScreens.dispose() },
-        { label: 'environmentAirflow', run: () => environmentAirflow.dispose() },
-        { label: 'deviceMist', run: () => deviceMist.dispose() },
-        { label: 'rangehoodAirflow', run: () => rangehoodAirflow.dispose() },
-        { label: 'computerScreens', run: () => computerScreens.dispose() },
-        { label: 'environmentScene', run: () => environmentScene.dispose() },
-        { label: 'startupEffects', run: () => startupEffectsUnsubscribe?.() },
-        { label: 'carCharging', run: () => carCharging.dispose() },
-        { label: 'carTires', run: () => carTires.dispose() },
-        { label: 'climatePanel', run: () => climatePanel.dispose() },
-      ])
-      for (const pendingSyncRequestId of pendingControlRequestsByRequestId.keys())
-        settleClimateRequest(pendingSyncRequestId, '页面已关闭。')
-      mountOptions.finishFloorTransition?.(),
-        (ctx.isControlBusy = true),
-        idleRotationControl.dispose(),
-        idleIconVisibilityControl.dispose(),
-        idleFocusExitControl.dispose(),
-        (ctx.cameraMotionSnapshot = null),
-        postHostMessage({
-          type: 'focus-state',
-          active: false,
-        })
-      for (const activityEventNameRef of activityEventNames)
-        window.removeEventListener(activityEventNameRef, handleActivityInput, true)
-      window.removeEventListener('blur', clearActivityState),
-        window.removeEventListener('keydown', handleStageEscapeKeydown),
-        focusExitListeners.uninstall(),
-        document.removeEventListener?.('visibilitychange', handleVisibilityChange),
-        ctx.sceneBackground.dispose(),
-        cameraChangeUnsubscribe?.(),
-        cameraChangeUnsubscribe || controls.removeEventListener('change', renderMarkerPositions),
-        resizeObserver.disconnect(),
-        lightGroupByKey.forEach((pendingCommandEntry) => clearTimeout(pendingCommandEntry.timeout)),
-        lightGroupByKey.clear()
-    })
+        { threshold: 0 },
+      )
+      offscreenObserver.observe(element)
+      if (markerLayerElement instanceof Element) offscreenObserver.observe(markerLayerElement)
+      stageOffscreenObserver = offscreenObserver
+    })(),
+    syncAvailability()
+  let stageDisposed = false
+  const disposeStageResources = () => {
+    if (stageDisposed) return
+    stageDisposed = true
+    stageOffscreenObserver?.disconnect()
+    stageOffscreenObserver = null
+    releaseCategoryDiagnostics(),
+      stateUpdatePlanner.invalidate(),
+      stageModelIndex.invalidate(),
+      animationVisibility.invalidate(),
+      lockMotion.dispose(),
+      mountOptions.setLockMoving?.(false),
+      windowMotion.dispose(),
+      mountOptions.setWindowMoving?.(false),
+      lockPanel.dispose(),
+      securityAlarmOverlay.dispose(),
+      sceneBackgroundController.dispose(),
+      mountOptions.setBackgroundTheme?.(null),
+      ctx.moduleTabsAnimation?.cancel(),
+      (ctx.moduleTabsAnimation = null),
+      cancelGhostAnimation(),
+      document.removeEventListener('visibilitychange', syncVacuumMap),
+      window.removeEventListener('message', handleHostMessage),
+      vacuumMaps.dispose(),
+      vacuumMotion.dispose(),
+      roborockPoller.dispose(),
+      presenceScene.dispose(),
+      presenceWaves.dispose(),
+      ctx.followVacuumId && stopVacuumFollow(false)
+    for (const roomTimeoutHandleRef of vacuumOverlayByKey.values()) clearTimeout(roomTimeoutHandleRef)
+    vacuumOverlayByKey.clear(),
+      (ctx.canEditLightRange = false),
+      ctx.rangeEditorHandle?.dispose(),
+      mountOptions.setCurtainSync?.(null),
+      mountOptions.setTelevisionSync?.(null),
+      mountOptions.setStartupDeviceSync?.(null),
+      coverPanel.dispose(),
+      coverGroupPanel.dispose(),
+      curtainMotion.dispose(),
+      coverFeedback.clear(),
+      dreamTiltFeedback.clear(),
+      tiltPreviewByCoverKey.clear()
+    for (const pendingControlRequestId of mediaControlRequestsByRequestId.keys())
+      settleMediaRequest(pendingControlRequestId, '页面已关闭。')
+    for (const pendingSceneRequestId of coverControlRequestsByRequestId.keys())
+      failCoverRequest(pendingSceneRequestId, '页面已关闭。')
+    // P5：子系统 dispose 走可门禁小块（完整 mountStage 拆分另开，避免本轮 mega-split）
+    runStageDisposeSteps([
+      { label: 'viewGestures', run: () => viewGestureHandle?.dispose() },
+      { label: 'markerHold', run: () => markerHold.dispose() },
+      { label: 'lightModeMenu', run: () => lightModeMenu.dispose() },
+      { label: 'lightColorPicker', run: () => lightColorPicker.dispose() },
+      { label: 'lightCombinationPanel', run: () => lightCombinationPanel.dispose() },
+      { label: 'lightStateCache', run: () => lightStateCache.flush() },
+      { label: 'sceneSync', run: () => sceneSync() },
+      { label: 'weatherGround', run: () => weatherGround.dispose() },
+      { label: 'screenOutlines', run: () => screenOutlines.dispose() },
+      { label: 'editorSelectionOutlines', run: () => editorSelectionOutlines.dispose() },
+      { label: 'editorSelectionElement', run: () => editorSelectionElement.remove() },
+      { label: 'nasPanel', run: () => nasPanel.dispose() },
+      { label: 'nasStatus', run: () => nasStatus.dispose() },
+      { label: 'projectorStatus', run: () => projectorStatus.dispose() },
+      {
+        label: 'statusTickers',
+        run: () => {
+          for (const disposedTicker of [
+            ...Object.values(speakerStatusByModelType),
+            ...Object.values(waterHeaterStatusByModelType),
+            ...Object.values(entries),
+          ])
+            disposedTicker.dispose()
+        },
+      },
+      { label: 'devicePanel', run: () => devicePanel.dispose() },
+      { label: 'cameraStatus', run: () => cameraStatus.dispose() },
+      { label: 'cameraViews', run: () => cameraViews.dispose() },
+      { label: 'speakerPanel', run: () => speakerPanel.dispose() },
+      { label: 'speakerRings', run: () => speakerRings.dispose() },
+      { label: 'fanMotion', run: () => fanMotion.dispose() },
+      { label: 'airerMotion', run: () => airerMotion.dispose() },
+      { label: 'carPresence', run: () => carPresence.dispose() },
+      { label: 'carOpenings', run: () => carOpenings.dispose() },
+      { label: 'televisionPanel', run: () => televisionPanel.dispose() },
+      { label: 'televisionScreens', run: () => televisionScreens.dispose() },
+      { label: 'environmentAirflow', run: () => environmentAirflow.dispose() },
+      { label: 'deviceMist', run: () => deviceMist.dispose() },
+      { label: 'rangehoodAirflow', run: () => rangehoodAirflow.dispose() },
+      { label: 'computerScreens', run: () => computerScreens.dispose() },
+      { label: 'environmentScene', run: () => environmentScene.dispose() },
+      { label: 'startupEffects', run: () => startupEffectsUnsubscribe?.() },
+      { label: 'carCharging', run: () => carCharging.dispose() },
+      { label: 'carTires', run: () => carTires.dispose() },
+      { label: 'climatePanel', run: () => climatePanel.dispose() },
+    ])
+    for (const pendingSyncRequestId of pendingControlRequestsByRequestId.keys())
+      settleClimateRequest(pendingSyncRequestId, '页面已关闭。')
+    mountOptions.finishFloorTransition?.(),
+      (ctx.isControlBusy = true),
+      idleRotationControl.dispose(),
+      idleIconVisibilityControl.dispose(),
+      idleFocusExitControl.dispose(),
+      (ctx.cameraMotionSnapshot = null),
+      postHostMessage({
+        type: 'focus-state',
+        active: false,
+      })
+    for (const activityEventNameRef of activityEventNames)
+      window.removeEventListener(activityEventNameRef, handleActivityInput, true)
+    window.removeEventListener('blur', clearActivityState),
+      window.removeEventListener('keydown', handleStageEscapeKeydown),
+      focusExitListeners.uninstall(),
+      document.removeEventListener?.('visibilitychange', handleVisibilityChange),
+      ctx.sceneBackground.dispose(),
+      cameraChangeUnsubscribe?.(),
+      cameraChangeUnsubscribe || controls.removeEventListener('change', renderMarkerPositions),
+      resizeObserver.disconnect(),
+      lightGroupByKey.forEach((pendingCommandEntry) => clearTimeout(pendingCommandEntry.timeout)),
+      lightGroupByKey.clear()
+    try {
+      mountOptions.dispose?.()
+    } catch {
+      /* 渲染循环可能已释放 */
+    }
+    try {
+      mountOptions.disposeRenderer?.()
+    } catch {
+      /* 渲染器可能已释放或上下文已丢失 */
+    }
+  }
+  stageHandlersHost.disposeStageResources = disposeStageResources
+  onPermanentPageHide(window, disposeStageResources)
   postHostMessage({
     type: 'ready',
     statePatches: true,

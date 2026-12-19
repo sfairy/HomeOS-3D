@@ -254,6 +254,8 @@
                 :src="slot.url"
                 alt=""
                 class="general-backdrop__img"
+                loading="lazy"
+                decoding="async"
                 @error="onBgPreviewError(slot.key)"
               />
               <component :is="slot.icon" v-else class="general-backdrop__placeholder" />

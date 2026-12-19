@@ -1,5 +1,6 @@
 import { domElement } from '@/studio/shared/util/dom'
 import { mediaContentKey, revisionedMediaArtwork } from '@/studio/panel-renderer/media-playback'
+import { subscribeSharedClock } from '@/studio/panel-renderer/controls/date-time-runtime'
 import { mediaDeviceProfile } from '@/studio/bridge/presets'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
 import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
@@ -93,7 +94,7 @@ export function createTelevisionPanel({
     (rootElement.hidden = true)
   let viewModel: any,
     artworkUrl = '',
-    progressTimerId: any = null,
+    stopTimelineClock: (() => void) | null = null,
     pendingPower: any = null,
     /** 进行中的媒体请求：`{ key, instanceId }`，`null` 表示空闲。 */
     pendingMedia: { key: string; instanceId: number } | null = null,
@@ -189,9 +190,9 @@ export function createTelevisionPanel({
     if (!viewModel || isDisposed || rootElement.hidden) return
     const state = televisionState(viewModel.item, viewModel.states)
     renderTimeline(state)
-    if (!state.playing && progressTimerId !== null) {
-      clearInterval(progressTimerId)
-      progressTimerId = null
+    if (!state.playing && stopTimelineClock !== null) {
+      stopTimelineClock()
+      stopTimelineClock = null
     }
   }
 
@@ -287,7 +288,7 @@ export function createTelevisionPanel({
             (artworkElement.src = artworkUrl))
           : artworkElement.removeAttribute('src')),
       renderTimeline(state),
-      !effectivePlaying && progressTimerId !== null && (clearInterval(progressTimerId), (progressTimerId = null))
+      !effectivePlaying && stopTimelineClock !== null && (stopTimelineClock(), (stopTimelineClock = null))
     const canTogglePower = powerState.available && powerState.supported && !viewModel.editing && !isBusy
     deviceVisual.sync({
       kind: 'television',
@@ -310,14 +311,14 @@ export function createTelevisionPanel({
         (viewModel = nextViewModel),
         render(),
         televisionState(nextViewModel.item, nextViewModel.states).playing &&
-          progressTimerId === null &&
-          (progressTimerId = setInterval(renderTimelineTick, 1000))
+          stopTimelineClock === null &&
+          (stopTimelineClock = subscribeSharedClock(renderTimelineTick, false))
     },
     hide() {
       ;(rootElement.hidden = true),
         (pendingMedia = null),
-        progressTimerId !== null && clearInterval(progressTimerId),
-        (progressTimerId = null)
+        stopTimelineClock !== null && stopTimelineClock(),
+        (stopTimelineClock = null)
     },
     dispose() {
       ;(isDisposed = true),

@@ -98,7 +98,8 @@ const list = computed(() =>
   props.items.slice(range.value.start, range.value.end).map((data, i) => ({ data, index: range.value.start + i })),
 )
 
-const containerProps = { ref: containerRef, onScroll: handleScroll, style: { overflowY: 'auto' } }
+// scroll 使用原生 passive 监听（见下方 watch），这里不再通过 Vue onScroll 绑定非 passive 处理器
+const containerProps = { ref: containerRef, style: { overflowY: 'auto' } }
 
 const wrapperProps = computed(() => {
   const offsetTop = range.value.start * stride.value
@@ -112,11 +113,16 @@ const wrapperProps = computed(() => {
 })
 
 let resizeObserver: ResizeObserver | null = null
+let detachScrollListener: (() => void) | null = null
 watch(containerRef, (el) => {
   cancelScrollFrame()
   resizeObserver?.disconnect()
   resizeObserver = null
+  detachScrollListener?.()
+  detachScrollListener = null
   if (!el) return
+  el.addEventListener('scroll', handleScroll, { passive: true })
+  detachScrollListener = () => el.removeEventListener('scroll', handleScroll)
   resizeObserver = new ResizeObserver(calculateRange)
   resizeObserver.observe(el)
   calculateRange()
@@ -126,6 +132,8 @@ onBeforeUnmount(() => {
   cancelScrollFrame()
   resizeObserver?.disconnect()
   resizeObserver = null
+  detachScrollListener?.()
+  detachScrollListener = null
 })
 
 // 静态模式下不附加额外 class，避免与虚拟模式的 containerProps 冲突

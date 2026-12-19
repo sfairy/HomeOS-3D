@@ -61,6 +61,8 @@ interface SpeechRecognition extends EventTarget {
   start(): void
   /** 停止语音识别 */
   stop(): void
+  /** 立即终止语音识别并丢弃未返回结果 */
+  abort(): void
 }
 
 /** 语音识别结果列表，支持索引与 length 访问 */

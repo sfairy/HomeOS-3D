@@ -1,5 +1,12 @@
 <template>
-  <div :class="['media-mini-widget', 'widget-glass-card', !compact && 'media-mini-widget--hub']">
+  <div
+    :class="[
+      'media-mini-widget',
+      'widget-glass-card',
+      !compact && 'media-mini-widget--hub',
+      { 'is-playing': isAnyPlayerPlaying },
+    ]"
+  >
     <HubHeader
       v-if="!compact"
       v-model="activeTab"
@@ -71,6 +78,7 @@
                         :src="entityArt(eid)"
                         class="w-full h-full object-cover"
                         alt=""
+                        decoding="async"
                       />
                       <div v-else class="mm-cover-fallback"><Music :size="18" /></div>
                     </div>
@@ -205,6 +213,12 @@ const playerIds = computed(() => {
       .filter((s) => s.startsWith('media_player.'))
   }
   return []
+})
+
+// 是否有任意已配置播放器正在播放：由 class 驱动外框呼吸，避免在根节点上使用 :has() 选择器。
+const isAnyPlayerPlaying = computed(() => {
+  void mediaDisplayEpoch.value
+  return playerIds.value.some((eid) => entitiesStore.entities[eid]?.state === 'playing')
 })
 
 // 当前激活的播放器幻灯片索引（拖拽或点击切换）

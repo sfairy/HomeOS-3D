@@ -154,7 +154,7 @@ onBeforeUnmount(() => {
       <div class="hb-container hb-topbar__inner">
         <RouterLink class="hb-brand" to="/">
           <span class="hb-brand-mark">
-            <img class="hb-store-brand-mark" :src="site.logoUrl" alt="" />
+            <img class="hb-store-brand-mark" :src="site.logoUrl" width="21" height="21" decoding="async" alt="" />
           </span>
           <span class="hb-brand__text"><strong>HomeOS</strong><small>授权服务中心</small></span>
         </RouterLink>
@@ -227,7 +227,7 @@ onBeforeUnmount(() => {
     <main v-if="maintenance" class="hb-maintenance-page" aria-labelledby="store-maintenance-title">
       <section class="hb-maintenance-card">
         <div class="hb-maintenance-brand">
-          <span class="hb-brand-mark"><img class="hb-store-brand-mark" :src="site.logoUrl" alt="" /></span>
+          <span class="hb-brand-mark"><img class="hb-store-brand-mark" :src="site.logoUrl" width="21" height="21" decoding="async" alt="" /></span>
           <span><strong>{{ site.siteName }}</strong><small>授权服务中心</small></span>
         </div>
         <div class="hb-maintenance-visual" aria-hidden="true">
@@ -251,7 +251,7 @@ onBeforeUnmount(() => {
     <footer v-if="!maintenance" class="hb-site-footer">
       <div class="hb-container hb-site-footer__inner">
         <div class="hb-site-footer__brand">
-          <span class="hb-brand-mark"><img class="hb-store-brand-mark" :src="site.logoUrl" alt="" /></span>
+          <span class="hb-brand-mark"><img class="hb-store-brand-mark" :src="site.logoUrl" width="21" height="21" loading="lazy" decoding="async" alt="" /></span>
           <div>
             <strong>{{ site.siteName }}</strong>
             <p>本机自托管的全屋智能中控。授权买断，支付确认后自动发码，数据留在自己的机器上。</p>

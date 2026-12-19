@@ -193,7 +193,7 @@ button.danger:hover {
     overflow: auto;
     -webkit-overflow-scrolling: touch;
   }
-  body:not(:has(.editor-chrome-root)),
+  body:not(.has-editor-chrome),
   .editor-shell {
     min-width: 0;
   }

@@ -199,7 +199,7 @@ interface EditModeActionsDeps {
   /** 清空编辑历史的回调 */
   clearEditHistory: () => void
   /** 重新加载配置的回调（丢弃本地修改） */
-  loadConfig: () => Promise<void>
+  loadConfig: (options?: { immediate?: boolean }) => Promise<void>
 }
 
 /**
@@ -788,6 +788,10 @@ interface LayoutPersistenceDeps {
    * 抽成可注入是为了让「保存期间继续编辑」这类并发时序能在单测里精确复现。
    */
   api?: LayoutPersistenceApi
+  /** URL 指定的方案 404 时解析回退方案；返回 null 表示无可用回退 */
+  resolveFallbackProfile?: (failedProfile: string) => Promise<string | null>
+  /** 回退发生后通知外部重置已解析缓存 */
+  onProfileFallback?: (fallbackProfile: string) => void
 }
 
 /** 布局持久化用到的 REST 能力（与 `@/domain/api/config` 的同名函数同形）。 */
@@ -903,12 +907,16 @@ export function createLayoutPersistence({
   setSuppressDirtyTracking,
   onAfterLoad,
   preserveUnsavedDraft,
+  resolveFallbackProfile,
+  onProfileFallback,
   api = { fetchProject, saveProject, setActiveProject },
 }: LayoutPersistenceDeps) {
   // loadConfig 的防抖定时器（200ms）
   let loadConfigDebounceTimer: ReturnType<typeof setTimeout> | null = null
   // 防抖窗口内的等待者：定时器重排时要一起带走，否则前一个调用者的 Promise 永远不 settle
   let loadConfigWaiters: Array<{ resolve: () => void; reject: (reason?: unknown) => void }> = []
+  // 共享等待 Promise：并发调用复用同一个，避免重复压入等待者 / 反复清定时器
+  let loadConfigPending: Promise<void> | null = null
   // 当前在途的 loadConfig Promise（用于去重并发请求）
   let loadConfigInFlight: Promise<void> | null = null
   // 在途请求对应的方案 ID：仅当目标方案一致时才复用在途请求，避免方案快速切换时复用旧方案响应导致配置不更新
@@ -926,6 +934,20 @@ export function createLayoutPersistence({
    * 后写的一方会被 409 拒绝，而不是静默把先写方的整份快照覆盖掉。
    */
   let loadedUpdatedAt: string | null = null
+  // 已同步到服务端的激活方案 / 原生端远程访问地址：未变化时跳过重复 POST 与原生桥调用
+  let lastActivatedProfile: string | null = null
+  let lastSyncedExternalUrl: string | null = null
+
+  function syncServerAccessIfChanged(raw: unknown): void {
+    const target = String(raw ?? '').trim()
+    if (target === lastSyncedExternalUrl) return
+    lastSyncedExternalUrl = target
+    void syncServerAccessToNative(target)
+  }
+
+  function isNotFoundError(err: unknown): boolean {
+    return (err as { response?: { status?: number } } | null)?.response?.status === 404
+  }
 
   function mergeLayoutWithDefaults(layout: Record<string, unknown>) {
     const securityEmergency = layout.securityEmergency as Record<string, unknown> | undefined
@@ -1063,16 +1085,21 @@ export function createLayoutPersistence({
     }
     // 记录本次读取的版本：保存时回传，用于检测期间是否有别的终端写过
     loadedUpdatedAt = String(payload?.updatedAt ?? '').trim() || null
+    // URL 指定的方案已通过实际拉取校验，此时才写回本地存储（无效方案不会污染本地偏好）
+    if (profile) writeStoredProfileId(profile)
 
     isConfigLoaded.value = true
     applyTabletDefaultPerformanceMode(layoutConfig)
-    void api.setActiveProject(profile).catch((e: unknown) => {
-      const caughtMessage = e instanceof Error ? e.message : String(e)
-      logger.warn(`同步激活配置方案失败: ${caughtMessage}`)
-    })
+    if (lastActivatedProfile !== profile) {
+      lastActivatedProfile = profile
+      void api.setActiveProject(profile).catch((e: unknown) => {
+        const caughtMessage = e instanceof Error ? e.message : String(e)
+        logger.warn(`同步激活配置方案失败: ${caughtMessage}`)
+      })
+    }
     if (onAfterLoad) void onAfterLoad()
     // 布局加载完成后同步一次远程访问地址给原生端（外网漫游取回入口）
-    void syncServerAccessToNative(String(layoutConfig.externalUrl ?? ''))
+    syncServerAccessIfChanged(layoutConfig.externalUrl)
   }
 
   /**
@@ -1100,25 +1127,38 @@ export function createLayoutPersistence({
     throw err
   }
 
-  /**
-   * 加载当前方案的布局配置。
-   * 关键保护：200ms 防抖（所有等待者共享同一次结果）、在途请求去重、requestId 竞态保护、layoutParseError 容错。
-   */
-  function loadConfig(): Promise<void> {
-    const authStore = useAuthStore()
-    if (!authStore.isAuthenticated) return Promise.resolve()
-
-    const promise = new Promise<void>((resolve, reject) => {
-      loadConfigWaiters.push({ resolve, reject })
-    })
+  function scheduleLoadConfig(delayMs: number): void {
     if (loadConfigDebounceTimer) clearTimeout(loadConfigDebounceTimer)
     loadConfigDebounceTimer = setTimeout(() => {
       loadConfigDebounceTimer = null
       const waiters = loadConfigWaiters
       loadConfigWaiters = []
+      loadConfigPending = null
       void settleLoadConfig(waiters)
-    }, 200)
-    return promise
+    }, delayMs)
+  }
+
+  /**
+   * 加载当前方案的布局配置。
+   * 关键保护：默认 200ms 防抖（所有等待者共享同一次结果）、在途请求去重、requestId 竞态保护、layoutParseError 容错。
+   * `immediate`：首屏启动/恢复配置跳过防抖，走 0ms 调度；编辑器触发的重载仍使用默认防抖合并。
+   */
+  function loadConfig(options: { immediate?: boolean } = {}): Promise<void> {
+    const authStore = useAuthStore()
+    if (!authStore.isAuthenticated) return Promise.resolve()
+
+    if (!loadConfigPending) {
+      loadConfigPending = new Promise<void>((resolve, reject) => {
+        loadConfigWaiters.push({ resolve, reject })
+      })
+    }
+    if (loadConfigDebounceTimer) {
+      // 已排队的等待者若遇到首屏立即加载，提前到 0ms 调度
+      if (options.immediate) scheduleLoadConfig(0)
+    } else {
+      scheduleLoadConfig(options.immediate ? 0 : 200)
+    }
+    return loadConfigPending
   }
 
   async function settleLoadConfig(
@@ -1150,13 +1190,29 @@ export function createLayoutPersistence({
       setSuppressDirtyTracking(true)
 
       try {
-        const res = await api.fetchProject(profileAtStart)
+        let targetProfile = profileAtStart
+        let res: Awaited<ReturnType<LayoutPersistenceApi['fetchProject']>>
+        try {
+          res = await api.fetchProject(targetProfile)
+        } catch (err) {
+          // URL 指定了不存在的方案：回退到本地/终端解析出的方案，只补发一次回退请求
+          if (!isNotFoundError(err) || !resolveFallbackProfile) throw err
+          const fallback = await resolveFallbackProfile(targetProfile)
+          if (!fallback || fallback === targetProfile) throw err
+          if (requestId !== loadConfigRequestId) return
+          logger.warn(`方案 "${targetProfile}" 不存在，回退到 "${fallback}"`)
+          targetProfile = fallback
+          activeProfileId.value = fallback
+          isConfigLoaded.value = false
+          onProfileFallback?.(fallback)
+          res = await api.fetchProject(targetProfile)
+        }
 
         // 竞态保护：若期间方案已切换则丢弃本次响应
-        if (requestId !== loadConfigRequestId || activeProfileId.value !== profileAtStart) {
+        if (requestId !== loadConfigRequestId || activeProfileId.value !== targetProfile) {
           return
         }
-        applyLoadedProjectPayload(res.data?.data, profileAtStart)
+        applyLoadedProjectPayload(res.data?.data, targetProfile)
       } catch (err) {
         handleLoadConfigError(err, requestId)
       } finally {
@@ -1254,7 +1310,7 @@ export function createLayoutPersistence({
               break
             }
             // 保存成功后推送远程访问地址，原生端无需重启即可拿到新入口
-            void syncServerAccessToNative(String(layout.externalUrl ?? ''))
+            syncServerAccessIfChanged(layout.externalUrl)
             const changedDuringSave = JSON.stringify(cloneLayoutForApi(layoutConfig)) !== sentSignature
             if (changedDuringSave && stabiliseAttempts < 5) {
               // 保持脏 + 带着新 updatedAt 立刻再存一轮（不再多弹一次「已保存」）。
@@ -1352,7 +1408,7 @@ interface LayoutProfileActionsDeps {
   /** 统一 API 错误处理回调 */
   handleApiError: (err: unknown, fallbackMsg: string) => void
   /** 重新加载配置的回调 */
-  loadConfig: () => Promise<void>
+  loadConfig: (options?: { immediate?: boolean }) => Promise<void>
 }
 
 /**
@@ -1472,7 +1528,7 @@ export function createLayoutProfileActions(deps: LayoutProfileActionsDeps) {
     } catch (err) {
       logger.warn('同步激活配置方案到服务端失败', err)
     }
-    await loadConfig()
+    await loadConfig({ immediate: true })
     await maybeActivateProfileHomeMode()
     void bindSelfTerminalProfile(id, inferTerminalLabel())
   }

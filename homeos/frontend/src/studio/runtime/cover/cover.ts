@@ -3961,12 +3961,10 @@ export function createCurtainMotion({
     boundRig && updateRigTarget(boundRig, nextMotionState, isImmediate) && markPoseDirty()
   }
   function isMoving() {
-    return (
-      !isDisposed &&
-      [...rigsByBindingId.values()].some(
-        (pendingRig) => pendingRig.position !== null && pendingRig.target !== pendingRig.position,
-      )
-    )
+    if (isDisposed) return false
+    for (const pendingRig of rigsByBindingId.values())
+      if (pendingRig.position !== null && pendingRig.target !== pendingRig.position) return true
+    return false
   }
   function update(timestampMs: any) {
     if (!isMoving()) return false

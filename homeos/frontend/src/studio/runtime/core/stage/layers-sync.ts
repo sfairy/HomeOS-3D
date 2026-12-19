@@ -5,6 +5,7 @@ import { isMediaDeviceKind } from '@/studio/bridge/presets'
 import { postHostMessage } from './stage-shared'
 import { vacuumStatusPresentation } from '../../vacuum/vacuum'
 import { syncUnderfloorHeatingVisibility } from '../../climate/underfloor-heating-state'
+import { setMarkerAttr } from './stage-handlers'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：每次调用现取，等价闭包读值。族内互调留在模块内。 */
 interface StageLayersSyncDeps {
@@ -272,7 +273,31 @@ export function syncEnvironmentLayersCore(deps: StageLayersSyncDeps) {
     }))
 }
 
+/** 布局同步的写入差分缓存：避免同一值反复写 CSS 变量 / 行内样式触发样式重算。 */
+const layoutStyleCache = new WeakMap<HTMLElement, Map<string, string>>()
+function writeLayoutStyle(element: HTMLElement, property: string, value: string) {
+  let cache = layoutStyleCache.get(element)
+  if (!cache) {
+    cache = new Map()
+    layoutStyleCache.set(element, cache)
+  }
+  if (cache.get(property) === value) return
+  cache.set(property, value)
+  if (property.startsWith('--')) element.style.setProperty(property, value)
+  else (element.style as unknown as Record<string, string>)[property] = value
+}
+/**
+ * 楼层栏尺寸缓存：以「字号 + 缩放 + 子项文本 + 字体加载状态」作为失效键，
+ * 避免每次布局同步都强制回流，同时在楼层增删改名或字体落地后仍能重新测量。
+ */
+const floorTabsMeasures = new WeakMap<HTMLElement, { key: string; width: number; height: number }>()
+/** 供 ResizeObserver 在楼层栏实际尺寸变化时主动失效缓存。 */
+export function invalidateFloorTabsMeasure(element: HTMLElement | null | undefined) {
+  if (element) floorTabsMeasures.delete(element)
+}
+
 export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
+  // ── 读阶段：批量收集所有布局度量，随后统一写入，避免 write→read 强制同步布局 ──
   const stageBoundingRect = deps.element.getBoundingClientRect(),
     sourceWidth = deps.mediaViewportSize?.width || stageBoundingRect.width,
     height = deps.mediaViewportSize?.height || stageBoundingRect.height
@@ -315,6 +340,11 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     toolbarHeight = deps.toolbarElement.offsetHeight || 30,
     lightPanelWidth = deps.lightPanelSection.offsetWidth || 360,
     lightPanelHeight = deps.lightPanelSection.scrollHeight || 400,
+    lightPanelContentHeight =
+      !deps.lightPanelSection.classList.contains('is-light-combination') &&
+      deps.lightPanelSection.classList.contains('has-light-controls')
+        ? lightPanelHeight
+        : 0,
     speakerPanelReservedHeight = deps.speakerPanel.root.hidden
       ? lightPanelHeight
       : lightPanelHeight +
@@ -322,24 +352,46 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
           0,
           parseFloat(deps.getComputedStyle(deps.speakerPanel.root).maxHeight) - deps.speakerPanel.root.offsetHeight,
         )
-  deps.presentationLayerElement.style.setProperty('--i3d-presentation-width', presentationWidth + 'px'),
-    deps.presentationLayerElement.style.setProperty('--i3d-presentation-height', presentationHeight + 'px'),
-    deps.presentationLayerElement.style.setProperty('--i3d-touch-hit-width', 44 / uiScaleX + 'px'),
-    deps.presentationLayerElement.style.setProperty('--i3d-touch-hit-height', 44 / uiScaleY + 'px'),
-    deps.presentationLayerElement.style.setProperty('--i3d-media-canvas-width', sourceWidth + 'px'),
-    deps.presentationLayerElement.style.setProperty('--i3d-media-canvas-height', height + 'px'),
-    deps.presentationLayerElement.style.setProperty('--i3d-media-scale-x', String(uiScaleX)),
-    deps.presentationLayerElement.style.setProperty('--i3d-media-scale-y', String(uiScaleY)),
-    deps.presentationLayerElement.style.setProperty('--i3d-navigation-scale', String(categoryScaleFactor)),
-    deps.presentationLayerElement.style.setProperty('--i3d-floor-scale', String(floorScaleFactor)),
-    deps.presentationLayerElement.style.setProperty('--i3d-floor-font-size', floorFontSize + 'px'),
-    deps.presentationLayerElement.style.setProperty(
-      '--i3d-help-scale',
-      String(Math.min(4, Math.max(1, 1 / Math.max(deps.mediaScale, 0.01)))),
-    )
-  // 必须在字号 CSS 变量写入之后再量楼层栏尺寸，否则首帧仍按旧字号计算居中偏移。
-  const floorTabsWidth = deps.floorTabsElement.offsetWidth || 80,
-    floorTabsHeight = deps.floorTabsElement.offsetHeight || 120
+  // 楼层栏宽度/高度只在字号、缩放、楼层项文本或字体加载状态变化时才可能变化。
+  const floorTabsMeasureKey =
+    floorFontSize +
+    '|' +
+    floorScaleFactor +
+    '|' +
+    deps.floorTabsElement.childElementCount +
+    '|' +
+    (deps.floorTabsElement.textContent || '') +
+    '|' +
+    (typeof document !== 'undefined' && document.fonts ? document.fonts.status : '')
+  let floorTabsMeasure = floorTabsMeasures.get(deps.floorTabsElement)
+  if (!floorTabsMeasure || floorTabsMeasure.key !== floorTabsMeasureKey) {
+    floorTabsMeasure = { key: floorTabsMeasureKey, width: 0, height: 0 }
+    floorTabsMeasures.set(deps.floorTabsElement, floorTabsMeasure)
+  }
+  // ── 写阶段：CSS 变量差分写入 ──
+  writeLayoutStyle(deps.presentationLayerElement, '--i3d-presentation-width', presentationWidth + 'px')
+  writeLayoutStyle(deps.presentationLayerElement, '--i3d-presentation-height', presentationHeight + 'px')
+  writeLayoutStyle(deps.presentationLayerElement, '--i3d-touch-hit-width', 44 / uiScaleX + 'px')
+  writeLayoutStyle(deps.presentationLayerElement, '--i3d-touch-hit-height', 44 / uiScaleY + 'px')
+  writeLayoutStyle(deps.presentationLayerElement, '--i3d-media-canvas-width', sourceWidth + 'px')
+  writeLayoutStyle(deps.presentationLayerElement, '--i3d-media-canvas-height', height + 'px')
+  writeLayoutStyle(deps.presentationLayerElement, '--i3d-media-scale-x', String(uiScaleX))
+  writeLayoutStyle(deps.presentationLayerElement, '--i3d-media-scale-y', String(uiScaleY))
+  writeLayoutStyle(deps.presentationLayerElement, '--i3d-navigation-scale', String(categoryScaleFactor))
+  writeLayoutStyle(deps.presentationLayerElement, '--i3d-floor-scale', String(floorScaleFactor))
+  writeLayoutStyle(deps.presentationLayerElement, '--i3d-floor-font-size', floorFontSize + 'px')
+  writeLayoutStyle(
+    deps.presentationLayerElement,
+    '--i3d-help-scale',
+    String(Math.min(4, Math.max(1, 1 / Math.max(deps.mediaScale, 0.01)))),
+  )
+  // 楼层栏尺寸依赖字号变量：仅在缓存未命中时测量一次，且只此一次读布局。
+  if (!floorTabsMeasure.width) {
+    floorTabsMeasure.width = deps.floorTabsElement.offsetWidth || 80
+    floorTabsMeasure.height = deps.floorTabsElement.offsetHeight || 120
+  }
+  const floorTabsWidth = floorTabsMeasure.width,
+    floorTabsHeight = floorTabsMeasure.height
   const placeNavigationGroup = (
       navigationTargetElement: any,
       placementConfig: any,
@@ -368,11 +420,9 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
             (presentationHeight * clampPercent('y', placementPercentPair[1])) / 100,
           ),
         )
-      return (
-        (navigationTargetElement.style.left = max + 'px'),
-        (navigationTargetElement.style.top = navigationTopPosition + 'px'),
-        navigationTopPosition - groupSpanY / 2
-      )
+      writeLayoutStyle(navigationTargetElement, 'left', max + 'px')
+      writeLayoutStyle(navigationTargetElement, 'top', navigationTopPosition + 'px')
+      return navigationTopPosition - groupSpanY / 2
     },
     navigationBottomOffset = placeNavigationGroup(
       deps.navigationLayerElement,
@@ -387,22 +437,27 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
       : 16,
     toolbarThreshold = toolbarHeight * categoryScaleFactor,
     isToolbarAboveNavigation = navigationBottomOffset >= toolbarThreshold + 12
-  ;(deps.toolbarElement.style.bottom = isToolbarAboveNavigation
-    ? 'calc(100% + ' +
-      Math.min(followOffsetClamp, navigationBottomOffset - toolbarThreshold - 12) / categoryScaleFactor +
-      'px)'
-    : 'auto'),
-    (deps.toolbarElement.style.top = isToolbarAboveNavigation ? 'auto' : 'calc(100% + 8px)'),
-    placeNavigationGroup(
-      deps.floorTabsElement,
-      navigationConfig.floors,
-      [96, 50],
-      floorScaleFactor,
-      floorTabsWidth,
-      floorTabsHeight,
-    )
+  writeLayoutStyle(
+    deps.toolbarElement,
+    'bottom',
+    isToolbarAboveNavigation
+      ? 'calc(100% + ' +
+          Math.min(followOffsetClamp, navigationBottomOffset - toolbarThreshold - 12) / categoryScaleFactor +
+          'px)'
+      : 'auto',
+  )
+  writeLayoutStyle(deps.toolbarElement, 'top', isToolbarAboveNavigation ? 'auto' : 'calc(100% + 8px)')
+  placeNavigationGroup(
+    deps.floorTabsElement,
+    navigationConfig.floors,
+    [96, 50],
+    floorScaleFactor,
+    floorTabsWidth,
+    floorTabsHeight,
+  )
   const popupDefaultTop = Math.max(12, Math.min(height * 0.56 - 400, height - 812))
-  deps.presentationLayerElement.style.setProperty(
+  writeLayoutStyle(
+    deps.presentationLayerElement,
     '--i3d-navigation-bottom',
     Math.max(12, navigationBottomOffset - 50 * categoryScaleFactor) + 'px',
   )
@@ -411,7 +466,8 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     isDefaultLightCombination = isLightCombinationPanel && !popupSettingsCustomEnabled(generalPopupSettings),
     combinationPanelHeight = 506
   if (isLightCombinationPanel)
-    deps.lightPanelSection.style.setProperty(
+    writeLayoutStyle(
+      deps.lightPanelSection,
       '--i3d-combination-height',
       `${isDefaultLightCombination ? combinationPanelHeight : 460}px`,
     )
@@ -426,32 +482,41 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
       ? { ...(generalPopupSettings || {}), custom: true, maxHeight: 92 }
       : generalPopupSettings,
     fitContent: isDefaultLightCombination,
-    minContentHeight:
-      !isLightCombinationPanel && deps.lightPanelSection.classList.contains('has-light-controls')
-        ? deps.lightPanelSection.scrollHeight
-        : 0,
+    minContentHeight: lightPanelContentHeight,
   })
-  deps.lightPanelSection.style.setProperty('--i3d-control-top', popupPlacement.top + 'px'),
-    deps.lightPanelSection.style.setProperty('--i3d-control-scale', String(popupPlacement.scale)),
-    deps.lightPanelSection.style.setProperty('--i3d-control-max-height', popupPlacement.maxHeight + 'px'),
-    (deps.lightPanelSection.style.right = popupPlacement.right + 'px'),
-    deps.combinationPanel?.measure?.(
-      Math.min(popupPlacement.maxHeight, isDefaultLightCombination ? combinationPanelHeight : 460),
-    ),
-    Object.assign(deps.presentationLayerElement.style, {
-      width: presentationWidth + 'px',
-      height: presentationHeight + 'px',
-      transform: isTouchScalingEnabled ? 'scale(' + uniformMediaScale + ',' + uniformMediaScale + ')' : 'none',
-    })
-  const presentationUiSignature = JSON.stringify({
+  writeLayoutStyle(deps.lightPanelSection, '--i3d-control-top', popupPlacement.top + 'px')
+  writeLayoutStyle(deps.lightPanelSection, '--i3d-control-scale', String(popupPlacement.scale))
+  writeLayoutStyle(deps.lightPanelSection, '--i3d-control-max-height', popupPlacement.maxHeight + 'px')
+  writeLayoutStyle(deps.lightPanelSection, 'right', popupPlacement.right + 'px')
+  deps.combinationPanel?.measure?.(
+    Math.min(popupPlacement.maxHeight, isDefaultLightCombination ? combinationPanelHeight : 460),
+  )
+  writeLayoutStyle(deps.presentationLayerElement, 'width', presentationWidth + 'px')
+  writeLayoutStyle(deps.presentationLayerElement, 'height', presentationHeight + 'px')
+  writeLayoutStyle(
+    deps.presentationLayerElement,
+    'transform',
+    isTouchScalingEnabled ? 'scale(' + uniformMediaScale + ',' + uniformMediaScale + ')' : 'none',
+  )
+  // 直接比对 5 个数值字段，取代每次 JSON.stringify 分配。
+  const presentationUiSignature = {
     fixedUi: hasMediaViewport,
     width: presentationWidth,
     height: presentationHeight,
     uiScaleX: uiScaleX,
     uiScaleY: uiScaleY,
-  })
-  typeof deps.presentationUiSignatureCache < 'u' &&
-    presentationUiSignature !== deps.presentationUiSignatureCache &&
+  }
+  const cachedPresentationUi = deps.presentationUiSignatureCache
+  const isPresentationUiChanged =
+    typeof deps.presentationUiSignatureCache < 'u' &&
+    (typeof cachedPresentationUi !== 'object' ||
+      cachedPresentationUi === null ||
+      cachedPresentationUi.fixedUi !== presentationUiSignature.fixedUi ||
+      cachedPresentationUi.width !== presentationUiSignature.width ||
+      cachedPresentationUi.height !== presentationUiSignature.height ||
+      cachedPresentationUi.uiScaleX !== presentationUiSignature.uiScaleX ||
+      cachedPresentationUi.uiScaleY !== presentationUiSignature.uiScaleY)
+  isPresentationUiChanged &&
     ((deps.presentationUiSignatureCache = presentationUiSignature),
     postHostMessage({
       type: 'presentation-ui',
@@ -462,13 +527,13 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
       uiScaleY: uiScaleY,
       sourceWidth: sourceWidth,
       sourceHeight: height,
-    })),
-    deps.cameraMotionSnapshot?.focused && (deps.cameraMotionSnapshot.targetInset = deps.computeFocusInset()),
-    deps.panelDisplayMode &&
-      deps.panelDisplayMode !== 'panel' &&
-      !deps.cameraMotionSnapshot &&
-      ((deps.focusInset = deps.computeFocusInset()), deps.mountOptions.setFocusViewport(deps.focusInset)),
-    deps.renderMarkerPositions(true)
+    }))
+  deps.cameraMotionSnapshot?.focused && (deps.cameraMotionSnapshot.targetInset = deps.computeFocusInset())
+  deps.panelDisplayMode &&
+    deps.panelDisplayMode !== 'panel' &&
+    !deps.cameraMotionSnapshot &&
+    ((deps.focusInset = deps.computeFocusInset()), deps.mountOptions.setFocusViewport(deps.focusInset))
+  deps.renderMarkerPositions(true)
 }
 
 export function syncStageVisibilityCore(deps: StageLayersSyncDeps) {
@@ -528,7 +593,11 @@ export function syncStageVisibilityCore(deps: StageLayersSyncDeps) {
       (!deps.isEditing && (deps.isOverviewOrAllFloors() || stageMarkerItem?.overviewQuip === true))
         ? (deps.restoreFocusWithin(stageMarkerElement), stageMarkerElement.setAttribute('inert', ''))
         : stageMarkerElement.removeAttribute('inert'),
-      (stageMarkerElement.title = isStageHiddenClickable ? '' : stageMarkerElement.getAttribute('aria-label') || '')
+      setMarkerAttr(
+        stageMarkerElement,
+        'title',
+        isStageHiddenClickable ? '' : stageMarkerElement.getAttribute('aria-label') || '',
+      )
   }
   isStageConcealed
     ? (deps.restoreFocusWithin(

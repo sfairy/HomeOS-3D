@@ -9,14 +9,22 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 from typing import Any
 
-from fastapi import Depends, File, Query, Request, UploadFile
+from fastapi import Depends, File, Query, Request, Response, UploadFile
 
 from .router import NestRouter
 from .schemas.base import StrictModel
 from ..platform.core.http.asset_paths import ALLOWED_IMAGE_EXTS
 from ..platform.core.http.errors import api_error, bad_request
+from ..platform.core.http.http_cache import (
+    make_etag,
+    not_modified,
+    request_etag_matches,
+    set_private_revalidate,
+)
 from ..platform.security.auth_context import require_user
 
 router = NestRouter(prefix="/config", tags=["display"])
@@ -135,13 +143,26 @@ async def import_configs(
         payload.model_dump(exclude_none=True)
     )
 
-@router.get("/project/{projectId}")
+@router.get("/project/{projectId}", response_model=None)
 async def get_config(
     projectId: str,
     request: Request,
+    response: Response,
     _user: dict[str, Any] = Depends(require_user),
-):
-    return await _service(request).get_config_for_api(projectId)
+) -> dict[str, Any] | Response:
+    payload = await _service(request).get_config_for_api(projectId)
+    data = payload.get("data") if isinstance(payload, dict) else None
+    updated_at = data.get("updatedAt") if isinstance(data, dict) else None
+    # ETag = 方案标识 + 配置行 updatedAt（修订标记） + 响应体哈希：
+    # 只有内容真正变化才会失效，命中 If-None-Match 时省掉整份布局传输与 JSON 解析。
+    body_hash = hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    etag = make_etag("ui-config-project-v1", projectId, updated_at, body_hash)
+    if request_etag_matches(request, etag):
+        return not_modified(etag)
+    set_private_revalidate(response, etag)
+    return payload
 
 @router.post("/project/{projectId}")
 async def save_config(

@@ -94,6 +94,7 @@
                 :src="profileAvatarImage"
                 alt="自定义头像"
                 class="family-profile__image"
+                decoding="async"
               />
               <component :is="avatarIcon" v-else-if="avatarIcon" class="family-profile__glyph" />
               <UserRound v-else class="family-profile__glyph" />

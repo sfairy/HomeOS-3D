@@ -39,9 +39,9 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 /** HomeOS 应用根组件 */
-import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './domain/auth/store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
@@ -63,6 +63,7 @@ import {
   stagePageStylesheets,
   whenStylesheetsApplied,
 } from '@/studio/index'
+import type { PageAssets } from '@/studio/index'
 
 const LicenseRecoveryView = defineAsyncComponent(() => import('@/features/auth/views/LicenseRecoveryView.vue'))
 const MediaPlayerModal = defineAsyncComponent(() => import('@/features/media/PlayerModal.vue'))
@@ -111,10 +112,59 @@ const removeRouteTransitionGuard = router.beforeEach(async (to, from) => {
   routeTransitionName.value = involvesCreator ? 'route-cut' : 'route-fade'
   /** 创作面换页前，把目标页的样式表**预装**进 `<head>`（`media="not all"`：下载并解析，但不参与当前页面层叠，用户仍看着完整的上一页）。超时（默认 1.5s）就照常换页，由 `swapCreatorPageAssets` 的闸门兜底 —— 慢网络下最多是多等一会儿，不会把导航卡死。 */
   if (involvesCreator && from.name) {
-    await stagePageStylesheets(to.meta?.assets)
+    await stagePageStylesheets(to.meta?.assets as PageAssets | undefined)
   }
 })
 onBeforeUnmount(removeRouteTransitionGuard)
+
+/** 省流 / 2G 等慢网下不做导航意图预装，避免和当前页关键资源抢带宽。 */
+function isConstrainedNetwork() {
+  const nav = navigator as Navigator & {
+    mozConnection?: Navigator['connection']
+    webkitConnection?: Navigator['connection']
+  }
+  const connection = nav.connection || nav.mozConnection || nav.webkitConnection
+  if (!connection) return false
+  return connection.saveData === true || /(^|-)2g$/.test(String(connection.effectiveType || ''))
+}
+
+/** 已按意图请求预装的样式表集合（按样式表清单去重，失败后允许再次触发）。 */
+const stagedRouteAssetIntents = new Set()
+
+/** 导航 hover / focus 时预装目标路由样式表：将高概率下一跳的无样式窗口提前吃掉。 */
+function stageRouteAssetsOnIntent(intentEvent: Event) {
+  if (document.hidden || isConstrainedNetwork()) return
+  const anchor =
+    intentEvent.target instanceof Element ? (intentEvent.target.closest('a[href]') as HTMLAnchorElement | null) : null
+  if (!anchor) return
+  const hrefAttr = anchor.getAttribute('href')
+  if (!hrefAttr || hrefAttr.startsWith('#') || (anchor.target && anchor.target !== '_self')) return
+  let resolved
+  try {
+    resolved = router.resolve(hrefAttr)
+  } catch {
+    return
+  }
+  if (!resolved.matched?.length || resolved.fullPath === route.fullPath) return
+  const assets = resolved.meta?.assets as PageAssets | undefined
+  if (!assets?.stylesheets?.length) return
+  const intentKey = assets.stylesheets.join('|')
+  // 换页时上一次预装的链接会被摘掉（`arePageStylesheetsReady` 变 false），此时允许再次预装。
+  if (stagedRouteAssetIntents.has(intentKey) && arePageStylesheetsReady(assets)) return
+  stagedRouteAssetIntents.add(intentKey)
+  void stagePageStylesheets(assets).then((ready) => {
+    if (!ready) stagedRouteAssetIntents.delete(intentKey)
+  })
+}
+
+onMounted(() => {
+  document.addEventListener('pointerover', stageRouteAssetsOnIntent, { capture: true, passive: true })
+  document.addEventListener('focusin', stageRouteAssetsOnIntent, { capture: true, passive: true })
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerover', stageRouteAssetsOnIntent, true)
+  document.removeEventListener('focusin', stageRouteAssetsOnIntent, true)
+})
 
 /** 主壳（MainLayout）路由：matched 至少两层（壳 + 子页）。其它顶层路由（编辑器 / 户型图 / 整屏展示 / 入户页）不在缩放壳内，需要 App 层 toast 宿主。 */
 const isAppChromeToastHost = computed(() => route.matched.length <= 1)
@@ -151,9 +201,9 @@ let routeAssetsResolved = false
 /** 是否有一次「等 leave 结束再卸旧 CSS」的挂起收敛。 */
 let pageAssetsFlushPending = false
 
-function resolveRoutePageAssets() {
+function resolveRoutePageAssets(): PageAssets {
   if (licenseRecoveryVisible.value) return PAGE_ASSETS.licenseRecovery
-  return route.meta.assets ?? PAGE_ASSETS.shell
+  return (route.meta.assets as PageAssets | undefined) ?? PAGE_ASSETS.shell
 }
 
 function flushDeferredPageAssets() {
@@ -166,7 +216,7 @@ function flushDeferredPageAssets() {
 let pageAssetsGateToken = 0
 
 /** 创作面瞬时换页的**兜底**显影闸门：只有「预装没赶上」时才走这里。顺序不能换：先挂 `data-page-assets-pending` 遮住内容，再在**同一个同步块**里换装，中间任何一次绘制都被遮住；解析完（或超时兜底）再摘属性显影。 */
-async function swapCreatorPageAssets(nextAssets) {
+async function swapCreatorPageAssets(nextAssets: PageAssets) {
   const token = ++pageAssetsGateToken
   const root = typeof document !== 'undefined' ? document.documentElement : null
   if (root) {
@@ -257,7 +307,7 @@ watch(
         // ensure：已在握手/升级中则不拆掉现有 socket（避免二次 connect 打断 websocket）
         entitiesStore.ensureWsConnected()
         if (!layoutStore.isConfigLoaded && !layoutStore.isConfigLoading) {
-          await layoutStore.loadConfig()
+          await layoutStore.loadConfig({ immediate: true })
         }
       } catch (err) {
         logger.warn('登录后连接实时通道 / 加载 UI 配置失败', err)

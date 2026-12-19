@@ -102,6 +102,14 @@ app.directive('scroll-region', scrollRegion)
 app.use(createPinia())
 app.use(router)
 
+/** 页面隐藏标记：CSS 据此暂停舞台/场景内的无限动画，避免后台继续逐帧合成。 */
+function syncPageVisibilityAttribute() {
+  if (document.hidden) document.documentElement.setAttribute('data-hos-page-hidden', '1')
+  else document.documentElement.removeAttribute('data-hos-page-hidden')
+}
+syncPageVisibilityAttribute()
+document.addEventListener('visibilitychange', syncPageVisibilityAttribute)
+
 /** 渲染 DisplayView 的路由名：这些页面按整屏大屏语义给 <html> 加 display-embedded。 */
 const DISPLAY_FAMILY_ROUTES = new Set(['dashboard', 'display', 'homeos'])
 /** 渲染 3D 编辑器 / 绘制台的路由名：这些页面按 1020px 基准缩放并加 editor-viewport-fit。 */
@@ -117,6 +125,8 @@ router.afterEach((to, _from, failure) => {
   const isStageRoute = to.meta?.bodyClass === stageClass
   if (isStageRoute) document.body.classList.add(stageClass)
   else document.body.classList.remove(stageClass)
+  // 与 .editor-chrome-root 等价的路由标记，替代 app.css 里根级 `body:not(:has(.editor-chrome-root))`。
+  document.body.classList.toggle('has-editor-chrome', to.name === 'studio-editor')
   // 与 body class 同步「本页是 3D 舞台」标记：boot-guard.js 据此把舞台的 interaction3d-stage 视为页面档位（永不当作残留 class 移除），避免总览舞台退回带绘制工具的全量编辑器界面。
   if (isStageRoute) document.documentElement.setAttribute('data-homeos-stage', '1')
   else document.documentElement.removeAttribute('data-homeos-stage')
@@ -277,6 +287,8 @@ function schedulePostBootPrefetch(): void {
       scheduleIdleTask(() => {
         void import('@/features/media/PlayerModal.vue')
         void import('@/features/device/DoorbellAlertModal.vue')
+        // 路由 chunk 不做空闲无条件预下载：页面 chunk 会连带加载各自 CSS 并常驻内存，
+        // 且设置 / 通知等页受管理员与功能码门禁限制、整屏展示路由也用不到，按需加载更省内存。
       }, 5000)
     }
   }, 3000)

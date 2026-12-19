@@ -327,6 +327,8 @@
                   :src="dayEvents[selectedEventIdx].img"
                   :alt="`${dayEvents[selectedEventIdx].time || ''} ${dayEvents[selectedEventIdx].label || '事件'} 截图`"
                   class="w-full h-full object-contain"
+                  decoding="async"
+                  fetchpriority="high"
                 />
                 <div class="absolute top-4 left-4 flex gap-2 z-30" v-if="currentEventVideo">
                   <button type="button"
@@ -391,6 +393,7 @@
                       : 'border-transparent opacity-30 hover:opacity-100',
                   ]"
                   loading="lazy"
+                  decoding="async"
                 />
               </button>
             </div>
@@ -432,6 +435,7 @@
           :src="dayEvents[selectedEventIdx].img"
           :alt="`${dayEvents[selectedEventIdx].time || ''} ${dayEvents[selectedEventIdx].label || '事件'} 截图（全屏）`"
           class="max-w-full max-h-full object-contain rounded-2xl shadow-2xl ring-1 ring-white/10"
+          decoding="async"
         />
         <MediaPagerControls
           v-model="selectedEventIdx"

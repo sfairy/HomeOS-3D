@@ -32,6 +32,8 @@ export function useHubChart(
   let stopResize: (() => void) | null = null
   /** 组件是否已卸载，避免动态 import 完成后创建僵尸实例 */
   let disposed = false
+  /** 因容器隐藏/零尺寸跳过了 option 应用；重新可见时 ResizeObserver 需补一次渲染 */
+  let needsRender = false
 
   /**
    * 渲染图表：等待 DOM 更新后初始化/更新 option 并 resize。
@@ -60,12 +62,14 @@ export function useHubChart(
       chart = chartModule.getOrInitChart(target)
     }
     if (disposed || !chart) return
-    chart.setOption(buildOption(), true)
+    chart.setOption(buildOption(), { notMerge: false, replaceMerge: ['series'] })
+    needsRender = false
     // 尺寸由 ResizeObserver 负责；`init` 时已按容器尺寸建立坐标系。
   }
 
   /** 调度一次渲染（取消前一次同 owner 的待执行任务） */
   function schedule() {
+    needsRender = true
     scheduleEchartsTask(owner, () => render(0))
   }
 
@@ -77,10 +81,10 @@ export function useHubChart(
     stopResize?.()
     stopResize = null
     if (el) {
-      // 容器从隐藏/0 尺寸变为可见时，若尚未 init 则补一次渲染
+      // 容器从隐藏/0 尺寸变为可见时，补尺寸并重放隐藏期间跳过的 option 更新
       stopResize = observeChartResize(el, () => {
-        if (!chart) schedule()
-        else chart.resize()
+        if (chart) chart.resize()
+        if (!chart || needsRender) schedule()
       })
     }
   }

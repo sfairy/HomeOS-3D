@@ -20,12 +20,20 @@ type ProfileResolveSource = 'url' | 'local' | 'binding' | 'activeProfile' | 'def
  * @returns 解析结果：profileId + 来源标签
  * @sideeffect URL/local 命中时会写入 localStorage；服务端绑定命中时也会写入
  */
-export async function resolveActiveProfileId(routeQueryProfile?: string): Promise<{
+export async function resolveActiveProfileId(
+  routeQueryProfile?: string,
+  options: { trustUrlProfile?: boolean } = {},
+): Promise<{
   profileId: string
   source: ProfileResolveSource
 }> {
   const urlProfile = String(routeQueryProfile || '').trim()
   if (urlProfile) {
+    // 信任模式：URL 指定的方案直接交给随后的 loadConfig 单次拉取并校验，
+    // 避免这里先 fetchProject 探测一次、loadConfig 再请求同一份配置。
+    if (options.trustUrlProfile) {
+      return { profileId: urlProfile, source: 'url' }
+    }
     const valid = await validateProfileExists(urlProfile)
     if (valid) {
       writeStoredProfileId(urlProfile)

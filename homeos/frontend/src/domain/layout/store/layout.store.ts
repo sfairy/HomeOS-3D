@@ -40,6 +40,10 @@ export const useLayoutStore = defineStore('layout', () => {
 
   // 方案解析并发保护 token：自增用于丢弃过期请求的响应（路由切换竞态）
   let activeProfileResolveToken = 0
+  // single-flight：相同输入并发调用共享同一个 Promise，已解析且输入未变时直接复用结果
+  let profileResolveInFlight: { key: string; promise: Promise<void> } | null = null
+  let resolvedProfileKey: string | null = null
+  let resolvedProfileId: string | null = null
 
   /**
    * 解析当前激活的方案 ID（路由 query 优先，回退本地存储 / 终端推断）。
@@ -47,13 +51,29 @@ export const useLayoutStore = defineStore('layout', () => {
    * @param routeQueryProfile 路由 query 中的 profile ID（可选）
    */
   async function ensureActiveProfileResolved(routeQueryProfile?: string): Promise<void> {
+    const key = String(routeQueryProfile || '').trim()
+    if (resolvedProfileKey === key && resolvedProfileId === activeProfileId.value) return
+    if (profileResolveInFlight?.key === key) return profileResolveInFlight.promise
     const token = ++activeProfileResolveToken
-    const { profileId } = await resolveActiveProfileId(routeQueryProfile)
-    if (token !== activeProfileResolveToken) return
-    if (activeProfileId.value !== profileId) {
-      await saveDraft()
-      activeProfileId.value = profileId
-      isConfigLoaded.value = false
+    const promise = (async () => {
+      // 信任 URL 方案，交由 loadConfig 单次拉取并校验（404 时在持久化层回退）
+      const { profileId } = await resolveActiveProfileId(key || undefined, { trustUrlProfile: true })
+      if (token !== activeProfileResolveToken) return
+      if (activeProfileId.value !== profileId) {
+        await saveDraft()
+        activeProfileId.value = profileId
+        isConfigLoaded.value = false
+      }
+      if (token === activeProfileResolveToken) {
+        resolvedProfileKey = key
+        resolvedProfileId = activeProfileId.value
+      }
+    })()
+    profileResolveInFlight = { key, promise }
+    try {
+      await promise
+    } finally {
+      if (profileResolveInFlight?.promise === promise) profileResolveInFlight = null
     }
   }
 
@@ -107,6 +127,14 @@ export const useLayoutStore = defineStore('layout', () => {
     notify,
     setSuppressDirtyTracking,
     preserveUnsavedDraft: saveDraft,
+    resolveFallbackProfile: async (failedProfile: string) => {
+      const { profileId } = await resolveActiveProfileId(undefined)
+      return profileId && profileId !== failedProfile ? profileId : null
+    },
+    onProfileFallback: () => {
+      resolvedProfileKey = null
+      resolvedProfileId = null
+    },
     onAfterLoad: () => {
       maybeActivateProfileHomeMode()
       // 草稿询问放在载入完成之后：此时 layoutConfig 已是服务端最新值，
@@ -260,6 +288,10 @@ export const useLayoutStore = defineStore('layout', () => {
     resetCoreState()
     availableProfiles.value = []
     clearEditHistory()
+    activeProfileResolveToken += 1
+    profileResolveInFlight = null
+    resolvedProfileKey = null
+    resolvedProfileId = null
   }
 
   return {

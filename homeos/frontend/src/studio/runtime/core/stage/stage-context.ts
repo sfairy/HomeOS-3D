@@ -91,7 +91,7 @@ interface StageContext {
   vacuumSyncSignature: any
   vacuumMapSignature: any
   outgoingGhostAnimation: any
-  presentationUiSignatureCache: string
+  presentationUiSignatureCache: any
   pointerGesture: any
   focusExitPointer: any
   lastRenderSignature: string

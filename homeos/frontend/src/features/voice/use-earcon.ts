@@ -41,8 +41,29 @@ const EARCON_TONES: Record<EarconKind, Tone[]> = {
 }
 
 let context: AudioContext | null = null
+let contextReleaseTimer: ReturnType<typeof setTimeout> | null = null
+
+function cancelContextRelease() {
+  if (contextReleaseTimer !== null) clearTimeout(contextReleaseTimer)
+  contextReleaseTimer = null
+}
+
+/** 音效播完后释放 AudioContext，避免常驻一个空闲音频线程与硬件句柄。 */
+function scheduleContextRelease(ctx: AudioContext, delayMs: number) {
+  cancelContextRelease()
+  contextReleaseTimer = setTimeout(
+    () => {
+      contextReleaseTimer = null
+      if (context !== ctx) return
+      context = null
+      void ctx.close().catch((error) => logger.debug('关闭音频上下文失败', error))
+    },
+    Math.max(120, delayMs),
+  )
+}
 
 function resolveContext(): AudioContext | null {
+  cancelContextRelease()
   if (context) return context
   const Ctx =
     window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
@@ -89,6 +110,7 @@ export async function playEarcon(kind: EarconKind | null | undefined): Promise<v
   if (!ctx || !(await ensureRunning(ctx))) return
   try {
     const start = ctx.currentTime + 0.01
+    let endOffsetMs = 0
     for (const tone of tones) {
       const osc = ctx.createOscillator()
       const gain = ctx.createGain()
@@ -102,8 +124,11 @@ export async function playEarcon(kind: EarconKind | null | undefined): Promise<v
       gain.connect(ctx.destination)
       osc.start(begin)
       osc.stop(begin + tone.duration + 0.02)
+      endOffsetMs = Math.max(endOffsetMs, (start - ctx.currentTime + tone.at + tone.duration + 0.06) * 1000)
     }
+    scheduleContextRelease(ctx, endOffsetMs + 120)
   } catch (error) {
     logger.debug('播放音效失败', error)
+    scheduleContextRelease(ctx, 600)
   }
 }

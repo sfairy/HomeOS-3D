@@ -467,7 +467,12 @@ async function share() {
 
         <aside class="hb-product-summary">
           <div class="hb-product-cover">
-            <img :src="product.imageUrl || fallbackProductImage" :alt="product.name || '授权商品'" />
+            <img
+              :src="product.imageUrl || fallbackProductImage"
+              :alt="product.name || '授权商品'"
+              fetchpriority="high"
+              decoding="async"
+            />
           </div>
           <div class="hb-product-summary__content">
             <div class="hb-product-summary__badges">

@@ -70,6 +70,7 @@
           :src="entityPicture"
           class="w-full h-full object-cover"
           :alt="popupTitle"
+          decoding="async"
         />
         <Music v-else class="w-5 h-5 text-white/10" />
         <div

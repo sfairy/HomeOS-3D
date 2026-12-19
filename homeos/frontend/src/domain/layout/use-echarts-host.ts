@@ -9,9 +9,6 @@ type EchartsModule = typeof EchartsModuleNS
 type ChartInst = ReturnType<EchartsModule['default']['init']>
 type KioskAnimationOptions = ReturnType<typeof getKioskAnimationOptions>
 
-/** 容器尺寸为 0 时的最大重试次数（与既有手写宿主一致：12 次双 rAF 重试） */
-const DEFAULT_MAX_RETRIES = 12
-
 /** 模块级 echarts 加载缓存：首次渲染时动态 import，之后复用同一实例 */
 let echartsPromise: Promise<EchartsModule> | null = null
 
@@ -85,11 +82,12 @@ interface EchartsHostOptions {
  */
 export function useEchartsHost(options: EchartsHostOptions) {
   const defs = options.charts
-  const maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES
   /** 调度任务 owner，用于在调度器中唯一标识本实例的任务 */
   const owner = {}
   /** ECharts 实例缓存；null 表示尚未初始化 */
   const charts: Record<string, ChartInst | null> = {}
+  /** 因容器不可见/零尺寸而未能应用最新 option 的图表 key（重新可见时补渲染） */
+  const pendingKeys = new Set<string>()
   /** 各容器 resize 观察停止函数 */
   const stopResize: Record<string, (() => void) | null> = {}
   /** 整体销毁代际：await 期间被销毁的 ensure 直接放弃，避免僵尸实例 */
@@ -110,7 +108,10 @@ export function useEchartsHost(options: EchartsHostOptions) {
     const def = defs[key]
     if (!def) return false
     const el = def.el()
-    if (!chartDomReady(el)) return false
+    if (!chartDomReady(el)) {
+      pendingKeys.add(key)
+      return false
+    }
     if (charts[key] && charts[key]!.getDom() !== el) {
       charts[key]!.dispose()
       charts[key] = null
@@ -129,25 +130,23 @@ export function useEchartsHost(options: EchartsHostOptions) {
       charts[key] = chart
       def.onInit?.(chart)
     }
-    charts[key]!.setOption(def.build(), true)
-    charts[key]!.resize()
+    const chart = charts[key]!
+    // 数据更新走 merge + 仅替换 series，避免每次实体推送整图销毁重建。
+    chart.setOption(def.build(), { notMerge: false, replaceMerge: ['series'] })
+    pendingKeys.delete(key)
     return true
   }
 
   /**
-   * 渲染全部图表；任一未就绪则重试（最多 maxRetries 次）。
-   * @param retry 当前重试次数
+   * 渲染全部图表；容器未就绪（隐藏/零尺寸）时不轮询重试，
+   * 由已挂载的 ResizeObserver 在容器尺寸变为可见时再次调度渲染。
    */
-  async function renderCharts(retry = 0) {
+  async function renderCharts(_retry = 0) {
     await nextTick()
     const pending = await Promise.all(Object.keys(defs).map((key) => ensureChart(key)))
     if (pending.every(Boolean)) {
       options.onRendered?.()
       if (options.rebindResizeOnRender) bindResize()
-      return
-    }
-    if (retry < maxRetries) {
-      scheduleEchartsTask(owner, () => void renderCharts(retry + 1))
     }
   }
 
@@ -175,7 +174,9 @@ export function useEchartsHost(options: EchartsHostOptions) {
         () => {
           const chart = charts[key]
           if (chart) chart.resize()
-          else if (options.resizeFallbackRender !== false) schedule()
+          if (!chart || pendingKeys.has(key)) {
+            if (options.resizeFallbackRender !== false) schedule()
+          }
         },
         options.sharedResizeOwner ? owner : undefined,
       )
@@ -191,11 +192,14 @@ export function useEchartsHost(options: EchartsHostOptions) {
       charts[key]?.dispose()
       charts[key] = null
     }
+    pendingKeys.clear()
   }
 
-  /** 图表基础配置（动画 + 透明背景）；仅在渲染期调用（echarts 已加载） */
+  /** 图表基础配置（动画 + 透明背景）；稳定对象引用，避免每次 buildOption 重建。 */
+  let chartBaseCache: Record<string, unknown> | null = null
   function getChartBase() {
-    return { ...(kioskAnimationOptions ?? {}), backgroundColor: 'transparent' }
+    if (!chartBaseCache) chartBaseCache = { ...(kioskAnimationOptions ?? {}), backgroundColor: 'transparent' }
+    return chartBaseCache
   }
 
   onMounted(() => {

@@ -37,30 +37,110 @@ export function projectDerivedPatches(patches: EntityPatch[]): DerivedEntityPatc
   return projectedPatches
 }
 
+function sameStringArray(left: readonly string[] | undefined, right: readonly string[] | undefined): boolean {
+  if (!left || !right) return left === right
+  if (left.length !== right.length) return false
+  for (let index = 0; index < left.length; index += 1) if (left[index] !== right[index]) return false
+  return true
+}
+
+function sameShallowRecord(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true
+  if (!left || !right || typeof left !== 'object' || typeof right !== 'object') return false
+  const leftRecord = left as Record<string, unknown>
+  const rightRecord = right as Record<string, unknown>
+  const leftKeys = Object.keys(leftRecord)
+  const rightKeys = Object.keys(rightRecord)
+  if (leftKeys.length !== rightKeys.length) return false
+  for (const key of leftKeys) {
+    if (!Object.hasOwn(rightRecord, key)) return false
+    const leftValue = leftRecord[key]
+    const rightValue = rightRecord[key]
+    if (leftValue === rightValue) continue
+    if (
+      leftValue &&
+      rightValue &&
+      typeof leftValue === 'object' &&
+      typeof rightValue === 'object' &&
+      !Array.isArray(leftValue) &&
+      !Array.isArray(rightValue)
+    ) {
+      if (!sameShallowRecord(leftValue, rightValue)) return false
+      continue
+    }
+    if (Array.isArray(leftValue) && Array.isArray(rightValue)) {
+      if (leftValue.length !== rightValue.length) return false
+      for (let index = 0; index < leftValue.length; index += 1) {
+        if (leftValue[index] !== rightValue[index]) return false
+      }
+      continue
+    }
+    return false
+  }
+  return true
+}
+
+function syncReactiveListByDiff<T>(target: T[], nextList: T[]): void {
+  if (target.length === nextList.length && target.every((item, index) => sameShallowRecord(item, nextList[index]))) {
+    return
+  }
+  target.splice(0, target.length, ...nextList)
+}
+
 /** 将 Worker 重建快照全量写回主线程 derived 索引：覆盖在线 / 灯光 / 气候计数、电池与离线列表、传感器索引、域计数与域实体索引。 */
 export function applyDerivedSnapshot(snapshot: DerivedSnapshot, targets: DerivedSnapshotTargets): void {
   if (!snapshot || !targets) return
 
-  targets.onlineCount.value = snapshot.online ?? 0
-  targets.lightCount.value = snapshot.lightCount ?? 0
-  targets.climateCount.value = snapshot.climateCount ?? 0
+  const nextOnline = snapshot.online ?? 0
+  const nextLightCount = snapshot.lightCount ?? 0
+  const nextClimateCount = snapshot.climateCount ?? 0
+  if (targets.onlineCount.value !== nextOnline) targets.onlineCount.value = nextOnline
+  if (targets.lightCount.value !== nextLightCount) targets.lightCount.value = nextLightCount
+  if (targets.climateCount.value !== nextClimateCount) targets.climateCount.value = nextClimateCount
 
-  targets.batteryDevices.splice(0, targets.batteryDevices.length, ...(snapshot.batteryList || []))
-  targets.offlineDevices.splice(0, targets.offlineDevices.length, ...(snapshot.offlineList || []))
+  // 响应式数组仅在内容确有变化时整表替换，避免无变化重建也触发依赖更新
+  syncReactiveListByDiff(targets.batteryDevices, snapshot.batteryList || [])
+  syncReactiveListByDiff(targets.offlineDevices, snapshot.offlineList || [])
 
-  targets.sensorIndex.clear()
-  for (const [k, v] of Object.entries(snapshot.sensorIndex || {})) {
-    targets.sensorIndex.set(k, Array.isArray(v) ? v : [])
+  // 传感器索引：按键增量增删，值数组未变化时保留原引用
+  const nextSensorIndex = snapshot.sensorIndex || {}
+  for (const existingDomain of [...targets.sensorIndex.keys()]) {
+    if (!(existingDomain in nextSensorIndex)) targets.sensorIndex.delete(existingDomain)
+  }
+  for (const [domain, value] of Object.entries(nextSensorIndex)) {
+    const nextSensorIds = Array.isArray(value) ? value : []
+    const currentSensorIds = targets.sensorIndex.get(domain)
+    if (!sameStringArray(currentSensorIds, nextSensorIds)) targets.sensorIndex.set(domain, nextSensorIds)
   }
 
-  targets.domainCounts.clear()
-  for (const [k, v] of Object.entries(snapshot.domainCounts || {})) {
-    targets.domainCounts.set(k, v)
+  // 域计数：按 key 比较，仅更新变化项
+  const nextDomainCounts = snapshot.domainCounts || {}
+  for (const existingDomain of [...targets.domainCounts.keys()]) {
+    if (!(existingDomain in nextDomainCounts)) targets.domainCounts.delete(existingDomain)
+  }
+  for (const [domain, count] of Object.entries(nextDomainCounts)) {
+    if (targets.domainCounts.get(domain) !== count) targets.domainCounts.set(domain, count)
   }
 
-  targets.domainEntityIndex.clear()
-  for (const [k, v] of Object.entries(snapshot.domainEntityIndex || {})) {
-    targets.domainEntityIndex.set(k, new Set(Array.isArray(v) ? v : []))
+  // 域实体索引：保留既有 Set 容器身份，按差异增删成员，避免整表 clear 导致消费者引用失效
+  const nextDomainEntityIndex = snapshot.domainEntityIndex || {}
+  for (const existingDomain of [...targets.domainEntityIndex.keys()]) {
+    if (!(existingDomain in nextDomainEntityIndex)) targets.domainEntityIndex.delete(existingDomain)
+  }
+  for (const [domain, value] of Object.entries(nextDomainEntityIndex)) {
+    const nextIds = new Set(Array.isArray(value) ? value : [])
+    let currentSet = targets.domainEntityIndex.get(domain)
+    if (!currentSet) {
+      targets.domainEntityIndex.set(domain, nextIds)
+      continue
+    }
+    if (currentSet.size === nextIds.size && [...nextIds].every((id) => currentSet!.has(id))) continue
+    for (const existingId of [...currentSet]) {
+      if (!nextIds.has(existingId)) currentSet.delete(existingId)
+    }
+    for (const id of nextIds) {
+      if (!currentSet.has(id)) currentSet.add(id)
+    }
   }
 }
 

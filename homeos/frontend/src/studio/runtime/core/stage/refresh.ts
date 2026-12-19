@@ -318,6 +318,8 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
     }),
     deps.syncVacuumMap()
   const floorTransitionActive = deps.mountOptions.floorTransitionActive || deps.cameraMotionSnapshot?.owner === 'floor'
+  // 模块绑定表本次刷新内只收集一次：导航、编辑预览与空态兜底共用同一结果。
+  const navigationBindings = deps.collectModuleBindings().filter(deps.matchesSelectedFloor)
   if (
     (deps.carCharging.sync({
       root: deps.mountOptions.modelRoot,
@@ -338,8 +340,7 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
       deps.syncCameraOverlay(),
       deps.syncEnvironmentLayers(),
       deps.syncVacuumMotion())
-    const navigationBindings = deps.collectModuleBindings().filter(deps.matchesSelectedFloor),
-      modelBindings = expandGroupMembers(
+    const modelBindings = expandGroupMembers(
         deps.isEditing
           ? [
               ...navigationBindings,
@@ -471,7 +472,6 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
       }),
       deps.mountOptions.setEnvironmentActive?.(enabled || deps.environmentScene.isActive)
   }
-  const fallbackBindings = deps.collectModuleBindings().filter(deps.matchesSelectedFloor)
   deps.syncFloorTabs()
 
   const isNavigationDraggable = deps.navigationEditing && deps.isNavigationVisible
@@ -516,7 +516,7 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
             ...(deps.options.security?.cameras || []),
             ...(deps.options.security?.alarms || []),
           ].some(deps.matchesSelectedFloor)
-        : deps.activeModule === 'overview' || deps.activeModule === 'light' || fallbackBindings.length > 0))),
+        : deps.activeModule === 'overview' || deps.activeModule === 'light' || navigationBindings.length > 0))),
     (deps.moduleEmptyElement.textContent = deps.pendingModule
       ? '请选择楼层，再使用' + (deps.moduleTabsByKind.get(deps.pendingModule)?.textContent || '控制') + '。'
       : deps.activeModule === 'security'

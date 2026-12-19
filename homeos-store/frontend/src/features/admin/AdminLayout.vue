@@ -398,7 +398,7 @@ onBeforeUnmount(() => {
   <div v-else class="admin-shell" @keydown.esc="closeMobileNav(true)">
     <aside class="admin-side" :class="{ 'mobile-nav-open': mobileNavOpen }">
       <div class="brand">
-        <span class="brand__mark"><img :src="brandMarkSrc" alt="" /></span>
+        <span class="brand__mark"><img :src="brandMarkSrc" width="24" height="24" decoding="async" alt="" /></span>
         <div class="brand__text"><strong>HomeOS</strong><small>授权商店后台</small></div>
       </div>
       <nav id="admin-nav" class="admin-nav" aria-label="后台主导航">

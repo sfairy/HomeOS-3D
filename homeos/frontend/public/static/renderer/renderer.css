@@ -28,10 +28,19 @@
   display: grid;
   overflow: hidden;
   padding: 16px;
+  background: transparent;
+  place-items: center;
+}
+/* 固定模糊遮罩层：仅动画透明度，避免逐帧重算全屏 backdrop-filter。 */
+.hb-renderer-runtime-dialog-layer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: #040609d1;
   backdrop-filter: blur(5px);
-  place-items: center;
-  animation: hb-runtime-dialog-layer-in 0.22s ease-out 1 both;
+  opacity: 0;
+  pointer-events: none;
+  animation: hb-runtime-dialog-layer-scrim-in 0.22s ease-out 1 both;
 }
 .hb-runtime-scaled-dialog > .hb-entity-details-card,
 .hb-runtime-scaled-dialog > .hb-custom-popup-card {
@@ -41,43 +50,41 @@
 .hb-renderer-runtime-dialog-layer dialog {
   outline: none;
   transform-origin: center;
-  will-change: opacity, filter, scale, translate;
   animation: hb-runtime-dialog-in 0.28s cubic-bezier(0.22, 0.61, 0.36, 1) 1 both;
 }
 .hb-runtime-scaled-dialog > .hb-vacuum-details-card {
   min-height: var(--hb-runtime-dialog-design-height, 0px);
   box-sizing: border-box;
 }
-@keyframes hb-runtime-dialog-layer-in {
+@keyframes hb-runtime-dialog-layer-scrim-in {
   0% {
-    background: #04060900;
-    backdrop-filter: blur(0);
+    opacity: 0;
   }
   to {
-    background: #040609d1;
-    backdrop-filter: blur(5px);
+    opacity: 1;
   }
 }
 @keyframes hb-runtime-dialog-in {
   0% {
     opacity: 0;
-    filter: blur(2px);
     scale: 0.96;
     translate: 0 8px;
   }
   to {
     opacity: 1;
-    filter: blur(0);
     scale: 1;
     translate: 0 0;
   }
 }
 .hb-renderer-runtime-dialog-layer.hb-runtime-stable-motion {
   opacity: 1;
+  animation: none;
+}
+.hb-renderer-runtime-dialog-layer.hb-runtime-stable-motion::before {
   background: #040609d1;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  will-change: auto;
+  opacity: 1;
   animation: none;
 }
 .hb-renderer-runtime-dialog-layer.hb-runtime-stable-motion dialog {
@@ -91,7 +98,6 @@
 .hb-renderer-runtime-dialog-layer.hb-runtime-stable-motion dialog > :first-child {
   opacity: 0;
   transform-origin: center;
-  will-change: opacity, transform;
 }
 .hb-renderer-canvas {
   position: absolute;
@@ -10433,9 +10439,9 @@
   width: 0;
   height: 0;
   transform: translateY(var(--hb-presence-orbit-y-negative, -13px));
-  will-change: transform;
 }
 .hb-presence-sensor.is-occupied .hb-presence-sensor-traveler {
+  will-change: transform;
   animation: hb-presence-orbit-fallback var(--hb-presence-orbit-duration, 8s) linear infinite;
   animation-delay: var(--hb-presence-orbit-delay, 0s);
 }
@@ -11828,7 +11834,6 @@
 .hb-floorplan-auto-diagram-loading i:after {
   border-color: #ffad43 transparent transparent #ffad43;
   animation: hb-floorplan-loading-spin 1.35s linear infinite;
-  will-change: transform;
 }
 .hb-floorplan-auto-diagram-loading strong {
   font-size: 13px;

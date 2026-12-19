@@ -23,6 +23,7 @@ import {
 } from './scene/camera-constraints'
 import { OrbitControls } from '/static/vendor/three/0.187.0/OrbitControls.js'
 import { createStudioOrbitControls } from './app-resources'
+import { forceWebGLContextLoss } from '../shared/util/webgl-dispose'
 import { normalizeActiveExportPresetSlot } from './export/presets'
 import { isPerformanceDiagnostics as hasPerformanceDiagnosticsFlag, urlFlag } from './render-kit/url-flags'
 import {
@@ -2892,10 +2893,20 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     geometryBoxes: ctx.geometryBoxes,
   })
   const syncSceneTextureAnisotropy = createSceneTextureAnisotropySync(appCtx)
+  // 诊断 JSON（反射 / 合批 / 总览细节）按 400ms 采样发布，避免诊断开启时每帧分配并写 dataset
+  let lastRenderLoopDiagnosticsPublishMs = 0
   appCtx.threeScene.onBeforeRender = function (...renderArgs: any[]) {
     if (groundReflections.stats.inCapture) {
       isReflectionDiagnosticsMode && appCtx.regionLightController?.sync(renderArgs[2], true)
       return
+    }
+    const loopDiagnosticsNowMs = isRenderLoopPerformanceDiagnostics || isRenderStatsTest ? performance.now() : 0
+    const shouldPublishLoopDiagnostics =
+      isRenderStatsTest ||
+      (isRenderLoopPerformanceDiagnostics &&
+        (lastRenderLoopDiagnosticsPublishMs === 0 || loopDiagnosticsNowMs - lastRenderLoopDiagnosticsPublishMs >= 400))
+    if (shouldPublishLoopDiagnostics && isRenderLoopPerformanceDiagnostics) {
+      lastRenderLoopDiagnosticsPublishMs = loopDiagnosticsNowMs
     }
     groundReflections.setInsideEnabled?.(getPreviewFloorMode() !== 'all')
     syncSceneTextureAnisotropy()
@@ -2963,12 +2974,15 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           ((ctx.isShadowReady = true), stageLoadTiming('reflections-ready'), startupPresentation.effectsReady()),
         isRenderLoopPerformanceDiagnostics || isRenderStatsTest))
     ) {
-      const reflectionStatsJson = JSON.stringify({
-        ...groundReflections.stats,
-        detail: reflectionDetail?.stats,
-      })
-      appCtx.threeRenderer.domElement.dataset.reflectionStats !== reflectionStatsJson &&
-        (appCtx.threeRenderer.domElement.dataset.reflectionStats = reflectionStatsJson)
+      shouldPublishLoopDiagnostics &&
+        (() => {
+          const reflectionStatsJson = JSON.stringify({
+            ...groundReflections.stats,
+            detail: reflectionDetail?.stats,
+          })
+          appCtx.threeRenderer.domElement.dataset.reflectionStats !== reflectionStatsJson &&
+            (appCtx.threeRenderer.domElement.dataset.reflectionStats = reflectionStatsJson)
+        })()
     }
     renderArgs[2] === appCtx.threeCamera &&
       (!appCtx.threeRenderer.getRenderTarget() || appCtx.shadowAtlasCanvas?.isScreenPass) &&
@@ -2985,11 +2999,11 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           appCtx.sceneRevisionCount + ':' + appCtx.curtainFrameKey,
         ),
         deps.interactionBatches.begin(renderArgs[2]),
-        (isRenderLoopPerformanceDiagnostics || isRenderStatsTest) &&
+        shouldPublishLoopDiagnostics &&
           (appCtx.threeRenderer.domElement.dataset.interactionBatchStats = JSON.stringify(
             deps.interactionBatches.stats,
           ))),
-      isRenderLoopPerformanceDiagnostics &&
+      shouldPublishLoopDiagnostics &&
         (appCtx.threeRenderer.domElement.dataset.overviewDetailStats = JSON.stringify(overviewDetail.stats)))
   }
   const overviewDetail = createOverviewDetail({
@@ -3116,6 +3130,9 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     dispose: teardownRenderLoop,
     reportLifecycle(lifecycleEvent: any, lifecycleDetail: any) {
       emitRuntimeDiagnostic(lifecycleEvent, lifecycleDetail)
+    },
+    disposeRenderer() {
+      forceWebGLContextLoss(appCtx.threeRenderer)
     },
     onCameraChange(changedCamera: any) {
       const cameraFrameCanvas = appCtx.threeRenderer.domElement
@@ -3933,6 +3950,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       ;(appCtx.backgroundThemeName = resolvedBackgroundTheme),
         (ctx.isBackgroundVisible = appearanceSettings.backgroundVisible !== false),
         document.body.classList.toggle('is-background-hidden', !ctx.isBackgroundVisible),
+        document.documentElement.classList.toggle('is-background-hidden', !ctx.isBackgroundVisible),
         prepareReflectionTargets()
       const normalizedAppearanceLighting = normalizeBaseLighting(
         appearanceSettings.baseLighting || appCtx.studioProject.baseLighting,
@@ -5597,7 +5615,9 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       ),
       updateCameraView()
     let lastStatsPublishMs = performance.now(),
-      lastMotionMs = -Infinity
+      lastMotionMs = -Infinity,
+      lastRenderResourcesPublishMs = 0,
+      lastRenderFrameChecksPublishMs = 0
     const lastRenderInfo = createRenderInfoSnapshot()
     const stepStudioFrame = (frameStepTimestamp = performance.now()) => {
       if (!appCtx.threeRenderer) return
@@ -5636,8 +5656,11 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       )
       if (
         (syncRenderInfoDataset(appCtx.threeRenderer.domElement.dataset, render, lastRenderInfo),
-        isEmbeddedStage && (isPerformanceDiagnostics || isRenderStatsTest))
+        isEmbeddedStage &&
+          (isPerformanceDiagnostics || isRenderStatsTest) &&
+          (lastRenderResourcesPublishMs === 0 || frameStepTimestamp - lastRenderResourcesPublishMs >= 500))
       ) {
+        lastRenderResourcesPublishMs = frameStepTimestamp
         const stringify = JSON.stringify({
           ...appCtx.threeRenderer.info.memory,
           programs: appCtx.threeRenderer.info.programs?.length,
@@ -5671,10 +5694,12 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
           appCtx.categoryDiagnostics?.render?.(categoryFrameStartedAt, {
             calls: appCtx.threeRenderer?.info?.render?.calls ?? 0,
           })
-          return (
-            (appCtx.threeRenderer.domElement.dataset.renderFrameChecks = String(appCtx.lightingScheduler.stats.frames)),
-            frameStepResult
-          )
+          const checksPublishNow = performance.now()
+          if (checksPublishNow - lastRenderFrameChecksPublishMs >= 500) {
+            lastRenderFrameChecksPublishMs = checksPublishNow
+            appCtx.threeRenderer.domElement.dataset.renderFrameChecks = String(appCtx.lightingScheduler.stats.frames)
+          }
+          return frameStepResult
         },
       })
       const rendererDomElement = appCtx.threeRenderer.domElement
@@ -6046,11 +6071,7 @@ export function releaseStudioRenderer(appCtx: StudioRendererHandles): void {
   } catch {
     /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
   }
-  try {
-    appCtx.threeRenderer?.forceContextLoss?.()
-  } catch {
-    /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
-  }
+  forceWebGLContextLoss(appCtx.threeRenderer)
   appCtx.threeRenderer = null
   appCtx.threeScene = null
   appCtx.threeCamera = null

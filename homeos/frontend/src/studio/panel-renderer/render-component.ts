@@ -410,6 +410,8 @@ export function renderComponent(
     let chartElement = previousChartElement
     const refreshChartState = () => {
       if (!chartElement?.isConnected) return
+      // 历史数据刷新优先原地更新路径与渐变；结构变化（如首次加载占位）才整块重建。
+      if (chartElement.syncLineChartHistory?.() === true) return
       const refreshedChartElement = renderRegisteredComponent(effectRuntimeComponent, componentLayerOptions)
       chartCanvasComponentScale !== 1 &&
         ((refreshedChartElement.style.width = 100 / chartCanvasComponentScale + '%'),

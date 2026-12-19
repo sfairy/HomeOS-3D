@@ -41,17 +41,20 @@
 .hos-scene__aurora {
   position: absolute;
   pointer-events: none;
-  filter: blur(28px);
   mix-blend-mode: screen;
   opacity: 0.55;
 }
+/* 模糊图层放到静态伪元素上，父级只做 opacity/transform 合成动画，避免漂移时逐帧重栅格化模糊层。 */
+.hos-scene__aurora::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: blur(28px);
+}
 
 /* 极光两条：主带是主控暖金→极光紫，副带是居家暖光→薄荷 —— 一暖一冷，各自交代一种光。两条错开相位漂移，合起来才像「天在动」；同一条渐变里放四个色相会糊成灰。 */
-.hos-scene__aurora--a {
-  top: -8%;
-  left: 4%;
-  width: min(58cqw, 640px);
-  height: min(34cqw, 360px);
+.hos-scene__aurora--a::before {
   background: linear-gradient(
     118deg,
     transparent 8%,
@@ -60,14 +63,17 @@
     rgba(var(--hos-tone-rgb), 0.08) 74%,
     transparent 88%
   );
+}
+
+.hos-scene__aurora--a {
+  top: -8%;
+  left: 4%;
+  width: min(58cqw, 640px);
+  height: min(34cqw, 360px);
   animation: hosAuroraDriftA 16s ease-in-out infinite;
 }
 
-.hos-scene__aurora--b {
-  top: 4%;
-  left: 18%;
-  width: min(48cqw, 520px);
-  height: min(28cqw, 280px);
+.hos-scene__aurora--b::before {
   background: linear-gradient(
     100deg,
     transparent 12%,
@@ -76,6 +82,13 @@
     rgba(var(--hb-lumen-rgb), 0.07) 78%,
     transparent 88%
   );
+}
+
+.hos-scene__aurora--b {
+  top: 4%;
+  left: 18%;
+  width: min(48cqw, 520px);
+  height: min(28cqw, 280px);
   animation: hosAuroraDriftB 22s ease-in-out infinite;
   animation-delay: -4s;
 }
@@ -132,7 +145,7 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath fill='none' stroke='%23ffc46a' stroke-opacity='0.42' stroke-width='0.6' d='M28 0 L56 16 L56 48 L28 64 L0 48 L0 16 Z'/%3E%3C/svg%3E");
   background-size: 56px 100px;
   animation: hosHexDrift 36s linear infinite;
-  /* 独立合成层：平移只走合成，不再触发绘制 */
+  /* 独立合成层：平移只走合成，不再触发绘制；常驻 will-change 的静态白名单特例（见 perf-audit）。 */
   will-change: transform;
   backface-visibility: hidden;
   pointer-events: none;
@@ -159,6 +172,14 @@
   width: min(72cqw, 760px);
   height: min(72cqw, 760px);
   border-radius: 50%;
+  animation: hosDawnBreath 12s ease-in-out infinite;
+}
+.hos-scene__dawn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
   background: radial-gradient(
     circle,
     rgba(var(--hos-tone-rgb), 0.26) 0%,
@@ -168,7 +189,6 @@
     transparent 72%
   );
   filter: blur(2px);
-  animation: hosDawnBreath 12s ease-in-out infinite;
 }
 
 /* 轨道环外环最暗最细（远处），内环最亮最粗（近处），三者靠明度差读出前后，而不是靠倾角。 */
@@ -262,10 +282,26 @@
   border-radius: 50%;
   background: var(--hos-tone-bright);
   box-shadow:
-    0 0 8px rgba(var(--hos-tone-rgb), 1),
-    0 0 18px rgba(var(--hos-tone-rgb), 0.75),
-    0 0 32px rgba(var(--hos-tone-rgb), 0.35);
+    0 0 6px rgba(var(--hos-tone-rgb), 0.9),
+    0 0 14px rgba(var(--hos-tone-rgb), 0.6);
   animation: hosOrbitNodePulse 2.2s ease-in-out infinite;
+  isolation: isolate;
+}
+/* 外圈光晕单独放到伪元素上，用 opacity/scale 合成动画替代逐帧重绘 box-shadow。 */
+.hos-scene__orbit-node::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  box-shadow:
+    0 0 10px rgba(var(--hos-tone-rgb), 1),
+    0 0 24px rgba(var(--hos-tone-rgb), 0.8),
+    0 0 40px rgba(var(--hos-tone-rgb), 0.42);
+  opacity: 0.6;
+  animation: hosOrbitNodeGlow 2.2s ease-in-out infinite;
+  animation-delay: inherit;
+  pointer-events: none;
 }
 
 .hos-scene__orbit-node--opp {
@@ -355,6 +391,15 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
+  opacity: 0.85;
+  animation: hosOrbitArcSweep 4.8s linear infinite;
+}
+.hos-scene__orbit-arc::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
   background: conic-gradient(
     from 0deg,
     rgba(var(--hos-tone-rgb), 0) 0deg,
@@ -382,8 +427,6 @@
     transparent 100%
   );
   filter: blur(0.4px);
-  opacity: 0.85;
-  animation: hosOrbitArcSweep 4.8s linear infinite;
 }
 
 /* 圆心光斑与雷达扫描和三个环同心，尺寸也按同一份 1366 画布标定：160 / 1366 = 11.7cqw、380 / 1366 = 27.8cqw。 */
@@ -413,6 +456,15 @@
   height: 27.8cqw;
   border-radius: 50%;
   transform: translate(-50%, -50%);
+  animation: hosRadarSweep 3.8s linear infinite;
+  opacity: 0.72;
+}
+.hos-scene__radar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
@@ -422,8 +474,6 @@
   );
   mask-image: radial-gradient(circle, transparent 36%, black 37%, black 72%, transparent 73%);
   -webkit-mask-image: radial-gradient(circle, transparent 36%, black 37%, black 72%, transparent 73%);
-  animation: hosRadarSweep 3.8s linear infinite;
-  opacity: 0.72;
   filter: blur(0.3px);
 }
 
@@ -452,6 +502,14 @@
   width: min(36cqw, 380px);
   height: 160px;
   border-radius: 50%;
+  animation: hosAmbientPulse 8s ease-in-out infinite;
+}
+.hos-scene__ambient::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
   background: radial-gradient(
     ellipse,
     rgba(var(--hb-lumen-rgb), 0.32) 0%,
@@ -459,7 +517,6 @@
     transparent 72%
   );
   filter: blur(12px);
-  animation: hosAmbientPulse 8s ease-in-out infinite;
 }
 
 .hos-scene__motes {
@@ -691,6 +748,12 @@
   left: -8%;
   right: -8%;
   height: 24%;
+}
+.hos-scene__mist::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   /* 远景地平线的雾。走 --hos-dawn-rgb —— page.css 里这枚令牌的用途写的就是用 --hos-cool 会变成「制冷的语义色」，两枚都是错档。 */
   background: linear-gradient(
     90deg,
@@ -732,6 +795,14 @@
   right: var(--hos-dock-span);
   bottom: 14%;
   height: 120px;
+  pointer-events: none;
+  animation: hosHorizonGlow 9s ease-in-out infinite;
+}
+.hos-scene__horizon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   background: radial-gradient(
     ellipse 70% 100% at 32% 100%,
     rgba(var(--hos-tone-rgb), 0.14) 0%,
@@ -740,8 +811,6 @@
     transparent 76%
   );
   filter: blur(8px);
-  pointer-events: none;
-  animation: hosHorizonGlow 9s ease-in-out infinite;
 }
 
 .hos-scene__vignette {
@@ -962,22 +1031,39 @@
   align-items: flex-start;
 }
 
-.hos-scene__mark-wrap {
+.hos-scene__mark-stack {
   position: relative;
   flex: 0 0 auto;
   width: clamp(80px, 7.8cqw, 108px);
   height: clamp(80px, 7.8cqw, 108px);
   display: grid;
   place-items: center;
+}
+/* 外发光放在不裁剪的兄弟层上，只做 opacity/scale 合成呼吸，徽标本体不再逐帧重绘 box-shadow。 */
+.hos-scene__mark-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  box-shadow:
+    0 0 42px rgba(var(--hos-tone-rgb), 0.32),
+    0 0 26px rgba(var(--hos-tone-rgb), 0.16);
+  opacity: 0.6;
+  animation: hosMarkBreath 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+.hos-scene__mark-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
   border-radius: 24px;
   border: 1px solid rgba(var(--hos-tone-rgb), 0.32);
   /* 底板走夜空族令牌而不是写死的两个十六进制：它是场景里最亮的一块「面」，徽标底板会变成画面上一块不跟队形的青灰。 */
   background: linear-gradient(145deg, rgba(var(--hos-sky-high-rgb), 0.78) 0%, rgba(var(--hos-sky-deep-rgb), 0.58) 100%);
-  box-shadow:
-    0 0 36px rgba(var(--hos-tone-rgb), 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   overflow: hidden;
-  animation: hosMarkBreath 3.6s ease-in-out infinite;
 }
 
 .hos-scene__mark-sheen {
@@ -1024,14 +1110,12 @@
 @keyframes hosMarkBreath {
   0%,
   100% {
-    box-shadow:
-      0 0 26px rgba(var(--hos-tone-rgb), 0.16),
-      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    opacity: 0.5;
+    transform: scale(0.96);
   }
   50% {
-    box-shadow:
-      0 0 42px rgba(var(--hos-tone-rgb), 0.32),
-      inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    opacity: 1;
+    transform: scale(1.03);
   }
 }
 
@@ -1414,17 +1498,21 @@
   100% {
     transform: scale(0.85);
     opacity: 0.7;
-    box-shadow:
-      0 0 6px rgba(var(--hos-tone-rgb), 0.7),
-      0 0 14px rgba(var(--hos-tone-rgb), 0.4);
   }
   50% {
     transform: scale(1.25);
     opacity: 1;
-    box-shadow:
-      0 0 10px rgba(var(--hos-tone-rgb), 1),
-      0 0 24px rgba(var(--hos-tone-rgb), 0.8),
-      0 0 40px rgba(var(--hos-tone-rgb), 0.4);
+  }
+}
+@keyframes hosOrbitNodeGlow {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.16);
   }
 }
 
@@ -1761,7 +1849,8 @@ html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__bra
 html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__dossier,
 html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__dossier-dot,
 html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__live-dot,
-html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__mark-wrap,
+html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__mark-glow,
+html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__orbit-node::before,
 html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__mark-sheen,
 html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__accent::after,
 html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__nodes i {
@@ -1823,6 +1912,11 @@ html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__orb
   opacity: 0.85 !important;
 }
 
+html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__mark-glow,
+html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__orbit-node::before {
+  opacity: 0.8 !important;
+}
+
 html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-scene__orbit-tick {
   opacity: 0.7 !important;
 }
@@ -1836,7 +1930,7 @@ html[data-hos-motion="frozen"] .hos-scene__stars--near {
   opacity: 0.85 !important;
 }
 
-/* ambient 解冻白名单（平板）。雷达 / 轨道弧（`.hos-scene__radar` / `.hos-scene__orbit-arc`）：都带 `filter: blur()`，旋转时必须重新栅格化。 */
+/* ambient 解冻白名单（平板）。雷达 / 轨道弧（`.hos-scene__radar` / `.hos-scene__orbit-arc`）的模糊层已下沉到静态伪元素，旋转只走合成。 */
 html[data-hos-motion="ambient"] .hos-scene__stage .hos-scene__hex::before {
   animation: hosHexDrift 36s linear infinite !important;
 }
@@ -1852,4 +1946,14 @@ html[data-hos-motion="ambient"] .hos-scene__stage .hos-scene__stars--far {
 html[data-hos-motion="ambient"] .hos-scene__stage .hos-scene__stars--near {
   animation: hosStarField 8s ease-in-out infinite !important;
   animation-delay: -2s;
+}
+
+/* 页面隐藏 / 场景离屏时暂停全部无限动画（保留终态画面，不改变视觉参数）。 */
+html[data-hos-page-hidden] .hos-scene *,
+html[data-hos-page-hidden] .hos-scene *::before,
+html[data-hos-page-hidden] .hos-scene *::after,
+.hos-scene[data-hos-offscreen] *,
+.hos-scene[data-hos-offscreen] *::before,
+.hos-scene[data-hos-offscreen] *::after {
+  animation-play-state: paused !important;
 }

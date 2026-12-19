@@ -299,7 +299,6 @@ export function useNotificationsViewAnalytics(
   /** 组件是否已卸载：阻止在途动态 import 继续创建/更新图表 */
   let chartsDisposed = false
   /** 挂载后 120ms 的二次渲染兜底定时器，卸载时必须清除 */
-  let fallbackRenderTimer: number | null = null
   // 5 个 ResizeObserver 的 stop 句柄
   let stopSourceResize: (() => void) | null = null
   let stopLevelResize: (() => void) | null = null
@@ -417,8 +416,7 @@ export function useNotificationsViewAnalytics(
       charts[key] = chartModule.getOrInitChart(el)
     }
     if (chartsDisposed || !charts[key]) return
-    charts[key]!.setOption(builder(), true)
-    charts[key]!.resize()
+    charts[key]!.setOption(builder(), { notMerge: false, replaceMerge: ['series'] })
   }
 
   /**
@@ -449,11 +447,13 @@ export function useNotificationsViewAnalytics(
   /** 渲染 5 张图表并绑定点击下钻。 */
   async function renderCharts() {
     if (chartsDisposed) return
-    await ensureChart('time', timeChartRef.value, buildTimeOption)
-    await ensureChart('read', readChartRef.value, buildReadOption)
-    await ensureChart('source', sourceChartRef.value, buildSourceOption)
-    await ensureChart('level', levelChartRef.value, buildLevelOption)
-    await ensureChart('rank', rankChartRef.value, buildRankOption)
+    await Promise.all([
+      ensureChart('time', timeChartRef.value, buildTimeOption),
+      ensureChart('read', readChartRef.value, buildReadOption),
+      ensureChart('source', sourceChartRef.value, buildSourceOption),
+      ensureChart('level', levelChartRef.value, buildLevelOption),
+      ensureChart('rank', rankChartRef.value, buildRankOption),
+    ])
     if (chartsDisposed) return
     bindChartClicks()
   }
@@ -464,10 +464,6 @@ export function useNotificationsViewAnalytics(
    */
   function disposeCharts() {
     chartsDisposed = true
-    if (fallbackRenderTimer !== null) {
-      window.clearTimeout(fallbackRenderTimer)
-      fallbackRenderTimer = null
-    }
     for (const stop of [stopSourceResize, stopLevelResize, stopRankResize, stopTimeResize, stopReadResize]) stop?.()
     stopSourceResize = stopLevelResize = stopRankResize = stopTimeResize = stopReadResize = null
     for (const key of Object.keys(charts) as ChartKey[]) {
@@ -479,11 +475,17 @@ export function useNotificationsViewAnalytics(
   /** 为 5 张图表绑定 ResizeObserver，容器尺寸变化时 resize 对应 echarts 实例。 */
   function bindResizeObservers() {
     if (chartsDisposed) return
-    stopTimeResize = observeChartResize(timeChartRef.value, () => charts.time?.resize())
-    stopReadResize = observeChartResize(readChartRef.value, () => charts.read?.resize())
-    stopSourceResize = observeChartResize(sourceChartRef.value, () => charts.source?.resize())
-    stopLevelResize = observeChartResize(levelChartRef.value, () => charts.level?.resize())
-    stopRankResize = observeChartResize(rankChartRef.value, () => charts.rank?.resize())
+    const bindKey = (key: ChartKey, el: HTMLElement | null) =>
+      observeChartResize(el, () => {
+        // 容器从隐藏/零尺寸变为可见时，实例可能尚未创建：补一次渲染。
+        if (charts[key]) charts[key]!.resize()
+        else scheduleRender()
+      })
+    stopTimeResize = bindKey('time', timeChartRef.value)
+    stopReadResize = bindKey('read', readChartRef.value)
+    stopSourceResize = bindKey('source', sourceChartRef.value)
+    stopLevelResize = bindKey('level', levelChartRef.value)
+    stopRankResize = bindKey('rank', rankChartRef.value)
   }
 
   // 重渲染调度：合并同一轮内的多次触发。图表 option 构建 + echarts.setOption + resize
@@ -541,16 +543,12 @@ export function useNotificationsViewAnalytics(
     nextTick(scheduleRender)
   })
 
-  // 挂载：nextTick 等 DOM 渲染完成 → 渲染 + 绑定 resize，再延时 120ms 二次渲染兜底
+  // 挂载：nextTick 等 DOM 渲染完成 → 绑定 resize + 渲染（隐藏容器由 ResizeObserver 补渲染）
   onMounted(() => {
     nextTick(() => {
       if (chartsDisposed) return
-      void renderCharts()
       bindResizeObservers()
-      fallbackRenderTimer = window.setTimeout(() => {
-        fallbackRenderTimer = null
-        if (!chartsDisposed) void renderCharts()
-      }, 120)
+      void renderCharts()
     })
   })
 

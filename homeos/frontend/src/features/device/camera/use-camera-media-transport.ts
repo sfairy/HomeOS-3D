@@ -1,6 +1,7 @@
 /** 与 3D / mountCameraMedia 对齐：HLS → 12s/致命错误切 MJPEG（无 query）→ 7s 再快照。唯一例外是「播放地址失效」：HA 一路流只有一个 hls token，流 worker 重建后旧地址 404，此时必须先重新向 `/api/camera_hls` 换票再试（见 `isExpiredStreamAddressError`），因为后面两条降级路对通用摄像头都是死的（MJPEG 空体、快照 500）。 */
 import { resolveCameraHlsPlayUrl } from '@/kernel/ha'
 import { logger } from '@/kernel/core/logger'
+import { createVisibilityInterval, type VisibilityTimerHandle } from '@/kernel/core/visibility-timer'
 import { ensureHls, isExpiredStreamAddressError, type HlsCtor } from '@/domain/camera/camera'
 
 type HlsInstance = InstanceType<HlsCtor>
@@ -30,7 +31,7 @@ export async function startCameraMediaTransport(
   let generation = 0
   let hlsTimer = 0
   let mjpegTimer = 0
-  let mjpegPollTimer = 0
+  let mjpegPollTimer: VisibilityTimerHandle | null = null
   let triedSnapshot = false
   let snapshotFailures = 0
   let hasStarted = false
@@ -39,10 +40,10 @@ export async function startCameraMediaTransport(
   const clearTimers = () => {
     window.clearTimeout(hlsTimer)
     window.clearTimeout(mjpegTimer)
-    window.clearInterval(mjpegPollTimer)
+    mjpegPollTimer?.dispose()
+    mjpegPollTimer = null
     hlsTimer = 0
     mjpegTimer = 0
-    mjpegPollTimer = 0
   }
 
   const markReady = () => {
@@ -100,9 +101,10 @@ export async function startCameraMediaTransport(
   }
 
   const armMjpegWatch = (probeGen: number) => {
-    window.clearInterval(mjpegPollTimer)
+    mjpegPollTimer?.dispose()
+    mjpegPollTimer = null
     window.clearTimeout(mjpegTimer)
-    mjpegPollTimer = window.setInterval(() => {
+    mjpegPollTimer = createVisibilityInterval(() => {
       if (stopped || probeGen !== generation) return
       if ((mode === 'legacy' || mode === 'snapshot') && imageEl.naturalWidth > 0) markReady()
     }, 250)

@@ -439,18 +439,42 @@ export function toggleModuleTabsCore(deps: StageControlsDeps, shouldHideTabs: an
 }
 
 export function animateModuleSwitchCore(deps: StageControlsDeps, switchContent: any) {
-  const previousOpacityList = deps.markerLayerElement.animate
-    ? [...deps.markerLayerElement.children].map((opacityChild) => Number(deps.getComputedStyle(opacityChild).opacity))
-    : []
-  if (
-    (deps.cancelGhostAnimation(),
-    !deps.markerLayerElement.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-  ) {
+  deps.cancelGhostAnimation()
+  const markerLayerElement = deps.markerLayerElement
+  if (!markerLayerElement.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     switchContent()
     return
   }
+  const finishAnimation = (ghostAnimationState: any) => {
+    Promise.all(ghostAnimationState.animations.map((ghostAnimationHandle: any) => ghostAnimationHandle.finished))
+      .then(() => {
+        deps.outgoingGhostAnimation === ghostAnimationState && (deps.cancelGhostAnimation(), deps.syncStageVisibility())
+      })
+      .catch(() => {})
+  }
+  // 标记数量较多时降级为整层淡入，避免 cloneNode 大量节点 + 逐子节点计算样式/动画。
+  const GHOST_CLONE_LIMIT = 40,
+    childCount = markerLayerElement.children.length
+  if (childCount > GHOST_CLONE_LIMIT) {
+    switchContent()
+    const ghostAnimationState = (deps.outgoingGhostAnimation = {
+      ghost: null,
+      animations: [] as any[],
+      outgoing: [],
+    })
+    if (!markerLayerElement.classList.contains('is-concealed'))
+      ghostAnimationState.animations.push(
+        markerLayerElement.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 240,
+          easing: 'linear',
+          fill: 'backwards',
+        }),
+      )
+    finishAnimation(ghostAnimationState)
+    return
+  }
   const childIndexByNode = new Map(
-      [...deps.markerLayerElement.children].map((indexedChild, indexedChildIndex) => [indexedChild, indexedChildIndex]),
+      [...markerLayerElement.children].map((indexedChild, indexedChildIndex) => [indexedChild, indexedChildIndex]),
     ),
     outgoingEntries = deps
       .currentModuleBindings()
@@ -459,16 +483,18 @@ export function animateModuleSwitchCore(deps: StageControlsDeps, switchContent: 
         index: childIndexByNode.get(deps.map.get(outgoingBinding.id)) ?? -1,
       }))
       .filter((outgoingEntry: any) => outgoingEntry.index >= 0),
-    cloneNode = deps.markerLayerElement.cloneNode(true)
-  cloneNode.setAttribute('aria-hidden', 'true'),
-    cloneNode.setAttribute('inert', ''),
-    cloneNode.classList.add('i3d-module-outgoing'),
-    (cloneNode.style.pointerEvents = 'none')
-  for (const ghostButton of cloneNode.querySelectorAll('button'))
-    (ghostButton.style.pointerEvents = 'none'), ghostButton.removeAttribute('id')
-  deps.markerLayerElement.parentNode.append(cloneNode),
-    switchContent(),
-    deps.markerLayerElement.setAttribute('inert', '')
+    cloneNode = markerLayerElement.cloneNode(true)
+  cloneNode.setAttribute('aria-hidden', 'true')
+  cloneNode.setAttribute('inert', '')
+  cloneNode.classList.add('i3d-module-outgoing')
+  cloneNode.style.pointerEvents = 'none'
+  for (const ghostButton of cloneNode.querySelectorAll('button')) {
+    ghostButton.style.pointerEvents = 'none'
+    ghostButton.removeAttribute('id')
+  }
+  markerLayerElement.parentNode.append(cloneNode)
+  switchContent()
+  markerLayerElement.setAttribute('inert', '')
   const ghostAnimationState = (deps.outgoingGhostAnimation = {
     ghost: cloneNode,
     animations: [] as any[],
@@ -477,51 +503,22 @@ export function animateModuleSwitchCore(deps: StageControlsDeps, switchContent: 
       node: cloneNode.children[ghostOutgoingEntry.index],
     })),
   })
-  for (const [ghostChildIndex, ghostChildElement] of [...cloneNode.children].entries())
-    ghostChildElement.hidden ||
-      ghostAnimationState.animations.push(
-        ghostChildElement.animate(
-          [
-            {
-              opacity: previousOpacityList[ghostChildIndex] ?? 1,
-            },
-            {
-              opacity: 0,
-            },
-          ],
-          {
-            duration: 240,
-            easing: 'linear',
-            fill: 'both',
-          },
-        ),
-      )
-  if (!deps.markerLayerElement.classList.contains('is-concealed')) {
-    for (const stageChildElement of deps.markerLayerElement.children)
-      if (!stageChildElement.hidden) {
-        const childOpacity = Number(deps.getComputedStyle(stageChildElement).opacity)
-        ghostAnimationState.animations.push(
-          stageChildElement.animate(
-            [
-              {
-                opacity: 0,
-              },
-              {
-                opacity: childOpacity,
-              },
-            ],
-            {
-              duration: 240,
-              easing: 'linear',
-              fill: 'backwards',
-            },
-          ),
-        )
-      }
+  // 单个 wrapper 透明度动画：子节点自身 opacity 会与父层相乘，视觉上等价于逐子节点动画。
+  ghostAnimationState.animations.push(
+    cloneNode.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 240,
+      easing: 'linear',
+      fill: 'both',
+    }),
+  )
+  if (!markerLayerElement.classList.contains('is-concealed')) {
+    ghostAnimationState.animations.push(
+      markerLayerElement.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 240,
+        easing: 'linear',
+        fill: 'backwards',
+      }),
+    )
   }
-  Promise.all(ghostAnimationState.animations.map((ghostAnimationHandle) => ghostAnimationHandle.finished))
-    .then(() => {
-      deps.outgoingGhostAnimation === ghostAnimationState && (deps.cancelGhostAnimation(), deps.syncStageVisibility())
-    })
-    .catch(() => {})
+  finishAnimation(ghostAnimationState)
 }

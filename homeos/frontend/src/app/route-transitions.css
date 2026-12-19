@@ -99,8 +99,6 @@ html[data-page-assets-pending] {
   height: calc(var(--hos-screen-w, 100vw) * 0.52);
   border-radius: 50%;
   opacity: 0.72;
-  will-change: transform;
-  transform: translate3d(0, 0, 0);
 }
 .homeos-theme-atmosphere::before {
   left: calc(var(--hos-screen-w, 100vw) * -0.18);
@@ -112,11 +110,12 @@ html[data-page-assets-pending] {
   bottom: calc(var(--hos-screen-w, 100vw) * -0.24);
   background: radial-gradient(circle, var(--hos-glow-accent-faint), transparent 68%);
 }
-@media (prefers-reduced-motion: reduce) {
-  .homeos-theme-atmosphere::before,
-  .homeos-theme-atmosphere::after {
-    will-change: auto;
-  }
+/* 页面隐藏或离屏时暂停常驻氛围动画（保留终态视觉）。 */
+html[data-hos-page-hidden] .homeos-theme-atmosphere::before,
+html[data-hos-page-hidden] .homeos-theme-atmosphere::after,
+html[data-hos-page-hidden] .route-fade-enter-active,
+html[data-hos-page-hidden] .route-fade-leave-active {
+  animation-play-state: paused !important;
 }
 
 /* 整屏展示页开关灯背景层（App.vue 仅在 `display` / `homeos` 独立整屏路由挂载）。这些页面没有主布局壳，整屏即布局区域：fixed 铺满视口，顶栏 / 侧栏 / 浮层 / 3D 场景叠在其上；cover 铺满 + 轻微压暗，保证上层文字与 3D 场景可读。 */

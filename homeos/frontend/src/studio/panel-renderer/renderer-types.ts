@@ -30,6 +30,7 @@ type ComponentControllerHooks = {
   syncBathLightState?: (...args: any[]) => any
   toggleBathLight?: (...args: any[]) => any
   syncLineChartState?: (...args: any[]) => any
+  syncLineChartHistory?: () => boolean
   cleanupLineChartHover?: () => void
   setDreamCurtainRetracted?: (...args: any[]) => any
   isDreamCurtainRetracted?: () => boolean

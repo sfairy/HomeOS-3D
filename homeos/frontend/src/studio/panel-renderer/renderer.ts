@@ -162,6 +162,7 @@ import {
   releaseRetainedInteraction3d,
   INTERACTION3D_RETAIN_TTL_MS,
   cleanupRenderedComponent,
+  pruneComponentVisibility,
   registerRuntimeStateHandler,
   registerHistoryChartRefresher,
   applyRuntimeStateHandlers,
@@ -541,7 +542,11 @@ export class PanelRenderer {
       (this.boundPageCacheResume = () => this.resumeRuntime()),
       (this.unbindPageCacheSuspend = onPageCacheSuspend(this.boundPageCacheSuspend)),
       (this.unbindPageCacheResume = onPageCacheResume(this.boundPageCacheResume)),
-      (this.historyPollTimer = window.setInterval(() => this.refreshHistorySeries(), 30000)),
+      // 历史轮询仅在页面可见且当前存在历史曲线控件时触发，隐藏或无关页面不空转/不发请求。
+      (this.historyPollTimer = window.setInterval(() => {
+        if (document.visibilityState === 'hidden' || !this.document || !this.historyChartRefreshers.size) return
+        this.refreshHistorySeries()
+      }, 30000)),
       window.visualViewport?.addEventListener('resize', this.boundResize),
       window.addEventListener('orientationchange', this.boundResize),
       window.addEventListener('online', this.boundReconnect),
@@ -1478,6 +1483,7 @@ export class PanelRenderer {
       this.syncActiveGroup(),
       this.syncSelection(),
       this.runtimeEffectImageLoader.pruneDisconnected(),
+      pruneComponentVisibility(this),
       this.scheduleInteraction3dPrewarm()
   }
   ['registerRuntimeStateHandler'](

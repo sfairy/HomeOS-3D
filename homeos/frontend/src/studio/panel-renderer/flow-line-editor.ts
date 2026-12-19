@@ -1,6 +1,7 @@
 import { normalizeFlowLine, flowLinePath, constrainFlowPoint, fitFlowLinePath } from '../shared/flow-line-model'
 import { renderFlowLine } from './registry/flow-line'
 import { createSvgElement as createSvgElementFromFactory } from '@/studio/shared/util/dom'
+import { createPointerFrameController } from '@/studio/shared/util/pointer-frame'
 let activeEditorInstance: any = null
 /** 路径编辑器选项：由 inspector 的 pathEditorContext 动态拼装后透传。 */
 /** 路径下拉增强器的返回句柄（inspector 提供，含 sync/keydown/destroy）。 */
@@ -182,73 +183,101 @@ export function openFlowLinePathEditor(
           transformPoint([fitPointX * clientWidth, fitPointY * clientHeight], overlayToCanvasTransform),
         ),
       )
-  function renderEditorPreview() {
-    if ((previewNode?.destroyFlowLine?.(), queryEditor('[data-preview]').replaceChildren(), list.length)) {
-      const fittedPath = buildFittedPath(),
-        translate = canvasToOverlayTransform.translate(...fittedPath.origin)
-      ;(previewNode = renderFlowLine(
-        {
-          ...flowLineItem,
-          position: {
-            ...flowLineItem.position,
-            ...fittedPath.position,
-          },
-          properties: {
-            ...flowLineProperties,
-            points: fittedPath.points,
-          },
-        },
-        {
-          states: sceneStates,
-        },
-      )),
-        Object.assign(previewNode.style, {
-          position: 'absolute',
-          left: '0',
-          top: '0',
-          width: fittedPath.position.width + 'px',
-          height: fittedPath.position.height + 'px',
-          transformOrigin: '0 0',
-          transform:
-            'matrix(' +
-            translate.a +
-            ',' +
-            translate.b +
-            ',' +
-            translate.c +
-            ',' +
-            translate.d +
-            ',' +
-            translate.e +
-            ',' +
-            translate.f +
-            ')',
-        }),
-        queryEditor('[data-preview]').append(previewNode)
+  /** 更新预览节点：已有节点就地更新路径 d / 尺寸 / transform，仅首次或空列表时重建。 */
+  function updatePreviewElement() {
+    const previewHostElement = queryEditor('[data-preview]')
+    if (!list.length) {
+      previewNode?.destroyFlowLine?.()
+      previewNode = null
+      previewHostElement.replaceChildren()
+      return
     }
-    if (
-      ((queryEditor('[data-count]').textContent = list.length + ' / 256 个节点'),
-      (queryEditor('[data-hint]').textContent = isDrawing
-        ? '直接在底图上点击加点，双击 / Enter 完成；Shift 锁轴，Backspace 撤回，Esc 取消重画。'
-        : '拖动节点调整，Shift 锁轴，方向键微调；确认路径后可用编辑历史撤销。'),
-      (queryEditor('[data-finish]').hidden = !isDrawing),
-      (queryEditor('[data-draw]').hidden = isDrawing),
-      (queryEditor('[data-finish]').disabled = list.length < 2),
-      (queryEditor('[data-delete]').disabled = isDrawing || selectedNodeIndex < 0 || list.length <= 2),
-      (queryEditor('[data-insert]').disabled = isDrawing || selectedNodeIndex < 0 || list.length >= 256),
-      (queryEditor('[data-undo]').disabled = isDrawing ? !list.length : !historyEntries.length),
-      (queryEditor('[data-save]').disabled = isSaving || isDrawing || list.length < 2),
-      drawingSvgElement.classList.toggle('drawing', isDrawing),
-      (nodeGroupElement.style.pointerEvents = isDrawing ? 'none' : ''),
-      [...nodeGroupElement.children].forEach((nodeMarkerElement, nodeMarkerIndex) => {
-        nodeMarkerElement.setAttribute(
-          'transform',
-          'translate(' + list[nodeMarkerIndex][0] * clientWidth + ' ' + list[nodeMarkerIndex][1] * clientHeight + ')',
-        ),
-          nodeMarkerElement.classList.toggle('selected', selectedNodeIndex === nodeMarkerIndex)
-      }),
-      isDrawing && pointerPoint && list.length)
-    ) {
+    const fittedPath = buildFittedPath(),
+      translate = canvasToOverlayTransform.translate(...fittedPath.origin),
+      previewWidth = fittedPath.position.width,
+      previewHeight = fittedPath.position.height,
+      previewTransform =
+        'matrix(' +
+        translate.a +
+        ',' +
+        translate.b +
+        ',' +
+        translate.c +
+        ',' +
+        translate.d +
+        ',' +
+        translate.e +
+        ',' +
+        translate.f +
+        ')'
+    if (previewNode?.isConnected) {
+      Object.assign(previewNode.style, {
+        position: 'absolute',
+        left: '0',
+        top: '0',
+        width: previewWidth + 'px',
+        height: previewHeight + 'px',
+        transformOrigin: '0 0',
+        transform: previewTransform,
+      })
+      const previewSvg = previewNode.querySelector('svg')
+      if (previewSvg) {
+        previewSvg.setAttribute('viewBox', '0 0 ' + previewWidth + ' ' + previewHeight)
+        const previewPathData = flowLinePath(
+          fittedPath.points,
+          flowLineProperties.shape,
+          previewWidth,
+          previewHeight,
+          flowLineProperties.radius,
+        )
+        for (const previewPath of previewSvg.querySelectorAll('path')) previewPath.setAttribute('d', previewPathData)
+      }
+      return
+    }
+    previewNode?.destroyFlowLine?.()
+    previewHostElement.replaceChildren()
+    previewNode = renderFlowLine(
+      {
+        ...flowLineItem,
+        position: {
+          ...flowLineItem.position,
+          ...fittedPath.position,
+        },
+        properties: {
+          ...flowLineProperties,
+          points: fittedPath.points,
+        },
+      },
+      {
+        states: sceneStates,
+      },
+    )
+    Object.assign(previewNode.style, {
+      position: 'absolute',
+      left: '0',
+      top: '0',
+      width: previewWidth + 'px',
+      height: previewHeight + 'px',
+      transformOrigin: '0 0',
+      transform: previewTransform,
+    })
+    previewHostElement.append(previewNode)
+  }
+
+  function updateNodeMarkers() {
+    ;[...nodeGroupElement.children].forEach((nodeMarkerElement, nodeMarkerIndex) => {
+      const nodePoint = list[nodeMarkerIndex]
+      if (!nodePoint) return
+      nodeMarkerElement.setAttribute(
+        'transform',
+        'translate(' + nodePoint[0] * clientWidth + ' ' + nodePoint[1] * clientHeight + ')',
+      )
+      nodeMarkerElement.classList.toggle('selected', selectedNodeIndex === nodeMarkerIndex)
+    })
+  }
+
+  function updateGhostPreview() {
+    if (isDrawing && pointerPoint && list.length) {
       const constrainedPoint = constrainFlowPoint(pointerPoint, list.at(-1), isShiftPressed, null, [
         clientWidth,
         clientHeight,
@@ -262,10 +291,45 @@ export function openFlowLinePathEditor(
           clientHeight,
           flowLineProperties.radius,
         ),
-      ),
-        updateAxisGuide(list.at(-1), constrainedPoint.axis)
-    } else drawGhostPathElement.setAttribute('d', ''), updateAxisGuide(null, null)
+      )
+      updateAxisGuide(list.at(-1), constrainedPoint.axis)
+    } else {
+      drawGhostPathElement.setAttribute('d', '')
+      updateAxisGuide(null, null)
+    }
   }
+
+  function renderEditorPreview() {
+    updatePreviewElement()
+    queryEditor('[data-count]').textContent = list.length + ' / 256 个节点'
+    queryEditor('[data-hint]').textContent = isDrawing
+      ? '直接在底图上点击加点，双击 / Enter 完成；Shift 锁轴，Backspace 撤回，Esc 取消重画。'
+      : '拖动节点调整，Shift 锁轴，方向键微调；确认路径后可用编辑历史撤销。'
+    queryEditor('[data-finish]').hidden = !isDrawing
+    queryEditor('[data-draw]').hidden = isDrawing
+    queryEditor('[data-finish]').disabled = list.length < 2
+    queryEditor('[data-delete]').disabled = isDrawing || selectedNodeIndex < 0 || list.length <= 2
+    queryEditor('[data-insert]').disabled = isDrawing || selectedNodeIndex < 0 || list.length >= 256
+    queryEditor('[data-undo]').disabled = isDrawing ? !list.length : !historyEntries.length
+    queryEditor('[data-save]').disabled = isSaving || isDrawing || list.length < 2
+    drawingSvgElement.classList.toggle('drawing', isDrawing)
+    nodeGroupElement.style.pointerEvents = isDrawing ? 'none' : ''
+    updateNodeMarkers()
+    updateGhostPreview()
+  }
+  // 指针移动帧合并：拖拽节点 / 绘制预览每帧最多处理一次最新坐标
+  const dragFrame = createPointerFrameController<any>((pointerMoveEvent) => {
+    if (!activeDragState) return
+    activeDragState.raw = toNormalizedPoint(pointerMoveEvent)
+    isShiftPressed = pointerMoveEvent.shiftKey
+    updateDragPoint()
+  })
+  const drawFrame = createPointerFrameController<any>((pointerMoveEvent) => {
+    if (!isDrawing) return
+    pointerPoint = toNormalizedPoint(pointerMoveEvent)
+    isShiftPressed = pointerMoveEvent.shiftKey
+    updateGhostPreview()
+  })
   function rebuildNodeHandles() {
     nodeGroupElement.replaceChildren(),
       list.forEach((_nodePoint: any, nodeIndex: any) => {
@@ -317,22 +381,24 @@ export function openFlowLinePathEditor(
               renderEditorPreview())
           }),
           draggableNodeElement.addEventListener('pointermove', (pointerMoveEvent: any) => {
-            !activeDragState ||
-              activeDragState.id !== pointerMoveEvent.pointerId ||
-              ((activeDragState.raw = toNormalizedPoint(pointerMoveEvent)),
-              (isShiftPressed = pointerMoveEvent.shiftKey),
-              updateDragPoint())
+            if (!activeDragState || activeDragState.id !== pointerMoveEvent.pointerId) return
+            dragFrame.schedule(pointerMoveEvent)
           })
         const finishDrag = (releaseEvent: any) => {
-          activeDragState?.id === releaseEvent.pointerId &&
-            (activeDragState.remembered &&
-              list[activeDragState.index].every(
-                (movedPointValue: any, movedAxisIndex: any) =>
-                  Math.abs(movedPointValue - activeDragState.origin[movedAxisIndex]) < 1e-9,
-              ) &&
-              (historyEntries.pop(), renderEditorPreview()),
-            (activeDragState = null),
-            updateAxisGuide(null, null))
+          if (activeDragState?.id !== releaseEvent.pointerId) return
+          dragFrame.flush()
+          if (
+            activeDragState?.remembered &&
+            list[activeDragState.index].every(
+              (movedPointValue: any, movedAxisIndex: any) =>
+                Math.abs(movedPointValue - activeDragState.origin[movedAxisIndex]) < 1e-9,
+            )
+          ) {
+            historyEntries.pop()
+            renderEditorPreview()
+          }
+          activeDragState = null
+          updateAxisGuide(null, null)
         }
         draggableNodeElement.addEventListener('pointerup', finishDrag),
           draggableNodeElement.addEventListener('pointercancel', finishDrag),
@@ -357,14 +423,18 @@ export function openFlowLinePathEditor(
         (dragPointValue: any, dragAxisIndex: any) =>
           Math.abs(dragPointValue - list[activeDragState.index][dragAxisIndex]) > 1e-9,
       ) &&
-        (activeDragState.remembered || (pushUndoSnapshot(), (activeDragState.remembered = true)),
+        (activeDragState.remembered ||
+          (pushUndoSnapshot(), (activeDragState.remembered = true), (queryEditor('[data-undo]').disabled = false)),
         (list[activeDragState.index] = constrainedDragPoint.point),
-        renderEditorPreview()),
+        updatePreviewElement(),
+        updateNodeMarkers()),
       updateAxisGuide(activeDragState.origin, constrainedDragPoint.axis)
   }
   function finishDrawing() {
     list.length < 2 ||
-      ((isDrawing = false),
+      (drawFrame.flush(),
+      drawFrame.cancel(),
+      (isDrawing = false),
       (pointerPoint = null),
       (selectedNodeIndex = list.length - 1),
       rebuildNodeHandles(),
@@ -432,14 +502,14 @@ export function openFlowLinePathEditor(
     })
   const pathSelectEnhancer = enhancePathSelect?.(queryEditor('[data-shape]'))
   drawingSvgElement.addEventListener('pointermove', (svgPointerEvent: any) => {
-    !isDrawing ||
-      isSaving ||
-      ((pointerPoint = toNormalizedPoint(svgPointerEvent)),
-      (isShiftPressed = svgPointerEvent.shiftKey),
-      renderEditorPreview())
+    if (!isDrawing || isSaving) return
+    drawFrame.schedule(svgPointerEvent)
   }),
     drawingSvgElement.addEventListener('pointerleave', () => {
-      isDrawing && ((pointerPoint = null), renderEditorPreview())
+      if (!isDrawing) return
+      drawFrame.cancel()
+      pointerPoint = null
+      updateGhostPreview()
     }),
     drawingSvgElement.addEventListener('click', (svgClickEvent: any) => {
       if (!isDrawing || isSaving || svgClickEvent.button !== 0 || svgClickEvent.detail > 1 || list.length >= 256) return
@@ -449,7 +519,7 @@ export function openFlowLinePathEditor(
       ]).point
       ;(list.length &&
         Math.hypot((point[0] - list.at(-1)[0]) * clientWidth, (point[1] - list.at(-1)[1]) * clientHeight) < 2) ||
-        (list.push(point), (pointerPoint = null), rebuildNodeHandles(), drawingSvgElement.focus())
+        (drawFrame.cancel(), list.push(point), (pointerPoint = null), rebuildNodeHandles(), drawingSvgElement.focus())
     }),
     drawingSvgElement.addEventListener('dblclick', (svgDoubleClickEvent: any) => {
       isDrawing && (svgDoubleClickEvent.preventDefault(), finishDrawing())
@@ -477,7 +547,8 @@ export function openFlowLinePathEditor(
     }
     if (
       (keyEvent.key === 'Shift' &&
-        ((isShiftPressed = true), activeDragState ? updateDragPoint() : isDrawing && renderEditorPreview()),
+        ((isShiftPressed = true),
+        activeDragState ? updateDragPoint() : isDrawing ? updateGhostPreview() : renderEditorPreview()),
       keyEvent.target.closest('input,select,textarea'))
     )
       return
@@ -519,7 +590,8 @@ export function openFlowLinePathEditor(
   function handleDocumentKeyUp(keyUpEvent: any) {
     keyUpEvent.stopImmediatePropagation(),
       keyUpEvent.key === 'Shift' &&
-        ((isShiftPressed = false), activeDragState ? updateDragPoint() : renderEditorPreview())
+        ((isShiftPressed = false),
+        activeDragState ? updateDragPoint() : isDrawing ? updateGhostPreview() : renderEditorPreview())
   }
   const resetInteraction = () => {
       ;(isShiftPressed = false), (activeDragState = null), updateAxisGuide(null, null)
@@ -552,6 +624,8 @@ export function openFlowLinePathEditor(
     isSaving ||
       isDestroyed ||
       ((isDestroyed = true),
+      dragFrame.cancel(),
+      drawFrame.cancel(),
       pathSelectEnhancer?.destroy(),
       previewNode?.destroyFlowLine?.(),
       resizeObserver.disconnect(),

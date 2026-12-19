@@ -102,6 +102,100 @@ export function mountVisibleClock(
   }
 }
 
+/**
+ * 共享时钟 ticker：所有 time / date 控件共用按秒 / 按 250ms 对齐的定时器，
+ * 避免面板上每个时钟实例各自 setInterval；页面不可见时暂停，恢复时立即补一次刷新。
+ */
+interface SharedClockSubscriber {
+  includeSeconds: boolean
+  onTick: () => void
+}
+
+const sharedClockSubscribers = new Set<SharedClockSubscriber>()
+let sharedClockSecondTimer: any = null
+let sharedClockFastTimer: any = null
+let sharedClockVisibilityBound = false
+
+function sharedClockDocument(): any {
+  return typeof document === 'undefined' ? null : document
+}
+
+function isSharedClockVisible(): boolean {
+  const visibilityDocument = sharedClockDocument()
+  return !(visibilityDocument?.hidden || visibilityDocument?.visibilityState === 'hidden')
+}
+
+function hasSharedClockSubscriber(includeSeconds: boolean): boolean {
+  for (const subscriber of sharedClockSubscribers) {
+    if (subscriber.includeSeconds === includeSeconds) return true
+  }
+  return false
+}
+
+function runSharedClockTick(includeSeconds: boolean): void {
+  for (const subscriber of sharedClockSubscribers) {
+    if (subscriber.includeSeconds === includeSeconds) subscriber.onTick()
+  }
+}
+
+function clearSharedClockTimers(): void {
+  if (typeof window === 'undefined') return
+  sharedClockSecondTimer !== null && window.clearTimeout(sharedClockSecondTimer)
+  sharedClockFastTimer !== null && window.clearTimeout(sharedClockFastTimer)
+  sharedClockSecondTimer = null
+  sharedClockFastTimer = null
+}
+
+function startSharedClockTimers(): void {
+  if (typeof window === 'undefined' || !isSharedClockVisible()) return
+  if (sharedClockSecondTimer === null && hasSharedClockSubscriber(false)) {
+    // 对齐到整秒边界启动，多个时钟控件在同一帧更新，减少布局抖动次数
+    const alignDelay = Math.max(16, 1000 - (Date.now() % 1000))
+    sharedClockSecondTimer = window.setTimeout(() => {
+      sharedClockSecondTimer = null
+      if (!isSharedClockVisible()) return
+      runSharedClockTick(false)
+      if (!hasSharedClockSubscriber(false)) return
+      sharedClockSecondTimer = window.setInterval(() => runSharedClockTick(false), 1000)
+    }, alignDelay)
+  }
+  if (sharedClockFastTimer === null && hasSharedClockSubscriber(true)) {
+    const alignDelay = Math.max(8, 250 - (Date.now() % 250))
+    sharedClockFastTimer = window.setTimeout(() => {
+      sharedClockFastTimer = null
+      if (!isSharedClockVisible()) return
+      runSharedClockTick(true)
+      if (!hasSharedClockSubscriber(true)) return
+      sharedClockFastTimer = window.setInterval(() => runSharedClockTick(true), 250)
+    }, alignDelay)
+  }
+}
+
+function handleSharedClockVisibilityChange(): void {
+  if (isSharedClockVisible()) {
+    startSharedClockTimers()
+    // 回到前台立即刷新一次，避免等到下一个 tick 才更新显示
+    for (const subscriber of sharedClockSubscribers) subscriber.onTick()
+  } else {
+    clearSharedClockTimers()
+  }
+}
+
+/** 订阅共享时钟；返回取消订阅函数。`includeSeconds` 为 true 时按 250ms 刷新（与既有显示秒行为一致）。 */
+export function subscribeSharedClock(onTick: () => void, includeSeconds = false): () => void {
+  const subscriber: SharedClockSubscriber = { includeSeconds, onTick }
+  sharedClockSubscribers.add(subscriber)
+  if (!sharedClockVisibilityBound) {
+    sharedClockVisibilityBound = true
+    sharedClockDocument()?.addEventListener?.('visibilitychange', handleSharedClockVisibilityChange)
+  }
+  startSharedClockTimers()
+  return () => {
+    sharedClockSubscribers.delete(subscriber)
+    if (!sharedClockSubscribers.size) clearSharedClockTimers()
+  }
+}
+
 export interface ChineseCalendarParts {
   month: string
   dayName: string

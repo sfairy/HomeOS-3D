@@ -2021,17 +2021,42 @@ export function runtimeComponentContent(_self: PanelRenderer, renderHostElement:
     ) || null
   )
 }
+/** 渲染器级稳定回调集合：避免每次组件刷新都重新创建约 15 个箭头闭包。 */
+const runtimeRenderBaseByOwner = new WeakMap<object, Record<string, any>>()
+
+function runtimeRenderOptionBase(self: PanelRenderer): Record<string, any> {
+  const existing = runtimeRenderBaseByOwner.get(self)
+  if (existing) return existing
+  const base: Record<string, any> = {
+    isIconVisible: (iconVisibilityEntityId: any) => self.iconVisibilityState(iconVisibilityEntityId),
+    navigate: (navigationTargetPath: any) => self.navigate(navigationTargetPath),
+    callEntityService: (...serviceCallArgs: [any, any, any, any?]) => self.callEntityService(...serviceCallArgs),
+    sceneActionRequests: (self.sceneActionRequests ||= createSceneActionRequests()),
+    openScenePopup: (scenePopupRecord: any) => self.showScenePopup(scenePopupRecord),
+    openCameraPreview: (interaction3dCameraRecord: any, cameraOptions: any, cameraCallback: any) =>
+      self.openInteraction3dCameraPreview(interaction3dCameraRecord, cameraOptions, cameraCallback),
+    openVacuumDetails: (vacuumComponentRecord: any, vacuumOptions: any, vacuumCallback: any) =>
+      self.openInteraction3dVacuumDetails(vacuumComponentRecord, vacuumOptions, vacuumCallback),
+    onError: (renderErrorObject: any) => self.options.onError?.(renderErrorObject),
+    openEntityDetails: (eventLogWallEntityId: any) => {
+      const entityId = String(eventLogWallEntityId || '').trim()
+      if (!entityId) return
+      navigateInShell(`/device?id=${encodeURIComponent(entityId)}`)
+    },
+    runtimeStateReady: () => self.runtimeSnapshotReady === true,
+  }
+  runtimeRenderBaseByOwner.set(self, base)
+  return base
+}
+
 export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId: any) {
   const refreshComponentRecord = self.componentRecords.get(refreshComponentId),
     refreshHostElement = self.componentHosts.get(refreshComponentId)
   if (!refreshComponentRecord || !refreshHostElement || !refreshHostElement.isConnected) return
   // 隐藏的控件先不动：把这次刷新挂起，等重新显示时由 IntersectionObserver 补一次。
   // 编辑态例外 —— 编辑器里隐藏的控件仍要能被选中并显示数据。
-  //
-  // 判定走 32ms 的短期缓存：`hostIsHidden` 要读 `getClientRects()` + `getComputedStyle()`，
-  // 而一个 120ms 批次里会对每个脏组件各读一次、紧跟着又是一串 DOM 写入 —— 每次都把
-  // 布局标脏再同步重排（实测每组件 2–6ms）。同一批次内的可见性不会变，缓存即可。
-  if (!self.options.editable && hostIsHiddenWithinBatch(refreshHostElement)) {
+  // 可见性由共享 IntersectionObserver 状态表提供，刷新批次内不再逐控件读取布局。
+  if (!self.options.editable && componentIsHiddenWithinBatch(self, String(refreshComponentId), refreshHostElement)) {
     deferComponentRefresh(self, String(refreshComponentId), refreshHostElement, () =>
       refreshRuntimeComponent(self, refreshComponentId),
     )
@@ -2044,7 +2069,9 @@ export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId:
       ?.updateInteraction3d?.(refreshComponentRecord, self.document)
     return
   }
+  const stableRenderOptions = runtimeRenderOptionBase(self)
   const refreshRenderOptions = {
+      ...stableRenderOptions,
       document: self.document,
       page: self.page,
       states: self.states,
@@ -2058,15 +2085,6 @@ export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId:
       getSavedComponent: self.options.getSavedComponent,
       liveMedia: self.options.liveMedia !== false,
       previewState: self.componentPreviewStates.get(refreshComponentId) || 'auto',
-      isIconVisible: (iconVisibilityEntityId: any) => self.iconVisibilityState(iconVisibilityEntityId),
-      navigate: (navigationTargetPath: any) => self.navigate(navigationTargetPath),
-      callEntityService: (...serviceCallArgs: [any, any, any, any?]) => self.callEntityService(...serviceCallArgs),
-      sceneActionRequests: (self.sceneActionRequests ||= createSceneActionRequests()),
-      openScenePopup: (scenePopupRecord: any) => self.showScenePopup(scenePopupRecord),
-      openCameraPreview: (interaction3dCameraRecord: any, cameraOptions: any, cameraCallback: any) =>
-        self.openInteraction3dCameraPreview(interaction3dCameraRecord, cameraOptions, cameraCallback),
-      openVacuumDetails: (vacuumComponentRecord: any, vacuumOptions: any, vacuumCallback: any) =>
-        self.openInteraction3dVacuumDetails(vacuumComponentRecord, vacuumOptions, vacuumCallback),
       runVacuumRoom: (vacuumRoomRecord: any) =>
         self.dispatchAction(
           {
@@ -2086,15 +2104,8 @@ export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId:
             data: {} as Record<string, any>,
           },
         ),
-      onError: (renderErrorObject: any) => self.options.onError?.(renderErrorObject),
-      openEntityDetails: (eventLogWallEntityId: any) => {
-        const entityId = String(eventLogWallEntityId || '').trim()
-        if (!entityId) return
-        navigateInShell(`/device?id=${encodeURIComponent(entityId)}`)
-      },
       registerRuntimeStateHandler: (stateHandlerEntityKey: any, stateHandlerCallback: any) =>
         self.registerRuntimeStateHandler(stateHandlerEntityKey, stateHandlerCallback, refreshComponentId),
-      runtimeStateReady: () => self.runtimeSnapshotReady === true,
       invalidate: () => self.refreshRuntimeComponent(refreshComponentId),
       cleanup: (refreshCleanupCallback: any) =>
         self.registerComponentCleanup(refreshComponentId, refreshCleanupCallback),
@@ -2262,6 +2273,8 @@ export function refreshRuntimeComponents(self: PanelRenderer, dirtyEntityIds: an
       ),
     )
   affectedEntityIdSet.size && self.updateOptimisticToggleVisuals('', affectedEntityIdSet)
+  // 两阶段：先按可见性状态表分流（不读写布局），再只对可见控件执行刷新。
+  const visibleRefreshIds: any[] = []
   for (const renderableComponentKey of affectedComponentIdSet) {
     const renderableComponentRecord = self.componentRecords.get(renderableComponentKey)
     if (
@@ -2272,15 +2285,42 @@ export function refreshRuntimeComponents(self: PanelRenderer, dirtyEntityIds: an
       )
     ) {
       if (renderableComponentRecord.type === 'flow-line') {
-        self.componentHosts
-          .get(renderableComponentKey)
+        const flowLineHost = self.componentHosts.get(renderableComponentKey)
+        if (
+          !self.options.editable &&
+          flowLineHost &&
+          flowLineHost.isConnected &&
+          componentIsHiddenWithinBatch(self, String(renderableComponentKey), flowLineHost)
+        ) {
+          deferComponentRefresh(self, String(renderableComponentKey), flowLineHost, () => {
+            self.componentHosts
+              .get(renderableComponentKey)
+              ?.querySelector('.hb-flow-line')
+              ?.syncFlowLineState?.(self.states.get(renderableComponentRecord.bindings?.entity?.entityId))
+          })
+          continue
+        }
+        flowLineHost
           ?.querySelector('.hb-flow-line')
           ?.syncFlowLineState?.(self.states.get(renderableComponentRecord.bindings?.entity?.entityId))
         continue
       }
-      self.refreshRuntimeComponent(renderableComponentKey)
+      const componentHost = self.componentHosts.get(renderableComponentKey)
+      if (
+        !self.options.editable &&
+        componentHost &&
+        componentHost.isConnected &&
+        componentIsHiddenWithinBatch(self, String(renderableComponentKey), componentHost)
+      ) {
+        deferComponentRefresh(self, String(renderableComponentKey), componentHost, () =>
+          refreshRuntimeComponent(self, renderableComponentKey),
+        )
+      } else {
+        visibleRefreshIds.push(renderableComponentKey)
+      }
     }
   }
+  for (const visibleComponentId of visibleRefreshIds) self.refreshRuntimeComponent(visibleComponentId)
 }
 export function applyEditorComponentUpdates(
   self: PanelRenderer,
@@ -2709,6 +2749,9 @@ type PauseState = {
   observer: IntersectionObserver | null
   pending: Map<string, ResumeCallback>
   hosts: Map<string, HTMLElement>
+  /** 可见性状态表：由 IntersectionObserver 异步维护，刷新批次内零布局读取 */
+  visibility: Map<string, boolean>
+  hostToComponent: Map<HTMLElement, string>
 }
 
 const stateByOwner = new WeakMap<object, PauseState>()
@@ -2716,9 +2759,45 @@ const stateByOwner = new WeakMap<object, PauseState>()
 function stateFor(owner: object): PauseState {
   const existing = stateByOwner.get(owner)
   if (existing) return existing
-  const created: PauseState = { observer: null, pending: new Map(), hosts: new Map() }
+  const created: PauseState = {
+    observer: null,
+    pending: new Map(),
+    hosts: new Map(),
+    visibility: new Map(),
+    hostToComponent: new Map(),
+  }
   stateByOwner.set(owner, created)
   return created
+}
+
+function ensureComponentObserved(state: PauseState, componentId: string, host: HTMLElement): void {
+  const previousHost = state.hosts.get(componentId)
+  if (previousHost === host) return
+  if (previousHost) {
+    state.hostToComponent.delete(previousHost)
+    state.observer?.unobserve(previousHost)
+  }
+  state.hosts.set(componentId, host)
+  state.hostToComponent.set(host, componentId)
+  // 新挂载控件默认按可见处理：首轮刷新不被延迟，随后由 observer 异步修正隐藏状态
+  if (!state.visibility.has(componentId)) state.visibility.set(componentId, true)
+  if (typeof IntersectionObserver === 'function') {
+    state.observer ??= createObserver(state)
+    state.observer?.observe(host)
+  }
+}
+
+/** 刷新批次内的可见性判定：优先读状态表；无 IntersectionObserver 时回退同步检查。 */
+function componentIsHiddenWithinBatch(
+  owner: object,
+  componentId: string,
+  host: HTMLElement | null | undefined,
+): boolean {
+  if (!host || !host.isConnected) return true
+  if (typeof IntersectionObserver !== 'function') return hostIsHiddenWithinBatch(host)
+  const state = stateFor(owner)
+  ensureComponentObserved(state, componentId, host)
+  return state.visibility.get(componentId) === false
 }
 
 /** 元素当前是否「不可见」到可以暂停。 */
@@ -2761,38 +2840,56 @@ function hostIsHiddenWithinBatch(host: HTMLElement | null | undefined): boolean 
 function deferComponentRefresh(owner: object, componentId: string, host: HTMLElement, resume: ResumeCallback): void {
   const state = stateFor(owner)
   state.pending.set(componentId, resume)
-  if (state.hosts.get(componentId) === host) return
-  state.hosts.set(componentId, host)
-  state.observer ??= createObserver(state)
-  state.observer?.observe(host)
+  ensureComponentObserved(state, componentId, host)
 }
 
 function createObserver(state: PauseState): IntersectionObserver | null {
   if (typeof IntersectionObserver !== 'function') return null
   return new IntersectionObserver((observedEntries) => {
     for (const entry of observedEntries) {
-      if (!entry.isIntersecting) continue
-      // 只处理「重新出现」的：一直在视野内的元素不需要额外动作（它们的刷新本来就会执行）。
-      for (const [componentId, host] of state.hosts) {
-        if (host !== entry.target) continue
-        state.hosts.delete(componentId)
-        state.observer?.unobserve(host)
-        const resume = state.pending.get(componentId)
+      const host = entry.target as HTMLElement
+      const componentId = state.hostToComponent.get(host)
+      if (componentId === undefined) continue
+      let hidden =
+        !entry.isIntersecting || entry.boundingClientRect.width === 0 || entry.boundingClientRect.height === 0
+      if (!hidden) {
+        const view = host.ownerDocument?.defaultView
+        if (view) {
+          const style = view.getComputedStyle(host)
+          hidden = style.display === 'none' || style.visibility === 'hidden'
+        }
+      }
+      state.visibility.set(componentId, !hidden)
+      if (hidden) continue
+      // 重新出现：把期间合并的挂起刷新补一次
+      const resume = state.pending.get(componentId)
+      if (resume) {
         state.pending.delete(componentId)
-        resume?.()
+        resume()
       }
     }
   })
 }
 
-/** 控件被卸载 / 重新挂载时清掉它的观察与待刷新回调。 */
+/** 控件完成刷新后清掉它的待补刷新回调；观察器继续维护可见性状态表。 */
 function forgetComponentRefresh(owner: object, componentId: string): void {
   const state = stateByOwner.get(owner)
   if (!state) return
-  const host = state.hosts.get(componentId)
-  if (host) state.observer?.unobserve(host)
-  state.hosts.delete(componentId)
   state.pending.delete(componentId)
+}
+
+/** 清理已脱离文档的控件条目：避免 hosts/hostToComponent/visibility/pending 长期强引用旧 DOM。 */
+export function pruneComponentVisibility(owner: object): void {
+  const state = stateByOwner.get(owner)
+  if (!state || !state.hosts.size) return
+  for (const [componentId, host] of state.hosts) {
+    if (host.isConnected) continue
+    state.observer?.unobserve(host)
+    state.hosts.delete(componentId)
+    state.hostToComponent.delete(host)
+    state.visibility.delete(componentId)
+    state.pending.delete(componentId)
+  }
 }
 
 /** 销毁渲染器时清空：观察器本身不持有 DOM，但待刷新回调会闭包住整棵组件树。 */
@@ -2802,5 +2899,7 @@ function resetComponentVisibilityPause(owner: object): void {
   state.observer?.disconnect()
   state.pending.clear()
   state.hosts.clear()
+  state.visibility.clear()
+  state.hostToComponent.clear()
   stateByOwner.delete(owner)
 }

@@ -1514,10 +1514,10 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
     refreshCachedDomains()
   }
 
-  // 隐藏期间 patchDerivedChanges 被跳过，派生索引会陈旧；恢复可见时立即（非 debounce）全量重建。
-  // Worker 模式下统一走 rebuildDerivedData()（Worker 全量重建优先），保证基线与主线程索引重新同步。
+  // 隐藏期间 patchDerivedChanges 被跳过，派生索引会陈旧；恢复可见时经统一防抖调度全量重建，
+  // 避免标签页频繁切换 / 浏览器冻结恢复时连续触发多次全量 Worker 克隆。
   onDocumentVisibilityChange((visible) => {
-    if (visible) rebuildDerivedData()
+    if (visible) scheduleRebuildDerived()
   })
 
   return {

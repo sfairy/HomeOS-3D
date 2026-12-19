@@ -2,7 +2,7 @@
   <aside class="media-modal__art">
     <div class="media-modal__art-frame" :class="{ 'media-modal__art-frame--live': isPlaying }">
       <template v-if="viewMode === 'cover'">
-        <img v-if="albumArt" :src="albumArt" class="media-modal__cover-img" :alt="modalTitle" />
+        <img v-if="albumArt" :src="albumArt" class="media-modal__cover-img" :alt="modalTitle" decoding="async" />
         <div v-else class="media-modal__cover-empty">
           <Music :size="72" stroke-width="1" />
         </div>

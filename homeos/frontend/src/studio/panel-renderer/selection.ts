@@ -11,6 +11,7 @@ import {
 } from '@/studio/panel-renderer/controls/door-window-runtime'
 import { syncInteraction3dUiScale } from '../bridge/bridge'
 import { domElement } from '@/studio/shared/util/dom'
+import { createPointerFrameController } from '@/studio/shared/util/pointer-frame'
 import { DraggedComponentEntry } from './renderer-types'
 import { assignComponentIdentifiers, isPrimaryModifierPressed } from './renderer-primitives'
 
@@ -919,8 +920,7 @@ export function startComponentsScale(
     hasStartedScaling = false
   const pointerId = scalePointerEvent.pointerId
   scalePointerEvent.currentTarget.setPointerCapture(pointerId)
-  const scaleMoveHandler = (scaleMoveEvent: any) => {
-      if (scaleMoveEvent.pointerId !== pointerId) return
+  const scaleFrame = createPointerFrameController<any>((scaleMoveEvent) => {
       const hypot = Math.hypot(scaleMoveEvent.clientX - hostCenterX, scaleMoveEvent.clientY - hostCenterY)
       ;(appliedScaleFactor = Math.max(minScaleFactor, Math.min(maxScaleFactor, hypot / initialPointerDistance))),
         (transformPreviewEntries = scaledEntries.map((scaledEntry: any) => {
@@ -939,6 +939,7 @@ export function startComponentsScale(
               ...(scaledEntry.component.style || {}),
               scale: previewScale,
             }),
+            (scaledEntry.host.style.translate = ''),
             (scaledEntry.host.style.left = previewX + 'px'),
             (scaledEntry.host.style.top = previewY + 'px'),
             (scaledEntry.host.style.transform =
@@ -959,18 +960,21 @@ export function startComponentsScale(
         }),
         self.updateMultiSelectionHandleScale(measurementHostElement),
         self.options.onComponentsTransformPreview?.(transformPreviewEntries, self.selectedComponentId)
+    }),
+    scaleMoveHandler = (scaleMoveEvent: any) => {
+      if (scaleMoveEvent.pointerId !== pointerId) return
+      scaleFrame.schedule(scaleMoveEvent)
     },
     scaleEndHandler = (scaleEndEvent: any = null) => {
-      hasStartedScaling ||
-        (scaleEndEvent?.pointerId != null && scaleEndEvent.pointerId !== pointerId) ||
-        ((hasStartedScaling = true),
-        window.removeEventListener('pointermove', scaleMoveHandler, true),
-        window.removeEventListener('pointerup', scaleEndHandler, true),
-        window.removeEventListener('pointercancel', scaleEndHandler, true),
-        window.removeEventListener('blur', scaleEndHandler),
-        appliedScaleFactor !== 1 &&
-          transformPreviewEntries.length &&
-          self.options.onComponentsTransform?.(transformPreviewEntries, self.selectedComponentId))
+      if (hasStartedScaling || (scaleEndEvent?.pointerId != null && scaleEndEvent.pointerId !== pointerId)) return
+      scaleFrame.flush()
+      hasStartedScaling = true
+      window.removeEventListener('pointermove', scaleMoveHandler, true)
+      window.removeEventListener('pointerup', scaleEndHandler, true)
+      window.removeEventListener('pointercancel', scaleEndHandler, true)
+      window.removeEventListener('blur', scaleEndHandler)
+      if (appliedScaleFactor !== 1 && transformPreviewEntries.length)
+        self.options.onComponentsTransform?.(transformPreviewEntries, self.selectedComponentId)
     }
   window.addEventListener('pointermove', scaleMoveHandler, true),
     window.addEventListener('pointerup', scaleEndHandler, true),
@@ -1013,8 +1017,7 @@ export function startComponentsRotate(
     hasRotated = false
   const rotatePointerId = airflowComponentRotateEvent.pointerId
   airflowComponentRotateEvent.currentTarget.setPointerCapture(rotatePointerId)
-  const rotateMoveHandler = (rotateMoveEvent: any) => {
-      if (rotateMoveEvent.pointerId !== rotatePointerId) return
+  const rotateFrame = createPointerFrameController<any>((rotateMoveEvent) => {
       const currentAngle = Math.atan2(
         rotateMoveEvent.clientY - rotationCenterY,
         rotateMoveEvent.clientX - rotationCenterX,
@@ -1052,18 +1055,21 @@ export function startComponentsRotate(
       ;(rotationHostElement.style.transform = 'rotate(' + totalRotationDeg + 'deg)'),
         (rotationHostElement.style.transformOrigin = 'center center'),
         self.options.onComponentsTransformPreview?.(rotatedPreviewEntries, self.selectedComponentId)
+    }),
+    rotateMoveHandler = (rotateMoveEvent: any) => {
+      if (rotateMoveEvent.pointerId !== rotatePointerId) return
+      rotateFrame.schedule(rotateMoveEvent)
     },
     rotateEndHandler = (rotateEndEvent: any = null) => {
-      hasRotated ||
-        (rotateEndEvent?.pointerId != null && rotateEndEvent.pointerId !== rotatePointerId) ||
-        ((hasRotated = true),
-        window.removeEventListener('pointermove', rotateMoveHandler, true),
-        window.removeEventListener('pointerup', rotateEndHandler, true),
-        window.removeEventListener('pointercancel', rotateEndHandler, true),
-        window.removeEventListener('blur', rotateEndHandler),
-        totalRotationDeg !== 0 &&
-          rotatedPreviewEntries.length &&
-          self.options.onComponentsTransform?.(rotatedPreviewEntries, self.selectedComponentId))
+      if (hasRotated || (rotateEndEvent?.pointerId != null && rotateEndEvent.pointerId !== rotatePointerId)) return
+      rotateFrame.flush()
+      hasRotated = true
+      window.removeEventListener('pointermove', rotateMoveHandler, true)
+      window.removeEventListener('pointerup', rotateEndHandler, true)
+      window.removeEventListener('pointercancel', rotateEndHandler, true)
+      window.removeEventListener('blur', rotateEndHandler)
+      if (totalRotationDeg !== 0 && rotatedPreviewEntries.length)
+        self.options.onComponentsTransform?.(rotatedPreviewEntries, self.selectedComponentId)
     }
   window.addEventListener('pointermove', rotateMoveHandler, true),
     window.addEventListener('pointerup', rotateEndHandler, true),
@@ -1168,15 +1174,11 @@ export function startComponentMove(
     hasDragCommitted = false
   const dragPointerId = movePointerEvent.pointerId
   pointerTargetElement.setPointerCapture(dragPointerId),
-    draggableEntries.forEach((movingHostEntry) => movingHostEntry.host.classList.add('moving'))
-  const dragMoveHandler = (dragMoveEvent: any) => {
-      if (dragMoveEvent.pointerId !== dragPointerId) return
-      if (!pointerTargetElement.hasPointerCapture?.(dragPointerId) && pointerTargetElement.isConnected)
-        try {
-          pointerTargetElement.setPointerCapture(dragPointerId)
-        } catch {
-          /* 指针捕获：指针已失效（pointercancel / 元素已卸载）时规范要求抛错，忽略即可 */
-        }
+    draggableEntries.forEach((movingHostEntry) => {
+      movingHostEntry.host.classList.add('moving')
+      movingHostEntry.host.style.willChange = 'transform'
+    })
+  const dragFrame = createPointerFrameController<any>((dragMoveEvent) => {
       !hasGestureStarted &&
         isPrimaryModifierPressed(dragMoveEvent) &&
         ((hasGestureStarted = true), (isOptimisticToggled = false))
@@ -1261,15 +1263,20 @@ export function startComponentMove(
         }
       })
       dragTransforms = dragResultEntries
+      // 预览阶段只写 transform 预览（translate 独立属性，不破坏既有 rotate/scale），
+      // 避免每帧改写 left/top 触发整页布局。
       for (const transformEntry of dragResultEntries) {
+        const dragEntrySource = draggedEntries.find(
+          (entrySource) => entrySource.component.id === transformEntry.componentId,
+        )
+        const previewDeltaX = transformEntry.x - (dragEntrySource?.initialX ?? transformEntry.x)
+        const previewDeltaY = transformEntry.y - (dragEntrySource?.initialY ?? transformEntry.y)
+        const previewTranslate =
+          previewDeltaX === 0 && previewDeltaY === 0 ? '' : `${previewDeltaX}px ${previewDeltaY}px`
         const transformPreviewHostElement = self.componentHosts.get(transformEntry.componentId)
-        transformPreviewHostElement &&
-          ((transformPreviewHostElement.style.left = transformEntry.x + 'px'),
-          (transformPreviewHostElement.style.top = transformEntry.y + 'px'))
+        if (transformPreviewHostElement) transformPreviewHostElement.style.translate = previewTranslate
         const transformOverlayElement = self.componentSelectionOverlays.get(transformEntry.componentId)
-        transformOverlayElement &&
-          ((transformOverlayElement.style.left = transformEntry.x + 'px'),
-          (transformOverlayElement.style.top = transformEntry.y + 'px'))
+        if (transformOverlayElement) transformOverlayElement.style.translate = previewTranslate
       }
       hasDuplicatedComponents ||
         (dragResultEntries.length > 1
@@ -1278,14 +1285,54 @@ export function startComponentMove(
               x: nextPositionX,
               y: nextPositionY,
             }))
+    }),
+    dragMoveHandler = (dragMoveEvent: any) => {
+      if (dragMoveEvent.pointerId !== dragPointerId) return
+      if (!pointerTargetElement.hasPointerCapture?.(dragPointerId) && pointerTargetElement.isConnected)
+        try {
+          pointerTargetElement.setPointerCapture(dragPointerId)
+        } catch {
+          /* 指针捕获：指针已失效（pointercancel / 元素已卸载）时规范要求抛错，忽略即可 */
+        }
+      dragFrame.schedule(dragMoveEvent)
     },
     dragEndHandler = (dragEndEvent: any = null) => {
       if (
         !hasDragCommitted &&
         !(dragEndEvent?.pointerId != null && dragEndEvent.pointerId !== dragPointerId) &&
-        ((hasDragCommitted = true),
-        draggedEntries.forEach((duplicatedCleanupEntry) => duplicatedCleanupEntry.host?.classList.remove('moving')),
-        draggableEntries.forEach((draggedCleanupEntry) => draggedCleanupEntry.host.classList.remove('moving')),
+        (dragFrame.flush(),
+        (hasDragCommitted = true),
+        draggedEntries.forEach((duplicatedCleanupEntry) => {
+          duplicatedCleanupEntry.host?.classList.remove('moving')
+          if (duplicatedCleanupEntry.host) {
+            duplicatedCleanupEntry.host.style.translate = ''
+            duplicatedCleanupEntry.host.style.willChange = ''
+          }
+        }),
+        draggableEntries.forEach((draggedCleanupEntry) => {
+          draggedCleanupEntry.host.classList.remove('moving')
+          draggedCleanupEntry.host.style.translate = ''
+          draggedCleanupEntry.host.style.willChange = ''
+        }),
+        // 落盘时把最终位置写回 left/top（清掉预览 translate），保持与提交后几何一致
+        (() => {
+          for (const finalEntry of draggedEntries) {
+            const finalTransform = dragTransforms.find(
+              (transformRecord) => transformRecord.componentId === finalEntry.component.id,
+            )
+            if (!finalTransform) continue
+            const finalHost = finalEntry.host || self.componentHosts.get(finalEntry.component.id)
+            if (finalHost) {
+              finalHost.style.left = finalTransform.x + 'px'
+              finalHost.style.top = finalTransform.y + 'px'
+            }
+            const finalOverlay = self.componentSelectionOverlays.get(finalEntry.component.id)
+            if (finalOverlay) {
+              finalOverlay.style.left = finalTransform.x + 'px'
+              finalOverlay.style.top = finalTransform.y + 'px'
+            }
+          }
+        })(),
         window.removeEventListener('pointermove', dragMoveHandler, true),
         window.removeEventListener('pointerup', dragEndHandler, true),
         window.removeEventListener('pointercancel', dragEndHandler, true),
@@ -1370,8 +1417,7 @@ export function startDoorWindowPerspective(
     sine = Math.sin(rotationRad)
   let nextCorners = initialCorners,
     hasPerspectiveChanged = false
-  const perspectiveMoveHandler = (perspectiveMoveEvent: any) => {
-      if (perspectiveMoveEvent.pointerId !== perspectiveDragPointerId) return
+  const perspectiveFrame = createPointerFrameController<any>((perspectiveMoveEvent) => {
       const moveDeltaX = (perspectiveMoveEvent.clientX - dragStartClientX) / Math.max(0.001, self.appliedScaleX || 1),
         moveDeltaY = (perspectiveMoveEvent.clientY - dragStartClientY) / Math.max(0.001, self.appliedScaleY || 1),
         localDeltaX = (cosine * moveDeltaX + sine * moveDeltaY) / parentScale,
@@ -1389,19 +1435,31 @@ export function startDoorWindowPerspective(
         self.options.onComponentPropertiesPreview?.(perspectiveComponentRecord.id, {
           perspectiveCorners: nextCorners,
         })
+    }),
+    perspectiveMoveHandler = (perspectiveMoveEvent: any) => {
+      if (perspectiveMoveEvent.pointerId !== perspectiveDragPointerId) return
+      perspectiveFrame.schedule(perspectiveMoveEvent)
     },
     perspectiveEndHandler = (perspectiveEndEvent: any = null) => {
-      hasPerspectiveChanged ||
-        (perspectiveEndEvent?.pointerId != null && perspectiveEndEvent.pointerId !== perspectiveDragPointerId) ||
-        ((hasPerspectiveChanged = true),
-        window.removeEventListener('pointermove', perspectiveMoveHandler, true),
-        window.removeEventListener('pointerup', perspectiveEndHandler, true),
-        window.removeEventListener('pointercancel', perspectiveEndHandler, true),
-        window.removeEventListener('blur', perspectiveEndHandler),
-        JSON.stringify(nextCorners) !== JSON.stringify(initialCorners) &&
-          self.options.onComponentProperties?.(perspectiveComponentRecord.id, {
-            perspectiveCorners: nextCorners,
-          }))
+      if (
+        hasPerspectiveChanged ||
+        (perspectiveEndEvent?.pointerId != null && perspectiveEndEvent.pointerId !== perspectiveDragPointerId)
+      )
+        return
+      perspectiveFrame.flush()
+      hasPerspectiveChanged = true
+      window.removeEventListener('pointermove', perspectiveMoveHandler, true)
+      window.removeEventListener('pointerup', perspectiveEndHandler, true)
+      window.removeEventListener('pointercancel', perspectiveEndHandler, true)
+      window.removeEventListener('blur', perspectiveEndHandler)
+      if (
+        nextCorners.some(
+          (cornerValue: number, cornerIndex: number) => Math.abs(cornerValue - initialCorners[cornerIndex]) > 1e-9,
+        )
+      )
+        self.options.onComponentProperties?.(perspectiveComponentRecord.id, {
+          perspectiveCorners: nextCorners,
+        })
     }
   window.addEventListener('pointermove', perspectiveMoveHandler, true),
     window.addEventListener('pointerup', perspectiveEndHandler, true),
@@ -1431,14 +1489,7 @@ export function startAirflowMove(
     hasAirflowMoved = false
   const airflowPanPointerId = airflowMovePointerEvent.pointerId
   airflowMoveCaptureElement.setPointerCapture(airflowPanPointerId)
-  const airflowMoveHandler = (airflowMovePointer: any) => {
-      if (airflowMovePointer.pointerId !== airflowPanPointerId) return
-      if (!airflowMoveCaptureElement.hasPointerCapture?.(airflowPanPointerId) && airflowMoveCaptureElement.isConnected)
-        try {
-          airflowMoveCaptureElement.setPointerCapture(airflowPanPointerId)
-        } catch {
-          /* 指针捕获：指针已失效（pointercancel / 元素已卸载）时规范要求抛错，忽略即可 */
-        }
+  const airflowMoveFrame = createPointerFrameController<any>((airflowMovePointer) => {
       let airflowDeltaX = airflowMovePointer.clientX - airflowPanStartClientX,
         airflowDeltaY = airflowMovePointer.clientY - airflowPanStartClientY
       airflowMovePointer.shiftKey
@@ -1473,20 +1524,31 @@ export function startAirflowMove(
           airflowOffsetX: airflowNextOffsetX,
           airflowOffsetY: airflowNextOffsetY,
         })
+    }),
+    airflowMoveHandler = (airflowMovePointer: any) => {
+      if (airflowMovePointer.pointerId !== airflowPanPointerId) return
+      if (!airflowMoveCaptureElement.hasPointerCapture?.(airflowPanPointerId) && airflowMoveCaptureElement.isConnected)
+        try {
+          airflowMoveCaptureElement.setPointerCapture(airflowPanPointerId)
+        } catch {
+          /* 指针捕获：指针已失效（pointercancel / 元素已卸载）时规范要求抛错，忽略即可 */
+        }
+      airflowMoveFrame.schedule(airflowMovePointer)
     },
     airflowEndHandler = (airflowEndEvent: any = null) => {
-      hasAirflowMoved ||
-        (airflowEndEvent?.pointerId != null && airflowEndEvent.pointerId !== airflowPanPointerId) ||
-        ((hasAirflowMoved = true),
-        window.removeEventListener('pointermove', airflowMoveHandler, true),
-        window.removeEventListener('pointerup', airflowEndHandler, true),
-        window.removeEventListener('pointercancel', airflowEndHandler, true),
-        window.removeEventListener('blur', airflowEndHandler),
-        (airflowNextOffsetX !== airflowStartOffsetX || airflowNextOffsetY !== airflowStartOffsetY) &&
-          self.options.onComponentProperties?.(airflowMoveComponent.id, {
-            airflowOffsetX: airflowNextOffsetX,
-            airflowOffsetY: airflowNextOffsetY,
-          }))
+      if (hasAirflowMoved || (airflowEndEvent?.pointerId != null && airflowEndEvent.pointerId !== airflowPanPointerId))
+        return
+      airflowMoveFrame.flush()
+      hasAirflowMoved = true
+      window.removeEventListener('pointermove', airflowMoveHandler, true)
+      window.removeEventListener('pointerup', airflowEndHandler, true)
+      window.removeEventListener('pointercancel', airflowEndHandler, true)
+      window.removeEventListener('blur', airflowEndHandler)
+      if (airflowNextOffsetX !== airflowStartOffsetX || airflowNextOffsetY !== airflowStartOffsetY)
+        self.options.onComponentProperties?.(airflowMoveComponent.id, {
+          airflowOffsetX: airflowNextOffsetX,
+          airflowOffsetY: airflowNextOffsetY,
+        })
     }
   window.addEventListener('pointermove', airflowMoveHandler, true),
     window.addEventListener('pointerup', airflowEndHandler, true),
@@ -1518,7 +1580,7 @@ export function startAirflowScale(
       self.syncAirflowLayerGeometry(airflowScaleLayerTarget, airflowScaleComponentRecord, airflowScaleOverlayElement),
         self.updateAirflowHandleScale(airflowScaleComponentRecord, airflowScaleHandleElement)
     },
-    airflowScaleMoveHandler = (airflowScaleMoveEvent: any) => {
+    airflowScaleFrame = createPointerFrameController<any>((airflowScaleMoveEvent) => {
       const airflowPointerDistance = Math.hypot(
         airflowScaleMoveEvent.clientX - airflowCenterX,
         airflowScaleMoveEvent.clientY - airflowCenterY,
@@ -1535,18 +1597,22 @@ export function startAirflowScale(
         self.options.onComponentPropertiesPreview?.(airflowScaleComponentRecord.id, {
           airflowScale: airflowNextScale,
         })
+    }),
+    airflowScaleMoveHandler = (airflowScaleMoveEvent: any) => {
+      airflowScaleFrame.schedule(airflowScaleMoveEvent)
     },
     airflowScaleEndHandler = () => {
-      hasAirflowScaled ||
-        ((hasAirflowScaled = true),
-        currentTarget.removeEventListener('pointermove', airflowScaleMoveHandler),
-        currentTarget.removeEventListener('pointerup', airflowScaleEndHandler),
-        currentTarget.removeEventListener('pointercancel', airflowScaleEndHandler),
-        currentTarget.removeEventListener('lostpointercapture', airflowScaleEndHandler),
-        airflowNextScale !== airflowStartScale &&
-          self.options.onComponentProperties?.(airflowScaleComponentRecord.id, {
-            airflowScale: airflowNextScale,
-          }))
+      if (hasAirflowScaled) return
+      airflowScaleFrame.flush()
+      hasAirflowScaled = true
+      currentTarget.removeEventListener('pointermove', airflowScaleMoveHandler)
+      currentTarget.removeEventListener('pointerup', airflowScaleEndHandler)
+      currentTarget.removeEventListener('pointercancel', airflowScaleEndHandler)
+      currentTarget.removeEventListener('lostpointercapture', airflowScaleEndHandler)
+      if (airflowNextScale !== airflowStartScale)
+        self.options.onComponentProperties?.(airflowScaleComponentRecord.id, {
+          airflowScale: airflowNextScale,
+        })
     }
   currentTarget.addEventListener('pointermove', airflowScaleMoveHandler),
     currentTarget.addEventListener('pointerup', airflowScaleEndHandler),
@@ -1574,7 +1640,7 @@ export function startAirflowRotate(
     hasAirflowRotated = false
   const rotateCaptureElement = airflowRotatePointerEvent.currentTarget
   rotateCaptureElement.setPointerCapture(airflowRotatePointerEvent.pointerId)
-  const airflowRotateMoveHandler = (airflowRotateMoveEvent: any) => {
+  const airflowRotateFrame = createPointerFrameController<any>((airflowRotateMoveEvent) => {
       const currentRotateAngle = Math.atan2(
         airflowRotateMoveEvent.clientY - airflowRotateCenterY,
         airflowRotateMoveEvent.clientX - airflowRotateCenterX,
@@ -1588,18 +1654,22 @@ export function startAirflowRotate(
         self.options.onComponentPropertiesPreview?.(airflowRotateComponent.id, {
           airflowRotation: airflowNextRotation,
         })
+    }),
+    airflowRotateMoveHandler = (airflowRotateMoveEvent: any) => {
+      airflowRotateFrame.schedule(airflowRotateMoveEvent)
     },
     airflowRotateEndHandler = () => {
-      hasAirflowRotated ||
-        ((hasAirflowRotated = true),
-        rotateCaptureElement.removeEventListener('pointermove', airflowRotateMoveHandler),
-        rotateCaptureElement.removeEventListener('pointerup', airflowRotateEndHandler),
-        rotateCaptureElement.removeEventListener('pointercancel', airflowRotateEndHandler),
-        rotateCaptureElement.removeEventListener('lostpointercapture', airflowRotateEndHandler),
-        airflowNextRotation !== airflowStartRotation &&
-          self.options.onComponentProperties?.(airflowRotateComponent.id, {
-            airflowRotation: airflowNextRotation,
-          }))
+      if (hasAirflowRotated) return
+      airflowRotateFrame.flush()
+      hasAirflowRotated = true
+      rotateCaptureElement.removeEventListener('pointermove', airflowRotateMoveHandler)
+      rotateCaptureElement.removeEventListener('pointerup', airflowRotateEndHandler)
+      rotateCaptureElement.removeEventListener('pointercancel', airflowRotateEndHandler)
+      rotateCaptureElement.removeEventListener('lostpointercapture', airflowRotateEndHandler)
+      if (airflowNextRotation !== airflowStartRotation)
+        self.options.onComponentProperties?.(airflowRotateComponent.id, {
+          airflowRotation: airflowNextRotation,
+        })
     }
   rotateCaptureElement.addEventListener('pointermove', airflowRotateMoveHandler),
     rotateCaptureElement.addEventListener('pointerup', airflowRotateEndHandler),
@@ -1629,8 +1699,7 @@ export function startComponentScale(
     hasScaled = false
   const scaleGesturePointerId = scaleComponentPointerEvent.pointerId
   scaleComponentPointerEvent.currentTarget.setPointerCapture(scaleGesturePointerId)
-  const componentScaleMoveHandler = (componentScaleMoveEvent: any) => {
-      if (componentScaleMoveEvent.pointerId !== scaleGesturePointerId) return
+  const componentScaleFrame = createPointerFrameController<any>((componentScaleMoveEvent) => {
       const scalePointerDistance = Math.hypot(
         componentScaleMoveEvent.clientX - scalingCenterX,
         componentScaleMoveEvent.clientY - scalingCenterY,
@@ -1648,23 +1717,31 @@ export function startComponentScale(
         self.options.onComponentTransformPreview?.(scalingComponentRecord.id, {
           scale: scaleNextValue,
         })
+    }),
+    componentScaleMoveHandler = (componentScaleMoveEvent: any) => {
+      if (componentScaleMoveEvent.pointerId !== scaleGesturePointerId) return
+      componentScaleFrame.schedule(componentScaleMoveEvent)
     },
     componentScaleEndHandler = (componentScaleEndEvent: any = null) => {
-      hasScaled ||
-        (componentScaleEndEvent?.pointerId != null && componentScaleEndEvent.pointerId !== scaleGesturePointerId) ||
-        ((hasScaled = true),
-        window.removeEventListener('pointermove', componentScaleMoveHandler, true),
-        window.removeEventListener('pointerup', componentScaleEndHandler, true),
-        window.removeEventListener('pointercancel', componentScaleEndHandler, true),
-        window.removeEventListener('blur', componentScaleEndHandler),
-        (scalingComponentRecord.style = {
-          ...(scalingComponentRecord.style || {}),
+      if (
+        hasScaled ||
+        (componentScaleEndEvent?.pointerId != null && componentScaleEndEvent.pointerId !== scaleGesturePointerId)
+      )
+        return
+      componentScaleFrame.flush()
+      hasScaled = true
+      window.removeEventListener('pointermove', componentScaleMoveHandler, true)
+      window.removeEventListener('pointerup', componentScaleEndHandler, true)
+      window.removeEventListener('pointercancel', componentScaleEndHandler, true)
+      window.removeEventListener('blur', componentScaleEndHandler)
+      scalingComponentRecord.style = {
+        ...(scalingComponentRecord.style || {}),
+        scale: scaleNextValue,
+      }
+      if (scaleNextValue !== scaleStartValue)
+        self.options.onComponentTransform?.(scalingComponentRecord.id, {
           scale: scaleNextValue,
-        }),
-        scaleNextValue !== scaleStartValue &&
-          self.options.onComponentTransform?.(scalingComponentRecord.id, {
-            scale: scaleNextValue,
-          }))
+        })
     }
   window.addEventListener('pointermove', componentScaleMoveHandler, true),
     window.addEventListener('pointerup', componentScaleEndHandler, true),
@@ -1692,8 +1769,7 @@ export function startComponentRotate(
     hasRotatedComponent = false
   const rotateGesturePointerId = rotateComponentPointerEvent.pointerId
   rotateComponentPointerEvent.currentTarget.setPointerCapture(rotateGesturePointerId)
-  const componentRotateMoveHandler = (componentRotateMoveEvent: any) => {
-      if (componentRotateMoveEvent.pointerId !== rotateGesturePointerId) return
+  const componentRotateFrame = createPointerFrameController<any>((componentRotateMoveEvent) => {
       const currentComponentAngle = Math.atan2(
         componentRotateMoveEvent.clientY - rotatingCenterY,
         componentRotateMoveEvent.clientX - rotatingCenterX,
@@ -1707,23 +1783,31 @@ export function startComponentRotate(
         self.options.onComponentTransformPreview?.(rotatingComponentRecord.id, {
           rotation: componentNextRotation,
         })
+    }),
+    componentRotateMoveHandler = (componentRotateMoveEvent: any) => {
+      if (componentRotateMoveEvent.pointerId !== rotateGesturePointerId) return
+      componentRotateFrame.schedule(componentRotateMoveEvent)
     },
     componentRotateEndHandler = (componentRotateEndEvent: any = null) => {
-      hasRotatedComponent ||
-        (componentRotateEndEvent?.pointerId != null && componentRotateEndEvent.pointerId !== rotateGesturePointerId) ||
-        ((hasRotatedComponent = true),
-        window.removeEventListener('pointermove', componentRotateMoveHandler, true),
-        window.removeEventListener('pointerup', componentRotateEndHandler, true),
-        window.removeEventListener('pointercancel', componentRotateEndHandler, true),
-        window.removeEventListener('blur', componentRotateEndHandler),
-        (rotatingComponentRecord.position = {
-          ...(rotatingComponentRecord.position || {}),
+      if (
+        hasRotatedComponent ||
+        (componentRotateEndEvent?.pointerId != null && componentRotateEndEvent.pointerId !== rotateGesturePointerId)
+      )
+        return
+      componentRotateFrame.flush()
+      hasRotatedComponent = true
+      window.removeEventListener('pointermove', componentRotateMoveHandler, true)
+      window.removeEventListener('pointerup', componentRotateEndHandler, true)
+      window.removeEventListener('pointercancel', componentRotateEndHandler, true)
+      window.removeEventListener('blur', componentRotateEndHandler)
+      rotatingComponentRecord.position = {
+        ...(rotatingComponentRecord.position || {}),
+        rotation: componentNextRotation,
+      }
+      if (componentNextRotation !== componentStartRotation)
+        self.options.onComponentTransform?.(rotatingComponentRecord.id, {
           rotation: componentNextRotation,
-        }),
-        componentNextRotation !== componentStartRotation &&
-          self.options.onComponentTransform?.(rotatingComponentRecord.id, {
-            rotation: componentNextRotation,
-          }))
+        })
     }
   window.addEventListener('pointermove', componentRotateMoveHandler, true),
     window.addEventListener('pointerup', componentRotateEndHandler, true),

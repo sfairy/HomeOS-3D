@@ -22,6 +22,7 @@ import { createBreadcrumbStore } from './reload-breadcrumbs'
 import { createStateRevision } from './state-revision'
 import { countStateSend } from '@/kernel/perf/render-counters'
 import { applyStageGpuHint, createStageFrameLazyMountGate, scheduleSlowLoadHint } from './stage-frame-lazy-mount'
+import { disposeStageFrameElement } from './stage/stage-dispose'
 import { hostLoadTiming } from '@/studio/bridge/scene/load-timing'
 import { forwardedStageFlags } from '@/studio/bridge/scene/stage-flags'
 import { vacuumStatusBinding } from '@/studio/shared/device'
@@ -465,6 +466,20 @@ export function mountInteraction3d(
       retryUrl.searchParams.set('frame-retry', String(stageFrameRetryAttempt))
       stageFrameElement.src = retryUrl.pathname + retryUrl.search
     }, retryDelay)
+  }
+  /** 重载换 iframe 时先隐藏旧帧、发 dispose 握手，待 ACK/超时再从 DOM 摘除，避免同步移除导致握手消息丢失。 */
+  function retireStageFrameForReload() {
+    const retiringFrame = stageFrameElement
+    retiringFrame.hidden = true
+    retiringFrame.style.pointerEvents = 'none'
+    for (const childElement of [...hostElement.children])
+      if (childElement !== retiringFrame && childElement !== loadingElement) childElement.remove()
+    stageFrameElement = createStageFrameElement()
+    hostElement.insertBefore(stageFrameElement, loadingElement)
+    void disposeStageFrameElement(retiringFrame).finally(() => retiringFrame.remove())
+    weatherEffects?.dispose()
+    weatherEffects = null
+    weatherGroundQuad = null
   }
   function createStageFrameElement() {
     const frameElement = document.createElement('iframe')
@@ -1794,15 +1809,7 @@ export function mountInteraction3d(
       (lastSentConfigPayload = null),
       (lastLayoutJson = ''),
       (presentationLayout = null),
-      reloadGeneration++ &&
-        (stageFrameElement.removeAttribute('src'),
-        (stageFrameElement = createStageFrameElement()),
-        hostElement.replaceChildren(stageFrameElement, loadingElement),
-        // 天气层是 hostElement 的子节点，重载换 iframe 时会被一并清掉，同步回收控制器。
-        weatherEffects?.dispose(),
-        (weatherEffects = null),
-        // 新舞台会重新发地面投影，旧四边形可能属于上一个户型，先清空。
-        (weatherGroundQuad = null)),
+      reloadGeneration++ && retireStageFrameForReload(),
       setRangeEditingState(false),
       activeRequestsSet.forEach((staleController) => staleController.abort('stale')),
       rejectPendingEdits('户型已切换，请在新户型中重新调整视角。'),
@@ -2563,8 +2570,10 @@ export function mountInteraction3d(
           graphicsRecovery.dispose(),
           window.removeEventListener('blur', releaseHeldInput),
           activeRequestsSet.forEach((abortedRequest) => abortedRequest.abort('lifecycle')),
-          stageFrameElement.removeAttribute('src'),
-          hostElement.replaceChildren()
+          (stageFrameElement.hidden = true),
+          (stageFrameElement.style.pointerEvents = 'none'),
+          hostElement.replaceChildren(stageFrameElement),
+          void disposeStageFrameElement(stageFrameElement).finally(() => stageFrameElement.remove())
       }
     }
   return (

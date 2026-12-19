@@ -94,7 +94,6 @@
 .hb-viewport-transition-mark::after {
   border-color: #ffad43 transparent transparent #ffad43;
   animation: hb-vp-turn 1.35s linear infinite;
-  will-change: transform;
 }
 .hb-viewport-transition[data-tone="light"] .hb-viewport-transition-mark::before {
   border-color: #8a765c47;

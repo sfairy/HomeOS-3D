@@ -211,8 +211,9 @@ async function startHaNativeWebRtc(entityId: string, videoEl: HTMLVideoElement):
     // 返回停止函数：关闭连接、清理资源、通知后端释放会话
     return () => {
       stopped = true
+      remoteStream.getTracks().forEach((track) => track.stop())
       peerConnection.close()
-      videoEl.srcObject = null
+      if (videoEl.srcObject === remoteStream) videoEl.srcObject = null
       if (subscriptionId != null) {
         void closeWebRtcSession({
           entity_id: entityId,
@@ -225,8 +226,9 @@ async function startHaNativeWebRtc(entityId: string, videoEl: HTMLVideoElement):
     // `srcObject` 还挂着一个空的 MediaStream 时，`video.src = blob:` 会被忽略 ——
     // 用户看到的是黑屏而不是 HLS，同时每重试一次就泄漏一条 RTCPeerConnection / 后端订阅。
     stopped = true
+    remoteStream.getTracks().forEach((track) => track.stop())
     peerConnection.close()
-    videoEl.srcObject = null
+    if (videoEl.srcObject === remoteStream) videoEl.srcObject = null
     if (sessionId) {
       void closeWebRtcSession({ entity_id: entityId, subscription_id: sessionId }).catch((err) =>
         logger.debug('[WebRTC] 清理失败会话失败', err),
@@ -254,59 +256,71 @@ async function startGo2RtcWebRtc(wsUrl: string, videoEl: HTMLVideoElement): Prom
   let ws: WebSocket | null = null
   let stopped = false
 
-  // 建立 WebSocket 连接（带超时）
-  await new Promise<void>((resolve, reject) => {
-    ws = new WebSocket(wsUrl)
-    const timeoutId = setTimeout(() => reject(new Error('WebRTC WebSocket 连接超时')), CONNECT_TIMEOUT_MS)
-    ws.onopen = () => {
-      clearTimeout(timeoutId)
-      resolve()
-    }
-    ws.onerror = () => {
-      clearTimeout(timeoutId)
-      reject(new Error('WebRTC WebSocket 连接失败'))
-    }
-  })
-
-  // 本地候选通过 WS 上报
-  peerConnection.onicecandidate = (ev) => {
-    if (!ev.candidate || stopped || !ws || ws.readyState !== WebSocket.OPEN) return
-    ws.send(JSON.stringify({ type: 'webrtc/candidate', value: ev.candidate.candidate }))
-  }
-
-  // 处理 WS 信令消息：answer / candidate / error
-  ws!.onmessage = async (ev) => {
-    try {
-      const msg = JSON.parse(String(ev.data))
-      if (msg.type === 'webrtc/answer' && msg.value) {
-        await peerConnection.setRemoteDescription({ type: 'answer', sdp: msg.value })
-      }
-      if (msg.type === 'webrtc/candidate' && msg.value) {
-        await peerConnection.addIceCandidate({ candidate: msg.value, sdpMid: '0', sdpMLineIndex: 0 })
-      }
-      if (msg.type === 'error') {
-        logger.warn('[WebRTC] go2rtc 错误', msg.value)
-      }
-    } catch (error) {
-      logger.debug('[WebRTC] WS 消息解析失败', error)
-    }
-  }
-
-  const offer = await peerConnection.createOffer()
-  await peerConnection.setLocalDescription(offer)
-  ws!.send(JSON.stringify({ type: 'webrtc/offer', value: offer.sdp }))
-
-  await waitForConnection(peerConnection, (ev) => {
-    if (ev.track) remoteStream.addTrack(ev.track)
-  })
-
-  // 返回停止函数：关闭 WS 与连接、清理资源
-  return () => {
+  const disposeConnection = () => {
     stopped = true
+    remoteStream.getTracks().forEach((track) => track.stop())
     ws?.close()
     ws = null
     peerConnection.close()
-    videoEl.srcObject = null
+    if (videoEl.srcObject === remoteStream) videoEl.srcObject = null
+  }
+
+  try {
+    // 建立 WebSocket 连接（带超时）
+    await new Promise<void>((resolve, reject) => {
+      ws = new WebSocket(wsUrl)
+      const timeoutId = setTimeout(() => {
+        ws?.close()
+        reject(new Error('WebRTC WebSocket 连接超时'))
+      }, CONNECT_TIMEOUT_MS)
+      ws.onopen = () => {
+        clearTimeout(timeoutId)
+        resolve()
+      }
+      ws.onerror = () => {
+        clearTimeout(timeoutId)
+        reject(new Error('WebRTC WebSocket 连接失败'))
+      }
+    })
+
+    // 本地候选通过 WS 上报
+    peerConnection.onicecandidate = (ev) => {
+      if (!ev.candidate || stopped || !ws || ws.readyState !== WebSocket.OPEN) return
+      ws.send(JSON.stringify({ type: 'webrtc/candidate', value: ev.candidate.candidate }))
+    }
+
+    // 处理 WS 信令消息：answer / candidate / error
+    ws!.onmessage = async (ev) => {
+      try {
+        const msg = JSON.parse(String(ev.data))
+        if (msg.type === 'webrtc/answer' && msg.value) {
+          await peerConnection.setRemoteDescription({ type: 'answer', sdp: msg.value })
+        }
+        if (msg.type === 'webrtc/candidate' && msg.value) {
+          await peerConnection.addIceCandidate({ candidate: msg.value, sdpMid: '0', sdpMLineIndex: 0 })
+        }
+        if (msg.type === 'error') {
+          logger.warn('[WebRTC] go2rtc 错误', msg.value)
+        }
+      } catch (error) {
+        logger.debug('[WebRTC] WS 消息解析失败', error)
+      }
+    }
+
+    const offer = await peerConnection.createOffer()
+    await peerConnection.setLocalDescription(offer)
+    ws!.send(JSON.stringify({ type: 'webrtc/offer', value: offer.sdp }))
+
+    await waitForConnection(peerConnection, (ev) => {
+      if (ev.track) remoteStream.addTrack(ev.track)
+    })
+
+    // 返回停止函数：关闭 WS 与连接、清理资源
+    return disposeConnection
+  } catch (error) {
+    // 失败必须自己收尾，否则 <video> 会残留 srcObject，调用方立刻降级到 HLS/MJPEG 时被忽略而黑屏。
+    disposeConnection()
+    throw error
   }
 }
 

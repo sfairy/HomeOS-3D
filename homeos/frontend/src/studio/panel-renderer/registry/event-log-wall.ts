@@ -146,11 +146,24 @@ export function renderEventLogWall(eventLogWallComponent: any, eventLogWallRende
     return eventLogWallEntryElement
   }
 
-  const revealEventLogWallEntries = () => {
-    for (const eventLogWallEnteringRow of eventLogWallListElement.querySelectorAll(
-      '.hb-event-log-wall__entry.is-entering',
-    ))
-      eventLogWallEnteringRow.classList.remove('is-entering')
+  let pendingEnteringEntries: HTMLElement[] = [],
+    revealFrame: number | null = null
+  const scheduleRevealEventLogWallEntry = (entryElement: HTMLElement) => {
+    pendingEnteringEntries.push(entryElement)
+    if (revealFrame !== null) return
+    revealFrame = requestAnimationFrame(() => {
+      revealFrame = null
+      // 只清理本帧新插入的条目，不再全列表 querySelectorAll 扫描。
+      for (const enteringEntry of pendingEnteringEntries) enteringEntry.classList.remove('is-entering')
+      pendingEnteringEntries = []
+    })
+  }
+  const cancelEventLogWallReveal = () => {
+    if (revealFrame !== null) {
+      cancelAnimationFrame(revealFrame)
+      revealFrame = null
+    }
+    pendingEnteringEntries = []
   }
 
   eventLogWallRootElement.pushEvent = (
@@ -200,15 +213,17 @@ export function renderEventLogWall(eventLogWallComponent: any, eventLogWallRende
       )
     )
       return
-    eventLogWallListElement.prepend(createEventLogWallEntryElement(eventLogWallEntry))
+    const eventLogWallEntryElement = createEventLogWallEntryElement(eventLogWallEntry)
+    eventLogWallListElement.prepend(eventLogWallEntryElement)
     while (eventLogWallListElement.children.length > eventLogWallMaxEntries)
       eventLogWallListElement.lastElementChild?.remove()
     eventLogWallScrollElement.scrollTop = 0
-    requestAnimationFrame(revealEventLogWallEntries)
+    scheduleRevealEventLogWallEntry(eventLogWallEntryElement)
     showEventLogWall()
   }
 
   if (eventLogWallEditable) eventLogWallRootElement.classList.add('is-visible', 'is-editing')
   eventLogWallRenderEnvironment.cleanup?.(clearEventLogWallHideTimer)
+  eventLogWallRenderEnvironment.cleanup?.(cancelEventLogWallReveal)
   return eventLogWallRootElement
 }

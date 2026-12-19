@@ -548,7 +548,10 @@ export function createHoverLineChart(
     tooltipMountElement.append(tooltipElement)
   // 悬停重算合并到每帧一次：pointermove 在高刷屏/触控板上可一帧触发多次，而每次都要读多份 rect（读布局会强制同步布局）并重算 tooltip 位置。
   let hoverFrame: number | null = null,
-    pendingHoverEvent: any = null
+    pendingHoverEvent: any = null,
+    currentSeriesRecord = seriesRecord,
+    currentValueSuffix = valueSuffix,
+    currentWindowRange = windowRange
   const applyChartPointerMove = (pointerEvent: any) => {
     const dialogLayerElement =
       tooltipMountElement === tooltipHostElement
@@ -561,13 +564,14 @@ export function createHoverLineChart(
     if (!chartBounds.width) return
     const pointerRatioX = (pointerEvent.clientX - chartBounds.left) / chartBounds.width,
       windowRatio = clampNumberWithFallback(
-        (pointerRatioX - windowRange.start) / Math.max(0.001, windowRange.end - windowRange.start),
+        (pointerRatioX - currentWindowRange.start) / Math.max(0.001, currentWindowRange.end - currentWindowRange.start),
         0,
         1,
         0,
       ),
-      pointerTimestamp = seriesRecord.firstTime + windowRatio * (seriesRecord.lastTime - seriesRecord.firstTime),
-      nearestPoint = findNearestSeriesPoint(seriesRecord.points, pointerTimestamp),
+      pointerTimestamp =
+        currentSeriesRecord.firstTime + windowRatio * (currentSeriesRecord.lastTime - currentSeriesRecord.firstTime),
+      nearestPoint = findNearestSeriesPoint(currentSeriesRecord.points, pointerTimestamp),
       projectedPoint = pointToPercent(nearestPoint),
       hostBounds = tooltipHostElement.getBoundingClientRect(),
       localOffsetX = chartBounds.left - hostBounds.left + (projectedPoint.x / 100) * chartBounds.width,
@@ -603,7 +607,7 @@ export function createHoverLineChart(
       formatTimestamp(nearestPoint.timestamp) +
       '  ' +
       formatLineChartValue(nearestPoint.value, valueFormat) +
-      valueSuffix),
+      currentValueSuffix),
       (tooltipElement.style.position = isTooltipOnHost || isTooltipOnDialogLayer ? 'absolute' : 'fixed'),
       (tooltipElement.style.left = (isTooltipOnHost ? localOffsetX / horizontalScale : dialogLocalLeft) + 'px'),
       (tooltipElement.style.top = (isTooltipOnHost ? localOffsetY / verticalScale : dialogLocalTop) + 'px'),
@@ -652,15 +656,31 @@ export function createHoverLineChart(
     pendingHoverEvent = null
     ;(tooltipElement.hidden = true), (hoverGuideElement.hidden = true), (hoverDotElement.hidden = true)
   }
-  return (
-    chartContainer.addEventListener('pointermove', handleChartPointerMove),
-    chartContainer.addEventListener('pointerleave', handleChartPointerLeave),
-    () => {
-      chartContainer.removeEventListener('pointermove', handleChartPointerMove),
-        chartContainer.removeEventListener('pointerleave', handleChartPointerLeave),
-        tooltipElement.remove()
+  const cleanup = () => {
+    if (hoverFrame !== null) {
+      cancelAnimationFrame(hoverFrame)
+      hoverFrame = null
     }
-  )
+    pendingHoverEvent = null
+    chartContainer.removeEventListener('pointermove', handleChartPointerMove)
+    chartContainer.removeEventListener('pointerleave', handleChartPointerLeave)
+    tooltipElement.remove()
+  }
+  // 历史数据刷新时只替换数据引用，保留现有监听器与 DOM。
+  ;(cleanup as any).update = (
+    nextSeriesRecord: any,
+    nextValueSuffix?: any,
+    nextWindowRange?: { start: number; end: number },
+  ) => {
+    currentSeriesRecord = nextSeriesRecord
+    if (nextValueSuffix !== undefined) currentValueSuffix = nextValueSuffix
+    if (nextWindowRange) currentWindowRange = nextWindowRange
+  }
+  chartContainer.addEventListener('pointermove', handleChartPointerMove)
+  chartContainer.addEventListener('pointerleave', handleChartPointerLeave)
+  return cleanup as (() => void) & {
+    update: (seriesRecord: any, valueSuffix?: any, windowRange?: { start: number; end: number }) => void
+  }
 }
 
 /* 原 types.ts：2D 面板渲染器的共享类型（原从 register-all.ts 抽出） */
@@ -670,6 +690,8 @@ export type ComponentControllerHooks = {
   syncFloorplanAutoDiagramState?: () => void
   hbSyncVacuumMap?: () => void
   syncLineChartState?: (...stateArgs: any[]) => any
+  /** 历史序列刷新时就地更新 path / 渐变 / 悬停几何；返回 false 表示结构变化需要整块重建。 */
+  syncLineChartHistory?: () => boolean
   cleanupLineChartHover?: () => void
   pushEvent?: (...eventArgs: any[]) => any
 }

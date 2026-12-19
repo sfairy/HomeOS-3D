@@ -559,11 +559,15 @@ export function createEnvironmentAirflow({
       updateEffectStates(),
       previousReducedMotion !== prefersReducedMotion() && requestFrame()
   }
+  function hasAnimatingEffect() {
+    for (const anyEffect of effectsByBindingKey.values()) if (needsAnimation(anyEffect)) return true
+    return false
+  }
   function tick(timestampMs: any) {
     if (isDisposed || prefersReducedMotion()) return false
     if (
       (Number.isFinite(timestampMs) || (timestampMs = globalThis.performance?.now() ?? Date.now()),
-      ![...effectsByBindingKey.values()].some(needsAnimation))
+      !hasAnimatingEffect())
     ) {
       for (const anyEffect of effectsByBindingKey.values()) anyEffect.lastTick = null
       return ((lastTickMs = -Infinity), false)
@@ -642,9 +646,7 @@ export function createEnvironmentAirflow({
       setState: setState,
       tick: tick,
       nextDelay() {
-        return !isDisposed && !prefersReducedMotion() && [...effectsByBindingKey.values()].some(needsAnimation)
-          ? 1000 / 30
-          : Infinity
+        return !isDisposed && !prefersReducedMotion() && hasAnimatingEffect() ? 1000 / 30 : Infinity
       },
       dispose() {
         if (!isDisposed) {

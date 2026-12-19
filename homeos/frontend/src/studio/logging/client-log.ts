@@ -62,6 +62,8 @@
   let publicMode = isPublicPage,
     eventQueue: any = [],
     flushTimer: any = null,
+    persistTimer: any = null,
+    queueBytesEstimate = 0,
     isFlushing = false,
     retryDelayMs = 1000,
     nextRetryAt = 0,
@@ -256,6 +258,16 @@
       detailLines
     )
   }
+  function estimateQueueEntryBytes(queuedEntry: any) {
+    const queuedEvent = queuedEntry?.event || {}
+    return (
+      192 +
+      String(queuedEvent.message || '').length +
+      String(queuedEvent.details || '').length +
+      String(queuedEvent.category || '').length +
+      String(queuedEvent.context?.page || '').length
+    )
+  }
   function pruneQueue() {
     const cutoffTime = Date.now() - MAX_EVENT_AGE_MS
     const beforePrune = eventQueue.length
@@ -269,14 +281,22 @@
       lossCounters.capacity += overflow
       lossCounters.count += overflow
     }
-    for (;;) {
-      if (!eventQueue.length || JSON.stringify(eventQueue).length <= MAX_QUEUE_BYTES) break
-      eventQueue.shift()
+    // 用内存字节估算替代整队列 JSON.stringify，避免错误风暴下每次上报都序列化全队列。
+    let estimatedBytes = 0
+    for (const queuedEntry of eventQueue) estimatedBytes += estimateQueueEntryBytes(queuedEntry)
+    while (eventQueue.length && estimatedBytes > MAX_QUEUE_BYTES) {
+      const removedEntry = eventQueue.shift()
+      estimatedBytes -= estimateQueueEntryBytes(removedEntry)
       lossCounters.capacity += 1
       lossCounters.count += 1
     }
+    queueBytesEstimate = Math.max(0, estimatedBytes)
   }
   function persistQueue() {
+    if (persistTimer) {
+      bridgeWindow.clearTimeout(persistTimer)
+      persistTimer = null
+    }
     pruneQueue()
     try {
       eventQueue.length
@@ -285,6 +305,14 @@
     } catch {
       /* 存储写入是 best-effort：隐私模式 / 配额 / 序列化失败都不应影响本次渲染 */
     }
+  }
+  /** 300–500ms 防抖落盘：错误风暴时不再每条日志同步序列化 + 写 sessionStorage。 */
+  function schedulePersistQueue() {
+    if (persistTimer) return
+    persistTimer = bridgeWindow.setTimeout(() => {
+      persistTimer = null
+      persistQueue()
+    }, 400)
   }
   function scheduleFlush(delayMs = 100) {
     flushTimer ||
@@ -321,7 +349,8 @@
         event: eventPayload,
         queuedAt: Date.now(),
       }),
-      persistQueue(),
+      (queueBytesEstimate += estimateQueueEntryBytes({ event: eventPayload })),
+      schedulePersistQueue(),
       scheduleFlush())
   }
   // 主动 abort 产生的拒绝值不该被当成错误上报：可能是 AbortError，也可能是本仓库约定的字符串 reason（render-cache 的 "stale"、renderer 的 "lifecycle"）。它们会经 unhandledrejection 触发这里。
@@ -416,12 +445,15 @@
     pruneQueue()
     queueLossWarning()
     if (!eventQueue.length) {
-      persistQueue()
+      schedulePersistQueue()
       return
     }
     const removeQueuedEntry = (queuedEntry: any) => {
       const queueIndex = eventQueue.indexOf(queuedEntry)
-      queueIndex >= 0 && eventQueue.splice(queueIndex, 1)
+      if (queueIndex >= 0) {
+        eventQueue.splice(queueIndex, 1)
+        queueBytesEstimate = Math.max(0, queueBytesEstimate - estimateQueueEntryBytes(queuedEntry))
+      }
     }
     isFlushing = true
     try {
@@ -483,7 +515,7 @@
     } catch {
       ;(nextRetryAt = Date.now() + retryDelayMs), (retryDelayMs = Math.min(60000, retryDelayMs * 2))
     } finally {
-      ;(isFlushing = false), persistQueue(), scheduleFlush(Math.max(100, nextRetryAt - Date.now()))
+      ;(isFlushing = false), schedulePersistQueue(), scheduleFlush(Math.max(100, nextRetryAt - Date.now()))
     }
   }
   /** fetch 包装器认可的额外字段：调用方通过它附带日志上下文。 */
@@ -732,6 +764,9 @@
     }),
     bridgeWindow.addEventListener('pagehide', () => {
       persistQueue(), flushQueue()
+    }),
+    bridgeWindow.document?.addEventListener?.('visibilitychange', () => {
+      if (bridgeWindow.document.visibilityState === 'hidden') persistQueue()
     })
   try {
     const storedEntries = JSON.parse(bridgeWindow.sessionStorage.getItem(LOG_STORAGE_KEY) || '[]')

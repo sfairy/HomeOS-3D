@@ -1,4 +1,5 @@
 import { withCsrf } from '@/kernel/http/csrf'
+import { createVisibilityInterval, type VisibilityTimerHandle } from '@/kernel/core/visibility-timer'
 
 /* 内容哈希并入本文件的原因：`sha256` 在本仓库的唯一消费者就是这里（渲染缓存按内容指纹复用），单独成文件时调用方要为一个纯函数多记一个模块名。 */
 
@@ -193,11 +194,11 @@ export function createRenderCache({
     isClosed = false,
     errorCooldownUntil = 0
   const staleWatches = new Set<{ isWanted: () => boolean; controller: AbortController }>()
-  let staleWatchTimer: ReturnType<typeof setInterval> | null = null
+  let staleWatchTimer: VisibilityTimerHandle | null = null
   const STALE_POLL_MS = 250
 
   function stopStaleWatchTimer() {
-    if (staleWatchTimer !== null) clearInterval(staleWatchTimer)
+    staleWatchTimer?.dispose()
     staleWatchTimer = null
   }
 
@@ -205,7 +206,8 @@ export function createRenderCache({
     const entry = { isWanted, controller }
     staleWatches.add(entry)
     if (staleWatchTimer === null) {
-      staleWatchTimer = setInterval(() => {
+      // 页面隐藏时暂停「过期取消」轮询；恢复可见时立即补跑一轮再继续周期。
+      staleWatchTimer = createVisibilityInterval(() => {
         for (const watch of staleWatches) {
           if (!watch.isWanted()) {
             watch.controller.abort('stale')

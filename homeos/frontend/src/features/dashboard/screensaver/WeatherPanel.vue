@@ -1,7 +1,9 @@
 <template>
   <div class="ss-panel ss-panel--weather">
     <div class="ss-wx-hero ss-fade-1">
-      <div v-if="ssCfg.showWeatherIcon" class="ss-weather-glyph">{{ weatherIcon }}</div>
+      <div v-if="ssCfg.showWeatherIcon" class="ss-weather-glyph-wrap">
+        <div class="ss-weather-glyph">{{ weatherIcon }}</div>
+      </div>
       <div class="ss-wx-temp-line">
         <span class="ss-wx-temp">{{ weatherTemp }}</span>
         <span class="ss-wx-unit">°</span>

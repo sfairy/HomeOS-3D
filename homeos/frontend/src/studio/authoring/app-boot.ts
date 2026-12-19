@@ -3078,7 +3078,8 @@ export function bootStudio(): void {
       isAutoDiagramEmbed && document.body.classList.add('auto-diagram-embedded')
       // 嵌入舞台（总览 / 展示 iframe）默认透明底：等父页 config 再决定是否显示网格/星空。否则场景 JSON 默认 backgroundVisible:true 会先铺一层不透明背景，房子周围看起来「没铺满」。
       if (isEmbeddedStage) {
-        document.body.classList.add('is-background-hidden')
+        document.body.classList.add('is-background-hidden'),
+          document.documentElement.classList.add('is-background-hidden')
       }
       const planCanvasElement = selectElement('#plan-canvas'),
         planStageElement = selectElement('#plan-stage'),

@@ -248,12 +248,13 @@ export function createRangehoodAirflow({
     },
     tick(nowMs: number) {
       if (isDisposed || !isAvailable) return ((lastTickMs = null), true)
-      if (
-        ![...effectsByKey.values()].some(
-          (entryRecord) => isEffectVisible(entryRecord.model) && (entryRecord.running || entryRecord.effect.active),
-        )
-      )
-        return ((lastTickMs = null), animationCadence.reset(), false)
+      let hasActiveEffect = false
+      for (const entryRecord of effectsByKey.values())
+        if (isEffectVisible(entryRecord.model) && (entryRecord.running || entryRecord.effect.active)) {
+          hasActiveEffect = true
+          break
+        }
+      if (!hasActiveEffect) return ((lastTickMs = null), animationCadence.reset(), false)
       if (animationCadence.take(nowMs) === null) return true
       const elapsedSeconds = lastTickMs === null ? 1 / 30 : Math.min(0.05, Math.max(0, (nowMs - lastTickMs) / 1000))
       lastTickMs = nowMs

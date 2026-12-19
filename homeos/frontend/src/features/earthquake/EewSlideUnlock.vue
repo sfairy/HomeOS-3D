@@ -36,7 +36,9 @@
         aria-hidden="true"
       >
         <span class="eew-slide-handle__ring" />
-        <ChevronRight class="eew-slide-chevron" />
+        <span class="eew-slide-chevron-wrap">
+          <ChevronRight class="eew-slide-chevron" />
+        </span>
       </div>
       <!--
         居中提示文案：

@@ -8,6 +8,7 @@ interface StageCurtainMotionDeps {
   curtainSyncSnapshot: any
   options: any
   deviceStates: any
+  editing: any
   syncCoverIconStates: any
   collectCoverBindings: any
   collectPreviewCovers: any
@@ -27,19 +28,22 @@ export function rebuildCurtainMotionCore(deps: StageCurtainMotionDeps) {
   const modelRoot = deps.mountOptions.modelRoot,
     sceneRevision = deps.mountOptions.sceneRevision,
     mountedDocument = deps.mountOptions.document
+  // 快路径每帧都会走到：配置/设备态对象未变时没有任何图标状态或绑定变化，直接返回，
+  // 不再逐帧重跑 syncCoverIconStates（反馈变化由 tick 路径触发，控制/预览路径也会显式调用）。
+  // 编辑态会影响分组成员的 is-offline 类，必须进入签名，否则进出编辑态图标状态不会刷新。
   if (
     deps.curtainSyncSnapshot?.config === deps.options &&
     deps.curtainSyncSnapshot.states === deps.deviceStates &&
+    deps.curtainSyncSnapshot.editing === deps.editing &&
     deps.curtainSyncSnapshot.root === modelRoot &&
     deps.curtainSyncSnapshot.revision === sceneRevision &&
     deps.curtainSyncSnapshot.source === mountedDocument
-  ) {
-    deps.syncCoverIconStates()
+  )
     return
-  }
   deps.curtainSyncSnapshot = {
     config: deps.options,
     states: deps.deviceStates,
+    editing: deps.editing,
     root: modelRoot,
     revision: sceneRevision,
     source: mountedDocument,

@@ -607,7 +607,6 @@
   transform: scaleX(var(--progress-scale, 0));
   transform-origin: left center;
   transition: transform 0.4s ease;
-  will-change: transform;
 }
 
 .v-progress--dragging .v-progress__fill,

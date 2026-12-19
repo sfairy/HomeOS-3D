@@ -2004,9 +2004,12 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
           placeActor(tickedActor),
           (hasDirtyReflections = true))
       }
-      const isAnimating = [...actorsByBindingId.values()].some(
-        (trackedActor) => !trackedActor.preview || trackedActor.opacity !== 1,
-      )
+      let isAnimating = false
+      for (const trackedActor of actorsByBindingId.values())
+        if (!trackedActor.preview || trackedActor.opacity !== 1) {
+          isAnimating = true
+          break
+        }
       return (flushReflectionFloors(), (isAnimating || shouldRender) && sceneOptions.requestRender?.(), isAnimating)
     },
     anchor(bindingId: any) {

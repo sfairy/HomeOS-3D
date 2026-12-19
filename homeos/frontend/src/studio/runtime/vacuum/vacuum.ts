@@ -1449,7 +1449,9 @@ export function createVacuumMotion(
     roborockPositions: Record<string, any> = {},
     isMotionEnabled = false,
     isDisposed = false,
-    trackingRevision = 0
+    trackingRevision = 0,
+    // 位置/朝向每发生实际变化都要推进该代际：绑定表缓存（collectVacuumBindings）依赖 offset(x/y)。
+    poseRevision = 0
   const publishDynamicRenderObjects = () =>
     sceneHost.setDynamicRenderObjects?.(
       'vacuum',
@@ -1650,6 +1652,7 @@ export function createVacuumMotion(
         disposeMotionEntry(trackedEntry)
         motionEntriesByItemId.delete(trackedItem.id)
         trackingRevision += 1
+        poseRevision += 1
         trackedEntry = null
       }
       if (!matchedModel) continue
@@ -1664,6 +1667,7 @@ export function createVacuumMotion(
         if (!trackedEntry) continue
         motionEntriesByItemId.set(trackedItem.id, trackedEntry)
         trackingRevision += 1
+        poseRevision += 1
       }
       trackedEntry.item = trackedItem
       const telemetry = vacuumTelemetry(trackedItem, entityStates, mapFrame, {
@@ -1683,6 +1687,7 @@ export function createVacuumMotion(
         trackedEntry.angle = telemetry.angle
         trackedEntry.initialized = true
         trackedEntry.dirty = true
+        poseRevision += 1
       }
       trackedEntry.target = telemetry.paused ? null : telemetry
     }
@@ -1714,7 +1719,10 @@ export function createVacuumMotion(
         )
       for (const [itemId, entry] of motionEntriesByItemId)
         (!identityByItemId.has(itemId) || identityByItemId.get(itemId) !== entry.identity) &&
-          (disposeMotionEntry(entry), motionEntriesByItemId.delete(itemId), (trackingRevision += 1))
+          (disposeMotionEntry(entry),
+          motionEntriesByItemId.delete(itemId),
+          (trackingRevision += 1),
+          (poseRevision += 1))
       if (isMotionEnabled) {
         updateMotionEntries()
         for (const [itemId, entry] of motionEntriesByItemId) entry.identity = identityByItemId.get(itemId)
@@ -1793,6 +1801,7 @@ export function createVacuumMotion(
         !animatedEntry.item.traceOnlyTrailDisabled &&
           appendTrailPoint(animatedEntry.item, animatedEntry.x, animatedEntry.y)
       }
+      hasUpdated && (poseRevision += 1)
       return (
         sceneHost.setVacuumMoving?.(isMoving || hasUpdated),
         hasUpdated && (sceneHost.requestDynamicRender ? sceneHost.requestDynamicRender() : sceneHost.requestRender?.()),
@@ -1801,6 +1810,9 @@ export function createVacuumMotion(
     },
     get trackingRevision() {
       return trackingRevision
+    },
+    get poseRevision() {
+      return poseRevision
     },
     hasTracking(trackedEntityId: any) {
       return motionEntriesByItemId.has(trackedEntityId.replace(/^vacuum:/, ''))
@@ -1811,6 +1823,7 @@ export function createVacuumMotion(
       for (const trailItemId of [...trailByItemId.keys()]) disposeTrail(trailItemId)
       motionEntriesByItemId.clear()
       trackingRevision += 1
+      poseRevision += 1
       publishDynamicRenderObjects()
       sceneHost.setVacuumMoving?.(false)
     },

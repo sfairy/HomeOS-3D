@@ -41,7 +41,6 @@
 .studio-loading-mark::after {
   border-color: #ffad43 transparent transparent #ffad43;
   animation: studio-loading-turn 1.5s linear infinite;
-  will-change: transform;
 }
 
 .studio-loading-brand {

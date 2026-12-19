@@ -15,7 +15,28 @@ const emit = defineEmits<{ loaded: [] }>();
 
 const tiles = ref<DeckTile[]>([]);
 const now = ref(Date.now());
+const deckRoot = ref<HTMLElement | null>(null);
 let timer: number | undefined;
+let tickInterval = 0;
+let mounted = false;
+let isVisible = true;
+let observer: IntersectionObserver | null = null;
+
+function stopTimer() {
+  if (timer === undefined) return;
+  window.clearInterval(timer);
+  timer = undefined;
+}
+function startTimer() {
+  if (!mounted || !tickInterval || timer !== undefined || document.hidden || !isVisible) return;
+  timer = window.setInterval(() => {
+    now.value = Date.now();
+  }, tickInterval);
+}
+function handleVisibilityChange() {
+  if (document.hidden) stopTimer();
+  else startTimer();
+}
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse), (hover: none)").matches;
 
@@ -81,25 +102,38 @@ async function load() {
 }
 
 onMounted(async () => {
+  mounted = true;
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+  if (typeof IntersectionObserver === "function" && deckRoot.value) {
+    observer = new IntersectionObserver((entries) => {
+      isVisible = entries[entries.length - 1]?.isIntersecting ?? true;
+      if (isVisible) startTimer();
+      else stopTimer();
+    });
+    observer.observe(deckRoot.value);
+  }
   // 同步命中缓存 → 首帧就有读数（重挂载时不再「隐形一拍」）；再在后台刷一次。
   const cached = deckCache.get(props.page);
   if (cached) tiles.value = cached;
   await load();
-  if (!tiles.value.some((tile) => tile.hook)) return;
-  const tick = calm() ? 30_000 : 1_000;
-  timer = window.setInterval(() => {
-    now.value = Date.now();
-  }, tick);
+  if (!mounted || !tiles.value.some((tile) => tile.hook)) return;
+  tickInterval = calm() ? 30_000 : 1_000;
+  startTimer();
 });
 
 onBeforeUnmount(() => {
-  window.clearInterval(timer);
+  mounted = false;
+  stopTimer();
+  document.removeEventListener("visibilitychange", handleVisibilityChange);
+  observer?.disconnect();
+  observer = null;
 });
 </script>
 
 <template>
   <!-- 容器常驻（不再 `v-if="tiles.length"`）：数据未到时用四格同构占位把高度占住，数据到了只换文本、不动布局。见 script 里 PLACEHOLDER_TILES 的说明。 -->
   <div
+    ref="deckRoot"
     class="hos-deck"
     :class="{ 'is-pending': !tiles.length }"
     role="group"

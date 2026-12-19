@@ -1,6 +1,6 @@
 /** 时钟 / 日期渲染器（从 register-all 拆出）。 */
 import { applyTextOutline, clampNumberWithFallback, normalizeCssColor } from './sync-family'
-import { formatLocalDate, formatLocalTime, formatLunarDate } from '../controls/date-time-runtime'
+import { formatLocalDate, formatLocalTime, formatLunarDate, subscribeSharedClock } from '../controls/date-time-runtime'
 
 export function register(registerComponent: (type: any, def: any) => void) {
   registerComponent('time', {
@@ -30,8 +30,8 @@ export function register(registerComponent: (type: any, def: any) => void) {
           (timePeriodElement.hidden = !formattedTime.suffix)
       }
       updateClockDisplay()
-      const clockTimerId = window.setInterval(updateClockDisplay, timeProperties.showSeconds === true ? 250 : 1000)
-      return (timeRenderEnvironment.cleanup(() => window.clearInterval(clockTimerId)), timeComponentElement)
+      const unsubscribeClock = subscribeSharedClock(updateClockDisplay, timeProperties.showSeconds === true)
+      return (timeRenderEnvironment.cleanup(unsubscribeClock), timeComponentElement)
     },
   })
   registerComponent('date', {
@@ -61,14 +61,19 @@ export function register(registerComponent: (type: any, def: any) => void) {
           (lunarElement.style.letterSpacing = clampNumberWithFallback(dateProperties.lunarSpacing, -20, 100, 1) + 'px'),
           dateComponentElement.append(lunarElement)
       }
+      let lastRenderedDateKey = ''
       const updateDateDisplay = () => {
-        const nowDate = new Date()
+        const nowDate = new Date(),
+          nextDateKey = `${nowDate.getFullYear()}-${nowDate.getMonth()}-${nowDate.getDate()}`
+        if (nextDateKey === lastRenderedDateKey) return
+        lastRenderedDateKey = nextDateKey
         ;(datePrimaryElement.textContent = formatLocalDate(dateProperties, nowDate)),
           lunarElement && (lunarElement.textContent = formatLunarDate(nowDate))
       }
       updateDateDisplay()
-      const dateTimerId = window.setInterval(updateDateDisplay, 30000)
-      return (dateRenderEnvironment.cleanup(() => window.clearInterval(dateTimerId)), dateComponentElement)
+      // 日期复用共享秒级 ticker，只在跨天时真正写回 DOM，不再单独维护 30s 定时器
+      const unsubscribeDateClock = subscribeSharedClock(updateDateDisplay, false)
+      return (dateRenderEnvironment.cleanup(unsubscribeDateClock), dateComponentElement)
     },
   })
 }

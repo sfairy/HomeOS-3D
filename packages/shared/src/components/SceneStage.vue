@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** 入户页场景壳：主应用（注册 / 登录 / 激活 / 恢复）与授权商店（store / setup / admin）共用。 */
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SceneTokens } from '../scene/scene-values'
 
 defineProps<{
@@ -8,10 +9,38 @@ defineProps<{
   /** 应用版本号：由调用方给真源（商店读站点 healthz，主应用读 package.json）。 */
   version: string
 }>()
+
+const root = ref<HTMLElement | null>(null)
+let offscreenObserver: IntersectionObserver | null = null
+
+/** 页面隐藏标记：场景内的无限动画在后台暂停，恢复可见后继续。主应用入口也维护同一属性，重复写入幂等。 */
+function syncPageHiddenAttribute() {
+  if (document.hidden) document.documentElement.setAttribute('data-hos-page-hidden', '1')
+  else document.documentElement.removeAttribute('data-hos-page-hidden')
+}
+
+onMounted(() => {
+  document.addEventListener('visibilitychange', syncPageHiddenAttribute)
+  syncPageHiddenAttribute()
+  if (typeof IntersectionObserver !== 'function' || !root.value) return
+  offscreenObserver = new IntersectionObserver((entries) => {
+    const entry = entries[entries.length - 1]
+    if (!entry || !root.value) return
+    if (entry.isIntersecting) root.value.removeAttribute('data-hos-offscreen')
+    else root.value.setAttribute('data-hos-offscreen', '1')
+  })
+  offscreenObserver.observe(root.value)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', syncPageHiddenAttribute)
+  offscreenObserver?.disconnect()
+  offscreenObserver = null
+})
 </script>
 
 <template>
-  <div class="hos-scene">
+  <div ref="root" class="hos-scene">
     <div class="hos-scene__stage" aria-hidden="true">
       <div class="hos-scene__sky"></div>
       <div class="hos-scene__aurora hos-scene__aurora--a"></div>
@@ -266,9 +295,12 @@ defineProps<{
 
     <header class="hos-scene__head">
       <div class="hos-scene__lockup">
-        <div class="hos-scene__mark-wrap">
-          <span class="hos-scene__mark-sheen" aria-hidden="true"></span>
-          <img :src="values.LOGO_SRC" alt="" class="hos-scene__mark" />
+        <div class="hos-scene__mark-stack">
+          <span class="hos-scene__mark-glow" aria-hidden="true"></span>
+          <div class="hos-scene__mark-wrap">
+            <span class="hos-scene__mark-sheen" aria-hidden="true"></span>
+            <img :src="values.LOGO_SRC" alt="" class="hos-scene__mark" />
+          </div>
         </div>
         <div class="hos-scene__lockup-text">
           <span class="hos-scene__wordmark">

@@ -14,10 +14,22 @@ export function useServerTts() {
   // 同一时刻只保留一个播放器，避免连续两轮回复的声音叠在一起
   let player: HTMLAudioElement | null = null
 
+  function releaseAudio(target: HTMLAudioElement) {
+    try {
+      target.pause()
+      target.removeAttribute('src')
+      target.load()
+    } catch (error) {
+      logger.debug('释放服务端 TTS 音频失败', error)
+    }
+  }
+
   function reset(target: HTMLAudioElement) {
     if (player !== target) return
     player = null
     speaking.value = false
+    // 播完 / 出错同样断开媒体源，释放解码器；否则 <audio> 会一直挂着整段已解码音频。
+    releaseAudio(target)
   }
 
   function stop() {
@@ -25,13 +37,7 @@ export function useServerTts() {
     const current = player
     player = null
     speaking.value = false
-    try {
-      current.pause()
-      current.removeAttribute('src')
-      current.load()
-    } catch (error) {
-      logger.debug('停止服务端 TTS 播放失败', error)
-    }
+    releaseAudio(current)
   }
 
   /**

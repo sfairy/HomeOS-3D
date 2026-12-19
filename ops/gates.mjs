@@ -75,6 +75,10 @@ const GATE_GROUPS = {
     { name: 'check:entity-state-merge', ...bun('run', 'check:entity-state-merge') },
     // 面板图片缓存：淘汰/移除/停止释放 src，effect loadedSources 有界
     { name: 'check:panel-image-cache', ...bun('run', 'check:panel-image-cache') },
+    // 性能生命周期：可见性定时器 / 共享时钟 / client-log 防抖落盘 / 舞台 dispose 握手 / WebGL 释放
+    { name: 'check:perf-lifecycle', ...bun('run', 'check:perf-lifecycle') },
+    // 性能回归门禁：关键帧重滤镜/大阴影、常驻 will-change 等结构问题
+    { name: 'check:perf-audit', ...bun('run', 'check:perf-audit') },
     // 材质链：审计快照/槽位契约/模型规格三份生成物必须与磁盘 GLB 一致
     { name: 'check:model-artifacts', ...bun('run', 'check:model-artifacts') },
     // 材质覆盖：主题槽覆盖率、角色表→主题映射同步（改角色忘同步时画面"选了没反应"）
@@ -301,6 +305,8 @@ const TAG_GROUPS = {
     'check:entity-derived',
     'check:entity-state-merge',
     'check:panel-image-cache',
+    'check:perf-lifecycle',
+    'check:perf-audit',
     'check:model-artifacts',
     'check:material-coverage',
     'check:python-lock',

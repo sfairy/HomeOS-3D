@@ -19,7 +19,6 @@
   background: rgba(0, 0, 0, 0.55);
   -webkit-backdrop-filter: blur(8px) saturate(150%);
   backdrop-filter: blur(8px) saturate(150%);
-  will-change: opacity;
 }
 
 /* 模糊被 7.10e 统一关掉（触屏 / 窄画布 / 静态玻璃）时，遮罩必须自己变实：没有 blur 就只剩 0.55 的黑，后面的按钮与文字会「透」上来抢注意力。 */

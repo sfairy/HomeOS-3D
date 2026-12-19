@@ -60,7 +60,7 @@ async function refresh() {
     <div class="hb-dialog__body">
       <div class="hb-pay-scan">
         <div id="payment-qr">
-          <img v-if="order.qrDataUrl" :src="order.qrDataUrl" alt="支付二维码" width="198" height="198" />
+          <img v-if="order.qrDataUrl" :src="order.qrDataUrl" alt="支付二维码" width="198" height="198" decoding="async" />
         </div>
         <p :id="SCAN_ID" class="hb-pay-scan__hint">
           <i class="fa-duotone fa-regular fa-mobile-notch" aria-hidden="true"></i>

@@ -611,6 +611,7 @@ async function send(raw?: string) {
                     :src="attachment.url"
                     :alt="attachment.name || '摄像头快照'"
                     loading="lazy"
+                    decoding="async"
                   />
                 </a>
               </div>

@@ -171,7 +171,7 @@ def is_interaction_module(path: str) -> bool:
 
 #: 由路由自己下发 ``private, no-cache`` + ETag 的 JSON 端点。必须精确匹配：其它 /api/v1/ 响应仍统一 no-store，避免误放宽缓存语义。
 _REVALIDATABLE_PRIVATE_API = re.compile(
-    r"^/api/v1/(?:projects/[^/]+/draft|assets/(?:version|builtin|user))$"
+    r"^/api/v1/(?:projects/[^/]+/draft|assets/(?:version|builtin|user)|config/project/(?!active(?:/|$))[^/]+)$"
 )
 
 

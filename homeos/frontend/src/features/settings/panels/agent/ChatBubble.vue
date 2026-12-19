@@ -39,7 +39,7 @@
           rel="noopener noreferrer"
           class="agent-chat-bubble__attachment"
         >
-          <img :src="att.url" :alt="att.name || '摄像头快照'" loading="lazy" />
+          <img :src="att.url" :alt="att.name || '摄像头快照'" loading="lazy" decoding="async" />
         </a>
       </div>
       <div v-if="message.confirmation && !message.confirmationAnswered" class="agent-chat-bubble__confirm">

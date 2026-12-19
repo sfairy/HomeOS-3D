@@ -59,9 +59,65 @@ import { applyLabelConfigPatch, labelPatchAffects } from '../state-update-plan'
 import { isWarmSceneStyle, normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { createPopupExtras } from '../../panels/popup-extras'
 import { documentIdOf } from './entry-id'
+import { respondToStageDispose } from './stage-dispose'
 
 export interface StageHandlersHost {
   [key: string]: any
+}
+
+/** 舞台标记的 DOM 差分缓存：避免每次状态同步重复写入同值样式 / class / 属性。 */
+interface MarkerDomCache {
+  styles: Map<string, string>
+  classes: Map<string, boolean>
+  attrs: Map<string, string | null>
+  tempMeasureKey: string
+  tempMeasureHeight: number
+  vacuumMeasureKey: string
+  vacuumMeasureHeight: number
+  securityMeasureKey: string
+  securityMeasureWidth: number
+  securityMeasureHeight: number
+}
+const markerDomCaches = new WeakMap<HTMLElement, MarkerDomCache>()
+function markerDomCache(element: HTMLElement): MarkerDomCache {
+  let cache = markerDomCaches.get(element)
+  if (!cache) {
+    cache = {
+      styles: new Map(),
+      classes: new Map(),
+      attrs: new Map(),
+      tempMeasureKey: '',
+      tempMeasureHeight: 0,
+      vacuumMeasureKey: '',
+      vacuumMeasureHeight: 0,
+      securityMeasureKey: '',
+      securityMeasureWidth: 0,
+      securityMeasureHeight: 0,
+    }
+    markerDomCaches.set(element, cache)
+  }
+  return cache
+}
+function setMarkerStyle(element: HTMLElement, property: string, value: string) {
+  const cache = markerDomCache(element)
+  if (cache.styles.get(property) === value) return
+  cache.styles.set(property, value)
+  if (property.startsWith('--')) element.style.setProperty(property, value)
+  else (element.style as unknown as Record<string, string>)[property] = value
+}
+export function toggleMarkerClass(element: HTMLElement, className: string, active: boolean) {
+  const normalized = !!active,
+    cache = markerDomCache(element)
+  if (cache.classes.get(className) === normalized) return
+  cache.classes.set(className, normalized)
+  element.classList.toggle(className, normalized)
+}
+export function setMarkerAttr(element: HTMLElement, name: string, value: string | null) {
+  const cache = markerDomCache(element)
+  if (cache.attrs.get(name) === value) return
+  cache.attrs.set(name, value)
+  if (value === null) element.removeAttribute(name)
+  else element.setAttribute(name, value)
 }
 
 export function createUpdateDevicePanel(host: StageHandlersHost) {
@@ -476,6 +532,38 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
 }
 
 export function createRenderMarkerPositions(host: StageHandlersHost) {
+  // 相机矩阵逐 float 比对缓存，避免每帧把 32 个矩阵元素拼接成字符串。
+  const lastCameraElements = new Float32Array(32)
+  let lastMarkerWidth = 0,
+    lastMarkerHeight = 0,
+    lastUniformOverviewStack = false,
+    hasCameraMatrixSignature = false,
+    lastMarkerMotionActive = false
+  let markerMotionIdleTimer: ReturnType<typeof setTimeout> | null = null
+  function setMarkerMotionActive(active: boolean) {
+    if (markerMotionIdleTimer !== null) {
+      clearTimeout(markerMotionIdleTimer)
+      markerMotionIdleTimer = null
+    }
+    if (!active) {
+      if (lastMarkerMotionActive) {
+        lastMarkerMotionActive = false
+        host.markerLayerElement.classList.remove('has-marker-motion')
+      }
+      return
+    }
+    if (!lastMarkerMotionActive) {
+      lastMarkerMotionActive = true
+      host.markerLayerElement.classList.add('has-marker-motion')
+    }
+    // 惯性/跟拍等运动结束不一定会再回调一帧：用短尾定时器兜底移除 will-change，避免常驻合成层。
+    markerMotionIdleTimer = setTimeout(() => {
+      markerMotionIdleTimer = null
+      if (!lastMarkerMotionActive) return
+      lastMarkerMotionActive = false
+      host.markerLayerElement.classList.remove('has-marker-motion')
+    }, 180)
+  }
   return function renderMarkerPositions(isForced = false) {
     if (host.isRangeEditorOpen || host.isCameraMoving || host.isControlBusy) return
     ;(host.mountOptions.floorTransitionActive || host.cameraMotionSnapshot) && host.screenOutlines.pause(),
@@ -484,6 +572,7 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
     const isConcealGraceElapsed = host.lastInteractionMs !== null && performance.now() - host.lastInteractionMs >= 240
     if (isConcealGraceElapsed && !host.vacuumWorkingLayerElement.childElementCount) {
       host.lastRenderSignature = ''
+      setMarkerMotionActive(false)
       return
     }
     host.mountOptions.camera.updateMatrixWorld(),
@@ -518,21 +607,44 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
           )
       }
     const isUniformOverviewStack =
-        host.selectedFloorId === 'all' && host.mountOptions.document.uniformOverviewStack === true,
-      renderSignature =
-        markerViewportWidth +
-        ':' +
-        markerViewportHeight +
-        ':' +
-        isUniformOverviewStack +
-        ':' +
-        host.mountOptions.camera.matrixWorld.elements +
-        ':' +
-        host.mountOptions.camera.projectionMatrix.elements
-    if (
-      !(isForced !== true && !host.mountOptions.floorTransitionActive && renderSignature === host.lastRenderSignature)
-    ) {
-      host.lastRenderSignature = renderSignature
+      host.selectedFloorId === 'all' && host.mountOptions.document.uniformOverviewStack === true
+    const worldElements = host.mountOptions.camera.matrixWorld.elements,
+      projectionElements = host.mountOptions.camera.projectionMatrix.elements
+    let isMatrixChanged = !hasCameraMatrixSignature
+    if (!isMatrixChanged) {
+      for (let matrixIndex = 0; matrixIndex < 16; matrixIndex++) {
+        if (lastCameraElements[matrixIndex] !== worldElements[matrixIndex]) {
+          isMatrixChanged = true
+          break
+        }
+      }
+      if (!isMatrixChanged)
+        for (let matrixIndex = 0; matrixIndex < 16; matrixIndex++) {
+          if (lastCameraElements[16 + matrixIndex] !== projectionElements[matrixIndex]) {
+            isMatrixChanged = true
+            break
+          }
+        }
+    }
+    const renderSignatureChanged =
+      host.lastRenderSignature === '' ||
+      markerViewportWidth !== lastMarkerWidth ||
+      markerViewportHeight !== lastMarkerHeight ||
+      isUniformOverviewStack !== lastUniformOverviewStack ||
+      isMatrixChanged
+    if (isForced === true || host.mountOptions.floorTransitionActive || renderSignatureChanged) {
+      host.lastRenderSignature = 'rendered'
+      setMarkerMotionActive(!!host.mountOptions.floorTransitionActive || !!host.cameraMotionSnapshot || isMatrixChanged)
+      lastMarkerWidth = markerViewportWidth
+      lastMarkerHeight = markerViewportHeight
+      lastUniformOverviewStack = isUniformOverviewStack
+      if (isMatrixChanged) {
+        for (let matrixIndex = 0; matrixIndex < 16; matrixIndex++) {
+          lastCameraElements[matrixIndex] = worldElements[matrixIndex]
+          lastCameraElements[16 + matrixIndex] = projectionElements[matrixIndex]
+        }
+        hasCameraMatrixSignature = true
+      }
       for (const layoutMarkerItem of host.markerBindings()) {
         const layoutMarkerSnapshot =
             host.activePointerDrag?.id === layoutMarkerItem.id
@@ -640,29 +752,55 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
 export function createPickMarkerAtPoint(host: StageHandlersHost) {
   return function pickMarkerAtPoint(pickPointerEvent: any, fallbackMarkerId: any) {
     if (host.isEditing) return fallbackMarkerId
-    const hitCandidates: any[] = []
+    const pointerX = pickPointerEvent.clientX,
+      pointerY = pickPointerEvent.clientY
+    // 读阶段：一次性收集候选矩形，先按包含关系裁剪，避免对全部标记逐个 getComputedStyle。
+    const rectCandidates: Array<{
+      id: any
+      element: any
+      rect: DOMRect
+      offsetWidth: number
+      offsetHeight: number
+    }> = []
     for (const [candidateMarkerId, candidateMarkerElement] of host.map) {
       if (candidateMarkerElement.hidden || candidateMarkerElement.disabled || candidateMarkerElement.closest('[inert]'))
         continue
-      const computedStyle2 = window.getComputedStyle(candidateMarkerElement)
-      if (computedStyle2.pointerEvents === 'none' || computedStyle2.visibility === 'hidden') continue
       const candidateMarkerRect = candidateMarkerElement.getBoundingClientRect()
-      candidateMarkerRect.width > 0 &&
-        candidateMarkerRect.height > 0 &&
-        hitCandidates.push({
-          id: candidateMarkerId,
-          rect: candidateMarkerRect,
-          width:
-            ((parseFloat(candidateMarkerElement.style.width) || candidateMarkerElement.offsetWidth) *
-              candidateMarkerRect.width) /
-            candidateMarkerElement.offsetWidth,
-          height:
-            ((parseFloat(candidateMarkerElement.style.height) || candidateMarkerElement.offsetHeight) *
-              candidateMarkerRect.height) /
-            candidateMarkerElement.offsetHeight,
-        })
+      if (candidateMarkerRect.width <= 0 || candidateMarkerRect.height <= 0) continue
+      if (
+        pointerX < candidateMarkerRect.left ||
+        pointerX > candidateMarkerRect.right ||
+        pointerY < candidateMarkerRect.top ||
+        pointerY > candidateMarkerRect.bottom
+      )
+        continue
+      rectCandidates.push({
+        id: candidateMarkerId,
+        element: candidateMarkerElement,
+        rect: candidateMarkerRect,
+        offsetWidth: candidateMarkerElement.offsetWidth,
+        offsetHeight: candidateMarkerElement.offsetHeight,
+      })
     }
-    return nearestMarkerTarget(hitCandidates, pickPointerEvent.clientX, pickPointerEvent.clientY) || fallbackMarkerId
+    if (!rectCandidates.length) return fallbackMarkerId
+    const hitCandidates: any[] = []
+    for (const candidate of rectCandidates) {
+      const computedStyle2 = window.getComputedStyle(candidate.element)
+      if (computedStyle2.pointerEvents === 'none' || computedStyle2.visibility === 'hidden') continue
+      if (!(candidate.offsetWidth > 0 && candidate.offsetHeight > 0)) continue
+      const candidateMarkerRect = candidate.rect
+      hitCandidates.push({
+        id: candidate.id,
+        rect: candidateMarkerRect,
+        width:
+          ((parseFloat(candidate.element.style.width) || candidate.offsetWidth) * candidateMarkerRect.width) /
+          candidate.offsetWidth,
+        height:
+          ((parseFloat(candidate.element.style.height) || candidate.offsetHeight) * candidateMarkerRect.height) /
+          candidate.offsetHeight,
+      })
+    }
+    return nearestMarkerTarget(hitCandidates, pointerX, pointerY) || fallbackMarkerId
   }
 }
 
@@ -903,44 +1041,51 @@ export function createSyncMarkers(host: StageHandlersHost) {
         scaledIconSizeY = iconSize * scaleYFactor,
         scaledHitSizeX = hitSize * scaleXFactor,
         scaledHitSizeY = hitSize * scaleYFactor
-      if (
-        ((syncMarkerElement.style.width = scaledHitSizeX + 'px'),
-        (syncMarkerElement.style.height = scaledHitSizeY + 'px'),
-        syncMarkerItem.isCurtainGroup &&
-          ((syncMarkerElement.style.width =
-            Math.max(scaledHitSizeX, scaledSizeX * 2 + 4 * scaleXFactor, scaledIconSizeX * 2 + 12 * scaleXFactor) +
-            'px'),
-          (syncMarkerElement.style.height =
-            Math.max(scaledHitSizeY, scaledSizeY, scaledIconSizeY + 8 * scaleYFactor) + 'px')),
-        syncMarkerElement.classList.toggle('is-vacuum-status', isVacuumDevice),
-        syncMarkerElement.classList.toggle('is-curtain-group', syncMarkerItem.isCurtainGroup === true),
-        syncMarkerElement.classList.toggle('is-overview-quip', syncMarkerItem.overviewQuip === true),
-        (syncMarkerElement.style.pointerEvents =
-          syncMarkerItem.overviewQuip ||
+      let finalMarkerWidth = scaledHitSizeX,
+        finalMarkerHeight = scaledHitSizeY
+      if (syncMarkerItem.isCurtainGroup) {
+        finalMarkerWidth = Math.max(
+          scaledHitSizeX,
+          scaledSizeX * 2 + 4 * scaleXFactor,
+          scaledIconSizeX * 2 + 12 * scaleXFactor,
+        )
+        finalMarkerHeight = Math.max(scaledHitSizeY, scaledSizeY, scaledIconSizeY + 8 * scaleYFactor)
+      }
+      toggleMarkerClass(syncMarkerElement, 'is-vacuum-status', isVacuumDevice)
+      toggleMarkerClass(syncMarkerElement, 'is-curtain-group', syncMarkerItem.isCurtainGroup === true)
+      toggleMarkerClass(syncMarkerElement, 'is-overview-quip', syncMarkerItem.overviewQuip === true)
+      setMarkerStyle(
+        syncMarkerElement,
+        'pointerEvents',
+        syncMarkerItem.overviewQuip ||
           (syncMarkerItem.passiveSensor && syncMarkerItem.deviceKind !== 'temperature-humidity')
-            ? 'none'
-            : ''),
-        syncMarkerElement.classList.toggle(
-          'is-presence-wave',
-          syncMarkerItem.passiveSensor === true && syncMarkerItem.deviceKind !== 'temperature-humidity',
-        ),
-        syncMarkerElement.classList.toggle(
-          'is-security-label',
-          syncMarkerItem.deviceKind === 'lock' ||
-            syncMarkerItem.deviceKind === 'camera' ||
-            syncMarkerItem.deviceKind === 'presence',
-        ),
-        syncMarkerElement.classList.toggle('is-lock-label', syncMarkerItem.deviceKind === 'lock'),
-        syncMarkerElement.classList.toggle(
-          'is-temperature-humidity',
-          syncMarkerItem.deviceKind === 'temperature-humidity',
-        ),
-        syncMarkerElement.classList.toggle(
-          'is-editable-temperature-humidity',
-          syncMarkerItem.deviceKind === 'temperature-humidity' && host.isEditing,
-        ),
-        syncMarkerItem.deviceKind === 'temperature-humidity')
-      ) {
+          ? 'none'
+          : '',
+      )
+      toggleMarkerClass(
+        syncMarkerElement,
+        'is-presence-wave',
+        syncMarkerItem.passiveSensor === true && syncMarkerItem.deviceKind !== 'temperature-humidity',
+      )
+      toggleMarkerClass(
+        syncMarkerElement,
+        'is-security-label',
+        syncMarkerItem.deviceKind === 'lock' ||
+          syncMarkerItem.deviceKind === 'camera' ||
+          syncMarkerItem.deviceKind === 'presence',
+      )
+      toggleMarkerClass(syncMarkerElement, 'is-lock-label', syncMarkerItem.deviceKind === 'lock')
+      toggleMarkerClass(
+        syncMarkerElement,
+        'is-temperature-humidity',
+        syncMarkerItem.deviceKind === 'temperature-humidity',
+      )
+      toggleMarkerClass(
+        syncMarkerElement,
+        'is-editable-temperature-humidity',
+        syncMarkerItem.deviceKind === 'temperature-humidity' && host.isEditing,
+      )
+      if (syncMarkerItem.deviceKind === 'temperature-humidity') {
         let selector = syncMarkerElement.querySelector('.i3d-temperature-humidity-card')
         if (!selector) {
           selector = createStageElement('span', 'i3d-temperature-humidity-card')
@@ -1020,43 +1165,58 @@ export function createSyncMarkers(host: StageHandlersHost) {
         }
 
         const min = Math.min(maxLabelSize, Math.max(minLabelSize, Number(syncMarkerItem.size) || defaultLabelSize))
-        ;(selector.style.fontSize =
+        setMarkerStyle(
+          selector as HTMLElement,
+          'fontSize',
           Math.min(
             maxLabelIconSize,
             Math.max(minLabelIconSize, Number(syncMarkerItem.iconSize) || defaultLabelIconSize),
-          ) + 'px'),
-          selector.style.setProperty(
-            '--meter-background-opacity',
-            String(Number.isFinite(syncMarkerItem.opacity) ? Math.min(1, Math.max(0, syncMarkerItem.opacity)) : 1),
-          ),
-          (selector.style.width = min + 'px'),
-          layoutEnvironmentReadings(selector, syncMarkerItem.columns),
-          (selector.style.transformOrigin = 'top left'),
-          (selector.style.transform = 'scale(' + scaleXFactor + ', ' + scaleYFactor + ')'),
-          (syncMarkerElement.style.width =
-            Math.min(maxLabelSize, Math.max(minLabelSize, Number(syncMarkerItem.size) || defaultLabelSize)) *
-              scaleXFactor +
-            'px'),
-          (syncMarkerElement.style.height = Math.max(44, selector.offsetHeight || 48) * scaleYFactor + 'px'),
-          syncMarkerElement.setAttribute('role', host.isEditing ? 'button' : 'group'),
-          host.isEditing
-            ? syncMarkerElement.setAttribute('tabindex', '0')
-            : syncMarkerElement.removeAttribute('tabindex')
+          ) + 'px',
+        )
+        setMarkerStyle(
+          selector as HTMLElement,
+          '--meter-background-opacity',
+          String(Number.isFinite(syncMarkerItem.opacity) ? Math.min(1, Math.max(0, syncMarkerItem.opacity)) : 1),
+        )
+        setMarkerStyle(selector as HTMLElement, 'width', min + 'px')
+        layoutEnvironmentReadings(selector, syncMarkerItem.columns)
+        setMarkerStyle(selector as HTMLElement, 'transformOrigin', 'top left')
+        setMarkerStyle(selector as HTMLElement, 'transform', 'scale(' + scaleXFactor + ', ' + scaleYFactor + ')')
+        finalMarkerWidth = min * scaleXFactor
+        const tempMeasureKey =
+            min +
+            '|' +
+            iconSize +
+            '|' +
+            scaleYFactor +
+            '|' +
+            (syncMarkerItem.showMetricNames !== false) +
+            '|' +
+            syncMarkerItem.columns +
+            '|' +
+            (selector.textContent || ''),
+          markerCache = markerDomCache(syncMarkerElement)
+        if (markerCache.tempMeasureKey !== tempMeasureKey) {
+          markerCache.tempMeasureKey = tempMeasureKey
+          markerCache.tempMeasureHeight = Math.max(44, selector.offsetHeight || 48)
+        }
+        finalMarkerHeight = markerCache.tempMeasureHeight * scaleYFactor
+        setMarkerAttr(syncMarkerElement, 'role', host.isEditing ? 'button' : 'group')
+        setMarkerAttr(syncMarkerElement, 'tabindex', host.isEditing ? '0' : null)
       }
-      syncMarkerElement.classList.toggle('is-car-status', syncMarkerItem.deviceKind === 'smallcar')
+      toggleMarkerClass(syncMarkerElement, 'is-car-status', syncMarkerItem.deviceKind === 'smallcar')
       /** 车辆：标签与车模共用 `clickAction`；未开启交互时保持穿透，别抢 3D 拾取。 */
       if (syncMarkerItem.deviceKind === 'smallcar') {
         updateCarCard(syncMarkerElement, syncMarkerItem, host.deviceStates)
         const isCarInteractive = host.isEditing || (host.isControlReady && syncMarkerItem.clickAction !== 'none')
-        ;(syncMarkerElement.style.pointerEvents = isCarInteractive ? '' : 'none'),
-          (syncMarkerElement.style.cursor = isCarInteractive ? 'pointer' : ''),
-          syncMarkerElement.setAttribute('role', isCarInteractive ? 'button' : 'group'),
-          isCarInteractive
-            ? syncMarkerElement.setAttribute('tabindex', '0')
-            : syncMarkerElement.removeAttribute('tabindex')
+        setMarkerStyle(syncMarkerElement, 'pointerEvents', isCarInteractive ? '' : 'none')
+        setMarkerStyle(syncMarkerElement, 'cursor', isCarInteractive ? 'pointer' : '')
+        setMarkerAttr(syncMarkerElement, 'role', isCarInteractive ? 'button' : 'group')
+        setMarkerAttr(syncMarkerElement, 'tabindex', isCarInteractive ? '0' : null)
       }
       if (isVacuumDevice) {
-        syncMarkerElement.style.setProperty(
+        setMarkerStyle(
+          syncMarkerElement,
           '--label-background-opacity',
           String(labelBackgroundOpacity(syncMarkerItem.backgroundOpacity)),
         )
@@ -1099,34 +1259,58 @@ export function createSyncMarkers(host: StageHandlersHost) {
         ;(vacuumQuipElement.textContent = vacuumPresentation.active
           ? vacuumQuip(syncMarkerItem, host.deviceStates, performance.now())
           : ''),
-          (vacuumQuipElement.hidden = !vacuumQuipElement.textContent),
-          (vacuumStatusElement.style.transform =
-            'translate(-50%,-50%) scale(' + vacuumScaleX + ',' + vacuumScaleY + ')'),
-          // 字号不再夹到 8px 以上：图标放多大，标签就跟着多大；从左上角锚定避免放大后视觉漂移。
-          (vacuumStatusElement.style.fontSize = iconSize / 2 + 'px'),
-          (vacuumStatusElement.style.transformOrigin = 'top left')
-        const vacuumCardHeight = Math.max(syncMarkerItem.overviewQuip ? 28 : 50, vacuumStatusElement.offsetHeight)
-        ;(syncMarkerElement.style.width = Math.max(scaledHitSizeX, 140 * vacuumScaleX) + 'px'),
-          (syncMarkerElement.style.height = Math.max(scaledHitSizeY, vacuumCardHeight * vacuumScaleY) + 'px'),
-          (syncMarkerElement.dataset.status = vacuumPresentation.status),
-          (syncMarkerElement.title =
+          (vacuumQuipElement.hidden = !vacuumQuipElement.textContent)
+        setMarkerStyle(
+          vacuumStatusElement as HTMLElement,
+          'transform',
+          'translate(-50%,-50%) scale(' + vacuumScaleX + ',' + vacuumScaleY + ')',
+        )
+        // 字号不再夹到 8px 以上：图标放多大，标签就跟着多大；从左上角锚定避免放大后视觉漂移。
+        setMarkerStyle(vacuumStatusElement as HTMLElement, 'fontSize', iconSize / 2 + 'px')
+        setMarkerStyle(vacuumStatusElement as HTMLElement, 'transformOrigin', 'top left')
+        const vacuumMeasureKey =
+            (syncMarkerItem.overviewQuip ? '1' : '0') +
+            '|' +
+            iconSize +
+            '|' +
             (syncMarkerItem.label || '扫地机器人') +
+            '|' +
+            vacuumPresentation.status +
+            '|' +
+            vacuumPresentation.battery,
+          markerCache = markerDomCache(syncMarkerElement)
+        if (markerCache.vacuumMeasureKey !== vacuumMeasureKey) {
+          markerCache.vacuumMeasureKey = vacuumMeasureKey
+          markerCache.vacuumMeasureHeight = Math.max(
+            syncMarkerItem.overviewQuip ? 28 : 50,
+            vacuumStatusElement.offsetHeight,
+          )
+        }
+        const vacuumCardHeight = markerCache.vacuumMeasureHeight
+        finalMarkerWidth = Math.max(scaledHitSizeX, 140 * vacuumScaleX)
+        finalMarkerHeight = Math.max(scaledHitSizeY, vacuumCardHeight * vacuumScaleY)
+        setMarkerAttr(syncMarkerElement, 'data-status', vacuumPresentation.status)
+        setMarkerAttr(
+          syncMarkerElement,
+          'title',
+          (syncMarkerItem.label || '扫地机器人') +
             ' · ' +
             vacuumPresentation.status +
             ' · ' +
-            vacuumPresentation.battery),
-          (markerPresentationState.on = vacuumPresentation.active),
-          (markerPresentationState.available = vacuumPresentation.available)
+            vacuumPresentation.battery,
+        )
+        markerPresentationState.on = vacuumPresentation.active
+        markerPresentationState.available = vacuumPresentation.available
       }
       if (syncMarkerItem.securityAlarm) {
         const alarmReading = securityAlarmReading(syncMarkerItem, host.deviceStates)
-        syncMarkerElement.classList.toggle('is-alarm-card', true),
-          syncMarkerElement.classList.toggle('is-editable-alarm-card', host.isEditing),
-          (syncMarkerElement.style.pointerEvents = host.isEditing ? 'auto' : 'none'),
-          renderSecurityAlarmCard(syncMarkerElement, syncMarkerItem, host.deviceStates),
-          (markerPresentationState.available = alarmReading.available || alarmReading.status === 'unbound'),
-          (markerPresentationState.on = alarmReading.on),
-          (syncMarkerElement.title = alarmReading.label + ' · ' + alarmReading.detail)
+        toggleMarkerClass(syncMarkerElement, 'is-alarm-card', true)
+        toggleMarkerClass(syncMarkerElement, 'is-editable-alarm-card', host.isEditing)
+        setMarkerStyle(syncMarkerElement, 'pointerEvents', host.isEditing ? 'auto' : 'none')
+        renderSecurityAlarmCard(syncMarkerElement, syncMarkerItem, host.deviceStates)
+        markerPresentationState.available = alarmReading.available || alarmReading.status === 'unbound'
+        markerPresentationState.on = alarmReading.on
+        setMarkerAttr(syncMarkerElement, 'title', alarmReading.label + ' · ' + alarmReading.detail)
       }
       if (
         syncMarkerItem.deviceKind === 'lock' ||
@@ -1161,11 +1345,11 @@ export function createSyncMarkers(host: StageHandlersHost) {
           syncMarkerElement.querySelector('.i3d-sensor-wave') ||
             syncMarkerElement.replaceChildren(...[0, 1, 2].map(() => createStageElement('span', 'i3d-sensor-wave'))),
             (syncMarkerElement.hidden = !markerAvailable),
-            syncMarkerElement.setAttribute('aria-hidden', 'true'),
-            syncMarkerElement.classList.toggle('is-inactive', !markerAvailable)
+            setMarkerAttr(syncMarkerElement, 'aria-hidden', 'true'),
+            toggleMarkerClass(syncMarkerElement, 'is-inactive', !markerAvailable)
         else {
           const isPresenceChoice = syncMarkerItem.deviceKind === 'presence' && host.isEditing
-          syncMarkerElement.classList.toggle('is-sensor-choice', isPresenceChoice)
+          toggleMarkerClass(syncMarkerElement, 'is-sensor-choice', isPresenceChoice)
           let securityLabelElement = syncMarkerElement.querySelector('.i3d-security-label')
           securityLabelElement ||
             ((securityLabelElement = createStageElement('span', 'i3d-security-label')),
@@ -1213,13 +1397,22 @@ export function createSyncMarkers(host: StageHandlersHost) {
                     : '离线'),
             (securityLabelElement.children[1].hidden = isPresenceChoice),
             // 门锁：门磁 / 锂电池 / 干电池 各占一行（"\n" 分行）；用 pre 而不是 pre-line，因为 pre-line 在分行之外还允许按空格折行，会把「锂电池 94%」拆成两行。其余设备仍是单行状态，所以这里按类型切换空白处理方式。
-            (securityLabelElement.children[1].style.whiteSpace = syncMarkerItem.deviceKind === 'lock' ? 'pre' : ''),
-            securityLabelElement.classList.toggle('is-camera-status', syncMarkerItem.deviceKind === 'camera'),
-            securityLabelElement.classList.toggle('is-lock-status', syncMarkerItem.deviceKind === 'lock'),
-            securityLabelElement.classList.toggle('is-camera-offline', !markerAvailable),
+            setMarkerStyle(
+              securityLabelElement.children[1] as HTMLElement,
+              'whiteSpace',
+              syncMarkerItem.deviceKind === 'lock' ? 'pre' : '',
+            ),
+            toggleMarkerClass(securityLabelElement, 'is-camera-status', syncMarkerItem.deviceKind === 'camera'),
+            toggleMarkerClass(securityLabelElement, 'is-lock-status', syncMarkerItem.deviceKind === 'lock'),
+            toggleMarkerClass(securityLabelElement, 'is-camera-offline', !markerAvailable),
             (securityLabelElement.hidden = !host.isLockLabelShown(syncMarkerItem, lock)),
-            (securityLabelElement.style.fontSize = (syncMarkerItem.fontSize || cardTextSizePx) + 'px'),
-            securityLabelElement.style.setProperty(
+            setMarkerStyle(
+              securityLabelElement as HTMLElement,
+              'fontSize',
+              (syncMarkerItem.fontSize || cardTextSizePx) + 'px',
+            ),
+            setMarkerStyle(
+              securityLabelElement as HTMLElement,
               '--label-background-opacity',
               String(labelBackgroundOpacity(syncMarkerItem.backgroundOpacity)),
             ),
@@ -1229,82 +1422,93 @@ export function createSyncMarkers(host: StageHandlersHost) {
             securityMarkerIconElement &&
               securityMarkerIconElement.parentNode !== securityLabelElement &&
               securityLabelElement.append(securityMarkerIconElement),
-              securityLabelElement.style.setProperty('--i3d-marker-icon-size', iconSize + 'px')
+              setMarkerStyle(securityLabelElement as HTMLElement, '--i3d-marker-icon-size', iconSize + 'px')
           }
-          syncMarkerElement.style.setProperty('--i3d-security-scale', String(scaledSizeX / 44)),
-            syncMarkerElement.style.setProperty('--i3d-security-scale-y', String(scaledSizeY / 44)),
-            (syncMarkerElement.style.width =
-              Math.max(
-                scaledHitSizeX,
-                ((syncMarkerItem.deviceKind === 'camera'
-                  ? securityLabelElement.offsetWidth || 0
-                  : isPresenceChoice
-                    ? 120
-                    : 180) *
-                  scaledSizeX) /
-                  44,
-              ) + 'px'),
-            (syncMarkerElement.style.height =
-              Math.max(
-                scaledHitSizeY,
-                ((syncMarkerItem.deviceKind === 'camera'
-                  ? securityLabelElement.offsetHeight || 0
-                  : isPresenceChoice
-                    ? 32
-                    : 58) *
-                  scaledSizeY) /
-                  44,
-              ) + 'px')
+          let securityBaseWidth = 180,
+            securityBaseHeight = 58
+          if (isPresenceChoice) {
+            securityBaseWidth = 120
+            securityBaseHeight = 32
+          } else if (syncMarkerItem.deviceKind === 'camera') {
+            const markerCache = markerDomCache(syncMarkerElement),
+              securityMeasureKey =
+                (securityLabelElement.textContent || '') +
+                '|' +
+                (host.isLockLabelShown(syncMarkerItem, lock) ? '1' : '0') +
+                '|' +
+                (syncMarkerItem.fontSize || cardTextSizePx) +
+                '|' +
+                iconSize +
+                '|' +
+                (markerAvailable ? '1' : '0')
+            if (markerCache.securityMeasureKey !== securityMeasureKey) {
+              markerCache.securityMeasureKey = securityMeasureKey
+              markerCache.securityMeasureWidth = securityLabelElement.offsetWidth || 0
+              markerCache.securityMeasureHeight = securityLabelElement.offsetHeight || 0
+            }
+            securityBaseWidth = markerCache.securityMeasureWidth
+            securityBaseHeight = markerCache.securityMeasureHeight
+          }
+          setMarkerStyle(syncMarkerElement, '--i3d-security-scale', String(scaledSizeX / 44))
+          setMarkerStyle(syncMarkerElement, '--i3d-security-scale-y', String(scaledSizeY / 44))
+          finalMarkerWidth = Math.max(scaledHitSizeX, (securityBaseWidth * scaledSizeX) / 44)
+          finalMarkerHeight = Math.max(scaledHitSizeY, (securityBaseHeight * scaledSizeY) / 44)
         }
       }
-      if (
-        (syncMarkerElement.classList.toggle('i3d-vacuum-room', isVacuumRoomDevice),
-        syncMarkerElement.classList.toggle('is-icon-hidden', isVacuumRoomDevice && syncMarkerItem.iconHidden === true),
-        isVacuumRoomDevice)
-      ) {
+      toggleMarkerClass(syncMarkerElement, 'i3d-vacuum-room', isVacuumRoomDevice)
+      toggleMarkerClass(syncMarkerElement, 'is-icon-hidden', isVacuumRoomDevice && syncMarkerItem.iconHidden === true)
+      if (isVacuumRoomDevice) {
         let vacuumRoomLabelElement = syncMarkerElement.querySelector('.i3d-room-label')
         vacuumRoomLabelElement ||
           ((vacuumRoomLabelElement = createStageElement('span', 'i3d-room-label')),
           syncMarkerElement.append(vacuumRoomLabelElement)),
           (vacuumRoomLabelElement.textContent = syncMarkerItem.label || '清扫'),
           (vacuumRoomLabelElement.hidden = syncMarkerItem.labelHidden === true),
-          (vacuumRoomLabelElement.style.fontSize = (syncMarkerItem.fontSize || cardTextSizePx) * baseScaleFactor + 'px')
+          setMarkerStyle(
+            vacuumRoomLabelElement as HTMLElement,
+            'fontSize',
+            (syncMarkerItem.fontSize || cardTextSizePx) * baseScaleFactor + 'px',
+          )
       }
-      syncMarkerElement.style.setProperty('--i3d-marker-size', scaledSizeX + 'px'),
-        syncMarkerElement.style.setProperty('--i3d-marker-size-y', scaledSizeY + 'px'),
-        syncMarkerElement.style.setProperty('--i3d-marker-icon-size', scaledIconSizeX + 'px'),
-        syncMarkerElement.style.setProperty('--i3d-marker-icon-size-y', scaledIconSizeY + 'px'),
+      setMarkerStyle(syncMarkerElement, 'width', finalMarkerWidth + 'px')
+      setMarkerStyle(syncMarkerElement, 'height', finalMarkerHeight + 'px')
+      setMarkerStyle(syncMarkerElement, '--i3d-marker-size', scaledSizeX + 'px')
+      setMarkerStyle(syncMarkerElement, '--i3d-marker-size-y', scaledSizeY + 'px')
+      setMarkerStyle(syncMarkerElement, '--i3d-marker-icon-size', scaledIconSizeX + 'px')
+      setMarkerStyle(syncMarkerElement, '--i3d-marker-icon-size-y', scaledIconSizeY + 'px')
+      syncMarkerItem.deviceKind !== 'smallcar' &&
+        setMarkerAttr(
+          syncMarkerElement,
+          'aria-label',
+          syncMarkerItem.overviewQuip
+            ? vacuumQuip(syncMarkerItem, host.deviceStates, performance.now())
+            : syncMarkerItem.label || markerPresentationState.name || '灯光',
+        )
+      !isVacuumDevice &&
         syncMarkerItem.deviceKind !== 'smallcar' &&
-          syncMarkerElement.setAttribute(
-            'aria-label',
-            syncMarkerItem.overviewQuip
-              ? vacuumQuip(syncMarkerItem, host.deviceStates, performance.now())
-              : syncMarkerItem.label || markerPresentationState.name || '灯光',
-          ),
-        !isVacuumDevice &&
-          syncMarkerItem.deviceKind !== 'smallcar' &&
-          (syncMarkerElement.title = syncMarkerItem.label || markerPresentationState.name)
+        setMarkerAttr(syncMarkerElement, 'title', syncMarkerItem.label || markerPresentationState.name)
       const playing =
         syncMarkerItem.deviceKind === 'speaker'
           ? markerPresentationState.available && markerPresentationState.playing
           : syncMarkerItem.deviceKind === 'cover'
             ? coverIconIsOn(syncMarkerItem, markerPresentationState)
             : markerPresentationState.on
-      syncMarkerElement.classList.toggle(
+      toggleMarkerClass(
+        syncMarkerElement,
         'is-on',
         !isVacuumDevice && syncMarkerItem.deviceKind !== 'smallcar' && playing,
-      ),
-        syncMarkerElement.classList.toggle('is-offline', !host.isEditing && !markerPresentationState.available),
-        syncMarkerElement.classList.toggle('is-nas', syncMarkerItem.deviceKind === 'nas')
+      )
+      toggleMarkerClass(syncMarkerElement, 'is-offline', !host.isEditing && !markerPresentationState.available)
+      toggleMarkerClass(syncMarkerElement, 'is-nas', syncMarkerItem.deviceKind === 'nas')
       const isMarkerSelected = host.isEditing && host.text === syncMarkerItem.id
-      syncMarkerElement.classList.toggle('is-selected', isMarkerSelected)
+      toggleMarkerClass(syncMarkerElement, 'is-selected', isMarkerSelected)
       // 「显示本类全部标签」追加的条目：只当"可点击的预览引用"，不参与拖动。
-      syncMarkerElement.dataset.previewReference = String(syncMarkerItem.previewReference === true)
+      setMarkerAttr(syncMarkerElement, 'data-preview-reference', String(syncMarkerItem.previewReference === true))
       syncMarkerElement.tagName !== 'BUTTON' &&
         !['temperature-humidity', 'smallcar'].includes(syncMarkerItem.deviceKind) &&
         (syncMarkerItem.previewSelection
-          ? (syncMarkerElement.setAttribute('role', 'button'), syncMarkerElement.setAttribute('tabindex', '0'))
-          : (syncMarkerElement.removeAttribute('role'), syncMarkerElement.removeAttribute('tabindex')))
+          ? (setMarkerAttr(syncMarkerElement, 'role', 'button'), setMarkerAttr(syncMarkerElement, 'tabindex', '0'))
+          : (setMarkerAttr(syncMarkerElement, 'role', null), setMarkerAttr(syncMarkerElement, 'tabindex', null)))
       // 编辑态给"当前正在编辑"的标记挂一个角标（`i3d-marker-editing-badge`）。
       let editingBadge = syncMarkerElement.querySelector('.i3d-marker-editing-badge')
       if (
@@ -1374,6 +1578,11 @@ export function createHandleHostMessage(host: StageHandlersHost) {
     )
       return
     const data = hostMessageEvent.data
+    if (data.type === 'dispose') {
+      // 宿主显式回收握手：先跑完整的舞台 dispose（含 WebGL forceContextLoss），再回 ACK 让宿主摘 iframe。
+      respondToStageDispose(host)
+      return
+    }
     if ((data.type !== 'states' && host.wakeSceneBackground(), data.type === 'presentation-layout'))
       Number.isFinite(data.width) &&
         data.width > 0 &&

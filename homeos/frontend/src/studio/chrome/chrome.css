@@ -513,7 +513,7 @@ body.interaction3d-stage #preview-3d,
   box-shadow: none !important;
 }
 
-html:has(body.interaction3d-stage.is-background-hidden),
+html.is-background-hidden,
 body.interaction3d-stage.is-background-hidden,
 body.interaction3d-stage.is-background-hidden .app-container,
 body.interaction3d-stage.is-background-hidden .route-transition-root,

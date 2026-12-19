@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import logging
 import os
 import secrets
@@ -308,6 +309,45 @@ def admin_delete_product(product_id: str, session: DbSession, admin: AdminAccoun
 
 
 IMAGE_MAX_BYTES = 8 * 1024 * 1024
+#: 商品在商店页只显示 132px 高的封面；存 512px 长边足够 2x/3x 清晰度，又能把原图解码内存与传输量降一个数量级。
+_PRODUCT_IMAGE_MAX_EDGE = 512
+
+
+def _optimize_product_image(content: bytes, suffix: str) -> tuple[bytes, str]:
+    """上传即压缩商品图：静态栅格图缩到显示所需尺寸并转 WebP。
+
+    动图（GIF / 动图 WebP）原样保留，避免改变既有行为；任何解码 / 编码失败都回落原图，
+    不让一次纯优化导致上传失败。
+    """
+    if suffix == ".gif":
+        return content, suffix
+    try:
+        from PIL import Image
+    except ImportError:  # pragma: no cover - 镜像保证有 Pillow
+        return content, suffix
+    try:
+        with Image.open(io.BytesIO(content)) as source:
+            if getattr(source, "is_animated", False):
+                return content, suffix
+            source.load()
+            width, height = source.size
+            if width <= 0 or height <= 0:
+                return content, suffix
+            if max(width, height) > _PRODUCT_IMAGE_MAX_EDGE:
+                source.thumbnail((_PRODUCT_IMAGE_MAX_EDGE, _PRODUCT_IMAGE_MAX_EDGE), Image.Resampling.LANCZOS)
+            has_alpha = source.mode in ("RGBA", "LA") or (
+                source.mode == "P" and "transparency" in source.info
+            )
+            image = source.convert("RGBA" if has_alpha else "RGB")
+            buffer = io.BytesIO()
+            image.save(buffer, format="WEBP", quality=82, method=4)
+            optimized = buffer.getvalue()
+    except Exception:
+        logger.debug("商品图压缩失败，保留原图", exc_info=True)
+        return content, suffix
+    if not optimized or len(optimized) >= len(content):
+        return content, suffix
+    return optimized, ".webp"
 
 
 def _image_suffix(content: bytes) -> str | None:
@@ -354,6 +394,7 @@ def admin_upload_product_image(
             ),
         )
 
+    content, suffix = _optimize_product_image(content, suffix)
     relative = f"{product.id}{suffix}"
     target = folder / relative
 

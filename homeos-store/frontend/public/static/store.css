@@ -895,7 +895,6 @@
   border-radius: inherit;
   background: var(--hb-accent);
   opacity: 0.5;
-  will-change: transform, opacity;
   animation: hb-pay-pulse 1.9s ease-out infinite;
 }
 

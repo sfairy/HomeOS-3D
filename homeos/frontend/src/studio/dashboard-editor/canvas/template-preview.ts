@@ -16,6 +16,11 @@ export function appendTemplatePreview(preview: HTMLElement, template: { id: stri
   thumbnail.src = versionedAssetUrl(
     `/static/component-thumbnails/${encodeURIComponent(template.thumbnailId || template.id)}.jpg`,
   )
+  // 组件模板列表可能很长：离开视口再解码，避免打开面板瞬间同时解几十张图。
+  thumbnail.loading = 'lazy'
+  thumbnail.decoding = 'async'
+  thumbnail.width = 520
+  thumbnail.height = 300
   thumbnail.alt = ''
   preview.append(thumbnail)
 }
@@ -24,6 +29,10 @@ function presetImage(presetId: string): HTMLImageElement {
   const image = document.createElement('img')
   // 模板卡直接用默认 1600×900 取图（六张都是 landscape），不按卡片盒算比例。
   image.src = pageBackgroundPresetSource(presetId)
+  image.loading = 'lazy'
+  image.decoding = 'async'
+  image.width = 1600
+  image.height = 900
   // 装饰图：模板卡片本身已带名称，读屏不需要逐个念出六张背景。
   image.alt = ''
   return image

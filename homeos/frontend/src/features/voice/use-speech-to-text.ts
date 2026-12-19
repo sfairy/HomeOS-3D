@@ -235,13 +235,23 @@ export function useSpeechToText(
     }
     try {
       const stream = await openAudioInputStream()
+      if (destroyed) {
+        stream.getTracks?.().forEach((track) => track.stop())
+        return
+      }
       micGranted = true
       audioChunks = []
       mediaRecorder = new MediaRecorder(stream)
       mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) audioChunks.push(event.data)
       }
-      mediaRecorder.onstop = () => void uploadHaAudio()
+      mediaRecorder.onstop = () => {
+        if (destroyed) {
+          audioChunks = []
+          return
+        }
+        void uploadHaAudio()
+      }
       mediaRecorder.start()
       error.value = browserToHaTried ? '浏览器识别不可用，请再说一次，说完再点麦克风' : ''
       transcript.value = ''
@@ -258,10 +268,20 @@ export function useSpeechToText(
   }
 
   function stopHaRecording() {
-    if (mediaRecorder?.state === 'recording') {
-      mediaRecorder.stop()
-      mediaRecorder.stream?.getTracks?.().forEach((track) => track.stop())
+    const recorder = mediaRecorder
+    if (recorder) {
+      if (recorder.state === 'recording' || recorder.state === 'paused') {
+        try {
+          recorder.stop()
+        } catch {
+          /* 已停止 */
+        }
+      }
+      // 无论录音是否处于 recording 状态，都必须释放麦克风轨道。
+      recorder.stream?.getTracks?.().forEach((track) => track.stop())
+      mediaRecorder = null
     }
+    if (destroyed) audioChunks = []
     listening.value = false
   }
 
@@ -346,9 +366,19 @@ export function useSpeechToText(
     offConfig?.()
     offConfig = null
     stopListen()
+    if (recognition) {
+      try {
+        recognition.abort()
+      } catch {
+        /* 忽略卸载时的识别器状态错误 */
+      }
+      recognition = null
+    }
     if (mediaRecorder?.stream) {
       mediaRecorder.stream.getTracks?.().forEach((track) => track.stop())
     }
+    mediaRecorder = null
+    audioChunks = []
   })
 
   return {

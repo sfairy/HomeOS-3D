@@ -47,7 +47,20 @@ export function observeChartResize(
   owner: object = el ?? {},
 ): (() => void) | null {
   if (!(el instanceof Element) || typeof ResizeObserver === 'undefined') return null
-  const ro = new ResizeObserver(() => scheduleEchartsTask(owner, onResize))
+  // 记录上次尺寸：只有尺寸真正变化且非零时才回调，避免初始 observe / 同尺寸抖动触发重复 resize。
+  let lastWidth = el.clientWidth,
+    lastHeight = el.clientHeight
+  const ro = new ResizeObserver((entries) => {
+    const lastEntry = entries[entries.length - 1],
+      contentRect = lastEntry?.contentRect,
+      width = contentRect ? contentRect.width : (el as HTMLElement).clientWidth,
+      height = contentRect ? contentRect.height : (el as HTMLElement).clientHeight
+    if (width === lastWidth && height === lastHeight) return
+    lastWidth = width
+    lastHeight = height
+    if (width <= 0 || height <= 0) return
+    scheduleEchartsTask(owner, onResize)
+  })
   ro.observe(el)
   return () => {
     cancelScheduledEchartsTask(owner)

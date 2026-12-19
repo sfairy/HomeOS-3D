@@ -20,9 +20,19 @@ export function createInteraction3dCover({
 } = {}) {
   const coverElement = domElement(document, 'span', 'interaction3d-cover')
   const imageElement = document.createElement('img')
-  ;(imageElement.src = versionedAssetUrl('/static/component-thumbnails/interaction3d.webp')),
-    (imageElement.alt = ''),
-    (imageElement.decoding = 'async')
+  const thumbnailBase = '/static/component-thumbnails/interaction3d'
+  // 原图 1532×1100 / 483KB，而卡片实际显示宽度约 180–240 CSS px：按 DPR 选 320/640/960 档 WebP。
+  const thumbnailSources = [320, 640, 960].map(
+    (width) => `${versionedAssetUrl(`${thumbnailBase}-${width}.webp`)} ${width}w`,
+  )
+  ;(imageElement.src = versionedAssetUrl(`${thumbnailBase}-640.webp`)),
+    (imageElement.srcset = thumbnailSources.join(', ')),
+    (imageElement.sizes = '(max-width: 540px) 38vw, (max-width: 720px) 26vw, 200px'),
+    (imageElement.width = 1532),
+    (imageElement.height = 1100),
+    (imageElement.loading = 'lazy'),
+    (imageElement.decoding = 'async'),
+    (imageElement.alt = '')
   const titleElement = domElement(document, 'span', 'interaction3d-cover-title')
   const lockElement = document.createElement('span')
   ;(lockElement.className = 'interaction3d-cover-lock'), lockElement.setAttribute('aria-hidden', 'true')

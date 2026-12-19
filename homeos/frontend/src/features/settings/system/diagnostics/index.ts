@@ -13,6 +13,7 @@ import {
 } from '@/kernel/http/index'
 import { agentPing } from '@/domain/api/agent'
 import { extractErrorMessage } from '@/kernel/core/error-message'
+import { createVisibilityInterval, type VisibilityTimerHandle } from '@/kernel/core/visibility-timer'
 import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { useApiQuery } from '@/kernel/http/use-api-query'
 import { useSettingsHubRouteSection } from '@/features/settings/shared/hub'
@@ -782,7 +783,7 @@ function useDiagnosticsPerf() {
   const baselineSnapshot = ref(isPerfBaselineSampling() ? getPerfBaselineSnapshot() : null)
   /** 采样中定时刷新，驱动预览响应式更新 */
   const baselineTick = ref(0)
-  let baselinePreviewTimer: ReturnType<typeof setInterval> | null = null
+  let baselinePreviewTimer: VisibilityTimerHandle | null = null
 
   const canCopyBaseline = computed(() => baselineSampling.value || Boolean(baselineSnapshot.value?.recordedAt))
 
@@ -793,14 +794,14 @@ function useDiagnosticsPerf() {
 
   function stopBaselinePreviewTimer() {
     if (baselinePreviewTimer) {
-      clearInterval(baselinePreviewTimer)
+      baselinePreviewTimer.dispose()
       baselinePreviewTimer = null
     }
   }
 
   function startBaselinePreviewTimer() {
     stopBaselinePreviewTimer()
-    baselinePreviewTimer = setInterval(() => {
+    baselinePreviewTimer = createVisibilityInterval(() => {
       baselineTick.value += 1
     }, 500)
   }

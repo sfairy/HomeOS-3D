@@ -202,6 +202,7 @@ import {
 } from '@/domain/api/voice-devices'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'
+import { createVisibilityInterval, type VisibilityTimerHandle } from '@/kernel/core/visibility-timer'
 import './speakers-section.css'
 
 /** 「本机模拟配对」用的假终端 id：固定值便于在列表里一眼认出并吊销。 */
@@ -218,9 +219,9 @@ const simulating = ref(false)
 const simulateTip = ref('')
 /** 每秒推进一次：配对码的剩余时间要真的在走，否则「10 分钟后失效」是句死文案。 */
 const now = ref(Date.now())
-let clockTimer: ReturnType<typeof setInterval> | null = null
+let clockTimer: VisibilityTimerHandle | null = null
 /** 生成配对码后轮询设备列表的定时器（配对成功即停）。 */
-let pairPollTimer: ReturnType<typeof setInterval> | null = null
+let pairPollTimer: VisibilityTimerHandle | null = null
 
 const codeExpired = computed(() => {
   const expiresAt = pendingCode.value?.expiresAt
@@ -243,7 +244,7 @@ const expiryText = computed(() => {
 
 function stopPairPolling() {
   if (pairPollTimer !== null) {
-    clearInterval(pairPollTimer)
+    pairPollTimer.dispose()
     pairPollTimer = null
   }
 }
@@ -251,7 +252,7 @@ function stopPairPolling() {
 /** 生成配对码后开始轮询。配对发生在**终端侧**，本页收不到任何事件；不轮询的话用户配完盯着「暂无已接入的终端」会以为失败了，只能自己刷新页面。 */
 function startPairPolling() {
   stopPairPolling()
-  pairPollTimer = setInterval(async () => {
+  pairPollTimer = createVisibilityInterval(async () => {
     const code = pendingCode.value
     if (!code) {
       stopPairPolling()
@@ -393,7 +394,7 @@ function formatTime(value: string | null): string {
 
 onMounted(() => {
   now.value = Date.now()
-  clockTimer = setInterval(() => {
+  clockTimer = createVisibilityInterval(() => {
     now.value = Date.now()
   }, 1000)
   void load()
@@ -401,7 +402,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (clockTimer !== null) {
-    clearInterval(clockTimer)
+    clockTimer.dispose()
     clockTimer = null
   }
   if (copyTimer !== null) {

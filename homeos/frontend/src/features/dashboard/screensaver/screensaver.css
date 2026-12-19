@@ -46,7 +46,6 @@
   flex-shrink: 0;
   overflow: hidden;
   transform-origin: center center;
-  will-change: transform;
 }
 
 .ss-shell--scaled {
@@ -143,7 +142,6 @@
   position: absolute;
   border-radius: 50%;
   opacity: 0.7;
-  will-change: opacity;
   animation: ss-glow-fade 14s ease-in-out infinite;
 }
 
@@ -416,11 +414,13 @@
   z-index: 1;
 }
 
+.ss-weather-glyph-wrap {
+  margin-bottom: 8px;
+  animation: ss-glyph-float 5s ease-in-out infinite;
+}
 .ss-weather-glyph {
   font-size: min(calc(var(--ss-wx-icon-pct) / 100 * var(--ss-canvas-w) * var(--ss-scale)), calc(var(--ss-vh) * 0.14));
-  margin-bottom: 8px;
   filter: drop-shadow(0 16px 40px rgba(255, 200, 100, 0.12));
-  animation: ss-glyph-float 5s ease-in-out infinite;
 }
 
 @keyframes ss-glyph-float {
@@ -578,7 +578,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ss-glow,
   .ss-time-sep,
-  .ss-weather-glyph,
+  .ss-weather-glyph-wrap,
   .ss-panel {
     animation: none !important;
   }

@@ -438,18 +438,23 @@ router.beforeEach(async (to, from) => {
   const layout = useLayoutStore()
   const chrome = useChromeStore()
 
+  const toRouteName = typeof to.name === 'string' ? to.name : undefined
+  const isEntryRoute = isEntryRouteName(toRouteName)
   // 入户页的商店入口（坞脚那两三格）在这里就开始预取：链接是 `/public/config` 的派生值，
   // 视图首帧读缓存即可拿到真地址。不 await —— 拿不到就按「没有入口」渲染（旧行为），
   // 但不该为了它把首屏导航卡住。
-  if (isEntryRouteName(typeof to.name === 'string' ? to.name : undefined)) {
+  if (isEntryRoute) {
     void prefetchStoreLinks()
   }
 
+  // 入户页样式表与初始化/授权探测并行发起，放行前再等待就绪（避免串行 RTT）
+  let entryAssetsPromise: Promise<void> | null = null
   if (!from.name) {
     const entryAssets = to.meta?.assets as PageAssets | undefined
-    if (entryAssets && isEntryRouteName(typeof to.name === 'string' ? to.name : undefined)) {
-      await ensurePageAssets(entryAssets)
-    }
+    if (entryAssets && isEntryRoute) entryAssetsPromise = ensurePageAssets(entryAssets)
+  }
+  const settleEntryAssets = async (): Promise<void> => {
+    if (entryAssetsPromise) await entryAssetsPromise
   }
 
   const forceLicenseRefresh = to.name === 'activation'
@@ -506,13 +511,16 @@ router.beforeEach(async (to, from) => {
   if (getSystemInitialized() === false) {
     const blocked = resolveZeroUserTarget(typeof to.name === 'string' ? to.name : undefined)
     if (blocked) return blocked
+    await settleEntryAssets()
     return
   }
 
   // 后端不可达：放行入户页，其余阻断（不假装已授权）
   if (getSystemInitialized() === 'offline') {
-    if (to.name === 'register' || to.name === 'login' || to.name === 'activation' || to.name === 'reset-password')
+    if (to.name === 'register' || to.name === 'login' || to.name === 'activation' || to.name === 'reset-password') {
+      await settleEntryAssets()
       return
+    }
     return false
   }
 
@@ -538,7 +546,10 @@ router.beforeEach(async (to, from) => {
   if (getLicenseActivated() === false) {
     // `reset-password` 与登录页同属「未激活也要能进的修复入口」：授权过期时用户仍可能
     // 忘记本机密码，把找回页挡掉等于把唯一的门也锁了。
-    if (to.name === 'activation' || to.name === 'login' || to.name === 'reset-password') return
+    if (to.name === 'activation' || to.name === 'login' || to.name === 'reset-password') {
+      await settleEntryAssets()
+      return
+    }
     return auth.isAuthenticated ? '/activate' : '/login'
   }
 
@@ -551,8 +562,41 @@ router.beforeEach(async (to, from) => {
         chrome.notify(getBackendUnreachableHint(), 'error')
       }
     }
-    if (to.name === 'login' || to.name === 'activation' || to.name === 'reset-password') return
+    if (to.name === 'login' || to.name === 'activation' || to.name === 'reset-password') {
+      await settleEntryAssets()
+      return
+    }
     return false
+  }
+
+  // 授权已确认放行后才启动方案解析、布局预取与实时通道握手，并让它们与后续门禁探测并行。
+  // 不能提前到授权探测之前：授权未激活 / 后端不可达时守卫会重定向或阻断，而预取会真实地
+  // 打开实时通道、拉取并应用布局配置（甚至触发草稿恢复与错误提示），产生绕开门禁的副作用。
+  const routeQueryProfile = typeof to.query.profile === 'string' ? to.query.profile : undefined
+  const samePathQueryOnly =
+    from.matched.length > 0 &&
+    to.path === from.path &&
+    to.name === from.name &&
+    !routeQueryProfile &&
+    layout.isConfigLoaded
+  let profilePrefetch: Promise<void> | null = null
+  if (auth.isAuthenticated && to.name !== 'login' && to.name !== 'activation' && !samePathQueryOnly) {
+    profilePrefetch = (async () => {
+      try {
+        await layout.ensureActiveProfileResolved(routeQueryProfile)
+        if (!layout.isConfigLoaded && !layout.isConfigLoading) {
+          await layout.loadConfig({ immediate: true })
+        }
+      } catch (prefetchError) {
+        logger.warn('预取方案配置失败', prefetchError)
+      }
+    })()
+    // 实时通道订阅不依赖 profile 解析结果，提前并行握手（ensure 幂等）
+    void import('@/domain/entity/store/entities.store')
+      .then(({ useEntitiesStore }) => {
+        if (useAuthStore().isAuthenticated) useEntitiesStore().ensureWsConnected()
+      })
+      .catch(() => undefined)
   }
 
   // 4. 管理员边界：设置与编辑器仅管理员可进
@@ -615,28 +659,24 @@ router.beforeEach(async (to, from) => {
 
   // 已认证用户（非 login/activation 路由）解析 profile 参数
   if (auth.isAuthenticated && to.name !== 'login' && to.name !== 'activation') {
-    const queryProfile = typeof to.query.profile === 'string' ? to.query.profile : undefined
     // 同 path 仅改 query（Hub Tab 等）时跳过 profile 解析，避免 await 拖慢并造成 replace 竞态
-    const samePathQueryOnly =
-      from.matched.length > 0 &&
-      to.path === from.path &&
-      to.name === from.name &&
-      !queryProfile &&
-      layout.isConfigLoaded
     if (!samePathQueryOnly) {
       try {
-        await layout.ensureActiveProfileResolved(queryProfile)
+        if (profilePrefetch) await profilePrefetch
+        else await layout.ensureActiveProfileResolved(routeQueryProfile)
       } catch (profileError) {
         logger.warn('解析 display profile 失败', profileError)
       }
     }
     // profile 参数消费后从 URL 中移除，保持地址栏整洁
-    if (queryProfile) {
+    if (routeQueryProfile) {
       const nextQuery = { ...to.query }
       delete nextQuery.profile
+      await settleEntryAssets()
       return { path: to.path, query: nextQuery, hash: to.hash, replace: true }
     }
   }
+  await settleEntryAssets()
 })
 
 /** HMR / 部署后 chunk 失效时，导航错误走一次整页刷新恢复 */

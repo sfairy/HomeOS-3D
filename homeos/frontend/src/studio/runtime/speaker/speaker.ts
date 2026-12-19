@@ -1,5 +1,6 @@
 import { televisionTime, televisionState } from '../television/television'
 import { mediaContentKey } from '@/studio/panel-renderer/media-playback'
+import { subscribeSharedClock } from '@/studio/panel-renderer/controls/date-time-runtime'
 import { domElement } from '@/studio/shared/util/dom'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
@@ -82,7 +83,7 @@ export function createSpeakerPanel({
   let activeEntity: any = null,
     revisionCount = 0,
     isDisposed = false,
-    refreshIntervalId: any = null,
+    stopTimelineClock: (() => void) | null = null,
     browseAbortController: any = null,
     breadcrumbPath: any = [],
     artworkUrl = '',
@@ -587,13 +588,11 @@ export function createSpeakerPanel({
         (mediaButton.textContent === '播放' && isServicePending('play_media'))
     ;(playCurrentButton.disabled = isControlDisabled(entityState, 'play_media') || !!browseAbortController),
       mediaDialog.setAttribute('aria-busy', String(!!browseAbortController)),
-      !entityState.playing &&
-        refreshIntervalId !== null &&
-        (clearInterval(refreshIntervalId), (refreshIntervalId = null)),
+      !entityState.playing && stopTimelineClock !== null && (stopTimelineClock(), (stopTimelineClock = null)),
       entityState.playing &&
-        refreshIntervalId === null &&
+        stopTimelineClock === null &&
         !panelElement.hidden &&
-        (refreshIntervalId = setInterval(renderTimelineTick, 1000))
+        (stopTimelineClock = subscribeSharedClock(renderTimelineTick, false))
     draftPowerOn !== null && entityState.on === draftPowerOn && (draftPowerOn = null)
     draftPlaying !== null && entityState.playing === draftPlaying && (draftPlaying = null)
     draftPowerOn === null &&
@@ -626,8 +625,8 @@ export function createSpeakerPanel({
       pendingCommandMap.clear(),
       clearVisualDraft(),
       clearVolumeFeedback(),
-      refreshIntervalId !== null && clearInterval(refreshIntervalId),
-      (refreshIntervalId = null),
+      stopTimelineClock !== null && stopTimelineClock(),
+      (stopTimelineClock = null),
       (breadcrumbPath = []),
       mediaListElement.replaceChildren(),
       (libraryHeading.textContent = ''),

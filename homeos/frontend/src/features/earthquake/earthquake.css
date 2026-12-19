@@ -12,15 +12,22 @@
 }
 
 /* 强预警档位（本地烈度 >= 4.0）：背景更饱和，弱预警保持原样。 */
-.eew-root.eew-strong .eew-pulse-bg {
+.eew-root.eew-strong .eew-pulse-bg::before {
   background: rgb(120 8 8 / 0.88);
 }
 
 .eew-pulse-bg {
   position: absolute;
   inset: 0;
-  background: rgb(69 10 10 / 0.8);
   backdrop-filter: blur(24px);
+  pointer-events: none;
+}
+/* 模糊遮罩保持静态，仅让背景色层的透明度呼吸，避免逐帧重算全屏 backdrop-filter。 */
+.eew-pulse-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(69 10 10 / 0.8);
   animation: eew-bg-pulse 0.8s ease-in-out infinite;
   pointer-events: none;
 }
@@ -810,14 +817,17 @@
   opacity: 0;
 }
 
+.eew-slide-chevron-wrap {
+  display: inline-flex;
+  animation: eew-chevron-nudge 1.6s ease-in-out infinite;
+}
 .eew-slide-chevron {
   width: 22px;
   height: 22px;
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.25));
-  animation: eew-chevron-nudge 1.6s ease-in-out infinite;
 }
 
-.eew-slide-handle--active .eew-slide-chevron {
+.eew-slide-handle--active .eew-slide-chevron-wrap {
   animation: none;
 }
 

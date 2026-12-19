@@ -19,6 +19,7 @@ export function playStableRuntimeDialogEntrance(rootElement: any, containerEleme
   const firstChildElement = containerElement.firstElementChild,
     entranceAnimations: any[] = []
   if (firstChildElement?.animate) {
+    firstChildElement.style.willChange = 'opacity'
     const entranceAnimation = firstChildElement.animate(
       [
         {
@@ -43,7 +44,10 @@ export function playStableRuntimeDialogEntrance(rootElement: any, containerEleme
           (entranceAnimations.length = 0)
       }),
       (entranceAnimation.oncancel = () => {
-        ;(entranceAnimation.onfinish = entranceAnimation.oncancel = null), (entranceAnimations.length = 0)
+        ;(firstChildElement.style.opacity = '1'),
+          (firstChildElement.style.willChange = 'auto'),
+          (entranceAnimation.onfinish = entranceAnimation.oncancel = null),
+          (entranceAnimations.length = 0)
       })
   } else firstChildElement && ((firstChildElement.style.opacity = '1'), (firstChildElement.style.willChange = 'auto'))
   return entranceAnimations

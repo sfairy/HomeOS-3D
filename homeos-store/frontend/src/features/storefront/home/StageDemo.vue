@@ -7,24 +7,53 @@ const { stage } = useHomeView();
 const view = stage;
 /** 从「灯光」起：点中一盏灯再出亮度与色温，是这组交互里最直观的一帧。 */
 const frame = ref(1);
+const root = ref<HTMLElement | null>(null);
 let timer = 0;
+let observer: IntersectionObserver | null = null;
+let isVisible = true;
 
 const current = computed(() => view.modules[frame.value] ?? view.modules[0]);
 
-onMounted(() => {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+function stopTimer() {
+  if (!timer) return;
+  window.clearInterval(timer);
+  timer = 0;
+}
+function startTimer() {
+  if (timer || document.hidden || !isVisible) return;
   timer = window.setInterval(() => {
     frame.value = (frame.value + 1) % view.modules.length;
   }, 3200);
+}
+function handleVisibilityChange() {
+  if (document.hidden) stopTimer();
+  else startTimer();
+}
+
+onMounted(() => {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+  if (typeof IntersectionObserver === "function" && root.value) {
+    observer = new IntersectionObserver((entries) => {
+      isVisible = entries[entries.length - 1]?.isIntersecting ?? true;
+      if (isVisible) startTimer();
+      else stopTimer();
+    });
+    observer.observe(root.value);
+  }
+  startTimer();
 });
 
 onUnmounted(() => {
-  window.clearInterval(timer);
+  stopTimer();
+  document.removeEventListener("visibilitychange", handleVisibilityChange);
+  observer?.disconnect();
+  observer = null;
 });
 </script>
 
 <template>
-  <div class="hm-stage" :data-tone="current.tone">
+  <div ref="root" class="hm-stage" :data-tone="current.tone">
     <div class="hm-stage__bar">
       <span class="hm-stage__mark" aria-hidden="true">
         <i class="fa-duotone fa-regular fa-cube"></i>
