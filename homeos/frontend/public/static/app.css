@@ -5476,7 +5476,7 @@ h2 {
   content: "";
 }
 .custom-popup-stage.popup-module-append-target {
-  outline: 2px dashed var(--wk-accent-line-strong));
+  outline: 2px dashed var(--wk-accent-line-strong);
   outline-offset: -8px;
 }
 .popup-module-card-heading {
