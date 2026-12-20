@@ -34,6 +34,19 @@ export type SharedLightRangePayload = {
   overrides: LightRangeOverrides
 }
 
+/** 合并增量范围覆盖：浅拷贝 base，changes 中值为 null 的键删除（恢复模型默认），其余覆盖。 */
+export function resolveLightRanges(
+  changes: Record<string, LightRangeDescriptor | null> | null | undefined,
+  base: Record<string, LightRangeDescriptor | null> | null | undefined,
+): Record<string, LightRangeDescriptor | null> {
+  const result: Record<string, LightRangeDescriptor | null> = { ...(base || {}) }
+  for (const [key, value] of Object.entries(changes || {})) {
+    if (value === null) delete result[key]
+    else result[key] = value
+  }
+  return result
+}
+
 /** 创建跨窗口共享通道；不支持 BroadcastChannel 的环境返回 null。 */
 export function studioLightRangeChannel(): BroadcastChannel | null {
   return typeof window !== 'undefined' && typeof window.BroadcastChannel === 'function'

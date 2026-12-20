@@ -555,8 +555,8 @@ export function resolvePageBehavior(behavior: PageBehaviorConfig = {}, pageKind 
   return {
     interaction: mergeBehavior('interaction', {
       rotationMode: 'free',
-      panEnabled: true,
-      zoomEnabled: true,
+      panEnabled: false,
+      zoomEnabled: false,
     }),
     autoRotate: mergeBehavior('autoRotate', {
       enabled: false,

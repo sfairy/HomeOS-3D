@@ -1,4 +1,5 @@
 /** 「轻量柔光 / 清亮柔光」的主题系数表（`studio-region-lighting-profile.js`，）。`REGION_LIGHT_PROGRAM` 是程序/烘焙的版本戳：它参与 `customProgramCacheKey`：系数或采样约定一变就必须抬版本，否则浏览器侧命中的还是上一轮编译的程序 —— 表现是「改了参数但画面没变」。 */
+import { naturalWoodPhase } from '@/studio/shared/scene/natural-wood-render-profile'
 
 /** 烘焙面/查找表的程序版本戳。改变采样约定或系数分组时同步抬版本。 */
 export const REGION_LIGHT_PROGRAM = 'plan2-baked-surface-v29-compact-lookup'
@@ -88,7 +89,7 @@ const PROFILES: Readonly<Record<RegionLightingTheme, RegionLightingProfile>> = O
 
 /** 取某主题的 profile。`phase` 只对自然木语有意义：傍晚（`evening`）用另一档，避免日落时整屋过亮。 */
 export function regionLightingProfile(sceneStyle: string, phase?: string): RegionLightingProfile {
-  if (sceneStyle === 'natural-wood' && phase === 'evening') return PROFILES['natural-wood-evening']
+  if (sceneStyle === 'natural-wood' && naturalWoodPhase(phase) === 'evening') return PROFILES['natural-wood-evening']
   return PROFILES[sceneStyle as RegionLightingTheme] ?? PROFILES.default
 }
 

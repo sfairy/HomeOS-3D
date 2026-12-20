@@ -57,57 +57,84 @@
 
     <section id="floorplan-auto-lighting-panel" class="floorplan-auto-lighting-panel" aria-label="自动导图基础光调节" hidden>
         <header id="floorplan-auto-lighting-handle" class="floorplan-auto-lighting-header">
-            <strong>基础光调节</strong><span>按住拖动</span><button id="floorplan-auto-lighting-close" type="button">关闭</button>
+            <span class="floorplan-auto-lighting-grip" aria-hidden="true"></span>
+            <strong>基础光调节</strong>
+            <span class="floorplan-auto-lighting-hint">按住拖动</span>
+            <button id="floorplan-auto-lighting-close" type="button">关闭</button>
         </header>
         <div class="floorplan-auto-lighting-body">
             <section>
                 <h3>整体</h3>
-                <div class="floorplan-auto-lighting-grid"> <label><span>曝光</span><input
+                <div class="floorplan-auto-lighting-fields">
+                    <label title="整体曝光"><span class="floorplan-auto-lighting-caption">曝光</span><input
                             data-floorplan-base-light="exposure" name="floorplan-base-light-exposure" type="number"
-                            min="0.5" max="2" step="0.05"></label> <label><span>半球光</span><input
+                            min="0.5" max="2" step="0.05" aria-label="曝光"></label>
+                    <label title="半球光亮度"><span class="floorplan-auto-lighting-caption">半球光</span><input
                             data-floorplan-base-light="hemisphereIntensity"
-                            name="floorplan-base-light-hemisphereIntensity" type="number" min="0" max="3"
-                            step="0.05"></label> <label><span>环境光</span><input
+                            name="floorplan-base-light-hemisphereIntensity" type="number" min="0" max="3" step="0.05"
+                            aria-label="半球光"></label>
+                    <label title="环境光亮度"><span class="floorplan-auto-lighting-caption">环境光</span><input
                             data-floorplan-base-light="ambientIntensity" name="floorplan-base-light-ambientIntensity"
-                            type="number" min="0" max="2" step="0.05"></label> </div>
+                            type="number" min="0" max="2" step="0.05" aria-label="环境光"></label>
+                </div>
             </section>
             <section>
-                <h3>主光与阴影</h3>
-                <div class="floorplan-auto-lighting-grid"> <label><span>强度</span><input
-                            data-floorplan-base-light="mainIntensity" name="floorplan-base-light-mainIntensity"
-                            type="number" min="0" max="5" step="0.05"></label> <label><span>水平角</span><input
-                            data-floorplan-base-light="mainAzimuth" name="floorplan-base-light-mainAzimuth"
-                            type="number" min="-180" max="180" step="5"></label> <label><span>高度角</span><input
-                            data-floorplan-base-light="mainElevation" name="floorplan-base-light-mainElevation"
-                            type="number" min="5" max="89" step="5"></label> <label><span>阴影浓度</span><input
-                            data-floorplan-base-light="mainShadowIntensity"
-                            name="floorplan-base-light-mainShadowIntensity" type="number" min="0" max="1"
-                            step="0.05"></label> </div>
+                <h3>灯光与阴影</h3>
+                <div class="floorplan-auto-lighting-matrix" role="group" aria-label="主光、侧面补光与顶部补光参数">
+                    <div class="floorplan-auto-lighting-matrix-row floorplan-auto-lighting-matrix-head" aria-hidden="true">
+                        <span></span><span>强度</span><span>水平角°</span><span>高度角°</span><span>阴影浓度</span>
+                    </div>
+                    <div class="floorplan-auto-lighting-matrix-row" data-light-row="main">
+                        <span class="floorplan-auto-lighting-row-label">主光</span>
+                        <label class="floorplan-auto-lighting-cell" title="主光 · 强度"><input
+                                data-floorplan-base-light="mainIntensity" name="floorplan-base-light-mainIntensity"
+                                type="number" min="0" max="5" step="0.05" aria-label="主光强度"></label>
+                        <label class="floorplan-auto-lighting-cell" title="主光 · 水平角"><input
+                                data-floorplan-base-light="mainAzimuth" name="floorplan-base-light-mainAzimuth"
+                                type="number" min="-180" max="180" step="5" aria-label="主光水平角"></label>
+                        <label class="floorplan-auto-lighting-cell" title="主光 · 高度角"><input
+                                data-floorplan-base-light="mainElevation" name="floorplan-base-light-mainElevation"
+                                type="number" min="5" max="89" step="5" aria-label="主光高度角"></label>
+                        <label class="floorplan-auto-lighting-cell" title="主光 · 阴影浓度"><input
+                                data-floorplan-base-light="mainShadowIntensity"
+                                name="floorplan-base-light-mainShadowIntensity" type="number" min="0" max="1"
+                                step="0.05" aria-label="主光阴影浓度"></label>
+                    </div>
+                    <div class="floorplan-auto-lighting-matrix-row" data-light-row="fill">
+                        <span class="floorplan-auto-lighting-row-label">侧面补光</span>
+                        <label class="floorplan-auto-lighting-cell" title="侧面补光 · 强度"><input
+                                data-floorplan-base-light="fillIntensity" name="floorplan-base-light-fillIntensity"
+                                type="number" min="0" max="3" step="0.05" aria-label="侧面补光强度"></label>
+                        <label class="floorplan-auto-lighting-cell" title="侧面补光 · 水平角"><input
+                                data-floorplan-base-light="fillAzimuth" name="floorplan-base-light-fillAzimuth"
+                                type="number" min="-180" max="180" step="5" aria-label="侧面补光水平角"></label>
+                        <label class="floorplan-auto-lighting-cell" title="侧面补光 · 高度角"><input
+                                data-floorplan-base-light="fillElevation" name="floorplan-base-light-fillElevation"
+                                type="number" min="0" max="89" step="5" aria-label="侧面补光高度角"></label>
+                        <span class="floorplan-auto-lighting-cell-empty" aria-hidden="true">—</span>
+                    </div>
+                    <div class="floorplan-auto-lighting-matrix-row" data-light-row="top">
+                        <span class="floorplan-auto-lighting-row-label">顶部补光</span>
+                        <label class="floorplan-auto-lighting-cell" title="顶部补光 · 强度"><input
+                                data-floorplan-base-light="topIntensity" name="floorplan-base-light-topIntensity"
+                                type="number" min="0" max="3" step="0.05" aria-label="顶部补光强度"></label>
+                        <label class="floorplan-auto-lighting-cell" title="顶部补光 · 水平角"><input
+                                data-floorplan-base-light="topAzimuth" name="floorplan-base-light-topAzimuth"
+                                type="number" min="-180" max="180" step="5" aria-label="顶部补光水平角"></label>
+                        <label class="floorplan-auto-lighting-cell" title="顶部补光 · 高度角"><input
+                                data-floorplan-base-light="topElevation" name="floorplan-base-light-topElevation"
+                                type="number" min="0" max="89" step="5" aria-label="顶部补光高度角"></label>
+                        <span class="floorplan-auto-lighting-cell-empty" aria-hidden="true">—</span>
+                    </div>
+                </div>
             </section>
-            <section>
-                <h3>侧面补光</h3>
-                <div class="floorplan-auto-lighting-grid"> <label><span>强度</span><input
-                            data-floorplan-base-light="fillIntensity" name="floorplan-base-light-fillIntensity"
-                            type="number" min="0" max="3" step="0.05"></label> <label><span>水平角</span><input
-                            data-floorplan-base-light="fillAzimuth" name="floorplan-base-light-fillAzimuth"
-                            type="number" min="-180" max="180" step="5"></label> <label><span>高度角</span><input
-                            data-floorplan-base-light="fillElevation" name="floorplan-base-light-fillElevation"
-                            type="number" min="0" max="89" step="5"></label> </div>
-            </section>
-            <section>
-                <h3>顶部补光</h3>
-                <div class="floorplan-auto-lighting-grid"> <label><span>强度</span><input
-                            data-floorplan-base-light="topIntensity" name="floorplan-base-light-topIntensity"
-                            type="number" min="0" max="3" step="0.05"></label> <label><span>水平角</span><input
-                            data-floorplan-base-light="topAzimuth" name="floorplan-base-light-topAzimuth" type="number"
-                            min="-180" max="180" step="5"></label> <label><span>高度角</span><input
-                            data-floorplan-base-light="topElevation" name="floorplan-base-light-topElevation"
-                            type="number" min="0" max="89" step="5"></label> </div>
-            </section>
-            <p id="floorplan-auto-lighting-status" class="floorplan-auto-lighting-status">修改会实时同步到当前3D预览。</p>
-            <div class="floorplan-auto-lighting-actions"><button id="floorplan-auto-lighting-reset"
-                    type="button">恢复默认</button><button id="floorplan-auto-lighting-save" class="primary"
-                    type="button">保存设置</button></div>
         </div>
+        <footer class="floorplan-auto-lighting-footer">
+            <p id="floorplan-auto-lighting-status" class="floorplan-auto-lighting-status">修改会实时同步到当前3D预览。</p>
+            <div class="floorplan-auto-lighting-actions">
+                <button id="floorplan-auto-lighting-reset" type="button">恢复默认</button>
+                <button id="floorplan-auto-lighting-save" class="primary" type="button">保存设置</button>
+            </div>
+        </footer>
     </section>
 </template>

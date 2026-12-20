@@ -45,7 +45,7 @@ export function percentageBarSeries(component: any) {
         {
           entityId: component.bindings?.entity?.entityId || '',
           label: '',
-          color: '#ff9d2e',
+          color: '#f2a20d',
         },
       ]
 }
@@ -81,7 +81,7 @@ export function percentageBarDimensions(overrides: Record<string, any> = {}, bar
         height: options.length + num + labelSpan,
       }
 }
-function refitPercentageBar(refitComponent: any, nextOptions: any, refitBarCount: any) {
+export function refitPercentageBar(refitComponent: any, nextOptions: any, refitBarCount: any) {
   const nextBarDimensions = percentageBarDimensions(nextOptions, refitBarCount),
     currentBarDimensions = percentageBarDimensions(
       refitComponent.properties,
@@ -131,7 +131,7 @@ export function applyPercentageBarChange(
       entityId: '',
       attribute: '',
       label: '',
-      color: ['#ff9d2e', '#68cc3e', '#94a5b3'][map.length % 3],
+      color: ['#f2a20d', '#68cc3e', '#94a5b3'][map.length % 3],
     })
     shouldRefit = true
   } else {

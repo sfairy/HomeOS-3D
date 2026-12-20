@@ -5,14 +5,20 @@ import { createNaturalWoodMaterials, type NaturalWoodMaterialLibrary } from '../
 import { createNaturalWoodEnvironment } from '../materials/natural-wood/environment'
 import { reportDegradation } from '../../shared/degradation'
 import { setActiveNaturalWoodLibrary } from '../materials/natural-wood/model-theme'
-import { syncExportSceneStyleLabel, syncPreviewStyleSelect } from './preview-style-state'
+import { applyNaturalPhase, syncExportSceneStyleLabel, syncPreviewStyleSelect } from './preview-style-state'
+import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 
 export {
+  applyNaturalPhase,
   applyPreviewStyle,
   persistSceneStylePreference,
+  previewNaturalPhaseOrDefault,
   previewStyleOrDefault,
+  readPreviewNaturalPhase,
   syncExportSceneStyleLabel,
+  syncNaturalPhaseControls,
   syncPreviewStyleSelect,
+  type ApplyNaturalPhaseOptions,
   type ApplyPreviewStyleOptions,
   type PreviewStyleState,
 } from './preview-style-state'
@@ -34,6 +40,7 @@ export function bindPreviewStyleSelect(runtime: StudioAppRuntime): void {
     })
   }
   const exportSelect = globalThis.document.getElementById('export-scene-style-select') as HTMLSelectElement | null
+  const exportPhaseSelect = globalThis.document.getElementById('export-natural-phase') as HTMLSelectElement | null
   if (exportSelect) {
     syncExportSceneStyleLabel(runtime)
     if (exportSelect.dataset.materialThemeStyleBound !== '1') {
@@ -44,10 +51,42 @@ export function bindPreviewStyleSelect(runtime: StudioAppRuntime): void {
           return
         }
         void import('../materials/material-theme-binding').then((binding) =>
-          binding.changeEditorSceneStyleEntry(runtime, exportSelect.value),
+          binding.changeEditorSceneStyleEntry(runtime, exportSelect.value, {
+            naturalPhase: exportPhaseSelect?.value || runtime.appCtx.naturalPhase,
+          }),
         )
       })
     }
+  }
+  const naturalPhaseSelect = globalThis.document.getElementById('drawing-natural-phase') as HTMLSelectElement | null
+  if (naturalPhaseSelect && naturalPhaseSelect.dataset.previewNaturalPhaseBound !== '1') {
+    naturalPhaseSelect.dataset.previewNaturalPhaseBound = '1'
+    naturalPhaseSelect.addEventListener('change', () => {
+      const appCtx = runtime.appCtx
+      if (
+        runtime.isEmbeddedStage ||
+        appCtx.materialThemePreviewing ||
+        normalizeSceneStyle(appCtx.sceneStyle) !== 'natural-wood'
+      ) {
+        syncPreviewStyleSelect(runtime)
+        return
+      }
+      applyNaturalPhase(runtime, naturalPhaseSelect.value, { persist: true, transition: true })
+    })
+  }
+  if (exportPhaseSelect && exportPhaseSelect.dataset.bound !== '1') {
+    exportPhaseSelect.dataset.bound = '1'
+    exportPhaseSelect.addEventListener('change', () => {
+      const appCtx = runtime.appCtx
+      if (runtime.isEmbeddedStage || appCtx.materialThemePreviewing) {
+        syncExportSceneStyleLabel(runtime)
+        return
+      }
+      const requested = exportSelect?.value || normalizeSceneStyle(appCtx.sceneStyle)
+      void import('../materials/material-theme-binding').then((binding) =>
+        binding.changeEditorSceneStyleEntry(runtime, requested, { naturalPhase: exportPhaseSelect.value }),
+      )
+    })
   }
 }
 

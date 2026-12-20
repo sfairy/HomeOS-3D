@@ -36,7 +36,18 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             aria-label="导图楼层">
                             <option value="">载入3D画面后选择</option>
                         </select></div>
-                    <!-- 材质主题：跟随场景风格，或选一套自定义材质。 -->
+                    <div class="navigation-property-control"><span>户型风格</span><hb-choice
+                            id="floorplan-auto-diagram-scene-style" aria-label="户型风格">
+                            <option value="default">深蓝静境</option>
+                            <option value="warm-wood">暖阳原木</option>
+                            <option value="natural-wood">自然木语</option>
+                        </hb-choice></div>
+                    <div id="floorplan-auto-diagram-natural-phase-control" class="navigation-property-control" hidden><span>自然木语光影相位</span><hb-choice
+                            id="floorplan-auto-diagram-natural-phase" aria-label="自然木语光影相位">
+                            <option value="warm-sunlight">纸上林庭</option>
+                            <option value="warm-dusk">暮林静影</option>
+                        </hb-choice></div>
+                    <!-- 材质主题：跟随场景风格，或选一套自定义材质（3D 增强，优先级高于户型风格）。 -->
                     <div class="navigation-property-control"><span>材质主题</span><hb-choice
                             id="floorplan-auto-diagram-material-theme" aria-label="材质主题">
                             <option value="">跟随场景风格</option>

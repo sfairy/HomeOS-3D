@@ -213,7 +213,7 @@ function buildShaderChunk(volumeGroup: any) {
     '\n#define PLAN2_VISIBILITY_SIZE ' +
     WALL_VISIBILITY_SIZE +
     '.0\n#if PLAN2_WALL_VISIBILITY\nuniform sampler2D plan2Visibility;\n#endif' +
-    '\nuniform int plan2LightCount;\n#if PLAN2_SPATIAL_GRID\nuniform sampler2D plan2Grid;\nuniform vec4 plan2GridBounds;\nuniform bool plan2GridEnabled;\n#endif\nuniform float plan2Gain;\nuniform float plan2ShadowPresentation;\nuniform float plan2AlbedoLift;\nuniform float plan2HighlightKnee;\nuniform float plan2HighlightCeiling;\nuniform float plan2SunShadowStrength;\nuniform float plan2SunShadowScale;\nuniform vec3 plan2SunDirection;\nuniform mat4 plan2MotionToLayout;\nvarying vec3 vPlan2WorldPosition;\n#if PLAN2_TEXTURE_DATA\nuniform sampler2D plan2LightData;\nvec4 plan2ReadData(int slot, float column) {\n  return texture2D(plan2LightData, vec2((column + 0.5) / 4.0, (float(slot) + 0.5) / float(PLAN2_LIGHT_CAPACITY)));\n}\n#else\nuniform vec4 plan2Centers[PLAN2_LIGHT_CAPACITY];\nuniform vec4 plan2Extents[PLAN2_LIGHT_CAPACITY];\nuniform vec4 plan2Colors[PLAN2_LIGHT_CAPACITY];\nuniform vec4 plan2Axes[PLAN2_LIGHT_CAPACITY];\n#endif\nfloat plan2HighlightShoulder(float value, float knee) {\n  if (value <= knee) return value;\n  float room = max(plan2HighlightCeiling - knee, 0.000001);\n  return knee + room * (value - knee) / (value - knee + room);\n}\nvec3 plan2SurfaceLight(vec3 worldPoint, vec3 layoutNormal) {\n  worldPoint = (plan2MotionToLayout * vec4(worldPoint, 1.0)).xyz;\n  // 只有立面吃「朝向灯」的权重：地板/墙顶的水平法线扫过全部灯位，按灯位加权等于\n  // 把灯池挪走。`1 - |n.y|` 是那个开关。\n  float plan2VerticalWeight = 1.0 - clamp(abs(layoutNormal.y), 0.0, 1.0);\n  vec3 weightedColor = vec3(0.0);\n  float totalWeight = 0.0;\n  float coverage = 0.0;\n  int candidates = plan2LightCount;\n  #if PLAN2_SPATIAL_GRID\n    float row = 0.0;\n    if (plan2GridEnabled) {\n      vec2 cell = floor((worldPoint.xz - plan2GridBounds.xy) * plan2GridBounds.zw);\n      if (any(lessThan(cell, vec2(0.0))) || any(greaterThanEqual(cell, vec2(' +
+    '\nuniform int plan2LightCount;\n#if PLAN2_SPATIAL_GRID\nuniform sampler2D plan2Grid;\nuniform vec4 plan2GridBounds;\nuniform bool plan2GridEnabled;\n#endif\nuniform float plan2Gain;\nuniform float plan2ShadowPresentation;\nuniform float plan2AlbedoLift;\nuniform float plan2HighlightKnee;\nuniform float plan2HighlightCeiling;\nuniform float plan2SunShadowStrength;\nuniform float plan2SunShadowScale;\nuniform vec3 plan2SunDirection;\nuniform mat4 plan2MotionToLayout;\nvarying vec3 vPlan2WorldPosition;\n#if PLAN2_TEXTURE_DATA\nuniform sampler2D plan2LightData;\nvec4 plan2ReadData(int slot, float column) {\n  return texture2D(plan2LightData, vec2((column + 0.5) / 4.0, (float(slot) + 0.5) / float(PLAN2_LIGHT_CAPACITY)));\n}\n#else\nuniform vec4 plan2Centers[PLAN2_LIGHT_CAPACITY];\nuniform vec4 plan2Extents[PLAN2_LIGHT_CAPACITY];\nuniform vec4 plan2Colors[PLAN2_LIGHT_CAPACITY];\nuniform vec4 plan2Axes[PLAN2_LIGHT_CAPACITY];\n#endif\nfloat plan2HighlightShoulder(float value, float knee) {\n  if (value <= knee) return value;\n  float room = max(plan2HighlightCeiling - knee, 0.000001);\n  return knee + room * (value - knee) / (value - knee + room);\n}\nvec3 plan2HighlightShoulder(vec3 value, float knee) {\n  return vec3(plan2HighlightShoulder(value.r, knee), plan2HighlightShoulder(value.g, knee), plan2HighlightShoulder(value.b, knee));\n}\nvec3 plan2SurfaceLight(vec3 worldPoint, vec3 layoutNormal) {\n  worldPoint = (plan2MotionToLayout * vec4(worldPoint, 1.0)).xyz;\n  // 只有立面吃「朝向灯」的权重：地板/墙顶的水平法线扫过全部灯位，按灯位加权等于\n  // 把灯池挪走。`1 - |n.y|` 是那个开关。\n  float plan2VerticalWeight = 1.0 - clamp(abs(layoutNormal.y), 0.0, 1.0);\n  vec3 weightedColor = vec3(0.0);\n  float totalWeight = 0.0;\n  float coverage = 0.0;\n  int candidates = plan2LightCount;\n  #if PLAN2_SPATIAL_GRID\n    float row = 0.0;\n    if (plan2GridEnabled) {\n      vec2 cell = floor((worldPoint.xz - plan2GridBounds.xy) * plan2GridBounds.zw);\n      if (any(lessThan(cell, vec2(0.0))) || any(greaterThanEqual(cell, vec2(' +
     REGION_GRID_SIZE +
     '.0)))) return vec3(0.0);\n      row = (cell.y * ' +
     REGION_GRID_SIZE +
@@ -1341,12 +1341,14 @@ export function createRegionLightController({
       ? false
       : ((floorBrightnessUniform.value = brightnessRatio), (stats.uniformUpdates += 1), true)
   }
-  function setSceneStyle(sceneStyleName: any) {
+  function setSceneStyle(sceneStyleName: any, naturalPhase?: string) {
     // 系数从 `region-lighting-profile.ts` 取，和墙面材质 / 接触阴影共用同一张表。这里写的是两个三元表达式，改一处、另一个模块就对不上。
-    const profile = regionLightingProfile(String(sceneStyleName || 'default')),
+    const profile = regionLightingProfile(String(sceneStyleName || 'default'), naturalPhase),
       isWarmWoodStyle = sceneStyleName === 'warm-wood',
       nextSceneStyleGain = isWarmWoodStyle ? 0.65 : 0.8
-    return sceneStyleGain === nextSceneStyleGain
+    return sceneStyleGain === nextSceneStyleGain &&
+      albedoLiftUniform.value === profile.albedoLift &&
+      contactContrastUniform.value === profile.contactContrast
       ? false
       : ((sceneStyleGain = nextSceneStyleGain),
         (albedoLiftUniform.value = profile.albedoLift),

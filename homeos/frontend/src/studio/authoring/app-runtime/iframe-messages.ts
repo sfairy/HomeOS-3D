@@ -1,4 +1,5 @@
-import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
+import { normalizeNaturalPhase, normalizeSceneStyle } from '@/studio/shared/scene-styles'
+import { applyPreviewStyle } from '../editor-ui/preview-style-state'
 import {
   fetchMaterialTheme,
   MATERIAL_THEMES_CHANGED_KEY,
@@ -175,13 +176,22 @@ async function applyAutoDiagramAppearanceMessage(
   try {
     const theme = normalizedId ? await fetchMaterialTheme(normalizedId) : null
     if (theme) cacheMaterialTheme(theme)
-    deps.applyEditorMaterialTheme(runtime, theme, { writeDocument: false, transition: false })
+    const requestedStyle = normalizeSceneStyle(message.sceneStyle ?? runtime.appCtx?.sceneStyle)
+    const requestedPhase = normalizeNaturalPhase(message.naturalPhase ?? runtime.appCtx?.naturalPhase)
+    const effectiveStyle = normalizeSceneStyle(theme?.baseStyle || requestedStyle)
+    deps.applyEditorMaterialTheme(runtime, theme, { writeDocument: false, transition: false, rebuild: false })
+    applyPreviewStyle(runtime, effectiveStyle, {
+      persist: false,
+      transition: false,
+      force: true,
+      naturalPhase: requestedPhase,
+    })
     // 父页面消息 / 主题删除后同步文档引用与有效基底，保证自动导图与编辑器当前主题一致。
     if (theme) {
       writeDocumentMaterialThemeReference(runtime, theme.id, {
         markDirty: false,
         writeLocal: true,
-        sceneStyle: theme.baseStyle,
+        sceneStyle: effectiveStyle,
       })
     } else {
       // 无主题 / 主题已不存在：清引用并回退当前基底。

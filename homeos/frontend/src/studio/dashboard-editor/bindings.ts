@@ -5,6 +5,8 @@ import { findComponent } from './component-tree'
 import { manualRelatedEntityConfig, relatedPopupContext } from '../shared/related-entities'
 import { domElement } from '@/studio/shared/util/dom'
 import { listMaterialThemes } from '../authoring/materials/material-theme-source'
+import { syncAutoDiagramAppearance } from '../authoring/plan/auto-diagram-state'
+import { normalizeNaturalPhase, normalizeSceneStyle } from '../shared/scene-styles'
 
 // 从编辑器单体迁出（P4 studio 拆分，语句级切片）。日期/时间检视面板提交按钮的批量注册（.component-action-controls）
 
@@ -1368,6 +1370,55 @@ export function attachPageshowDiagramPreviewRestore(deps: PageshowDiagramPreview
       deps.findDiagramPreviewFrame(rotateTopComponentId, 'rotate-top'))
   })
   bindAutoDiagramMaterialTheme(deps)
+  bindAutoDiagramAppearance(deps)
+}
+/** 导图「户型风格 / 自然木语光影相位」选择器。 */
+function bindAutoDiagramAppearance(deps: PageshowDiagramPreviewRestoreDeps): void {
+  const syncDiagramComponentAppearance = (componentId: string, patch: Record<string, unknown>) => {
+    let nextProperties: Record<string, unknown> | null = null
+    deps.mutateDocument((draftDocument: any) => {
+      const draftComponent = findComponent(draftDocument, componentId)?.component
+      if (draftComponent?.type !== 'floorplan-auto-diagram') return
+      draftComponent.properties = { ...(draftComponent.properties || {}), ...patch }
+      nextProperties = draftComponent.properties
+    })
+    if (!nextProperties) return
+    const frame = document.querySelector<HTMLIFrameElement>(
+      '.hb-component[data-component-id="' + CSS.escape(componentId) + '"] .hb-floorplan-auto-diagram-preview',
+    )
+    syncAutoDiagramAppearance(frame, { id: componentId, properties: nextProperties }, window.location.origin)
+    deps.coverMotorButtonElement?.()
+  }
+  const sceneStyleSelect = document.getElementById('floorplan-auto-diagram-scene-style') as HTMLSelectElement | null
+  if (sceneStyleSelect && sceneStyleSelect.dataset.bound !== '1') {
+    sceneStyleSelect.dataset.bound = '1'
+    sceneStyleSelect.addEventListener('change', () => {
+      const componentId = deps.selectedComponentId
+      const component = deps.removedComponent()
+      if (!componentId || component?.type !== 'floorplan-auto-diagram') return
+      // 选内置风格等价于离开自定义材质主题（与上游“户型风格”一体选择器同口径）。
+      syncDiagramComponentAppearance(componentId, {
+        sceneStyle: normalizeSceneStyle(sceneStyleSelect.value),
+        materialThemeId: null,
+      })
+    })
+  }
+  const naturalPhaseSelect = document.getElementById(
+    'floorplan-auto-diagram-natural-phase',
+  ) as HTMLSelectElement | null
+  if (naturalPhaseSelect && naturalPhaseSelect.dataset.bound !== '1') {
+    naturalPhaseSelect.dataset.bound = '1'
+    naturalPhaseSelect.addEventListener('change', () => {
+      const componentId = deps.selectedComponentId
+      const component = deps.removedComponent()
+      if (!componentId || component?.type !== 'floorplan-auto-diagram') return
+      const frame = document.querySelector<HTMLIFrameElement>(
+        '.hb-component[data-component-id="' + CSS.escape(componentId) + '"] .hb-floorplan-auto-diagram-preview',
+      )
+      if (frame?.dataset.regionLighting !== 'true') return
+      syncDiagramComponentAppearance(componentId, { naturalPhase: normalizeNaturalPhase(naturalPhaseSelect.value) })
+    })
+  }
 }
 /** 导图「材质主题」下拉。 */
 function bindAutoDiagramMaterialTheme(deps: PageshowDiagramPreviewRestoreDeps): void {
@@ -1418,15 +1469,12 @@ function bindAutoDiagramMaterialTheme(deps: PageshowDiagramPreviewRestoreDeps): 
     const frame = document.querySelector<HTMLIFrameElement>(
       '.hb-component[data-component-id="' + CSS.escape(componentId) + '"] .hb-floorplan-auto-diagram-preview',
     )
-    frame?.contentWindow?.postMessage(
-      {
-        type: 'homeos-floorplan-auto-diagram-appearance',
-        componentId,
-        command: 'apply',
-        materialThemeId: themeId,
-      },
+    syncAutoDiagramAppearance(
+      frame,
+      { id: componentId, properties: { ...(component.properties || {}), materialThemeId: themeId } },
       window.location.origin,
     )
+    deps.coverMotorButtonElement?.()
   })
 }
 

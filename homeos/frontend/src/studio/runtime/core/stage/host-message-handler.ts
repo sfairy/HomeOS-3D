@@ -2,7 +2,7 @@ import { resolveRuntimeFloor } from './floor-resolution'
 import { vacuumBirdCamera } from '../../vacuum/vacuum'
 import { MEDIA_DEVICE_KINDS } from '@/studio/bridge/presets'
 import { GENERIC_DEVICE_KINDS } from '../../device/device'
-import { configuredModuleKinds, postHostMessage } from './stage-shared'
+import { configuredModuleKinds, postHostMessage, withSharedLightRanges } from './stage-shared'
 import { defaultFloorCategory, defaultOpeningFloor } from '@/studio/platform/navigation/defaults'
 import { withRegionLightingPreset as applyRegionLightingPreset } from '@/studio/bridge/presets'
 import { applyLabelConfigPatch, labelPatchAffects } from '../state-update-plan'
@@ -265,12 +265,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
         host.syncAvailability()
         host.mountOptions.appearance(
           applyRegionLightingPreset(
-            host.isRangeEditorOpen
-              ? {
-                  ...host.options,
-                  lightRegionOverrides: host.mountOptions.regionLighting.getOverrides(),
-                }
-              : host.options,
+            withSharedLightRanges(host.mountOptions, host.options, host.isRangeEditorOpen),
           ),
         )
         const floorSelection =

@@ -18,6 +18,8 @@ export interface StudioAppContext {
   isLockMoving: boolean
   lockMoveCount: number
   sceneStyle: string
+  /** 自然木语光影相位：`warm-sunlight` 白天档 / `warm-dusk` 傍晚档。 */
+  naturalPhase: string
   /** 当前生效的自定义材质主题 id（`null` = 只用基底风格）。 */
   materialThemeId: string | null
   /** 材质主题工作台预览会话进行中：3D 编辑交互让位给预览点选 / 相机导航。 */
@@ -246,6 +248,7 @@ export function createStudioAppContext(): StudioAppContext {
     isLockMoving: false,
     lockMoveCount: 0,
     sceneStyle: 'default',
+    naturalPhase: 'warm-sunlight',
     materialThemeId: null,
     materialThemePreviewing: false,
     wallOpacityValue: null,

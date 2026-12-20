@@ -88,6 +88,8 @@ const layoutTemplates = [
           cameraView: 'free',
           cameraMode: 'orthographic',
           floorSelection: '',
+          sceneStyle: 'default',
+          naturalPhase: 'warm-sunlight',
           cameraTopRotation: 0,
           cameraFocalLength: 50,
           // 材质主题：导图可选用一套自定义材质，`null` = 跟随场景风格。
@@ -416,7 +418,7 @@ const displayTemplates = [
           iconVisible: true,
           icon: 'mdi:lightbulb-group-outline',
           iconColor: '#8b9298',
-          iconActiveColor: '#ff9d2e',
+          iconActiveColor: '#f2a20d',
           iconGap: 4.5,
           titleVisible: true,
           titleColor: '#b9bbc0',
@@ -425,7 +427,7 @@ const displayTemplates = [
           titleSpacing: 1.2,
           countVisible: true,
           countColor: '#b9bbc0',
-          countActiveColor: '#ff9d2e',
+          countActiveColor: '#f2a20d',
           countSize: 34,
           countWeight: 0.35,
           countSpacing: 0,
@@ -835,7 +837,7 @@ const controlTemplates = [
               entityId: '',
               attribute: '',
               label: '',
-              color: '#ff9d2e',
+              color: '#f2a20d',
             },
           ],
         },
@@ -1083,7 +1085,7 @@ const buttonTemplates = [
           frameOffsetX: -7.2,
           frameOffsetY: -6.1,
           markerVisible: true,
-          markerColor: '#ff9d2e',
+          markerColor: '#f2a20d',
           markerSize: 16,
           markerLeft: 1.8,
           markerTop: 110,
@@ -1465,6 +1467,8 @@ const templateScopeOrder = {
     'floorplan-auto-diagram': {
       properties: {
         label: '户型图自动导图',
+        sceneStyle: 'default',
+        naturalPhase: 'warm-sunlight',
       },
     },
     'vacuum-map': {

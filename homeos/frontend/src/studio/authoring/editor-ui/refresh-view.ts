@@ -883,6 +883,21 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
               selectedObject.type === 'striplight' ? '平面旋转（°）' : isLightItem ? '平面方向（°）' : '旋转角度（°）'
             selectElement('#item-rotation').min = selectedObject.type === 'striplight' ? '0' : '-360'
             selectElement('#item-rotation').max = '360'
+            // 庭院门吸附在围挡上时朝向由围挡决定：禁用旋转并显示说明（对齐上游 `QF()`）。
+            const gateAttachedToFence = Boolean(
+              isCourtyardGate(selectedObject) &&
+                selectedObject.courtyardGate?.fenceId &&
+                appCtx.studioState?.items?.some(
+                  (floorItem: any) =>
+                    floorItem?.type === 'courtyard-fence' &&
+                    String(floorItem.id) === String(selectedObject.courtyardGate.fenceId),
+                ),
+            )
+            selectElement('#item-rotation').disabled = gateAttachedToFence
+            for (const rotationButton of itemRotationActionsElement.querySelectorAll('button'))
+              rotationButton.disabled = gateAttachedToFence
+            const rotationNoteElement = globalThis.document.getElementById('item-rotation-note')
+            if (rotationNoteElement) rotationNoteElement.hidden = !gateAttachedToFence
             itemVerticalRotationLabelElement.textContent = threeAxisTilt
               ? '左右倾斜（°）'
               : selectedObject.type === 'striplight'

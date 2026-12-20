@@ -12,6 +12,9 @@ import { renderPercentageBarInspector } from '../percentage-bar-inspector'
 import { syncPageBackgroundInspector as syncPageBackgroundInspectorTo } from './page-background-inspector'
 
 import { domElement } from '@/studio/shared/util/dom'
+import { normalizeNaturalPhase, normalizeSceneStyle } from '@/studio/shared/scene-styles'
+import { getCachedMaterialTheme } from '@/studio/authoring/materials/material-theme-entries'
+import { normalizeMaterialThemeId } from '@/studio/authoring/materials/material-theme-source'
 export interface CoverMotorInspectorContext {
   [key: string]: any
 }
@@ -484,6 +487,45 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       )
     ctx.floorplanAutoDiagramFloorSelectElement.disabled =
       !isPreviewReady || floors.length === 0 || diagramProperties.generating === true
+    // 外观（户型风格 / 自然木语光影相位 / 材质主题）：边界对齐上游检查器；材质主题在 3D 作为独立选择器保留并优先。
+    const diagramPreviewFrame = document.querySelector<HTMLIFrameElement>(
+        '.hb-component[data-component-id="' + CSS.escape(createdInstanceConfig.id) + '"] .hb-floorplan-auto-diagram-preview',
+      ),
+      diagramPreviewReady = diagramPreviewFrame?.classList.contains('is-ready') === true,
+      diagramGenerating = diagramProperties.generating === true,
+      diagramMaterialThemeId = normalizeMaterialThemeId(diagramProperties.materialThemeId),
+      diagramTheme = getCachedMaterialTheme(diagramMaterialThemeId),
+      diagramSceneStyle = normalizeSceneStyle(diagramProperties.sceneStyle),
+      diagramNaturalPhase = normalizeNaturalPhase(diagramProperties.naturalPhase),
+      diagramEffectiveStyle = normalizeSceneStyle(diagramTheme?.baseStyle || diagramSceneStyle),
+      diagramSceneStyleSelect = document.getElementById(
+        'floorplan-auto-diagram-scene-style',
+      ) as HTMLSelectElement | null,
+      diagramNaturalPhaseControl = document.getElementById('floorplan-auto-diagram-natural-phase-control'),
+      diagramNaturalPhaseSelect = document.getElementById(
+        'floorplan-auto-diagram-natural-phase',
+      ) as HTMLSelectElement | null,
+      diagramMaterialThemeSelect = document.getElementById(
+        'floorplan-auto-diagram-material-theme',
+      ) as HTMLSelectElement | null,
+      showDiagramNaturalPhase =
+        diagramEffectiveStyle === 'natural-wood' && diagramPreviewFrame?.dataset.regionLighting === 'true'
+    if (diagramSceneStyleSelect) {
+      diagramSceneStyleSelect.value = diagramEffectiveStyle
+      diagramSceneStyleSelect.disabled = !diagramPreviewReady || diagramGenerating
+    }
+    if (diagramNaturalPhaseControl) diagramNaturalPhaseControl.hidden = !showDiagramNaturalPhase
+    if (diagramNaturalPhaseSelect) {
+      diagramNaturalPhaseSelect.value = diagramNaturalPhase
+      diagramNaturalPhaseSelect.disabled = !diagramPreviewReady || !showDiagramNaturalPhase || diagramGenerating
+    }
+    if (diagramMaterialThemeSelect) {
+      const themeIdValue = diagramMaterialThemeId || ''
+      diagramMaterialThemeSelect.value =
+        !themeIdValue || [...diagramMaterialThemeSelect.options].some((option) => option.value === themeIdValue)
+          ? themeIdValue
+          : diagramMaterialThemeSelect.value
+    }
     const cameraViewMode = diagramProperties.cameraView === 'top' ? 'top' : 'free',
       cameraModeValue = diagramProperties.cameraMode === 'perspective' ? 'perspective' : 'orthographic'
     for (const cameraViewButtonElement of ctx.floorplanAutoDiagramCameraViewElement.querySelectorAll(

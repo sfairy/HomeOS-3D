@@ -77,6 +77,7 @@ import { createDampedCameraMotion } from '../camera/camera'
 import { carClickAction } from '../vehicle/vehicle'
 import { resolvePageBehavior, createIdleRotation, createIdleIconVisibility, createIdleFocusExit } from './idle-rotation'
 import {
+  applySharedStageLightRanges,
   lightPresetEntries,
   configuredModuleKinds,
   createStageModelIndex,
@@ -87,6 +88,10 @@ import {
   isSameCameraPose,
   syncPanelFit,
 } from './stage/stage-shared'
+import {
+  isSharedLightRangePayload,
+  studioLightRangeChannel,
+} from '@/studio/shared/scene/studio-light-ranges'
 import {
   clampScreenPercent,
   handleMarkerActivate as handleMarkerActivateImpl,
@@ -5517,6 +5522,16 @@ export function mountStage(mountOptions: any) {
   stageHandlersHost.runFrame = renderStageFrame
 
   window.addEventListener('message', handleHostMessage)
+  let sharedLightRangeChannelHandle: BroadcastChannel | null = null
+  const handleSharedLightRangeMessage = ({ data }: MessageEvent) => {
+    if (!isSharedLightRangePayload(data)) return
+    if (!mountOptions.adoptSharedLightRanges?.(data)) return
+    applySharedStageLightRanges(mountOptions, ctx.baseStageConfig?.lightRegionOverrides || {}, ctx.isRangeEditorOpen)
+  }
+  if (mountOptions.regionLighting && mountOptions.sharedLightRanges != null) {
+    sharedLightRangeChannelHandle = studioLightRangeChannel()
+    sharedLightRangeChannelHandle?.addEventListener('message', handleSharedLightRangeMessage)
+  }
   const controls = mountOptions.controls,
     cameraChangeUnsubscribe = mountOptions.onCameraChange?.(() => {
       const cameraChanged = screenOutlines.cameraChanged()
@@ -5642,6 +5657,9 @@ export function mountStage(mountOptions: any) {
     cancelGhostAnimation()
     document.removeEventListener('visibilitychange', syncVacuumMap)
     window.removeEventListener('message', handleHostMessage)
+    sharedLightRangeChannelHandle?.removeEventListener('message', handleSharedLightRangeMessage)
+    sharedLightRangeChannelHandle?.close()
+    sharedLightRangeChannelHandle = null
     vacuumMaps.dispose()
     vacuumMotion.dispose()
     roborockPoller.dispose()

@@ -11,6 +11,7 @@ import {
 } from './geometry/effect-geometry'
 import { componentSupportsAction } from './renderer-primitives'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
+import { syncAutoDiagramAppearance } from '@/studio/authoring/plan/auto-diagram-state'
 import {
   renderAirConditionerAirflowLayer,
   renderIconButtonEffectLayer,
@@ -90,6 +91,12 @@ export function renderComponent(
         (diagramPreviewHintElement.textContent = isDiagramViewMode
           ? '拖动旋转 · 右键平移 · 滚轮缩放'
           : '拖动控件调整位置，右下角调整大小')
+      diagramPreviewElement &&
+        syncAutoDiagramAppearance(
+          diagramPreviewElement as HTMLIFrameElement,
+          renderComponentRecord,
+          window.location.origin,
+        )
     }
     this.componentHosts.set(renderComponentRecord.id, floorplanDiagramHostElement)
     this.componentRecords.set(renderComponentRecord.id, renderComponentRecord)

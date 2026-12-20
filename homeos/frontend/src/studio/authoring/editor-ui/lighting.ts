@@ -3,6 +3,7 @@ import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { beginViewportTransition } from '@/studio/shared/viewport-transition'
 import { requestInteraction3dAccess } from '@/studio/bridge/bridge'
+import { syncNaturalPhaseControls } from './preview-style-state'
 import { openInteraction3dRangeEditor } from '@/studio/runtime/config-ui/range-dialog'
 import {
   STUDIO_RANGE_SCENE_ID,
@@ -197,6 +198,8 @@ function applyPreviewLightingMode(runtime: StudioAppRuntime, mode: StageLighting
   if (!settings) return
   const previousMode = liveLightingMode(runtime)
   if (previousMode === mode) return
+  // 面板开着切到柔光时先按上游 `Qc()` 关闭并还原基础光，避免浮层留在柔光画面上。
+  if (runtime.baseLightControlsElement && !runtime.baseLightControlsElement.hidden) runtime.openLightingDialog?.()
   settings.lightingMode = mode
   settings.lightingModeVersion = LIGHTING_MODE_VERSION
   runtime.appCtx.previewLightingMode = mode
@@ -237,14 +240,15 @@ function draftRevisionOf(appCtx: any): number {
   return Number.isFinite(revision) && revision > 0 ? Math.trunc(revision) : 0
 }
 
-/** 当前生效的柔光覆盖：共享 PATCH 回执不比草稿旧时以它为准，否则读草稿场景。 */
+/** 当前生效的柔光覆盖：共享 PATCH 回执不比草稿旧时以它为准，否则读草稿场景（对齐上游 `ux()`）。 */
 export function resolveAuthoringLightRanges(appCtx: any): Record<string, any> {
   const shared = sharedLightRangeState.current
   if (shared && shared.revision >= draftRevisionOf(appCtx)) return shared.overrides
+  const fromDraft = appCtx?.loadedDraft?.scene?.lightRegionOverrides
+  if (fromDraft && typeof fromDraft === 'object' && !Array.isArray(fromDraft)) return fromDraft
   const fromProject = appCtx?.studioProject?.lightRegionOverrides
   if (fromProject && typeof fromProject === 'object' && !Array.isArray(fromProject)) return fromProject
-  const fromDraft = appCtx?.loadedDraft?.scene?.lightRegionOverrides
-  return fromDraft && typeof fromDraft === 'object' && !Array.isArray(fromDraft) ? fromDraft : {}
+  return {}
 }
 
 /** 在当前楼层（或任意楼层）里按 id 找选中的物件。 */
@@ -300,8 +304,8 @@ function syncFixtureRangeButton(appCtx: any): void {
   }
 }
 
-/** 把共享柔光结果应用到绘制页 3D 预览（对齐上游 `_f()`）。 */
-function applySharedLightRangeUpdate(runtime: any, payload: any = null) {
+/** 把共享柔光结果应用到绘制页 3D 预览（对齐上游 `_f()`）；无 payload 时按当前草稿 / 回执刷新。 */
+export function applySharedLightRangeUpdate(runtime: any, payload: any = null) {
   const appCtx = runtime?.appCtx
   if (!appCtx) return
   if (payload) {
@@ -393,11 +397,17 @@ export function syncLightingRow(runtime: LightingModeHost): void {
     editFixtureRange: () => {},
   })
   if (typeof document !== 'undefined') {
+    // 与上游 `uh()` 一致：「进阶设置」只在标准光影下出现，「调整柔光范围」只在轻量柔光下出现，两者互斥。
+    const baseLightButton = document.getElementById('open-base-lighting')
+    if (baseLightButton) baseLightButton.hidden = hidden || mode === 'region'
     const openButton = document.getElementById('open-drawing-light-ranges')
     if (openButton) openButton.hidden = hidden || mode !== 'region'
     document.body.classList.toggle('studio-region-preview', !hidden && mode === 'region')
   }
-  if ((runtime as any).appCtx) syncFixtureRangeLighting((runtime as any).appCtx)
+  if ((runtime as any).appCtx) {
+    syncFixtureRangeLighting((runtime as any).appCtx)
+    syncNaturalPhaseControls(runtime as never)
+  }
 }
 
 /** 等下一帧画完再执行切换重活。 */

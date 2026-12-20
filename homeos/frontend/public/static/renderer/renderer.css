@@ -13262,3 +13262,7 @@
     scroll-behavior: auto !important;
   }
 }
+
+.hb-renderer-runtime-dialog-layer [hidden] {
+  display: none !important;
+}

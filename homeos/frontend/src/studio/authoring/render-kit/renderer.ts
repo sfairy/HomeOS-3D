@@ -36,6 +36,7 @@ import { createWeatherAtmosphereController, installWeatherHostMessages } from '.
 import { createSpotShadowAtlasController } from '../scene/shadow'
 import { createRegionLightController } from '../plan/region-lights'
 import { createContactShadowController } from '../plan/contact-shadow-controller'
+import { normalizeNaturalPhase, normalizeSceneStyle } from '@/studio/shared/scene-styles'
 
 export interface AcquireRenderSurfaceDeps {
   appCtx: StudioAppContext
@@ -602,6 +603,10 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
         )
         appCtx.regionLightController.setSunShadowScale(appCtx.mainDirectionalLight.shadow?.intensity ?? 0.18)
       }
+      appCtx.regionLightController.setSceneStyle?.(
+        normalizeSceneStyle(appCtx.sceneStyle),
+        normalizeNaturalPhase(appCtx.naturalPhase),
+      )
     }
 
     /** 供绘制页切换光影模式：换管线 + 让调用方重建灯光层（灯光要重新注册）。 */

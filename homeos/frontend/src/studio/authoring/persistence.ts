@@ -1,9 +1,17 @@
 import { validateLevelsScene } from './plan/levels-trial'
 import { normalizeStudioDocument } from './scene/payload/document-payload'
 import { normalizeBaseLightingByTheme } from './loaders/normalization'
-import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
-import { previewStyleOrDefault, syncPreviewStyleSelect, syncNaturalWoodForAppCtx } from './editor-ui/preview-style'
-import { syncLightingRow } from './editor-ui/lighting'
+import { normalizeNaturalPhase, normalizeSceneStyle } from '@/studio/shared/scene-styles'
+import { readAutoDiagramEmbedAppearance } from './plan/auto-diagram-state'
+import {
+  previewNaturalPhaseOrDefault,
+  previewStyleOrDefault,
+  readPreviewNaturalPhase,
+  syncPreviewStyleSelect,
+  syncNaturalWoodForAppCtx,
+} from './editor-ui/preview-style'
+import { applySharedLightRangeUpdate, syncLightingRow } from './editor-ui/lighting'
+import { matchesStudioWrite, savedLightRangesOnlyChanged } from '@/studio/bridge/scene/update-plan'
 import { type StudioAppContext } from './app-context'
 import { type StudioAppRuntime } from './app-runtime/contract'
 import { remapOpeningsToWalls } from './plan/wall-segments'
@@ -73,8 +81,9 @@ export interface ApplyLoadedDraftDeps {
 function draftBaseLighting(
   runtime: { appCtx: { sceneStyle: string } },
   project: Record<string, unknown> | null | undefined,
+  styleOverride?: string | null,
 ) {
-  const style = previewStyleOrDefault(project?.sceneStyle)
+  const style = styleOverride ? normalizeSceneStyle(styleOverride) : previewStyleOrDefault(project?.sceneStyle)
   runtime.appCtx.sceneStyle = style
   const byTheme = normalizeBaseLightingByTheme(project?.baseLightingByTheme)
   return byTheme[normalizeSceneStyle(style)] ?? project?.baseLighting
@@ -160,14 +169,23 @@ export async function applyLoadedDraft(deps: ApplyLoadedDraftDeps, draftPayload:
     for (const livePreviewFloor of appCtx.studioProject.floors)
       livePreviewFloor.scene.settings.livePreviewEnabled = true
   }
+  const embedAppearance = isAutoDiagramEmbed ? readAutoDiagramEmbedAppearance() : null
+  const storedNaturalPhase = embedAppearance
+    ? normalizeNaturalPhase(embedAppearance.naturalPhase)
+    : readPreviewNaturalPhase()
+  if (storedNaturalPhase) appCtx.naturalPhase = storedNaturalPhase
+  else if (!embedAppearance) appCtx.naturalPhase = previewNaturalPhaseOrDefault(appCtx.naturalPhase)
   if (
-    (applyBaseLighting(draftBaseLighting({ appCtx }, appCtx.studioProject)),
+    (applyBaseLighting(draftBaseLighting({ appCtx }, appCtx.studioProject, embedAppearance?.sceneStyle)),
     syncPreviewStyleSelect({ appCtx, isEmbeddedStage }),
     // 载入时风格就已经是自然木语的话，也必须补一次启停（否则贴图与环境永远不加载）。
     syncNaturalWoodForAppCtx(
       appCtx,
       normalizeSceneStyle(appCtx.sceneStyle),
-      (appCtx.studioState?.settings as Record<string, unknown> | undefined)?.warmBackgroundTheme as string | undefined,
+      storedNaturalPhase ??
+        ((appCtx.studioState?.settings as Record<string, unknown> | undefined)?.warmBackgroundTheme as
+          | string
+          | undefined),
     ),
     (appCtx.activeFloorId = appCtx.studioProject.activeFloorId),
     isAutoDiagramEmbed && appCtx.studioProject.floors.length > 1 && (appCtx.studioProject.previewFloorMode = 'all'),
@@ -512,11 +530,15 @@ async function loadCheckedStudioDraft(runtime: StudioAppRuntime): Promise<any> {
   return draftPayload
 }
 
-function studioScenesEquivalent(leftScene: any, rightScene: any): boolean {
-  try {
-    return JSON.stringify(leftScene ?? null) === JSON.stringify(rightScene ?? null)
-  } catch {
-    return false
+/** 首次 409 仅共享柔光范围变化时，采纳服务器最新版本作为保存基线，保留本地待保存场景。 */
+function adoptSharedLightRangeBaseline(runtime: StudioAppRuntime, latestPayload: any): void {
+  const revision = Math.max(0, Math.trunc(Number(latestPayload?.revision) || 0))
+  const scene = latestPayload?.scene
+  runtime.studioDocumentStore.acceptSavedWhileDirty({ revision, scene })
+  runtime.appCtx.loadedDraft = {
+    ...(runtime.appCtx.loadedDraft || {}),
+    revision,
+    scene,
   }
 }
 
@@ -550,7 +572,9 @@ export function getStudioSaveStore(runtime: StudioAppRuntime): StudioSaveStore {
         }
       },
       put: async (saveRequest) => {
+        let requestRevision = saveRequest.revision
         const putOnce = async (interactionConfirmation: string) => {
+          const sentRevision = requestRevision
           const savedPayload = await fetchStudioApiWithTimeout(
             runtime,
             '/studio3d',
@@ -558,7 +582,7 @@ export function getStudioSaveStore(runtime: StudioAppRuntime): StudioSaveStore {
               method: 'PUT',
               hbLogContext: { phase: 'studio-save' },
               body: JSON.stringify({
-                revision: saveRequest.revision,
+                revision: sentRevision,
                 scene: saveRequest.scene,
                 interactionConfirmation,
               }),
@@ -569,17 +593,15 @@ export function getStudioSaveStore(runtime: StudioAppRuntime): StudioSaveStore {
             !savedPayload ||
             typeof savedPayload !== 'object' ||
             !savedPayload.scene ||
-            savedPayload.revision !== saveRequest.revision + 1
+            savedPayload.revision !== sentRevision + 1
           ) {
             throw new Error('户型保存回执无效。')
           }
           return savedPayload
         }
-        const originalConfirmation = saveRequest.interactionConfirmation || ''
-        try {
-          let savedPayload: any
+        const putWithVerify = async (interactionConfirmation: string) => {
           try {
-            savedPayload = await putOnce(originalConfirmation)
+            return await putOnce(interactionConfirmation)
           } catch (putError: any) {
             const status = typeof putError?.status === 'number' ? putError.status : undefined
             const statusIsDefinitive =
@@ -594,12 +616,39 @@ export function getStudioSaveStore(runtime: StudioAppRuntime): StudioSaveStore {
             } catch {
               verifiedPayload = null
             }
+            // 忽略 lightRegionOverrides：保存期间共享柔光 PATCH 并发推进覆盖时，仍能确认本次保存已落盘。
             const savedOnServer =
               !!verifiedPayload &&
-              verifiedPayload.revision === saveRequest.revision + 1 &&
-              studioScenesEquivalent(verifiedPayload.scene, saveRequest.scene)
+              matchesStudioWrite({ revision: requestRevision, scene: saveRequest.scene }, verifiedPayload)
             if (!savedOnServer) throw putError
-            savedPayload = verifiedPayload
+            return verifiedPayload
+          }
+        }
+        const originalConfirmation = saveRequest.interactionConfirmation || ''
+        try {
+          let savedPayload: any
+          try {
+            savedPayload = await putWithVerify(originalConfirmation)
+          } catch (putError: any) {
+            const status = typeof putError?.status === 'number' ? putError.status : undefined
+            if (status !== 409) throw putError
+            // 首次 409：若服务器只推进了共享柔光范围，采纳最新 revision 作为保存基线后重试一次。
+            let latestPayload: any = null
+            try {
+              latestPayload = await loadCheckedStudioDraft(runtime)
+            } catch {
+              latestPayload = null
+            }
+            const previousBaselineScene =
+              runtime.appCtx.loadedDraft?.scene ?? runtime.studioDocumentStore.getDocument()
+            if (
+              !latestPayload ||
+              !savedLightRangesOnlyChanged(previousBaselineScene, latestPayload.scene)
+            )
+              throw putError
+            adoptSharedLightRangeBaseline(runtime, latestPayload)
+            requestRevision = Math.max(0, Math.trunc(Number(latestPayload.revision) || 0))
+            savedPayload = await putWithVerify(originalConfirmation)
           }
           return {
             ok: true,
@@ -670,8 +719,16 @@ export async function recordSaveConflictFromServer(runtime: StudioAppRuntime): P
 export async function settleStudioSaveResult(runtime: StudioAppRuntime, saveResult: FlushResult): Promise<FlushResult> {
   const saveStore = runtime.getStudioSaveStore()
   if (saveResult.ok) {
+    const previousLightRegionOverrides = runtime.appCtx.loadedDraft?.scene?.lightRegionOverrides
     runtime.syncDraftPayloadAfterSave()
     runtime.appCtx.pendingConflict = null
+    // 保存成功回执若改动了柔光覆盖（例如核对时合并了并发共享 PATCH），立刻刷新 3D 预览与逐灯状态。
+    if (
+      JSON.stringify(previousLightRegionOverrides) !==
+      JSON.stringify(runtime.appCtx.loadedDraft?.scene?.lightRegionOverrides)
+    ) {
+      applySharedLightRangeUpdate(runtime)
+    }
     return saveResult
   }
   if (saveResult.reason === 'conflict') {

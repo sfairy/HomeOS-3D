@@ -1,6 +1,38 @@
 import { windowModels } from '@/studio/shared/scene/window/models'
 import { COURTYARD_GATE_MODEL_PREFIX, isCourtyardGate } from '@/studio/shared/courtyard-gates'
+import { resolveLightRanges } from '@/studio/shared/scene/studio-light-ranges'
 import { warnIfStageLocatorLeaks } from './entry-id'
+
+/** 共享柔光模式下，舞台外观应使用的灯区覆盖：编辑器打开时保留实时预览，否则合并共享范围与基础覆盖（对齐上游 `hr`）。 */
+export function withSharedLightRanges(mountOptions: any, options: any, isRangeEditorOpen = false) {
+  if (isRangeEditorOpen && mountOptions?.regionLighting) {
+    return {
+      ...options,
+      lightRegionOverrides: mountOptions.regionLighting.getOverrides?.() ?? options?.lightRegionOverrides,
+    }
+  }
+  if (mountOptions?.regionLighting && mountOptions.sharedLightRanges != null) {
+    return {
+      ...options,
+      lightRegionOverrides: resolveLightRanges(mountOptions.sharedLightRanges, options?.lightRegionOverrides || {}),
+    }
+  }
+  return options
+}
+
+/** 把共享柔光范围重新应用到舞台灯区控制器并触发失效（对齐上游 `ls`）。 */
+export function applySharedStageLightRanges(
+  mountOptions: any,
+  baseOverrides: any,
+  isRangeEditorOpen = false,
+): boolean {
+  if (!mountOptions?.regionLighting || isRangeEditorOpen || mountOptions.sharedLightRanges == null) return false
+  mountOptions.regionLighting.setOverrides?.(
+    resolveLightRanges(mountOptions.sharedLightRanges, baseOverrides || {}),
+  )
+  mountOptions.invalidateRegionLighting?.({ committed: true })
+  return true
+}
 
 /** 舞台 → 宿主的**唯一出口**（`postMessage` 只在这里出现）。顺带做一次越界诊断：舞台定位键（`<deviceKind>:<id>`）只在舞台内部成立，发给宿主 / 后端时必须换成文档裸 id，见 `entry-id.ts`。 */
 export const postHostMessage = (hostMessage: any) => {

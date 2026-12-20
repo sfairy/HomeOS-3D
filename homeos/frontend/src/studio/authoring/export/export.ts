@@ -31,7 +31,7 @@ import { fetchMaterialTheme, normalizeMaterialThemeId } from '../materials/mater
 import { cacheMaterialTheme, removeCachedMaterialTheme } from '../materials/material-theme-entries'
 import { applyEditorMaterialTheme } from '../materials/material-theme-binding'
 import { applyPreviewStyle, persistSceneStylePreference, syncPreviewStyleSelect } from '../editor-ui/preview-style'
-import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
+import { normalizeNaturalPhase, normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { syncStudioSelect } from '../editor-ui/widgets'
 import { finite, normalizeLabelText } from '../loaders/normalization'
 import { stripExportFields } from '../lights/strip-light'
@@ -236,6 +236,10 @@ export function ensureSceneRendered(runtime: StudioAppRuntime, renderAttempt = 0
             runtime.getPreviewFloorMode() === 'all'
               ? 'all'
               : runtime.getActiveFloor()?.id || runtime.appCtx.activeFloorId,
+          regionLighting: Boolean(runtime.appCtx.regionLightController),
+          sceneStyle: normalizeSceneStyle(runtime.appCtx.sceneStyle),
+          naturalPhase: normalizeNaturalPhase(runtime.appCtx.naturalPhase),
+          ...(runtime.appCtx.materialThemeId ? { materialThemeId: runtime.appCtx.materialThemeId } : {}),
         },
         window.location.origin,
       )

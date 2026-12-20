@@ -3,7 +3,7 @@
 import type { StudioAppRuntime } from '../app-runtime/contract'
 import * as threeNamespace from '/static/vendor/three/0.187.0/three.module.min.js'
 import { beginViewportTransition } from '@/studio/shared/viewport-transition'
-import { normalizeSceneStyle, sceneStyleLabel } from '@/studio/shared/scene-styles'
+import { normalizeNaturalPhase, normalizeSceneStyle, sceneStyleLabel } from '@/studio/shared/scene-styles'
 import { materialThemeController } from './material-theme'
 import {
   cacheMaterialTheme,
@@ -26,6 +26,7 @@ import {
   type MaterialThemeSlotValue,
 } from './material-theme-source'
 import {
+  applyNaturalPhase,
   applyPreviewStyle,
   persistSceneStylePreference,
   syncExportSceneStyleLabel,
@@ -286,11 +287,20 @@ export async function restoreEditorMaterialTheme(runtime: StudioAppRuntime): Pro
 }
 
 /** 编辑器风格选择器 / 导出风格选择器的统一变更入口（含竞态令牌与过渡）。 */
-export async function changeEditorSceneStyleEntry(runtime: StudioAppRuntime, requested: unknown): Promise<void> {
+export async function changeEditorSceneStyleEntry(
+  runtime: StudioAppRuntime,
+  requested: unknown,
+  options: { naturalPhase?: unknown } = {},
+): Promise<void> {
   const appCtx = runtime.appCtx as unknown as Record<string, any>
   if (runtime.isEmbeddedStage || appCtx.materialThemePreviewing) {
     syncPreviewStyleSelect(runtime as never)
     return
+  }
+  const requestedPhase =
+    options.naturalPhase === undefined ? undefined : normalizeNaturalPhase(options.naturalPhase)
+  if (requestedPhase && requestedPhase !== normalizeNaturalPhase(appCtx.naturalPhase)) {
+    applyNaturalPhase(runtime, requestedPhase, { persist: true, transition: false })
   }
   const token = ++styleSwitchToken
   const themeId = normalizeMaterialThemeId(requested)
@@ -356,7 +366,8 @@ export async function changeEditorSceneStyleEntry(runtime: StudioAppRuntime, req
     persist: true,
     transition: true,
     force,
-    transitionLabel: `正在切换到${sceneStyleLabel(style)}…`,
+    ...(requestedPhase ? { naturalPhase: requestedPhase } : {}),
+    transitionLabel: styleChanged ? `正在切换到${sceneStyleLabel(style)}…` : '正在更新场景外观',
   })
   // 清掉文档与本地主题引用；`applyPreviewStyle` 已在 persist=true 时处理基底写回与偏好。
   writeDocumentMaterialThemeReference(runtime, null, { markDirty: false, writeLocal: true })

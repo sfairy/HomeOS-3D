@@ -14,6 +14,14 @@ export function normalizeSceneStyle(value: unknown): SceneStyleId {
   return SCENE_STYLES.some(([id]) => id === value) ? (value as SceneStyleId) : 'default'
 }
 
+/** 自然木语光影相位（与上游 `normalizeNaturalPhase` 同口径）。 */
+export type NaturalPhaseId = 'warm-sunlight' | 'warm-dusk'
+
+/** 任意输入 → 合法相位 id（未知一律回落白天档，绝不抛错）。 */
+export function normalizeNaturalPhase(value: unknown): NaturalPhaseId {
+  return value === 'warm-dusk' ? 'warm-dusk' : 'warm-sunlight'
+}
+
 /** 「暖色系」判定：暖阳原木与自然木语共用同一批暖色材质分支，但背景与光照预设不同。需要区分两者时**不要**再写 `=== 'warm-wood'`：这条已经漏过一次自然木语。 */
 export function isWarmSceneStyle(value: unknown): boolean {
   const style = normalizeSceneStyle(value)

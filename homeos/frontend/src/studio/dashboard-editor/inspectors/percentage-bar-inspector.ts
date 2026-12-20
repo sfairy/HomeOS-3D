@@ -228,7 +228,7 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
   })
   createFieldControl(seriesGridElement, '柱体颜色', {
     type: 'color',
-    value: selectedSeries.color || '#ff9d2e',
+    value: selectedSeries.color || '#f2a20d',
     change: (colorValue) =>
       inspectorApi.change({
         seriesIndex: selected,

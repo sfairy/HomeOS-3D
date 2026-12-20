@@ -73,7 +73,13 @@ _current_scene_cache: dict[tuple, CurrentSceneEntry] = {}
 
 
 def build_current_scene_entry(
-    command: dict | None, reference: dict, scene_id: str, project_id: str, source_key: str
+    command: dict | None,
+    reference: dict,
+    scene_id: str,
+    project_id: str,
+    source_key: str,
+    *,
+    allow_shared_light_ranges: bool = False,
 ) -> CurrentSceneEntry:
     """``command`` 为 None 表示草稿不可用、退回快照。"""
     fallback = command is None
@@ -87,6 +93,8 @@ def build_current_scene_entry(
     key = hashlib.sha256(json.dumps(command["scene"], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     command["syncKey"] = key
     command["referenceScene"] = reference_scene
+    if not fallback and allow_shared_light_ranges and (command.get("scene") or {}).get("floors"):
+        command["sharedLightRanges"] = True
     inject_background_urls(command["scene"], scene_id, project_id)
     command.pop(source_key, None)
     return CurrentSceneEntry(sync_key=key, body=orjson.dumps(command), fallback=fallback)

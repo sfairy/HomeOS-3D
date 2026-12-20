@@ -1358,6 +1358,39 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   width: 100%;
   color: var(--wk-ink, #f5f7f9);
 }
+.plan2-range-editor .p2r-selectors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.plan2-range-editor .p2r-scope {
+  margin: 0 0 9px;
+  color: var(--wk-info-text, #8ce8eb);
+  font-size: var(--hos-fs-1, 11px);
+  overflow-wrap: anywhere;
+}
+.plan2-range-editor .p2r-scope:empty,
+.plan2-range-editor .p2r-status:empty {
+  display: none;
+}
+.plan2-range-editor .p2r-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin-bottom: 5px;
+}
+.plan2-range-editor .p2r-details {
+  border-top: 1px solid var(--wk-info-line, rgba(67, 210, 230, 0.32));
+  padding: 5px 0;
+}
+.plan2-range-editor .p2r-details summary {
+  padding: 3px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.plan2-range-editor .p2r-details[open] summary {
+  margin-bottom: 6px;
+}
 .plan2-range-editor .p2r-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1380,8 +1413,10 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 }
 .plan2-range-editor input[type="range"] {
   padding: 0;
+  accent-color: var(--wk-accent, #ff9d2e);
   width: 100%;
   min-width: 0;
+  height: 22px;
 }
 .plan2-range-editor .p2r-softness {
   display: flex;
@@ -1404,6 +1439,10 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   flex: 1;
   padding-left: 5px;
   padding-right: 5px;
+}
+.plan2-range-editor [data-action="share-legacy"] {
+  width: 100%;
+  margin-top: 7px;
 }
 .plan2-range-editor .p2r-done {
   background: var(--wk-accent, #ff9d2e);
@@ -1458,7 +1497,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   stroke: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
   stroke-width: 3;
 }
-@container (max-width: 600px) {
+@container (max-width: 620px) {
   .plan2-range-editor .p2r-top {
     right: 12px;
     top: 8px;
@@ -1478,35 +1517,13 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   .plan2-range-editor .p2r-panel h3 {
     display: none;
   }
-  .plan2-range-editor .p2r-selectors {
-    display: grid;
-    grid-template-columns: minmax(80px, 0.65fr) minmax(0, 1.5fr);
-    gap: 8px;
-  }
   .plan2-range-editor .p2r-field {
     gap: 2px;
     margin-bottom: 5px;
     font-size: var(--hos-fs-1, 11px);
   }
   .plan2-range-editor .p2r-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0 7px;
-  }
-  .plan2-range-editor .p2r-shape {
-    grid-column: 1 / 2;
-  }
-  .plan2-range-editor .p2r-rotation {
-    grid-column: 1 / 2;
-    grid-row: 2;
-  }
-  .plan2-range-editor .p2r-soft-field {
-    grid-column: 2 / 4;
-    grid-row: 2;
-  }
-  .plan2-range-editor .p2r-options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 10px;
   }
   .plan2-range-editor .p2r-check {
     font-size: var(--hos-fs-1, 11px);

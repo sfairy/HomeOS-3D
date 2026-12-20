@@ -63,14 +63,14 @@ export function syncLightStatisticsInspector(ctx: LightStatisticsInspectorContex
   setInspectorToggle(ctx.lightStatisticsCountVisibleElement, statisticsProperties.countVisible !== false)
   ctx.renderLightStatisticsButtonIcon(statisticsProperties.icon ?? 'mdi:lightbulb-group-outline')
   ctx.lightStatisticsIconColorElement.value = statisticsProperties.iconColor || '#8b9298'
-  ctx.lightStatisticsIconActiveColorElement.value = statisticsProperties.iconActiveColor || '#ff9d2e'
+  ctx.lightStatisticsIconActiveColorElement.value = statisticsProperties.iconActiveColor || '#f2a20d'
   ctx.lightStatisticsIconSizeElement.value = roundField(Number(statisticsProperties.iconSize ?? 42))
   ctx.lightStatisticsTitleColorElement.value = statisticsProperties.titleColor || '#b9bbc0'
   ctx.lightStatisticsTitleSizeElement.value = roundField(Number(statisticsProperties.titleSize ?? 32))
   ctx.lightStatisticsTitleWeightElement.value = roundField(normalizedFontWeight(statisticsProperties.titleWeight, 0.3))
   ctx.lightStatisticsTitleSpacingElement.value = roundField(Number(statisticsProperties.titleSpacing ?? 1.2))
   ctx.lightStatisticsCountColorElement.value = statisticsProperties.countColor || '#b9bbc0'
-  ctx.lightStatisticsCountActiveColorElement.value = statisticsProperties.countActiveColor || '#ff9d2e'
+  ctx.lightStatisticsCountActiveColorElement.value = statisticsProperties.countActiveColor || '#f2a20d'
   ctx.lightStatisticsCountSizeElement.value = roundField(Number(statisticsProperties.countSize ?? 34))
   ctx.lightStatisticsCountWeightElement.value = roundField(normalizedFontWeight(statisticsProperties.countWeight, 0.35))
   ctx.lightStatisticsCountSpacingElement.value = roundField(Number(statisticsProperties.countSpacing ?? 0))

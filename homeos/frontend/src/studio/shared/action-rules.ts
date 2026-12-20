@@ -1,6 +1,6 @@
 import { isVirtualEntityId } from './virtual-entities'
 export const ACTION_TYPES = Object.freeze(['toggle', 'more-info', 'navigate'])
-const POPUP_SOURCES = Object.freeze(['current', 'entity', 'custom'])
+export const POPUP_SOURCES = Object.freeze(['current', 'entity', 'custom'])
 export const TOGGLE_ENTITY_DOMAINS = new Set([
   'automation',
   'button',
@@ -15,7 +15,7 @@ export const TOGGLE_ENTITY_DOMAINS = new Set([
   'switch',
   'water_heater',
 ])
-function actionPopupSource(sourceAction: any) {
+export function actionPopupSource(sourceAction: any) {
   const sourceName = String(sourceAction?.data?.popupSource || 'current')
   return POPUP_SOURCES.includes(sourceName) ? sourceName : 'current'
 }
@@ -50,7 +50,7 @@ export function componentActionIsSupported(
 ) {
   if (
     !ACTION_TYPES.includes(action?.type) ||
-    ['presence-sensor', 'flow-line', 'percentage-bar'].includes(component?.type)
+    ['presence-sensor', 'flow-line', 'percentage-bar', 'page-background'].includes(component?.type)
   )
     return false
   const go2rtcCamera = component?.type === 'camera' && component.properties?.cameraSource === 'go2rtc'

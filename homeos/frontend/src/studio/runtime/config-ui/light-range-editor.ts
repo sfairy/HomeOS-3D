@@ -71,6 +71,8 @@ export function mountRegionRangeEditor(
     onClose: onClose = () => {},
     wake: wake = () => {},
     standalone: standalone = false,
+    isLegacyRange: isLegacyRange = () => false,
+    simulateLighting: simulateLighting = false,
   }: {
     getConfig?: () => {
       lights?: any[]
@@ -81,6 +83,8 @@ export function mountRegionRangeEditor(
     onClose?: () => void
     wake?: () => void
     standalone?: boolean
+    isLegacyRange?: (key: string) => boolean
+    simulateLighting?: boolean
   } = {},
 ) {
   const editorDocumentNode = editorHost.container.ownerDocument,
@@ -91,8 +95,50 @@ export function mountRegionRangeEditor(
   editorElement.dataset.testid = 'range-editor'
   editorElement.hidden = true
   editorElement.setAttribute('aria-label', '平面光区编辑')
-  editorElement.innerHTML =
-    '\n    <svg aria-label="灯具与照射范围" role="group"></svg>\n    <header class="p2r-top"><div class="p2r-title"></div><button type="button" data-action="fit" title="重新显示完整户型和当前光区">适应画布</button></header>\n    <div class="p2r-panel">\n      <h3>照射范围</h3>\n      <div class="p2r-view-switch" role="group" aria-label="编辑视图">\n        <button type="button" data-action="view-plan" aria-pressed="true">平面编辑</button>\n        <button type="button" data-action="view-3d" aria-pressed="false">3D 预览</button>\n      </div>\n      <div class="p2r-selectors">\n        <label class="p2r-field">楼层<select data-field="floor" aria-label="楼层"></select></label>\n        <label class="p2r-field">灯具<select data-field="fixture" aria-label="灯具"></select></label>\n      </div>\n      <div class="p2r-grid">\n        <label class="p2r-field p2r-shape">光区形状<select data-field="shape" aria-label="光区形状"><option value="circle">圆／椭圆</option><option value="square">矩形</option></select></label>\n        <label class="p2r-field"><span data-width-label>宽度（米）</span><input data-field="width" aria-label="宽度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>\n        <label class="p2r-field"><span data-depth-label>深度（米）</span><input data-field="depth" aria-label="深度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>\n        <label class="p2r-field p2r-rotation">旋转（度）<input data-field="rotation" aria-label="旋转（度）" type="number" min="-180" max="180" step="1" inputmode="decimal"></label>\n        <label class="p2r-field p2r-soft-field">边缘柔和度<span class="p2r-softness"><input data-field="softness" class="hos-range-ui" aria-label="边缘柔和度" type="range" min="5" max="100" step="1"><output data-soft-value>35%</output></span></label>\n      </div>\n      <h3>离地照明范围</h3>\n      <div class="p2r-grid">\n        <label class="p2r-field">最低照到（米）<input data-field="heightMin" aria-label="最低照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>\n        <label class="p2r-field">最高照到（米）<input data-field="heightMax" aria-label="最高照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>\n      </div>\n      <p class="p2r-status" data-height-summary></p>\n      <p class="p2r-status">从本层地面算起，0 米是地面；留空自动。切到“3D 预览”可边调高度边看效果。</p>\n      <div class="p2r-options">\n        <label class="p2r-check i3d-setting-toggle"><input data-field="moveCenter" type="checkbox">允许移动范围中心</label>\n        <label class="p2r-check i3d-setting-toggle"><input data-field="group" type="checkbox">同组一起调</label>\n        <label class="p2r-check i3d-setting-toggle"><input data-field="preview" type="checkbox"><span data-preview-label>仅预览当前灯</span></label>\n      </div>\n      <p class="p2r-status" data-edit-scope hidden></p>\n      <div class="p2r-actions"><button type="button" data-action="reset-center">中心回到灯位</button><button type="button" data-action="reset">恢复模型默认</button><button type="button" class="p2r-done" data-action="close">完成</button></div>\n      <p class="p2r-status" role="status" aria-live="polite"></p>\n    </div>\n    <div class="p2r-help">外边界为光照衰减到零的位置 · 范围不代表墙体挡光</div>'
+  editorElement.innerHTML = `
+    <svg aria-label="灯具与照射范围" role="group"></svg>
+    <header class="p2r-top">
+      <div class="p2r-title"></div>
+      <button type="button" data-action="fit" title="重新显示完整户型和当前光区">适应画布</button>
+    </header>
+    <div class="p2r-panel">
+      <div class="p2r-view-switch" role="group" aria-label="编辑视图">
+        <button type="button" data-action="view-plan" aria-pressed="true">平面编辑</button>
+        <button type="button" data-action="view-3d" aria-pressed="false">3D 预览</button>
+      </div>
+      <div class="p2r-selectors">
+        <label class="p2r-field">楼层<select data-field="floor" aria-label="楼层"></select></label>
+        <label class="p2r-field">灯具<select data-field="fixture" aria-label="灯具"></select></label>
+      </div>
+      <label class="p2r-check i3d-setting-toggle" data-scope-option><input data-field="group" type="checkbox">同组一起调</label>
+      <p class="p2r-scope" data-edit-scope></p>
+      <label class="p2r-field">光区形状<select data-field="shape" aria-label="光区形状"><option value="circle">圆／椭圆</option><option value="square">矩形</option></select></label>
+      <div class="p2r-options">
+        <label class="p2r-check i3d-setting-toggle"><input data-field="moveCenter" type="checkbox">允许移动范围中心</label>
+        <label class="p2r-check i3d-setting-toggle"><input data-field="preview" type="checkbox"><span data-preview-label>只看这盏灯</span></label>
+      </div>
+      <details class="p2r-details" data-precise>
+        <summary>精确调整</summary>
+        <div class="p2r-grid">
+          <label class="p2r-field"><span data-width-label>宽度（米）</span><input data-field="width" aria-label="宽度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>
+          <label class="p2r-field"><span data-depth-label>深度（米）</span><input data-field="depth" aria-label="深度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>
+          <label class="p2r-field">旋转（度）<input data-field="rotation" aria-label="旋转（度）" type="number" min="-180" max="180" step="1" inputmode="decimal"></label>
+          <label class="p2r-field p2r-soft-field">边缘柔和度<span class="p2r-softness"><input data-field="softness" class="hos-range-ui" aria-label="边缘柔和度" type="range" min="5" max="100" step="1"><output data-soft-value>35%</output></span></label>
+        </div>
+      </details>
+      <details class="p2r-details" data-height>
+        <summary>照到多高</summary>
+        <div class="p2r-grid">
+          <label class="p2r-field">最低照到（米）<input data-field="heightMin" aria-label="最低照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>
+          <label class="p2r-field">最高照到（米）<input data-field="heightMax" aria-label="最高照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>
+        </div>
+        <p class="p2r-status" data-height-summary></p>
+      </details>
+      <div class="p2r-actions"><button type="button" data-action="reset-center">中心回到灯位</button><button type="button" data-action="reset">恢复模型默认</button><button type="button" class="p2r-done" data-action="close">完成</button></div>
+      <button type="button" data-action="share-legacy" hidden>同步旧范围到户型</button>
+      <p class="p2r-status" role="status" aria-live="polite"></p>
+    </div>
+    <div class="p2r-help">外边界为光照衰减到零的位置 · 范围不代表墙体挡光</div>`
   editorElement.querySelector('[data-action=close]').hidden = standalone
   editorHost.container.append(editorElement)
   const svgElement = editorElement.querySelector('svg'),
@@ -105,6 +151,11 @@ export function mountRegionRangeEditor(
     ),
     statusElement = editorElement.querySelector('.p2r-status[role=status]'),
     softnessOutputElement = editorElement.querySelector('[data-soft-value]'),
+    shareLegacyButton = editorElement.querySelector('[data-action=share-legacy]'),
+    preciseDetails = editorElement.querySelector('[data-precise]'),
+    heightDetails = editorElement.querySelector('[data-height]'),
+    scopeOptionElement = editorElement.querySelector('[data-scope-option]'),
+    editScopeElement = editorElement.querySelector('[data-edit-scope]'),
     formControls = mountRangeFormControls(editorElement),
     raycaster = new three.Raycaster(),
     pointerNdc = new three.Vector2(),
@@ -231,19 +282,17 @@ export function mountRegionRangeEditor(
       'heightMax',
     ])
       fieldElements[fieldToDisable].disabled = !hasSelectedRegion
-    const scopeElement = editorElement.querySelector('[data-edit-scope]')
-    if (scopeElement) {
-      scopeElement.hidden = !hasSelectedRegion || selectedSiblings.length < 2
-      scopeElement.textContent =
-        !hasSelectedRegion || selectedSiblings.length < 2
-          ? ''
-          : fieldElements.group.checked
-            ? '同组 ' + selectedSiblings.length + ' 盏，在各自灯位应用相同调整'
-            : '同组 ' + selectedSiblings.length + ' 盏，当前只调这一盏'
-    }
+    fieldElements.group.disabled = selectedSiblings.length < 2
+    scopeOptionElement.hidden = fieldElements.group.disabled
+    editScopeElement.textContent =
+      !hasSelectedRegion || selectedSiblings.length < 2
+        ? ''
+        : fieldElements.group.checked
+          ? '同组 ' + selectedSiblings.length + ' 盏，在各自灯位应用相同调整'
+          : '同组 ' + selectedSiblings.length + ' 盏，当前只调这一盏'
+    shareLegacyButton.hidden = !getAffectedRegionKeys().some(isLegacyRange)
     if (
-      ((fieldElements.group.disabled = selectedSiblings.length < 2),
-      (editorElement.querySelector('[data-preview-label]').textContent =
+      ((editorElement.querySelector('[data-preview-label]').textContent =
         fieldElements.group.checked && selectedSiblings.length > 1 ? '只看这一组' : '只看这盏灯'),
       (editorElement.querySelector('[data-action=reset]').disabled = !hasSelectedRegion),
       (editorElement.querySelector('[data-action=reset-center]').hidden =
@@ -262,9 +311,7 @@ export function mountRegionRangeEditor(
       const formatHeightText = (heightLevel: any) =>
         heightLevel === undefined ? '自动' : heightLevel <= 0 ? '地面' : roundToHundredth(heightLevel) + ' 米'
       editorElement.querySelector('[data-height-summary]').textContent =
-        '灯具离地 ' +
-        roundToHundredth(selectedRegion.lampHeight || 0) +
-        ' 米 · 照明：' +
+        '从本层地面算起 · ' +
         formatHeightText(selectedRegion.heightMin) +
         ' ～ ' +
         formatHeightText(selectedRegion.heightMax)
@@ -273,24 +320,20 @@ export function mountRegionRangeEditor(
       syncHtmlRangeProgress(fieldElements.softness)
       softnessOutputElement.value = fieldElements.softness.value + '%'
       statusElement.textContent =
-        selectedSiblings.length > 1
-          ? fieldElements.group.checked
-            ? '同组 ' + selectedSiblings.length + ' 盏，在各自灯位应用相同调整'
-            : '同组 ' + selectedSiblings.length + ' 盏，当前只调这一盏'
-          : isThreeDPreview
-            ? '旋转或缩放查看效果 · 修改高度实时预览'
-            : selectedRegion.moveCenterEnabled
-              ? '拖动光区或中心十字移动范围 · 灯位不变'
-              : '范围中心已锁定 · 可拖动边角调整大小'
+        !isThreeDPreview && selectedRegion.moveCenterEnabled ? '拖动中心十字移动光区。' : ''
     } else statusElement.textContent = '当前楼层暂无可编辑灯具，请切换楼层。'
     saveErrorText
       ? ((statusElement.textContent = '本次保存未成功：' + saveErrorText + '。当前预览仍保留。'),
-        (statusElement.style.color = 'var(--wk-warning-text, #ffd07a)'))
+        (statusElement.style.color = '#ffc28d'))
       : statusElement.style.removeProperty('color')
     formControls.sync()
   }
   function applyPreviewToScene() {
-    const previewKeys = fieldElements.preview.checked ? getAffectedRegionKeys() : null
+    const previewKeys = fieldElements.preview.checked
+      ? getAffectedRegionKeys()
+      : simulateLighting
+        ? regions.filter((region: any) => String(region.floorId) === activeFloorId).map((region: any) => region.key)
+        : null
     getRegionLighting()?.setPreview?.(previewKeys)
     editorHost.invalidateRegionLighting?.()
     wake()
@@ -330,9 +373,9 @@ export function mountRegionRangeEditor(
       shouldRefreshControls && commitOverrides()
     }
   }
-  function commitOverrides() {
+  function commitOverrides(changedKeys: string[] = [...changedRegionKeys]) {
     overridesByRegionKey = deepCloneObject(getRegionLighting()?.getOverrides?.() || overridesByRegionKey)
-    onChange(deepCloneObject(overridesByRegionKey), [...changedRegionKeys])
+    onChange(deepCloneObject(overridesByRegionKey), changedKeys)
   }
   function projectWorldToScreen(worldX: any, worldY: any, worldZ: any) {
     const canvasRect = editorHost.canvas.getBoundingClientRect(),
@@ -735,6 +778,7 @@ export function mountRegionRangeEditor(
         region: deepCloneObject(pressedRegion),
         point: pressGroundPoint,
         initial: deepCloneObject(overridesByRegionKey),
+        changedKeysSnapshot: new Set(changedRegionKeys),
         changed: false,
       }
       svgElement.setPointerCapture(pointerDownEvent.pointerId)
@@ -804,6 +848,7 @@ export function mountRegionRangeEditor(
     svgElement.hasPointerCapture(finishedDrag.pointerId) && svgElement.releasePointerCapture(finishedDrag.pointerId)
     shouldRevert
       ? ((overridesByRegionKey = finishedDrag.initial),
+        (changedRegionKeys = finishedDrag.changedKeysSnapshot),
         getRegionLighting()?.setOverrides?.(overridesByRegionKey),
         editorHost.invalidateRegionLighting?.(),
         reloadRegionList(),
@@ -838,6 +883,7 @@ export function mountRegionRangeEditor(
       ? (savedCameraState3d = deepCloneObject(editorHost.cameraState(true)))
       : (savedCameraStatePlan = deepCloneObject(editorHost.cameraState(true)))
     isThreeDPreview = shouldUse3dPreview
+    if (isThreeDPreview) heightDetails.open = true
     svgElement.style.display = isThreeDPreview ? 'none' : ''
     editorElement.querySelector('[data-action=view-plan]').setAttribute('aria-pressed', String(!isThreeDPreview))
     editorElement.querySelector('[data-action=view-3d]').setAttribute('aria-pressed', String(isThreeDPreview))
@@ -1005,6 +1051,7 @@ export function mountRegionRangeEditor(
           .addScaledVector(rightVector, -horizontalShiftPx * fitScale)
           .addScaledVector(upVector, verticalShiftPx * fitScale)
         nextCameraState.target = cameraTarget.toArray()
+        nextCameraState.mode = isThreeDPreview ? 'perspective' : 'orthographic'
         isThreeDPreview && ((nextCameraState.up = [0, 1, 0]), (nextCameraState.view = 'free'))
         nextCameraState.position = cameraTarget
           .clone()
@@ -1210,24 +1257,17 @@ export function mountRegionRangeEditor(
   }
   function handleActionClick(actionClickEvent: any) {
     const actionName = actionClickEvent.target.closest?.('[data-action]')?.dataset.action
-    if (
-      (actionName === 'fit' && !isThreeDPreview && !dragState && fitCameraToContent(),
-      actionName === 'view-plan' && set3dPreviewEnabled(false),
-      actionName === 'view-3d' && set3dPreviewEnabled(true),
-      actionName === 'close' && closeEditor(),
-      actionName === 'reset-center' &&
-        applyOverride(
-          {
-            offsetX: 0,
-            offsetZ: 0,
-          },
-          true,
-        ),
-      actionName === 'reset')
-    ) {
-      for (const resetRegionKey of getAffectedRegionKeys()) {
+    if (actionName === 'fit' && !isThreeDPreview && !dragState) fitCameraToContent()
+    if (actionName === 'view-plan') set3dPreviewEnabled(false)
+    if (actionName === 'view-3d') set3dPreviewEnabled(true)
+    if (actionName === 'close') closeEditor()
+    if (actionName === 'reset-center') applyOverride({ offsetX: 0, offsetZ: 0 }, true)
+    if (actionName === 'share-legacy') commitOverrides(getAffectedRegionKeys().filter(isLegacyRange))
+    if (actionName === 'reset') {
+      const resetRegionKeys = getAffectedRegionKeys()
+      for (const resetRegionKey of resetRegionKeys) {
         changedRegionKeys.add(resetRegionKey)
-        delete (overridesByRegionKey as any)[resetRegionKey]
+        delete overridesByRegionKey[resetRegionKey]
       }
       getRegionLighting()?.setOverrides?.(overridesByRegionKey)
       editorHost.invalidateRegionLighting?.()
@@ -1235,7 +1275,7 @@ export function mountRegionRangeEditor(
       reloadRegionList()
       syncFormState()
       renderSvgOverlay()
-      commitOverrides()
+      commitOverrides(resetRegionKeys)
     }
   }
   editorElement.addEventListener('change', handleFieldChangeEvent)
@@ -1301,6 +1341,7 @@ export function mountRegionRangeEditor(
       : scheduleRender()
   })
   resizeObserver.observe(editorHost.container)
+  resizeObserver.observe(panelElement)
   function openEditor(requestedFixtureId = '') {
     if (!(isOpen || isDisposed)) {
       if (!getRegionLighting()?.listRegions) throw new Error('区域灯光尚未准备好，请稍后重试。')
@@ -1310,6 +1351,9 @@ export function mountRegionRangeEditor(
       isThreeDPreview = false
       savedCameraState3d = null
       savedCameraStatePlan = null
+      fieldElements.preview.checked = simulateLighting
+      preciseDetails.open = false
+      heightDetails.open = false
       svgElement.style.display = ''
       syncViewHeader()
       editorElement.querySelector('[data-action=view-plan]').setAttribute('aria-pressed', 'true')

@@ -86,6 +86,17 @@ export function savedLightRangesOnlyChanged(previousScene: any, nextScene: any):
       canonicalJSON(omitKeys(nextScene, ['lightRegionOverrides']))
   )
 }
+/** 保存回执核对（对齐上游 `matchesStudioWrite`）：revision 恰好 +1 且忽略共享柔光覆盖后场景内容一致。 */
+export function matchesStudioWrite(previous: any, next: any): boolean {
+  return !!(
+    previous &&
+    previous.scene &&
+    next?.scene &&
+    next.revision === previous.revision + 1 &&
+    canonicalJSON(omitKeys(previous.scene, ['lightRegionOverrides'])) ===
+      canonicalJSON(omitKeys(next.scene, ['lightRegionOverrides']))
+  )
+}
 export function savedFloorToneChanges(previousScene: any, nextScene: any): Set<string> | null {
   if (
     !Array.isArray(previousScene?.floors) ||

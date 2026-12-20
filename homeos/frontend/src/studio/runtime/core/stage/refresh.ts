@@ -6,10 +6,14 @@ import { GENERIC_DEVICE_KINDS } from '../../device/device'
 import { MEDIA_DEVICE_KINDS } from '@/studio/bridge/presets'
 import { buildMetadata } from './build-metadata'
 import { withStagePrefix } from './entry-id'
-import { expandGroupMembers, postHostMessage } from './stage-shared'
+import {
+  applySharedStageLightRanges,
+  expandGroupMembers,
+  postHostMessage,
+  withSharedLightRanges,
+} from './stage-shared'
 import { mountRegionRangeEditor } from '../../config-ui/light-range-editor'
 import { pageDimming, pageModelBindings } from '../../environment/environment-scene'
-import { STUDIO_RANGE_SCENE_ID } from '@/studio/shared/scene/studio-light-ranges'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名薄转发器，调用点零改写（函数声明保持提升语义）。 */
 interface StageRefreshDeps {
@@ -206,13 +210,9 @@ export function openRangeEditorCore(deps: StageRefreshDeps, rangeEditorRequestId
               error: rangeEditorErrorMessage,
             }
           : {}),
-        ...(isEditorActiveState &&
-        String(deps.options.sceneId || '') === STUDIO_RANGE_SCENE_ID &&
-        deps.options.lightRegionOverrides &&
-        typeof deps.options.lightRegionOverrides === 'object' &&
-        !Array.isArray(deps.options.lightRegionOverrides)
+        ...(isEditorActiveState && deps.mountOptions.sharedLightRanges != null
           ? {
-              sharedLightRanges: structuredClone(deps.options.lightRegionOverrides),
+              sharedLightRanges: structuredClone(deps.mountOptions.sharedLightRanges),
             }
           : {}),
       }),
@@ -247,29 +247,43 @@ export function openRangeEditorCore(deps: StageRefreshDeps, rangeEditorRequestId
   deps.presentationLayerElement.setAttribute('inert', '')
   deps.focusVignetteElement.style.display = 'none'
   try {
+    const sharedLightRanges = deps.mountOptions.sharedLightRanges ?? null
     deps.rangeEditorHandle ||= mountRegionRangeEditor(deps.mountOptions, {
-      getConfig: () => deps.options,
+      getConfig: () => ({
+        ...deps.options,
+        lightRegionOverrides:
+          deps.mountOptions.regionLighting?.getOverrides?.() ?? deps.options.lightRegionOverrides,
+      }),
       standalone: deps.isRangeEditorOnly,
+      simulateLighting: sharedLightRanges != null,
+      isLegacyRange: (key: string) =>
+        deps.mountOptions.sharedLightRanges != null &&
+        !Object.hasOwn(deps.mountOptions.sharedLightRanges, key) &&
+        Object.hasOwn(deps.baseStageConfig.lightRegionOverrides || {}, key),
       wake: deps.wakeSceneBackground,
       onChange(rangeOverrides: any = null, changedKeys: string[] = []) {
-        deps.canEditLightRange &&
-          ((deps.options.lightRegionOverrides = structuredClone(rangeOverrides)),
-          (deps.baseStageConfig.lightRegionOverrides = structuredClone(rangeOverrides)),
-          String(deps.options.sceneId || '') === STUDIO_RANGE_SCENE_ID &&
-            deps.mountOptions.document &&
-            (deps.mountOptions.document.lightRegionOverrides = structuredClone(rangeOverrides)),
-          postHostMessage({
-            type: 'range-overrides',
-            overrides: rangeOverrides,
-            ...(Array.isArray(changedKeys) && changedKeys.length ? { keys: changedKeys } : {}),
-            shared: true,
-          }))
+        if (!deps.canEditLightRange) return
+        const shared = deps.mountOptions.sharedLightRanges != null
+        if (!shared) {
+          deps.options.lightRegionOverrides = structuredClone(rangeOverrides)
+          deps.baseStageConfig.lightRegionOverrides = structuredClone(rangeOverrides)
+        }
+        postHostMessage({
+          type: 'range-overrides',
+          overrides: rangeOverrides,
+          ...(shared ? { keys: changedKeys, shared: true } : {}),
+        })
       },
       onClose() {
         ;(deps.isRangeEditorOpen = false),
           (deps.presentationLayerElement.style.display = ''),
           deps.presentationLayerElement.removeAttribute('inert'),
           (deps.focusVignetteElement.style.display = ''),
+          applySharedStageLightRanges(
+            deps.mountOptions,
+            deps.baseStageConfig.lightRegionOverrides || {},
+            false,
+          ),
           deps.applyLightStates({
             immediate: true,
           }),
@@ -592,7 +606,11 @@ export async function adoptSceneUpdateCore(deps: StageRefreshDeps, sceneUpdateIn
     deps.selectedFloorId = resolvedFloorId
     resolvedFloorId === 'all' && (deps.activeModule = 'overview')
     deps.mountOptions.setFloor(resolvedFloorId)
-    deps.mountOptions.appearance(deps.applyRegionLightingPreset(deps.options))
+    deps.mountOptions.appearance(
+      deps.applyRegionLightingPreset(
+        withSharedLightRanges(deps.mountOptions, deps.options, deps.isRangeEditorOpen),
+      ),
+    )
     deps.activeCameraPose = deps.transformFloorCamera(
       deps.baseStageConfig.floorCameras?.[resolvedFloorId] || deps.baseStageConfig.camera || currentCameraSnapshot,
       resolvedFloorId,

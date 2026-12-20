@@ -11,6 +11,7 @@ import { applyAutoDiagramCameraState } from '../lifecycle/auto-diagram-camera'
 import { autoDiagramCameraSignature } from '../lifecycle/auto-diagram-camera'
 import { createScenePopupEditor } from '../editor-tools'
 import { normalizeAutoDiagramCamera } from '../lifecycle/auto-diagram-camera'
+import { syncAutoDiagramAppearance } from '@/studio/authoring/plan/auto-diagram-state'
 import { openScenePopupEntityPicker } from '../canvas/entity'
 import { openScenePopupIconPicker } from '../canvas/entity'
 import { scenePopupEnabled } from '../../panel-renderer/scene-popup-model'
@@ -789,9 +790,11 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
         )
       if (!readyFrame || lightingStateFrameState.source !== readyFrame.contentWindow) return
       readyFrame.classList.add('is-ready')
+      readyFrame.dataset.regionLighting = String(data.regionLighting === true)
       readyFrame.parentElement?.querySelector('.hb-floorplan-auto-diagram-loading')?.remove()
       const readyComponent = findComponent(editorCtx.activeProject?.document, readyComponentId)?.component
       if (readyComponent?.type === 'floorplan-auto-diagram') {
+        syncAutoDiagramAppearance(readyFrame, readyComponent, window.location.origin)
         const reportedFloors = (Array.isArray(data.floors) ? data.floors : [])
             .map((floorEntry: any) => ({
               id: String(floorEntry?.id || ''),

@@ -156,9 +156,28 @@ function loadInteraction3dRuntime() {
     interaction3dRuntimePromise
   )
 }
-let accessMonitor: any
-const editorViewsById = new Map<string, Interaction3dEditorView>(),
-  viewListenersById = new Map<string, Set<(viewError?: any) => void>>()
+const BRIDGE_STATE_KEY = Symbol.for('homeos.interaction3d-bridge-state')
+type Interaction3dBridgeState = {
+  accessMonitor: any
+  editorViewsById: Map<string, Interaction3dEditorView>
+  viewListenersById: Map<string, Set<(viewError?: any) => void>>
+}
+/**
+ * 主应用与 `modules/runtime/*` 是两套独立构建，`bridge.ts` 会在两边各打包一份。
+ * 模块级状态必须挂到 `globalThis` 共享，否则动态模块里的 `getInteraction3dEditorView`
+ * 永远查不到主应用挂载的 3D 实例（表现为点击「户型渲染」没反应或提示「户型还在加载」）。
+ */
+function sharedBridgeState(): Interaction3dBridgeState {
+  const target = globalThis as unknown as Record<symbol, Interaction3dBridgeState | undefined>
+  return (target[BRIDGE_STATE_KEY] ||= {
+    accessMonitor: null,
+    editorViewsById: new Map(),
+    viewListenersById: new Map(),
+  })
+}
+const bridgeState = sharedBridgeState(),
+  editorViewsById = bridgeState.editorViewsById,
+  viewListenersById = bridgeState.viewListenersById
 function emitEditorViewEvent(editorViewId: string, listenerError: any = null) {
   for (const viewListener of viewListenersById.get(editorViewId) || []) viewListener(listenerError)
 }
@@ -203,21 +222,18 @@ export function cancelOtherInteraction3dViews(currentEditorId: string) {
   }
 }
 function getAccessMonitor() {
-  return (
-    accessMonitor ||
-    ((accessMonitor = createAccessMonitor({
-      requestGrant: requestInteraction3dAccess,
-    })),
-    document.addEventListener('visibilitychange', () =>
-      document.hidden ? accessMonitor.suspend() : accessMonitor.resume(),
-    ),
-    window.addEventListener('pagehide', () => accessMonitor.suspend()),
-    window.addEventListener('pageshow', () => {
-      document.hidden || accessMonitor.resume()
-    }),
-    document.hidden && accessMonitor.suspend(),
-    accessMonitor)
-  )
+  if (bridgeState.accessMonitor) return bridgeState.accessMonitor
+  const monitor = createAccessMonitor({
+    requestGrant: requestInteraction3dAccess,
+  })
+  bridgeState.accessMonitor = monitor
+  document.addEventListener('visibilitychange', () => (document.hidden ? monitor.suspend() : monitor.resume()))
+  window.addEventListener('pagehide', () => monitor.suspend())
+  window.addEventListener('pageshow', () => {
+    document.hidden || monitor.resume()
+  })
+  document.hidden && monitor.suspend()
+  return monitor
 }
 export function subscribeInteraction3dAccess(onAccessChange: any) {
   return getAccessMonitor().subscribe(onAccessChange)

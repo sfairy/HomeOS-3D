@@ -13,6 +13,7 @@ import { componentContentUnitsPx } from './contracts'
 import type { RenderPropertyBag, ComponentControllerHooks } from './contracts'
 
 import { domElement } from '@/studio/shared/util/dom'
+import { setAutoDiagramPreviewParams } from '@/studio/authoring/plan/auto-diagram-state'
 import {
   componentStaticKey,
   setCssVariableIfChanged,
@@ -127,10 +128,8 @@ export function registerFloorplanAutoDiagramComponent(registerComponent: (type: 
           })
         diagramProperties.floorSelection &&
           previewSearchParams.set('floor-selection', String(diagramProperties.floorSelection))
-        // 材质主题：首屏就带上，子窗口启动时直接选中，不必等一条 postMessage。
-        diagramProperties.materialThemeId &&
-          /^mtheme:[0-9a-f]{32}$/.test(String(diagramProperties.materialThemeId)) &&
-          previewSearchParams.set('material-theme', String(diagramProperties.materialThemeId))
+        // 外观（场景风格 / 自然相位 / 材质主题）：首屏就带上，子窗口启动时直接选中，不必等一条 postMessage。
+        setAutoDiagramPreviewParams(previewSearchParams, diagramProperties)
         previewFrameElement.src = '/3d-studio?' + previewSearchParams
         previewFrameElement.setAttribute('allow', 'fullscreen')
         diagramContainerElement.append(previewFrameElement)
@@ -504,8 +503,8 @@ export function registerFloorplanAutoDiagramComponent(registerComponent: (type: 
         const markerIconElement = document.createElement('i')
         ;(markerIconElement.className = 'hb-title-button-marker'),
           titleButtonProperties.markerVisible === false && (markerIconElement.style.visibility = 'hidden'),
-          (markerIconElement.style.color = normalizeCssColor(titleButtonProperties.markerColor, '#ff9d2e')),
-          (markerIconElement.style.borderTopColor = normalizeCssColor(titleButtonProperties.markerColor, '#ff9d2e')),
+          (markerIconElement.style.color = normalizeCssColor(titleButtonProperties.markerColor, '#f2a20d')),
+          (markerIconElement.style.borderTopColor = normalizeCssColor(titleButtonProperties.markerColor, '#f2a20d')),
           markerIconElement.style.setProperty(
             '--title-marker-size',
             clampNumberWithFallback(titleButtonProperties.markerSize, 2, 60, 10) * titleUnitHeight + 'px',
@@ -568,7 +567,7 @@ export function registerFloorplanAutoDiagramComponent(registerComponent: (type: 
         ),
         statisticsElement.style.setProperty(
           '--light-statistics-icon-active-color',
-          normalizeCssColor(lightStatisticsProperties.iconActiveColor, '#ff9d2e'),
+          normalizeCssColor(lightStatisticsProperties.iconActiveColor, '#f2a20d'),
         ),
         statisticsElement.style.setProperty(
           '--light-statistics-title-color',
@@ -580,7 +579,7 @@ export function registerFloorplanAutoDiagramComponent(registerComponent: (type: 
         ),
         statisticsElement.style.setProperty(
           '--light-statistics-count-active-color',
-          normalizeCssColor(lightStatisticsProperties.countActiveColor, '#ff9d2e'),
+          normalizeCssColor(lightStatisticsProperties.countActiveColor, '#f2a20d'),
         )
       const iconAssetId = Object.hasOwn(lightStatisticsProperties, 'icon')
           ? String(lightStatisticsProperties.icon || '')

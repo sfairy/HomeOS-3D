@@ -516,10 +516,61 @@
   border-top: 1px solid var(--line, #303840);
   padding-top: 10px;
 }
-#interaction3d-inspector .i3d-popup-setting-group > h4 {
+#interaction3d-inspector .i3d-popup-setting-group > h4,
+#interaction3d-inspector .i3d-popup-setting-heading > h4 {
   margin: 0;
   font-size: 12px;
   font-weight: 600;
+}
+#interaction3d-inspector .i3d-popup-setting-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#interaction3d-inspector .i3d-popup-setting-heading > h4 {
+  min-width: 0;
+}
+#interaction3d-inspector .i3d-popup-setting-heading > button {
+  flex: none;
+  min-height: 26px;
+  padding: 4px 10px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+#interaction3d-inspector .i3d-popup-setting-group > .i3d-setting-toggle {
+  min-height: 28px;
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted, #9ba8b3);
+}
+#interaction3d-inspector .i3d-popup-layout-hint {
+  margin: 0;
+  color: var(--muted, #9ba8b3);
+  font-size: 11px;
+  line-height: 1.55;
+}
+#interaction3d-inspector .i3d-popup-custom-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#interaction3d-inspector .i3d-popup-custom-controls > label {
+  gap: 4px;
+  margin: 0;
+}
+#interaction3d-inspector .i3d-popup-position {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#interaction3d-inspector .i3d-popup-custom-controls .i3d-vignette-setting {
+  gap: 8px;
+}
+#interaction3d-inspector .i3d-popup-settings > .i3d-popup-preview-close {
+  width: 100%;
+  min-height: 32px;
+  white-space: normal;
 }
 #interaction3d-inspector .i3d-popup-settings label {
   margin: 0;

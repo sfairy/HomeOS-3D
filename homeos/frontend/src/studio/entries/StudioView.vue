@@ -1458,16 +1458,8 @@ onBeforeUnmount(() => {
                                 <button type="button" data-drawing-lighting="region" aria-pressed="false"
                                     title="按光区照亮，可为每盏灯调整柔光范围">轻量柔光</button>
                             </div>
-                            <!-- 风格选择器 + 进阶设置收成一组贴在第一行右侧。 -->
+                            <!-- 进阶设置等选项收成一组贴在第一行右侧；风格选择器已移到「导图」前。 -->
                             <div class="preview-lighting-tail">
-                                <select data-floating-menu id="editor-scene-style" aria-label="编辑预览风格">
-                                    <optgroup label="内置风格">
-                                        <option value="default">深蓝静境</option>
-                                        <option value="warm-wood">暖阳原木</option>
-                                        <option value="natural-wood">自然木语</option>
-                                    </optgroup>
-                                    <optgroup id="drawing-material-theme-options" label="我的自定义主题"></optgroup>
-                                </select>
                                 <div class="preview-lighting-options">
                                     <button id="open-material-theme-studio" type="button" aria-haspopup="dialog"
                                         title="材质工作台：自定义墙面、地面、家具与设备外壳材质">材质工作台</button>
@@ -1497,11 +1489,25 @@ onBeforeUnmount(() => {
                                     class="active" type="button" data-camera-view="free">自由</button><button
                                     type="button" data-camera-view="top">顶视</button></div>
                         </div>
-                        <!-- 风格选择器已随「进阶设置」移进第一行的 `.preview-lighting-tail`：它和光影模式同属「整页怎么呈现」，第二行只留「看哪里」。`#editor-scene-style` 仍支持 `preview-tools` 落点（嵌入舞台会把它藏起来）。 -->
-                        <!-- 右侧尾部：预览质量状态 + 导图 / 相机设置。成组的原因同 `.preview-lighting-tail`：状态条是**偶发**元素（只在有预览问题时出现），它一旦作为独立 flex 项参与`space-between`/换行，就会把「导图·相机设置」从行尾挤到行中，或在窄宽度下自己独占一行最左端。 -->
+                        <!-- 右侧尾部：预览质量状态 + 风格选择器 / 导图 / 相机设置。成组的原因：状态条是**偶发**元素（只在有预览问题时出现），它一旦作为独立 flex 项参与`space-between`/换行，就会把「导图·相机设置」从行尾挤到行中，或在窄宽度下自己独占一行最左端。 -->
                         <div class="preview-heading-tail">
                             <span id="preview-quality-status" class="preview-quality-status" hidden></span>
-                            <div class="preview-tools"><button id="open-export" class="open-export"
+                            <div class="preview-tools">
+                                <select data-floating-menu id="editor-scene-style" aria-label="编辑预览风格">
+                                    <optgroup label="内置风格">
+                                        <option value="default">深蓝静境</option>
+                                        <option value="warm-wood">暖阳原木</option>
+                                        <option value="natural-wood">自然木语</option>
+                                    </optgroup>
+                                    <optgroup id="drawing-material-theme-options" label="我的自定义主题"></optgroup>
+                                </select>
+                                <div id="drawing-natural-phase-control" hidden>
+                                    <hb-choice data-floating-menu id="drawing-natural-phase" aria-label="自然木语时段">
+                                        <option value="warm-sunlight">纸上林庭</option>
+                                        <option value="warm-dusk">暮林静影</option>
+                                    </hb-choice>
+                                </div>
+                                <button id="open-export" class="open-export"
                                     type="button">导图</button> <button id="preview-camera-toggle"
                                     class="preview-camera-toggle" type="button" aria-controls="preview-camera-panel"
                                     aria-expanded="false">相机设置</button></div>
@@ -1535,61 +1541,91 @@ onBeforeUnmount(() => {
                                 type="button">重置视角</button></div>
                     </section>
                     <div id="base-light-controls" class="base-light-controls" hidden>
-                        <div class="base-light-controls-header"><strong>基础光调节</strong><span
-                                class="base-light-drag-hint">按住拖动</span><button id="close-base-lighting"
-                                type="button">关闭</button></div>
+                        <div class="base-light-controls-header">
+                            <span class="base-light-drag-grip" aria-hidden="true"></span>
+                            <strong>基础光调节</strong>
+                            <span class="base-light-drag-hint">按住拖动</span>
+                            <button id="close-base-lighting" type="button">关闭</button>
+                        </div>
                         <div class="base-light-controls-body">
                             <section>
                                 <h3>整体</h3>
-                                <div class="base-light-control-grid"> <label><span>曝光</span><input
+                                <div class="base-light-overview">
+                                    <label title="整体曝光"><span class="base-light-caption">曝光</span><input
                                             data-base-light-control="exposure" name="base-light-control-exposure"
-                                            type="number" min="0.5" max="2" step="0.05" value="1.05"></label>
-                                    <label><span>半球光</span><input data-base-light-control="hemisphereIntensity"
+                                            type="number" min="0.5" max="2" step="0.05" value="1.05"
+                                            aria-label="曝光"></label>
+                                    <label title="半球光亮度"><span class="base-light-caption">半球光</span><input
+                                            data-base-light-control="hemisphereIntensity"
                                             name="base-light-control-hemisphereIntensity" type="number" min="0" max="3"
-                                            step="0.05" value="0.58"></label> <label><span>环境光</span><input
+                                            step="0.05" value="0.58" aria-label="半球光"></label>
+                                    <label title="环境光亮度"><span class="base-light-caption">环境光</span><input
                                             data-base-light-control="ambientIntensity"
                                             name="base-light-control-ambientIntensity" type="number" min="0" max="2"
-                                            step="0.05" value="0.16"></label> </div>
+                                            step="0.05" value="0.16" aria-label="环境光"></label>
+                                </div>
                             </section>
                             <section>
-                                <h3>主光与阴影</h3>
-                                <div class="base-light-control-grid"> <label><span>强度</span><input
-                                            data-base-light-control="mainIntensity"
-                                            name="base-light-control-mainIntensity" type="number" min="0" max="5"
-                                            step="0.05" value="2.05"></label> <label><span>水平角</span><input
-                                            data-base-light-control="mainAzimuth" name="base-light-control-mainAzimuth"
-                                            type="number" min="-180" max="180" step="5" value="139"></label>
-                                    <label><span>高度角</span><input data-base-light-control="mainElevation"
-                                            name="base-light-control-mainElevation" type="number" min="5" max="89"
-                                            step="5" value="55"></label> <label><span>阴影浓度</span><input
-                                            data-base-light-control="mainShadowIntensity"
-                                            name="base-light-control-mainShadowIntensity" type="number" min="0" max="1"
-                                            step="0.05" value="0.18"></label> </div>
+                                <h3>灯光与阴影</h3>
+                                <div class="base-light-matrix" role="group" aria-label="主光、侧面补光与顶部补光参数">
+                                    <div class="base-light-matrix-row base-light-matrix-head" aria-hidden="true">
+                                        <span></span><span>强度</span><span>水平角°</span><span>高度角°</span><span>阴影浓度</span>
+                                    </div>
+                                    <div class="base-light-matrix-row" data-light-row="main">
+                                        <span class="base-light-row-label">主光</span>
+                                        <label class="base-light-cell" title="主光 · 强度"><input
+                                                data-base-light-control="mainIntensity"
+                                                name="base-light-control-mainIntensity" type="number" min="0" max="5"
+                                                step="0.05" value="2.05" aria-label="主光强度"></label>
+                                        <label class="base-light-cell" title="主光 · 水平角"><input
+                                                data-base-light-control="mainAzimuth"
+                                                name="base-light-control-mainAzimuth" type="number" min="-180" max="180"
+                                                step="5" value="139" aria-label="主光水平角"></label>
+                                        <label class="base-light-cell" title="主光 · 高度角"><input
+                                                data-base-light-control="mainElevation"
+                                                name="base-light-control-mainElevation" type="number" min="5" max="89"
+                                                step="5" value="55" aria-label="主光高度角"></label>
+                                        <label class="base-light-cell" title="主光 · 阴影浓度"><input
+                                                data-base-light-control="mainShadowIntensity"
+                                                name="base-light-control-mainShadowIntensity" type="number" min="0"
+                                                max="1" step="0.05" value="0.18" aria-label="主光阴影浓度"></label>
+                                    </div>
+                                    <div class="base-light-matrix-row" data-light-row="fill">
+                                        <span class="base-light-row-label">侧面补光</span>
+                                        <label class="base-light-cell" title="侧面补光 · 强度"><input
+                                                data-base-light-control="fillIntensity"
+                                                name="base-light-control-fillIntensity" type="number" min="0" max="3"
+                                                step="0.05" value="0.16" aria-label="侧面补光强度"></label>
+                                        <label class="base-light-cell" title="侧面补光 · 水平角"><input
+                                                data-base-light-control="fillAzimuth"
+                                                name="base-light-control-fillAzimuth" type="number" min="-180" max="180"
+                                                step="5" value="-48" aria-label="侧面补光水平角"></label>
+                                        <label class="base-light-cell" title="侧面补光 · 高度角"><input
+                                                data-base-light-control="fillElevation"
+                                                name="base-light-control-fillElevation" type="number" min="0" max="89"
+                                                step="5" value="28" aria-label="侧面补光高度角"></label>
+                                        <span class="base-light-cell-empty" aria-hidden="true">—</span>
+                                    </div>
+                                    <div class="base-light-matrix-row" data-light-row="top">
+                                        <span class="base-light-row-label">顶部补光</span>
+                                        <label class="base-light-cell" title="顶部补光 · 强度"><input
+                                                data-base-light-control="topIntensity"
+                                                name="base-light-control-topIntensity" type="number" min="0" max="3"
+                                                step="0.05" value="0.12" aria-label="顶部补光强度"></label>
+                                        <label class="base-light-cell" title="顶部补光 · 水平角"><input
+                                                data-base-light-control="topAzimuth"
+                                                name="base-light-control-topAzimuth" type="number" min="-180" max="180"
+                                                step="5" value="90" aria-label="顶部补光水平角"></label>
+                                        <label class="base-light-cell" title="顶部补光 · 高度角"><input
+                                                data-base-light-control="topElevation"
+                                                name="base-light-control-topElevation" type="number" min="0" max="89"
+                                                step="5" value="86" aria-label="顶部补光高度角"></label>
+                                        <span class="base-light-cell-empty" aria-hidden="true">—</span>
+                                    </div>
+                                </div>
                             </section>
-                            <section>
-                                <h3>侧面补光</h3>
-                                <div class="base-light-control-grid"> <label><span>强度</span><input
-                                            data-base-light-control="fillIntensity"
-                                            name="base-light-control-fillIntensity" type="number" min="0" max="3"
-                                            step="0.05" value="0.16"></label> <label><span>水平角</span><input
-                                            data-base-light-control="fillAzimuth" name="base-light-control-fillAzimuth"
-                                            type="number" min="-180" max="180" step="5" value="-48"></label>
-                                    <label><span>高度角</span><input data-base-light-control="fillElevation"
-                                            name="base-light-control-fillElevation" type="number" min="0" max="89"
-                                            step="5" value="28"></label> </div>
-                            </section>
-                            <section>
-                                <h3>顶部补光</h3>
-                                <div class="base-light-control-grid"> <label><span>强度</span><input
-                                            data-base-light-control="topIntensity"
-                                            name="base-light-control-topIntensity" type="number" min="0" max="3"
-                                            step="0.05" value="0.12"></label> <label><span>水平角</span><input
-                                            data-base-light-control="topAzimuth" name="base-light-control-topAzimuth"
-                                            type="number" min="-180" max="180" step="5" value="90"></label>
-                                    <label><span>高度角</span><input data-base-light-control="topElevation"
-                                            name="base-light-control-topElevation" type="number" min="0" max="89"
-                                            step="5" value="86"></label> </div>
-                            </section>
+                        </div>
+                        <div class="base-light-controls-footer">
                             <div class="base-light-actions"><button id="reset-base-lighting" class="reset-base-lighting"
                                     type="button">恢复默认光照</button><button id="save-base-lighting"
                                     class="save-base-lighting" type="button">保存设置</button></div>
@@ -1913,7 +1949,8 @@ onBeforeUnmount(() => {
                                         type="button" data-apply-light-property="elevation">应用到所有</button></div><input
                                     id="item-elevation" type="number" min="0" max="6" step="0.05">
                             </div><label id="item-rotation-field"><span id="item-rotation-label">旋转角度（°）</span><input
-                                    id="item-rotation" type="number" min="-360" max="360" step="1"></label>
+                                    id="item-rotation" aria-describedby="item-rotation-note" type="number" min="-360"
+                                    max="360" step="1"></label>
                             <div id="item-strip-orientation-heading" class="strip-orientation-heading" hidden><strong>3D
                                     安装与出光</strong><small>角度与上方发光尺寸独立调整</small></div><label
                                 id="item-vertical-rotation-field" title="灯带以自身中心调整横向、竖向或任意斜向；其他灯具保持原有出光角度" hidden><span
@@ -1925,6 +1962,8 @@ onBeforeUnmount(() => {
                         </div>
                         <p id="item-height-explanation" class="item-height-explanation"></p>
                         <button id="item-place-surface" type="button">贴合台面</button>
+                        <p id="item-rotation-note" class="item-height-explanation" hidden>
+                            朝向跟随所附着围挡。移离围挡后可自由旋转。</p>
                         <div id="item-rotation-actions" class="rotation-actions"><button type="button"
                                 data-rotate="-15">−15°</button><button type="button"
                                 data-rotate="-90">−90°</button><button type="button"

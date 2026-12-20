@@ -2377,130 +2377,306 @@ html.list-drag-active * {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 基础光调节面板（主创作面）：头部（拖动把手 + 关闭） / 可滚动内容 / 固定底部操作区三段式。
+   内容区用「一行三列整体参数 + 三路灯光矩阵」替代原来重复 9 次行列标签的两列网格，
+   让 352px 宽的面板无需滚动即可完整看到全部参数与保存按钮。 */
 .base-light-controls {
   position: fixed;
   z-index: 80;
   top: 180px;
   right: 18px;
-  width: min(330px, calc(100vw - 20px));
-  border: 1px solid var(--wk-line-strong, rgba(142, 158, 176, 0.26));
-  border-radius: var(--wk-radius-button, 9px);
-  color: var(--wk-ink-body, #c8d1da);
-  background: var(--wk-surface, #0d1218e6);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  width: min(352px, calc(100vw - 16px));
+  max-height: min(620px, calc(100vh - 205px));
+  max-height: min(620px, calc(100dvh - 205px));
+  overflow: hidden;
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--wk-radius-card, 15px);
+  color: var(--wk-ink-body, #d9e0e5);
+  background: var(--wk-panel-bg, rgba(17, 24, 32, 0.95));
+  box-shadow: var(--wk-shadow-popover, 0 14px 36px rgba(0, 0, 0, 0.48));
+  backdrop-filter: blur(var(--wk-glass-blur, 16px)) saturate(var(--wk-glass-sat, 160%));
+  -webkit-backdrop-filter: blur(var(--wk-glass-blur, 16px)) saturate(var(--wk-glass-sat, 160%));
 }
 .base-light-controls-header {
-  min-height: 30px;
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--wk-space-2, 8px);
-  padding: var(--wk-space-1, 5px) var(--wk-space-2, 9px);
+  min-height: 38px;
+  padding: var(--wk-space-1-5, 6px) var(--wk-space-2, 8px) var(--wk-space-1-5, 6px) var(--wk-space-3, 12px);
+  border-bottom: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  background: var(--wk-panel-head-bg, linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent));
   cursor: move;
-  color: var(--wk-ink, #e1e8ef);
-  font-size: var(--wk-fs-micro, 11px);
-  font-weight: 700;
-  letter-spacing: 0.04em;
   user-select: none;
   touch-action: none;
 }
+.base-light-drag-grip {
+  flex: none;
+  width: 10px;
+  height: 13px;
+  color: var(--wk-muted-dim, #6f7d88);
+  background-image: radial-gradient(circle, currentColor 1.1px, transparent 1.4px);
+  background-size: 5px 5px;
+  background-position: 1px 1px;
+}
 .base-light-controls-header strong {
-  font: inherit;
+  margin: 0;
+  color: var(--wk-ink, #f5f7f9);
+  font-size: var(--wk-fs-md, 13px);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
 }
 .base-light-drag-hint {
   margin-left: auto;
-  color: var(--wk-muted, #596673);
+  color: var(--wk-muted-dim, #6f7d88);
   font-size: var(--wk-fs-micro, 11px);
   font-weight: 500;
   letter-spacing: 0;
-}
-.base-light-controls-header button {
-  min-height: 22px;
-  padding: var(--wk-space-0-5, 2px) var(--wk-space-1-5, 6px);
-  border: 0;
-  color: var(--wk-muted, #7f8b96);
-  background: transparent;
-  font-size: var(--wk-fs-micro, 11px);
-}
-.base-light-controls-body {
-  max-height: min(520px, calc(100vh - 205px));
-  padding: 0 var(--wk-space-2-5, 11px) var(--wk-space-2-5, 11px);
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--wk-muted-dim, #3b4652) transparent;
-}
-.base-light-controls section {
-  padding: var(--wk-space-1-5, 7px) 0;
-  border-top: 1px solid var(--wk-line, rgba(135, 151, 168, 0.13));
-}
-.base-light-controls h3 {
-  margin: 0 0 6px;
-  color: var(--wk-muted, #8996a2);
-  font-size: var(--wk-fs-micro, 11px);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-.base-light-control-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--wk-space-1, 5px);
-}
-.base-light-control-grid label {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--wk-space-1, 5px);
-  color: var(--wk-muted, #8d99a4);
-  font-size: var(--wk-fs-micro, 11px);
-}
-.base-light-control-grid label > span {
   white-space: nowrap;
 }
-.base-light-control-grid input {
+.base-light-controls-header button {
+  flex: none;
+  min-height: 24px;
+  padding: var(--wk-space-0-5, 2px) var(--wk-space-2, 8px);
+  border: 1px solid transparent;
+  border-radius: var(--wk-radius-control-sm, 6px);
+  color: var(--wk-muted, #8794a1);
+  background: transparent;
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.4;
+  cursor: pointer;
+}
+.base-light-controls-header button:hover {
+  border-color: transparent;
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-cell-soft-hover, rgba(255, 255, 255, 0.09));
+}
+.base-light-controls-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 var(--wk-space-3, 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wk-scrollbar-thumb, #2a333c) transparent;
+}
+.base-light-controls-body > section {
+  padding: var(--wk-space-2-5, 10px) 0 var(--wk-space-3, 12px);
+}
+.base-light-controls-body > section + section {
+  border-top: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+}
+.base-light-controls-body h3 {
+  margin: 0 0 var(--wk-space-2, 8px);
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
+  font-weight: 600;
+  letter-spacing: var(--wk-tracking-caps, 0.08em);
+  line-height: 1.25;
+}
+.base-light-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--wk-space-2, 8px);
+}
+.base-light-overview label {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--wk-space-1, 4px);
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.3;
+}
+.base-light-caption {
+  white-space: nowrap;
+}
+.base-light-matrix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wk-space-1, 4px);
+}
+.base-light-matrix-row {
+  display: grid;
+  grid-template-columns: 58px repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--wk-space-1-5, 6px);
+  min-width: 0;
+  padding: var(--wk-space-0-5, 2px) var(--wk-space-1, 4px);
+  margin: 0 calc(var(--wk-space-1, 4px) * -1);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  transition: background 0.15s ease;
+}
+.base-light-matrix-row:not(.base-light-matrix-head):hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+.base-light-matrix-head {
+  color: var(--wk-muted-dim, #6f7d88);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1.3;
+}
+.base-light-matrix-head span {
+  text-align: center;
+  white-space: nowrap;
+}
+.base-light-row-label {
+  display: flex;
+  align-items: center;
+  gap: var(--wk-space-1, 4px);
+  min-width: 0;
+  color: var(--wk-ink-body, #d9e0e5);
+  font-size: var(--wk-fs-micro, 11px);
+  line-height: 1;
+  white-space: nowrap;
+}
+.base-light-row-label::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--light-row-dot, var(--wk-accent-bright, #ffb358));
+}
+.base-light-matrix-row[data-light-row="main"] {
+  --light-row-dot: var(--wk-accent-bright, #ffb358);
+}
+.base-light-matrix-row[data-light-row="fill"] {
+  --light-row-dot: var(--wk-vis-climate, #8ec5e4);
+}
+.base-light-matrix-row[data-light-row="top"] {
+  --light-row-dot: #c3ccd6;
+}
+.base-light-cell {
+  display: block;
+  min-width: 0;
+}
+.base-light-cell-empty {
+  display: grid;
+  place-items: center;
+  height: var(--wk-control-h-xs, 28px);
+  color: var(--wk-muted-dim, #6f7d88);
+  font-size: var(--wk-fs-micro, 11px);
+  opacity: 0.55;
+  user-select: none;
+}
+.base-light-controls input[type="number"] {
   min-width: 0;
   width: 100%;
-  height: 25px;
+  height: var(--wk-control-h-xs, 28px);
   padding: 0 var(--wk-space-1, 4px);
-  border: 1px solid var(--wk-line-strong, rgba(126, 143, 159, 0.2));
+  border: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
   border-radius: var(--wk-radius-control-sm, 6px);
   outline: 0;
-  color: var(--wk-ink, #e1e8ef);
-  background: rgba(255, 255, 255, 0.05);
-  font: var(--wk-fs-micro, 11px) ui-monospace,
-    monospace;
+  color: var(--wk-ink, #f5f7f9);
+  background: var(--wk-field, #10171e);
+  font-family: var(--wk-font-mono, "SF Mono", ui-monospace, monospace);
+  font-size: var(--wk-fs-sm, 12px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease;
 }
-.base-light-control-grid input:focus {
-  border-color: var(--wk-accent-line, #ffa73a8f);
+.base-light-controls input[type="number"]::-webkit-inner-spin-button,
+.base-light-controls input[type="number"]::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
 }
-.base-light-control-grid .number-stepper {
+.base-light-controls input[type="number"]:hover {
+  border-color: var(--wk-muted-dim, #6f7d88);
+}
+.base-light-controls input[type="number"]:focus {
+  border-color: var(--wk-focus-border, rgba(255, 167, 58, 0.72));
+  background: var(--wk-bg-deep, #0a0f14);
+  box-shadow: 0 0 0 2px var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+}
+.base-light-controls .base-light-cell input[type="number"] {
+  padding: 0 var(--wk-space-0-5, 2px);
+  font-size: var(--wk-fs-micro, 11px);
+}
+.base-light-controls .number-stepper {
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr) 17px;
-  gap: var(--wk-space-0-5, 2px);
+  grid-template-columns: minmax(0, 1fr) 13px;
+  gap: 1px;
 }
-.base-light-control-grid .number-stepper-button {
-  width: 17px;
-  min-width: 17px;
+.base-light-controls .number-stepper-buttons {
+  gap: 1px;
+}
+.base-light-controls .number-stepper .number-stepper-button {
+  width: 13px;
+  min-width: 13px;
+  border-radius: 4px;
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.09));
+  color: var(--wk-muted, #8794a1);
+  background: rgba(255, 255, 255, 0.04);
+}
+.base-light-controls .number-stepper .number-stepper-button:before {
+  border-right-width: 2.5px;
+  border-left-width: 2.5px;
+}
+.base-light-controls .number-stepper .number-stepper-up:before {
+  border-bottom-width: 3.5px;
+}
+.base-light-controls .number-stepper .number-stepper-down:before {
+  border-top-width: 3.5px;
+}
+.base-light-controls .number-stepper .number-stepper-button:hover:not(:disabled) {
+  border-color: var(--wk-accent-line, rgba(255, 167, 58, 0.42));
+  color: var(--wk-accent-bright, #ffb358);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+}
+.base-light-controls-footer {
+  flex: none;
+  padding: var(--wk-space-2, 8px) var(--wk-space-3, 12px) var(--wk-space-3, 12px);
+  border-top: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
 }
 .base-light-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--wk-space-1-5, 6px);
+  gap: var(--wk-space-2, 8px);
 }
 .reset-base-lighting,
 .save-base-lighting {
   width: 100%;
-  min-height: 28px;
-  font-size: var(--wk-fs-micro, 11px);
+  min-height: var(--wk-control-h-sm, 30px);
+  border-radius: var(--wk-radius-control, 7px);
+  font-size: var(--wk-fs-sm, 12px);
+  font-weight: 600;
 }
 .reset-base-lighting {
-  color: var(--wk-ink-body, #9aa6b0);
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  color: var(--wk-ink-body, #d9e0e5);
+  background: rgba(255, 255, 255, 0.04);
+}
+.reset-base-lighting:hover {
+  border-color: rgba(255, 255, 255, 0.26);
+  color: var(--wk-ink, #f5f7f9);
+  background: rgba(255, 255, 255, 0.08);
 }
 .save-base-lighting {
-  border-color: var(--wk-accent-line, #ffa73a52);
-  color: var(--wk-accent, #ffc071);
-  background: var(--wk-accent-soft, #ff9d2e1a);
+  border-color: var(--wk-accent-bright, #ffb358);
+  color: var(--wk-on-accent, #201308);
+  background: var(--wk-accent-grad, linear-gradient(180deg, #ffac3c, #f38a22));
+  font-weight: 700;
+}
+.save-base-lighting:hover {
+  border-color: var(--wk-accent-bright, #ffb358);
+  background: var(--wk-accent-grad-hover, linear-gradient(180deg, #ffba53, #f7942d));
+}
+.reset-base-lighting:focus-visible,
+.save-base-lighting:focus-visible,
+.base-light-controls-header button:focus-visible {
+  outline: 2px solid var(--wk-accent-bright, #ffb358);
+  outline-offset: 1px;
 }
 .preview-3d .preview-light-cache {
   position: absolute;
@@ -2992,6 +3168,9 @@ select option:disabled {
   display: none;
 }
 .studio-select-option {
+  /* 按钮默认是 inline-block：装进浮动菜单后，max-content 会把多个选项并排累加宽度，
+     导致菜单被撑成整行（4 个选项 ≈ 300px）。改成块级后宽度只取最长的一项。 */
+  display: block;
   width: 100%;
   min-height: 32px;
   padding: var(--wk-space-1-5, 6px) var(--wk-space-2, 9px);
@@ -3546,6 +3725,26 @@ select option:disabled {
 .export-preset-section {
   display: grid;
   gap: var(--wk-space-2, 9px);
+}
+/* 场景风格 + 自然木语光影相位：与 upstream `.export-appearance-fields` 同节奏，窄面板内自适应。 */
+.export-appearance-section {
+  display: grid;
+  gap: var(--wk-space-1-5, 7px);
+}
+.export-appearance-section [hidden] {
+  display: none;
+}
+.export-style-select-control,
+#export-natural-phase-control {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  color: #8b98a3;
+  font-size: 10px;
+}
+#export-natural-phase-control .studio-select-trigger {
+  height: 30px;
+  line-height: 28px;
 }
 /* 与侧栏卡片同一节奏：标题独占一行，三个存档操作等宽铺满整行。 */
 .export-preset-heading {
@@ -5497,15 +5696,12 @@ body.auto-diagram-embedded .export-preview-frame {
   background: rgba(0, 0, 0, 0.16);
 }
 
-/* 风格选择器在**光影行**里（紧挨「进阶设置」），高度对齐该行按钮（28px）。
-   `preview-tools` 那组保留同样的尺寸：它仍是 selector 的合法落点（嵌入态可能搬回第二行）。
+/* 风格选择器在 `preview-tools` 里（紧挨「导图」前），高度对齐该组按钮。
    宽度不再写死 100px / 78px，随当前选项文字自适应。 */
-.preview-lighting-row .studio-select,
 .preview-tools .studio-select {
   flex: 0 0 auto;
   width: auto;
 }
-.preview-lighting-row .studio-select-trigger,
 .preview-tools .studio-select-trigger {
   width: auto;
   height: 28px;
@@ -6654,21 +6850,29 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   max-width: 100%;
 }
 
-/* 第一行右侧尾组：风格选择器 + 进阶设置。
- *
- * 为什么成组而不是各自 `margin-left: auto`：两个 auto 会把剩余空间**平分**成两段，
- * 选择器于是浮在行中间；而单给「进阶设置」加 auto 又会让「默认风格」紧贴光影开关、
- * 和它的操作对象（基础光）分居两端。成组后只有一个 auto，「选择器 + 进阶设置」作为
- * 一个整体靠右，窄宽度下也整块折行、不会被拆散。 */
+/* 第一行右侧尾组：进阶设置 / 材质工作台等选项。
+ * 贴右靠 `margin-left: auto`（与光影开关分居两端）；窄宽度下整块折行。 */
 .preview-lighting-tail {
   display: flex;
-  /* 不在这里换行：整组作为一个块交给 `.preview-lighting-row` 去折行。
-     内部再换行会把「默认风格」和「进阶设置」拆成两行，右侧出现参差的半截。 */
+  /* 不在这里换行：整组作为一个块交给 `.preview-lighting-row` 去折行。 */
   flex-wrap: nowrap;
   align-items: center;
   gap: var(--wk-space-1-5, 7px);
   margin-left: auto;
   min-width: 0;
+}
+#drawing-natural-phase-control {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+}
+#drawing-natural-phase-control[hidden] {
+  display: none;
+}
+#drawing-natural-phase-control .studio-select-trigger {
+  height: 30px;
+  line-height: 28px;
+  border-radius: var(--wk-radius-button, 9px);
 }
 
 /* 3. 「已更新 / 待更新 · 更新」：上游只改颜色，尺寸沿用 `.preview-heading button` */
@@ -6843,7 +7047,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   box-shadow: inset 0 0 0 1px var(--wk-accent-line, #ff9d2e52);
 }
 
-/* 单独按钮（导图 / 相机设置 / 进阶设置 / 风格选择器）与分段框同高对齐。 */
+/* 单独按钮（导图 / 相机设置 / 进阶设置）与分段框同高对齐。 */
 .preview-heading .preview-tools > button,
 .preview-heading .preview-lighting-options button {
   min-height: 30px;
@@ -6858,13 +7062,11 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   border-color: var(--wk-accent-line, #ffa73a4d);
   color: var(--wk-accent-text, #ffd097);
 }
-.preview-lighting-row .studio-select-trigger,
 .preview-tools .studio-select-trigger,
 #editor-scene-style {
   height: 30px;
   border-radius: var(--wk-radius-button, 9px);
 }
-.preview-lighting-row .studio-select-trigger,
 .preview-tools .studio-select-trigger {
   line-height: 28px;
 }

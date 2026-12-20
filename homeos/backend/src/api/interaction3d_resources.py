@@ -33,6 +33,7 @@ from .interaction3d_common import (
     scene_path,
     select,
 )
+from ..domains.studio3d.cleanup import is_template_scene
 from ..platform.security.viewer_scope import require_viewer_entity, revalidate_viewer
 
 
@@ -220,7 +221,14 @@ def _build_current_scene_entry(request: Request, database, scene_id: str, projec
         if since:
             raise HTTPException(409, detail=delivery.SAVE_PENDING_DETAIL) from error
         command = None
-    return delivery.build_current_scene_entry(command, reference, scene_id, project_id, SCENE_SOURCE_KEY)
+    return delivery.build_current_scene_entry(
+        command,
+        reference,
+        scene_id,
+        project_id,
+        SCENE_SOURCE_KEY,
+        allow_shared_light_ranges=not is_template_scene(reference),
+    )
 
 @dataclass(frozen=True)
 class _EnvironmentDeviceFlags:

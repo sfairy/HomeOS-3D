@@ -1028,6 +1028,35 @@ def _frontend_contract_099() -> None:
     shared = source("homeos/frontend/src/studio/shared/scene/studio-light-ranges.ts")
     check("共享柔光通道名对齐", "'ha-bridge-studio-light-ranges'" in shared)
     check("共享柔光提供 BroadcastChannel 工厂", "BroadcastChannel" in shared)
+    check("共享柔光提供范围合并原语", "export function resolveLightRanges" in shared)
+
+    range_editor = source("homeos/frontend/src/studio/runtime/config-ui/light-range-editor.ts")
+    for token in (
+        "data-precise",
+        "data-height",
+        "data-scope-option",
+        "data-edit-scope",
+        "share-legacy",
+        "isLegacyRange",
+        "simulateLighting",
+        "heightDetails.open = true",
+        "从本层地面算起 · ",
+        "拖动中心十字移动光区。",
+        "当前楼层暂无可编辑灯具，请切换楼层。",
+    ):
+        check(f"柔光范围编辑器对齐 {token}", token in range_editor)
+
+    stage_refresh = source("homeos/frontend/src/studio/runtime/core/stage/refresh.ts")
+    for token in (
+        "sharedLightRanges",
+        "simulateLighting: sharedLightRanges != null",
+        "isLegacyRange: (key: string) =>",
+        "shared: true",
+        "keys: changedKeys",
+        "applySharedStageLightRanges(",
+        "sharedLightRanges: structuredClone(deps.mountOptions.sharedLightRanges)",
+    ):
+        check(f"舞台柔光范围会话包含 {token}", token in stage_refresh)
 
     range_dialog = source("homeos/frontend/src/studio/runtime/config-ui/range-dialog.ts")
     for token in ("patchStudioLightRanges", "base", "changes", "studioLightRangeChannel", "409"):
@@ -1037,8 +1066,53 @@ def _frontend_contract_099() -> None:
     check("前端 domain API 走 PATCH /studio3d/light-ranges", "apiPatch" in studio_api and "'/studio3d/light-ranges'" in studio_api)
 
     lighting = source("homeos/frontend/src/studio/authoring/editor-ui/lighting.ts")
-    for token in ("open-drawing-light-ranges", "edit-drawing-fixture-range", "studioLightRangeChannel", "applySharedLightRangeUpdate"):
+    for token in (
+        "open-drawing-light-ranges",
+        "edit-drawing-fixture-range",
+        "studioLightRangeChannel",
+        "applySharedLightRangeUpdate",
+        "export function applySharedLightRangeUpdate",
+    ):
         check(f"绘制页柔光入口联动包含 {token}", token in lighting)
+
+    render = source("homeos/frontend/src/studio/authoring/render.ts")
+    for token in (
+        "get sharedLightRanges()",
+        "adoptSharedLightRanges(payload",
+        "isSharedLightRangesMode",
+        "sharedLightRanges: true",
+    ):
+        check(f"渲染宿主共享柔光对齐包含 {token}", token in render)
+
+    stage_runtime = source("homeos/frontend/src/studio/runtime/core/stage.ts")
+    for token in (
+        "studioLightRangeChannel",
+        "adoptSharedLightRanges",
+        "sharedLightRangeChannelHandle?.close()",
+    ):
+        check(f"舞台共享柔光广播清理包含 {token}", token in stage_runtime)
+
+    update_plan = source("homeos/frontend/src/studio/bridge/scene/update-plan.ts")
+    for token in ("export function matchesStudioWrite", "export function savedLightRangesOnlyChanged"):
+        check(f"保存回执核对原语包含 {token}", token in update_plan)
+
+    persistence = source("homeos/frontend/src/studio/authoring/persistence.ts")
+    for token in (
+        "matchesStudioWrite({ revision: requestRevision, scene: saveRequest.scene }, verifiedPayload)",
+        "status !== 409",
+        "savedLightRangesOnlyChanged(previousBaselineScene, latestPayload.scene)",
+        "adoptSharedLightRangeBaseline(runtime, latestPayload)",
+        "previousLightRegionOverrides",
+        "applySharedLightRangeUpdate(runtime)",
+    ):
+        check(f"保存链路柔光冲突对齐包含 {token}", token in persistence)
+
+    stage_delivery = source("homeos/backend/src/domains/interaction3d/stage_delivery.py")
+    for token in ("allow_shared_light_ranges", 'command["sharedLightRanges"] = True'):
+        check(f"后端 /current 共享柔光标记包含 {token}", token in stage_delivery)
+    interaction3d_resources = source("homeos/backend/src/api/interaction3d_resources.py")
+    for token in ("is_template_scene", "allow_shared_light_ranges=not is_template_scene(reference)"):
+        check(f"后端 /current 模板守卫包含 {token}", token in interaction3d_resources)
 
     repair = source("homeos/frontend/src/studio/platform/navigation/binding-repair.ts")
     for token in ("diagnostics: true", "configurationIssues"):

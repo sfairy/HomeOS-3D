@@ -24,7 +24,7 @@ import {
 import { interactionResourcePolicy } from './app-resources'
 import type { StudioAppContext } from './app-context'
 import { trimRetainedFloors as trimRetainedFloorsImpl } from './scene/floor/cache-budget'
-import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
+import { normalizeNaturalPhase, normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { sceneModelOrigin } from './plan/courtyard-geometry'
 import { createInteractionBatches } from './app-resources'
 import { stageStartup } from './stage-startup'
@@ -57,6 +57,7 @@ import { createStudioRenderContext } from './app-resources'
 import { computeDownlightRange } from './scene-geometry'
 import { materialThemeController } from './materials/material-theme'
 import { fetchMaterialTheme } from './materials/material-theme-source'
+import { STUDIO_RANGE_SCENE_ID } from '@/studio/shared/scene/studio-light-ranges'
 import { createViewGestureLimit, isViewGestureRaycastHit } from './scene/view-gesture'
 
 export {
@@ -308,6 +309,16 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
   } = deps
 
   const ctx = createStudioRenderContext()
+  /** 共享柔光范围回执（对齐上游 `a`）：PATCH 广播 / 保存按单调 revision 采纳，过滤旧消息。 */
+  let sharedLightRangeReceipt: { revision: number; overrides: Record<string, any> } | null = null
+  const isSharedLightRangesMode = () =>
+    appCtx.loadedDraft?.sharedLightRanges === true ||
+    (isEmbeddedStage &&
+      new URLSearchParams(window.location.search).get('sceneId') === STUDIO_RANGE_SCENE_ID)
+  const draftSharedLightRangeRevision = () => {
+    const revision = Number(appCtx.loadedDraft?.revision)
+    return Number.isFinite(revision) && revision > 0 ? Math.trunc(revision) : 0
+  }
   /** F04：本次渲染循环登记的具名 pagehide，dispose 时对称摘除 */
   const pageHideBindings: PageHideBinding[] = []
   const normalizedDocument = normalizeStudioDocument(
@@ -2460,6 +2471,41 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     get savedScene() {
       return appCtx.loadedDraft
     },
+    get sharedLightRanges() {
+      if (!isSharedLightRangesMode()) return null
+      if (
+        sharedLightRangeReceipt &&
+        sharedLightRangeReceipt.revision >= draftSharedLightRangeRevision()
+      )
+        return sharedLightRangeReceipt.overrides
+      const draftOverrides = appCtx.loadedDraft?.scene?.lightRegionOverrides
+      return draftOverrides && typeof draftOverrides === 'object' && !Array.isArray(draftOverrides)
+        ? draftOverrides
+        : {}
+    },
+    adoptSharedLightRanges(payload: any) {
+      if (!isSharedLightRangesMode()) return false
+      if (
+        !payload ||
+        typeof payload !== 'object' ||
+        !Number.isSafeInteger(payload.revision) ||
+        payload.revision < 0 ||
+        !payload.overrides ||
+        typeof payload.overrides !== 'object' ||
+        Array.isArray(payload.overrides)
+      )
+        return false
+      if (
+        payload.revision <
+        Math.max(draftSharedLightRangeRevision(), sharedLightRangeReceipt?.revision ?? 0)
+      )
+        return false
+      sharedLightRangeReceipt = {
+        revision: payload.revision,
+        overrides: structuredClone(payload.overrides),
+      }
+      return true
+    },
     async replaceScene(replacementScene: any) {
       const normalizedReplacement = normalizeStudioDocument(replacementScene.scene, studioDocumentDeps()),
         replaceScenePlan = sceneUpdatePlanImpl(
@@ -2500,7 +2546,14 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         Promise.allSettled(preloadDefaultModels())
         return
       }
-      await applyLoadedDraft(replacementScene)
+      const replacementPayload =
+        replacementScene &&
+        typeof replacementScene === 'object' &&
+        replacementScene.sharedLightRanges === undefined &&
+        appCtx.loadedDraft?.sharedLightRanges === true
+          ? { ...replacementScene, sharedLightRanges: true }
+          : replacementScene
+      await applyLoadedDraft(replacementPayload)
       ctx.overviewStackOption !== undefined && (appCtx.studioProject.uniformOverviewStack = ctx.overviewStackOption)
     },
     coverSceneUpdate() {
@@ -2735,6 +2788,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     },
     appearance(appearanceSettings: any) {
       const appearanceSceneStyle = normalizeSceneStyle(appearanceSettings.sceneStyle),
+        appearanceNaturalPhase = normalizeNaturalPhase(appearanceSettings.naturalPhase ?? appCtx.naturalPhase),
         appearanceWallOpacity =
           typeof appearanceSettings.wallOpacity == 'number' && Number.isFinite(appearanceSettings.wallOpacity)
             ? clamp(appearanceSettings.wallOpacity, 0, 1)
@@ -2769,7 +2823,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         })()
       }
       if (
-        (appCtx.regionLightController?.setSceneStyle?.(appearanceSceneStyle),
+        (appCtx.regionLightController?.setSceneStyle?.(appearanceSceneStyle, appearanceNaturalPhase),
         appearanceSceneStyle !== appCtx.sceneStyle || appearanceWallOpacity !== appCtx.wallOpacityValue)
       ) {
         this.finishFloorTransition()
@@ -2786,6 +2840,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         appearanceSettings.baseLighting,
         appearanceSettings.lightingMode,
         appearanceSceneStyle,
+        appearanceNaturalPhase,
         appearanceWallOpacity,
       ])
       appearanceSignatureJson !== ctx.lastRenderSignature &&

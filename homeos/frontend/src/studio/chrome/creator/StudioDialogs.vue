@@ -241,6 +241,11 @@
                             </optgroup>
                             <optgroup id="export-material-theme-options" label="我的自定义主题"></optgroup>
                         </select></label>
+                    <label id="export-natural-phase-control" hidden>自然木语光影相位<hb-choice id="export-natural-phase"
+                            aria-label="自然木语光影相位">
+                            <option value="warm-sunlight">纸上林庭</option>
+                            <option value="warm-dusk">暮林静影</option>
+                        </hb-choice></label>
                 </section>
                 <section>
                     <div class="export-section-heading"><span>01</span>
