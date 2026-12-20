@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Generator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -144,7 +144,10 @@ def validate_camera_source(
     if required and ((kind == 'go2rtc' and not url) or (kind != 'go2rtc' and not entity)):
         fail()
     if kind == 'go2rtc' and url:
-        from ...api.proxy.go2rtc import normalize_go2rtc_target
+        # 直接从 domains.proxy.go2rtc_target 导入，绕开 api.proxy.go2rtc 的中转
+        # （后者会再导入 api.ha.routes，形成 routes → access → config_diagnostics
+        # → config_ctx → go2rtc → routes 的循环）
+        from ..proxy.go2rtc_target import normalize_go2rtc_target
 
         try:
             normalize_go2rtc_target(url)
@@ -268,7 +271,7 @@ class ValidationContext:
         )
 
     @contextmanager
-    def scope(self, *path: Any, item: Any = None) -> Iterator[ValidationContext]:
+    def scope(self, *path: Any, item: Any = None) -> Generator[ValidationContext, None, None]:
         """进入字段/条目作用域：异常时补全 ``path``/``label`` 并恢复外层作用域。"""
         previous_path, previous_label = self.path, self.label
         self.path = (*self.path, *path)
