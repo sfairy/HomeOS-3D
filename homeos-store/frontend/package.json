@@ -5,8 +5,8 @@
   "description": "HomeOS Store 商店前端（Vue）— 展示、结账与管理后台",
   "type": "module",
   "scripts": {
-    "dev": "bun run --cwd ../../packages/shared sync:scene && vite",
-    "build": "bun run --cwd ../../packages/shared sync:scene && vite build && node ../../ops/scripts/resource-version.mjs --target store",
+    "dev": "bun run --cwd ../../packages/shared sync:scene && bun ../../ops/scripts/vite.mjs",
+    "build": "bun run --cwd ../../packages/shared sync:scene && bun ../../ops/scripts/vite.mjs build && node ../../ops/scripts/resource-version.mjs --target store",
     "typecheck": "tsc --runExternalCode -p ../tsconfig.json --pretty false --noEmit",
     "stage-plan": "node scripts/stage-plan.mjs",
     "lint": "bun run --cwd ../.. lint",
