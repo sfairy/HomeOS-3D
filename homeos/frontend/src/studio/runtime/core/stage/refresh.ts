@@ -6,12 +6,7 @@ import { GENERIC_DEVICE_KINDS } from '../../device/device'
 import { MEDIA_DEVICE_KINDS } from '@/studio/bridge/presets'
 import { buildMetadata } from './build-metadata'
 import { withStagePrefix } from './entry-id'
-import {
-  applySharedStageLightRanges,
-  expandGroupMembers,
-  postHostMessage,
-  withSharedLightRanges,
-} from './stage-shared'
+import { applySharedStageLightRanges, expandGroupMembers, postHostMessage, withSharedLightRanges } from './stage-shared'
 import { mountRegionRangeEditor } from '../../config-ui/light-range-editor'
 import { pageDimming, pageModelBindings } from '../../environment/environment-scene'
 
@@ -251,8 +246,7 @@ export function openRangeEditorCore(deps: StageRefreshDeps, rangeEditorRequestId
     deps.rangeEditorHandle ||= mountRegionRangeEditor(deps.mountOptions, {
       getConfig: () => ({
         ...deps.options,
-        lightRegionOverrides:
-          deps.mountOptions.regionLighting?.getOverrides?.() ?? deps.options.lightRegionOverrides,
+        lightRegionOverrides: deps.mountOptions.regionLighting?.getOverrides?.() ?? deps.options.lightRegionOverrides,
       }),
       standalone: deps.isRangeEditorOnly,
       simulateLighting: sharedLightRanges != null,
@@ -279,11 +273,7 @@ export function openRangeEditorCore(deps: StageRefreshDeps, rangeEditorRequestId
           (deps.presentationLayerElement.style.display = ''),
           deps.presentationLayerElement.removeAttribute('inert'),
           (deps.focusVignetteElement.style.display = ''),
-          applySharedStageLightRanges(
-            deps.mountOptions,
-            deps.baseStageConfig.lightRegionOverrides || {},
-            false,
-          ),
+          applySharedStageLightRanges(deps.mountOptions, deps.baseStageConfig.lightRegionOverrides || {}, false),
           deps.applyLightStates({
             immediate: true,
           }),
@@ -607,9 +597,7 @@ export async function adoptSceneUpdateCore(deps: StageRefreshDeps, sceneUpdateIn
     resolvedFloorId === 'all' && (deps.activeModule = 'overview')
     deps.mountOptions.setFloor(resolvedFloorId)
     deps.mountOptions.appearance(
-      deps.applyRegionLightingPreset(
-        withSharedLightRanges(deps.mountOptions, deps.options, deps.isRangeEditorOpen),
-      ),
+      deps.applyRegionLightingPreset(withSharedLightRanges(deps.mountOptions, deps.options, deps.isRangeEditorOpen)),
     )
     deps.activeCameraPose = deps.transformFloorCamera(
       deps.baseStageConfig.floorCameras?.[resolvedFloorId] || deps.baseStageConfig.camera || currentCameraSnapshot,

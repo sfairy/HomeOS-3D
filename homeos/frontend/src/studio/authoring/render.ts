@@ -313,8 +313,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
   let sharedLightRangeReceipt: { revision: number; overrides: Record<string, any> } | null = null
   const isSharedLightRangesMode = () =>
     appCtx.loadedDraft?.sharedLightRanges === true ||
-    (isEmbeddedStage &&
-      new URLSearchParams(window.location.search).get('sceneId') === STUDIO_RANGE_SCENE_ID)
+    (isEmbeddedStage && new URLSearchParams(window.location.search).get('sceneId') === STUDIO_RANGE_SCENE_ID)
   const draftSharedLightRangeRevision = () => {
     const revision = Number(appCtx.loadedDraft?.revision)
     return Number.isFinite(revision) && revision > 0 ? Math.trunc(revision) : 0
@@ -2473,10 +2472,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     },
     get sharedLightRanges() {
       if (!isSharedLightRangesMode()) return null
-      if (
-        sharedLightRangeReceipt &&
-        sharedLightRangeReceipt.revision >= draftSharedLightRangeRevision()
-      )
+      if (sharedLightRangeReceipt && sharedLightRangeReceipt.revision >= draftSharedLightRangeRevision())
         return sharedLightRangeReceipt.overrides
       const draftOverrides = appCtx.loadedDraft?.scene?.lightRegionOverrides
       return draftOverrides && typeof draftOverrides === 'object' && !Array.isArray(draftOverrides)
@@ -2495,10 +2491,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         Array.isArray(payload.overrides)
       )
         return false
-      if (
-        payload.revision <
-        Math.max(draftSharedLightRangeRevision(), sharedLightRangeReceipt?.revision ?? 0)
-      )
+      if (payload.revision < Math.max(draftSharedLightRangeRevision(), sharedLightRangeReceipt?.revision ?? 0))
         return false
       sharedLightRangeReceipt = {
         revision: payload.revision,

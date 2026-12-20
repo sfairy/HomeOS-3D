@@ -297,8 +297,7 @@ export async function changeEditorSceneStyleEntry(
     syncPreviewStyleSelect(runtime as never)
     return
   }
-  const requestedPhase =
-    options.naturalPhase === undefined ? undefined : normalizeNaturalPhase(options.naturalPhase)
+  const requestedPhase = options.naturalPhase === undefined ? undefined : normalizeNaturalPhase(options.naturalPhase)
   if (requestedPhase && requestedPhase !== normalizeNaturalPhase(appCtx.naturalPhase)) {
     applyNaturalPhase(runtime, requestedPhase, { persist: true, transition: false })
   }

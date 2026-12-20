@@ -3,7 +3,7 @@ import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { beginViewportTransition } from '@/studio/shared/viewport-transition'
 import { requestInteraction3dAccess } from '@/studio/bridge/bridge'
-import { syncNaturalPhaseControls } from './preview-style-state'
+import { syncNaturalPhaseControls } from './natural-phase-controls'
 import { openInteraction3dRangeEditor } from '@/studio/runtime/config-ui/range-dialog'
 import {
   STUDIO_RANGE_SCENE_ID,

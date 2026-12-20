@@ -3073,19 +3073,17 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       }
     popupMaxHeightInput.addEventListener('pointerdown', () => {
       if (popupMaxHeightInput.disabled) return
-      previewPopupLayout(
-        previewPopupHeightDraft(Math.max(30, Math.min(95, Number(popupMaxHeightInput.value) || 75))),
-        { showHeightLimit: true },
-      )
+      previewPopupLayout(previewPopupHeightDraft(Math.max(30, Math.min(95, Number(popupMaxHeightInput.value) || 75))), {
+        showHeightLimit: true,
+      })
     })
     popupMaxHeightInput.addEventListener('input', () => {
       if (popupMaxHeightInput.disabled) return
       popupMaxHeightOutputElement.textContent = popupMaxHeightInput.value + '%'
       syncHtmlRangeProgress(popupMaxHeightInput)
-      previewPopupLayout(
-        previewPopupHeightDraft(Math.max(30, Math.min(95, Number(popupMaxHeightInput.value) || 75))),
-        { showHeightLimit: true },
-      )
+      previewPopupLayout(previewPopupHeightDraft(Math.max(30, Math.min(95, Number(popupMaxHeightInput.value) || 75))), {
+        showHeightLimit: true,
+      })
     })
     popupMaxHeightInput.addEventListener('change', () => {
       if (popupMaxHeightInput.disabled) return

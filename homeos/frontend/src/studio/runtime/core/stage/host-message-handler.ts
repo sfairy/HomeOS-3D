@@ -264,9 +264,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
         host.configureIdleBehaviors()
         host.syncAvailability()
         host.mountOptions.appearance(
-          applyRegionLightingPreset(
-            withSharedLightRanges(host.mountOptions, host.options, host.isRangeEditorOpen),
-          ),
+          applyRegionLightingPreset(withSharedLightRanges(host.mountOptions, host.options, host.isRangeEditorOpen)),
         )
         const floorSelection =
           resolveRuntimeFloor(host.mountOptions.document.floors, host.options.floorSelection) ||

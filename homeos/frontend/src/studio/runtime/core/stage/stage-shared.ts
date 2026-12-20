@@ -21,15 +21,9 @@ export function withSharedLightRanges(mountOptions: any, options: any, isRangeEd
 }
 
 /** 把共享柔光范围重新应用到舞台灯区控制器并触发失效（对齐上游 `ls`）。 */
-export function applySharedStageLightRanges(
-  mountOptions: any,
-  baseOverrides: any,
-  isRangeEditorOpen = false,
-): boolean {
+export function applySharedStageLightRanges(mountOptions: any, baseOverrides: any, isRangeEditorOpen = false): boolean {
   if (!mountOptions?.regionLighting || isRangeEditorOpen || mountOptions.sharedLightRanges == null) return false
-  mountOptions.regionLighting.setOverrides?.(
-    resolveLightRanges(mountOptions.sharedLightRanges, baseOverrides || {}),
-  )
+  mountOptions.regionLighting.setOverrides?.(resolveLightRanges(mountOptions.sharedLightRanges, baseOverrides || {}))
   mountOptions.invalidateRegionLighting?.({ committed: true })
   return true
 }

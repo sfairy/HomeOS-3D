@@ -639,12 +639,8 @@ export function getStudioSaveStore(runtime: StudioAppRuntime): StudioSaveStore {
             } catch {
               latestPayload = null
             }
-            const previousBaselineScene =
-              runtime.appCtx.loadedDraft?.scene ?? runtime.studioDocumentStore.getDocument()
-            if (
-              !latestPayload ||
-              !savedLightRangesOnlyChanged(previousBaselineScene, latestPayload.scene)
-            )
+            const previousBaselineScene = runtime.appCtx.loadedDraft?.scene ?? runtime.studioDocumentStore.getDocument()
+            if (!latestPayload || !savedLightRangesOnlyChanged(previousBaselineScene, latestPayload.scene))
               throw putError
             adoptSharedLightRangeBaseline(runtime, latestPayload)
             requestRevision = Math.max(0, Math.trunc(Number(latestPayload.revision) || 0))

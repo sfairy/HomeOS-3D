@@ -17,6 +17,9 @@ import {
   syncMaterialThemeOptionGroups,
 } from '../materials/material-theme-entries'
 import { normalizeMaterialThemeId } from '../materials/material-theme-source'
+import { syncNaturalPhaseControls } from './natural-phase-controls'
+
+export { syncNaturalPhaseControls } from './natural-phase-controls'
 
 /** 预览风格（`#editor-scene-style`）的读写与应用。 */
 
@@ -177,10 +180,7 @@ export function applyPreviewStyle(
     syncExportSceneStyleLabel(runtime)
   }
   // 自然木语：预载贴图并开关 PMREM 环境（背景主题决定白天/傍晚档）。
-  runtime.naturalWoodSync?.(
-    style,
-    options.naturalPhase ? phase : runtime.backgroundSettings?.()?.warmBackgroundTheme,
-  )
+  runtime.naturalWoodSync?.(style, options.naturalPhase ? phase : runtime.backgroundSettings?.()?.warmBackgroundTheme)
   syncNaturalPhaseControls(runtime as never)
   transitionEnd?.()
 }
@@ -227,35 +227,6 @@ export function applyNaturalPhase(
   runtime.refreshStudioUi?.()
   syncExportSceneStyleLabel(runtime)
   transitionEnd?.()
-}
-
-/** 同步绘制页与导出面板的「自然木语光影相位」选择器（对齐上游 `uh()` / `L0()` 的显隐与取值规则）。 */
-export function syncNaturalPhaseControls(runtime: PreviewStyleState & Record<string, any>): void {
-  if (typeof document === 'undefined') return
-  const appCtx = runtime?.appCtx
-  if (!appCtx) return
-  const style = normalizeSceneStyle(appCtx.sceneStyle)
-  const phase = normalizeNaturalPhase(appCtx.naturalPhase)
-  const embedded = Boolean(
-    runtime.isEmbedStageMode ||
-      runtime.isEmbeddedStage ||
-      runtime.isAutoDiagramEmbed ||
-      appCtx.materialThemePreviewing,
-  )
-  const regionActive =
-    (appCtx as any).previewLightingMode === 'region' || Boolean(appCtx.regionLightController)
-  const editorControl = document.getElementById('drawing-natural-phase-control')
-  const editorChoice = document.getElementById('drawing-natural-phase') as (HTMLElement & { value?: string }) | null
-  const modeRow = document.getElementById('drawing-lighting-row')
-  if (editorControl) {
-    const rowHidden = embedded || modeRow?.hidden === true
-    editorControl.hidden = rowHidden || !regionActive || style !== 'natural-wood'
-  }
-  if (editorChoice) editorChoice.value = phase
-  const exportControl = document.getElementById('export-natural-phase-control')
-  const exportChoice = document.getElementById('export-natural-phase') as (HTMLElement & { value?: string }) | null
-  if (exportControl) exportControl.hidden = style !== 'natural-wood' || !regionActive
-  if (exportChoice) exportChoice.value = phase
 }
 
 /** 导出面板标题里的「当前风格」。 */

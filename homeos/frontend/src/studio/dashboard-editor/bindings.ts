@@ -1403,9 +1403,7 @@ function bindAutoDiagramAppearance(deps: PageshowDiagramPreviewRestoreDeps): voi
       })
     })
   }
-  const naturalPhaseSelect = document.getElementById(
-    'floorplan-auto-diagram-natural-phase',
-  ) as HTMLSelectElement | null
+  const naturalPhaseSelect = document.getElementById('floorplan-auto-diagram-natural-phase') as HTMLSelectElement | null
   if (naturalPhaseSelect && naturalPhaseSelect.dataset.bound !== '1') {
     naturalPhaseSelect.dataset.bound = '1'
     naturalPhaseSelect.addEventListener('change', () => {

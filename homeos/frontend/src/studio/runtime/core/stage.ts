@@ -88,10 +88,7 @@ import {
   isSameCameraPose,
   syncPanelFit,
 } from './stage/stage-shared'
-import {
-  isSharedLightRangePayload,
-  studioLightRangeChannel,
-} from '@/studio/shared/scene/studio-light-ranges'
+import { isSharedLightRangePayload, studioLightRangeChannel } from '@/studio/shared/scene/studio-light-ranges'
 import {
   clampScreenPercent,
   handleMarkerActivate as handleMarkerActivateImpl,

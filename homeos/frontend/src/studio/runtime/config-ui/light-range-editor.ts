@@ -319,8 +319,7 @@ export function mountRegionRangeEditor(
       /* `hos-range-ui` 的金色左段靠 `--progress-pct` 裁切，换选中灯具后要重算一次。 */
       syncHtmlRangeProgress(fieldElements.softness)
       softnessOutputElement.value = fieldElements.softness.value + '%'
-      statusElement.textContent =
-        !isThreeDPreview && selectedRegion.moveCenterEnabled ? '拖动中心十字移动光区。' : ''
+      statusElement.textContent = !isThreeDPreview && selectedRegion.moveCenterEnabled ? '拖动中心十字移动光区。' : ''
     } else statusElement.textContent = '当前楼层暂无可编辑灯具，请切换楼层。'
     saveErrorText
       ? ((statusElement.textContent = '本次保存未成功：' + saveErrorText + '。当前预览仍保留。'),

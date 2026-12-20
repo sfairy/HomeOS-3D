@@ -489,7 +489,9 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       !isPreviewReady || floors.length === 0 || diagramProperties.generating === true
     // 外观（户型风格 / 自然木语光影相位 / 材质主题）：边界对齐上游检查器；材质主题在 3D 作为独立选择器保留并优先。
     const diagramPreviewFrame = document.querySelector<HTMLIFrameElement>(
-        '.hb-component[data-component-id="' + CSS.escape(createdInstanceConfig.id) + '"] .hb-floorplan-auto-diagram-preview',
+        '.hb-component[data-component-id="' +
+          CSS.escape(createdInstanceConfig.id) +
+          '"] .hb-floorplan-auto-diagram-preview',
       ),
       diagramPreviewReady = diagramPreviewFrame?.classList.contains('is-ready') === true,
       diagramGenerating = diagramProperties.generating === true,

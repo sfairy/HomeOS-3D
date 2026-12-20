@@ -59,9 +59,19 @@ export function runtimeUrlExternalPlugin(): Plugin {
   return {
     name: 'homeos-runtime-url-external',
     apply: 'serve',
+    // 必须抢在 Vite 核心 resolve 之前：`/api/**` 不以 `//` 开头，核心会按本地路径处理并在 import-analysis 里预转换失败。
+    enforce: 'pre',
     resolveId(id) {
       const externalId = runtimeExternalId(id)
       return externalId ? { id: externalId, external: true } : null
+    },
+    load(id) {
+      // Vite 8 的 dev import-analysis 会把 resolveId 的 `external: true` 改回 false，并对静态导入做预热（transformRequest）；
+      // `/api/**` 实际由 server.proxy 直连后端，浏览器请求不会命中这里。给预热返回与真实入口同名的占位导出，
+      // 避免「Pre-transform error: Failed to load url /api/v1/modules/interaction3d/core/runtime.js」。
+      if (id === '/api/v1/modules/interaction3d/core/runtime.js')
+        return 'export function mountInteraction3d() { throw new Error("3D runtime is served by backend proxy in dev") }\n'
+      return null
     },
   }
 }
