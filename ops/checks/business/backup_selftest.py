@@ -460,10 +460,139 @@ def _backup_stats() -> None:
     main()
 
 
+def _backup_preflight_099() -> None:
+    """0.9.9 对齐：备份恢复前表结构、场景、模型与材质引用预检。"""
+
+    import json
+    import sqlite3
+    import tempfile
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from _selftest_harness import ROOT, check, ensure_repo_on_path, report
+    from sqlalchemy import create_engine
+
+    ensure_repo_on_path()
+
+    from homeos.backend.src.domains.backup import business_backup
+    from homeos.backend.src.domains.studio3d.projects import schema as _studio_schema  # noqa: F401
+    from homeos.backend.src.domains.ui_config import models as _ui_models  # noqa: F401
+    from homeos.backend.src.platform.core.db import models as _models  # noqa: F401
+    from homeos.backend.src.platform.core.db.database import Base
+
+    settings = SimpleNamespace(frontend_dir=ROOT / "homeos" / "frontend")
+    valid_scene = {
+        "floors": [
+            {
+                "id": "floor-1",
+                "scene": {"items": [{"id": "light-1", "type": "downlight"}]},
+            }
+        ]
+    }
+
+    with tempfile.TemporaryDirectory() as raw:
+        staging = Path(raw)
+        draft_path = staging / "studio3d" / "draft.json"
+        draft_path.parent.mkdir(parents=True)
+        draft_path.write_text(
+            json.dumps({"revision": 1, "scene": valid_scene}),
+            encoding="utf-8",
+        )
+        manifest = {"files": {"studio3d/draft.json": {}}}
+        refs = business_backup._validate_backup_scenes(staging, manifest, restoring=True)
+        check("合法 draft 场景恢复预检通过", refs == set(), str(refs))
+
+        draft_path.write_text(
+            json.dumps({"revision": 0, "scene": valid_scene}),
+            encoding="utf-8",
+        )
+        try:
+            business_backup._validate_backup_scenes(staging, manifest, restoring=True)
+            raise AssertionError("revision 非正整数应中止恢复")
+        except business_backup.StudioBackupError:
+            check("draft revision 非正整数中止恢复", True)
+
+        scene_dir = staging / "modules" / "interaction3d" / "scenes"
+        scene_dir.mkdir(parents=True)
+        (scene_dir / ("a" * 32 + ".txt")).write_text("not json", encoding="utf-8")
+        bad_manifest = {"files": {**manifest["files"], f"modules/interaction3d/scenes/{'a' * 32}.txt": {}}}
+        try:
+            business_backup._validate_backup_scenes(staging, bad_manifest, restoring=True)
+            raise AssertionError("非 JSON 场景文件应中止恢复")
+        except business_backup.StudioBackupError as error:
+            check("非 JSON 场景文件中止恢复", "JSON" in str(error), str(error))
+
+    with tempfile.TemporaryDirectory() as raw:
+        database_path = Path(raw) / "backup.sqlite"
+        engine = create_engine(f"sqlite:///{database_path}")
+        Base.metadata.create_all(engine)
+        engine.dispose()
+        outcome = business_backup._validate_business_database(database_path, settings)
+        check(
+            "完整业务表恢复预检通过",
+            outcome["model_references"] == set() and outcome["theme_references"] == set(),
+            str(outcome),
+        )
+        connection = sqlite3.connect(database_path)
+        connection.execute(
+            "INSERT INTO studio_interaction_sync (id, document_json) VALUES (1, ?)",
+            (json.dumps({"lightRangeArchive": {"bad": {}}}),),
+        )
+        connection.commit()
+        connection.close()
+        try:
+            business_backup._validate_business_database(database_path, settings)
+            raise AssertionError("非法柔光归档应中止恢复")
+        except business_backup.BackupError as error:
+            check("非法柔光归档中止恢复", "柔光范围" in str(error), str(error))
+
+        missing_path = Path(raw) / "missing.sqlite"
+        connection = sqlite3.connect(missing_path)
+        connection.execute("CREATE TABLE users (id TEXT)")
+        connection.commit()
+        connection.close()
+        try:
+            business_backup._validate_business_database(missing_path, settings)
+            raise AssertionError("缺少业务表应中止恢复")
+        except business_backup.BackupError:
+            check("缺少业务表或字段不匹配中止恢复", True)
+
+    with tempfile.TemporaryDirectory() as raw:
+        assets = Path(raw) / "assets"
+        assets.mkdir()
+        business_backup._validate_backup_materials(settings, set(), assets)
+        check("无主题引用时材质恢复预检通过", True)
+        try:
+            business_backup._validate_backup_materials(settings, {"mtheme:" + "a" * 32}, assets)
+            raise AssertionError("缺少被引用主题应中止恢复")
+        except business_backup.BackupError as error:
+            check("缺少被引用材质主题中止恢复", "材质主题" in str(error), str(error))
+
+    with tempfile.TemporaryDirectory() as raw:
+        staging = Path(raw)
+        model_dir = staging / "modules" / "interaction3d" / "models"
+        model_dir.mkdir(parents=True)
+        asset_id = "c" * 32
+        (model_dir / "library.json").write_text(
+            json.dumps({"models": [{"assetId": asset_id, "name": "损坏模型", "bytes": 1, "createdAt": 0}]}),
+            encoding="utf-8",
+        )
+        try:
+            from homeos.backend.src.domains.studio3d.models import validate_restored_models
+
+            validate_restored_models(staging, {asset_id})
+            raise AssertionError("缺少模型文件应中止恢复")
+        except ValueError:
+            check("模型库缺少文件中止恢复", True)
+
+    report("备份恢复前预检 0.9.9 对齐")
+
+
 def main() -> int:
     _backup()
     _backup_restore_state()
     _backup_stats()
+    _backup_preflight_099()
     report("备份")
     return 0
 

@@ -65,6 +65,12 @@ class ViewerPrincipal:
         """恒为 True：所有查看者都是登录会话（保留此属性以表达「可读写视角」）。"""
         return True
 
+    @property
+    def is_admin_session(self) -> bool:
+        """管理员会话：与 ``owner_only_user`` 同一口径（角色缺省按 ``ADMIN``）。"""
+        role = str(getattr(self.user, "role", "") or "ADMIN").strip().upper()
+        return role == "ADMIN" and bool(getattr(self.user, "is_active", True))
+
 
 def authenticated_viewer(
     request: Request,

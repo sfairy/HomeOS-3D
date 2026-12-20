@@ -211,12 +211,19 @@ def read_archive(database: Session) -> list:
     return archive if isinstance(archive, list) else []
 
 
-def write_archive(database: Session, archive: list) -> None:
-    """写回归档。"""
+def write_sync_document(database: Session, document: dict) -> None:
+    """写回 Studio↔interaction3d 同步文档（保留其中的全部键）。"""
     state = database.get(StudioInteractionSync, 1)
     if state is None:
         state = StudioInteractionSync(id=1)
         database.add(state)
-    state.document_json = json.dumps({"archive": archive}, ensure_ascii=False)
+    state.document_json = json.dumps(document, ensure_ascii=False)
     if len(state.document_json.encode("utf-8")) > MAX_STUDIO3D_DRAFT_BYTES:
         raise HTTPException(413, "户型及撤销记录过大，未执行关联清理。")
+
+
+def write_archive(database: Session, archive: list) -> None:
+    """写回关联清理归档（保留同步文档里的其它键，如柔光撤销记录）。"""
+    document = read_sync_document(database)
+    document["archive"] = archive
+    write_sync_document(database, document)

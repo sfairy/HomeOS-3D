@@ -25,12 +25,14 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 import shutil
 import threading
 import time
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
@@ -89,6 +91,11 @@ class MaterialRecord:
     file: str = ""
     #: 内容指纹：用户材质是 texture.webp 的 sha256，内置来自 catalog。
     sha256: str = ""
+    #: 贴图尺寸（工作台按最长边 ≤512 或地面槽判断能否使用；缺省按 512）。
+    width: int = 512
+    height: int = 512
+    #: 推荐槽位（工作台「推荐」分类与排序使用）。
+    recommended_slots: tuple[str, ...] = ()
 
     @property
     def is_builtin(self) -> bool:
@@ -227,6 +234,13 @@ class MaterialStore:
                         target="standard",
                         file=str(raw.get("file") or ""),
                         sha256=str(raw.get("sha256") or ""),
+                        width=int(raw.get("width") or 512) if isinstance(raw.get("width"), (int, float)) and not isinstance(raw.get("width"), bool) else 512,
+                        height=int(raw.get("height") or 512) if isinstance(raw.get("height"), (int, float)) and not isinstance(raw.get("height"), bool) else 512,
+                        recommended_slots=tuple(
+                            str(slot)
+                            for slot in (raw.get("recommendedSlots") or [])
+                            if isinstance(slot, str) and slot
+                        ),
                     )
                 )
         except (OSError, ValueError, TypeError):
@@ -245,14 +259,18 @@ class MaterialStore:
             payload = json.loads(meta_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return None
+        target = normalize_target(payload.get("target"))
+        side = TARGET_SIZES[target]
         return MaterialRecord(
             material_id=f"mat:{hex_id}",
             name=normalize_material_name(payload.get("name")),
             category=normalize_category(payload.get("category")),
-            target=normalize_target(payload.get("target")),
+            target=target,
             source_bytes=int(payload.get("sourceBytes") or 0),
             created_at=float(payload.get("createdAt") or 0.0),
             sha256=str(payload.get("sha256") or ""),
+            width=side,
+            height=side,
         )
 
     def list_uploaded(self) -> list[MaterialRecord]:
@@ -326,6 +344,8 @@ class MaterialStore:
                     source_bytes=source.stat().st_size if source.exists() else 0,
                     created_at=time.time(),
                     sha256=digest,
+                    width=size,
+                    height=size,
                 )
                 (staging / META_NAME).write_text(
                     json.dumps(
@@ -415,6 +435,9 @@ def material_response(record: MaterialRecord, *, thumb: bool = False) -> dict[st
             "url": f"{base}{suffix}",
             "thumbUrl": f"/static/3d-studio/materials/library/thumbs/{Path(record.file).name}{suffix}",
             "sha256": record.sha256,
+            "width": record.width,
+            "height": record.height,
+            "recommendedSlots": list(record.recommended_slots),
         }
     hex_id = record.hex_id
     return {
@@ -426,6 +449,9 @@ def material_response(record: MaterialRecord, *, thumb: bool = False) -> dict[st
         "url": f"/api/v1/materials/user/{hex_id}{'/thumb' if thumb else ''}",
         "thumbUrl": f"/api/v1/materials/user/{hex_id}/thumb",
         "sha256": record.sha256,
+        "width": record.width,
+        "height": record.height,
+        "recommendedSlots": list(record.recommended_slots),
     }
 
 
@@ -447,3 +473,97 @@ def validate_restored_materials(root: Path) -> list[str]:
             shutil.rmtree(entry, ignore_errors=True)
             removed.append(entry.name)
     return removed
+
+
+def _parse_meta_created_at(value: object) -> bool:
+    """备份恢复时严格校验 `meta.json.createdAt`：兼容本项目的秒级时间戳与上游 ISO 文本。"""
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, (int, float)):
+        return math.isfinite(float(value)) and float(value) >= 0
+    if isinstance(value, str):
+        try:
+            datetime.fromisoformat(value)
+        except ValueError:
+            return False
+        return True
+    return False
+
+
+def validate_restored_materials_strict(assets: Path) -> dict[str, dict[str, object]]:
+    """恢复前严格校验备份里的用户材质库（对齐上游 ``validate_restored_materials``）。
+
+    与恢复后的宽容清理（:func:`validate_restored_materials`）不同：备份入口不允许静默
+    丢弃损坏条目 —— 任何缺失文件 / 摘要不一致 / 配额超限 / 无法解码都抛 ``ValueError``，
+    由 ``business_backup`` 转成 ``BackupError`` 并中止恢复。返回 ``{asset_id: meta}``，
+    供主题引用校验使用。
+    """
+    root = Path(assets) / "materials"
+    result: dict[str, dict[str, object]] = {}
+    usage = 0
+    if not root.is_dir():
+        return result
+    Image, UnidentifiedImageError = _load_pillow()
+    for directory in sorted(root.iterdir(), key=lambda item: item.name):
+        asset_id = f"mat:{directory.name}"
+        if directory.is_symlink() or not directory.is_dir():
+            raise ValueError("备份的自定义贴图文件不完整。")
+        try:
+            present = {item.name for item in directory.iterdir()}
+        except OSError as error:
+            raise ValueError("备份的自定义贴图文件不完整。") from error
+        if present != ITEM_FILES or not re.fullmatch(r"[0-9a-f]{32}", directory.name):
+            raise ValueError("备份的自定义贴图文件不完整。")
+        try:
+            meta = json.loads((directory / META_NAME).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise ValueError("备份的自定义贴图文件不完整。") from error
+        if (
+            not isinstance(meta, dict)
+            or not isinstance(meta.get("name"), str)
+            or not meta["name"].strip()
+            or meta.get("category") not in {"wood", "stone", "wall", "fabric", "textile", "outdoor", "metal", "glass"}
+            or meta.get("target") not in {"standard", "floor"}
+            or isinstance(meta.get("sourceBytes"), bool)
+            or not isinstance(meta.get("sourceBytes"), (int, float))
+            or not math.isfinite(float(meta["sourceBytes"]))
+            or float(meta["sourceBytes"]) < 0
+            or not _parse_meta_created_at(meta.get("createdAt"))
+        ):
+            raise ValueError("备份的自定义贴图文件不完整。")
+        texture = directory / TEXTURE_NAME
+        thumb = directory / THUMB_NAME
+        try:
+            usage += sum(item.stat().st_size for item in directory.iterdir())
+        except OSError as error:
+            raise ValueError("备份的自定义贴图文件不完整。") from error
+        if len(result) >= MAX_ITEMS or usage > MAX_LIBRARY_BYTES:
+            raise ValueError("备份的自定义贴图超过材质库配额。")
+        expected_sha = meta.get("sha256")
+        try:
+            actual_sha = _sha256_file(texture)
+        except OSError as error:
+            raise ValueError("备份的自定义贴图文件不完整。") from error
+        if not isinstance(expected_sha, str) or not expected_sha or expected_sha.lower() != actual_sha:
+            raise ValueError("备份的自定义贴图摘要不一致。")
+        target = normalize_target(meta.get("target"))
+        texture_side = TARGET_SIZES[target]
+        thumb_side = min(THUMB_SIZE, texture_side)
+        for path, expected_size in ((texture, texture_side), (thumb, thumb_side)):
+            try:
+                with Image.open(path, formats=("WEBP",)) as image:
+                    if (
+                        image.size != (expected_size, expected_size)
+                        or image.mode != "RGB"
+                        or bool(getattr(image, "is_animated", False))
+                    ):
+                        raise ValueError("备份的自定义贴图尺寸或格式不正确。")
+                    image.load()
+            except ValueError as error:
+                if str(error) == "备份的自定义贴图尺寸或格式不正确。":
+                    raise
+                raise ValueError("备份的自定义贴图图片无法解码。") from error
+            except (getattr(Image, "DecompressionBombError", OSError), UnidentifiedImageError, OSError, SyntaxError) as error:
+                raise ValueError("备份的自定义贴图图片无法解码。") from error
+        result[asset_id] = meta
+    return result

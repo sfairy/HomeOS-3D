@@ -72,7 +72,10 @@ function createProbeCanvas(): HTMLCanvasElement | null {
   }
 }
 
-function tryContext(canvas: HTMLCanvasElement, api: WebglProbeApi): ProbeContext | null {
+/** 每次探测都用**新画布**：一次失败的 `webgl2` 请求在部分内核上会把画布锁到失败状态，复用同一画布再要 `webgl` 必然也跟着失败。 */
+function tryContext(api: WebglProbeApi): ProbeContext | null {
+  const canvas = createProbeCanvas()
+  if (!canvas) return null
   try {
     return (canvas.getContext(api, CONTEXT_ATTRIBUTES) as ProbeContext | null) ?? null
   } catch {
@@ -92,13 +95,11 @@ export function probeWebglAvailability(): WebglAvailability {
 
   probeContextsInFlight = true
   try {
-    const canvas = createProbeCanvas()
-    if (!canvas) return unavailable()
     let api: WebglProbeApi | null = null
-    let gl = tryContext(canvas, 'webgl2')
+    let gl = tryContext('webgl2')
     if (gl) api = 'webgl2'
     else {
-      gl = tryContext(canvas, 'webgl')
+      gl = tryContext('webgl')
       if (gl) api = 'webgl'
     }
     if (!gl || !api) return unavailable()

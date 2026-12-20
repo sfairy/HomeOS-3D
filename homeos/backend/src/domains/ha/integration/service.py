@@ -31,7 +31,7 @@ from .service_retry import (
     LOGGER,
 )
 from .service_sync import HASyncMixin
-from .state_hub import StateHub
+from .state_hub import StateHub, runtime_source_identity
 from ...app_config.defaults import DEFAULT_APP_CONFIG
 from ...logs.global_log import (
     GlobalLogStore,
@@ -179,12 +179,7 @@ class HAConnectorService(
         self.state_hub.source_key = memory.scope
         # 同时刷新「面向浏览器的连接身份」。身份只由 base_url + 凭据指纹决定，因此同一台 HA 断连重连不会换身份（前端缓存继续有效），换 HA 才会换（旧页面失效）。
         base_url = str(getattr(connection, 'base_url', '') or '')
-        credential = str(getattr(connection, 'encrypted_access_token', '') or '')
-        identity = (
-            self.state_hub.browser_source_identity(base_url, credential)
-            if base_url
-            else ''
-        )
+        identity = runtime_source_identity(connection)
         self.state_hub.set_runtime_online(bool(base_url), identity)
         return memory.scope
 
@@ -247,12 +242,9 @@ class HAConnectorService(
 
     def _catalog_source(self, connection: HAConnection) -> str:
         """控制目录身份：与浏览器侧连接身份一致，换 HA 必然变化。"""
-        base_url = str(getattr(connection, 'base_url', '') or '')
-        credential = str(getattr(connection, 'encrypted_access_token', '') or '')
-        if base_url:
-            identity = self.state_hub.browser_source_identity(base_url, credential)
-            if identity:
-                return identity
+        identity = runtime_source_identity(connection)
+        if identity:
+            return identity
         return str(getattr(connection, 'id', '') or '')
 
     @property

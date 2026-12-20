@@ -45,7 +45,7 @@ export function bindStudioChrome(runtime: StudioAppRuntime): StudioChromeBinding
   }
 }
 
-/** 「DIY 材质主题」入口：工具栏按钮 + 打开工作台。选择器每次 boot 重新渲染，所以每次重新绑定；`dataset` 上打标记避免重复挂监听。 */
+/** 「材质工作台」入口：工具栏按钮 + 打开工作台。选择器每次 boot 重新渲染，所以每次重新绑定；`dataset` 上打标记避免重复挂监听。 */
 function bindMaterialThemeStudio(runtime: StudioAppRuntime): void {
   const button = globalThis.document.getElementById('open-material-theme-studio')
   if (!button || button.dataset.bound === '1') return

@@ -1,3 +1,4 @@
+import { STUDIO_RANGE_SCENE_ID } from '@/studio/shared/scene/studio-light-ranges'
 import { createPopupLayoutPreview, createFocusDevicePopup, popupHeightDraft } from './popup-preview'
 import { createGraphicsRecovery } from './graphics-recovery'
 import { createLightStream } from '../light/light'
@@ -64,6 +65,7 @@ type RuntimeContextBag = {
   runVacuumRoom?: (...args: any[]) => Promise<any>
 }
 const INTERACTION3D_API_BASE = '/api/v1/modules/interaction3d',
+  HA_SOURCE_SWITCHED_MESSAGE = 'Home Assistant 来源已切换，操作结果未确认。',
   // 配置里出现的实体 id；用于生成 `number-formats` 映射
   ENTITY_ID_VALUE_PATTERN = /^[a-z_]+\.[a-z0-9_]+$/,
   referencedEntityIds = (value: any, collected = new Set<string>()): Set<string> => {
@@ -356,7 +358,7 @@ export function mountInteraction3d(
         )
           throw new Error('此附加功能已不可用，请重新打开弹窗。')
         const entityState = getCurrentStates()[extraCommand.entityId],
-          expectedHaSource = entityState?.newState?.haSource ?? entityState?.haSource ?? '',
+          expectedHaSource = entityState?.newState?.haSource ?? entityState?.haSource ?? currentHaSource ?? '',
           controlResponse = await fetch(INTERACTION3D_API_BASE + '/control', {
             method: 'POST',
             credentials: 'same-origin',
@@ -936,14 +938,25 @@ export function mountInteraction3d(
     projectId: runtimeContext.document?.projectId || '',
     componentId: componentDescriptor?.id || '',
   })
-  let currentHaSource = ''
+  let currentHaSource = '',
+    currentHaEpoch: number | undefined
+  const activeRequestsSet = new Set<AbortController>()
   const lightStream =
     typeof window.WebSocket == 'function'
       ? createLightStream({
-          onStates(incomingStates, haSource) {
-            const haSourceChanged = typeof haSource === 'string' && haSource !== currentHaSource
-            typeof haSource === 'string' && (currentHaSource = haSource),
-              (latestStatesByEntityId = incomingStates),
+          onStates(incomingStates, haSource, _haConnected, haEpoch) {
+            const nextEpoch = typeof haEpoch === 'number' && Number.isFinite(haEpoch) ? haEpoch : currentHaEpoch,
+              haSourceChanged =
+                (typeof haSource === 'string' && haSource !== currentHaSource) ||
+                (typeof nextEpoch === 'number' && currentHaEpoch !== undefined && nextEpoch !== currentHaEpoch)
+            typeof haSource === 'string' && (currentHaSource = haSource)
+            if (typeof nextEpoch === 'number') currentHaEpoch = nextEpoch
+            if (haSourceChanged) {
+              activeRequestsSet.forEach((controller) => controller.abort('source-changed'))
+              rejectPendingEdits(HA_SOURCE_SWITCHED_MESSAGE)
+              rejectPendingRangeRequests(HA_SOURCE_SWITCHED_MESSAGE)
+            }
+            ;(latestStatesByEntityId = incomingStates),
               stateRevision.bump(),
               coverMemoryClient.observe(incomingStates),
               fetchClimateCapabilities()
@@ -1640,6 +1653,7 @@ export function mountInteraction3d(
     postToStageFrame({
       type: 'status-history-states',
       haSource: currentHaSource,
+      ...(currentHaEpoch !== undefined ? { haEpoch: currentHaEpoch } : {}),
       states: coverMemoryClient.hydrate(incomingStates, { fillMissing: !isPatch }),
       ...(isPatch
         ? {
@@ -1668,6 +1682,7 @@ export function mountInteraction3d(
     postToStageFrame({
       type: 'states',
       haSource: currentHaSource,
+      ...(currentHaEpoch !== undefined ? { haEpoch: currentHaEpoch } : {}),
       states: outgoingStates,
       ...(shouldSendPatch
         ? {
@@ -1799,6 +1814,8 @@ export function mountInteraction3d(
     if (!isStageReady || isDisposed || isPreviewSuspended) return
     fetchClimateCapabilities()
     const configPayload = {
+        projectId: hostProjectId,
+        componentId: componentDescriptor.id || '',
         properties: {
           ...componentProperties,
           devices: {
@@ -1823,6 +1840,8 @@ export function mountInteraction3d(
         allowRangeEditing: isAuthorized && (isEditing || !!runtimeContext.editable),
         interactive: !isEditing && !runtimeContext.editable,
         selectedId: selectedId,
+        haSource: currentHaSource,
+        ...(currentHaEpoch !== undefined ? { haEpoch: currentHaEpoch } : {}),
       },
       configJson = JSON.stringify(configPayload)
     if (configJson === lastConfigJson) {
@@ -2047,7 +2066,6 @@ export function mountInteraction3d(
       },
     )
   }
-  const activeRequestsSet = new Set<AbortController>()
   async function handleStageMessage(messageEvent: any) {
     if (
       isDisposed ||
@@ -2335,7 +2353,13 @@ export function mountInteraction3d(
         (clearTimeout(pendingRangeRequestEntry.timeout),
         pendingRangeRequestsByRequestId.delete(stageMessage.requestId),
         stageMessage.active === pendingRangeRequestEntry.open && !stageMessage.error
-          ? pendingRangeRequestEntry.resolve()
+          ? pendingRangeRequestEntry.resolve(
+              stageMessage.sharedLightRanges &&
+                typeof stageMessage.sharedLightRanges === 'object' &&
+                !Array.isArray(stageMessage.sharedLightRanges)
+                ? structuredClone(stageMessage.sharedLightRanges)
+                : (pendingRangeRequestEntry.sharedBase ?? null),
+            )
           : pendingRangeRequestEntry.reject(new Error(stageMessage.error || '照射范围编辑未能打开。'))),
         setRangeEditingState(stageMessage.active === true && !stageMessage.error, stageMessage.error || '')
     }
@@ -2345,10 +2369,14 @@ export function mountInteraction3d(
         stageMessage.overrides &&
         typeof stageMessage.overrides == 'object' &&
         !Array.isArray(stageMessage.overrides) &&
-        ((componentProperties.lightRegionOverrides = structuredClone(stageMessage.overrides)),
+        (stageMessage.shared !== true &&
+          (componentProperties.lightRegionOverrides = structuredClone(stageMessage.overrides)),
         notifyEditSubscribers({
           action: 'light-region-overrides',
-          overrides: structuredClone(componentProperties.lightRegionOverrides),
+          overrides: structuredClone(stageMessage.overrides),
+          ...(Array.isArray(stageMessage.keys) && stageMessage.keys.length
+            ? { keys: stageMessage.keys.map(String) }
+            : {}),
         })),
       stageMessage.type === 'edit' && stageMessage.action === 'camera' && runtimeContext.editable && isViewEditing)
     ) {
@@ -2458,7 +2486,22 @@ export function mountInteraction3d(
             isAuthorized &&
             postToStageFrame(framePayload)
         },
+        expectedHaSource =
+          stageControlCommand.expectedHaSource ?? stageControlCommand.expected_ha_source ?? currentHaSource ?? '',
         controlAbortController = new AbortController()
+      if (
+        typeof expectedHaSource === 'string' &&
+        expectedHaSource &&
+        currentHaSource &&
+        expectedHaSource !== currentHaSource
+      ) {
+        postFrameMessage({
+          type: 'control-result',
+          requestId: stageMessage.requestId,
+          error: HA_SOURCE_SWITCHED_MESSAGE,
+        })
+        return
+      }
       activeRequestsSet.add(controlAbortController)
       const controlTimeoutId = setTimeout(
         () => controlAbortController.abort(),
@@ -2478,6 +2521,7 @@ export function mountInteraction3d(
             },
             body: JSON.stringify({
               ...stageMessage.command,
+              ...(expectedHaSource ? { expectedHaSource } : {}),
               ...(['lock', 'climate', 'cover', 'fan', 'water_heater'].includes(stageMessage.command?.domain) ||
               [
                 'climate-extra',
@@ -2539,11 +2583,14 @@ export function mountInteraction3d(
           const isAbort = controlError.name === 'AbortError'
           let errorMessage = !isAbort
             ? controlError.message
-            : abortReason === 'stale' || abortReason === 'scene-failed'
+            : abortReason === 'stale' || abortReason === 'scene-failed' || abortReason === 'source-changed'
               ? abortReason === 'scene-failed'
                 ? '户型画面已关闭，请重新打开后再操作。'
-                : controlErrorText({ controlsAvailable: isAuthorized && isScenePresented })
+                : abortReason === 'source-changed'
+                  ? HA_SOURCE_SWITCHED_MESSAGE
+                  : controlErrorText({ controlsAvailable: isAuthorized && isScenePresented })
               : '请求超时，请检查设备状态。'
+          if (controlError.code === 'HA_SOURCE_CHANGED') errorMessage = HA_SOURCE_SWITCHED_MESSAGE
           if (
             controlError.code === 'INTERACTION3D_BINDING_NOT_FOUND' &&
             typeof runtimeContext.getSavedComponent === 'function'
@@ -2561,8 +2608,9 @@ export function mountInteraction3d(
             type: 'control-result',
             requestId: stageMessage.requestId,
             error: errorMessage,
-            // `stale` 不是超时：别让舞台误判成设备没响应
-            timedOut: isAbort && abortReason !== 'stale' && abortReason !== 'scene-failed',
+            // `stale` / `scene-failed` / `source-changed` 不是超时：别让舞台误判成设备没响应
+            timedOut:
+              isAbort && abortReason !== 'stale' && abortReason !== 'scene-failed' && abortReason !== 'source-changed',
           })
         }
       } finally {
@@ -3125,7 +3173,7 @@ export function mountInteraction3d(
       isDisposed || typeof listener != 'function'
         ? () => {}
         : (editSubscribersSet.add(listener), () => editSubscribersSet.delete(listener))),
-    (runtimeHandle.openRangeEditor = () => {
+    (runtimeHandle.openRangeEditor = (fixtureId: any = '') => {
       if ((closePopupLayoutPreview(), isDisposed || !isAuthorized || !(isEditing || runtimeContext.editable)))
         return Promise.reject(new Error('请在已授权的控件编辑器中调整照射范围。'))
       if (!isScenePresented) return Promise.reject(new Error('户型还在加载，请稍候再调整照射范围。'))
@@ -3136,9 +3184,18 @@ export function mountInteraction3d(
         ) !== 'region'
       )
         return Promise.reject(new Error('请先选择轻量柔光模式。'))
-      if (isRangeEditing) return Promise.resolve()
+      if (isRangeEditing)
+        return Promise.resolve(
+          String(componentProperties.sceneId || '') === STUDIO_RANGE_SCENE_ID
+            ? structuredClone(componentProperties.lightRegionOverrides || {})
+            : null,
+        )
       const existingRangeRequest = pendingRangeRequestsByRequestId.values().next().value
       if (existingRangeRequest) return existingRangeRequest.promise
+      const sharedBase =
+        String(componentProperties.sceneId || '') === STUDIO_RANGE_SCENE_ID
+          ? structuredClone(componentProperties.lightRegionOverrides || {})
+          : null
       isViewEditing && runtimeHandle.setViewEditing(false)
       const rangeRequestId = 'range-' + ++requestIdCounter
       let rangeRequestResolve, rangeRequestReject: any
@@ -3161,11 +3218,13 @@ export function mountInteraction3d(
           timeout: rangeRequestTimeoutId,
           promise: rangeRequestPromise,
           open: true,
+          sharedBase,
         }),
         postToStageFrame({
           type: 'range-editor',
           open: true,
           requestId: rangeRequestId,
+          ...(fixtureId ? { fixtureId } : {}),
         }),
         rangeRequestPromise
       )

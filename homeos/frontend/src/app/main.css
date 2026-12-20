@@ -724,8 +724,6 @@ input[type="range"].hos-range-ui:disabled {
   /* 壳层基础叠放（自低向高，数值相同即顺序相同） */
   --z-shell-canvas: 10; /* .app-shell 自身，压住 .viewport-frame 的氛围光层 */
   --z-shell-footer: 20; /* 底部能耗页脚（.power-panel） */
-  /* 3D 编辑器内的快捷键面板：只需压过编辑器自身的面板与浮层，不含壳层浮层 */
-  --z-studio-shortcuts: 80;
   --z-studio-stage-overlay: 100; /* 3D 舞台内部告警层（仅压制舞台内的其它元素） */
   --z-studio-dropdown: 500; /* 户型图编辑器内的下拉菜单（压过编辑器面板） */
   --z-floating-hub: 40; /* 悬浮部件根（.afh-root）：铺满内容区但空白处穿透 */

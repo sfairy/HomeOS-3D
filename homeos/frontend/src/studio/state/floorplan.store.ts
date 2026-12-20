@@ -22,7 +22,6 @@ export const useStudioFloorplanStore = defineStore('studioFloorplan', () => {
   const facade = shallowRef<StudioFacadeState>({ ...getStudioFacadeState() })
   const libraryCollapsed = ref(prefs.libraryCollapsed)
   const planFocus = ref(prefs.planFocus)
-  const showShortcuts = ref(false)
   let unsub: (() => void) | null = null
 
   const dirty = computed(() => facade.value.dirty)
@@ -88,7 +87,6 @@ export const useStudioFloorplanStore = defineStore('studioFloorplan', () => {
     facade,
     libraryCollapsed,
     planFocus,
-    showShortcuts,
     dirty,
     saveState,
     canUndo,

@@ -14,7 +14,7 @@ function scheduleEditorTeardown(teardown: (() => Promise<void> | void) | null | 
 </script>
 
 <script setup lang="ts">
-/** Vue 壳层（顶栏 / 分栏折叠 / 缩放 / 快捷键）+ 既有 DOM 契约供 bootEditor 操作。 */
+/** Vue 壳层（顶栏 / 分栏折叠 / 缩放）+ 既有 DOM 契约供 bootEditor 操作。 */
 import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 import { onBeforeRouteLeave, useRouter } from "vue-router";
 import { useChromeStore } from "../../kernel/ui/chrome-store";
@@ -22,12 +22,7 @@ import pkg from "../../../package.json";
 import { versionedAssetUrl } from "@/studio/shared/util/asset-revision";
 const logoSrc = versionedAssetUrl("/static/assets/icons/homeos-mark-white-orange.svg");
 import { useStudioEditorStore } from "@/studio/state/editor.store";
-import {
-  EDITOR_SHORTCUT_ROWS,
-  StudioShortcutsOverlay,
-  StudioTopBar,
-  StudioZoomBar,
-} from "@/studio/chrome/index";
+import { StudioTopBar, StudioZoomBar } from "@/studio/chrome/index";
 import { useMobileDrawers } from "@/studio/chrome/use-mobile-drawers";
 import EditorAlignBar from "@/studio/chrome/EditorAlignBar.vue";
 import "@/studio/chrome/chrome.css";
@@ -179,7 +174,6 @@ watch(
       @back="goBack"
       @toggle-left="toggleLeft"
       @toggle-right="toggleRight"
-      @shortcuts="editorStore.showShortcuts = true"
     >
       <template #center>
         <StudioZoomBar
@@ -226,13 +220,6 @@ watch(
         </button>
       </template>
     </StudioTopBar>
-
-    <StudioShortcutsOverlay
-      :open="editorStore.showShortcuts"
-      title="仪表盘编辑器快捷键"
-      :rows="EDITOR_SHORTCUT_ROWS"
-      @close="editorStore.showShortcuts = false"
-    />
 
     <!-- 隐藏的 DOM 契约：引擎查询 .editor-header / #save，视觉由 Vue 顶栏接管 -->
     <header class="editor-header sc-legacy-hidden" aria-hidden="true">

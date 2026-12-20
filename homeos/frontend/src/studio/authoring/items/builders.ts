@@ -22,6 +22,7 @@ import { setWallGradientHeight } from '../materials/wall'
 import { tagMaterialThemeSlot } from '../materials/material-theme-batches'
 import { beamCapGeometry, beamSideGeometry, pillarBeamJoint } from '../plan/structure-geometry'
 import { activeNaturalWoodLibrary } from '../materials/natural-wood/model-theme'
+import { createNativeDeviceMaterial } from '../materials/natural-wood/native-materials'
 
 /** 物品模型分派族：bath。由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；命中任一分支返回 true，否则返回 false。 */
 
@@ -323,7 +324,7 @@ function buildBath(scope: ItemModelScope): boolean {
 /** 物品模型分派族：boiler（取暖壁挂炉，）。尺寸口径**只认模型库目录**（`item-catalog.ts` 的 `heating-boiler`）：卡片文案、悬停预览、放置默认值与这里的几何读同一份，避免「卡片写一套、模型是另一套」。 */
 
 function buildBoiler(scope: ItemModelScope): boolean {
-  const { itemModelNode, modelItem, furnitureSoft, furnitureLight, furnitureDark } = scope
+  const { itemModelNode, modelItem, backgroundSettingsSnapshot, furnitureSoft, furnitureLight, furnitureDark } = scope
   if (modelItem.type !== 'heating-boiler') return false
 
   const catalogSize = (itemTypeCatalog as Record<string, { width: number; depth: number; height: number }>)[
@@ -333,45 +334,80 @@ function buildBoiler(scope: ItemModelScope): boolean {
   const depth = Number(modelItem.depth) || catalogSize.depth
   const height = Number(modelItem.height) || catalogSize.height
   const centerY = height * 0.5
+  const withNativeMaterial = (partMesh: any, role: string, params: Record<string, unknown>) => {
+    const previousMaterial = partMesh.material
+    partMesh.material = createNativeDeviceMaterial(THREE, 'heating-boiler', role, backgroundSettingsSnapshot, params)
+    previousMaterial?.dispose?.()
+    return partMesh
+  }
 
   // 机身：圆角方箱。
-  box(itemModelNode, [width, height, depth], [0, centerY, 0], furnitureLight, {
-    rounded: true,
-    roughness: 0.34,
-    metalness: 0.08,
-  })
+  withNativeMaterial(
+    box(itemModelNode, [width, height, depth], [0, centerY, 0], furnitureLight, {
+      rounded: true,
+      roughness: 0.34,
+      metalness: 0.08,
+    }),
+    'body',
+    { color: furnitureLight, roughness: 0.34, metalness: 0.08 },
+  )
   // 前面板：稍小一圈的浅色块，制造「外壳 + 面板」的层次。
-  box(
-    itemModelNode,
-    [width * 0.82, height * 0.72, depth * 0.06],
-    [0, centerY + height * 0.04, depth * 0.5],
-    furnitureSoft,
-    { rounded: true, roughness: 0.28 },
+  withNativeMaterial(
+    box(
+      itemModelNode,
+      [width * 0.82, height * 0.72, depth * 0.06],
+      [0, centerY + height * 0.04, depth * 0.5],
+      furnitureSoft,
+      { rounded: true, roughness: 0.28 },
+    ),
+    'front',
+    { color: furnitureSoft, roughness: 0.28, metalness: 0.01 },
   )
   // 显示屏：偏右上，带微弱自发光（运行时靠它表现「正在制热」）。
-  box(
-    itemModelNode,
-    [width * 0.26, height * 0.12, depth * 0.04],
-    [width * 0.26, centerY + height * 0.26, depth * 0.53],
-    furnitureDark,
-    { rounded: false, roughness: 0.2, emissive: furnitureSoft, emissiveIntensity: 0.22 },
+  withNativeMaterial(
+    box(
+      itemModelNode,
+      [width * 0.26, height * 0.12, depth * 0.04],
+      [width * 0.26, centerY + height * 0.26, depth * 0.53],
+      furnitureDark,
+      { rounded: false, roughness: 0.2, emissive: furnitureSoft, emissiveIntensity: 0.22 },
+    ),
+    'display',
+    {
+      color: furnitureDark,
+      roughness: 0.2,
+      metalness: 0.01,
+      emissive: furnitureSoft,
+      emissiveIntensity: 0.22,
+    },
   )
   // 顶部烟管：偏心（真实壁挂炉的烟道不居中）。
-  cyl(
-    itemModelNode,
-    [width * 0.14, height * 0.5, width * 0.14],
-    [width * 0.2, height * 0.98, -depth * 0.1],
-    furnitureDark,
-    { roughness: 0.5 },
-  )
-  // 底部两根水管：采暖出/回水，间距按机身宽的 1/3。
-  for (const offset of [-width / 3, width / 3]) {
+  withNativeMaterial(
     cyl(
       itemModelNode,
-      [width * 0.056, height * 0.12, width * 0.056],
-      [offset, -height * 0.05, -depth * 0.24],
+      [width * 0.14, height * 0.5, width * 0.14],
+      [width * 0.2, height * 0.98, -depth * 0.1],
       furnitureDark,
-      { roughness: 0.45 },
+      { roughness: 0.5 },
+    ),
+    'trim',
+    { color: furnitureDark, roughness: 0.5, metalness: 0.03 },
+  )
+  // 底部两根水管：采暖出/回水，间距按机身宽的 1/3。
+  for (const [offset, pipeRole] of [
+    [-width / 3, 'supply'],
+    [width / 3, 'return'],
+  ] as const) {
+    withNativeMaterial(
+      cyl(
+        itemModelNode,
+        [width * 0.056, height * 0.12, width * 0.056],
+        [offset, -height * 0.05, -depth * 0.24],
+        furnitureDark,
+        { roughness: 0.45 },
+      ),
+      pipeRole,
+      { color: furnitureDark, roughness: 0.45, metalness: 0.03 },
     )
   }
   return true
@@ -395,70 +431,116 @@ function buildBathHeater(scope: ItemModelScope): boolean {
   const diffuserEmissive = warmWood ? 0xfff2e0 : 0xdff0e6
   const recessColor = backgroundSettingsSnapshot.applianceDark
   const louverColor = warmWood ? 0x94897a : 0x83909a
+  const withNativeMaterial = (partMesh: any, role: string, params: Record<string, unknown>) => {
+    const previousMaterial = partMesh.material
+    partMesh.material = createNativeDeviceMaterial(THREE, 'bath-heater', role, backgroundSettingsSnapshot, params)
+    previousMaterial?.dispose?.()
+    return partMesh
+  }
 
   // 外壳：主机身，略小于安装尺寸，留出面板边框。
-  box(
-    itemModelNode,
-    [width * 0.91, height * 0.76, depth * 0.83],
-    [0, -height * 0.38, 0],
-    backgroundSettingsSnapshot.appliance,
-    {
-      radius: Math.min(width * 0.91, height * 0.76, depth * 0.83) * 0.2,
-      roughness: 0.57,
-    },
+  withNativeMaterial(
+    box(
+      itemModelNode,
+      [width * 0.91, height * 0.76, depth * 0.83],
+      [0, -height * 0.38, 0],
+      backgroundSettingsSnapshot.appliance,
+      {
+        radius: Math.min(width * 0.91, height * 0.76, depth * 0.83) * 0.2,
+        roughness: 0.57,
+      },
+    ),
+    'casing',
+    { color: backgroundSettingsSnapshot.appliance, roughness: 0.57, metalness: 0.01 },
   )
   // 接缝：机身与面板之间的深色分模线。
-  box(
-    itemModelNode,
-    [width * 0.98, height * 0.075, depth * 0.96],
-    [0, -height * 0.735, 0],
-    backgroundSettingsSnapshot.applianceDark,
-    {
-      rounded: false,
-      roughness: 0.64,
-    },
+  withNativeMaterial(
+    box(
+      itemModelNode,
+      [width * 0.98, height * 0.075, depth * 0.96],
+      [0, -height * 0.735, 0],
+      backgroundSettingsSnapshot.applianceDark,
+      {
+        rounded: false,
+        roughness: 0.64,
+      },
+    ),
+    'seam',
+    { color: backgroundSettingsSnapshot.applianceDark, roughness: 0.64, metalness: 0.01 },
   )
   // 面板边框：与吊顶贴合的外圈。
-  box(itemModelNode, [width, height * 0.175, depth], [0, -height * 0.82, 0], backgroundSettingsSnapshot.applianceSoft, {
-    radius: Math.min(width, height * 0.175, depth) * 0.2,
-    roughness: 0.35,
-  })
+  withNativeMaterial(
+    box(
+      itemModelNode,
+      [width, height * 0.175, depth],
+      [0, -height * 0.82, 0],
+      backgroundSettingsSnapshot.applianceSoft,
+      {
+        radius: Math.min(width, height * 0.175, depth) * 0.2,
+        roughness: 0.35,
+      },
+    ),
+    'bezel',
+    { color: backgroundSettingsSnapshot.applianceSoft, roughness: 0.35, metalness: 0.01 },
+  )
   // 灯面：偏前（-Z 方向），自带微弱自发光，运行时靠它表现「正在照明」。
-  box(
-    itemModelNode,
-    [width * 0.94, height * 0.0925, depth * 0.46],
-    [0, -height * 0.95375, -depth * 0.082],
-    diffuserColor,
+  withNativeMaterial(
+    box(
+      itemModelNode,
+      [width * 0.94, height * 0.0925, depth * 0.46],
+      [0, -height * 0.95375, -depth * 0.082],
+      diffuserColor,
+      {
+        radius: Math.min(width * 0.94, height * 0.0925, depth * 0.46) * 0.2,
+        roughness: 0.52,
+        emissive: diffuserEmissive,
+        emissiveIntensity: 0.35,
+      },
+    ),
+    'diffuser',
     {
-      radius: Math.min(width * 0.94, height * 0.0925, depth * 0.46) * 0.2,
+      color: diffuserColor,
       roughness: 0.52,
+      metalness: 0.01,
       emissive: diffuserEmissive,
       emissiveIntensity: 0.35,
     },
   )
   // 送风口 / 回风口：两块凹槽，夹在灯面两侧。
-  box(itemModelNode, [width * 0.94, height * 0.044, depth * 0.29], [0, -height * 0.91, depth * 0.315], recessColor, {
-    radius: Math.min(width * 0.94, height * 0.044, depth * 0.29) * 0.2,
-    roughness: 0.76,
-    metalness: 0.1,
-  })
-  box(itemModelNode, [width * 0.94, height * 0.044, depth * 0.13], [0, -height * 0.91, -depth * 0.4], recessColor, {
-    radius: Math.min(width * 0.94, height * 0.044, depth * 0.13) * 0.2,
-    roughness: 0.76,
-    metalness: 0.1,
-  })
+  withNativeMaterial(
+    box(itemModelNode, [width * 0.94, height * 0.044, depth * 0.29], [0, -height * 0.91, depth * 0.315], recessColor, {
+      radius: Math.min(width * 0.94, height * 0.044, depth * 0.29) * 0.2,
+      roughness: 0.76,
+      metalness: 0.1,
+    }),
+    'recess',
+    { color: recessColor, roughness: 0.76, metalness: 0.1 },
+  )
+  withNativeMaterial(
+    box(itemModelNode, [width * 0.94, height * 0.044, depth * 0.13], [0, -height * 0.91, -depth * 0.4], recessColor, {
+      radius: Math.min(width * 0.94, height * 0.044, depth * 0.13) * 0.2,
+      roughness: 0.76,
+      metalness: 0.1,
+    }),
+    'recess',
+    { color: recessColor, roughness: 0.76, metalness: 0.1 },
+  )
   // 百叶：每个风口 5 片薄板，间隔取风口进深的 1/5。
   for (const [zoneCenterZ, zoneDepth] of [
     [depth * 0.315, depth * 0.29],
     [-depth * 0.4, depth * 0.13],
   ]) {
     for (const louverOffset of [-0.34, -0.17, 0, 0.17, 0.34]) {
-      box(
-        itemModelNode,
-        [width * 0.94, height * 0.045, zoneDepth * 0.077],
-        [0, -height * 0.962, zoneCenterZ + zoneDepth * louverOffset],
-        louverColor,
-        { rounded: false, roughness: 0.43, metalness: 0.24 },
+      withNativeMaterial(
+        box(
+          itemModelNode,
+          [width * 0.94, height * 0.045, zoneDepth * 0.077],
+          [0, -height * 0.962, zoneCenterZ + zoneDepth * louverOffset],
+          louverColor,
+          { rounded: false, roughness: 0.43, metalness: 0.24 },
+        ),
+        'louver',
+        { color: louverColor, roughness: 0.43, metalness: 0.24 },
       )
     }
   }

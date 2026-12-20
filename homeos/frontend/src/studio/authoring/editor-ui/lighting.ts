@@ -2,6 +2,13 @@ import { lampItemTypeSet } from '../items/item-catalog'
 import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { beginViewportTransition } from '@/studio/shared/viewport-transition'
+import { requestInteraction3dAccess } from '@/studio/bridge/bridge'
+import { openInteraction3dRangeEditor } from '@/studio/runtime/config-ui/range-dialog'
+import {
+  STUDIO_RANGE_SCENE_ID,
+  acceptSharedLightRangePayload,
+  studioLightRangeChannel,
+} from '@/studio/shared/scene/studio-light-ranges'
 
 export function lightSignatureOf(lightList: any) {
   let lightListSpotLightCount = 0,
@@ -219,17 +226,178 @@ function applyPreviewLightingMode(runtime: StudioAppRuntime, mode: StageLighting
   syncLightingRow(runtime)
 }
 
+/** 绘制页共享柔光范围的单调版本状态（对齐上游 `sf`）：PATCH 成功 / 广播收到后按 revision 采纳。 */
+const sharedLightRangeState: { current: { revision: number; overrides: Record<string, any> } | null } = {
+  current: null,
+}
+
+/** 当前草稿 revision（用于过滤过期的共享广播）。 */
+function draftRevisionOf(appCtx: any): number {
+  const revision = Number(appCtx?.loadedDraft?.revision ?? appCtx?.studioState?.revision ?? 0)
+  return Number.isFinite(revision) && revision > 0 ? Math.trunc(revision) : 0
+}
+
+/** 当前生效的柔光覆盖：共享 PATCH 回执不比草稿旧时以它为准，否则读草稿场景。 */
+export function resolveAuthoringLightRanges(appCtx: any): Record<string, any> {
+  const shared = sharedLightRangeState.current
+  if (shared && shared.revision >= draftRevisionOf(appCtx)) return shared.overrides
+  const fromProject = appCtx?.studioProject?.lightRegionOverrides
+  if (fromProject && typeof fromProject === 'object' && !Array.isArray(fromProject)) return fromProject
+  const fromDraft = appCtx?.loadedDraft?.scene?.lightRegionOverrides
+  return fromDraft && typeof fromDraft === 'object' && !Array.isArray(fromDraft) ? fromDraft : {}
+}
+
+/** 在当前楼层（或任意楼层）里按 id 找选中的物件。 */
+function findAuthoringItem(appCtx: any, itemId: string): any {
+  const floors = Array.isArray(appCtx?.studioProject?.floors) ? appCtx.studioProject.floors : []
+  const activeFloorId = String(appCtx?.activeFloorId || '')
+  const floorOrder = [
+    ...floors.filter((floor: any) => floor?.id === activeFloorId),
+    ...floors.filter((floor: any) => floor?.id !== activeFloorId),
+  ]
+  for (const floor of floorOrder) {
+    const items = floor?.scene?.items
+    if (!Array.isArray(items)) continue
+    const found = items.find((item: any) => String(item?.id) === itemId)
+    if (found) return found
+  }
+  return null
+}
+
+/** 同步逐灯柔光入口与状态文案（对齐上游 `cx()`）。 */
+export function syncFixtureRangeLighting(appCtx: any): void {
+  if (typeof document === 'undefined' || !appCtx) return
+  const fixtureRow = document.getElementById(FIXTURE_ROW_ID)
+  if (!fixtureRow) return
+  const mode = readDraftLightingMode({ appCtx })
+  const selected = appCtx.selectedItem
+  const hasMultiSelection = Array.isArray(appCtx.selectedItems) && appCtx.selectedItems.length > 0
+  const selectedItem =
+    !hasMultiSelection && selected?.kind === 'item' ? findAuthoringItem(appCtx, String(selected.id ?? '')) : null
+  const isLamp = !!selectedItem && lampItemTypeSet.has(String(selectedItem.type))
+  const showFixtureRow = mode === 'region' && !rowShouldHide({ appCtx }) && isLamp && Boolean(selectedItem?.id)
+  fixtureRow.hidden = !showFixtureRow
+  if (!showFixtureRow) return
+  const overrides = resolveAuthoringLightRanges(appCtx)
+  const floorId = String(appCtx.activeFloorId || '')
+  const entry = overrides[JSON.stringify([floorId, String(selectedItem.id)])]
+  const status = document.getElementById(STATUS_ID)
+  if (status) status.textContent = entry ? '柔光覆盖 · 已调整' : '柔光覆盖 · 自动'
+  syncFixtureRangeButton(appCtx)
+}
+
+function syncFixtureRangeButton(appCtx: any): void {
+  const button = document.getElementById(EDIT_ID)
+  if (!button) return
+  bound.host = {
+    lightingMode: readDraftLightingMode({ appCtx }),
+    hideModeRow: rowShouldHide({ appCtx }),
+    fixture: appCtx?.selectedItem?.kind === 'item' ? { id: String(appCtx.selectedItem.id) } : null,
+    isLamp: true,
+    override: undefined,
+    setLightingMode: () => {},
+    editFixtureRange: () => {},
+  }
+}
+
+/** 把共享柔光结果应用到绘制页 3D 预览（对齐上游 `_f()`）。 */
+function applySharedLightRangeUpdate(runtime: any, payload: any = null) {
+  const appCtx = runtime?.appCtx
+  if (!appCtx) return
+  if (payload) {
+    const accepted = acceptSharedLightRangePayload(
+      Math.max(draftRevisionOf(appCtx), sharedLightRangeState.current?.revision ?? 0),
+      payload,
+    )
+    if (!accepted) return
+    sharedLightRangeState.current = accepted
+  }
+  if (readDraftLightingMode(runtime) !== 'region') return
+  const overrides = structuredClone(resolveAuthoringLightRanges(appCtx))
+  appCtx.regionLightController?.setOverrides?.(overrides)
+  runtime.refreshSceneRender?.({})
+  runtime.renderStudioFrame?.()
+  syncFixtureRangeLighting(appCtx)
+}
+
+let sharedLightRangeChannelHandle: BroadcastChannel | null = null
+let isOpeningRangeEditor = false
+
+/** 打开绘制页的柔光范围编辑弹窗（对齐上游 `Ob()`）。 */
+async function openAuthoringLightRangeEditor(runtime: StudioAppRuntime, trigger: HTMLElement | null) {
+  if (isOpeningRangeEditor || typeof document === 'undefined') return
+  const appCtx = runtime.appCtx as any
+  if (!appCtx?.studioProject || readDraftLightingMode(runtime) !== 'region') return
+  const floors = Array.isArray(appCtx.studioProject.floors) ? appCtx.studioProject.floors : []
+  const hasLamp = floors.some(
+    (floor: any) =>
+      Array.isArray(floor?.scene?.items) &&
+      floor.scene.items.some((item: any) => lampItemTypeSet.has(String(item.type))),
+  )
+  if (!hasLamp) {
+    runtime.showToast?.('请先放置筒灯、吸顶灯或灯带。', 'warning')
+    return
+  }
+  const selectedItem =
+    appCtx.selectedItem?.kind === 'item' ? findAuthoringItem(appCtx, String(appCtx.selectedItem.id ?? '')) : null
+  const fixtureId = selectedItem && lampItemTypeSet.has(String(selectedItem.type)) ? String(selectedItem.id) : undefined
+  const floorSelection = String(appCtx.activeFloorId || '')
+  isOpeningRangeEditor = true
+  const release = () => {
+    isOpeningRangeEditor = false
+    trigger?.isConnected && trigger.focus()
+  }
+  try {
+    await requestInteraction3dAccess()
+    if (!appCtx.studioProject) return
+    await runtime.flushAutosave?.()
+    if (!appCtx.studioProject?.floors?.length) {
+      release()
+      return
+    }
+    if (appCtx.isSceneDirty === true) throw new Error('请先完成户型保存，再打开轻量柔光预览。')
+    await openInteraction3dRangeEditor({
+      component: {
+        id: 'studio-light-ranges',
+        properties: {
+          sceneId: STUDIO_RANGE_SCENE_ID,
+          sceneStyle: appCtx.sceneStyle,
+          floorSelection,
+          lightingModeVersion: LIGHTING_MODE_VERSION,
+        },
+      },
+      fixtureId,
+      onSharedSave(savedPayload: any) {
+        applySharedLightRangeUpdate(runtime, savedPayload)
+        runtime.showToast?.('柔光范围已保存到户型，使用此户型的轻量柔光控件会同步。', 'success')
+      },
+      onClose: release,
+    })
+  } catch (openError: any) {
+    release()
+    runtime.showToast?.(openError?.message || '轻量柔光预览暂时无法打开。', 'error')
+  }
+}
+
 /** 同步按钮选中态（`aria-pressed` 同时驱动样式与读屏）。 */
 export function syncLightingRow(runtime: LightingModeHost): void {
+  const mode = readDraftLightingMode(runtime)
+  const hidden = rowShouldHide(runtime)
   syncFixtureLightingRow({
-    lightingMode: readDraftLightingMode(runtime),
-    hideModeRow: rowShouldHide(runtime),
+    lightingMode: mode,
+    hideModeRow: hidden,
     fixture: null,
     isLamp: false,
     override: undefined,
     setLightingMode: () => {},
     editFixtureRange: () => {},
   })
+  if (typeof document !== 'undefined') {
+    const openButton = document.getElementById('open-drawing-light-ranges')
+    if (openButton) openButton.hidden = hidden || mode !== 'region'
+    document.body.classList.toggle('studio-region-preview', !hidden && mode === 'region')
+  }
+  if ((runtime as any).appCtx) syncFixtureRangeLighting((runtime as any).appCtx)
 }
 
 /** 等下一帧画完再执行切换重活。 */
@@ -247,6 +415,25 @@ export function installLightingRow(runtime: StudioAppRuntime): void {
   const row = document.getElementById(ROW_ID)
   if (!row || row.dataset.lightingRowBound === '1') return
   row.dataset.lightingRowBound = '1'
+  const openRangeButton = document.getElementById('open-drawing-light-ranges')
+  if (openRangeButton && openRangeButton.dataset.rangeEntryBound !== '1') {
+    openRangeButton.dataset.rangeEntryBound = '1'
+    openRangeButton.addEventListener('click', () => void openAuthoringLightRangeEditor(runtime, openRangeButton))
+  }
+  const editFixtureRangeButton = document.getElementById(EDIT_ID)
+  if (editFixtureRangeButton && editFixtureRangeButton.dataset.rangeEntryBound !== '1') {
+    editFixtureRangeButton.dataset.rangeEntryBound = '1'
+    editFixtureRangeButton.addEventListener(
+      'click',
+      () => void openAuthoringLightRangeEditor(runtime, editFixtureRangeButton),
+    )
+  }
+  if (!sharedLightRangeChannelHandle && !rowShouldHide(runtime)) {
+    sharedLightRangeChannelHandle = studioLightRangeChannel()
+    sharedLightRangeChannelHandle?.addEventListener('message', ({ data }: MessageEvent) => {
+      applySharedLightRangeUpdate(runtime, data)
+    })
+  }
   row.addEventListener('click', (clickEvent) => {
     const target = clickEvent.target
     const button = target instanceof Element ? target.closest<HTMLElement>('[data-drawing-lighting]') : null

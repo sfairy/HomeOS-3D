@@ -425,6 +425,30 @@ function stampShellResourceUrls(html: string, files: Record<string, string>, lay
   return rewriteHtmlUrls(html, new Map(Object.entries(files)), layout)
 }
 
+/**
+ * 开发态专用：Vite 直接下发源码 `index.html`，而 `/store-static` 被代理到后端产物，
+ * CSS 里的资源 URL 在构建期已经带了 `?v=<内容哈希>`。若外壳仍写裸 URL，`<link rel="preload">`
+ * 会与 `@font-face` 解析出的带版本 URL 不同，浏览器报 "preloaded ... but not used" 并重复下载。
+ * 读取产物清单把外壳里的稳定 URL 对齐到同一份版本；清单缺失或损坏时原样返回（开发态不因此失败）。
+ */
+export function stampStoreShellResourceUrls(html: string, outDir: string): string {
+  const manifestPath = path.resolve(outDir, RESOURCE_VERSION_FILE)
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+  } catch {
+    return html
+  }
+  const files = parsed && typeof parsed === 'object' ? (parsed as { files?: unknown }).files : null
+  if (!files || typeof files !== 'object') return html
+  const hashes = new Map<string, string>()
+  for (const [urlPath, digest] of Object.entries(files as Record<string, unknown>)) {
+    if (typeof digest === 'string' && HASH_PATTERN.test(digest)) hashes.set(urlPath, digest)
+  }
+  if (hashes.size === 0) return html
+  return rewriteHtmlUrls(html, hashes, LAYOUTS.store)
+}
+
 function stampServiceWorker(source: string, revision: string): string {
   if (source.includes(RESOURCE_VERSION_TOKEN)) return source.split(RESOURCE_VERSION_TOKEN).join(revision)
   // 压缩器会把 `const BUILD_REVISION = 'xxx'` 改写成 `const BUILD_REVISION="xxx",...`，因此不能依赖空格 / 分号，只要拿到引号内 16 位旧 revision 就能幂等重写。

@@ -248,6 +248,7 @@ def business_exception_json(
         message=message,
         error=error,
         is_production=is_production,
+        detail=getattr(exc, "detail", None),
     )
 
 

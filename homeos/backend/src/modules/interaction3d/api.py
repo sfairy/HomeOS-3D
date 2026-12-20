@@ -12,7 +12,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import Field
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
@@ -54,6 +54,7 @@ from ...domains.ha.integration.service_call import (
     ha_entity_conditions,
 )
 from ...domains.studio3d.projects.schema import ProjectDraft
+from ...platform.core.db.database import begin_read_snapshot
 from ...platform.core.db.models import HAEntity
 from ...platform.core.http.asset_paths import UPLOAD_CONTENT_TYPES, user_asset_file
 from ...platform.core.http.frontend_resources import (
@@ -67,7 +68,7 @@ from ...platform.core.http.frontend_static import strip_auth_scene_assets
 from ...platform.core.http.http_cache import request_etag_matches
 from ...platform.core.runtime.atomic_write import restrict_private_file
 from ...platform.security.request_origin import require_same_origin_write
-from ...platform.security.viewer_scope import require_viewer_entity
+from ...platform.security.viewer_scope import require_viewer_entity, revalidate_viewer
 
 router = APIRouter(prefix='/modules/interaction3d', tags=['3D interaction'])
 # 路由（配置诊断 / 按场景下发装饰模型）单独成文件，见 studio_additions.py。
@@ -142,6 +143,7 @@ def find_module_component(document: dict, component_id: str) -> dict | None:
 
 async def call_service(command: HAServiceCallRequest, request: Request, database, viewer) -> dict:
     del database  # 连接/实体读取在域内按同一 request 作用域完成，避免两次开库。
+    require_ha_source(request, getattr(command, 'expected_ha_source', None))
     try:
         result = await execute_service_call(
             request,
@@ -302,6 +304,22 @@ def light_history_scope(connection, viewer, project_id: str) -> str:
         hashlib.sha256(encrypted_token.encode('utf-8')).hexdigest(),
     ]
     return hashlib.sha256(json.dumps(identity, separators=(',', ':')).encode('utf-8')).hexdigest()
+
+
+def stage_history_context(request: Request, viewer, scene_id: str, project_id: str) -> dict:
+    """舞台首屏与切换来源时需要的历史作用域上下文。"""
+    database = request.app.state.database.session_factory()
+    with database:
+        require_scene_viewer(request, database, viewer, scene_id, project_id)
+        connection = active_connection(database)
+        hub = getattr(request.app.state, 'state_hub', None)
+        ha_source = hub.runtime_source_identity if hub is not None else ''
+        context = {
+            'haSource': ha_source,
+            'lightHistoryScope': light_history_scope(connection, viewer, project_id),
+        }
+    scene_path(request, scene_id)
+    return context
 
 
 @router.post('/scenes', status_code=201)
@@ -1519,7 +1537,7 @@ async def _control_game_console(
 @router.post('/control')
 async def control_light(command: Interaction3dControlRequest, request: Request, database: DatabaseSession, viewer: LicensedViewer):
     # 先核对「我以为连的那台 HA」是否仍是当前连接（换 HA 后旧页面必须失效）。
-    require_ha_source(request)
+    require_ha_source(request, command.expected_ha_source)
     # 授权校验（license.allows 内部可能开库）不能占住事件循环。
     await run_in_threadpool(require_access, request)
     if command.device_kind == 'game-console':
@@ -1558,13 +1576,37 @@ async def control_light(command: Interaction3dControlRequest, request: Request, 
 
 
 
+@router.get('/stage-history-scope')
+def get_stage_history_scope(request: Request, viewer: LicensedViewer, sceneId: str, projectId: str = ''):
+    return JSONResponse(
+        stage_history_context(request, viewer, sceneId, projectId),
+        headers={'Cache-Control': 'no-store'},
+    )
+
+
 @router.get('/stage.html')
-def get_stage(request: Request, viewer: LicensedViewer, sceneId: str, projectId: str = ''):
-    database = request.app.state.database.session_factory()
-    with database:
-        require_scene_viewer(request, database, viewer, sceneId, projectId)
-        scope = light_history_scope(active_connection(database), viewer, projectId)
-    scene_path(request, sceneId)
+def get_stage(
+    request: Request,
+    viewer: LicensedViewer,
+    sceneId: str,
+    projectId: str = '',
+    materialThemeStudio: bool = False,
+):
+    if materialThemeStudio:
+        require_access(request)
+        if not viewer.is_admin_session:
+            raise HTTPException(403, detail='请在编辑器中打开材质主题工作台。')
+    # 柔光范围预览使用绘制页草稿（`studio-draft`）作为虚拟场景 id，舞台首屏不从场景快照文件读取；
+    # 与上游一致：只校验授权与管理员会话，历史作用域留空，由舞台自身按 `/studio3d` 草稿读取。
+    if sceneId == 'studio-draft':
+        require_access(request)
+        if not viewer.is_admin_session:
+            raise HTTPException(403, detail='请在户型图绘制中打开柔光预览。')
+        context = {'lightHistoryScope': '', 'haSource': ''}
+    else:
+        context = stage_history_context(request, viewer, sceneId, projectId)
+    scope = context['lightHistoryScope']
+    ha_source = context['haSource']
     settings = request.app.state.settings
     index_path = settings.frontend_dir / 'index.html'
     if not index_path.is_file():
@@ -1602,6 +1644,7 @@ def get_stage(request: Request, viewer: LicensedViewer, sceneId: str, projectId:
     html = html.replace(
         '<body>',
         f'<body class="interaction3d-stage" data-i3d-light-history-scope="{scope}"'
+        f' data-i3d-ha-source="{ha_source}"'
         f' data-i3d-scene-cache-scope="{delivery.scene_cache_scope(scope, viewer, projectId)}">',
     )
     # 给外壳脚本（/static/boot-guard.js）一个稳定的「本页是 3D 舞台」标记：舞台的 interaction3d-stage 是页面档位、不是残留 body class，自愈逻辑必须跳过它，否则会在舞台内容尚未可见的窗口里把 class 移除，导致总览退回「3D 户型图绘制页面」。
@@ -1730,34 +1773,61 @@ def _cover_memory_for(request: Request, connection) -> CoverMemory:
     return memory
 
 
+def _game_image_source(request: Request, entity_id: str, viewer, *, expected=None):
+    """读取并校验游戏封面来源（身份 + 实体），返回当前连接身份三元组。
+
+    两次调用之间若 active 连接发生变化（或任一字段变化），``expected`` 与当前身份
+    不一致时返回 409，避免把旧连接的封面写进新连接的面板。
+    """
+    with request.app.state.database.session_factory() as database:
+        begin_read_snapshot(database)
+        if viewer is None:
+            viewer = revalidate_viewer(request)
+        require_access(request, database=database)
+        require_viewer_entity(database, viewer, entity_id)
+        connection = active_connection(database)
+        identity = (
+            (connection.id, connection.base_url, connection.encrypted_access_token)
+            if connection is not None
+            else None
+        )
+        if expected is not None and identity != expected:
+            raise HTTPException(409, detail='Home Assistant 连接已改变，请重新打开弹窗。')
+        entity = None
+        if connection is not None:
+            entity = database.scalar(
+                select(HAEntity).where(
+                    *ha_entity_conditions(connection.id, entity_id, domain='sensor')
+                )
+            )
+        if entity is None:
+            raise HTTPException(404, detail='游戏机主实体不存在。')
+        return identity
+
+
 @router.get('/game-image/{entity_id}/{role}')
 async def game_console_image(
     entity_id: str,
     role: str,
     request: Request,
-    database: DatabaseSession,
     viewer: LicensedViewer,
 ):
     """同源代理游戏封面（nxapi 的公开封面服务）。
 
     为什么必须代理：封面 URL 来自第三方，直接交给浏览器等于让内网页面带着本机凭据
     去访问外部域名；而 ``switch_artwork_url`` 已把允许的 host / 路径前缀收窄到唯一值。
+    封面状态从状态中枢快照读取，拉取前后都复核 HA 连接身份。
     """
-    await run_in_threadpool(require_access, request)
-    require_viewer_entity(database, viewer, entity_id)
-    connection = active_connection(database)
-    if connection is None:
-        raise HTTPException(409, detail='请先配置 Home Assistant 连接。')
-    states = await (await request.app.state.studio_ha.client_for(connection)).fetch_states({entity_id})
-    state = next((item for item in states if item.get('entity_id') == entity_id), None)
-    url = switch_artwork_url(state, role)
+    identity = await run_in_threadpool(_game_image_source, request, entity_id, viewer)
+    states = await request.app.state.studio_ha.state_hub.snapshot({entity_id})
+    url = switch_artwork_url(states[0] if states else None, role)
     content, media_type = await fetch_switch_artwork(url)
+    await run_in_threadpool(_game_image_source, request, entity_id, viewer, expected=identity)
     return Response(
         content=content,
         media_type=media_type,
         headers={
-            # 封面在"正在玩另一个游戏"时会变，5 分钟够用，也不会长期固化错误画面。
-            'Cache-Control': 'private, max-age=300',
+            'Cache-Control': 'private, no-store',
             'X-Content-Type-Options': 'nosniff',
         },
     )

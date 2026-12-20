@@ -24,8 +24,9 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, NamedTuple, NoReturn
 
@@ -47,6 +48,8 @@ _EXTRA_CONTROL_FIELDS = frozenset(
 
 # ── 正则（模块级预编译：避免在每件控件上重复编译同一条模式）通用实体 id：``domain.object_id``。
 ENTITY_ID_PATTERN = re.compile(r'[a-z_]+\.[a-z0-9_]+')
+#: 用于区分旧式「原因文本」首参与字段名首参。
+_FIELD_TOKEN = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 #: 摄像头实体：只接受 ``camera.*``。
 CAMERA_ENTITY_PATTERN = re.compile(r'camera\.[a-z0-9_]+')
 #: go2rtc 地址长度上限。
@@ -89,35 +92,36 @@ def validate_appliance_extras(ctx: ValidationContext, widget: dict, bound_entity
     if not isinstance(controls, list):
         ctx.fail()
     seen_entity_ids: set[str] = set()
-    for control in controls:
+    for index, control in enumerate(controls):
+        entry = ('extraControls', index)
         if not isinstance(control, dict) or set(control) - _EXTRA_CONTROL_FIELDS:
-            ctx.fail()
+            ctx.fail(entry, '附加功能的配置格式无效，请重新选择这条功能。')
+        control_entity_id = control.get('entityId')
+        if not isinstance(control_entity_id, str) or not ENTITY_ID_PATTERN.fullmatch(control_entity_id):
+            ctx.fail((*entry, 'entityId'), '附加功能的实体无效，请重新选择这条功能。')
+        for dimension in ('columns', 'rows'):
+            if dimension not in control:
+                continue
+            span = _GRID_SPANS[dimension]
+            if type(control[dimension]) is not int or control[dimension] not in span:
+                ctx.fail((*entry, dimension), '请重新调整附加功能卡片的大小。')
         control_type = control.get('type')
         if control_type not in _EXTRA_CONTROL_TYPES:
-            ctx.fail()
-        # 所有附加控制（含 panel / picture）都必须绑定实体，且 id 形状合法。
-        if not ENTITY_ID_PATTERN.fullmatch(str(control.get('entityId', ''))):
-            ctx.fail()
-        for dimension, span in _GRID_SPANS.items():
-            if dimension in control and (
-                type(control[dimension]) is not int or control[dimension] not in span
-            ):
-                ctx.fail()
-        control_entity_id = control['entityId']
+            ctx.fail((*entry, 'type'), '请选择此附加实体支持的功能类型。')
         # 'state' 类（sensor / binary_sensor）不接受命令，任何域都可以只是"看状态"。
         if control_type != 'state' and control_type != EXTRA_TYPES.get(control_entity_id.split('.')[0]):
-            ctx.fail()
+            ctx.fail((*entry, 'type'), '选择的功能类型和实体不匹配，请重新勾选。')
+        if control_entity_id in seen_entity_ids or control_entity_id == bound_entity_id:
+            ctx.fail((*entry, 'entityId'), '附加功能与主实体或另一条附加功能重复，请移除重复项。')
         control_label = control.get('label', '')
-        if (
-            control_entity_id in seen_entity_ids
-            or control_entity_id == bound_entity_id
-            or not isinstance(control_label, str)
-            or len(control_label) > 120
-        ):
-            ctx.fail()
+        if not isinstance(control_label, str) or len(control_label) > 120:
+            ctx.fail((*entry, 'label'), '附加功能备注应为不超过 120 个字符的文本。')
         seen_entity_ids.add(control_entity_id)
     # 多设备实体：``extraDevices`` 与 ``extraControls.sourceDeviceId`` 必须对得上。放在循环之后，因为它要同时看两边；单条控制无法判断「来源是否已声明」。
-    validate_extra_sources(widget, ctx.fail)
+    validate_extra_sources(
+        widget,
+        lambda: ctx.fail('extraDevices', '弹窗关联设备与附加实体的来源不一致，请重新选择关联设备和功能。'),
+    )
 
 
 def validate_camera_source(
@@ -210,13 +214,106 @@ class WidgetRules:
         return EnumSpec('clickAction', self.click_actions, self.default_click_action)
 
 
+#: 配置校验失败的稳定码与对外文案（与上游 0.9.9 ``ConfigurationCheck`` 同口径）。
+CONFIG_INVALID = 'INTERACTION3D_CONFIG_INVALID'
+CONFIG_INVALID_MESSAGE = '3D 交互配置中有无法保存的设置，请检查具体位置。'
+DEFAULT_CONFIG_REASON = '格式、取值或范围不符合保存要求。'
+TYPE_CONFIG_REASON = '设置的值类型无效，请重新选择或输入。'
+UNKNOWN_CONFIG_REASON = '此处设置未通过校验。'
+
+
 class ValidationContext:
     """校验原语：全部返回 ``bool`` 而不自己抛错，调用方才能表达「多条判定都通过才继续」。
+
+    ``path`` / ``label`` 记录当前字段位置与可读标签；``scope`` 捕获 422 并把字段级
+    ``{path,label,reason}`` 追加到 ``findings``（诊断模式），保存模式（``findings=None``）
+    仍然在第一个错误处抛出。抛出的 422 ``detail`` 与上游一致，携带 ``configuration``。
     """
 
-    def fail(self, detail: str | None = None) -> NoReturn:
-        """立即抛 422。能指名到具体字段时传 ``detail``，别让用户只看到笼统一句。"""
-        raise HTTPException(422, detail=detail or '3D 交互配置无效，请检查户型、灯光、环境及图标设置。')
+    def __init__(self, findings: list[dict[str, Any]] | None = None) -> None:
+        self.findings = findings
+        self.path: tuple[Any, ...] = ()
+        self.label = ''
+
+    def fail(self, field: Any = None, reason: str | None = None) -> NoReturn:
+        """立即抛 422，附带字段级 ``configuration`` 上下文。
+
+        ``field`` 可以是字段名或路径片段元组；兼容旧调用 ``ctx.fail('中文原因')``
+        （未传 ``reason`` 且首参不是 ASCII 字段名时视为原因）。能指名到具体字段时传
+        ``field``，别让用户只看到笼统一句。
+        """
+        if reason is None and isinstance(field, str) and field and not _FIELD_TOKEN.fullmatch(field):
+            reason = field
+            field = None
+        if reason is None:
+            reason = DEFAULT_CONFIG_REASON
+        if isinstance(field, tuple):
+            parts = field
+        elif field is None:
+            parts = ()
+        else:
+            parts = (field,)
+        full_path = (*self.path, *parts)
+        raise HTTPException(
+            422,
+            detail={
+                'code': CONFIG_INVALID,
+                'message': CONFIG_INVALID_MESSAGE,
+                'configuration': {
+                    'path': list(full_path),
+                    'label': self.label,
+                    'reason': reason,
+                },
+            },
+        )
+
+    @contextmanager
+    def scope(self, *path: Any, item: Any = None) -> Iterator[ValidationContext]:
+        """进入字段/条目作用域：异常时补全 ``path``/``label`` 并恢复外层作用域。"""
+        previous_path, previous_label = self.path, self.label
+        self.path = (*self.path, *path)
+        if isinstance(item, dict):
+            raw_label = item.get('label') or item.get('deviceName')
+            if isinstance(raw_label, str) and raw_label.strip():
+                self.label = raw_label.strip()[:128]
+        try:
+            yield self
+        except (TypeError, ValueError, OverflowError):
+            if self.findings is not None:
+                self.findings.append({'path': list(self.path), 'label': self.label, 'reason': TYPE_CONFIG_REASON})
+                return
+            self.fail(reason=TYPE_CONFIG_REASON)
+        except HTTPException as error:
+            if error.status_code != 422:
+                raise
+            detail = error.detail
+            if isinstance(detail, dict) and detail.get('code') == CONFIG_INVALID:
+                configuration = detail.get('configuration')
+                if self.findings is None:
+                    raise
+                if isinstance(configuration, dict):
+                    self.findings.append(configuration)
+                return
+            if isinstance(detail, str) and detail.strip():
+                reason = detail.strip()
+            elif isinstance(detail, dict):
+                message = detail.get('message') or detail.get('reason')
+                reason = message.strip() if isinstance(message, str) and message.strip() else UNKNOWN_CONFIG_REASON
+            else:
+                reason = UNKNOWN_CONFIG_REASON
+            if self.findings is None:
+                # 旧式校验器仍可能直接抛字符串 422：在保存路径也归一成带当前
+                # 字段路径与标签的配置诊断，避免前端只能看到笼统一句而无法定位。
+                self.fail(reason=reason)
+            self.findings.append({'path': list(self.path), 'label': self.label, 'reason': reason})
+        finally:
+            self.path, self.label = previous_path, previous_label
+
+    def check_device_fields(self, item: dict, *other_fields: str) -> None:
+        """``deviceId`` / ``deviceName`` 及附加字段必须是不超过 128 字符的文本。"""
+        for key in ('deviceId', 'deviceName', *other_fields):
+            if not self.text(item.get(key, '')):
+                self.fail(key, '需要使用不超过 128 个字符的文本，请重新选择设备或关联来源。')
 
     # ── 标量
 
@@ -422,11 +519,15 @@ __all__ = [
     "CLICK_ACTIONS_LITE",
     "CLICK_ACTIONS_PANEL_ONLY",
     "CLICK_ACTIONS_WITH_PANEL",
+    "CONFIG_INVALID",
+    "CONFIG_INVALID_MESSAGE",
+    "DEFAULT_CONFIG_REASON",
     "ENTITY_ID_PATTERN",
     "MDI_ICON_LOOSE_PATTERN",
     "MDI_ICON_PATTERN",
     "POSITION_BOUNDS",
     "SIZE_FIELDS",
+    "TYPE_CONFIG_REASON",
     "WIDGET_FLAG_FIELDS",
     "EnumSpec",
     "ValidationContext",

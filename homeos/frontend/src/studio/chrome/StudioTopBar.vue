@@ -1,7 +1,7 @@
 <!-- Studio / Editor 共用顶栏：返回、标题、保存态、主操作槽位。消费 hos token（via chrome.css）。 -->
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ArrowLeft, Keyboard, PanelLeft, PanelRight } from '@lucide/vue'
+import { ArrowLeft, PanelLeft, PanelRight } from '@lucide/vue'
 import { versionedAssetUrl } from '@/studio/shared/util/asset-revision'
 
 const logoSrc = versionedAssetUrl('/static/assets/icons/homeos-mark-white-orange.svg')
@@ -22,7 +22,6 @@ const emit = defineEmits<{
   back: []
   toggleLeft: []
   toggleRight: []
-  shortcuts: []
 }>()
 
 const saveLabel = computed(() => {
@@ -101,15 +100,6 @@ const saveClass = computed(() => {
         <i class="sc-save-badge__dot" aria-hidden="true" />
         {{ saveLabel }}
       </span>
-      <button
-        type="button"
-        class="sc-btn sc-btn--icon"
-        aria-label="快捷键"
-        title="快捷键"
-        @click="emit('shortcuts')"
-      >
-        <Keyboard class="sc-icon" aria-hidden="true" />
-      </button>
       <slot name="actions" />
     </div>
   </header>

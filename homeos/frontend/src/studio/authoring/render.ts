@@ -30,7 +30,6 @@ import {
   STUDIO_COMPAT_CAPTURES_PER_SYNC,
   STUDIO_COMPAT_NOTICE,
   bindStudioCompatChange,
-  forgiveStudioGpuIncident,
   invalidateStudioCompatDecisionCache,
   isStudioCompatMode,
   recordStudioGpuIncident,
@@ -659,32 +658,33 @@ export function bindFrameDriver(runtime: StudioAppRuntime, frameCallback: any) {
           runtime.appCtx.lightPrecompileController?.setContextLost(true))
     },
     handleRendererRestored = () => {
-      // 上下文回来了 = 这次不是致命崩溃：撤销刚记下的那条丢失事件，别让「睡眠唤醒 / 显示器切换」这种瞬时复位累积成崩溃循环（见 studio-gpu-compat.ts）。
-      forgiveStudioGpuIncident('context-lost'),
-        runtime.appCtx.isDisposed &&
-          ((runtime.appCtx.isDisposed = false),
-          runtime.emitRuntimeDiagnostic('gpu-restored'),
-          contextLostHint.hide(),
-          runtime.disposeShadowAtlas(),
-          runtime.appCtx.compiledShaderCache?.clear(),
-          runtime.effectCache?.resetContext(),
-          runtime.previewResources?.release(),
-          (runtime.appCtx.isCacheReady = false),
-          (runtime.appCtx.isFrameDirty = true),
-          runtime.setFadeOverlay(false),
-          runtime.appCtx.contactShadowController?.invalidateContext(),
-          runtime.appCtx.rendererLossHandler?.invalidateContext(),
-          runtime.appCtx.threeScene?.traverse((traversedLight: any) => {
-            traversedLight.isLight &&
-              traversedLight.castShadow &&
-              traversedLight.shadow &&
-              (traversedLight.shadow.needsUpdate = true)
-          }),
-          (runtime.appCtx.currentPrecompileSignature = ''),
-          runtime.precompiledMaterialKeySet.clear(),
-          runtime.renderStudioFrame(),
-          frameCallback(),
-          runtime.needsMotionPresentation() && runtime.scheduleLightPrecompile())
+      // 上下文恢复**不代表**这次不是 GPU 崩溃：Chromium 在 GPU 进程崩溃后会自动重建上下文并触发
+      // `webglcontextrestored`。若在这里撤销刚记下的丢失事件，反复「丢失→恢复」永远达不到熔断阈值，
+      // 浏览器会一直用满画质把 GPU 再次撞崩，最终降级成 WebGL 不可用。丢失事件留给崩溃循环判定。
+      runtime.appCtx.isDisposed &&
+        ((runtime.appCtx.isDisposed = false),
+        runtime.emitRuntimeDiagnostic('gpu-restored'),
+        contextLostHint.hide(),
+        runtime.disposeShadowAtlas(),
+        runtime.appCtx.compiledShaderCache?.clear(),
+        runtime.effectCache?.resetContext(),
+        runtime.previewResources?.release(),
+        (runtime.appCtx.isCacheReady = false),
+        (runtime.appCtx.isFrameDirty = true),
+        runtime.setFadeOverlay(false),
+        runtime.appCtx.contactShadowController?.invalidateContext(),
+        runtime.appCtx.rendererLossHandler?.invalidateContext(),
+        runtime.appCtx.threeScene?.traverse((traversedLight: any) => {
+          traversedLight.isLight &&
+            traversedLight.castShadow &&
+            traversedLight.shadow &&
+            (traversedLight.shadow.needsUpdate = true)
+        }),
+        (runtime.appCtx.currentPrecompileSignature = ''),
+        runtime.precompiledMaterialKeySet.clear(),
+        runtime.renderStudioFrame(),
+        frameCallback(),
+        runtime.needsMotionPresentation() && runtime.scheduleLightPrecompile())
     }
   return (
     webglCanvasElement.addEventListener('webglcontextlost', handleRendererLost),
@@ -5527,36 +5527,35 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
     }
   }
   const previewViewportElement = selectElement('#preview-3d')
-  /** 创建 WebGL 渲染器，失败时逐步降级。浏览器整体禁用 GL 时（Edge 的 GPU 进程连续崩溃后会以 `--use-gl=disabled` 重启，报错里是`GL_VENDOR = Disabled` / `BindToCurrentSequence failed`），三次尝试是三次注定失败的建上下文 + 六条同样的 three 控制台报错。 */
-  /** 建渲染器之前的 WebGL 预检；不可用直接抛错（文案面向用户）。抽成独立函数是为了不给 `createRendererWithFallback` 增加分支：那个函数的三级降级已经够长了，再加两个 `if` 会读不出降级顺序。 */
-  function ensureWebglAvailable() {
+  /** 创建 WebGL 渲染器，失败时逐步降级。预检只是提前省掉注定失败的三级尝试，不能当成硬闸门：
+   * 有的环境（GPU 进程刚重启 / 离屏画布受限）预检拿不到上下文，但真正创建渲染器时能成功。
+   * 预检失败时只尝试一种最保守的配置；确实仍失败再按「WebGL 已被禁用」上报并记一条故障。 */
+  function createRendererWithFallback() {
     const availability = probeWebglAvailability()
-    if (!availability.available) {
-      // 记一条带时间的故障：同一环境短时间内反复拿不到 GL 时，下次引导直接进兼容模式，而不是每次都以「最高画质 + 着色器预热」去撞同一堵墙（见 studio-gpu-compat.ts）。
-      recordStudioGpuIncident('webgl-unavailable')
-      window.HomeOSLog?.warn?.('WebGL 不可用，跳过渲染器创建', {
-        phase: 'studio-webgl-unavailable',
+    if (availability.available) reportWebglAvailability(availability)
+    else
+      window.HomeOSLog?.warn?.('WebGL 预检未通过，尝试直接创建渲染器', {
+        phase: 'studio-webgl-probe-failed',
         api: availability.api,
         renderer: availability.renderer,
         vendor: availability.vendor,
       })
-      throw new Error(webglUnavailableMessage())
-    }
-    reportWebglAvailability(availability)
-  }
-
-  function createRendererWithFallback() {
-    ensureWebglAvailable()
-    const attempts = [
-      { antialias: true, alpha: true, powerPreference: 'high-performance' },
-      { antialias: false, alpha: true, powerPreference: 'default' },
-      { antialias: false, alpha: true },
-    ] as const
+    const attempts = availability.available
+      ? ([
+          { antialias: true, alpha: true, powerPreference: 'high-performance' },
+          { antialias: false, alpha: true, powerPreference: 'default' },
+          { antialias: false, alpha: true },
+        ] as const)
+      : ([{ antialias: false, alpha: true, powerPreference: 'default' }] as const)
     let lastError: unknown = null
     for (let index = 0; index < attempts.length; index += 1) {
       try {
         const renderer = new THREE.WebGLRenderer(attempts[index] as any)
-        if (index > 0) {
+        if (!availability.available) {
+          window.HomeOSLog?.info?.('WebGL 预检失败但渲染器创建成功', {
+            phase: 'studio-webgl-probe-recovered',
+          })
+        } else if (index > 0) {
           window.HomeOSLog?.warn?.('3D 渲染器已降级创建', {
             phase: 'studio-webgl-fallback',
             attempt: index,
@@ -5570,6 +5569,17 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
           attempt: index,
         })!
       }
+    }
+    if (!availability.available) {
+      // 记一条带时间的故障：同一环境短时间内反复拿不到 GL 时，下次引导直接进兼容模式，而不是每次都以「最高画质 + 着色器预热」去撞同一堵墙（见 studio-gpu-compat.ts）。
+      recordStudioGpuIncident('webgl-unavailable')
+      window.HomeOSLog?.warn?.('WebGL 不可用，跳过渲染器创建', {
+        phase: 'studio-webgl-unavailable',
+        api: availability.api,
+        renderer: availability.renderer,
+        vendor: availability.vendor,
+      })
+      throw new Error(webglUnavailableMessage())
     }
     throw lastError || new Error('无法创建 WebGL 渲染器')
   }

@@ -97,6 +97,12 @@ interface NaturalWoodMaterialOptions {
   detailScale?: number
   /** 使用模型自身局部坐标采样（小件家具避免世界坐标错位）。 */
   localCoordinates?: boolean
+  /** 部件角色（原生设备等需要按部件区分缓存，避免不同部件串同一份自然材质）。 */
+  sourceRole?: string
+  /** 材质主题槽位（与 themeSlot 标注一起并入缓存 key）。 */
+  themeSlot?: string
+  /** 自然材质标记（并入缓存 key，避免与同色标准材质语义混淆）。 */
+  naturalWood?: boolean
 }
 
 export interface NaturalWoodMaterialLibrary {
@@ -483,6 +489,9 @@ function materialCacheKey(options: NaturalWoodMaterialOptions): string {
     options.verticalGrain ? 1 : 0,
     options.detailScale ?? 1,
     options.localCoordinates ? 1 : 0,
+    options.sourceRole ?? '',
+    options.themeSlot ?? '',
+    options.naturalWood ? 1 : 0,
   ].join('|')
 }
 
@@ -567,6 +576,8 @@ function createMaterial(state: NaturalWoodState, options: NaturalWoodMaterialOpt
     localCoordinates: options.localCoordinates === true,
   }
   material.userData.naturalWoodSamplerUnits = SCANNED_KINDS.has(options.kind) ? 3 : 0
+  if (options.sourceRole) material.userData.naturalWoodSourceRole = options.sourceRole
+  if (options.themeSlot) material.userData.hbMaterialSlot = options.themeSlot
   if (SHADED_KINDS.has(options.kind)) {
     injectNaturalWoodShader(state, material, options.kind, {
       verticalGrain: options.verticalGrain === true,

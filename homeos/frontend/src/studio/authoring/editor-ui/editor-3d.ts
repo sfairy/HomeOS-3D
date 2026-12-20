@@ -686,7 +686,8 @@ function createBindingOptions(deps: OverlayOptionDeps) {
     viewportRect: () => host.getBoundingClientRect(),
     validateGesture: (id: string) => validateGestureOf(runtime, id),
     showToast: (message: string, level?: 'warning' | 'error') => runtime.showToast?.(message, level ?? 'warning'),
-    isEditable: () => !runtime.isEmbeddedStage && !runtime.appCtx.isInteractionLocked,
+    isEditable: () =>
+      !runtime.isEmbeddedStage && !runtime.appCtx.isInteractionLocked && !runtime.appCtx.materialThemePreviewing,
     focusItem: (id: string) => focusSceneItem(runtime, geometry, id),
     /** `Alt + 方向键` 的倾斜微调（只对三轴物件生效、走事务、写完立刻重算 liveObject 朝向与枢轴 —— 只改状态会让用户以为按键没反应）。 */
     tiltBy: (axis: 'verticalRotation' | 'rollRotation', deltaDegrees: number) => {
@@ -794,7 +795,13 @@ function axisAvailableOf(runtime: StudioAppRuntime, geometry: Geometry, base: Ve
 
 /** 是否可编辑：非舞台、未锁交互、模型就绪、在分类内 / 未隐藏 / 未锁定（`fS.editable`）。 */
 function editableOf(runtime: StudioAppRuntime, item: SceneObjectLike, modelPending: boolean): boolean {
-  if (runtime.isEmbeddedStage || runtime.appCtx.isInteractionLocked || modelPending) return false
+  if (
+    runtime.isEmbeddedStage ||
+    runtime.appCtx.isInteractionLocked ||
+    runtime.appCtx.materialThemePreviewing ||
+    modelPending
+  )
+    return false
   return isItemEditable(runtime.appCtx, item)
 }
 
@@ -817,7 +824,8 @@ function readOverlayState(
   geometry: Geometry,
   selectedIds: string[],
 ): EditorOverlayRead | null {
-  if (runtime.isEmbeddedStage || runtime.appCtx.isInteractionLocked) return null
+  if (runtime.isEmbeddedStage || runtime.appCtx.isInteractionLocked || runtime.appCtx.materialThemePreviewing)
+    return null
   const id = selectedSingleId(selectedIds)
   if (!id) return null
   const item = findItem(runtime, id)

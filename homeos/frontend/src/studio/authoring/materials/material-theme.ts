@@ -17,6 +17,8 @@ import type { MaterialThemeDocument, MaterialThemeSlotValue } from './material-t
 interface ResolvedMaterialThemeSlot {
   slotId: MaterialThemeSlotId
   color: string
+  /** 同时给了贴图与颜色时的染色（`map * tint`）；无染色为 `null`。 */
+  tintColor: string | null
   textureId: string | null
   scaleMeters: number
   rotation: number
@@ -86,17 +88,22 @@ function createMaterialThemeController({
     const base = materialThemeSlotBaseColor(slotId, palette)
     const override: MaterialThemeSlotValue | undefined = active?.slots?.[slotId]
     const hasTexture = Boolean(slot?.texture && override?.textureId)
-    const colorValue = !hasTexture ? hexToColor(override?.color) : null
+    // 颜色与贴图可以同时存在：颜色作为贴图染色（`map * tint`），只给颜色时就是纯色。
+    const colorValue = hexToColor(override?.color)
     return {
       slotId,
       color: colorToHex(colorValue ?? base),
+      tintColor: hasTexture && colorValue !== null ? colorToHex(colorValue) : null,
       textureId: hasTexture ? (override!.textureId as string) : null,
-      scaleMeters: clampNumber(override?.scaleMeters, 0.05, 8, DEFAULT_SCALE_METERS),
-      rotation: clampNumber(override?.rotation, 0, 360, 0),
+      scaleMeters: clampNumber(override?.scaleMeters, 0.15, 6, DEFAULT_SCALE_METERS),
+      rotation: normalizeScaleRotation(override?.rotation),
       mirror: slot?.mirror === true && override?.mirror === true,
-      roughness: typeof override?.roughness === 'number' ? clampNumber(override.roughness, -1, 1, -1) : null,
-      metalness: typeof override?.metalness === 'number' ? clampNumber(override.metalness, -1, 1, -1) : null,
-      tone: clampNumber(override?.tone, -20, 20, 0),
+      roughness: typeof override?.roughness === 'number' ? clampNumber(override.roughness, 0.08, 1, 0.8) : null,
+      metalness:
+        slot?.metalness === true && typeof override?.metalness === 'number'
+          ? clampNumber(override.metalness, 0, 1, 0)
+          : null,
+      tone: slot?.tone === true ? clampNumber(override?.tone, -20, 20, 0) : 0,
     }
   }
 
@@ -187,8 +194,8 @@ function createMaterialThemeController({
             userData.__materialThemeMap = materialTexture
             material.map = materialTexture
             applyTextureTransform(three, materialTexture, resolved)
-            // 贴图承担颜色：基色必须是白，否则会被上一阶段（档位 / 覆盖色）二次染色。
-            applyColor('#ffffff', resolved.tone)
+            // 贴图承担颜色：没给颜色时基色必须是白；同时给了颜色则作为贴图染色（`map * tint`）。
+            applyColor(resolved.tintColor ?? '#ffffff', resolved.tone)
             material.needsUpdate = true
             requestFrame?.()
           },
@@ -228,8 +235,8 @@ function createMaterialThemeController({
     if (!themeWritesTexture && typeof override.color === 'string') {
       applyColor(resolved.color, resolved.tone)
     } else if (themeWritesTexture && !material.map) {
-      // 贴图还在加载 / 被预算拦下：先落基色，避免停在上一阶段的颜色上。
-      applyColor(resolved.color, resolved.tone)
+      // 贴图还在加载 / 被预算拦下：先落染色（或基色），避免停在上一阶段的颜色上。
+      applyColor(resolved.tintColor ?? resolved.color, resolved.tone)
     }
 
     if (resolved.roughness !== null && resolved.roughness >= 0) {
@@ -299,10 +306,15 @@ function clampNumber(value: unknown, low: number, high: number, fallback: number
   return clampOr(value, low, high, fallback)
 }
 
+/** 贴图旋转只接受 0 / 90 / 180 / 270（与工作台和后端校验同口径），其它值回落到 0。 */
+function normalizeScaleRotation(value: unknown): number {
+  return value === 90 || value === 180 || value === 270 ? value : 0
+}
+
 /** 把主题的平铺参数写进**这份材质自己的**贴图副本。不能直接改贴图池里的共享 `Texture`：同一张木纹可能被多个槽以不同 `scaleMeters` / 旋转角度引用，后写的槽会覆盖前面的槽（现场表现为「改一个槽的平铺，另一个槽跟着变」）。 */
 function applyTextureTransform(three: any, texture: any, resolved: ResolvedMaterialThemeSlot): void {
   if (!texture) return
-  const repeat = 1 / Math.max(0.05, resolved.scaleMeters)
+  const repeat = 1 / Math.max(0.15, resolved.scaleMeters)
   texture.repeat?.set?.(repeat, repeat)
   texture.center?.set?.(0.5, 0.5)
   // 归零也要写：上一轮的 90°/270° 不清掉的话，切回 0° 看起来「旋转没生效」。

@@ -1,3 +1,4 @@
+import { syncFixtureRangeLighting } from './lighting'
 import { distance, wallLengthMeters, clamp } from '../plan/geometry'
 import {
   itemTypeCatalog,
@@ -608,6 +609,7 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
     },
     selectedObject = getSelectedObject(),
     selectionCount = appCtx.selectedItems.length
+  syncFixtureRangeLighting(appCtx)
   if (
     (planPainter?.refresh(selectedObject),
     (inspectorEmptyElement.hidden = !!selectedObject),

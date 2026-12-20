@@ -29,6 +29,7 @@ from starlette.concurrency import run_in_threadpool
 
 from ..dependencies import DatabaseSession, LicensedUser
 from ..domains.studio3d import diagram_previews, export_service, service
+from ..domains.studio3d.cleanup import is_template_scene
 from ..domains.studio3d.model_glb import (
     MAX_IMAGE_PIXELS,
     MAX_IMAGE_SIDE,
@@ -46,6 +47,8 @@ from ..domains.studio3d.models import (
 )
 from ..domains.studio3d.projects.schema import Project
 from ..domains.studio3d.schemas import Studio3DDraftUpdate, StudioLightRangesUpdate
+from ..modules.interaction3d.access import require_access as require_interaction3d_access
+from ..modules.interaction3d.scene_io import load_scene_document
 from ..panel.asset_refs import studio_asset_ids
 from ..platform.core.http.diagnostics import ResourceHTTPError, log_operation
 from ..platform.core.http.errors import BusinessException, ErrorCode, api_error
@@ -154,6 +157,7 @@ def update_studio3d_draft(
     return updated
 
 
+@router.patch("/light-ranges", response_model=None)
 @router.put("/light-ranges", response_model=None)
 def update_studio3d_light_ranges(
     payload: StudioLightRangesUpdate,
@@ -161,36 +165,38 @@ def update_studio3d_light_ranges(
     database: DatabaseSession,
     _user: LicensedUser,
 ) -> dict:
-    """只保存柔光范围：绘制页与 3D 控件共用同一份范围。
-
-    走与整份保存**同一条**链路（读到当前草稿 → 合并 → ``service.save_draft``）：
-    这样 revision 乐观并发、配置校验、级联清理都只有一份实现。
-    草稿还不存在时（``revision == 0``）拒绝：柔光范围没有可依附的户型。
-    """
-    draft = service.get_draft(database)
-    current_scene = draft.get("scene")
-    if not isinstance(current_scene, dict):
-        raise BusinessException(
-            ErrorCode.CONFLICT, api_error("INTERACTION3D_SCENE_REQUIRED"), 409
-        )
-    merged_scene = service.merge_light_ranges(current_scene, payload)
-    updated = service.save_draft(
+    """局部保存柔光范围（对齐上游 PATCH 合约）：乐观冲突 + 裁剪/拒绝无效键 + 撤销归档。"""
+    require_same_origin_write(request)
+    require_interaction3d_access(request, database=database)
+    if not (
+        payload.base.keys() <= payload.changes.keys()
+        and service.valid_light_region_overrides(payload.base, allow_default=True)
+        and service.valid_light_region_overrides(payload.changes, allow_default=True)
+    ):
+        raise HTTPException(422, "柔光照射范围无效。")
+    if payload.sceneId and payload.sceneId != "studio-draft":
+        reference = load_scene_document(request, payload.sceneId)
+        if is_template_scene(reference):
+            raise HTTPException(409, "模板户型的照射范围在当前控件中保存。")
+    result = service.update_light_ranges(
         database,
-        request.app.state.settings,
         _user,
-        Studio3DDraftUpdate(
-            revision=payload.revision,
-            scene=merged_scene,
-            interactionConfirmation="",
-        ),
+        payload,
         catalog=request.app.state.asset_catalog,
     )
-    return {
-        "revision": updated["revision"],
-        "lightRegionOverrides": updated["scene"].get("lightRegionOverrides") or {},
-        "lightRangeArchive": updated["scene"].get("lightRangeArchive") or {},
-    }
-
+    log_operation(
+        request,
+        "success",
+        "3D户型图编辑器",
+        "配置",
+        f"3D 户型图柔光范围已保存（修订 {result['revision']}）",
+        revision=result["revision"],
+        code="STUDIO_LIGHT_RANGES_SAVED",
+        eventType="操作记录",
+        operation="保存柔光范围",
+        phase="studio-light-ranges",
+    )
+    return result
 
 @router.get("/exports/check")
 def check_studio3d_export(request: Request, _user: LicensedUser) -> dict:
@@ -492,7 +498,7 @@ def list_studio3d_models(request: Request, _viewer: LicensedUser) -> dict:
         "models": models,
         "items": models,
         "totalBytes": library.total_bytes(),
-        "maxBytes": MAX_STUDIO3D_MODEL_BYTES,
+        "maxBytes": MAX_STUDIO3D_MODEL_LIBRARY_BYTES,
         "maxModels": MAX_STUDIO3D_MODEL_COUNT,
         # 上游「上传说明」的逐项限制。字段名与前端文案一一对应，少一项就会让用户「上传被拒但不知道撞了哪条」。
         "maxUploadBytes": MAX_STUDIO3D_MODEL_BYTES,

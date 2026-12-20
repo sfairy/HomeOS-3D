@@ -34,8 +34,8 @@ ARTWORK_PATH_PREFIX = '/api/presence/resources/'
 #: URL 长度上限（防把超长串塞进日志与响应）。
 MAX_ARTWORK_URL = 2048
 
-#: 图片体积上限 8 MiB：封面是 512px 左右的图，正常远小于此。
-MAX_ARTWORK_BYTES = 8 * 1024 * 1024
+#: 图片体积上限 4 MiB（对齐上游）：封面是 512px 左右的图，正常远小于此。
+MAX_ARTWORK_BYTES = 4 * 1024 * 1024
 
 #: 允许的图片类型。
 ARTWORK_CONTENT_TYPES = frozenset({'image/gif', 'image/png', 'image/jpeg', 'image/webp'})
@@ -86,8 +86,8 @@ def switch_artwork_url(state: dict | None, role: str) -> str:
 
     try:
         parsed = urlsplit(value)
-    except ValueError as error:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='没有可显示的图片。') from error
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='此游戏图片来源暂不支持。') from None
 
     segments = parsed.path.split('/')
     valid = (
@@ -100,11 +100,12 @@ def switch_artwork_url(state: dict | None, role: str) -> str:
         and not parsed.query
         and not parsed.fragment
         and '\\' not in value
+        and not any(char.isspace() for char in value)
         # 任何 ``.`` / ``..`` 段都可能把请求带出前缀目录。
         and all(segment not in ('.', '..') for segment in segments)
     )
     if not valid:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='没有可显示的图片。')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='此游戏图片来源暂不支持。')
     return value
 
 

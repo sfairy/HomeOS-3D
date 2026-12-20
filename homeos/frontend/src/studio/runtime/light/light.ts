@@ -454,10 +454,12 @@ type LightHistoryStorage = {
   setItem: (storageKey: string, storageValue: string) => void
   removeItem: (storageKey: string) => void
 }
-function createLightHistoryStore(storage: any, scope: any, now: any, schedule: any, cancel: any) {
-  if (!storage || typeof scope != 'string' || !scope.trim()) return null
-  const storageKey = 'hb-i3d:light-history:v1:' + scope,
-    historyByEntityId = new Map<string, Record<string, LightHistoryRecord>>(),
+function createLightHistoryStore(storage: any, scope: any, now: any, schedule: any, cancel: any, deferStorage = false) {
+  const validScope = (candidateScope: any) => typeof candidateScope == 'string' && !!candidateScope.trim()
+  let historyStorage = storage && validScope(scope) ? storage : null,
+    storageKey = historyStorage ? 'hb-i3d:light-history:v1:' + scope : ''
+  if (!storageKey && !deferStorage) return null
+  const historyByEntityId = new Map<string, Record<string, LightHistoryRecord>>(),
     signatureByEntityId = new Map()
   let isStorageUsable = true,
     flushTimerId: any = null,
@@ -487,8 +489,9 @@ function createLightHistoryStore(storage: any, scope: any, now: any, schedule: a
     return hasPruned
   }
   function readStoredHistory() {
-    const storedHistoryByEntityId = new Map<string, Record<string, LightHistoryRecord>>(),
-      storedJSON = storage.getItem(storageKey)
+    const storedHistoryByEntityId = new Map<string, Record<string, LightHistoryRecord>>()
+    if (!historyStorage || !storageKey) return storedHistoryByEntityId
+    const storedJSON = historyStorage.getItem(storageKey)
     if (storedJSON) {
       const parsedHistory = JSON.parse(storedJSON),
         readAtMs = now()
@@ -537,24 +540,25 @@ function createLightHistoryStore(storage: any, scope: any, now: any, schedule: a
       version: 1,
       entities: Object.fromEntries(historyByEntityId),
     })
+  function mergeStoredHistory() {
+    for (const [persistedEntityId, persistedAttributes] of readStoredHistory()) {
+      const mergedRecords: Record<string, LightHistoryRecord> = historyByEntityId.get(persistedEntityId) || {}
+      for (const [mergedKey, newerRecord] of Object.entries(persistedAttributes))
+        (!mergedRecords[mergedKey] || mergedRecords[mergedKey].at < newerRecord.at) &&
+          (mergedRecords[mergedKey] = newerRecord)
+      mergedRecords.brightnessSupported?.value === false && delete mergedRecords.brightness,
+        mergedRecords.temperatureSupported?.value === false && delete mergedRecords.kelvin,
+        mergedRecords.colorSupported?.value === false && (delete mergedRecords.colorHs, delete mergedRecords.colorRgb),
+        historyByEntityId.set(persistedEntityId, mergedRecords)
+    }
+  }
   function flushHistory() {
-    if (
-      (flushTimerId !== null && (cancel(flushTimerId), (flushTimerId = null)), !(!isStorageUsable || !hasPendingWrites))
-    ) {
+    flushTimerId !== null && (cancel(flushTimerId), (flushTimerId = null))
+    if (!(!isStorageUsable || !hasPendingWrites || !historyStorage || !storageKey)) {
       hasPendingWrites = false
       try {
-        for (const [persistedEntityId, persistedAttributes] of readStoredHistory()) {
-          const mergedRecords: Record<string, LightHistoryRecord> = historyByEntityId.get(persistedEntityId) || {}
-          for (const [mergedKey, newerRecord] of Object.entries(persistedAttributes))
-            (!mergedRecords[mergedKey] || mergedRecords[mergedKey].at < newerRecord.at) &&
-              (mergedRecords[mergedKey] = newerRecord)
-          mergedRecords.brightnessSupported?.value === false && delete mergedRecords.brightness,
-            mergedRecords.temperatureSupported?.value === false && delete mergedRecords.kelvin,
-            mergedRecords.colorSupported?.value === false &&
-              (delete mergedRecords.colorHs, delete mergedRecords.colorRgb),
-            historyByEntityId.set(persistedEntityId, mergedRecords)
-        }
-        ;(nextPruneMs = 0), pruneExpiredRecords(now()), storage.setItem(storageKey, serializeHistory())
+        mergeStoredHistory()
+        ;(nextPruneMs = 0), pruneExpiredRecords(now()), historyStorage.setItem(storageKey, serializeHistory())
       } catch {
         isStorageUsable = false
       }
@@ -562,6 +566,8 @@ function createLightHistoryStore(storage: any, scope: any, now: any, schedule: a
   }
   function scheduleHistoryFlush() {
     !isStorageUsable ||
+      !historyStorage ||
+      !storageKey ||
       flushTimerId !== null ||
       !hasPendingWrites ||
       (flushTimerId = schedule(() => {
@@ -624,6 +630,27 @@ function createLightHistoryStore(storage: any, scope: any, now: any, schedule: a
       )
     },
     flush: flushHistory,
+    refresh() {
+      if (!historyStorage || !storageKey) return
+      try {
+        mergeStoredHistory(), (nextPruneMs = 0), pruneExpiredRecords(now()), scheduleHistoryFlush()
+      } catch {
+        /* 读取持久化历史失败时保留内存历史 */
+      }
+    },
+    attachStorage(nextStorage: any, nextScope: any) {
+      if (storageKey || !nextStorage || !validScope(nextScope)) return false
+      historyStorage = nextStorage
+      storageKey = 'hb-i3d:light-history:v1:' + nextScope
+      try {
+        mergeStoredHistory(), (nextPruneMs = 0), pruneExpiredRecords(now()), scheduleHistoryFlush()
+      } catch {
+        historyStorage = null
+        storageKey = ''
+        return false
+      }
+      return true
+    },
     clear() {
       if (
         (flushTimerId !== null && (cancel(flushTimerId), (flushTimerId = null)),
@@ -631,10 +658,10 @@ function createLightHistoryStore(storage: any, scope: any, now: any, schedule: a
         signatureByEntityId.clear(),
         (hasPendingWrites = false),
         (nextPruneMs = Infinity),
-        isStorageUsable)
+        isStorageUsable && historyStorage && storageKey)
       )
         try {
-          storage.removeItem(storageKey)
+          historyStorage.removeItem(storageKey)
         } catch {
           isStorageUsable = false
         }
@@ -644,19 +671,28 @@ function createLightHistoryStore(storage: any, scope: any, now: any, schedule: a
 export function createLightStateCache({
   storage: cacheStorage,
   scope: cacheScope,
+  deferStorage: deferCacheStorage = false,
   now: cacheNow = () => Date.now(),
   schedule: cacheSchedule = (scheduledCallback) => setTimeout(scheduledCallback, 50),
   cancel: cacheCancel = (scheduledTimerId) => clearTimeout(scheduledTimerId),
 }: {
   storage?: LightHistoryStorage | null
   scope?: string
+  deferStorage?: boolean
   now?: () => number
 
   schedule?: (scheduledCallback: () => void) => any
   cancel?: (scheduledTimerId: any) => void
 } = {}) {
   const lastStateByEntityId = new Map(),
-    historyStore = createLightHistoryStore(cacheStorage, cacheScope, cacheNow, cacheSchedule, cacheCancel)
+    historyStore = createLightHistoryStore(
+      cacheStorage,
+      cacheScope,
+      cacheNow,
+      cacheSchedule,
+      cacheCancel,
+      deferCacheStorage,
+    )
   return {
     resolve(cacheEntityId: any, cacheEntityState: any) {
       const cachedAttributes = historyStore
@@ -681,6 +717,12 @@ export function createLightStateCache({
     },
     flush() {
       historyStore?.flush()
+    },
+    refresh() {
+      historyStore?.refresh()
+    },
+    attachStorage(attachedStorage: any, attachedScope: any) {
+      return historyStore?.attachStorage(attachedStorage, attachedScope) === true
     },
     clear() {
       lastStateByEntityId.clear(), historyStore?.clear()

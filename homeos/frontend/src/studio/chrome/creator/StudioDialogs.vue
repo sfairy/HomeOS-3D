@@ -230,6 +230,18 @@
                     </div>
                     <div id="export-preset-slots" class="export-preset-slots" role="tablist" aria-label="导出设置存档"> </div>
                 </section>
+                <section class="export-appearance-section">
+                    <div class="export-section-heading"><strong>场景风格</strong><small>内置基底或我的自定义材质主题</small></div>
+                    <label class="export-style-select-control"><select id="export-scene-style-select"
+                            aria-label="导出场景风格">
+                            <optgroup label="内置风格">
+                                <option value="default">深蓝静境</option>
+                                <option value="warm-wood">暖阳原木</option>
+                                <option value="natural-wood">自然木语</option>
+                            </optgroup>
+                            <optgroup id="export-material-theme-options" label="我的自定义主题"></optgroup>
+                        </select></label>
+                </section>
                 <section>
                     <div class="export-section-heading"><span>01</span>
                         <div><strong>输出尺寸</strong><small>HomeOS默认 · WebP · sRGB</small></div>

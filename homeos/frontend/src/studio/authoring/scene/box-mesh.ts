@@ -89,26 +89,25 @@ function createBoxMaterial(deps: StudioBoxMeshDeps, materialColor: any, material
       materialOptions.side ?? THREE.FrontSide,
       materialOptions.emissive ?? 0,
       materialOptions.emissiveIntensity ?? 0,
+      materialOptions.themeSlot ?? '',
     ])
-  return (
-    deps.textureCacheByKey.has(materialKey) ||
-      deps.textureCacheByKey.set(
-        materialKey,
-        new THREE.MeshStandardMaterial({
-          color: hex,
-          roughness: materialOptions.roughness ?? 0.8,
-          metalness: materialOptions.metalness ?? 0.01,
-          transparent: !!materialOptions.transparent,
-          opacity: materialOptions.opacity ?? 1,
-          depthWrite: materialOptions.depthWrite ?? true,
-          depthFunc: materialOptions.depthFunc ?? THREE.LessEqualDepth,
-          side: materialOptions.side ?? THREE.FrontSide,
-          emissive: materialOptions.emissive ?? 0,
-          emissiveIntensity: materialOptions.emissiveIntensity ?? 0,
-        }),
-      ),
-    deps.textureCacheByKey.get(materialKey)
-  )
+  if (!deps.textureCacheByKey.has(materialKey)) {
+    const boxMaterial = new THREE.MeshStandardMaterial({
+      color: hex,
+      roughness: materialOptions.roughness ?? 0.8,
+      metalness: materialOptions.metalness ?? 0.01,
+      transparent: !!materialOptions.transparent,
+      opacity: materialOptions.opacity ?? 1,
+      depthWrite: materialOptions.depthWrite ?? true,
+      depthFunc: materialOptions.depthFunc ?? THREE.LessEqualDepth,
+      side: materialOptions.side ?? THREE.FrontSide,
+      emissive: materialOptions.emissive ?? 0,
+      emissiveIntensity: materialOptions.emissiveIntensity ?? 0,
+    })
+    materialOptions.themeSlot && (boxMaterial.userData.hbMaterialSlot = materialOptions.themeSlot)
+    deps.textureCacheByKey.set(materialKey, boxMaterial)
+  }
+  return deps.textureCacheByKey.get(materialKey)
 }
 
 export function addArchitectureMesh(

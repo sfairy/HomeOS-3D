@@ -410,10 +410,270 @@ def _interaction3d_focus_config() -> None:
     report("3D 交互聚焦视角")
 
 
+def _interaction3d_099_alignment() -> None:
+    """0.9.9 对齐：字段级配置诊断、多问题收集、设备名修复与风扇/排风扇规则。"""
+
+    from _selftest_harness import check, ensure_repo_on_path, report
+
+    ensure_repo_on_path()
+
+    from fastapi import HTTPException
+
+    from homeos.backend.src.api_payloads import ProjectBindingCheckRequest
+    from homeos.backend.src.domains.studio3d.cleanup import propose_device_name_repairs
+    from homeos.backend.src.modules.interaction3d.config_ctx import (
+        TYPE_CONFIG_REASON,
+        ValidationContext,
+    )
+    from homeos.backend.src.modules.interaction3d.config_diagnostics import (
+        check_configuration,
+        configured_validate_config,
+        diagnostic_payload,
+    )
+    from homeos.backend.src.platform.core.http.errors import BusinessException
+
+    # scope 路径 / 标签（item 自动取 label 或 deviceName 截断 128）、异常恢复与类型错误登记
+    ctx = ValidationContext()
+    label = "F" * 200
+    try:
+        with ctx.scope("devices", "fans", 0, item={"deviceName": label}):
+            try:
+                with ctx.scope("reverseState"):
+                    ctx.fail(reason="需要先配置方向实体。")
+            except HTTPException as error:
+                configuration = error.detail["configuration"]
+                check(
+                    "scope 拼接字段级 path",
+                    configuration["path"] == ["devices", "fans", 0, "reverseState"],
+                    str(configuration),
+                )
+                check("scope 自动取 deviceName 截断 128", configuration["label"] == "F" * 128)
+                check("fail 保留明确原因", configuration["reason"] == "需要先配置方向实体。")
+            check("内层 scope 退出后恢复路径", ctx.path == ("devices", "fans", 0), str(ctx.path))
+            check("内层 scope 退出后恢复标签", ctx.label == "F" * 128)
+    except AssertionError:
+        raise
+    check("外层 scope 退出后恢复空路径", ctx.path == () and ctx.label == "")
+
+    findings: list[dict] = []
+    diagnostic_ctx = ValidationContext(findings)
+    with (
+        diagnostic_ctx.scope("environment", "fans", 1, item={"label": "书房风扇"}),
+        diagnostic_ctx.scope("extraControls", 2),
+    ):
+        raise TypeError("bad type")
+    check(
+        "scope 捕获 TypeError 记录为类型错误 finding",
+        findings == [
+            {
+                "path": ["environment", "fans", 1, "extraControls", 2],
+                "label": "书房风扇",
+                "reason": TYPE_CONFIG_REASON,
+            }
+        ],
+        str(findings),
+    )
+
+    # 保存路径：materialThemeId 不再是裸 422，422 detail.configuration 带路径与原因
+    try:
+        configured_validate_config({"materialThemeId": "bad"})
+        raise AssertionError("非法 materialThemeId 应被拒绝")
+    except BusinessException as error:
+        check("保存路径 422 状态", error.status_code == 422)
+        detail = error.detail or {}
+        check("保存路径保留配置错误码", detail.get("code") == "INTERACTION3D_CONFIG_INVALID")
+        configuration = detail.get("configuration") or {}
+        check(
+            "materialThemeId 字段级路径",
+            configuration.get("path") == ["materialThemeId"],
+            str(configuration),
+        )
+        check(
+            "materialThemeId 明确原因",
+            configuration.get("reason") == "材质主题编号无效，请重新选择主题。",
+        )
+        check(
+            "保存路径带分区响应头",
+            (error.headers or {}).get("x-homeos-config-scope") == "appearance",
+            str(error.headers),
+        )
+
+    # 多问题收集：外观分区 + 环境分区同时报出字段级 path/label/reason
+    fan = {
+        "id": "fan-1",
+        "floorId": "floor-1",
+        "modelId": "fan:model-1",
+        "label": "客厅风扇",
+        "x": 0,
+        "y": 0,
+        "size": 40,
+        "entityId": "fan.living",
+        "extraControls": [
+            {"type": "switch", "label": "摇头", "entityId": "switch.fan_osc"},
+        ],
+        "runEntityId": "fan.not_added",
+    }
+    payload = diagnostic_payload(
+        {
+            "materialThemeId": "bad",
+            "environment": {"fans": [fan]},
+        }
+    )
+    check("诊断接口 valid=false", payload["valid"] is False)
+    diagnostic_findings = payload["findings"]
+    check(
+        "诊断同时收集外观与环境两处问题",
+        len(diagnostic_findings) >= 2,
+        str(diagnostic_findings),
+    )
+    check(
+        "诊断包含 materialThemeId 路径",
+        any(item.get("path") == ["materialThemeId"] for item in diagnostic_findings),
+        str(diagnostic_findings),
+    )
+    fan_problem = next(
+        (
+            item
+            for item in diagnostic_findings
+            if item.get("path") == ["environment", "fans", 0, "runEntityId"]
+        ),
+        None,
+    )
+    check("风扇 runEntityId 路径对齐", fan_problem is not None, str(diagnostic_findings))
+    check("风扇问题带条目 label", fan_problem and fan_problem.get("label") == "客厅风扇")
+    check(
+        "风扇 runEntityId 原因明确",
+        fan_problem and "附加功能" in str(fan_problem.get("reason")),
+        str(fan_problem),
+    )
+    check("诊断非对象配置", check_configuration([])[0]["reason"] == "3D 控件设置需要是对象。")
+
+    collected: list[dict] = []
+    configured_validate_config(
+        {"materialThemeId": "bad", "environment": {"fans": [fan]}},
+        findings=collected,
+    )
+    check(
+        "findings 模式收集多个问题而不中断",
+        len(collected) == len(diagnostic_findings),
+        f"{len(collected)} vs {len(diagnostic_findings)}",
+    )
+
+    # 风扇 reverseState 需要 directionEntityId；排风扇有 entityId 必须先绑定 deviceId
+    reverse_fan = {
+        **fan,
+        "runEntityId": "",
+        "reverseState": "on",
+    }
+    reverse_findings: list[dict] = []
+    configured_validate_config({"environment": {"fans": [reverse_fan]}}, findings=reverse_findings)
+    check(
+        "风扇有 reverseState 时要求 directionEntityId",
+        any(
+            item.get("path") == ["environment", "fans", 0, "reverseState"]
+            for item in reverse_findings
+        ),
+        str(reverse_findings),
+    )
+    exhaust_fan = {
+        "id": "ex-1",
+        "floorId": "floor-1",
+        "modelId": "fan:model-2",
+        "label": "卫生间排气扇",
+        "x": 0,
+        "y": 0,
+        "size": 30,
+        "entityId": "switch.exhaust",
+    }
+    exhaust_findings: list[dict] = []
+    configured_validate_config(
+        {"environment": {"exhaustFans": [exhaust_fan]}},
+        findings=exhaust_findings,
+    )
+    exhaust_problem = next(
+        (
+            item
+            for item in exhaust_findings
+            if item.get("path") == ["environment", "exhaustFans", 0, "deviceId"]
+        ),
+        None,
+    )
+    check(
+        "排风扇有 entityId 时必须有 deviceId",
+        exhaust_problem is not None,
+        str(exhaust_findings),
+    )
+    check("排风扇原因明确", exhaust_problem and "设备" in str(exhaust_problem.get("reason")))
+
+    # 通用家电：按条目带 index 与截断后的 label 定位
+    fridge = {
+        "id": "fridge-1",
+        "floorId": "floor-1",
+        "modelId": "fridge:model-1",
+        "deviceId": "device-1",
+        "deviceName": "冰" * 200,
+        "label": "厨房冰箱",
+    }
+    fridge_findings: list[dict] = []
+    configured_validate_config({"devices": {"fridges": [fridge]}}, findings=fridge_findings)
+    fridge_problem = next(
+        (
+            item
+            for item in fridge_findings
+            if item.get("path") == ["devices", "fridges", 0]
+        ),
+        None,
+    )
+    check(
+        "通用家电字段错误带 devices/集合/条目路径",
+        fridge_problem is not None,
+        str(fridge_findings),
+    )
+    check("通用家电错误带条目 label", fridge_problem and fridge_problem.get("label") == "厨房冰箱")
+
+    # deviceName 修复提案：主设备 128、extraDevices 256
+    repair_props = {
+        "environment": {
+            "fans": [
+                {
+                    "id": "fan-1",
+                    "deviceName": "A" * 200,
+                    "extraDevices": [{"deviceId": "d-2", "deviceName": "B" * 300}],
+                }
+            ]
+        }
+    }
+    repair_issues = list(
+        propose_device_name_repairs(
+            repair_props,
+            {"componentId": "component-1", "componentLabel": "3D 交互"},
+        )
+    )
+    check("deviceName 修复产出 2 条提案", len(repair_issues) == 2, str(repair_issues))
+    main_issue = next(item for item in repair_issues if item.get("sourceDeviceId") is None)
+    extra_issue = next(item for item in repair_issues if item.get("sourceDeviceId") == "d-2")
+    check("主设备 deviceName 截断至 128", len(repair_props["environment"]["fans"][0]["deviceName"]) == 128)
+    check(
+        "附加设备 deviceName 截断至 256",
+        len(repair_props["environment"]["fans"][0]["extraDevices"][0]["deviceName"]) == 256,
+    )
+    check("主设备修复提案 kind/collection 对齐", main_issue["kind"] == "deviceName" and main_issue["collection"] == ["environment", "fans"])
+    check("主设备修复提案理由", "128" in main_issue["reason"])
+    check("附加设备修复提案理由", "256" in extra_issue["reason"])
+
+    request_payload = ProjectBindingCheckRequest(document={}, diagnostics=True)
+    default_payload = ProjectBindingCheckRequest(document={})
+    check("binding-check diagnostics 默认关闭", default_payload.diagnostics is False)
+    check("binding-check diagnostics 可开启", request_payload.diagnostics is True)
+
+    report("3D 配置诊断 0.9.9 对齐")
+
+
 def main() -> int:
     _interaction3d_binding_fields()
     _interaction3d_media_binding()
     _interaction3d_focus_config()
+    _interaction3d_099_alignment()
     report("3D 交互")
     return 0
 

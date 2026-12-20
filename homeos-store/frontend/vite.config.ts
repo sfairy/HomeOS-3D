@@ -12,6 +12,7 @@ import {
   quietLogger,
   createChunkNameAllocator,
 } from "../../ops/vite/build.ts";
+import { stampStoreShellResourceUrls } from "../../ops/vite/resource-version.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const storeRoot = __dirname;
@@ -121,7 +122,10 @@ function devRouteStylesPlugin(): Plugin {
       const pathname = String(rawUrl).split("?")[0].split("#")[0];
       // 非首页替换成空串（与后端同口径）：占位符不该漏进 view-source
       const styles = pathname === "/" || pathname === "/index.html" ? HOME_ROUTE_STYLES : "";
-      return html.replace(ROUTE_STYLES_PLACEHOLDER, styles);
+      const withStyles = html.replace(ROUTE_STYLES_PLACEHOLDER, styles);
+      // dev 下 `/store-static` 代理到后端产物，CSS 内资源 URL 已带构建期 `?v=`；外壳里的预载 URL
+      // 也要补同一份版本，否则预载与 @font-face 被当成两个资源，控制台报 preloaded but not used。
+      return stampStoreShellResourceUrls(withStyles, frontendOutDir);
     },
   };
 }

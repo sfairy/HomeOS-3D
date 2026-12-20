@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import logging
 import os
 from collections.abc import Callable, Iterable
@@ -36,6 +37,23 @@ STATELESS_DOMAINS = frozenset(
 
 #: 按 ``entityId`` 过滤订阅的事件类型：``cover_memory_changed`` 只带实体号，墙屏按订阅的实体集合决定要不要重取姿态历史。
 ENTITY_SCOPED_EVENT_TYPES = frozenset({"state_changed", "state_removed", "cover_memory_changed"})
+
+
+def runtime_source_identity(connection: Any) -> str:
+    """An opaque identity for browser state, stable across transport reconnects.
+
+    对齐上游 ``ha.state_hub.runtime_source_identity``：由连接主键、去掉尾部斜杠的
+    base_url 与加密凭据派生完整 sha256 十六进制串；非活跃或字段不全时返回空串。
+    """
+    identity = [
+        getattr(connection, "id", None),
+        str(getattr(connection, "base_url", "") or "").strip().rstrip("/"),
+        getattr(connection, "encrypted_access_token", None),
+    ]
+    if not getattr(connection, "is_active", False) or not all(identity):
+        return ""
+    value = json.dumps(["ha-browser-source-v1", *identity], separators=(",", ":"))
+    return hashlib.sha256(value.encode()).hexdigest()
 
 
 def _is_older(incoming: dict[str, Any], previous: dict[str, Any] | None) -> bool:

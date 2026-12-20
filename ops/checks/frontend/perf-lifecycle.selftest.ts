@@ -6,6 +6,8 @@ import {
   respondToStageDispose,
 } from '../../../homeos/frontend/src/studio/runtime/core/stage/stage-dispose'
 import { forceWebGLContextLoss } from '../../../homeos/frontend/src/studio/shared/util/webgl-dispose'
+import { GPU_INCIDENTS_KEY } from '../../../homeos/frontend/src/studio/bridge/scene/gpu-compat-state'
+import { isStudioCompatMode, recordStudioGpuIncident } from '../../../homeos/frontend/src/studio/authoring/gpu-compat'
 
 const globals = globalThis as unknown as Record<string, unknown>
 const failures: string[] = []
@@ -433,6 +435,34 @@ function createFakeTimers() {
     }),
   )
   check('forceWebGLContextLoss 对空渲染器安全返回', forceWebGLContextLoss(null) === false)
+}
+
+// ── 6. GPU 崩溃循环熔断（上下文丢失→自动恢复仍要累计） ──
+{
+  const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  const store = new Map<string, string>()
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, String(value)),
+      removeItem: (key: string) => store.delete(key),
+      clear: () => store.clear(),
+    },
+  })
+  try {
+    recordStudioGpuIncident('context-lost')
+    check('单次上下文丢失不触发兼容模式', !isStudioCompatMode())
+    const incidents = JSON.parse(store.get(GPU_INCIDENTS_KEY) || '[]')
+    incidents[0].at = Date.now() - 60_000
+    store.set(GPU_INCIDENTS_KEY, JSON.stringify(incidents))
+    recordStudioGpuIncident('context-lost')
+    check('窗口内第二次上下文丢失累计触发兼容模式', isStudioCompatMode())
+    check('丢失事件保留在存储中供宿主侧复算', JSON.parse(store.get(GPU_INCIDENTS_KEY) || '[]').length === 2)
+  } finally {
+    if (originalLocalStorage) Object.defineProperty(globalThis, 'localStorage', originalLocalStorage)
+    else Reflect.deleteProperty(globalThis, 'localStorage')
+  }
 }
 
 if (failures.length) {

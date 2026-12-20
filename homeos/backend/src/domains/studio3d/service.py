@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -38,6 +39,10 @@ from .geometry_rules import (
     validate_window_designs,
 )
 from .lighting import (
+    LIGHT_REGION_ARCHIVE,
+    LIGHT_REGION_FIELD,
+    reconcile_light_regions,
+    scene_light_fixture_keys,
     valid_base_lighting_by_theme,
     valid_light_range_archive,
     valid_light_region_overrides,
@@ -50,6 +55,96 @@ from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 
 #: 保存成功后回给客户端 / 写进日志的持久化状态（一档，见 ``_save_draft_locked``）。
 DRAFT_PERSISTED_STATE = "草稿已保存"
+
+#: 草稿级写锁：与素材库锁配合，串行化局部保存（柔光范围）的读-改-写。
+STUDIO_DRAFT_LOCK = threading.RLock()
+
+
+_UNSET_REGION = object()
+
+
+def update_light_ranges(database: Session, user, payload, catalog=None) -> dict:
+    """局部保存柔光范围（PATCH 合约）：乐观冲突 + 无效键拒绝 + 撤销归档。
+
+    整个读-改-写在 ``mutation_lock`` + ``STUDIO_DRAFT_LOCK`` 与 ``BEGIN IMMEDIATE``
+    内完成；只修改 ``lightRegionOverrides``，不触发整份草稿的级联清理。
+    """
+    lock = catalog.mutation_lock if catalog is not None else nullcontext()
+    with lock, STUDIO_DRAFT_LOCK:
+        database.rollback()
+        try:
+            database.execute(text("BEGIN IMMEDIATE"))
+            snapshot = draft_repository.read_snapshot(database)
+            scene = snapshot.scene if snapshot is not None and isinstance(snapshot.scene, dict) else {}
+            if not isinstance(scene, dict) or not scene:
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="请先保存户型图。")
+            fixtures = scene_light_fixture_keys(scene)
+            if not payload.changes.keys() <= fixtures:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="灯具已移动或移除，请重新载入户型后调整。",
+                )
+            saved_overrides = scene.get(LIGHT_REGION_FIELD, {})
+            if not isinstance(saved_overrides, dict):
+                saved_overrides = {}
+            sync_value = draft_repository.read_sync_document(database)
+            range_archive = sync_value.get(LIGHT_REGION_ARCHIVE, {})
+            if not isinstance(range_archive, dict):
+                range_archive = {}
+            overrides, parked = reconcile_light_regions(saved_overrides, range_archive, fixtures)
+            for key, value in payload.changes.items():
+                saved = overrides.get(key, _UNSET_REGION)
+                if saved != value:
+                    if saved != payload.base.get(key, _UNSET_REGION):
+                        raise HTTPException(
+                            status_code=status.HTTP_409_CONFLICT,
+                            detail="这盏灯的照射范围已在其他页面修改，请重新载入后调整。",
+                        )
+            merged = {**overrides, **payload.changes}
+            if not valid_light_region_overrides(merged, allow_default=True):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail="户型的柔光范围超过保存上限。",
+                )
+            revision = int(snapshot.revision)
+            archive_out = dict(parked)
+            if merged != saved_overrides:
+                revision += 1
+                updated_scene = {**scene, LIGHT_REGION_FIELD: merged}
+                scene_json = draft_repository.encode_scene(updated_scene)
+                for key in payload.changes:
+                    parked.pop(key, None)
+                if parked:
+                    sync_value[LIGHT_REGION_ARCHIVE] = parked
+                else:
+                    sync_value.pop(LIGHT_REGION_ARCHIVE, None)
+                sync_value.setdefault("archive", [])
+                archive_out = dict(parked)
+                timestamp = datetime.now(UTC)
+                written = draft_repository.update_with_cas(
+                    database,
+                    expected_revision=int(snapshot.revision),
+                    revision=revision,
+                    schema_version=int(getattr(snapshot, "schema_version", draft_repository.DEFAULT_SCHEMA_VERSION)),
+                    scene_json=scene_json,
+                    updated_at=timestamp.strftime("%Y-%m-%d %H:%M:%S.%f"),
+                    updated_by=getattr(user, "id", None),
+                )
+                if not written:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail={
+                            "code": "STUDIO3D_REVISION_CONFLICT",
+                            "message": "户型图草稿已在其他页面更新。",
+                            "currentRevision": revision - 1,
+                        },
+                    )
+                draft_repository.write_sync_document(database, sync_value)
+            database.commit()
+            return {"revision": revision, "overrides": merged, "archive": archive_out}
+        except Exception:
+            database.rollback()
+            raise
 
 
 def get_draft(database: Session) -> dict:

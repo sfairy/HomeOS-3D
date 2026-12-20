@@ -31,7 +31,6 @@ export const useStudioEditorStore = defineStore('studioEditor', () => {
   const rightCollapsed = ref(prefs.rightCollapsed)
   const leftWidth = ref(prefs.leftWidth)
   const rightWidth = ref(prefs.rightWidth)
-  const showShortcuts = ref(false)
   const canvasZoom = ref(1)
   let unsub: (() => void) | null = null
 
@@ -107,7 +106,6 @@ export const useStudioEditorStore = defineStore('studioEditor', () => {
     rightCollapsed,
     leftWidth,
     rightWidth,
-    showShortcuts,
     canvasZoom,
     dirty,
     saveState,

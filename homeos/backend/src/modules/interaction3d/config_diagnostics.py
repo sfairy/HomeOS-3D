@@ -22,13 +22,16 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
 from typing import Any
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
-from .config_ctx import ValidationContext
+from .config_ctx import (
+    CONFIG_INVALID,
+    CONFIG_INVALID_MESSAGE,
+    ValidationContext,
+)
 from .config_sections import (
     validate_appearance_sections,
     validate_core_sections,
@@ -65,22 +68,10 @@ CONFIG_SECTIONS: tuple[tuple[str, Callable[[ValidationContext, dict], None]], ..
 #: 单个配置允许返回的最大 finding 数（防止一份畸形配置刷出几千条）。
 MAX_FINDINGS = 32
 
-
-@dataclass(frozen=True, slots=True)
-class ConfigurationCheck:
-    """一条诊断结论。``scope`` 是分区名，``reason`` 是可直接展示的中文原因。"""
-
-    scope: str
-    reason: str
-
-    def as_payload(self) -> dict[str, str]:
-        return {"scope": self.scope, "reason": self.reason}
-
-
 #: ``ValidationContext.fail()`` 未指名到具体字段时的兜底文案。
 GENERIC_REASON = "3D 交互配置无效，请检查户型、灯光、环境及图标设置。"
 
-#: 分区名的中文标签（报告里给人看）。
+#: 分区名的中文标签（历史字段，报告里给人看）。
 SCOPE_LABELS = {
     "core": "基础",
     "navigation": "导航",
@@ -97,76 +88,105 @@ def _scope_label(scope: str) -> str:
     return SCOPE_LABELS.get(scope, scope)
 
 
-def _failure_reason(error: HTTPException, scope: str) -> str:
-    """把分区校验器抛出的 422 归一成一句可展示的原因。
+class ConfigurationCheck(ValidationContext):
+    """字段级配置诊断对象（对齐上游 0.9.9 ``ConfigurationCheck``）。
 
-    多数 ``ctx.fail()`` 没带 ``detail``，此时退回「<分区>的配置不合法」——
-    至少能定位到分区，比全篇一句「配置无效」有用。
+    ``findings is None`` 时第一次失败即抛 422，``detail.configuration`` 携带
+    ``{path, label, reason}``；传入 ``findings`` 列表时记录全部字段级问题并继续检查。
     """
-    detail = error.detail
-    reason = ""
-    if isinstance(detail, str):
-        reason = detail.strip()
-    elif isinstance(detail, dict):
-        message = detail.get("message")
-        if isinstance(message, str):
-            reason = message.strip()
-    if not reason or reason == GENERIC_REASON:
-        return f"{_scope_label(scope)}分区的配置不合法。"
-    return reason
 
 
-def check_configuration(properties: Any) -> list[ConfigurationCheck]:
-    """跑一遍全部分区，返回**全部**失败项（不抛错）。"""
+def check_configuration(properties: Any) -> list[dict[str, Any]]:
+    """跑一遍全部分区，返回**全部**字段级失败项（不抛错）。"""
     if not isinstance(properties, dict):
-        return [ConfigurationCheck("config", "3D 控件设置需要是对象。")]
-    findings: list[ConfigurationCheck] = []
+        return [{"path": [], "label": "", "reason": "3D 控件设置需要是对象。"}]
+    findings: list[dict[str, Any]] = []
     for scope, validator in CONFIG_SECTIONS:
         if len(findings) >= MAX_FINDINGS:
             break
-        context = ValidationContext()
+        check = ConfigurationCheck(findings)
+        before = len(findings)
         try:
-            validator(context, properties)
+            with check.scope():
+                validator(check, properties)
         except HTTPException as error:
-            # 单个分区可能有多处问题，但校验器在第一个失败点就停了；这里只记录它给出的原因，继续跑下一个分区，尽量多报一点。诊断路径刻意不写日志：它是用户点「检查」触发的高频只读调用，结论已经通过 `findings` 返回给前端了。
-            logger.debug("配置分区 %s 校验未通过：%s", scope, _failure_reason(error, scope))
-            findings.append(ConfigurationCheck(scope, _failure_reason(error, scope)))
-    return findings
+            # 校验器若在 scoped 之外直接抛 422，也归一成字段级诊断。
+            if len(findings) == before:
+                detail = error.detail
+                reason = detail if isinstance(detail, str) else (
+                    detail.get("reason") or detail.get("message") if isinstance(detail, dict) else None
+                )
+                reason = reason.strip() if isinstance(reason, str) and reason.strip() else (
+                    f"{_scope_label(scope)}分区的配置不合法。"
+                )
+                findings.append({"path": [], "label": "", "reason": reason})
+            logger.debug("配置分区 %s 校验未通过：%s", scope, findings[-1].get("reason") if findings else "")
+    return findings[:MAX_FINDINGS]
 
 
 def diagnostic_payload(properties: Any) -> dict[str, object]:
-    """诊断接口的响应体：``valid`` + ``findings``。"""
+    """诊断接口的响应体：``valid`` + ``findings``（与保存路径同口径的 path/label/reason）。"""
     findings = check_configuration(properties)
     return {
         "valid": not findings,
-        "findings": [finding.as_payload() for finding in findings],
+        "findings": findings,
     }
 
 
-def configured_validate_config(properties: dict) -> None:
-    """保存路径的入口：失败时抛出带 ``apiErrorCode`` 与分区头的业务异常。
+def configured_validate_config(properties: dict, *, findings: list[dict[str, Any]] | None = None) -> None:
+    """保存路径的入口：失败时抛出带 ``apiErrorCode``、分区头与 ``configuration`` 详情的业务异常。
 
-    与 ``config.validate_config`` 的区别：那个失败即抛原始 422；这个按分区捕获，
-    统一成 ``apiErrorCode=INTERACTION3D_CONFIG_INVALID``（前端按码分派，不靠文案），
-    并把分区名放进 ``x-homeos-config-scope`` 响应头。
+    与 ``config.validate_config`` 的区别：这个统一成
+    ``apiErrorCode=INTERACTION3D_CONFIG_INVALID``（前端按码分派，不靠文案），
+    并把分区名放进 ``x-homeos-config-scope`` 响应头、字段位置放进 ``detail.configuration``。
     """
     if not isinstance(properties, dict):
-        raise BusinessException(ErrorCode.VALIDATION_FAILED, api_error("INTERACTION3D_CONFIG_INVALID"), 422)
+        finding = {"path": [], "label": "", "reason": "3D 控件设置需要是对象。"}
+        if findings is not None:
+            findings.append(finding)
+            return
+        raise BusinessException(
+            ErrorCode.VALIDATION_FAILED,
+            api_error("INTERACTION3D_CONFIG_INVALID"),
+            422,
+            detail={
+                "code": CONFIG_INVALID,
+                "message": CONFIG_INVALID_MESSAGE,
+                "configuration": finding,
+            },
+        )
     for scope, validator in CONFIG_SECTIONS:
-        context = ValidationContext()
+        check = ConfigurationCheck(findings)
         try:
-            validator(context, properties)
+            with check.scope():
+                validator(check, properties)
         except HTTPException as error:
+            if findings is not None:
+                # 诊断模式（由 repair_binding_document 传入 problems）只收集，不中断。
+                continue
+            detail = error.detail
+            configuration = detail.get("configuration") if isinstance(detail, dict) else None
+            if not isinstance(configuration, dict):
+                reason = detail.strip() if isinstance(detail, str) and detail.strip() else (
+                    detail.get("reason") if isinstance(detail, dict) and isinstance(detail.get("reason"), str) else GENERIC_REASON
+                )
+                configuration = {"path": [], "label": "", "reason": reason}
             raise BusinessException(
                 ErrorCode.VALIDATION_FAILED,
                 api_error("INTERACTION3D_CONFIG_INVALID"),
                 422,
                 headers={"x-homeos-config-scope": scope},
+                detail={
+                    "code": CONFIG_INVALID,
+                    "message": CONFIG_INVALID_MESSAGE,
+                    "configuration": configuration,
+                },
             ) from error
 
 
 __all__ = [
     "CONFIG_SECTIONS",
+    "MAX_FINDINGS",
     "ConfigurationCheck",
     "check_configuration",
     "configured_validate_config",

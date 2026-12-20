@@ -1,42 +1,103 @@
 import type { AxiosResponse } from 'axios'
-import { apiPost, apiDelete, apiGet } from '../../kernel/http/index'
+import { apiDelete, apiGet, apiPatch, apiPost } from '../../kernel/http/index'
 
-/** 3D 户型相关的增量接口：**柔光范围局部保存** 与 **配置只读诊断**。`PUT /studio3d/light-ranges`（相对 `baseURL`，不要自己再加 `/api/v1`）：只提交受影响的场景，服务端合进草稿后走同一条保存链路（revision 乐观并发、校验、级联清理都复用），因此这里的 `revision` 必须带对； */
+/** 3D 户型相关的增量接口：**柔光范围局部保存** 与 **配置只读诊断**。
+ *
+ * `PATCH /studio3d/light-ranges`（对齐上游 `PATCH` 局部保存合约，相对 `/api/v1`）：只提交受影响的灯具键，
+ * `base` 用于服务端做乐观冲突检测，`changes` 为变更后的描述符（`null` 表示恢复模型默认）。服务端在草稿事务内
+ * 合并、裁剪无效灯具键并维护撤销归档，返回 `{ revision, overrides, archive }`。
+ */
 
 /* ── 接口合约类型（3D 柔光范围 / 装饰模型库）这些 DTO 由 studio 的渲染与归一化逻辑和本文件共同消费。 */
 
-/** 一个柔光区域描述符（编辑器写出的形状；渲染层只做数值夹取，不重排语义）。 */
+/** 一个柔光区域描述符（与后端 `valid_light_region_overrides` 同口径）。 */
 export type LightRegionDescriptor = {
-  shape?: 'circle' | 'square' | 'strip'
-  width?: number
-  depth?: number
-  rotation?: number
+  shape: 'circle' | 'square' | 'ellipse' | 'strip'
+  width: number
+  depth: number
+  rotation: number
   softness?: number
-  heightMin?: number
-  heightMax?: number
   offsetX?: number
   offsetZ?: number
-  moveCenter?: boolean
+  heightAbove?: number
+  heightBelow?: number
+  heightMin?: number
+  heightMax?: number
+  moveCenterEnabled?: boolean
 }
 
-/** `regionKey → descriptor`。 */
+/** 草稿里的 `fixtureKey → descriptor`（与上游一致，单层表）。 */
 export type LightRegionOverrides = Record<string, LightRegionDescriptor>
 
-/** `sceneId → regionKey → descriptor`。 */
+/** 兼容旧引用：历史文档里的多层形态，仅保留类型别名。 */
 export type LightRegionOverrideStore = Record<string, LightRegionOverrides>
 
-/** 撤销记录：保留「改之前的范围」，用于在绘制页撤销柔光调整。 */
+/** 兼容旧引用：历史撤销记录条目类型（当前撤销表为 `fixtureKey → descriptor | null`）。 */
 export type LightRangeArchiveEntry = {
   floorId: string
   itemId: string
-  /** 改之前的描述符；`null` 表示之前没有自定义（回到模型默认）。 */
   previous: LightRegionDescriptor | null
-  /** 记录时间（毫秒），仅用于裁剪与展示。 */
   at: number
 }
 
-/** `sceneId → 撤销记录[]`。 */
-export type LightRangeArchiveStore = Record<string, LightRangeArchiveEntry[]>
+/** 撤销归档：`fixtureKey → 旧描述符`（`null` 表示原先没有自定义）。 */
+export type LightRangeArchiveStore = Record<string, LightRegionDescriptor | null>
+
+/** 柔光范围局部保存（PATCH）请求体。`sceneId` 缺省 / `studio-draft` 表示绘制页草稿。 */
+export type StudioLightRangesUpdatePayload = {
+  sceneId?: string
+  /** 打开编辑器时的基准快照；服务端据此做乐观冲突检测。 */
+  base: Record<string, LightRegionDescriptor | null>
+  /** 本次修改的灯具键 → 新描述符（`null` 表示恢复模型默认）。至少一条。 */
+  changes: Record<string, LightRegionDescriptor | null>
+}
+
+/** 柔光范围局部保存结果。 */
+export type StudioLightRangesUpdateResult = {
+  revision: number
+  overrides: LightRegionOverrides
+  archive: LightRangeArchiveStore
+}
+
+function readText(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function lightRangeErrorMessage(payload: unknown): string {
+  if (!payload || typeof payload !== 'object') return '照射范围保存失败。'
+  const data = payload as Record<string, unknown>
+  const detail = data.detail
+  if (readText(detail)) return readText(detail)
+  if (detail && typeof detail === 'object') {
+    const detailData = detail as Record<string, unknown>
+    for (const candidate of [detailData.message, detailData.reason]) {
+      if (readText(candidate)) return readText(candidate)
+    }
+  }
+  if (readText(data.message)) return readText(data.message)
+  return '照射范围保存失败。'
+}
+
+/** 局部保存柔光范围。超时会保留 `TimeoutError` 名字，供对话框提示「可以再次保存」。 */
+export async function patchStudioLightRanges(
+  payload: StudioLightRangesUpdatePayload,
+  options: { signal?: AbortSignal } = {},
+): Promise<StudioLightRangesUpdateResult> {
+  try {
+    const response = await apiPatch<StudioLightRangesUpdateResult>('/studio3d/light-ranges', payload, {
+      timeout: 15_000,
+      signal: options.signal,
+    })
+    return response.data
+  } catch (error: unknown) {
+    const failure = error as { code?: unknown; message?: unknown; response?: { status?: number; data?: unknown } }
+    if (failure?.code === 'ECONNABORTED' || /timeout/i.test(String(failure?.message || ''))) {
+      throw Object.assign(new Error('请求超时'), { name: 'TimeoutError' })
+    }
+    const status = failure?.response?.status
+    throw Object.assign(new Error(lightRangeErrorMessage(failure?.response?.data)), { status })
+  }
+}
 
 /** 后端装饰模型列表里的一条记录。 */
 export type DecorationModel = {

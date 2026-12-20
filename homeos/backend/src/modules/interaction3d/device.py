@@ -487,19 +487,24 @@ def validate_device_status_rules(status_rules: Any, fail_validation: Callable[[]
             fail_validation()
 
 
-def _fail_device(profile: Mapping[str, Any], model_type: str = "") -> NoReturn:
-    """设备类校验失败：文案带上设备类型与具体检查面，前端好定位。
-
-    床与沙发没有状态灯也没有吸风动画，检查面只剩「实体和布局」；
-    油烟机多一个吸风动画来源；其余家电是实体、布局与状态灯规则。
-    """
+def _device_failure_reason(model_type: str = "") -> str:
+    """设备类校验失败的对外文案（带设备类型与具体检查面，前端好定位）。"""
     if model_type in STATUS_INDICATOR_DISABLED_MODELS:
         reason = "实体和布局"
     elif model_type == "rangehood":
         reason = "实体、布局和吸风动画来源"
     else:
         reason = "实体、布局和状态灯规则"
-    raise HTTPException(422, detail=f"设备配置无效，请检查{reason}。")
+    return f"设备配置无效，请检查{reason}。"
+
+
+def _fail_device(profile: Mapping[str, Any], model_type: str = "") -> NoReturn:
+    """设备类校验失败：文案带上设备类型与具体检查面，前端好定位。
+
+    床与沙发没有状态灯也没有吸风动画，检查面只剩「实体和布局」；
+    油烟机多一个吸风动画来源；其余家电是实体、布局和状态灯规则。
+    """
+    raise HTTPException(422, detail=_device_failure_reason(model_type))
 
 
 def _validate_game_console_bindings(item: dict, model_type: str, fail: Callable[[], NoReturn]) -> None:
@@ -525,29 +530,34 @@ def _validate_game_console_bindings(item: dict, model_type: str, fail: Callable[
 
 def validate_device_bindings(ctx: ValidationContext, items: Any, model_type: str = "fridge") -> None:
     """一类家电的集合校验：白名单 / 身份 / 去重 / 布局 / 附加控制与状态灯。"""
-    profile = DEVICE_PROFILES[model_type]
-    fail = lambda: _fail_device(profile, model_type)  # noqa: E731 - 与其它校验器同形
+    _ = DEVICE_PROFILES[model_type]
+    reason = _device_failure_reason(model_type)
+
+    def fail() -> NoReturn:
+        ctx.fail(reason=reason)
+
     allowed_fields = DEVICE_FIELDS_BY_MODEL[model_type]
     if not isinstance(items, list):
         fail()
     seen_ids: set = set()
     seen_models: set = set()
-    for item in items:
-        if not isinstance(item, dict) or set(item) - allowed_fields:
-            fail()
-        if model_type in GAME_CONSOLE_ENTITY_DOMAINS:
-            _validate_game_console_bindings(item, model_type, fail)
-        if model_type == "smallcar":
-            _validate_smallcar_bindings(ctx, item, fail)
-        if model_type == "computer":
-            _validate_computer_bindings(ctx, item, fail)
-        if model_type == "pipelinewaterpurifier":
-            _validate_pipeline_dispenser_fields(item, fail)
-        if model_type in ANIMATION_MODEL_TYPES:
-            _validate_animation_bindings(item, model_type, fail)
-        _validate_device_item(ctx, item, fail, model_type)
-        if not _register_device_item(seen_ids, seen_models, item):
-            fail()
+    for index, item in enumerate(items):
+        with ctx.scope(index, item=item):
+            if not isinstance(item, dict) or set(item) - allowed_fields:
+                fail()
+            if model_type in GAME_CONSOLE_ENTITY_DOMAINS:
+                _validate_game_console_bindings(item, model_type, fail)
+            if model_type == "smallcar":
+                _validate_smallcar_bindings(ctx, item, fail)
+            if model_type == "computer":
+                _validate_computer_bindings(ctx, item, fail)
+            if model_type == "pipelinewaterpurifier":
+                _validate_pipeline_dispenser_fields(item, fail)
+            if model_type in ANIMATION_MODEL_TYPES:
+                _validate_animation_bindings(item, model_type, fail)
+            _validate_device_item(ctx, item, fail, model_type)
+            if not _register_device_item(seen_ids, seen_models, item):
+                fail()
 
 
 def _register_device_item(seen_ids: set, seen_models: set, item: dict) -> bool:

@@ -57,6 +57,7 @@ import {
 import { DEFAULT_BUTTON_SIZE as defaultButtonSize } from '@/studio/bridge/presets'
 import { applyLabelConfigPatch, labelPatchAffects } from '../state-update-plan'
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
+import { STUDIO_RANGE_SCENE_ID } from '@/studio/shared/scene/studio-light-ranges'
 import { createPopupExtras } from '../../panels/popup-extras'
 import { documentIdOf } from './entry-id'
 import { respondToStageDispose } from './stage-dispose'
@@ -1645,6 +1646,9 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           return
         }
         host.lastAppliedConfigId = data.configId
+        if (typeof data.projectId === 'string') host.projectId = data.projectId
+        if (typeof data.componentId === 'string') host.componentId = data.componentId
+        host.applyHaSource?.(data.haSource, data.haEpoch)
         // 「默认显示」必须在首次配置时落成实际的楼层 / 分类：这两项只是写进组件属性的配置值，舞台不读就等于没有 —— 改完刷新回来还是上次停的地方。只在挂载后的第一份 config（且非编辑态）生效，之后交给用户的手动切换，否则每条状态推送都会把页签拽回默认分类。
         const openingDefaults =
           !host.hasAutoSelectedFloors && !data.editing && !data.viewEditing
@@ -1688,6 +1692,14 @@ export function createHandleHostMessage(host: StageHandlersHost) {
             JSON.stringify(host.baseStageConfig.floorCameras) !== JSON.stringify(data.properties.floorCameras)) &&
             ((host.pendingFloorId = ''), (host.pendingModule = '')),
           (host.baseStageConfig = structuredClone(data.properties)),
+          String(data.properties?.sceneId || '') === STUDIO_RANGE_SCENE_ID &&
+            host.mountOptions.document?.lightRegionOverrides &&
+            typeof host.mountOptions.document.lightRegionOverrides === 'object' &&
+            !Array.isArray(host.mountOptions.document.lightRegionOverrides) &&
+            ((host.baseStageConfig.lightRegionOverrides = structuredClone(
+              host.mountOptions.document.lightRegionOverrides,
+            )),
+            (data.properties.lightRegionOverrides = structuredClone(host.mountOptions.document.lightRegionOverrides))),
           openingDefaults &&
             ((host.hasAutoSelectedFloors = true),
             host.mountOptions.document.floors.length > 1 &&
@@ -1922,7 +1934,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                     active: false,
                     requestId: data.requestId,
                   })
-              } else host.openRangeEditor(data.requestId)
+              } else host.openRangeEditor(data.requestId, data.fixtureId)
             }
           } else {
             if (data.type === 'range-save-result') host.rangeEditorHandle?.setSaveStatus?.(data.error || '')
@@ -1958,11 +1970,14 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                       })
                   else {
                     if (data.type === 'states') {
-                      typeof data.haSource === 'string' && (host.haSource = data.haSource)
+                      const haSourceChanged =
+                        host.applyHaSource?.(data.haSource, data.haEpoch, data.patch !== true) === true
                       host.switchStatusSource?.(data.haSource)
                       host.updateVacuumHaSession?.(data.haSource, data.haEpoch)
-                      const stateUpdatePlan =
-                          data.patch === true ? host.stateUpdatePlanner.plan(host.options, data.states) : null,
+                      const statesArePatch = data.patch === true && !haSourceChanged,
+                        stateUpdatePlan = statesArePatch
+                          ? host.stateUpdatePlanner.plan(host.options, data.states)
+                          : null,
                         snapshotLightState = (patchedEntityId: any) =>
                           JSON.stringify([
                             host.resolveDeviceState(patchedEntityId),
@@ -1974,17 +1989,16 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                             snapshotLightState(lightOnlyId),
                           ]),
                         )
-                      ;(host.deviceStates =
-                        data.patch === true
-                          ? {
-                              ...host.deviceStates,
-                              ...(data.states || {}),
-                            }
-                          : data.states || {}),
+                      ;(host.deviceStates = statesArePatch
+                        ? {
+                            ...host.deviceStates,
+                            ...(data.states || {}),
+                          }
+                        : data.states || {}),
                         host.syncAirConditionerHistory(stateUpdatePlan)
-                      host.observeStatusHistory?.(host.deviceStates, data.patch === true ? data.states || {} : null)
+                      host.observeStatusHistory?.(host.deviceStates, statesArePatch ? data.states || {} : null)
                       for (const patchedLightItem of host.options.lights || [])
-                        (data.patch !== true || Object.hasOwn(data.states || {}, patchedLightItem.entityId)) &&
+                        (!statesArePatch || Object.hasOwn(data.states || {}, patchedLightItem.entityId)) &&
                           host.vector.reconcile(
                             patchedLightItem.entityId,
                             host.resolveDeviceState(patchedLightItem.entityId),
@@ -2008,11 +2022,12 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                         host.updateDevicePanel?.()
                       } else if (data.type === 'status-history-states') {
                         // 同款：只把整份历史快照存下来并预热迟滞记忆，不改渲染结果、不主动重算（渲染仍读 `states`）。
-                        typeof data.haSource === 'string' && (host.haSource = data.haSource)
+                        const historySourceChanged =
+                          host.applyHaSource?.(data.haSource, data.haEpoch, data.patch !== true) === true
                         host.switchStatusSource?.(data.haSource)
                         host.updateVacuumHaSession?.(data.haSource, data.haEpoch)
                         host.statusHistoryStates =
-                          data.patch === true
+                          data.patch === true && !historySourceChanged
                             ? { ...(host.statusHistoryStates || host.deviceStates), ...(data.states || {}) }
                             : data.states || {}
                         host.seedStatusHistory()

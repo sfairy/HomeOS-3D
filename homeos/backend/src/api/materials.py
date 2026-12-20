@@ -56,7 +56,10 @@ def list_materials(request: Request, _viewer: LicensedViewer) -> dict:
 async def upload_material(request: Request, _user: LicensedUser) -> dict:
     require_license_feature(request, feature_codes.FEATURE_ASSETS)
     store = _store(request)
-    name = request.query_params.get("name", "")
+    from urllib.parse import unquote
+
+    header_name = unquote(request.headers.get("x-file-name", "") or "").strip()
+    name = request.query_params.get("name", "") or header_name
     category = request.query_params.get("category", "")
     target = request.query_params.get("target", "standard")
     hex_id = uuid4().hex

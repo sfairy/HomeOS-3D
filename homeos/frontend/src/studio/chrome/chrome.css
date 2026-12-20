@@ -272,59 +272,6 @@ html.editor-viewport-fit body {
   font-variant-numeric: tabular-nums;
 }
 
-.sc-shortcuts-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-studio-shortcuts);
-  display: grid;
-  place-items: center;
-  padding: var(--wk-space-4);
-  background: var(--wk-overlay);
-  backdrop-filter: blur(6px);
-}
-
-.sc-shortcuts-card {
-  width: min(440px, calc(var(--hos-screen-w, 100vw) - 32px));
-  max-height: calc(var(--hos-screen-h, 100dvh) - 48px);
-  overflow: auto;
-  padding: var(--wk-pad-card);
-  border: var(--wk-hairline-width, 1px) solid var(--wk-line);
-  border-radius: var(--wk-radius-dialog);
-  background: var(--wk-panel-bg-solid);
-  box-shadow: var(--wk-shadow-dialog);
-}
-
-.sc-shortcuts-card h3 {
-  margin: 0 0 var(--wk-space-3);
-  font-size: var(--wk-fs-title);
-  line-height: var(--wk-lh-tight);
-}
-
-.sc-shortcuts-card dl {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--wk-space-2) var(--wk-space-4);
-  margin: 0;
-  font-size: var(--wk-fs-base);
-}
-
-.sc-shortcuts-card__actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: var(--wk-space-4);
-}
-
-.sc-shortcuts-card dt {
-  color: var(--wk-muted);
-}
-
-.sc-shortcuts-card dd {
-  margin: 0;
-  color: var(--wk-ink);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
 .sc-workflow {
   display: flex;
   flex-wrap: nowrap;

@@ -216,26 +216,6 @@ function isStudioCompatRestoreCoolingDown(): boolean {
   return failedAt > 0 && Date.now() - failedAt <= RESTORE_FAILED_COOLDOWN_MS
 }
 
-/** 撤销一条刚记录的故障 —— 上下文**恢复成功**时调用。一次 GPU 复位后浏览器会把上下文还回来（`webglcontextrestored`），画面自己恢复了，就不该算进「崩溃循环」；否则一次「睡眠唤醒 / 显示器切换」造成的瞬时丢失会累积成分钟级的永久低画质。 */
-export function forgiveStudioGpuIncident(kind: StudioGpuIncidentKind, withinMs = 60 * 1000): void {
-  const store = storage()
-  if (!store) return
-  const now = Date.now()
-  let hasForgiven = false
-  const remaining = readStudioGpuIncidents().filter((incident) => {
-    if (incident.kind !== kind || now - incident.at > withinMs) return true
-    hasForgiven = true
-    return false
-  })
-  if (!hasForgiven) return
-  try {
-    store.setItem(INCIDENTS_STORAGE_KEY, JSON.stringify(remaining))
-  } catch {
-    /* 写不进去就让它自然过期 */
-  }
-  invalidateCompatDecision()
-}
-
 /** 窗口内连续崩溃 → true。用户声明「已修好」之前的旧事件不参与判定。 */
 function isStudioGpuCrashLoop(): boolean {
   const now = Date.now()

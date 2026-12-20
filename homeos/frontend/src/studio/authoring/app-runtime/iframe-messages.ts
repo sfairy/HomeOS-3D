@@ -1,5 +1,11 @@
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
-import { fetchMaterialTheme } from '../materials/material-theme-source'
+import {
+  fetchMaterialTheme,
+  MATERIAL_THEMES_CHANGED_KEY,
+  normalizeMaterialThemeId,
+} from '../materials/material-theme-source'
+import { cacheMaterialTheme } from '../materials/material-theme-entries'
+import { writeDocumentMaterialThemeReference } from '../materials/material-theme-binding'
 import { AUTO_DIAGRAM_APPEARANCE_MESSAGE } from '../plan/auto-diagram-state'
 import { CAMERA_FOCAL_LENGTH_DEFAULT, clampCameraFocalLength } from '../scene/camera-constraints'
 import { saveEmbeddedBaseLighting, type StudioApiFetch, type EmbeddedBaseLightingTarget } from '../lights/lighting'
@@ -52,6 +58,20 @@ export function bindAutoDiagramMessages(deps: Record<string, any>): void {
   appCtx.orbitControls?.addEventListener?.('end', () =>
     scheduleAutoDiagramCameraStatePost(cameraBridgeDeps, cameraBridgeState),
   )
+  // 当前外观主题以编辑器运行上下文为准：主题删除 / 切换 / 库刷新后都会推进到这里，
+  // 不能固守父页面某一条历史消息里的 id（否则删除当前主题后自动导图仍会请求已删主题）。
+  const currentAppearanceThemeId = () =>
+    normalizeMaterialThemeId((deps.applyMaterialThemeRuntime as any)?.appCtx?.materialThemeId)
+  const refreshAutoDiagramAppearance = () => {
+    if (!isAutoDiagramEmbed) return
+    void applyAutoDiagramAppearanceMessage(deps as unknown as AutoDiagramAppearanceDeps, {
+      materialThemeId: currentAppearanceThemeId() ?? '',
+    })
+  }
+  globalThis.addEventListener?.('hb-material-themes-changed', refreshAutoDiagramAppearance)
+  globalThis.addEventListener?.('storage', (storageEvent) => {
+    if (!storageEvent.key || storageEvent.key === MATERIAL_THEMES_CHANGED_KEY) refreshAutoDiagramAppearance()
+  })
   window.addEventListener('message', (cameraBridgeEvent) => {
     if (!isAutoDiagramEmbed || cameraBridgeEvent.origin !== window.location.origin) return
     const cameraBridgeData = cameraBridgeEvent.data
@@ -141,7 +161,7 @@ export function bindAutoDiagramMessages(deps: Record<string, any>): void {
 
 /** 外观消息落地：把材质主题应用到预览场景。主题是**独立持久化**的，这里现取一次（不缓存）：切主题的频率极低，而缓存会让「主题在另一个标签页被改」在预览里看不到。 */
 interface AutoDiagramAppearanceDeps {
-  applyEditorMaterialTheme: (runtime: unknown, theme: unknown) => void
+  applyEditorMaterialTheme: (runtime: unknown, theme: unknown, options?: unknown) => void
   applyMaterialThemeRuntime: unknown
 }
 
@@ -149,12 +169,26 @@ async function applyAutoDiagramAppearanceMessage(
   deps: AutoDiagramAppearanceDeps,
   message: Record<string, unknown>,
 ): Promise<void> {
-  const themeId = typeof message.materialThemeId === 'string' ? message.materialThemeId : ''
+  const normalizedId = normalizeMaterialThemeId(message.materialThemeId)
+  const runtime = deps.applyMaterialThemeRuntime as any
   try {
-    const theme = themeId ? await fetchMaterialTheme(themeId) : null
-    deps.applyEditorMaterialTheme(deps.applyMaterialThemeRuntime, theme)
+    const theme = normalizedId ? await fetchMaterialTheme(normalizedId) : null
+    if (theme) cacheMaterialTheme(theme)
+    deps.applyEditorMaterialTheme(runtime, theme, { writeDocument: false, transition: false })
+    // 父页面消息 / 主题删除后同步文档引用与有效基底，保证自动导图与编辑器当前主题一致。
+    if (theme) {
+      writeDocumentMaterialThemeReference(runtime, theme.id, {
+        markDirty: false,
+        writeLocal: true,
+        sceneStyle: theme.baseStyle,
+      })
+    } else {
+      // 无主题 / 主题已不存在：清引用并回退当前基底。
+      writeDocumentMaterialThemeReference(runtime, null, { markDirty: false, writeLocal: true })
+    }
+    runtime.refreshSceneRender?.({ scene: true, shadows: false })
   } catch {
-    // 主题拉不到（网络 / 已删除）：保持当前观感，不打断预览。
+    // 主题拉不到（网络）：保持当前观感，不打断预览。
   }
 }
 

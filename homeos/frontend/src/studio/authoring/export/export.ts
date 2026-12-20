@@ -27,8 +27,11 @@ import {
 } from './presets'
 import { syncControlValue } from '../editor-ui/controls'
 import { materialThemeController } from '../materials/material-theme'
-import { fetchMaterialTheme } from '../materials/material-theme-source'
+import { fetchMaterialTheme, normalizeMaterialThemeId } from '../materials/material-theme-source'
+import { cacheMaterialTheme, removeCachedMaterialTheme } from '../materials/material-theme-entries'
 import { applyEditorMaterialTheme } from '../materials/material-theme-binding'
+import { applyPreviewStyle, persistSceneStylePreference, syncPreviewStyleSelect } from '../editor-ui/preview-style'
+import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { syncStudioSelect } from '../editor-ui/widgets'
 import { finite, normalizeLabelText } from '../loaders/normalization'
 import { stripExportFields } from '../lights/strip-light'
@@ -1023,17 +1026,43 @@ export function buildExportPreset(runtime: StudioAppRuntime, { name: presetName 
 /**
  * 把导出档位里的材质主题恢复到场景。
  *
- * 主题是独立持久化的，这里现取一次；失败静默 —— 档位里的主题被删掉时，
- * 场景保持当前观感比报错更合理（导出本身不受影响）。
+ * 档位里的主题已不存在（或档位本身没有主题）时回退到预设基底（文档基底风格）并提示；
+ * 网络错误保留当前观感并提示，不打断导出流程。
  */
 async function applyExportPresetMaterialTheme(runtime: StudioAppRuntime, themeId: unknown): Promise<void> {
-  if (typeof themeId !== 'string' || !/^mtheme:[0-9a-f]{32}$/.test(themeId)) return
-  try {
-    const theme = await fetchMaterialTheme(themeId)
-    if (theme) applyEditorMaterialTheme(runtime, theme)
-  } catch {
-    // 主题不可用：保持当前观感。
+  const id = normalizeMaterialThemeId(themeId)
+  const fallbackBaseStyle = normalizeSceneStyle(runtime.appCtx.studioProject?.sceneStyle ?? runtime.appCtx.sceneStyle)
+  const fallbackToBase = (notify: boolean) => {
+    materialThemeController().setTheme(null)
+    applyPreviewStyle(runtime, fallbackBaseStyle, { persist: false, transition: false, force: true })
+    applyEditorMaterialTheme(runtime, null, { writeDocument: false, transition: false })
+    persistSceneStylePreference(fallbackBaseStyle)
+    syncPreviewStyleSelect(runtime as never)
+    syncExportSceneStyleLabel(runtime)
+    runtime.refreshSceneRender?.({ scene: true, shadows: false })
+    if (notify) runtime.showToast?.('预设引用的材质主题已不存在，已回退基底风格。', 'warning')
   }
+  if (!id) {
+    fallbackToBase(false)
+    return
+  }
+  let theme = null
+  try {
+    theme = await fetchMaterialTheme(id)
+  } catch {
+    runtime.showToast?.('无法载入预设引用的材质主题，已保持当前观感。', 'warning')
+    return
+  }
+  if (!theme) {
+    removeCachedMaterialTheme(id)
+    fallbackToBase(true)
+    return
+  }
+  cacheMaterialTheme(theme)
+  applyEditorMaterialTheme(runtime, theme, { writeDocument: false, transition: false })
+  syncPreviewStyleSelect(runtime as never)
+  syncExportSceneStyleLabel(runtime)
+  runtime.refreshSceneRender?.({ scene: true, shadows: false })
 }
 
 export function importCameraPreset(runtime: StudioAppRuntime, cameraPresetSpec: any) {

@@ -18,6 +18,10 @@ export interface StudioAppContext {
   isLockMoving: boolean
   lockMoveCount: number
   sceneStyle: string
+  /** 当前生效的自定义材质主题 id（`null` = 只用基底风格）。 */
+  materialThemeId: string | null
+  /** 材质主题工作台预览会话进行中：3D 编辑交互让位给预览点选 / 相机导航。 */
+  materialThemePreviewing: boolean
   wallOpacityValue: any
   isBackgroundMoving: boolean
   backgroundThemeName: string
@@ -242,6 +246,8 @@ export function createStudioAppContext(): StudioAppContext {
     isLockMoving: false,
     lockMoveCount: 0,
     sceneStyle: 'default',
+    materialThemeId: null,
+    materialThemePreviewing: false,
     wallOpacityValue: null,
     isBackgroundMoving: false,
     backgroundThemeName: 'grid',

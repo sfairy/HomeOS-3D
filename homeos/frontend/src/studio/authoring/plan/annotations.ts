@@ -8,13 +8,7 @@ import {
   type Point,
 } from './placement-math'
 import { overlapArea } from '@/kernel/format/numeric'
-import type {
-  LightRangeArchiveEntry,
-  LightRangeArchiveStore,
-  LightRegionDescriptor,
-  LightRegionOverrides,
-  LightRegionOverrideStore,
-} from '@/domain/api/studio'
+import type { LightRangeArchiveStore, LightRegionDescriptor, LightRegionOverrides } from '@/domain/api/studio'
 
 /**
  * 接触阴影的位姿解析器：给一根节点返回「阴影烘焙时用的世界矩阵」。
@@ -558,24 +552,21 @@ export type {
   LightRegionOverrideStore,
 } from '@/domain/api/studio'
 
-const MAX_SCENES = 64
-const MAX_REGIONS_PER_SCENE = 512
-const MAX_ARCHIVE_ENTRIES = 200
-const MAX_KEY_LENGTH = 96
-const MAX_ROTATION = 180
-
-const PROFILE_KEYS = new Set([
-  'shape',
-  'width',
-  'depth',
-  'rotation',
-  'softness',
-  'heightMin',
-  'heightMax',
-  'offsetX',
-  'offsetZ',
-  'moveCenter',
-])
+const MAX_REGION_KEY_LENGTH = 2048
+const MAX_REGION_ENTRIES = 1024
+const REGION_SHAPES = new Set(['circle', 'square', 'ellipse', 'strip'])
+const REGION_DIMENSION_BOUNDS = {
+  width: [0.5, 20],
+  depth: [0.5, 20],
+} as const
+const REGION_OPTIONAL_BOUNDS = {
+  offsetX: [-100, 100],
+  offsetZ: [-100, 100],
+  heightAbove: [0, 20],
+  heightBelow: [0, 20],
+  heightMin: [0, 20],
+  heightMax: [0, 20],
+} as const
 
 function toNumber(value: unknown): number | undefined {
   if (value === null || value === undefined || value === '') return undefined
@@ -583,72 +574,66 @@ function toNumber(value: unknown): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined
 }
 
-function clampOptional(value: number | undefined, min: number, max: number): number | undefined {
-  return value === undefined ? undefined : value < min ? min : value > max ? max : value
+function clampNumber(value: number, min: number, max: number): number {
+  return value < min ? min : value > max ? max : value
 }
 
-/** 数值字段名（`NUMERIC_FIELDS` 的键只可能是这几个）。 */
-type NumericProfileKey = 'width' | 'depth' | 'rotation' | 'softness' | 'heightMin' | 'heightMax' | 'offsetX' | 'offsetZ'
-
-/** 数值字段表：顺序即写回顺序。 */
-const NUMERIC_FIELDS: ReadonlyArray<readonly [NumericProfileKey, number, number]> = [
-  ['width', 0.5, 20],
-  ['depth', 0.5, 20],
-  ['rotation', -MAX_ROTATION, MAX_ROTATION],
-  ['softness', 5, 100],
-  ['heightMin', 0, 20],
-  ['heightMax', 0, 20],
-  ['offsetX', -50, 50],
-  ['offsetZ', -50, 50],
-]
-
-function normalizeShape(value: unknown): LightRegionDescriptor['shape'] | undefined {
-  return value === 'circle' || value === 'square' || value === 'strip' ? value : undefined
-}
-
-function applyNumericFields(target: LightRegionDescriptor, source: Record<string, unknown>): void {
-  for (const [key, min, max] of NUMERIC_FIELDS) {
-    const value = clampOptional(toNumber(source[key]), min, max)
-    if (value !== undefined) target[key] = value
+/** 灯具键必须是紧凑 JSON 二元数组 `[floorId, fixtureId]`（与后端 `light_region_key` 一致）。 */
+function isLightRegionKey(key: unknown): key is string {
+  if (typeof key !== 'string' || !key || key.length > MAX_REGION_KEY_LENGTH) return false
+  try {
+    const pair = JSON.parse(key)
+    return (
+      Array.isArray(pair) &&
+      pair.length === 2 &&
+      pair.every((part) => typeof part === 'string' && part.length > 0 && part.length <= 128) &&
+      JSON.stringify(pair) === key
+    )
+  } catch {
+    return false
   }
 }
 
-/** 最低照到 ≤ 最高照到：与编辑器一致，冲突时把最高抬到最低之上。 */
-function normalizeHeightOrder(descriptor: LightRegionDescriptor): void {
-  const { heightMin, heightMax } = descriptor
-  if (heightMin === undefined || heightMax === undefined || heightMax >= heightMin) return
-  descriptor.heightMax = heightMin
-}
-
-/**
- * 单个区域描述符净化。
- *
- * 只保留已知字段（`PROFILE_KEYS`），数值按绘制面板的输入范围夹取 —— 与后端
- * `valid_light_region_overrides` 同一口径，避免「前端能存、后端拒收」。
- */
+/** 单个柔光描述符净化：缺必填字段或形状非法时丢弃，其余按后端区间夹取/归一。 */
 function normalizeLightRegionDescriptor(raw: unknown): LightRegionDescriptor | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const source = raw as Record<string, unknown>
-  // 全是未知键时视为「没有描述符」：存档里不堆无用对象。
-  if (!Object.keys(source).some((key) => PROFILE_KEYS.has(key))) return null
-  const descriptor: LightRegionDescriptor = {}
-  const shape = normalizeShape(source.shape)
-  if (shape) descriptor.shape = shape
-  applyNumericFields(descriptor, source)
-  normalizeHeightOrder(descriptor)
-  if (typeof source.moveCenter === 'boolean') descriptor.moveCenter = source.moveCenter
-  // 只有 `shape` 的空对象等价于「没有描述符」，直接丢弃，省得存档里堆 `{}`。
-  return Object.keys(descriptor).length ? descriptor : null
+  const shape = source.shape
+  if (typeof shape !== 'string' || !REGION_SHAPES.has(shape)) return null
+  const width = toNumber(source.width)
+  const depth = toNumber(source.depth)
+  const rotation = toNumber(source.rotation)
+  if (width === undefined || depth === undefined || rotation === undefined) return null
+  const descriptor: LightRegionDescriptor = {
+    shape: shape as LightRegionDescriptor['shape'],
+    width: clampNumber(width, REGION_DIMENSION_BOUNDS.width[0], REGION_DIMENSION_BOUNDS.width[1]),
+    depth: clampNumber(depth, REGION_DIMENSION_BOUNDS.depth[0], REGION_DIMENSION_BOUNDS.depth[1]),
+    rotation: (((rotation % 360) + 540) % 360) - 180,
+    softness: clampNumber(toNumber(source.softness) ?? 1, 0.05, 1),
+  }
+  for (const [field, [min, max]] of Object.entries(REGION_OPTIONAL_BOUNDS)) {
+    const value = toNumber(source[field])
+    if (value !== undefined) (descriptor as Record<string, unknown>)[field] = clampNumber(value, min, max)
+  }
+  if (
+    typeof descriptor.heightMin === 'number' &&
+    typeof descriptor.heightMax === 'number' &&
+    descriptor.heightMax < descriptor.heightMin
+  ) {
+    descriptor.heightMax = descriptor.heightMin
+  }
+  if (typeof source.moveCenterEnabled === 'boolean') descriptor.moveCenterEnabled = source.moveCenterEnabled
+  return descriptor
 }
 
-/** 单个场景的 `regionKey → descriptor` 净化。 */
-function normalizeLightRegionOverridesForScene(raw: unknown): LightRegionOverrides {
+/** 草稿里的 `fixtureKey → descriptor` 净化（丢掉非法键/描述符与超过上限的条目）。 */
+export function normalizeLightRegionOverrides(raw: unknown): LightRegionOverrides {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
   const overrides: LightRegionOverrides = {}
   let count = 0
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (count >= MAX_REGIONS_PER_SCENE) break
-    if (!key || key.length > MAX_KEY_LENGTH) continue
+    if (count >= MAX_REGION_ENTRIES) break
+    if (!isLightRegionKey(key)) continue
     const descriptor = normalizeLightRegionDescriptor(value)
     if (!descriptor) continue
     overrides[key] = descriptor
@@ -657,61 +642,24 @@ function normalizeLightRegionOverridesForScene(raw: unknown): LightRegionOverrid
   return overrides
 }
 
-/** `sceneId → overrides` 的整表净化（丢掉空场景，避免存档膨胀）。 */
-export function normalizeLightRegionOverrides(raw: unknown): LightRegionOverrideStore {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
-  const store: LightRegionOverrideStore = {}
-  let scenes = 0
-  for (const [sceneId, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (scenes >= MAX_SCENES) break
-    if (!sceneId || sceneId.length > MAX_KEY_LENGTH) continue
-    const overrides = normalizeLightRegionOverridesForScene(value)
-    if (!Object.keys(overrides).length) continue
-    store[sceneId] = overrides
-    scenes++
-  }
-  return store
-}
-
-/** 键长度受限的字符串：超长视为无效（返回空串）。 */
-function boundedKey(value: unknown): string {
-  const key = String(value || '')
-  return key.length > MAX_KEY_LENGTH ? '' : key
-}
-
-/** 单条撤销记录净化；结构不完整返回 null。 */
-function normalizeArchiveEntry(rawEntry: unknown): LightRangeArchiveEntry | null {
-  if (!rawEntry || typeof rawEntry !== 'object') return null
-  const entry = rawEntry as Record<string, unknown>
-  const floorId = boundedKey(entry.floorId)
-  const itemId = boundedKey(entry.itemId)
-  if (!floorId || !itemId) return null
-  const previous = entry.previous === null ? null : normalizeLightRegionDescriptor(entry.previous)
-  return { floorId, itemId, previous, at: toNumber(entry.at) ?? 0 }
-}
-
-/** 单个场景的撤销记录：结构净化 + 按时间升序 + 截断到上限。 */
-function normalizeArchiveScene(value: unknown): LightRangeArchiveEntry[] {
-  if (!Array.isArray(value)) return []
-  const entries: LightRangeArchiveEntry[] = []
-  for (const rawEntry of value) {
-    const entry = normalizeArchiveEntry(rawEntry)
-    if (entry) entries.push(entry)
-  }
-  entries.sort((left, right) => left.at - right.at)
-  return entries.slice(-MAX_ARCHIVE_ENTRIES)
-}
-
-/** 撤销记录净化：只保留结构完整的条目，按时间升序、超出上限时丢最旧的。 */
+/** 撤销归档净化：`fixtureKey → descriptor | null`，空/非法条目丢弃。 */
 export function normalizeLightRangeArchive(raw: unknown): LightRangeArchiveStore {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
-  const store: LightRangeArchiveStore = {}
-  for (const [sceneId, value] of Object.entries(raw as Record<string, unknown>)) {
-    const entries = normalizeArchiveScene(value)
-    if (!boundedKey(sceneId) || !entries.length) continue
-    store[sceneId] = entries
+  const archive: LightRangeArchiveStore = {}
+  let count = 0
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (count >= MAX_REGION_ENTRIES) break
+    if (!isLightRegionKey(key)) continue
+    if (value === null) {
+      archive[key] = null
+    } else {
+      const descriptor = normalizeLightRegionDescriptor(value)
+      if (!descriptor) continue
+      archive[key] = descriptor
+    }
+    count++
   }
-  return store
+  return archive
 }
 
 /** 框料向洞口内收一圈，避免和墙面共面闪烁。 */

@@ -5,6 +5,7 @@ import { applyTextureQuality } from '../render-kit/texture-quality'
 import { createWarmTelevisionGlass } from '@/studio/shared/scene/television'
 import { drawTelevisionPoster } from '@/studio/shared/scene/television'
 import { box } from './mesh-shorthand'
+import { createNativeDeviceMaterial } from '../materials/natural-wood/native-materials'
 
 /**
  * 单杆晾衣架开孔挂板的几何常量。
@@ -78,7 +79,7 @@ function createSingleAirerModel(three: any, airerConfig: any, palette: any) {
   const materialsByRole = Object.fromEntries(
       ['body', 'soft', 'dark', 'metal'].map((materialSlot) => [
         materialSlot,
-        new three.MeshStandardMaterial({
+        createNativeDeviceMaterial(three, 'airer', materialSlot, palette, {
           color: (materialColors as any)[materialSlot],
           roughness: materialSlot === 'metal' || materialSlot === 'dark' ? 0.4 : 0.72,
           metalness: materialSlot === 'metal' || materialSlot === 'dark' ? 0.45 : 0.06,
@@ -196,7 +197,7 @@ export function createAirerModel(
   const materialsByRole = Object.fromEntries(
       ['body', 'soft', 'dark', 'trim'].map((materialSlot) => [
         materialSlot,
-        new three.MeshStandardMaterial({
+        createNativeDeviceMaterial(three, 'airer', materialSlot, palette, {
           color: (materialColors as any)[materialSlot],
           roughness: materialSlot === 'dark' ? 0.55 : 0.75,
           metalness: materialSlot === 'dark' ? 0.18 : 0.04,
@@ -738,7 +739,7 @@ export function createFanModel(
         .filter(([entryKey]) => entryKey !== 'ground')
         .map(([slotKey, slotColor]) => [
           slotKey,
-          new three.MeshStandardMaterial({
+          createNativeDeviceMaterial(three, 'fan', slotKey, theme, {
             color: slotColor,
             roughness: slotKey === 'stem' ? 0.48 : 0.64,
             metalness: slotKey === 'dark' ? 0.13 : 0.04,
@@ -1135,18 +1136,18 @@ export function createSpeakerModel(
       )
     }),
     weaveTexture = speakerWeaveEntry.texture
-  const createMaterial = (baseColor: any, roughness = 0.65, metalness = 0) =>
-      new three.MeshStandardMaterial({
+  const createMaterial = (role: string, baseColor: any, roughness = 0.65, metalness = 0) =>
+      createNativeDeviceMaterial(three, 'speaker', role, options, {
         color: baseColor,
         roughness: roughness,
         metalness: metalness,
       }),
-    bodyMaterial = createMaterial(isWarmWood ? options.furnitureLight : options.appliance, 0.92)
+    bodyMaterial = createMaterial('fabric', isWarmWood ? options.furnitureLight : options.appliance, 0.92)
   ;(bodyMaterial.bumpMap = weaveTexture), (bodyMaterial.bumpScale = 0.00022)
-  const footRingMaterial = createMaterial(isWarmWood ? options.wood : options.applianceDark, 0.52, 0.08),
-    topPlateMaterial = createMaterial(isWarmWood ? options.appliance : options.applianceDark, 0.53, 0.05),
-    darkMaterial = createMaterial(options.applianceDark, 0.8),
-    accentMaterial = createMaterial(isWarmWood ? options.woodDark : options.applianceSoft, 0.5),
+  const footRingMaterial = createMaterial('trim', isWarmWood ? options.wood : options.applianceDark, 0.52, 0.08),
+    topPlateMaterial = createMaterial('top', isWarmWood ? options.appliance : options.applianceDark, 0.53, 0.05),
+    darkMaterial = createMaterial('seam', options.applianceDark, 0.8),
+    accentMaterial = createMaterial('icons', isWarmWood ? options.woodDark : options.applianceSoft, 0.5),
     speakerGroup = new three.Group()
   function addMesh(meshGeometry: any, meshMaterial: any, positionX = 0, positionY = 0, positionZ = 0) {
     const partMesh = new three.Mesh(meshGeometry, meshMaterial)
@@ -1201,8 +1202,10 @@ export function createSpeakerModel(
       ],
       bodyMaterial,
     )
-  const speakerGrilleBackgroundColor = isWarmWood ? options.furnitureLight : options.appliance,
-    speakerGrilleHoleColor = isWarmWood ? options.solidDoorFrame : options.applianceDark,
+  const speakerGrilleBackgroundColor =
+      options.naturalWood === true ? 13878185 : isWarmWood ? options.furnitureLight : options.appliance,
+    speakerGrilleHoleColor =
+      options.naturalWood === true ? 11115911 : isWarmWood ? options.solidDoorFrame : options.applianceDark,
     speakerGrilleCacheKey = 'grille:' + speakerGrilleBackgroundColor + '|' + speakerGrilleHoleColor,
     speakerGrilleCanvas = createGrilleCanvas(document, speakerGrilleBackgroundColor, speakerGrilleHoleColor),
     speakerGrilleEntry = sharedTextureEntry(document, speakerGrilleCacheKey, () => {

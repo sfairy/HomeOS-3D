@@ -1,4 +1,5 @@
 import { applyReviewedShells } from '../scene/shells/reviewed-shells'
+import { createNativeDeviceMaterial } from '../materials/natural-wood/native-materials'
 
 export function addSecurityModel(
   three: any,
@@ -9,25 +10,30 @@ export function addSecurityModel(
   { pruneShell = false }: { pruneShell?: boolean } = {},
 ) {
   const { width: modelWidth, depth: modelDepth, height: modelHeight } = modelSpec,
-    materialsByRole = {
-      shell: new three.MeshStandardMaterial({
+    createMaterial = (materialRole: string, params: Record<string, unknown>) =>
+      createNativeDeviceMaterial(three, modelSpec.type, materialRole, colorPalette, params),
+    materialsByRole: Record<string, any> = {
+      shell: createMaterial('shell', {
         color: colorPalette.applianceSoft ?? colorPalette.furnitureLight,
         roughness: 0.5,
       }),
-      trim: new three.MeshStandardMaterial({
+      trim: createMaterial('trim', {
         color: colorPalette.appliance ?? colorPalette.furniture,
         roughness: 0.42,
       }),
-      dark: new three.MeshStandardMaterial({
+      dark: createMaterial('dark', {
         color: colorPalette.applianceDark ?? colorPalette.furnitureDark,
         roughness: 0.23,
         metalness: 0.12,
       }),
-      lens: new three.MeshStandardMaterial({
+      lens: createMaterial('lens', {
         color: colorPalette.furnitureDark,
         roughness: 0.12,
         metalness: 0.3,
       }),
+      ...(colorPalette.naturalWood === true && modelSpec.type === 'presence'
+        ? { window: createMaterial('window', {}) }
+        : {}),
     },
     addMeshPart = (
       meshGeometry: any,
@@ -142,7 +148,7 @@ export function addSecurityModel(
         -Math.PI * 0.36,
         Math.PI * 0.72,
       ),
-      'trim',
+      colorPalette.naturalWood === true ? 'window' : 'trim',
       0,
       modelHeight * 0.755,
       0,

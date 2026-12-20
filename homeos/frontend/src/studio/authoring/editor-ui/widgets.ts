@@ -96,7 +96,7 @@ export function syncStudioSelect(selectElement: any) {
     ),
     selectElement.disabled && closeStudioSelect(selectRecord)
 }
-export function enhanceStudioSelect(nativeSelectElement: any) {
+export function enhanceStudioSelect(nativeSelectElement: any, options: { menuRoot?: HTMLElement | null } = {}) {
   if (!nativeSelectElement || selectRecordsBySelect.has(nativeSelectElement)) return
   const wrapperElement = document.createElement('div')
   ;(wrapperElement.className = 'studio-select'),
@@ -116,22 +116,30 @@ export function enhanceStudioSelect(nativeSelectElement: any) {
     menuElement.setAttribute('role', 'listbox'),
     (menuElement.hidden = true),
     triggerButton.setAttribute('aria-controls', menuElement.id),
-    wrapperElement.append(triggerButton),
-    // `data-floating-menu` 的元素（预览标题行的风格选择器）菜单挂到 body：它所在容器是 overflow:hidden 的，菜单留在里面会被裁掉。
-    nativeSelectElement.hasAttribute('data-floating-menu')
-      ? (menuElement.classList.add('studio-select-floating-menu'), document.body.append(menuElement))
-      : wrapperElement.append(menuElement)
+    wrapperElement.append(triggerButton)
+  // `data-floating-menu` 的元素菜单挂到外部：它所在容器是 overflow:hidden 的，菜单留在里面会被裁掉。
+  // 默认挂 body；模态 `<dialog>` 必须把 `menuRoot` 指向自身 —— 顶层（top layer）会盖住普通 body 子节点。
+  const isFloatingMenu = nativeSelectElement.hasAttribute('data-floating-menu')
+  const menuHome = isFloatingMenu ? (options.menuRoot ?? document.body) : null
+  if (isFloatingMenu && menuHome) {
+    menuElement.classList.add('studio-select-floating-menu')
+    menuHome.append(menuElement)
+  } else {
+    wrapperElement.append(menuElement)
+  }
   const selectComponent: {
     select: any
     wrapper: HTMLElement
     trigger: HTMLElement
     menu: HTMLElement
+    menuHome: HTMLElement | null
     [key: string]: any
   } = {
     select: nativeSelectElement,
     wrapper: wrapperElement,
     trigger: triggerButton,
     menu: menuElement,
+    menuHome,
   }
   selectRecordsBySelect.set(nativeSelectElement, selectComponent),
     triggerButton.addEventListener('click', (triggerClickEvent) => {
@@ -165,17 +173,22 @@ function disposeStudioSelect(enhancedSelect: Element) {
   if (!boundSelectRecord) return
   openSelectRecord === boundSelectRecord && closeStudioSelect(boundSelectRecord),
     boundSelectRecord.observer.disconnect(),
-    // 浮动菜单挂在 body 上，不随 wrapper / 面板一起消失：不显式移除就会每次 boot 漏一个。
-    boundSelectRecord.menu.parentElement === document.body && boundSelectRecord.menu.remove(),
+    // 浮动菜单挂在外部宿主上，不随 wrapper / 面板一起消失：不显式移除就会每次 boot 漏一个。
+    boundSelectRecord.menuHome && boundSelectRecord.menu.parentElement === boundSelectRecord.menuHome
+      ? boundSelectRecord.menu.remove()
+      : boundSelectRecord.menu.parentElement === document.body && boundSelectRecord.menu.remove(),
     selectRecordsBySelect.delete(enhancedSelect)
 }
 export function disposeStudioSelects(rootElement: any) {
   for (const enhancedSelect of rootElement.querySelectorAll('select')) disposeStudioSelect(enhancedSelect)
 }
 /** 增强容器内的下拉框；返回的回收函数在容器已脱离文档后仍能释放登记表里的这批下拉框。 */
-export function initializeStudioSelects(containerElement: any = document): () => void {
+export function initializeStudioSelects(
+  containerElement: any = document,
+  options: { menuRoot?: HTMLElement | null } = {},
+): () => void {
   const enhancedSelects: Element[] = [...containerElement.querySelectorAll('select')]
-  for (const targetSelect of enhancedSelects) enhanceStudioSelect(targetSelect)
+  for (const targetSelect of enhancedSelects) enhanceStudioSelect(targetSelect, options)
   const closeOnOutsidePointer = (pointerDownEvent: PointerEvent) => {
     const visibleSelectRecord = openSelectRecord
     if (!visibleSelectRecord) return

@@ -67,7 +67,12 @@ import { createStateUpdatePlanner, lightBindingsForUpdate } from './state-update
 import { createLightColorPicker, createLightModeMenu } from '../light/light'
 import { createStageLightCard } from '../light/light-card'
 import { createCombinationPanel, lightEntries } from '@/studio/shared/light-combinations'
-import { createLightPreview, createLightStateCache, lightRenderState } from '../light/light'
+import {
+  createLightPreview,
+  createLightStateCache,
+  lightRenderState,
+  lightState as computeLightState,
+} from '../light/light'
 import { createDampedCameraMotion } from '../camera/camera'
 import { carClickAction } from '../vehicle/vehicle'
 import { resolvePageBehavior, createIdleRotation, createIdleIconVisibility, createIdleFocusExit } from './idle-rotation'
@@ -189,22 +194,31 @@ export function mountStage(mountOptions: any) {
     scratchPointerNdc = new three.Vector2()
   const vector = createLightPreview(),
     lightHistoryScope = document.body?.dataset?.i3dLightHistoryScope
-  if (lightHistoryScope)
+  const initialHaSource = document.body?.dataset?.i3dHaSource
+  let trackedHaSource: string | undefined = typeof initialHaSource === 'string' ? initialHaSource : undefined
+  if (lightHistoryScope || typeof trackedHaSource === 'string')
     try {
       ctx.lightHistoryStorage = window.localStorage
     } catch {
       /* 存储写入是 best-effort：隐私模式 / 配额 / 序列化失败都不应影响本次渲染 */
     }
 
-  const lightStateCacheOptions = {
+  let lightStateCache = createLightStateCache({
       storage: ctx.lightHistoryStorage,
       scope: lightHistoryScope,
-    },
-    lightStateCache = createLightStateCache(lightStateCacheOptions),
+    }),
     climateModeHistory = createClimateModeHistory({
       storage: ctx.lightHistoryStorage,
       scope: lightHistoryScope,
-    })
+      source: trackedHaSource,
+    }),
+    historyStorageScopeReady = true,
+    historyScopeAbortController: AbortController | null = null,
+    stageLifecycleDisposed = false
+  function matchesCurrentHaSource(receivedState: any) {
+    const receivedSource = receivedState?.newState?.haSource ?? receivedState?.haSource
+    return typeof trackedHaSource != 'string' || typeof receivedSource != 'string' || receivedSource === trackedHaSource
+  }
   function syncAirConditionerHistory(changedAirConditionerState: any = null) {
     if (!ctx.isEditing) {
       for (const airConditionerEntry of ctx.options.environment?.airConditioners || [])
@@ -215,8 +229,12 @@ export function mountStage(mountOptions: any) {
           )
     }
   }
-  const resolveDeviceState = (resolvedEntityId: any) =>
-    lightStateCache.resolve(resolvedEntityId || '', (ctx.deviceStates as any)[resolvedEntityId])
+  const resolveDeviceState = (resolvedEntityId: any) => {
+    const receivedState = (ctx.deviceStates as any)[resolvedEntityId]
+    return matchesCurrentHaSource(receivedState)
+      ? lightStateCache.resolve(resolvedEntityId || '', receivedState)
+      : computeLightState(resolvedEntityId || '', receivedState)
+  }
   const transformFloorCamera = (
       transformedFloorCameraPose: any,
       floorSelectionId = ctx.options.floorSelection,
@@ -2377,15 +2395,107 @@ export function mountStage(mountOptions: any) {
     vacuumTraceStatusByEntity = new Map<string, string>(),
     polledRoborockPositions = new Map<string, { x: number; y: number; heading?: number | null }>()
   let vacuumHaSession = ''
+  let roborockPositionScope: any = null
+  let roborockPositionScopeCounter = 0
   function updateVacuumHaSession(haSource: any, haEpoch?: any) {
     if (typeof haSource !== 'string') return
     const nextSession = JSON.stringify([haSource, haEpoch ?? null])
     if (nextSession === vacuumHaSession) return
     vacuumHaSession = nextSession
+    roborockPositionScope = null
     polledRoborockPositions.clear()
     vacuumTraceStatusByEntity.clear()
+    roborockPoller?.sync?.(null, [])
     ctx.vacuumSyncSignature = null
     ctx.vacuumMapSignature = null
+  }
+  let trackedHaEpoch: number | undefined
+  const HA_SOURCE_SWITCHED_MESSAGE = 'Home Assistant 来源已切换，操作结果未确认。'
+  async function refreshHistoryScopeForSource(haSource: string) {
+    const storage = ctx.lightHistoryStorage
+    if (!storage || typeof window.fetch != 'function') return
+    const controller = new AbortController()
+    historyScopeAbortController = controller
+    try {
+      const scopeUrl = new URL('./stage-history-scope', location.href),
+        searchParams = new URLSearchParams(location.search)
+      for (const parameterName of ['sceneId', 'projectId'])
+        searchParams.has(parameterName) &&
+          scopeUrl.searchParams.set(parameterName, searchParams.get(parameterName) || '')
+      const response = await fetch(scopeUrl, {
+        credentials: 'same-origin',
+        signal: controller.signal,
+      })
+      if (!response.ok) return
+      const payload = await response.json().catch(() => null)
+      if (
+        stageLifecycleDisposed ||
+        historyScopeAbortController !== controller ||
+        trackedHaSource !== haSource ||
+        payload?.haSource !== haSource ||
+        typeof payload?.lightHistoryScope != 'string'
+      )
+        return
+      historyStorageScopeReady = true
+      climateModeHistory.attachStorage(storage, payload.lightHistoryScope)
+      if (
+        lightStateCache.attachStorage(storage, payload.lightHistoryScope) &&
+        !document.hidden &&
+        (!ctx.isEditing || ctx.isPresentedVisible)
+      )
+        refreshStageUi()
+    } catch {
+      /* 作用域拉取失败时保持延迟存储，下一轮来源广播会再次尝试 */
+    } finally {
+      historyScopeAbortController === controller && (historyScopeAbortController = null)
+    }
+  }
+  function applyHaSource(nextSource: any, nextEpoch?: any, force = true): boolean {
+    if (typeof nextSource !== 'string') return false
+    const hasEpoch = typeof nextEpoch === 'number' && Number.isFinite(nextEpoch),
+      changed =
+        nextSource !== trackedHaSource || (hasEpoch && trackedHaEpoch !== undefined && nextEpoch !== trackedHaEpoch)
+    trackedHaSource = nextSource
+    if (hasEpoch) trackedHaEpoch = nextEpoch
+    deviceStatusReader.switchSource(nextSource)
+    if (changed) {
+      historyScopeAbortController?.abort()
+      historyScopeAbortController = null
+      stateUpdatePlanner.invalidate()
+      lightStateCache.flush()
+      historyStorageScopeReady = !nextSource || !ctx.lightHistoryStorage
+      lightStateCache = createLightStateCache({
+        deferStorage: !historyStorageScopeReady,
+      })
+      climateModeHistory.switchSource?.(nextSource)
+      coverFeedback.clear()
+      dreamTiltFeedback.clear()
+      tiltPreviewByCoverKey.clear()
+      vector.clear()
+      for (const pendingClimateId of [...pendingControlRequestsByRequestId.keys()])
+        settleClimateRequest(pendingClimateId, HA_SOURCE_SWITCHED_MESSAGE)
+      for (const pendingCoverId of [...coverControlRequestsByRequestId.keys()])
+        failCoverRequest(pendingCoverId, HA_SOURCE_SWITCHED_MESSAGE)
+      for (const pendingMediaId of [...mediaControlRequestsByRequestId.keys()])
+        settleMediaRequest(pendingMediaId, HA_SOURCE_SWITCHED_MESSAGE)
+      for (const pendingLightId of [...lightGroupByKey.keys()])
+        settleControlCommand(pendingLightId, HA_SOURCE_SWITCHED_MESSAGE)
+      for (const roomTimeoutHandleRef of vacuumOverlayByKey.values()) clearTimeout(roomTimeoutHandleRef)
+      vacuumOverlayByKey.clear()
+      climatePanel.cancelPending?.()
+      devicePanel.switchSource?.()
+      lightCombinationPanel.cancelBatch?.()
+      updateVacuumHaSession(nextSource, hasEpoch ? nextEpoch : trackedHaEpoch)
+      ctx.deviceStates = {}
+      for (const historyEntityId of Object.keys(deviceStatusHistoryStates))
+        delete deviceStatusHistoryStates[historyEntityId]
+      controlErrorElement.textContent = ''
+    }
+    ;(changed || force) &&
+      !historyStorageScopeReady &&
+      !historyScopeAbortController &&
+      void refreshHistoryScopeForSource(nextSource)
+    return changed
   }
   const vacuumMaps = createVacuumMaps(
       mountOptions,
@@ -2419,9 +2529,23 @@ export function mountStage(mountOptions: any) {
     vacuumMotion = createVacuumMotion(mountOptions, wakeSceneBackground, (binding: any) =>
       vacuumMaps.frameFor(binding),
     ),
-    // 石头位置轮询：结果放在独立映射里，不改状态事实源。
-    roborockPoller = createRoborockPositionPoller((item: any, result: any) => {
-      polledRoborockPositions.set(item.id, result)
+    // 石头位置轮询：结果放在独立映射里，不改状态事实源。只有当前 scope / 来源会话仍有效、
+    // 扫地机仍在移动时才落盘，迟到或失效响应直接丢弃。
+    roborockPoller = createRoborockPositionPoller((item: any, scope: any, result: any) => {
+      if (
+        !result ||
+        roborockPositionScope !== scope ||
+        !ctx.isControlReady ||
+        !isVacuumTrackingActive() ||
+        !Number.isFinite(result.x) ||
+        !Number.isFinite(result.y) ||
+        scope.haSource !== trackedHaSource ||
+        scope.haEpoch !== trackedHaEpoch
+      )
+        return
+      const currentBinding = collectVacuumBindings().find((binding: any) => binding.id === item.id)
+      if (!currentBinding || !vacuumStatusPresentation(currentBinding, ctx.deviceStates).moving) return
+      polledRoborockPositions.set(item.id, { x: result.x, y: result.y })
       syncVacuumMotion(true)
     }),
     presenceScene = createPresenceScene(mountOptions, wakeSceneBackground, undefined),
@@ -2527,9 +2651,14 @@ export function mountStage(mountOptions: any) {
       ctx.cameraMotionSnapshot?.owner !== 'floor'
     )
   }
+  /** 绑定是否属于当前选中楼层（或「全部楼层」总览），对应上游 stage 的 `Le(binding)`。 */
+  function isBindingOnSelectedFloor(binding: any) {
+    return ctx.selectedFloorId === 'all' || binding?.floorId === ctx.selectedFloorId
+  }
   function syncVacuumMotion(force = false) {
     if (ctx.startupProgress === 0) return
     const isVacuumSyncEnabled = isVacuumTrackingActive(),
+      isRoborockPollingEnabled = isVacuumSyncEnabled && ctx.isControlReady,
       vacuumSyncSignature = ctx.vacuumSyncSignature
     // 每帧调用：命中标量快照时零分配返回，避免每次构造签名数组。
     if (
@@ -2541,7 +2670,9 @@ export function mountStage(mountOptions: any) {
       vacuumSyncSignature.environmentRevision === mountOptions.environmentRevision &&
       vacuumSyncSignature.modelRoot === mountOptions.modelRoot &&
       vacuumSyncSignature.document === mountOptions.document &&
+      vacuumSyncSignature.selectedFloorId === ctx.selectedFloorId &&
       vacuumSyncSignature.enabled === isVacuumSyncEnabled &&
+      vacuumSyncSignature.controlReady === ctx.isControlReady &&
       vacuumSyncSignature.session === vacuumHaSession
     )
       return
@@ -2552,11 +2683,15 @@ export function mountStage(mountOptions: any) {
       environmentRevision: mountOptions.environmentRevision,
       modelRoot: mountOptions.modelRoot,
       document: mountOptions.document,
+      selectedFloorId: ctx.selectedFloorId,
       enabled: isVacuumSyncEnabled,
+      controlReady: ctx.isControlReady,
       session: vacuumHaSession,
     }
-    syncRoborockPolling(isVacuumSyncEnabled)
-    const bindings = vacuumBindingsForMap(ctx.options.devices?.vacuums || [], ctx.deviceStates)
+    syncRoborockPolling(isRoborockPollingEnabled)
+    const bindings = vacuumBindingsForMap(ctx.options.devices?.vacuums || [], ctx.deviceStates).filter(
+      isBindingOnSelectedFloor,
+    )
     for (const binding of bindings)
       vacuumStatusPresentation(binding, ctx.deviceStates).docked && polledRoborockPositions.delete(binding.id)
     vacuumMotion.sync(
@@ -2570,27 +2705,66 @@ export function mountStage(mountOptions: any) {
 
   /** 石头位置轮询：只对「开了轮询、没有三点标定、正在清扫/回充」的绑定取数。 */
   function syncRoborockPolling(isEnabled: boolean) {
-    if (!isEnabled) {
-      roborockPoller.sync('stage', [])
+    const haSource = typeof trackedHaSource === 'string' ? trackedHaSource : ''
+    const haEpoch = typeof trackedHaEpoch === 'number' && Number.isFinite(trackedHaEpoch) ? trackedHaEpoch : undefined
+    const projectId = typeof stageHandlersHost?.projectId === 'string' ? stageHandlersHost.projectId : ''
+    const componentId = typeof stageHandlersHost?.componentId === 'string' ? stageHandlersHost.componentId : ''
+    if (!isEnabled || !ctx.isControlReady || !haSource || haEpoch === undefined || !projectId || !componentId) {
+      // 与上游一致：轮询停摆（scope 清空）时丢掉上一轮落点，避免恢复后短暂显示过期位置。
+      if (roborockPositionScope) {
+        roborockPositionScope = null
+        polledRoborockPositions.clear()
+      }
+      roborockPoller.sync(null, [])
       return
     }
-    const bindings = vacuumBindingsForMap(ctx.options.devices?.vacuums || [], ctx.deviceStates)
+    // scope 候选 ID：当前楼层且模型可用（对应上游 stage `Qc` 的 `modelAvailable && Le(m)`）；
+    // 绑定全集仍传入 `roborockPositionTargets`，以便 `roborockFloorAmbiguous` 能识别跨楼层的同实体绑定。
+    const sourceBindings: any[] = collectVacuumBindings(),
+      scopeBindingIds = new Set<string>(
+        sourceBindings
+          .filter((binding: any) => binding.modelAvailable !== false && isBindingOnSelectedFloor(binding))
+          .map((binding: any) => String(binding.id)),
+      ),
+      bindings = vacuumBindingsForMap(sourceBindings, ctx.deviceStates)
     const targets = roborockPositionTargets(
       bindings as any,
       ctx.deviceStates as any,
-      new Set(bindings.map((binding: any) => binding.id)),
+      scopeBindingIds,
       (item, mapState) => {
-        const calibration = mapState?.attributes?.calibration_points
-        const standard = Array.isArray(calibration) && calibration.length >= 3
         const capability = vacuumMapCapability(item, mapState)
         return {
-          standard,
+          standard: capability.standard,
           ecovacs: capability.ecovacs,
           moving: vacuumStatusPresentation(item, ctx.deviceStates).moving,
         }
       },
     )
-    roborockPoller.sync('stage', targets as any)
+    const configId = String(stageHandlersHost?.lastAppliedConfigId ?? ''),
+      selectedFloorId = String(ctx.selectedFloorId ?? ''),
+      scopeKey = JSON.stringify([
+        configId,
+        selectedFloorId,
+        haSource,
+        haEpoch,
+        projectId,
+        componentId,
+        targets.map((target: any) => target.id),
+      ])
+    if (!roborockPositionScope || roborockPositionScope.key !== scopeKey) {
+      // scope 变化（换配置/楼层/来源或目标集合变化）时清空旧落点，对应上游 `dr = Object.create(null)`。
+      polledRoborockPositions.clear()
+      roborockPositionScope = {
+        key: scopeKey,
+        configId,
+        scopeId: ++roborockPositionScopeCounter,
+        haSource,
+        haEpoch,
+        projectId,
+        componentId,
+      }
+    }
+    roborockPoller.sync(roborockPositionScope, targets as any)
   }
 
   const vacuumOverlayByKey = new Map()
@@ -3238,8 +3412,8 @@ export function mountStage(mountOptions: any) {
   function selectFloor(targetFloorId: any) {
     return selectFloorCore(stageRefreshDeps(), targetFloorId)
   }
-  function openRangeEditor(rangeEditorRequestId: any) {
-    return openRangeEditorCore(stageRefreshDeps(), rangeEditorRequestId)
+  function openRangeEditor(rangeEditorRequestId: any, fixtureId = '') {
+    return openRangeEditorCore(stageRefreshDeps(), rangeEditorRequestId, fixtureId)
   }
   function refreshStageUi() {
     return refreshStageUiCore(stageRefreshDeps())
@@ -4519,6 +4693,7 @@ export function mountStage(mountOptions: any) {
     const next = settledEntry.next,
       available =
         next &&
+        !errorMessage &&
         !isTimedOut &&
         !ctx.isControlBusy &&
         !ctx.isEditing &&
@@ -4915,7 +5090,19 @@ export function mountStage(mountOptions: any) {
     // HA 显示精度（`number-formats` 通道）；面板/温湿度标签按此格式化数值。
     numberFormats: {} as Record<string, number>,
     // 弹窗目录上下文（`number-formats` 通道）：当前 HA 来源、目录来源与设备名映射。
-    haSource: undefined as string | undefined,
+    get haSource() {
+      return trackedHaSource
+    },
+    set haSource(value: any) {
+      typeof value === 'string' && (trackedHaSource = value)
+    },
+    get haEpoch() {
+      return trackedHaEpoch
+    },
+    set haEpoch(value: any) {
+      typeof value === 'number' && Number.isFinite(value) && (trackedHaEpoch = value)
+    },
+    applyHaSource,
     popupCatalogSource: undefined as string | undefined,
     popupDeviceNames: {} as Record<string, string>,
     linkedDeviceNames: {} as Record<string, string>,
@@ -5422,6 +5609,9 @@ export function mountStage(mountOptions: any) {
   const disposeStageResources = () => {
     if (stageDisposed) return
     stageDisposed = true
+    stageLifecycleDisposed = true
+    historyScopeAbortController?.abort()
+    historyScopeAbortController = null
     stageOffscreenObserver?.disconnect()
     stageOffscreenObserver = null
     releaseCategoryDiagnostics(),

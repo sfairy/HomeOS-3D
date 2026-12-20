@@ -9,6 +9,7 @@ import { refreshStepChecklist } from '../editor-ui/onboarding'
 import { NATURAL_WOOD_STYLE } from './natural-wood-style'
 import { WARM_WOOD_STYLE } from './studio-scene-style'
 import { defaultViewSettings } from './payload/view-settings'
+import { materialThemeController } from '../materials/material-theme'
 import { withRequestTimeout } from '@/studio/shared/util/request-timeout'
 
 export async function loadBackgroundImage(runtime: StudioAppRuntime) {
@@ -127,18 +128,21 @@ export async function importBackgroundFile(runtime: StudioAppRuntime, background
 }
 
 export function backgroundSettings(runtime: StudioAppRuntime): BackgroundViewSettings {
-  if (runtime.appCtx.sceneStyle === 'natural-wood') {
-    return {
-      ...defaultViewSettings,
-      ...NATURAL_WOOD_STYLE,
-    }
-  }
-  return runtime.appCtx.sceneStyle === 'warm-wood'
-    ? {
-        ...defaultViewSettings,
-        ...WARM_WOOD_STYLE,
-      }
-    : defaultViewSettings
+  const materialThemeRoles = materialThemeController().current() !== null
+  const settings: BackgroundViewSettings =
+    runtime.appCtx.sceneStyle === 'natural-wood'
+      ? {
+          ...defaultViewSettings,
+          ...NATURAL_WOOD_STYLE,
+        }
+      : runtime.appCtx.sceneStyle === 'warm-wood'
+        ? {
+            ...defaultViewSettings,
+            ...WARM_WOOD_STYLE,
+          }
+        : defaultViewSettings
+  // 与上游 `Fn()` 同口径：有生效材质主题时才给程序化构建器打开角色槽位标注。
+  return materialThemeRoles ? { ...settings, materialThemeRoles: true } : settings
 }
 
 export function refreshBackground(runtime: StudioAppRuntime) {

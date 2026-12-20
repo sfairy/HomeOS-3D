@@ -1530,15 +1530,24 @@ export function climatePowerControl(state: any, desiredOn = !state.on, lastMode 
     data: command.data,
   }
 }
+export function climateReportSource(receivedState: any) {
+  const rawState = receivedState?.raw || receivedState
+  return rawState?.newState?.haSource ?? rawState?.haSource
+}
 export function createClimateModeHistory({
-  storage: storage,
-  scope: scope = '',
+  storage: initialStorage,
+  scope: initialScope = '',
+  source: initialSource,
 }: {
   storage?: Storage
   scope?: string
+  source?: string
 } = {}) {
   const modesByEntityId = new Map()
-  let isStorageUsable = true
+  let storage = initialStorage,
+    scope = initialScope,
+    source = initialSource,
+    isStorageUsable = true
   const isUsableMode = (candidateMode: any) =>
       typeof candidateMode == 'string' &&
       !!candidateMode.trim() &&
@@ -1560,7 +1569,17 @@ export function createClimateModeHistory({
     }
     return modesByEntityId.get(lookupEntityId) || ''
   }
+  function writeStoredMode(historyEntityId: any, historyMode: any) {
+    try {
+      const observedStorageKey = storageKeyFor(historyEntityId)
+      isStorageUsable && observedStorageKey && storage?.setItem(observedStorageKey, historyMode)
+    } catch {
+      isStorageUsable = false
+    }
+  }
   function observeClimateState(observedEntityId: any, observedReceivedState: any) {
+    const reportedSource = climateReportSource(observedReceivedState)
+    if (typeof source == 'string' && typeof reportedSource == 'string' && source !== reportedSource) return
     const observedState = climateState(observedEntityId, observedReceivedState)
     if (
       !(
@@ -1572,17 +1591,32 @@ export function createClimateModeHistory({
       getStoredMode(observedEntityId) !== observedState.mode
     ) {
       modesByEntityId.set(observedEntityId, observedState.mode)
-      try {
-        const observedStorageKey = storageKeyFor(observedEntityId)
-        isStorageUsable && observedStorageKey && storage?.setItem(observedStorageKey, observedState.mode)
-      } catch {
-        isStorageUsable = false
-      }
+      writeStoredMode(observedEntityId, observedState.mode)
     }
+  }
+  function clearModeHistory() {
+    modesByEntityId.clear()
+  }
+  function switchSource(nextSource: any) {
+    if (typeof nextSource != 'string' || nextSource === source) return
+    source = nextSource
+    modesByEntityId.clear()
+    storage = undefined
+    scope = ''
+    isStorageUsable = true
+  }
+  function attachStorage(nextStorage: Storage | undefined, nextScope: any) {
+    if (scope || !nextStorage || typeof nextScope != 'string' || !nextScope) return
+    storage = nextStorage
+    scope = nextScope
+    for (const [historyEntityId, historyMode] of modesByEntityId) writeStoredMode(historyEntityId, historyMode)
   }
   return {
     get: getStoredMode,
     observe: observeClimateState,
+    switchSource,
+    attachStorage,
+    clear: clearModeHistory,
   }
 }
 export function climateControl(deviceState: any, service: any, value: any) {

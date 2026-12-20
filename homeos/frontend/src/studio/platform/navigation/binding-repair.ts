@@ -1,13 +1,18 @@
 import { shellConfirm } from '@/studio/platform/shell-chrome'
 
 interface BindingRepairIssue {
+  componentId?: string
   componentLabel?: string
   label?: string
   reason?: string
+  /** 自动修复项的动作说明（如 deviceName 截断）。 */
+  action?: string
   /** 服务端给出的配置路径：`['devices', 'lights', 'entityId']`。 */
   path?: unknown[]
   /** 服务端标记「只能人工处理」。缺省视为可自动修复。 */
   manual?: boolean
+  /** 修复类别：`deviceName` 表示 HA 设备显示名超长，应用时截断保存。 */
+  kind?: string
   [key: string]: any
 }
 
@@ -20,8 +25,79 @@ const INSPECTOR_GROUP_LABELS: Readonly<Record<string, string>> = Object.freeze({
   appearance: '画面效果',
 })
 
+/** 顶层配置键 → 上游检查器里的完整路径文案（`binding-repair.js` 的 `B` 表）。 */
+const CONFIG_PATH_TRAILS: Readonly<Record<string, string>> = Object.freeze({
+  sceneId: '户型与布局',
+  layoutMode: '户型与布局',
+  backgroundVisible: '户型与布局',
+  sceneStyle: '户型与布局',
+  backgroundTheme: '户型与布局',
+  warmBackgroundTheme: '户型与布局',
+  wallOpacity: '户型与布局',
+  backgroundMotion: '户型与布局',
+  lights: '设备配置 → 配置灯光',
+  lightRegionOverrides: '设备配置 → 配置灯光',
+  lightCombinations: '设备配置 → 配置灯光 → 灯光组合',
+  environment: '设备配置 → 配置环境',
+  devices: '设备配置 → 配置设备',
+  security: '设备配置 → 配置安防',
+  weather: '天气效果',
+  navigationDefaults: '默认显示',
+  navigation: '视角与导航',
+  camera: '视角与导航',
+  floorCameras: '视角与导航',
+  floorNumbers: '视角与导航',
+  uniformOverviewStack: '视角与导航',
+  floorGap: '视角与导航',
+  floorSelection: '视角与导航',
+  popupLayout: '弹窗大小与位置',
+  popupOpacity: '弹窗大小与位置',
+  interaction: '交互行为',
+  viewGesturesEnabled: '交互行为',
+  autoRotate: '交互行为',
+  idleHideIcons: '交互行为',
+  idleExitFocus: '交互行为',
+  hideIconsWhileRotating: '交互行为',
+  pageBehaviors: '交互行为',
+  behaviorScope: '交互行为',
+  label: '基础 → 备注',
+  instanceName: '基础',
+  lightingMode: '画面效果',
+  renderScale: '画面效果',
+  motionRenderScale: '画面效果',
+  groundReflection: '画面效果',
+  focusVignetteStrength: '画面效果',
+  pageDimStrength: '默认显示',
+  pageSaturation: '默认显示',
+  dimStrength: '设备配置 → 配置环境',
+  baseLighting: '户型与布局 → 户型渲染',
+  baseLightingByTheme: '户型与布局 → 户型渲染',
+})
+
 /** 分组内的分区标题（上游文案，用于拼「设备配置 → 配置灯光」）。 */
 const INSPECTOR_SECTION_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  airConditioners: '空调/浴霸',
+  heatingBoilers: '取暖壁挂炉',
+  airPurifiers: '空气净化器',
+  temperatureHumidity: '环境标签',
+  fans: '风扇',
+  exhaustFans: '排气扇',
+  waterHeaters: '热水器',
+  airers: '晾衣架',
+  curtains: '窗帘',
+  curtainGroups: '窗帘组合',
+  windowOpeners: '开窗器',
+  doorOpeners: '开门器',
+  cameras: '摄像头',
+  locks: '门锁',
+  windows: '窗扇',
+  alarms: '报警卡片',
+  presenceSensors: '人体传感器',
+  vacuums: '扫地机',
+  speakers: '智能音响',
+  nas: 'NAS',
+  computers: '电脑',
+  televisions: '电视',
   lights: '配置灯光',
   environment: '配置环境',
   devices: '配置设备',
@@ -33,10 +109,31 @@ const INSPECTOR_SECTION_LABELS: Readonly<Record<string, string>> = Object.freeze
 
 /** 字段标题：只收容易出错的几个，缺省不拼（宁可少一段也不给错名字）。 */
 const INSPECTOR_FIELD_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  temperatureEntityId: '温度实体',
+  humidityEntityId: '湿度实体',
+  formaldehydeEntityId: '甲醛实体',
+  pm25EntityId: 'PM2.5 实体',
+  pm10EntityId: 'PM10 实体',
+  co2EntityId: 'CO₂ 实体',
+  tvocEntityId: 'TVOC 实体',
+  aqiEntityId: 'AQI 实体',
+  illuminanceEntityId: '光照实体',
+  batteryEntityId: '电量实体',
+  deviceName: '设备显示名',
+  deviceId: '绑定设备',
+  modelId: '关联模型',
+  extraControls: '附加功能',
+  extraDevices: '弹窗关联设备',
   entityId: '绑定实体',
   entityIds: '绑定实体',
-  modelId: '关联模型',
-  sourceEntityId: '绑定设备',
+  floorHeating: '地暖动画来源',
+  airflowEntityId: '出风动画来源',
+  airflowSourceId: '出风动画来源',
+  floorGap: '楼层间距',
+  floorId: '楼层',
+  focusCamera: '聚焦视角',
+  columns: '排列列数',
+  size: '大小',
   icon: '图标',
   opacity: '不透明度',
   height: '高度',
@@ -44,20 +141,9 @@ const INSPECTOR_FIELD_LABELS: Readonly<Record<string, string>> = Object.freeze({
   remark: '备注',
   displayName: '设备显示名',
   room: '楼层',
-  floorGap: '楼层间距',
-  columns: '排列列数',
-  temperatureEntityId: '温度实体',
-  humidityEntityId: '湿度实体',
-  formaldehydeEntityId: '甲醛实体',
-  pm25EntityId: 'PM2.5 实体',
-  pm10EntityId: 'PM10 实体',
-  tvocEntityId: 'TVOC 实体',
-  co2EntityId: 'CO₂ 实体',
-  aqiEntityId: 'AQI 实体',
+  sourceEntityId: '绑定设备',
   powerEntityId: '电量实体',
   lightEntityId: '光照实体',
-  airflowSourceId: '出风动画来源',
-  floorHeating: '地暖动画来源',
   popupDeviceId: '弹窗关联设备',
   alarmCard: '报警卡片',
   masterCard: '主控卡片',
@@ -74,12 +160,6 @@ const INSPECTOR_FIELD_LABELS: Readonly<Record<string, string>> = Object.freeze({
   brokenRelation: '失效关联',
 })
 
-/** 「基础 → 备注」这类两段式路径的固定片（直接写在提示里）。 */
-const INSPECTOR_LEAF_PATHS: Readonly<Record<string, string>> = Object.freeze({
-  basic: '基础',
-  remark: '备注',
-})
-
 /** 可被判为「3D 配置无效」的错误码（`isInteraction3dSaveFailure`）。 */
 const INTERACTION3D_SAVE_FAILURE_CODES = Object.freeze(['INTERACTION3D_CONFIG_INVALID', 'STUDIO3D_BINDING_CONFLICT'])
 
@@ -88,10 +168,12 @@ const REPAIR_COPY = Object.freeze({
   titleRepair: '检查失效配置',
   titleCopy: '待复制控件中有失效配置',
   sectionAuto: '可以应用的修复',
+  sectionCopy: '失效关联',
   sectionManual: '需要手动处理',
   confirmRepair: '移除列出的失效配置',
   confirmCopy: '移除失效项并继续复制',
   cancel: '取消，保留配置',
+  returnEdit: '返回编辑',
   locate: '定位控件',
   applyListed: '应用列出的修复',
   repairAndSave: '修复并重新保存',
@@ -99,6 +181,7 @@ const REPAIR_COPY = Object.freeze({
   applyHint: '先确认要应用的修复，再按提示处理需要手动修改的设置。',
   removeRelation: '移除这条关联，可在编辑器重新关联模型。',
   recheckSourceChanged: '请核对户型来源后重新检查。',
+  retrySave: '当前草稿中的 3D 配置已通过检查，可以重试保存。',
   /** 检查入口的说明（在面板里说清「会列出什么」）。 */
   inspectIntro: '检查会列出这个仪表盘里受影响的 3D 控件、原因和处理办法。',
   /** 结果行（`editor.ts` 的 `.binding-repair-results`）。 */
@@ -116,28 +199,39 @@ export function repairResultMessage(removedCount: number): string {
 export const REPAIR_RETRY_SAVE_MESSAGE = '当前草稿中的 3D 配置已通过检查，可以重试保存。'
 
 export function hasInteractionBindings(bindingTree: any): boolean {
-  if (!bindingTree || typeof bindingTree !== 'object') return true
-  if (bindingTree.type === 'interaction3d') return false
+  if (!bindingTree || typeof bindingTree !== 'object') return false
+  if (bindingTree.type === 'interaction3d') return true
   return Object.values(bindingTree).some(hasInteractionBindings)
 }
 
 /** 失效项属于哪个检查器折叠组。返回 `null` 表示路径不在已知分组里：调用方不应据此跳转，只提示文案即可。 */
 function bindingInspectorGroup(issue: BindingRepairIssue): string | null {
-  const head = Array.isArray(issue?.path) ? String(issue.path[0] ?? '') : ''
+  const head = Array.isArray(issue?.path) ? String(issue.path[0] ?? '') : String(issue?.collection?.[0] ?? '')
+  const trail = CONFIG_PATH_TRAILS[head]
+  if (trail) {
+    const groupLabel = trail.split(' → ')[0]
+    return Object.entries(INSPECTOR_GROUP_LABELS).find(([, label]) => label === groupLabel)?.[0] ?? null
+  }
   return head in INSPECTOR_GROUP_LABELS ? head : null
 }
 
 /** 「打开『设备配置 → 配置灯光 → 绑定实体』，重新选择或调整对应设置。」未知层级的处理：**跳过**而不是猜一个名字 —— 指错入口比不给入口更糟。 */
 function configurationRepairHint(path: readonly unknown[] = []): string {
-  // 复用 `bindingInspectorGroup`：分组名与「能否跳转」必须同一套判定，否则会出现「文案说有这个分组、点击却跳不过去」。
+  const head = String(path[0] ?? '')
+  const direct = CONFIG_PATH_TRAILS[head]
   const groupKey = bindingInspectorGroup({ path: [...path] })
-  const group = (groupKey && INSPECTOR_GROUP_LABELS[groupKey]) || '3D 控件设置'
-  const section = INSPECTOR_SECTION_LABELS[String(path[1] ?? '')]
-  const leaf = INSPECTOR_LEAF_PATHS[String(path[0] ?? '')]
+  const group = direct || (groupKey && INSPECTOR_GROUP_LABELS[groupKey]) || '3D 控件设置'
+  const section = distanceSectionLabel(path)
   const field = INSPECTOR_FIELD_LABELS[String(path.at(-1) ?? '')]
   // `基础 → 备注` 是上游的两段固定路径：分组本身就是「基础」时不再重复拼分组名。
-  const trail = (leaf ? [leaf, field].filter(Boolean) : [group, section, field].filter(Boolean)).join(' → ')
+  const trailParts = direct ? [direct] : [group, section]
+  const trail = [...trailParts, field].filter((part, index, all) => !!part && all.indexOf(part) === index).join(' → ')
   return `打开「${trail}」，重新选择或调整对应设置。若窗口无法打开，可先撤销最近一次配置修改。`
+}
+
+function distanceSectionLabel(path: readonly unknown[]): string {
+  const sectionKey = String(path[1] ?? '')
+  return INSPECTOR_SECTION_LABELS[sectionKey] ?? ''
 }
 
 /** 保存失败是否是「3D 配置无效」。`422 + 文案前缀`（老后端没有登记错误码时的兜底，同样保留）。 */
@@ -152,33 +246,39 @@ function issueLine(issue: BindingRepairIssue): string {
   return [String(issue.componentLabel || ''), String(issue.label || '')].filter(Boolean).join(' · ')
 }
 
-/** 合并两处失效项清单并去重。 */
-function collectRepairIssues(response: {
-  issues?: BindingRepairIssue[]
-  configurationIssues?: BindingRepairIssue[]
-}): BindingRepairIssue[] {
-  const merged = [...(response.issues ?? []), ...(response.configurationIssues ?? [])]
-  return merged.filter(
-    (issue, index) => merged.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(issue)) === index,
-  )
-}
-
-/** 一行失效项：文案 + （可选的）修复提示 + （可选的）定位按钮。 */
+/** 一行失效项：文案 + 说明（自动修复动作 / 人工处理提示）+ 路径 + （可选的）定位按钮。 */
 function createIssueItem(
   issue: BindingRepairIssue,
-  withHint: boolean,
+  manual: boolean,
   locate?: (issue: BindingRepairIssue) => void,
 ): HTMLLIElement {
   const item = document.createElement('li')
-  const line = document.createElement('p')
-  line.textContent = issueLine(issue) + (issue.reason ? '：' + String(issue.reason) : '')
+  const line = document.createElement('strong')
+  line.textContent = issueLine(issue)
   item.append(line)
-  if (withHint) {
-    const hint = document.createElement('small')
-    hint.textContent = configurationRepairHint(Array.isArray(issue.path) ? issue.path : [])
-    item.append(hint)
+  if (issue.reason) {
+    const reason = document.createElement('p')
+    reason.textContent = String(issue.reason)
+    item.append(reason)
   }
-  if (locate) {
+  const hint = document.createElement('p')
+  if (manual) {
+    hint.textContent =
+      issue.path?.[0] === 'sceneId'
+        ? REPAIR_COPY.recheckSourceChanged
+        : configurationRepairHint(Array.isArray(issue.path) ? issue.path : [])
+  } else {
+    hint.textContent = issue.action || REPAIR_COPY.removeRelation
+  }
+  item.append(hint)
+  if (manual && Array.isArray(issue.path) && issue.path.length) {
+    const breadcrumb = document.createElement('small')
+    breadcrumb.textContent = issue.path
+      .map((part) => (Number.isInteger(part) ? `第 ${(part as number) + 1} 项` : String(part)))
+      .join(' / ')
+    item.append(breadcrumb)
+  }
+  if (locate && issue.componentId) {
     const locateButton = document.createElement('button')
     locateButton.type = 'button'
     locateButton.textContent = REPAIR_COPY.locate
@@ -192,7 +292,7 @@ function createIssueItem(
 function createIssueSection(
   headingText: string,
   issues: BindingRepairIssue[],
-  withHint: boolean,
+  manual: boolean,
   locate?: (issue: BindingRepairIssue) => void,
 ): HTMLElement | null {
   if (!issues.length) return null
@@ -201,14 +301,15 @@ function createIssueSection(
   sectionTitle.textContent = headingText
   const list = document.createElement('ul')
   list.className = 'binding-repair-list'
-  for (const issue of issues) list.append(createIssueItem(issue, withHint, locate))
+  for (const issue of issues) list.append(createIssueItem(issue, manual, locate))
   section.append(sectionTitle, list)
   return section
 }
 
 type RepairDialogParts = {
   dialog: HTMLElement
-  confirmButton: HTMLButtonElement
+  confirmButton: HTMLButtonElement | null
+  saveButton: HTMLButtonElement | null
   cancelButton: HTMLButtonElement
 }
 
@@ -217,13 +318,17 @@ function createRepairDialog({
   title,
   lead,
   issues,
+  configurationIssues,
   mode,
+  canSave,
   locate,
 }: {
   title: string
   lead: string
   issues: BindingRepairIssue[]
+  configurationIssues: BindingRepairIssue[]
   mode?: string
+  canSave?: boolean
   locate?: (issue: BindingRepairIssue) => void
 }): RepairDialogParts {
   const dialog = document.createElement('div')
@@ -238,18 +343,8 @@ function createRepairDialog({
   const results = document.createElement('div')
   results.className = 'binding-repair-results'
   for (const section of [
-    createIssueSection(
-      REPAIR_COPY.sectionAuto,
-      issues.filter((issue) => issue.manual !== true),
-      false,
-      locate,
-    ),
-    createIssueSection(
-      REPAIR_COPY.sectionManual,
-      issues.filter((issue) => issue.manual === true),
-      true,
-      locate,
-    ),
+    createIssueSection(mode === 'copy' ? REPAIR_COPY.sectionCopy : REPAIR_COPY.sectionAuto, issues, false, locate),
+    createIssueSection(REPAIR_COPY.sectionManual, configurationIssues, true, locate),
   ]) {
     if (section) results.append(section)
   }
@@ -257,50 +352,101 @@ function createRepairDialog({
   actions.className = 'binding-repair-actions'
   const cancelButton = document.createElement('button')
   cancelButton.type = 'button'
-  cancelButton.textContent = REPAIR_COPY.cancel
-  const confirmButton = document.createElement('button')
-  confirmButton.type = 'button'
-  confirmButton.className = 'primary-action'
-  confirmButton.textContent = mode === 'copy' ? REPAIR_COPY.confirmCopy : REPAIR_COPY.applyListed
-  actions.append(cancelButton, confirmButton)
+  cancelButton.textContent = issues.length ? REPAIR_COPY.cancel : REPAIR_COPY.returnEdit
+  let confirmButton: HTMLButtonElement | null = null
+  if (issues.length) {
+    confirmButton = document.createElement('button')
+    confirmButton.type = 'button'
+    confirmButton.className = 'primary-action'
+    const hasDeviceName = issues.some((issue) => issue.kind === 'deviceName')
+    confirmButton.textContent =
+      mode === 'copy' ? REPAIR_COPY.confirmCopy : hasDeviceName ? REPAIR_COPY.applyListed : REPAIR_COPY.confirmRepair
+  }
+  let saveButton: HTMLButtonElement | null = null
+  if (canSave && !configurationIssues.length) {
+    saveButton = document.createElement('button')
+    saveButton.type = 'button'
+    saveButton.className = 'primary-action'
+    saveButton.textContent = issues.length ? REPAIR_COPY.repairAndSave : REPAIR_COPY.resave
+  }
+  actions.append(cancelButton)
+  if (confirmButton) actions.append(confirmButton)
+  if (saveButton) actions.append(saveButton)
   dialog.append(heading, intro, results, actions)
-  return { dialog, confirmButton, cancelButton }
+  return { dialog, confirmButton, saveButton, cancelButton }
 }
 
-/** 渲染失效项列表对话框，返回用户是否确认修复。 */
+type ConfirmResult = boolean | 'save'
+
+/** 渲染失效项列表对话框，返回用户是否确认修复（或是否选择「修复并重新保存」）。 */
 export async function confirmBindingRepair(
   issues: BindingRepairIssue[],
-  { mode, signal, locate }: { mode?: string; signal?: AbortSignal; locate?: (issue: BindingRepairIssue) => void } = {},
-): Promise<boolean> {
+  {
+    mode,
+    signal,
+    configurationIssues = [],
+    canSave = false,
+    locate,
+  }: {
+    mode?: string
+    signal?: AbortSignal
+    configurationIssues?: BindingRepairIssue[]
+    canSave?: boolean
+    locate?: (issue: BindingRepairIssue) => void
+  } = {},
+): Promise<ConfirmResult> {
   if (signal?.aborted) return false
-  if (!issues.length) return true
+  const autoIssues = (issues || []).filter((issue) => issue.manual !== true)
+  const manualIssues = [...(configurationIssues || []), ...(issues || []).filter((issue) => issue.manual === true)]
+  if (!autoIssues.length && !manualIssues.length && !canSave) return true
   const title = mode === 'copy' ? REPAIR_COPY.titleCopy : REPAIR_COPY.titleRepair
   const lead =
     mode === 'copy'
-      ? `发现 ${issues.length} 项失效配置。确认后从待复制的副本中移除，源控件保持原样。也可以取消后重新关联模型。`
-      : `发现 ${issues.length} 项失效配置。确认后移除以下配置，保留其他设置和 HA 实体。完成后请点击顶部“保存”；也可以取消后重新关联模型。`
+      ? `发现 ${autoIssues.length} 项失效配置。确认后从待复制的副本中移除，源控件保持原样。也可以取消后重新关联模型。`
+      : autoIssues.length || manualIssues.length
+        ? REPAIR_COPY.applyHint
+        : REPAIR_COPY.retrySave
   if (typeof document === 'undefined') {
+    const allIssues = [...autoIssues, ...manualIssues]
     return shellConfirm({
       title,
-      message: lead + '\n\n' + issues.map((issue) => issueLine(issue) + '：' + String(issue.reason || '')).join('\n'),
-      confirmLabel: mode === 'copy' ? REPAIR_COPY.confirmCopy : REPAIR_COPY.confirmRepair,
-      cancelLabel: REPAIR_COPY.cancel,
+      message:
+        lead +
+        (allIssues.length
+          ? '\n\n' + allIssues.map((issue) => issueLine(issue) + '：' + String(issue.reason || '')).join('\n')
+          : ''),
+      confirmLabel:
+        mode === 'copy'
+          ? REPAIR_COPY.confirmCopy
+          : autoIssues.some((issue) => issue.kind === 'deviceName')
+            ? REPAIR_COPY.applyListed
+            : REPAIR_COPY.confirmRepair,
+      cancelLabel: autoIssues.length ? REPAIR_COPY.cancel : REPAIR_COPY.returnEdit,
       tone: 'danger',
     })
   }
-  const { dialog, confirmButton, cancelButton } = createRepairDialog({ title, lead, issues, mode, locate })
-  return new Promise<boolean>((resolve) => {
-    const finish = (confirmed: boolean) => {
+  const { dialog, confirmButton, saveButton, cancelButton } = createRepairDialog({
+    title,
+    lead,
+    issues: autoIssues,
+    configurationIssues: manualIssues,
+    mode,
+    canSave,
+    locate,
+  })
+  return new Promise<ConfirmResult>((resolve) => {
+    const finish = (confirmed: ConfirmResult) => {
       signal?.removeEventListener('abort', onAbort)
       dialog.remove()
-      resolve(!signal?.aborted && confirmed)
+      resolve(signal?.aborted ? false : confirmed)
     }
     const onAbort = () => finish(false)
     cancelButton.addEventListener('click', () => finish(false))
-    confirmButton.addEventListener('click', () => finish(true))
+    confirmButton?.addEventListener('click', () => finish(true))
+    saveButton?.addEventListener('click', () => finish('save'))
     signal?.addEventListener('abort', onAbort, { once: true })
     document.body.append(dialog)
-    confirmButton.focus()
+    ;(confirmButton || saveButton || cancelButton).focus()
   })
 }
 
@@ -322,6 +468,8 @@ export function createBindingRepair({
     panelDocument,
     componentIds = [],
     mode = 'repair',
+    canSave = false,
+    locate: prepareLocate,
     isCurrent = () => true,
   }: any): Promise<any> {
     cancel()
@@ -330,9 +478,16 @@ export function createBindingRepair({
     activeRequest = requestController
     const { signal } = requestController,
       isStillCurrent = () => !signal.aborted && isCurrent(),
-      requestBody = JSON.stringify({ document: panelDocument, componentIds }),
+      requestBody = JSON.stringify({
+        document: panelDocument,
+        componentIds,
+        ...(mode === 'copy' ? {} : { diagnostics: true }),
+      }),
       checkBindings = async () => {
-        const timeoutId = setTimeout(() => requestController.abort(), 15000)
+        const timeoutId = setTimeout(
+          () => requestController.abort(Object.assign(new Error('请求超时'), { name: 'TimeoutError' })),
+          15000,
+        )
         try {
           return await api('/projects/' + encodeURIComponent(panelDocument.projectId) + '/binding-check', {
             method: 'POST',
@@ -342,19 +497,31 @@ export function createBindingRepair({
         } finally {
           clearTimeout(timeoutId)
         }
-      }
+      },
+      locateIssue = prepareLocate || locate
     try {
       const firstCheck = await checkBindings()
       if (!isStillCurrent()) return null
-      // `issues` 与 `configurationIssues` 是同一份清单的两种叫法（老前端读前者）。
-      const issues = collectRepairIssues(firstCheck)
-      if (!issues.length) return firstCheck
-      if (!(await confirm(issues, { mode, signal, locate })) || !isStillCurrent()) return null
+      const firstIssues: BindingRepairIssue[] = firstCheck.issues || []
+      const firstConfigurationIssues: BindingRepairIssue[] = firstCheck.configurationIssues || []
+      if (!firstIssues.length && !firstConfigurationIssues.length && !canSave) return firstCheck
+      const confirmed = await confirm(firstIssues, {
+        mode,
+        signal,
+        configurationIssues: firstConfigurationIssues,
+        canSave,
+        locate: locateIssue,
+      })
+      if (!isStillCurrent()) return null
+      if (!confirmed) return firstConfigurationIssues.length && !firstIssues.length ? firstCheck : null
       const repairedCheck = await checkBindings()
       if (!isStillCurrent()) return null
-      if (JSON.stringify(repairedCheck.issues) !== JSON.stringify(firstCheck.issues))
+      if (
+        JSON.stringify(repairedCheck.issues || []) !== JSON.stringify(firstIssues) ||
+        JSON.stringify(repairedCheck.configurationIssues || []) !== JSON.stringify(firstConfigurationIssues)
+      )
         throw new Error('户型或工作稿中的失效项已变化，请重新检查。')
-      return repairedCheck
+      return confirmed === 'save' ? { ...repairedCheck, saveRequested: true } : repairedCheck
     } catch (repairError: any) {
       if (!isCurrent() || activeRequest !== requestController) return null
       throw signal.aborted ? new Error('检查已取消或超时，配置保持不变，请重试。') : repairError

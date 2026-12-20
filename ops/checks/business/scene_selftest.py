@@ -713,6 +713,368 @@ def _route_signature() -> None:
     main()
 
 
+def _studio3d_light_ranges_and_glb_099() -> None:
+    """0.9.9 对齐：柔光 PATCH 乐观冲突/裁剪/归档、GLB 结构边界与模型列表额度。"""
+
+    import hashlib
+    import json
+    import struct
+    import tempfile
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from _selftest_harness import check, ensure_repo_on_path, report
+    from fastapi import HTTPException
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    ensure_repo_on_path()
+
+    from homeos.backend.src.api import studio3d as studio3d_api
+    from homeos.backend.src.domains.studio3d import draft_repository, service
+    from homeos.backend.src.domains.studio3d.cleanup import is_template_scene
+    from homeos.backend.src.domains.studio3d.lighting import (
+        LIGHT_REGION_LIMIT,
+        light_region_key,
+        reconcile_light_regions,
+        valid_light_region_overrides,
+    )
+    from homeos.backend.src.domains.studio3d.model_glb import validate_glb
+    from homeos.backend.src.domains.studio3d.models import (
+        MAX_LIBRARY_BYTES,
+        MAX_MODEL_BYTES,
+        validate_restored_models,
+    )
+    from homeos.backend.src.domains.studio3d.projects import schema as _studio_schema  # noqa: F401
+    from homeos.backend.src.domains.studio3d.schemas import StudioLightRangesUpdate
+    from homeos.backend.src.platform.core.db import models as _models  # noqa: F401
+    from homeos.backend.src.platform.core.db.database import Base
+
+    check("模板户型识别", is_template_scene({"interaction3dSource": "template"}) is True)
+    check("普通户型不误判为模板", is_template_scene({"floors": []}) is False)
+
+    desc1 = {"shape": "circle", "width": 3, "depth": 3, "rotation": 0, "softness": 0.5}
+    desc1b = {**desc1, "width": 4}
+    desc2 = {"shape": "square", "width": 2, "depth": 2, "rotation": 15, "softness": 0.4}
+    key1 = light_region_key("floor-1", "light-1")
+    key2 = light_region_key("floor-1", "light-2")
+    missing_key = light_region_key("floor-1", "missing")
+
+    archive_over_limit = {light_region_key("f", f"i{index}"): None for index in range(LIGHT_REGION_LIMIT + 1)}
+    check(
+        "柔光范围超过 1024 条被拒",
+        valid_light_region_overrides(archive_over_limit, allow_default=True) is False,
+    )
+    _, trimmed_archive = reconcile_light_regions({}, archive_over_limit, set())
+    check("归档回收裁剪至上限", len(trimmed_archive) == LIGHT_REGION_LIMIT, str(len(trimmed_archive)))
+
+    with tempfile.TemporaryDirectory() as raw:
+        engine = create_engine(f"sqlite:///{Path(raw) / 'studio.db'}")
+        Base.metadata.create_all(engine)
+        scene = {
+            "floors": [
+                {
+                    "id": "floor-1",
+                    "scene": {
+                        "items": [
+                            {"id": "light-1", "type": "downlight"},
+                            {"id": "light-2", "type": "downlight"},
+                        ]
+                    },
+                }
+            ]
+        }
+        with Session(engine) as session:
+            inserted = draft_repository.insert_initial(
+                session,
+                revision=7,
+                schema_version=8,
+                scene_json=draft_repository.encode_scene(scene),
+                updated_at="2026-01-01 00:00:00",
+                updated_by=None,
+            )
+            session.commit()
+            check("种子草稿写入", inserted is True)
+
+            result = service.update_light_ranges(
+                session,
+                SimpleNamespace(id=None),
+                StudioLightRangesUpdate(changes={key1: desc1}, base={}),
+            )
+            check("PATCH 保存递增 revision", result["revision"] == 8, str(result))
+            check("PATCH 返回合并后的 overrides", result["overrides"][key1] == desc1)
+            check("PATCH 首次保存归档为空", result["archive"] == {})
+
+            no_change = service.update_light_ranges(
+                session,
+                SimpleNamespace(id=None),
+                StudioLightRangesUpdate(changes={key1: desc1}, base={key1: desc1}),
+            )
+            check("相同值不递增 revision", no_change["revision"] == 8, str(no_change))
+
+            try:
+                service.update_light_ranges(
+                    session,
+                    SimpleNamespace(id=None),
+                    StudioLightRangesUpdate(changes={key1: desc1b}, base={}),
+                )
+                raise AssertionError("base 不一致应冲突")
+            except HTTPException as error:
+                check("base 冲突返回 409", error.status_code == 409)
+                check(
+                    "base 冲突文案对齐",
+                    error.detail == "这盏灯的照射范围已在其他页面修改，请重新载入后调整。",
+                    str(error.detail),
+                )
+
+            try:
+                service.update_light_ranges(
+                    session,
+                    SimpleNamespace(id=None),
+                    StudioLightRangesUpdate(changes={missing_key: desc1}, base={}),
+                )
+                raise AssertionError("场景中不存在的灯具键应被拒")
+            except HTTPException as error:
+                check("无效灯具键返回 409", error.status_code == 409)
+                check(
+                    "无效灯具键文案对齐",
+                    error.detail == "灯具已移动或移除，请重新载入户型后调整。",
+                    str(error.detail),
+                )
+
+            second = service.update_light_ranges(
+                session,
+                SimpleNamespace(id=None),
+                StudioLightRangesUpdate(changes={key2: desc2}, base={}),
+            )
+            check("第二盏灯保存成功", second["revision"] == 9, str(second))
+
+            snapshot = draft_repository.read_snapshot(session)
+            check("草稿快照可读", snapshot is not None)
+            overrides_in_scene = snapshot.scene.get("lightRegionOverrides", {})
+            next_scene = {
+                "floors": [
+                    {
+                        "id": "floor-1",
+                        "scene": {"items": [{"id": "light-1", "type": "downlight"}]},
+                    }
+                ],
+                "lightRegionOverrides": overrides_in_scene,
+            }
+            moved = draft_repository.update_with_cas(
+                session,
+                expected_revision=9,
+                revision=10,
+                schema_version=8,
+                scene_json=draft_repository.encode_scene(next_scene),
+                updated_at="2026-01-01 00:01:00.000000",
+                updated_by=None,
+            )
+            session.commit()
+            check("模拟灯具移除写回草稿", moved is True)
+
+            archived = service.update_light_ranges(
+                session,
+                SimpleNamespace(id=None),
+                StudioLightRangesUpdate(changes={key1: desc1b}, base={key1: desc1}),
+            )
+            check("移除灯具的旧范围进入归档", archived["archive"].get(key2) == desc2, str(archived))
+            check("仍存在灯具的范围正常更新", archived["overrides"].get(key1) == desc1b)
+            check("归档后 revision 继续递增", archived["revision"] == 11, str(archived))
+        engine.dispose()
+
+    # /models 额度字段：maxBytes 是整库总量，maxUploadBytes 是单文件上限
+    fake_request = SimpleNamespace(
+        app=SimpleNamespace(
+            state=SimpleNamespace(
+                studio_models=SimpleNamespace(list_models=list, total_bytes=lambda: 0)
+            )
+        )
+    )
+    listed = studio3d_api.list_studio3d_models(fake_request, None)
+    check("模型列表 maxBytes 使用库总量常量", listed["maxBytes"] == MAX_LIBRARY_BYTES)
+    check("模型列表 maxUploadBytes 使用单文件上限常量", listed["maxUploadBytes"] == MAX_MODEL_BYTES)
+    check("两个额度字段口径不同", listed["maxBytes"] != listed["maxUploadBytes"])
+
+    # GLB 结构校验：合法最小模型通过；循环节点 / bufferView 越界 / 非有限顶点被拒
+    def make_glb(gltf: dict, bin_payload: bytes = b"") -> bytes:
+        json_bytes = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
+        json_bytes += b" " * (-len(json_bytes) % 4)
+        padded_bin = bin_payload + b"\0" * (-len(bin_payload) % 4)
+        total = 12 + 8 + len(json_bytes) + (8 + len(padded_bin) if padded_bin else 0)
+        output = struct.pack("<4sII", b"glTF", 2, total)
+        output += struct.pack("<II", len(json_bytes), 0x4E4F534A) + json_bytes
+        if padded_bin:
+            output += struct.pack("<II", len(padded_bin), 0x004E4942) + padded_bin
+        return output
+
+    def minimal_gltf() -> dict:
+        return {
+            "asset": {"version": "2.0"},
+            "scene": 0,
+            "scenes": [{"nodes": [0]}],
+            "nodes": [{"mesh": 0}],
+            "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+            "accessors": [
+                {
+                    "bufferView": 0,
+                    "componentType": 5126,
+                    "count": 3,
+                    "type": "VEC3",
+                    "min": [0, 0, 0],
+                    "max": [1, 1, 0],
+                }
+            ],
+            "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 36}],
+            "buffers": [{"byteLength": 36}],
+        }
+
+    valid_bin = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+    valid_glb = make_glb(minimal_gltf(), valid_bin)
+    summary = validate_glb(valid_glb, max_bytes=MAX_MODEL_BYTES)
+    check("最小合法 GLB 通过", summary.triangles == 1 and summary.nodes == 1, str(summary))
+
+    def rejects_glb(buffer: bytes) -> bool:
+        try:
+            validate_glb(buffer, max_bytes=MAX_MODEL_BYTES)
+        except Exception:
+            return True
+        return False
+
+    cycle_gltf = {
+        "asset": {"version": "2.0"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [{"children": [1]}, {"children": [0]}],
+    }
+    check("GLB 节点循环被拒", rejects_glb(make_glb(cycle_gltf)))
+    out_of_bounds = minimal_gltf()
+    out_of_bounds["bufferViews"][0]["byteLength"] = 999
+    check("GLB bufferView 越界被拒", rejects_glb(make_glb(out_of_bounds, valid_bin)))
+    bad_accessor = minimal_gltf()
+    bad_accessor["accessors"][0]["bufferView"] = 9
+    check("GLB accessor 引用越界被拒", rejects_glb(make_glb(bad_accessor, valid_bin)))
+    non_finite_bin = struct.pack("<9f", float("nan"), 0, 0, 1, 0, 0, 0, 1, 0)
+    check("GLB 非有限顶点值被拒", rejects_glb(make_glb(minimal_gltf(), non_finite_bin)))
+
+    # 恢复前模型库预检：合法库通过，缺文件/缺引用/摘要不符中止
+    with tempfile.TemporaryDirectory() as raw:
+        staging = Path(raw)
+        model_dir = staging / "modules" / "interaction3d" / "models"
+        model_dir.mkdir(parents=True)
+        asset_id = "a" * 32
+        digest = hashlib.sha256(valid_glb).hexdigest()
+        (model_dir / f"{asset_id}.glb").write_bytes(valid_glb)
+        (model_dir / "library.json").write_text(
+            json.dumps(
+                {
+                    "models": [
+                        {
+                            "assetId": asset_id,
+                            "name": "测试模型",
+                            "bytes": len(valid_glb),
+                            "createdAt": 0,
+                            "sha256": digest,
+                            "triangles": 1,
+                            "images": 0,
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        validate_restored_models(staging, {asset_id})
+        check("模型库恢复预检通过", True)
+        try:
+            validate_restored_models(staging, {"b" * 32})
+            raise AssertionError("缺少被引用模型应中止恢复")
+        except ValueError:
+            check("缺少被引用模型中止恢复", True)
+        (model_dir / f"{asset_id}.glb").write_bytes(valid_glb[:-1])
+        try:
+            validate_restored_models(staging, {asset_id})
+            raise AssertionError("模型大小不符应中止恢复")
+        except ValueError:
+            check("模型文件大小不一致中止恢复", True)
+
+    report("柔光范围与 GLB 0.9.9 对齐")
+
+
+def _frontend_contract_099() -> None:
+    """0.9.9 对齐：前端来源切换、扫地机位置参数、共享柔光编辑与原生设备材质接线。"""
+
+    from pathlib import Path
+
+    from _selftest_harness import ROOT, check, report
+
+    def source(relative: str) -> str:
+        path = ROOT / relative
+        check(f"存在 {relative}", path.is_file(), str(path))
+        return path.read_text(encoding="utf-8")
+
+    vacuum = source("homeos/frontend/src/studio/runtime/vacuum/vacuum-position.ts")
+    for token in ("haSource", "projectId", "componentId", "bindingId", "haEpoch", "204", "roborockPolling"):
+        check(f"扫地机位置前端包含 {token}", token in vacuum)
+
+    runtime = source("homeos/frontend/src/studio/runtime/core/runtime.ts")
+    for token in ("expectedHaSource", "HA_SOURCE_SWITCHED_MESSAGE", "source-changed", "abort"):
+        check(f"运行时来源切换链路包含 {token}", token in runtime)
+
+    stage = source("homeos/frontend/src/studio/runtime/core/stage.ts")
+    for token in ("updateVacuumHaSession", "haSource", "haEpoch", "trackedHaSource"):
+        check(f"舞台来源生命周期包含 {token}", token in stage)
+
+    shared = source("homeos/frontend/src/studio/shared/scene/studio-light-ranges.ts")
+    check("共享柔光通道名对齐", "'ha-bridge-studio-light-ranges'" in shared)
+    check("共享柔光提供 BroadcastChannel 工厂", "BroadcastChannel" in shared)
+
+    range_dialog = source("homeos/frontend/src/studio/runtime/config-ui/range-dialog.ts")
+    for token in ("patchStudioLightRanges", "base", "changes", "studioLightRangeChannel", "409"):
+        check(f"柔光弹窗 PATCH 合约包含 {token}", token in range_dialog)
+
+    studio_api = source("homeos/frontend/src/domain/api/studio.ts")
+    check("前端 domain API 走 PATCH /studio3d/light-ranges", "apiPatch" in studio_api and "'/studio3d/light-ranges'" in studio_api)
+
+    lighting = source("homeos/frontend/src/studio/authoring/editor-ui/lighting.ts")
+    for token in ("open-drawing-light-ranges", "edit-drawing-fixture-range", "studioLightRangeChannel", "applySharedLightRangeUpdate"):
+        check(f"绘制页柔光入口联动包含 {token}", token in lighting)
+
+    repair = source("homeos/frontend/src/studio/platform/navigation/binding-repair.ts")
+    for token in ("diagnostics: true", "configurationIssues"):
+        check(f"绑定修复诊断链路包含 {token}", token in repair)
+
+    native = source("homeos/frontend/src/studio/authoring/materials/natural-wood/native-materials.ts")
+    for token in (
+        "'airer'",
+        "'fan'",
+        "'speaker'",
+        "'camera'",
+        "'presence'",
+        "'heating-boiler'",
+        "'bath-heater'",
+        "createNativeDeviceMaterial",
+        "tagMaterialThemeSlot",
+        "'appliance'",
+        "naturalWoodKind",
+    ):
+        check(f"原生设备材质模块包含 {token}", token in native)
+    for relative in (
+        "homeos/frontend/src/studio/authoring/items/builders.ts",
+        "homeos/frontend/src/studio/authoring/items/models.ts",
+        "homeos/frontend/src/studio/authoring/loaders/security-models.ts",
+    ):
+        check(f"{Path(relative).name} 接入 createNativeDeviceMaterial", "createNativeDeviceMaterial" in source(relative))
+
+    static_key = source("homeos/frontend/src/studio/authoring/materials/static-material-key.ts")
+    for token in ("hbMaterialSlot", "naturalWoodKind", "naturalWoodSourceRole"):
+        check(f"静态材质缓存 key 包含 {token}", token in static_key)
+
+    studio_backend = source("homeos/backend/src/api/studio3d.py")
+    check("模板场景柔光保存被拒文案存在", "模板户型的照射范围在当前控件中保存。" in studio_backend)
+
+    report("前端与后端接线 0.9.9 对齐")
+
+
 def main() -> int:
     _baked_surface_program()
     _floor_tone_by_style()
@@ -720,6 +1082,8 @@ def main() -> int:
     _scene_version_gate()
     _spiral_stairs_registry()
     _route_signature()
+    _studio3d_light_ranges_and_glb_099()
+    _frontend_contract_099()
     report("场景与 3D 契约")
     return 0
 

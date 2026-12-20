@@ -64,7 +64,9 @@ def list_themes(
 ) -> dict:
     store = _store(request)
     try:
-        payload: dict = {"themes": [theme.as_summary() for theme in store.list_themes()]}
+        items = [theme.as_summary() for theme in store.list_themes()]
+        # 上游字段名为 `items`；保留 `themes` 别名兼容旧读取方。
+        payload: dict = {"items": items, "themes": items}
         if for_deletion:
             # 删除确认页需要知道主题库是否刚被备份恢复过（revision 可能回退）。
             payload["restoreGeneration"] = restore_generation(database)

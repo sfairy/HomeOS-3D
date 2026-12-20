@@ -7,6 +7,7 @@ import { isLegacyEmbedStageLighting } from './scene/stage-lighting-mode'
 import { createLoadTiming } from '@/studio/bridge/scene/load-timing'
 import { createDashboardFonts } from '@/studio/shared/dashboard-fonts'
 import { onPermanentPageHide } from '@/studio/runtime/core/page-disposal'
+import { STUDIO_RANGE_SCENE_ID } from '@/studio/shared/scene/studio-light-ranges'
 
 const STAGE_MODULE_PATH = '/api/v1/modules/interaction3d/core/stage.js'
 
@@ -98,10 +99,12 @@ function beginStageStartup({
     sceneId = searchParams.get('sceneId') || '',
     projectId = searchParams.get('projectId') || '',
     scenePath =
-      '/modules/interaction3d/scenes/' +
-      encodeURIComponent(sceneId) +
-      '/current?projectId=' +
-      encodeURIComponent(projectId),
+      sceneId === STUDIO_RANGE_SCENE_ID
+        ? '/studio3d?projectId=' + encodeURIComponent(projectId)
+        : '/modules/interaction3d/scenes/' +
+          encodeURIComponent(sceneId) +
+          '/current?projectId=' +
+          encodeURIComponent(projectId),
     cache = createCache({ env }),
     // 场景准备缓存只认用户与项目；HA 离线时灯光历史作用域为空，后端另给一个稳定的缓存作用域。
     lightHistoryScope =

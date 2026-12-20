@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 import threading
@@ -412,3 +413,212 @@ class ModelLibrary:
     def missing_scene_models(self, scene_ids: set[str]) -> list[str]:
         """场景引用里「已删除」的模型 id 列表（保存前核对用）。"""
         return sorted(asset_id for asset_id in scene_ids if MODEL_UUID.match(asset_id) and not self.exists(asset_id))
+
+
+def _validate_restored_flat_models(
+    root: Path,
+    references: set[str],
+) -> set[str]:
+    """校验 HomeOS 扁平模型库（``library.json`` + ``<id>.glb``），返回索引中的模型 id。"""
+    import hashlib
+
+    from .model_glb import validate_glb
+    from ...platform.core.http.errors import BusinessException
+
+    if not root.exists():
+        if references:
+            raise ValueError(f"备份缺少引用的装饰模型：{'、'.join(sorted(references))}。")
+        return set()
+    if not root.is_dir():
+        raise ValueError("备份中的装饰模型目录无效。")
+
+    alive_files: dict[str, Path] = {}
+    for entry in sorted(root.iterdir()):
+        name = entry.name
+        if entry.is_symlink() or not entry.is_file():
+            raise ValueError(f"备份中的装饰模型目录包含无效条目：{name}。")
+        if name == INDEX_NAME:
+            continue
+        if name.startswith(TMP_PREFIX):
+            raise ValueError(f"备份中的装饰模型包含未完成的上传文件：{name}。")
+        if name.startswith(DELETED_PREFIX) and name.endswith(MODEL_SUFFIX):
+            stem = name[len(DELETED_PREFIX) : -len(MODEL_SUFFIX)]
+            if not MODEL_UUID.fullmatch(stem):
+                raise ValueError(f"备份中的装饰模型墓碑名称无效：{name}。")
+            continue
+        if name.endswith(MODEL_SUFFIX) and MODEL_UUID.fullmatch(name[: -len(MODEL_SUFFIX)]):
+            alive_files[name[: -len(MODEL_SUFFIX)]] = entry
+            continue
+        raise ValueError(f"备份中的装饰模型目录包含无法识别的文件：{name}。")
+
+    records: dict[str, dict] = {}
+    index_path = root / INDEX_NAME
+    if index_path.exists():
+        if index_path.is_symlink() or not index_path.is_file():
+            raise ValueError("备份中的装饰模型索引无效。")
+        try:
+            payload = json.loads(index_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise ValueError("备份中的装饰模型索引无法解析。") from error
+        items = payload.get("models") if isinstance(payload, dict) else None
+        if not isinstance(items, list):
+            raise ValueError("备份中的装饰模型索引无效。")
+        for raw in items:
+            if not isinstance(raw, dict):
+                raise ValueError("备份中的装饰模型索引条目无效。")
+            asset_id = raw.get("assetId")
+            if not isinstance(asset_id, str) or not MODEL_UUID.fullmatch(asset_id):
+                raise ValueError("备份中的装饰模型编号无效。")
+            if asset_id in records:
+                raise ValueError(f"备份中的装饰模型编号重复：{asset_id}。")
+            size = raw.get("bytes")
+            if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+                raise ValueError(f"备份中的装饰模型大小记录无效：{asset_id}。")
+            name_value = raw.get("name")
+            if name_value is not None and not isinstance(name_value, str):
+                raise ValueError(f"备份中的装饰模型名称无效：{asset_id}。")
+            created_at = raw.get("createdAt", 0)
+            if (
+                isinstance(created_at, bool)
+                or not isinstance(created_at, (int, float))
+                or not math.isfinite(float(created_at))
+            ):
+                raise ValueError(f"备份中的装饰模型时间无效：{asset_id}。")
+            records[asset_id] = raw
+    elif alive_files or references:
+        raise ValueError("备份缺少装饰模型索引。")
+
+    if len(records) > MAX_LIBRARY_MODELS:
+        raise ValueError(f"备份中的装饰模型数量超过上限（{MAX_LIBRARY_MODELS}）。")
+    if len(alive_files) > MAX_LIBRARY_MODELS:
+        raise ValueError(f"备份中的装饰模型数量超过上限（{MAX_LIBRARY_MODELS}）。")
+    for asset_id in alive_files:
+        if asset_id not in records:
+            raise ValueError(f"备份中的装饰模型索引缺少记录：{asset_id}。")
+
+    total_bytes = 0
+    for asset_id, raw in records.items():
+        path = alive_files.get(asset_id)
+        if path is None:
+            raise ValueError(f"备份缺少装饰模型文件：{asset_id}。")
+        try:
+            data = path.read_bytes()
+        except OSError as error:
+            raise ValueError(f"无法读取备份中的装饰模型：{asset_id}。") from error
+        if len(data) > MAX_MODEL_BYTES:
+            raise ValueError(f"备份中的装饰模型超过单个文件上限：{asset_id}。")
+        if len(data) != int(raw.get("bytes") or 0):
+            raise ValueError(f"备份中的装饰模型大小与索引不一致：{asset_id}。")
+        total_bytes += len(data)
+        if total_bytes > MAX_LIBRARY_BYTES:
+            raise ValueError(f"备份中的装饰模型总大小超过模型库上限（{MAX_LIBRARY_BYTES // (1024 * 1024)} MiB）。")
+        try:
+            summary = validate_glb(data, max_bytes=MAX_MODEL_BYTES)
+        except BusinessException as error:
+            raise ValueError(f"备份中的装饰模型校验失败：{asset_id}（{error}）。") from error
+        if "sha256" in raw:
+            digest = hashlib.sha256(data).hexdigest()
+            if str(raw.get("sha256") or "") != digest:
+                raise ValueError(f"备份中的装饰模型摘要不一致：{asset_id}。")
+        for field, actual in (("triangles", summary.triangles), ("images", summary.images)):
+            if field in raw and (isinstance(raw[field], bool) or raw[field] != actual):
+                raise ValueError(f"备份中的装饰模型 {field} 统计不一致：{asset_id}。")
+
+    missing = sorted(references - set(records))
+    if missing:
+        raise ValueError(f"备份缺少引用的装饰模型：{'、'.join(missing)}。")
+    return set(records)
+
+
+def _validate_restored_nested_models(
+    root: Path,
+    references: set[str],
+) -> set[str]:
+    """校验上游目录式模型库（``<id>/metadata.json`` + ``model.glb``）以兼容旧备份。"""
+    import hashlib
+
+    from .model_glb import validate_glb
+    from ...platform.core.http.errors import BusinessException
+
+    if not root.exists():
+        if references:
+            raise ValueError(f"备份缺少引用的装饰模型：{'、'.join(sorted(references))}。")
+        return set()
+    if not root.is_dir():
+        raise ValueError("备份中的装饰模型目录无效。")
+    records: dict[str, dict] = {}
+    total_bytes = 0
+    for entry in sorted(root.iterdir()):
+        if not entry.is_dir() or entry.is_symlink():
+            raise ValueError(f"备份中的装饰模型目录包含无效条目：{entry.name}。")
+        asset_id = entry.name
+        if not MODEL_UUID.fullmatch(asset_id):
+            raise ValueError(f"备份中的装饰模型编号无效：{asset_id}。")
+        if asset_id in records:
+            raise ValueError(f"备份中的装饰模型编号重复：{asset_id}。")
+        meta_path = entry / "metadata.json"
+        glb_path = entry / "model.glb"
+        if not meta_path.is_file() or meta_path.is_symlink() or not glb_path.is_file() or glb_path.is_symlink():
+            raise ValueError(f"备份中的装饰模型不完整：{asset_id}。")
+        try:
+            raw = json.loads(meta_path.read_text(encoding="utf-8"))
+            data = glb_path.read_bytes()
+        except (OSError, ValueError) as error:
+            raise ValueError(f"无法读取备份中的装饰模型：{asset_id}。") from error
+        if not isinstance(raw, dict):
+            raise ValueError(f"备份中的装饰模型元数据无效：{asset_id}。")
+        if len(data) > MAX_MODEL_BYTES:
+            raise ValueError(f"备份中的装饰模型超过单个文件上限：{asset_id}。")
+        declared_size = raw.get("bytes", raw.get("size"))
+        if declared_size is not None and declared_size != len(data):
+            raise ValueError(f"备份中的装饰模型大小与元数据不一致：{asset_id}。")
+        total_bytes += len(data)
+        if total_bytes > MAX_LIBRARY_BYTES:
+            raise ValueError(f"备份中的装饰模型总大小超过模型库上限（{MAX_LIBRARY_BYTES // (1024 * 1024)} MiB）。")
+        try:
+            summary = validate_glb(data, max_bytes=MAX_MODEL_BYTES)
+        except BusinessException as error:
+            raise ValueError(f"备份中的装饰模型校验失败：{asset_id}（{error}）。") from error
+        if "sha256" in raw:
+            if str(raw.get("sha256") or "") != hashlib.sha256(data).hexdigest():
+                raise ValueError(f"备份中的装饰模型摘要不一致：{asset_id}。")
+        for field, actual in (("triangles", summary.triangles), ("images", summary.images)):
+            if field in raw and (isinstance(raw[field], bool) or raw[field] != actual):
+                raise ValueError(f"备份中的装饰模型 {field} 统计不一致：{asset_id}。")
+        records[asset_id] = raw
+    if len(records) > MAX_LIBRARY_MODELS:
+        raise ValueError(f"备份中的装饰模型数量超过上限（{MAX_LIBRARY_MODELS}）。")
+    missing = sorted(references - set(records))
+    if missing:
+        raise ValueError(f"备份缺少引用的装饰模型：{'、'.join(missing)}。")
+    return set(records)
+
+
+def validate_restored_models(staging: Path, references: set[str] | None = None) -> None:
+    """恢复前校验暂存目录里的装饰模型库，失败抛 ``ValueError``。
+
+    HomeOS 的实际布局是 ``modules/interaction3d/models/library.json + <id>.glb``；
+    同时兼容上游目录式布局 ``studio3d/models/<id>/{metadata.json,model.glb}``。
+    校验：索引/元数据可解析且完整、文件存在与大小一致、数量与总大小在配额内、
+    被引用的模型都存在、每个 GLB 都能通过 :func:`validate_glb` 结构校验；
+    若索引/元数据里携带 ``sha256`` / ``triangles`` / ``images`` 统计则一并核对。
+    """
+    refs = {str(item) for item in (references or set()) if item}
+    flat_root = Path(staging) / "modules" / "interaction3d" / "models"
+    nested_root = Path(staging) / "studio3d" / "models"
+    available: set[str] = set()
+    if flat_root.exists():
+        available.update(_validate_restored_flat_models(flat_root, set()))
+    if nested_root.exists():
+        available.update(_validate_restored_nested_models(nested_root, set()))
+    missing = sorted(refs - available)
+    if missing:
+        raise ValueError(f"备份缺少引用的装饰模型：{'、'.join(missing)}。")
+
+
+__all__ = [
+    "MODEL_CONTENT_TYPE",
+    "ModelLibrary",
+    "ModelRecord",
+    "validate_restored_models",
+]

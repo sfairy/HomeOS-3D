@@ -3,61 +3,151 @@
 import {
   MATERIAL_THEME_SLOT_GROUPS,
   MATERIAL_THEME_SLOTS,
-  colorToHex,
+  materialThemeSlotAcceptsMaterial,
   materialThemeSlotBaseColor,
+  type MaterialThemeSlot,
+  type MaterialThemeSlotId,
 } from './material-theme-slots'
 import {
-  fetchMaterialTheme,
-  normalizeMaterialThemeDocument,
+  MATERIAL_THEME_NAME_LIMIT,
+  MaterialLibraryRequestError,
+  deleteMaterialTheme,
+  deleteUploadedMaterial,
+  fetchMaterialLibrary,
+  fetchMaterialThemeLibraryForDeletion,
+  materialErrorMessage,
+  materialThemeSlotWithTexture,
+  normalizeMaterialThemeId,
+  prepareMaterialUploadFile,
+  saveMaterialTheme,
+  uploadPreparedMaterial,
+  type MaterialLibrary,
+  type MaterialLibraryItem,
+  type MaterialTarget,
   type MaterialThemeDocument,
   type MaterialThemeSlotValue,
 } from './material-theme-source'
-import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
+import { SCENE_STYLES, normalizeSceneStyle } from '@/studio/shared/scene-styles'
+import {
+  disposeStudioSelects,
+  enhanceStudioSelect,
+  initializeStudioSelects,
+  syncStudioSelect,
+} from '../editor-ui/widgets'
+import {
+  createViewportTransition,
+  nextAnimationFrame,
+  type ViewportTransitionHandle,
+} from '@/studio/shared/viewport-transition'
 import './material-theme-studio.css'
-
-const STYLE_OPTIONS: ReadonlyArray<readonly [string, string]> = [
-  ['default', '深蓝静境'],
-  ['warm-wood', '暖阳原木'],
-  ['natural-wood', '自然木语'],
-]
 
 /** 材质来源页签：纯色 / 官方材质 / 我的材质。 */
 type SourceTab = 'color' | 'builtin' | 'uploaded'
 
-interface BuiltinMaterial {
-  id: string
+type RangeField = 'scaleMeters' | 'roughness' | 'metalness' | 'tone'
+
+interface StudioThemeDraft {
   name: string
-  category?: string
-  url?: string
-  thumbUrl?: string
-  builtin?: boolean
+  baseStyle: string
+  slots: Record<string, MaterialThemeSlotValue>
 }
 
-interface MaterialThemeStudioOptions {
+export interface MaterialThemePreviewTheme extends StudioThemeDraft {
+  id?: string
+  revision?: number
+}
+
+export interface MaterialThemePreviewReadyInfo {
+  floors?: Array<{ id: string; name: string }>
+  activeFloorId?: string
+  hasCourtyard?: boolean
+}
+
+export interface MaterialThemePreviewSession {
+  update(theme: MaterialThemePreviewTheme): void
+  selectFloor(id: string | 'all'): void | Promise<void>
+  resetCamera(): void
+  setPicking(picking: boolean): void
+  destroy(): void | Promise<void>
+}
+
+export interface MaterialThemePreviewMountContext {
+  container: HTMLElement
+  signal: AbortSignal
+  onPick(slot: MaterialThemeSlotId): void
+  onReady(info: MaterialThemePreviewReadyInfo): void
+  onError(error: unknown): void
+  onEscape?: () => void
+}
+
+export interface MaterialThemeLibraryChange {
+  kind: 'theme' | 'material'
+  action: 'upsert' | 'delete'
+  id: string
+  entry?: unknown
+}
+
+export interface MaterialThemeStudioOptions {
   /** 当前场景风格（新建主题的默认基底）。 */
   sceneStyle: string
   /** 当前生效的主题 id（打开时定位到它）。 */
   materialThemeId: string | null
-  /** 把编辑器画布挂进预览宿主；返回「放回原处」的清理函数。 */
-  mountPreview?: (host: HTMLElement) => (() => void) | null
-  /** 宿主尺寸变化后重算渲染器尺寸（传入预览宿主，按它的尺寸算）。 */
-  resizePreview?: (host: HTMLElement) => void
-  /** 重置到默认机位（预览左下角按钮）。 */
-  resetCamera?: () => void
-  /** 当前户型是否有庭院（决定「室外环境」组的提示语）。 */
-  hasCourtyard?: boolean
-  /** 预览回调：传草稿让 3D 立即变化；传 `null` 表示恢复原状。 */
-  onApply: (theme: MaterialThemeDocument | null) => void
-  /** 关闭（无论保存与否）。 */
-  onClose?: () => void
-  /** 「清除当前主题」：把场景恢复成只用基底风格（主题本体不删）。 */
-  onCleared?: () => void
-  /** 保存成功：调用方据此把「当前主题 id」写回文档。 */
-  onSaved?: (theme: MaterialThemeDocument) => void
-  /** 主题库或材质库变更后的通知（编辑器据此重建）。 */
-  onLibraryChange?: () => void
+  /** 把编辑器画布挂进预览宿主；返回预览会话（见 `PreviewSession`）。 */
+  mountPreview?: (
+    context: MaterialThemePreviewMountContext,
+  ) => Promise<MaterialThemePreviewSession | null> | MaterialThemePreviewSession | null
+  /** 主题库或材质库变更后的通知（宿主据此刷新列表 / 主题入口）。 */
+  onLibraryChange?: (change: MaterialThemeLibraryChange) => Promise<void> | void
   signal?: AbortSignal
 }
+
+const MATERIAL_CATEGORIES: ReadonlyArray<readonly [string, string]> = [
+  ['recommended', '推荐'],
+  ['wood', '木纹与地板'],
+  ['stone', '瓷砖与石材'],
+  ['wall', '墙面肌理'],
+  ['fabric', '布艺与皮革'],
+  ['textile', '地毯与窗帘'],
+  ['outdoor', '室外庭院'],
+  ['all', '全部'],
+]
+
+const COLOR_SWATCHES = ['#f3ede2', '#d6c7b5', '#c8a97e', '#9b7959', '#766b59', '#8b9a86', '#70889a', '#36343a']
+
+const RANGE_FIELDS: Readonly<
+  Record<
+    RangeField,
+    {
+      label: string
+      min: number
+      max: number
+      step: number
+      initial: number
+      format: (value: number) => string
+    }
+  >
+> = {
+  scaleMeters: {
+    label: '平铺尺寸',
+    min: 0.15,
+    max: 6,
+    step: 0.05,
+    initial: 1,
+    format: (value) => value.toFixed(2) + ' m',
+  },
+  roughness: { label: '粗糙度', min: 0.08, max: 1, step: 0.01, initial: 0.8, format: (value) => value.toFixed(2) },
+  metalness: { label: '金属度', min: 0, max: 1, step: 0.01, initial: 0, format: (value) => value.toFixed(2) },
+  tone: {
+    label: '明暗',
+    min: -20,
+    max: 20,
+    step: 1,
+    initial: 0,
+    format: (value) => (value > 0 ? '+' + value : String(value)),
+  },
+}
+
+const MATERIAL_PICK_HINT = '该 1024 材质适用于木地板、瓷砖和庭院铺装。'
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag)
@@ -66,838 +156,1243 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text 
   return node
 }
 
-function button(label: string, onClick: () => void, className = ''): HTMLButtonElement {
+function button(label: string, onClick: (event: MouseEvent) => void, className = ''): HTMLButtonElement {
   const node = el('button', className, label)
   node.type = 'button'
   node.addEventListener('click', onClick)
   return node
 }
 
-/** 槽位 → 材质库分类（与后端 `normalize_category` 的取值一致）。 */
-function materialCategoryForSlot(slotId: string): string {
-  if (slotId.startsWith('courtyard') || slotId === 'wall') return 'wall'
-  if (slotId === 'rug' || slotId === 'curtain' || slotId === 'sofaFabric' || slotId === 'bedding') return 'fabric'
-  if (slotId === 'countertop' || slotId === 'courtyardStone') return 'stone'
-  if (slotId === 'metalFrame' || slotId === 'appliance') return 'metal'
-  return 'wood'
+function optionElement(value: string | number, label: string): HTMLOptionElement {
+  const option = el('option', '', label)
+  option.value = String(value)
+  return option
 }
 
-function blankTheme(sceneStyle: string): MaterialThemeDocument {
+function setSelectOptions(
+  select: HTMLSelectElement,
+  options: ReadonlyArray<readonly [string | number, string]>,
+  optgroupLabel?: string,
+): void {
+  const optionNodes = options.map(([value, label]) => optionElement(value, label))
+  if (!optgroupLabel) {
+    select.replaceChildren(...optionNodes)
+    return
+  }
+  const group = el('optgroup')
+  group.label = optgroupLabel
+  group.append(...optionNodes)
+  select.replaceChildren(group)
+}
+
+function syncSelectValue(select: HTMLSelectElement, value: string | number): void {
+  if (select.value !== String(value)) {
+    select.value = String(value)
+    syncStudioSelect(select)
+  }
+}
+
+function field(labelText: string, control: HTMLElement): HTMLElement {
+  const wrapper = el(control.matches('select') ? 'div' : 'label', 'mts-field')
+  wrapper.append(el('span', '', labelText), control)
+  return wrapper
+}
+
+function styleLabel(style: string): string {
+  const normalized = normalizeSceneStyle(style)
+  return SCENE_STYLES.find(([id]) => id === normalized)?.[1] ?? '深蓝静境'
+}
+
+function previewTone(style: string): 'light' | 'dark' {
+  return style === 'warm-wood' || style === 'natural-wood' ? 'light' : 'dark'
+}
+
+function cloneDraft(theme: {
+  name?: string
+  baseStyle?: string
+  slots?: Record<string, MaterialThemeSlotValue>
+}): StudioThemeDraft {
   return {
-    id: '',
-    revision: 0,
-    name: '我的材质主题',
-    baseStyle: STYLE_OPTIONS.some(([id]) => id === sceneStyle) ? sceneStyle : 'default',
-    slots: {},
+    name: typeof theme.name === 'string' ? theme.name : '',
+    baseStyle: normalizeSceneStyle(theme.baseStyle),
+    slots: structuredClone(theme.slots || {}),
   }
 }
 
-/** 从主题库接口拉材质（内置 + 用户上传）。失败时只是没有可选材质，不阻断编辑。 */
-async function loadMaterials(signal?: AbortSignal): Promise<BuiltinMaterial[]> {
-  try {
-    const response = await fetch('/api/v1/materials', { credentials: 'same-origin', signal })
-    if (!response.ok) return []
-    const payload = await response.json().catch(() => null)
-    const builtin = Array.isArray(payload?.builtin) ? payload.builtin : []
-    const uploaded = Array.isArray(payload?.uploaded) ? payload.uploaded : []
-    return [...builtin, ...uploaded].filter((item: any) => item && typeof item.id === 'string')
-  } catch {
-    return []
-  }
+function sourceTabForTexture(textureId: string | undefined): SourceTab {
+  return textureId?.startsWith('mat:') ? 'uploaded' : textureId?.startsWith('builtin-mat:') ? 'builtin' : 'color'
 }
 
-/* ── 颜色工具：由基底色生成一排「同族」候选色，避免给用户一个空取色板 */
+function createStudio(
+  options: MaterialThemeStudioOptions,
+  resolve: (theme: MaterialThemeDocument | null) => void,
+  reject: (error: unknown) => void,
+) {
+  const { sceneStyle: openSceneStyle, materialThemeId, mountPreview, onLibraryChange, signal } = options
+  const doc = document
+  const abortController = new AbortController()
+  const requestSignal = abortController.signal
+  const transition: ViewportTransitionHandle = createViewportTransition({ doc })
 
-function rgbToHsl(hex: number): [number, number, number] {
-  const r = ((hex >> 16) & 255) / 255
-  const g = ((hex >> 8) & 255) / 255
-  const b = (hex & 255) / 255
-  const max = Math.max(r, g, b)
-  const min = Math.min(r, g, b)
-  const lightness = (max + min) / 2
-  if (max === min) return [0, 0, lightness]
-  const delta = max - min
-  const saturation = lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min)
-  let hue = 0
-  if (max === r) hue = ((g - b) / delta + (g < b ? 6 : 0)) / 6
-  else if (max === g) hue = ((b - r) / delta + 2) / 6
-  else hue = ((r - g) / delta + 4) / 6
-  return [hue, saturation, lightness]
-}
-
-function hslToHex(hue: number, saturation: number, lightness: number): number {
-  const wrap = (value: number) => ((value % 1) + 1) % 1
-  const channel = (offset: number) => {
-    const t = wrap(hue + offset)
-    const q = lightness < 0.5 ? lightness * (1 + saturation) : lightness + saturation - lightness * saturation
-    const p = 2 * lightness - q
-    if (t < 1 / 6) return p + (q - p) * 6 * t
-    if (t < 1 / 2) return q
-    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
-    return p
-  }
-  const toByte = (value: number) => Math.max(0, Math.min(255, Math.round(value * 255)))
-  return (toByte(channel(1 / 3)) << 16) | (toByte(channel(0)) << 8) | toByte(channel(-1 / 3))
-}
-
-/** 12 个候选色：明暗三档 × 相邻色相。 */
-function paletteFor(base: number): number[] {
-  const [hue, saturation, lightness] = rgbToHsl(base)
-  const swatches: number[] = [base]
-  for (const hueShift of [-0.045, 0, 0.045]) {
-    for (const lightShift of [-0.12, 0, 0.12]) {
-      if (hueShift === 0 && lightShift === 0) continue
-      swatches.push(
-        hslToHex(
-          hue + hueShift,
-          Math.min(1, Math.max(0, saturation * (lightShift === 0 ? 1 : 0.9))),
-          Math.min(0.94, Math.max(0.08, lightness + lightShift)),
-        ),
-      )
-    }
-  }
-  return [...new Set(swatches)].slice(0, 12)
-}
-
-export async function openMaterialThemeStudio(options: MaterialThemeStudioOptions): Promise<void> {
-  const {
-    sceneStyle,
-    materialThemeId,
-    mountPreview,
-    resizePreview,
-    resetCamera,
-    hasCourtyard = false,
-    onApply,
-    onClose,
-    onSaved,
-    onCleared,
-    onLibraryChange,
-    signal,
-  } = options
-  if (document.querySelector('.material-theme-studio[open]')) return
-
+  let dialog!: HTMLDialogElement
+  let slotsNav!: HTMLElement
+  let propertiesPanel!: HTMLElement
+  let center!: HTMLElement
+  let previewHost!: HTMLElement
+  let sceneStatus!: HTMLElement
+  let floorSelect!: HTMLSelectElement
+  let resetViewButton!: HTMLButtonElement
+  let pickButton!: HTMLButtonElement
+  let slotsHandle!: HTMLButtonElement
+  let propertiesHandle!: HTMLButtonElement
+  let nameInput!: HTMLInputElement
+  let baseSelect!: HTMLSelectElement
+  let themeSelect!: HTMLSelectElement
+  let newButton!: HTMLButtonElement
+  let undoButton!: HTMLButtonElement
+  let redoButton!: HTMLButtonElement
+  let moreDetails!: HTMLDetailsElement
+  let moreTrigger!: HTMLElement
+  let copyThemeButton!: HTMLButtonElement
+  let restoreBaseButton!: HTMLButtonElement
+  let deleteThemeButton!: HTMLButtonElement
+  let saveButton!: HTMLButtonElement
+  let backButton!: HTMLButtonElement
+  let noticeElement!: HTMLElement
+  let noticeText!: HTMLElement
+  let reloadButton!: HTMLButtonElement
+  let courtyardHint!: HTMLElement
+  let disposeInitialSelects: (() => void) | null = null
+  let preview: MaterialThemePreviewSession | null = null
+  let previewPromise: Promise<MaterialThemePreviewSession | null> | null = null
+  let previewTransitionEnd: ((opts?: { immediate?: boolean }) => void) | null = null
+  let confirmationCancel: (() => void) | null = null
+  let materialObserver: IntersectionObserver | null = null
+  let materialButtons: Array<[HTMLButtonElement, string]> = []
+  let painters: Array<(slot: MaterialThemeSlotValue) => void> = []
+  let slotControls = new Map<MaterialThemeSlotId, { option: HTMLButtonElement; swatch: HTMLElement }>()
+  let savedTheme: MaterialThemeDocument | null = null
+  let draft: StudioThemeDraft = cloneDraft({ name: '', baseStyle: openSceneStyle, slots: {} })
+  let baseline: StudioThemeDraft | null = null
   let restoreGeneration = ''
-  const loadThemeLibrary = async (): Promise<MaterialThemeDocument[]> => {
-    try {
-      const response = await fetch('/api/v1/material-themes?forDeletion=true', {
-        credentials: 'same-origin',
-        cache: 'no-store',
-        signal,
-      })
-      if (!response.ok) return []
-      const payload = await response.json().catch(() => null)
-      restoreGeneration = typeof payload?.restoreGeneration === 'string' ? payload.restoreGeneration : ''
-      const items = Array.isArray(payload?.themes) ? payload.themes : Array.isArray(payload?.items) ? payload.items : []
-      return items
-        .map(normalizeMaterialThemeDocument)
-        .filter((theme: MaterialThemeDocument | null): theme is MaterialThemeDocument => !!theme)
-    } catch {
-      return []
-    }
-  }
-  let [themes, materials] = await Promise.all<[Promise<MaterialThemeDocument[]>, Promise<BuiltinMaterial[]>]>([
-    loadThemeLibrary(),
-    loadMaterials(signal),
-  ])
-  if (signal?.aborted) return
-
-  const dialog = el('dialog', 'material-theme-studio')
-  dialog.setAttribute('aria-labelledby', 'material-theme-studio-title')
-
-  let draft = blankTheme(sceneStyle)
-  let originalId: string | null = null
-  let selectedSlot = 'floorWood' as keyof typeof MATERIAL_THEME_SLOTS
+  let libraryLoadToken = 0
+  let themes: MaterialThemeDocument[] = []
+  let selectedSlot: MaterialThemeSlotId = 'floorWood'
   let sourceTab: SourceTab = 'color'
-  const undoStack: string[] = []
-  const redoStack: string[] = []
-  let restorePreview: (() => void) | null = null
-  let statusTimer = 0
+  let categoryFilter = 'recommended'
+  let searchQuery = ''
+  let mergeKey = ''
+  let libraryReady = false
+  let busy = false
+  let closed = false
+  let picking = false
+  let hasCourtyard: boolean | undefined
+  let materials: MaterialLibrary | null = null
+  let materialsLoading = false
+  let materialsError = ''
+  let savedResult: MaterialThemeDocument | null = null
+  const undoStack: StudioThemeDraft[] = []
+  const redoStack: StudioThemeDraft[] = []
+  const hostFocus = doc.activeElement instanceof HTMLElement ? doc.activeElement : null
 
-  const snapshot = () => JSON.stringify(draft)
-  const pushHistory = () => {
-    undoStack.push(snapshot())
-    if (undoStack.length > 50) undoStack.shift()
-    redoStack.length = 0
+  function notify(text: string, isError = false): void {
+    noticeText.textContent = text
+    noticeElement.hidden = !text
+    noticeElement.dataset.error = String(isError)
   }
 
-  /* ── 头部 */
-
-  const header = el('header', 'mts-header')
-  const heading = el('div', 'mts-heading')
-  const title = el('h1', '', 'DIY 材质主题')
-  title.id = 'material-theme-studio-title'
-  heading.append(
-    button('← 返回', () => close(false), 'mts-back'),
-    title,
-  )
-
-  const nameInput = el('input')
-  nameInput.type = 'text'
-  nameInput.maxLength = 80
-  nameInput.placeholder = '输入主题名称'
-  nameInput.autocomplete = 'off'
-  nameInput.addEventListener('input', () => {
-    draft = { ...draft, name: nameInput.value }
-  })
-  nameInput.addEventListener('change', () => applyDraft())
-
-  /** 「基底」不再给下拉：主题只是叠在**当前场景风格**之上的一层覆盖。 */
-  const baseStyleNote = el('span', 'mts-muted', STYLE_OPTIONS.find(([id]) => id === draft.baseStyle)?.[1] || '默认')
-
-  const themeSelect = el('select')
-  themeSelect.addEventListener('change', () => {
-    const found = themes.find((theme) => theme.id === themeSelect.value)
-    if (!found) return
-    pushHistory()
-    openTheme(found)
-  })
-
-  const identity = el('div', 'mts-identity')
-  identity.append(
-    field('主题名称', nameInput),
-    field('基底（跟随当前场景风格）', baseStyleNote),
-    field('主题库', themeSelect),
-  )
-
-  const actions = el('div', 'mts-actions')
-  const more = el('details', 'mts-more')
-  const moreTrigger = el('summary', 'mts-more-trigger', '更多')
-  const moreMenu = el('div', 'mts-more-menu')
-  const moreItem = (label: string, act: () => void) =>
-    button(
-      label,
-      () => {
-        more.open = false
-        act()
-      },
-      'mts-quiet',
-    )
-  moreMenu.append(
-    moreItem('复制主题', () => {
-      pushHistory()
-      draft = { ...deepClone(draft), id: '', revision: 0, name: `${draft.name || '我的材质主题'} 副本` }
-      originalId = null
-      render()
-    }),
-    moreItem('恢复基底', () => {
-      pushHistory()
-      draft = { ...draft, slots: {} }
-      applyDraft()
-    }),
-    moreItem('清除当前主题', () => clearTheme()),
-    moreItem('删除主题', () => void removeTheme()),
-  )
-  more.append(moreTrigger, moreMenu)
-  actions.append(
-    button('撤销', () => undo()),
-    button('重做', () => redo()),
-    button('＋ 新建', () => {
-      pushHistory()
-      draft = blankTheme(draft.baseStyle)
-      originalId = null
-      sourceTab = 'color'
-      render()
-    }),
-    more,
-    button('保存并关闭', () => void save(), 'mts-primary'),
-  )
-  header.append(heading, identity, actions)
-
-  /* ── 工作区 */
-
-  const workspace = el('div', 'mts-workspace')
-  const slotsColumn = el('nav', 'mts-slots')
-  slotsColumn.id = 'material-theme-slots'
-  slotsColumn.setAttribute('aria-label', '材质槽位')
-
-  const centerColumn = el('section', 'mts-center')
-  centerColumn.setAttribute('aria-label', '户型实时预览')
-  const previewHost = el('div', 'mts-preview')
-  const sceneStatus = el('p', 'mts-scene-status', '预览与编辑器同一场景 · 所见即所得')
-  sceneStatus.setAttribute('role', 'status')
-  const viewBar = el('div', 'mts-view-bar')
-  const resetViewButton = button('重置视角', () => resetCamera?.())
-  resetViewButton.disabled = !resetCamera
-  viewBar.append(resetViewButton, el('span', 'mts-muted', '拖动旋转 · 滚轮缩放'))
-  centerColumn.append(previewHost, sceneStatus, viewBar)
-
-  const properties = el('aside', 'mts-properties')
-  properties.id = 'material-theme-properties'
-  properties.setAttribute('aria-label', '当前槽位参数')
-
-  workspace.append(slotsColumn, centerColumn, properties)
-  dialog.append(header, workspace)
-  document.body.append(dialog)
-
-  function field(labelText: string, control: HTMLElement): HTMLElement {
-    const wrapper = el('label', 'mts-field')
-    wrapper.append(el('span', '', labelText), control)
-    return wrapper
+  function notifyLibraryChange(
+    kind: MaterialThemeLibraryChange['kind'],
+    action: MaterialThemeLibraryChange['action'],
+    id: string,
+    entry?: unknown,
+  ): void {
+    if (!onLibraryChange) return
+    Promise.resolve()
+      .then(() => onLibraryChange({ kind, action, id, entry }))
+      .catch((error) => {
+        if (closed) return
+        notify('材质库已更新，列表同步失败。' + materialErrorMessage(error, ''), true)
+      })
   }
 
-  /* ── 应用 / 渲染 */
-
-  function applyDraft(): void {
-    onApply(
-      normalizeMaterialThemeDocument({
-        ...draft,
-        id: draft.id || `mtheme:${'0'.repeat(32)}`,
-        revision: draft.revision || 1,
-      }),
-    )
-  }
-
-  function render(): void {
-    renderIdentity()
-    renderSlots()
-    renderProperties()
-  }
-
-  function renderIdentity(): void {
-    nameInput.value = draft.name
-    baseStyleNote.textContent = STYLE_OPTIONS.find(([id]) => id === draft.baseStyle)?.[1] || '默认'
-    themeSelect.replaceChildren()
-    const none = el('option', '', '（未保存的新主题）')
-    none.value = ''
-    themeSelect.append(none)
-    for (const theme of themes) {
-      const option = el('option', '', `${theme.name}（r${theme.revision}）`)
-      option.value = theme.id
-      themeSelect.append(option)
-    }
-    themeSelect.value = draft.id || ''
-  }
-
-  function slotColor(slotId: keyof typeof MATERIAL_THEME_SLOTS): string {
-    const value = draft.slots[slotId]
-    const base = materialThemeSlotBaseColor(slotId)
-    return value?.color || (value?.textureId ? '#8a8f96' : colorToHex(base))
-  }
-
-  function renderSlots(): void {
-    slotsColumn.replaceChildren()
-    for (const group of MATERIAL_THEME_SLOT_GROUPS) {
-      const groupNode = el('section', 'mts-slot-group')
-      groupNode.append(el('h2', '', group))
-      for (const slotId of Object.keys(MATERIAL_THEME_SLOTS) as Array<keyof typeof MATERIAL_THEME_SLOTS>) {
-        const slot = MATERIAL_THEME_SLOTS[slotId]
-        if (slot.group !== group) continue
-        const item = button(
-          slot.name,
-          () => {
-            selectedSlot = slotId
-            render()
-          },
-          'mts-slot',
-        )
-        item.dataset.slot = slotId
-        item.setAttribute('aria-pressed', String(selectedSlot === slotId))
-        const swatch = el('span', 'mts-slot-swatch')
-        swatch.style.background = slotColor(slotId)
-        item.prepend(swatch)
-        if (draft.slots[slotId]) item.classList.add('is-overridden')
-        groupNode.append(item)
+  function selectControl(
+    ariaLabel: string,
+    optionsList: ReadonlyArray<readonly [string | number, string]>,
+    onChange: (value: string) => void | Promise<void>,
+    optgroupLabel?: string,
+  ): HTMLSelectElement {
+    const select = el('select')
+    select.dataset.nativeSelect = 'true'
+    select.dataset.floatingMenu = ''
+    select.setAttribute('aria-label', ariaLabel)
+    setSelectOptions(select, optionsList, optgroupLabel)
+    select.addEventListener('change', () => {
+      const result = onChange(select.value)
+      if (result && typeof (result as Promise<void>).catch === 'function') {
+        ;(result as Promise<void>).catch((error) => {
+          if (!closed) notify(materialErrorMessage(error, '操作失败，请重试。'), true)
+        })
       }
-      // 室外组：户型没有庭院时给一句提示（上游同）。
-      if (group === MATERIAL_THEME_SLOT_GROUPS[MATERIAL_THEME_SLOT_GROUPS.length - 1] && !hasCourtyard) {
-        groupNode.append(el('p', 'mts-muted', '本户型没有庭院，可先配置室外材质。'))
-      }
-      slotsColumn.append(groupNode)
-    }
+    })
+    return select
   }
 
-  /** 写入当前槽位：`null` 表示清空（回到继承基底）。 */
-  function updateSlot(patch: MaterialThemeSlotValue | null): void {
-    pushHistory()
-    const slots = { ...draft.slots }
-    // `color: undefined` 这类「显式置空」的键必须剔除：留着会让 `Object.keys().length` 为 1，「重置此槽位」按钮显示为可点，但槽位其实什么都没写（保存后还是继承基底）。
-    const cleanedPatch = patch
-      ? Object.fromEntries(Object.entries(patch).filter(([, patchValue]) => patchValue !== undefined))
-      : null
-    if (!cleanedPatch || Object.keys(cleanedPatch).length === 0) delete slots[selectedSlot]
-    else slots[selectedSlot] = cleanedPatch as MaterialThemeSlotValue
-    draft = { ...draft, slots }
-    applyDraft()
-    renderSlots()
-    renderProperties()
+  function isDirty(): boolean {
+    return JSON.stringify(draft) !== JSON.stringify(baseline)
   }
 
-  function currentValue(): MaterialThemeSlotValue {
+  function currentSlotValue(): MaterialThemeSlotValue {
     return draft.slots[selectedSlot] || {}
   }
 
-  function renderProperties(): void {
+  function resetMerge(): void {
+    mergeKey = ''
+  }
+
+  function defaultNewTheme(): StudioThemeDraft {
+    const style = normalizeSceneStyle(openSceneStyle)
+    return { name: '我的' + styleLabel(style), baseStyle: style, slots: {} }
+  }
+
+  function setPanel(
+    panelName: 'slots' | 'properties',
+    panel: HTMLElement,
+    handle: HTMLButtonElement,
+    open: boolean,
+  ): void {
+    const isSlots = panelName === 'slots'
+    ;(dialog.querySelector('.mts-workspace') as HTMLElement).dataset[panelName] = open ? 'open' : 'closed'
+    panel.hidden = !open
+    handle.textContent = open === isSlots ? '‹' : '›'
+    handle.setAttribute('aria-expanded', String(open))
+    const label = (open ? '收起' : '展开') + (isSlots ? '材质槽位' : '材质参数')
+    handle.setAttribute('aria-label', label)
+    handle.title = label
+  }
+
+  function refreshDisabled(): void {
+    ;[nameInput, baseSelect, newButton, themeSelect, copyThemeButton, saveButton].forEach((control) => {
+      control.disabled = !libraryReady || busy
+    })
+    moreDetails.inert = !libraryReady || busy
+    reloadButton.disabled = busy
+    backButton.disabled = busy
+    undoButton.disabled = busy || !undoStack.length
+    redoButton.disabled = busy || !redoStack.length
+    restoreBaseButton.disabled = busy || !Object.keys(draft?.slots || {}).length
+    deleteThemeButton.disabled = busy || !savedTheme?.id
+    slotsNav.inert = propertiesPanel.inert = !libraryReady || busy
+    dialog.setAttribute('aria-busy', String(busy))
+    const uploadButton = propertiesPanel.querySelector('.mts-upload-button') as HTMLButtonElement | null
+    if (uploadButton) uploadButton.disabled = busy || !materials
+    // 增强下拉的禁用态不会随原生 select 立即更新（MutationObserver 是微任务），这里显式同步一次。
+    for (const select of [baseSelect, themeSelect, floorSelect]) syncStudioSelect(select)
+  }
+
+  function refreshThemeSelect(): void {
+    setSelectOptions(
+      themeSelect,
+      themes.map((theme) => [theme.id, theme.name] as const),
+      '我的自定义主题',
+    )
+    const unsaved = optionElement('', '未保存主题')
+    unsaved.disabled = true
+    themeSelect.prepend(unsaved)
+    themeSelect.value = savedTheme?.id || ''
+    syncStudioSelect(themeSelect)
+  }
+
+  function refreshSlotState(): void {
+    for (const [slotId, { option, swatch }] of slotControls) {
+      option.setAttribute('aria-pressed', String(slotId === selectedSlot))
+      const value = draft.slots[slotId]
+      option.dataset.override = String(Boolean(value))
+      swatch.style.backgroundColor = value?.color || materialThemeSlotBaseColor(draft.baseStyle, slotId)
+    }
+    const value = currentSlotValue()
+    for (const painter of painters) painter(value)
+    for (const [option, materialId] of materialButtons) {
+      option.setAttribute('aria-pressed', String(value.textureId === materialId))
+    }
+  }
+
+  function updatePreview(): void {
+    preview?.update({ ...draft, id: savedTheme?.id, revision: savedTheme?.revision || 0 })
+  }
+
+  function syncAllUi(rebuild = false): void {
+    if (nameInput.value !== draft.name) nameInput.value = draft.name
+    syncSelectValue(baseSelect, draft.baseStyle)
+    if (rebuild) buildProperties()
+    refreshSlotState()
+    refreshDisabled()
+    updatePreview()
+  }
+
+  function setThemeState(
+    theme: { name?: string; baseStyle?: string; slots?: Record<string, MaterialThemeSlotValue> },
+    saved: MaterialThemeDocument | null,
+  ): void {
+    savedTheme = saved
+    draft = cloneDraft(theme)
+    baseline = cloneDraft(theme)
+    undoStack.length = 0
+    redoStack.length = 0
+    resetMerge()
+    sourceTab = sourceTabForTexture(currentSlotValue().textureId)
+    refreshThemeSelect()
+    syncAllUi(true)
+  }
+
+  async function loadThemeLibrary(): Promise<void> {
+    const token = ++libraryLoadToken
+    libraryReady = false
+    busy = true
+    refreshDisabled()
+    reloadButton.hidden = true
+    notify('正在载入主题库…')
+    try {
+      const library = await fetchMaterialThemeLibraryForDeletion({ signal: requestSignal })
+      if (closed || token !== libraryLoadToken) return
+      restoreGeneration = library.restoreGeneration
+      themes = library.items
+      const requestedId = normalizeMaterialThemeId(materialThemeId)
+      const matched = requestedId ? themes.find((theme) => theme.id === requestedId) : undefined
+      libraryReady = true
+      setThemeState(matched || defaultNewTheme(), matched || null)
+      notify(requestedId && !matched ? '原主题已不存在，当前按基底预览。' : '')
+    } catch {
+      if (closed || token !== libraryLoadToken) return
+      reloadButton.hidden = false
+      notify('主题库无法载入，请重试。', true)
+    } finally {
+      if (token === libraryLoadToken) {
+        busy = false
+        if (!closed) refreshDisabled()
+      }
+    }
+  }
+
+  function confirmDialog(
+    titleText: string,
+    messageText: string,
+    actionLabel: string,
+    trigger: HTMLElement | null = doc.activeElement instanceof HTMLElement ? doc.activeElement : null,
+  ): Promise<boolean> {
+    if (confirmationCancel || closed) return Promise.resolve(false)
+    const confirmation = el('dialog', 'mts-confirmation')
+    const heading = el('h2', '', titleText)
+    const message = el('p', '', messageText)
+    heading.id = 'material-theme-confirmation-title'
+    message.id = 'material-theme-confirmation-message'
+    confirmation.setAttribute('aria-labelledby', heading.id)
+    confirmation.setAttribute('aria-describedby', message.id)
+    const actions = el('div', 'mts-confirmation-actions')
+    return new Promise<boolean>((resolveConfirmation) => {
+      let finished = false
+      const cancel = () => finish(false)
+      const finish = (value: boolean) => {
+        if (finished || confirmationCancel !== cancel) return
+        finished = true
+        confirmationCancel = null
+        if (confirmation.open) confirmation.close()
+        confirmation.remove()
+        if (!closed && trigger?.isConnected) trigger.focus({ preventScroll: true })
+        resolveConfirmation(value)
+      }
+      confirmationCancel = cancel
+      const cancelButton = button('取消', cancel)
+      const confirmButton = button(actionLabel, () => finish(true), 'mts-confirmation-action')
+      actions.append(cancelButton, confirmButton)
+      confirmation.append(heading, message, actions)
+      confirmation.addEventListener('cancel', (event) => {
+        event.preventDefault()
+        cancel()
+      })
+      confirmation.addEventListener('close', cancel)
+      dialog.append(confirmation)
+      confirmation.showModal()
+      cancelButton.focus()
+    })
+  }
+
+  function confirmDiscard(trigger?: HTMLElement | null): boolean | Promise<boolean> {
+    return !isDirty() || confirmDialog('舍弃未保存的修改', '当前主题的修改尚未保存。', '舍弃', trigger ?? undefined)
+  }
+
+  async function selectTheme(themeId: string, trigger?: HTMLElement | null): Promise<void> {
+    const active = doc.activeElement
+    const selectTrigger =
+      (themeSelect.closest('.studio-select')?.querySelector('.studio-select-trigger') as HTMLElement | null) ||
+      themeSelect
+    const activeInSelectMenu =
+      active instanceof HTMLElement && Boolean(active.closest?.('.studio-select-menu, .studio-select'))
+    const focusTrigger =
+      trigger ??
+      (active instanceof HTMLElement &&
+      active !== doc.body &&
+      active !== dialog &&
+      !themeSelect.contains(active) &&
+      !activeInSelectMenu
+        ? active
+        : selectTrigger)
+    if (!(await confirmDiscard(focusTrigger))) {
+      syncSelectValue(themeSelect, savedTheme?.id || '')
+      return
+    }
+    if (closed) return
+    const found = themes.find((theme) => theme.id === themeId)
+    const next = found || defaultNewTheme()
+    const finish = preview
+      ? transition.begin({
+          host: center,
+          indicator: true,
+          label: '正在切换材质主题',
+          tone: previewTone(next.baseStyle),
+          durationMs: 280,
+          minVisibleMs: 280,
+        })
+      : null
+    try {
+      if (finish && (await nextAnimationFrame(), closed)) {
+        finish({ immediate: true })
+        return
+      }
+      setThemeState(next, found || null)
+      notify('')
+    } finally {
+      finish?.()
+    }
+  }
+
+  function changeDraft(nextDraft: StudioThemeDraft, key?: string, rebuild = false): void {
+    if (JSON.stringify(nextDraft) === JSON.stringify(draft)) return
+    if (!key || key !== mergeKey) {
+      undoStack.push(draft)
+      if (undoStack.length > 80) undoStack.shift()
+    }
+    mergeKey = key || ''
+    redoStack.length = 0
+    draft = nextDraft
+    syncAllUi(rebuild)
+  }
+
+  function stepHistory(fromStack: StudioThemeDraft[], toStack: StudioThemeDraft[]): void {
+    if (busy || !fromStack.length) return
+    resetMerge()
+    const previousTab = sourceTabForTexture(currentSlotValue().textureId)
+    toStack.push(draft)
+    draft = fromStack.pop()!
+    const nextTab = sourceTabForTexture(currentSlotValue().textureId)
+    const sourceChanged = previousTab !== nextTab
+    if (sourceChanged) sourceTab = nextTab
+    syncAllUi(sourceChanged)
+  }
+
+  function updateSlotField(fieldName: string, value: unknown, merge = false): void {
+    const slots = { ...draft.slots, [selectedSlot]: { ...currentSlotValue(), [fieldName]: value } }
+    changeDraft({ ...draft, slots }, merge ? selectedSlot + '.' + fieldName : undefined)
+  }
+
+  function selectTexture(textureId: string | null): void {
+    const slotValue = currentSlotValue()
+    const next = materialThemeSlotWithTexture(slotValue, textureId)
+    if (next !== slotValue) {
+      changeDraft({ ...draft, slots: { ...draft.slots, [selectedSlot]: next } })
+    }
+  }
+
+  function resetSelectedSlot(): void {
+    const slots = { ...draft.slots }
+    delete slots[selectedSlot]
+    changeDraft({ ...draft, slots }, undefined, true)
+  }
+
+  function selectSlot(slotId: MaterialThemeSlotId): void {
+    if (!libraryReady || busy || !Object.hasOwn(MATERIAL_THEME_SLOTS, slotId) || slotId === selectedSlot) return
+    selectedSlot = slotId
+    resetMerge()
+    categoryFilter = 'recommended'
+    searchQuery = ''
+    sourceTab = sourceTabForTexture(currentSlotValue().textureId)
+    buildProperties()
+    refreshSlotState()
+    slotControls.get(slotId)?.option.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }
+
+  function buildColorPanel(): HTMLElement {
+    const panel = el('div', 'mts-color-panel')
+    const colorInput = el('input', 'mts-color-input')
+    colorInput.type = 'color'
+    colorInput.setAttribute('aria-label', '材质颜色')
+    colorInput.addEventListener('input', () => updateSlotField('color', colorInput.value, true))
+    colorInput.addEventListener('change', resetMerge)
+    const resetColor = button('跟随基底颜色', () => {
+      const nextSlot: MaterialThemeSlotValue = { ...currentSlotValue() }
+      delete nextSlot.color
+      const slots = { ...draft.slots }
+      if (Object.keys(nextSlot).length) slots[selectedSlot] = nextSlot
+      else delete slots[selectedSlot]
+      changeDraft({ ...draft, slots })
+    })
+    const colors = el('div', 'mts-colors')
+    colors.setAttribute('aria-label', '精选颜色')
+    for (const swatch of COLOR_SWATCHES) {
+      const swatchButton = button('', () => updateSlotField('color', swatch))
+      swatchButton.style.setProperty('--swatch', swatch)
+      swatchButton.setAttribute('aria-label', '颜色 ' + swatch)
+      colors.append(swatchButton)
+    }
+    const row = el('div', 'mts-color-row')
+    const output = el('output')
+    row.append(colorInput, output, resetColor)
+    const heading = el('h3')
+    panel.append(heading, row, colors)
+    painters.push((slotValue) => {
+      const isTexture = Boolean(slotValue.textureId)
+      const baseColor = materialThemeSlotBaseColor(draft.baseStyle, selectedSlot)
+      heading.textContent = isTexture ? '贴图调色' : '颜色'
+      colorInput.value = slotValue.color || (isTexture ? '#ffffff' : baseColor)
+      output.value = slotValue.color?.toUpperCase() || (isTexture ? '原图颜色' : '继承基底')
+      resetColor.textContent = isTexture ? '恢复原图颜色' : '跟随基底颜色'
+      resetColor.disabled = !slotValue.color
+    })
+    return panel
+  }
+
+  function buildRange(fieldName: RangeField): HTMLElement {
+    const config = RANGE_FIELDS[fieldName]
+    const rangeInput = el('input', 'mts-range')
+    rangeInput.type = 'range'
+    rangeInput.min = String(config.min)
+    rangeInput.max = String(config.max)
+    rangeInput.step = String(config.step)
+    rangeInput.setAttribute('aria-label', config.label)
+    const labelSpan = el('span', '', config.label)
+    const output = el('output')
+    const wrapper = el('label', 'mts-slider')
+    wrapper.append(labelSpan, output, rangeInput)
+    rangeInput.addEventListener('input', () => updateSlotField(fieldName, rangeInput.valueAsNumber, true))
+    rangeInput.addEventListener('change', resetMerge)
+    painters.push((slotValue) => {
+      const stored = slotValue[fieldName]
+      rangeInput.value = String(stored ?? config.initial)
+      rangeInput.style.setProperty(
+        '--mts-range-fill',
+        ((Number(rangeInput.value) - config.min) / (config.max - config.min)) * 100 + '%',
+      )
+      output.value = stored === undefined ? '继承基底' : config.format(stored)
+      rangeInput.setAttribute('aria-valuetext', output.value)
+    })
+    return wrapper
+  }
+
+  function buildAdjustments(slot: MaterialThemeSlot): HTMLElement {
+    const section = el('section', 'mts-adjustments')
+    if (slot.texture) section.append(buildRange('scaleMeters'))
+    const optionsRow = el('div', 'mts-adjustment-options')
+    if (slot.rotate) {
+      const rotateSelect = selectControl(
+        '旋转',
+        [0, 90, 180, 270].map((degree) => [degree, degree + '°'] as const),
+        (value) => updateSlotField('rotation', Number(value)),
+      )
+      painters.push((slotValue) => syncSelectValue(rotateSelect, slotValue.rotation ?? 0))
+      optionsRow.append(field('旋转', rotateSelect))
+    }
+    if (slot.mirror) {
+      const mirrorInput = el('input')
+      mirrorInput.type = 'checkbox'
+      mirrorInput.setAttribute('role', 'switch')
+      const switchElement = el('span', 'mts-switch')
+      const switchTrack = el('span', 'mts-switch-track')
+      switchTrack.setAttribute('aria-hidden', 'true')
+      switchElement.append(mirrorInput, switchTrack)
+      mirrorInput.addEventListener('change', () => updateSlotField('mirror', mirrorInput.checked))
+      optionsRow.append(field('镜像平铺', switchElement))
+      painters.push((slotValue) => {
+        mirrorInput.checked = slotValue.mirror === true
+      })
+    }
+    if (optionsRow.childElementCount) section.append(optionsRow)
+    section.append(buildRange('roughness'))
+    if (slot.metalness) section.append(buildRange('metalness'))
+    if (slot.tone) section.append(buildRange('tone'))
+    return section
+  }
+
+  function buildUpload(slot: MaterialThemeSlot): HTMLElement {
+    const wrap = el('div', 'mts-upload')
+    const fileInput = el('input')
+    fileInput.type = 'file'
+    fileInput.accept = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'
+    fileInput.hidden = true
+    fileInput.setAttribute('aria-label', '材质图片文件')
+    const uploadButton = button('＋ 上传图片', () => fileInput.click(), 'mts-upload-button')
+    uploadButton.disabled = busy || !materials
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files?.[0]
+      fileInput.value = ''
+      if (file) void uploadMaterialFile(file, slot.target ?? 'standard')
+    })
+    wrap.append(uploadButton, fileInput)
+    return wrap
+  }
+
+  function buildPicker(slot: MaterialThemeSlot): HTMLElement {
+    const section = el('section', 'mts-picker')
+    const filter = el('div', 'mts-filter')
+    const library = el('div', 'mts-library')
+    library.setAttribute('role', 'region')
+    library.setAttribute('aria-label', '材质列表')
+    library.tabIndex = 0
+    const search = el('input')
+    search.type = 'search'
+    search.placeholder = '搜索材质'
+    search.setAttribute('aria-label', search.placeholder)
+    search.value = searchQuery
+    search.addEventListener('input', () => {
+      searchQuery = search.value
+      renderMaterialList(library, slot)
+    })
+    if (sourceTab === 'builtin') {
+      const categorySelect = selectControl('材质分类', MATERIAL_CATEGORIES, (value) => {
+        categoryFilter = value
+        renderMaterialList(library, slot)
+      })
+      syncSelectValue(categorySelect, categoryFilter)
+      filter.append(categorySelect)
+    }
+    filter.append(search)
+    if (sourceTab === 'uploaded') filter.append(buildUpload(slot))
+    section.append(filter, library)
+    renderMaterialList(library, slot)
+    if (!materials && !materialsLoading && !materialsError) void loadMaterials()
+    return section
+  }
+
+  function refreshMaterialViews(): void {
+    const library = propertiesPanel.querySelector('.mts-library') as HTMLElement | null
+    if (library) renderMaterialList(library, MATERIAL_THEME_SLOTS[selectedSlot])
+    const uploadButton = propertiesPanel.querySelector('.mts-upload-button') as HTMLButtonElement | null
+    if (uploadButton) uploadButton.disabled = busy || !materials
+  }
+
+  function renderMaterialList(container: HTMLElement, _slot: MaterialThemeSlot): void {
+    materialObserver?.disconnect()
+    materialObserver = null
+    materialButtons = []
+    container.replaceChildren()
+    if (materialsError) {
+      container.append(
+        el('p', 'mts-muted', materialsError),
+        button('重试', () => void loadMaterials()),
+      )
+      return
+    }
+    if (!materials) {
+      container.append(el('p', 'mts-muted', '正在载入材质…'))
+      return
+    }
+    const keyword = searchQuery.trim().toLocaleLowerCase()
+    const isRecommended = (item: MaterialLibraryItem) => Boolean(item.recommendedSlots?.includes(selectedSlot))
+    const items = (sourceTab === 'builtin' ? materials.builtin : sourceTab === 'uploaded' ? materials.uploaded : [])
+      .filter((item) => {
+        if (keyword && !item.name.toLocaleLowerCase().includes(keyword) && !item.id.includes(keyword)) return false
+        if (sourceTab !== 'builtin' || categoryFilter === 'all') return true
+        if (categoryFilter === 'recommended') return Boolean(keyword) || isRecommended(item)
+        return item.category === categoryFilter
+      })
+      .sort((left, right) => Number(isRecommended(right)) - Number(isRecommended(left)))
+    if (!items.length) {
+      container.append(
+        el(
+          'p',
+          'mts-muted',
+          sourceTab === 'uploaded' && !keyword ? '上传图片后可在多个主题中复用。' : '没有匹配的材质。',
+        ),
+      )
+      return
+    }
+    const Observer = doc.defaultView?.IntersectionObserver ?? globalThis.IntersectionObserver
+    materialObserver = Observer
+      ? new Observer(
+          (entries, observer) => {
+            for (const { isIntersecting, target } of entries) {
+              if (!isIntersecting) continue
+              const image = target as HTMLImageElement
+              image.src = image.dataset.thumbUrl || ''
+              observer.unobserve(image)
+            }
+          },
+          { root: container, rootMargin: '64px 0px' },
+        )
+      : null
+    for (const item of items) {
+      const card = el('div', 'mts-material')
+      const useButton = button('', () => selectTexture(item.id), 'mts-material-use')
+      useButton.setAttribute('aria-pressed', String(currentSlotValue().textureId === item.id))
+      const usable = materialThemeSlotAcceptsMaterial(selectedSlot, item)
+      useButton.disabled = !usable
+      useButton.title = !usable ? MATERIAL_PICK_HINT : item.name
+      const image = el('img')
+      image.alt = ''
+      image.width = 96
+      image.height = 96
+      image.loading = 'lazy'
+      image.decoding = 'async'
+      if (materialObserver) {
+        image.dataset.thumbUrl = item.thumbUrl || ''
+        materialObserver.observe(image)
+      } else {
+        image.src = item.thumbUrl || ''
+      }
+      useButton.append(image, el('span', '', item.name))
+      materialButtons.push([useButton, item.id])
+      card.append(useButton)
+      if (sourceTab === 'uploaded') {
+        const deleteButton = button(
+          '删除',
+          (event) => void deleteMaterial(item, event.currentTarget as HTMLElement),
+          'mts-material-delete',
+        )
+        deleteButton.setAttribute('aria-label', '删除材质 ' + item.name)
+        card.append(deleteButton)
+      }
+      container.append(card)
+    }
+  }
+
+  async function loadMaterials(): Promise<void> {
+    if (materialsLoading) return
+    materialsLoading = true
+    materialsError = ''
+    refreshMaterialViews()
+    try {
+      materials = await fetchMaterialLibrary(requestSignal)
+    } catch {
+      if (closed) return
+      materialsError = '材质列表无法载入，请重试。'
+    } finally {
+      materialsLoading = false
+      if (!closed) refreshMaterialViews()
+    }
+  }
+
+  async function runBusy(action: () => Promise<void>, message: string): Promise<void> {
+    if (busy || closed) return
+    busy = true
+    refreshDisabled()
+    notify(message)
+    try {
+      await action()
+    } catch (error) {
+      if (!closed) notify(materialErrorMessage(error, '操作失败，请重试。'), true)
+    } finally {
+      busy = false
+      if (!closed) refreshDisabled()
+    }
+  }
+
+  async function uploadMaterialFile(file: File, target: MaterialTarget): Promise<void> {
+    await runBusy(async () => {
+      const prepared = await prepareMaterialUploadFile(file, target, requestSignal)
+      const uploaded = await uploadPreparedMaterial(prepared, file.name, target, requestSignal)
+      if (closed) return
+      if (materials) materials.uploaded = [uploaded, ...(materials.uploaded || [])]
+      notifyLibraryChange('material', 'upsert', uploaded.id, uploaded)
+      selectTexture(uploaded.id)
+      refreshMaterialViews()
+      if (!materials) void loadMaterials()
+      notify('已上传并应用材质。')
+    }, '正在压缩和上传…')
+  }
+
+  async function deleteMaterial(material: MaterialLibraryItem, trigger: HTMLElement): Promise<void> {
+    if (draft.slots && Object.values(draft.slots).some((slotValue) => slotValue.textureId === material.id)) {
+      notify('当前草稿引用了此材质，请先更换或重置对应槽位。', true)
+      return
+    }
+    const confirmed = await confirmDialog('删除材质', '确定删除材质「' + material.name + '」吗？', '删除', trigger)
+    if (!confirmed) return
+    await runBusy(async () => {
+      await deleteUploadedMaterial(material.id, requestSignal)
+      if (closed) return
+      if (materials) materials.uploaded = materials.uploaded.filter((item) => item.id !== material.id)
+      notifyLibraryChange('material', 'delete', material.id)
+      refreshMaterialViews()
+      notify('已删除材质。')
+    }, '正在删除材质…')
+  }
+
+  async function deleteSavedTheme(trigger: HTMLElement): Promise<void> {
+    const target = savedTheme
+    if (!target) return
+    const confirmed = await confirmDialog('删除主题', '确定删除主题「' + target.name + '」吗？', '删除', trigger)
+    if (!confirmed) return
+    if (savedTheme !== target) return
+    await runBusy(async () => {
+      const { id, revision } = target
+      const hadUnsavedChanges = isDirty()
+      try {
+        await deleteMaterialTheme(id, { expectedRevision: revision, restoreGeneration, signal: requestSignal })
+      } catch (error) {
+        if (
+          closed ||
+          !(error instanceof MaterialLibraryRequestError) ||
+          error.code !== 'MATERIAL_THEME_REVISION_CONFLICT'
+        ) {
+          throw error
+        }
+        const library = await fetchMaterialThemeLibraryForDeletion({ signal: requestSignal })
+        if (closed) return
+        themes = library.items
+        restoreGeneration = library.restoreGeneration
+        const latest = themes.find((theme) => theme.id === id)
+        if (hadUnsavedChanges) {
+          savedTheme = null
+          baseline = null
+          resetMerge()
+          refreshThemeSelect()
+          syncAllUi()
+        } else {
+          setThemeState(latest || defaultNewTheme(), latest || null)
+        }
+        notify(
+          '主题库已更新，未删除。' +
+            (hadUnsavedChanges ? '当前草稿可另存，请从主题库重新选择。' : '请核对新版后再确认。'),
+          true,
+        )
+        return
+      }
+      if (closed) return
+      themes = themes.filter((theme) => theme.id !== id)
+      notifyLibraryChange('theme', 'delete', id)
+      setThemeState(defaultNewTheme(), null)
+      notify('已删除主题。')
+    }, '正在删除主题…')
+  }
+
+  async function saveAndPreview(): Promise<void> {
+    const trimmedName = draft.name.trim()
+    if (!trimmedName || [...trimmedName].length > MATERIAL_THEME_NAME_LIMIT) {
+      notify('主题名称需为 1–40 个字符。', true)
+      nameInput.focus()
+      return
+    }
+    await runBusy(async () => {
+      if (!savedTheme || isDirty()) {
+        const payload = savedTheme
+          ? { ...draft, name: trimmedName, id: savedTheme.id, revision: savedTheme.revision }
+          : { ...draft, name: trimmedName }
+        const saved = await saveMaterialTheme(payload, savedTheme?.revision, requestSignal)
+        if (closed) return
+        savedTheme = saved
+        notifyLibraryChange('theme', 'upsert', saved.id, saved)
+      }
+      savedResult = savedTheme
+      destroy()
+    }, '正在保存主题…')
+  }
+
+  function buildProperties(): void {
+    materialObserver?.disconnect()
+    materialObserver = null
+    disposeStudioSelects(propertiesPanel)
+    painters = []
+    materialButtons = []
     const slot = MATERIAL_THEME_SLOTS[selectedSlot]
-    const value = currentValue()
-    properties.replaceChildren()
-
     const titleRow = el('div', 'mts-property-title')
-    const reset = button('重置此槽位', () => updateSlot(null), 'mts-quiet')
-    reset.disabled = !Object.keys(value).length
-    titleRow.append(el('h2', '', slot.name), reset)
-    properties.append(titleRow)
-
-    // 材质来源页签（只有允许贴图的槽才有）。
+    const resetSlotButton = button('重置此槽位', resetSelectedSlot, 'mts-quiet')
+    painters.push((slotValue) => {
+      resetSlotButton.disabled = !Object.keys(slotValue).length
+    })
+    titleRow.append(el('h2', '', slot.name), resetSlotButton)
+    propertiesPanel.replaceChildren(titleRow)
     if (slot.texture) {
       const tabs = el('div', 'mts-tabs')
       tabs.setAttribute('aria-label', '材质来源')
-      for (const [id, label] of [
+      for (const [tabId, tabLabel] of [
         ['color', '纯色'],
         ['builtin', '官方材质'],
         ['uploaded', '我的材质'],
       ] as const) {
-        const tab = button(label, () => {
-          if (id === 'color' && value.textureId) updateSlot({ ...value, textureId: undefined })
-          sourceTab = id
-          renderProperties()
+        const tabButton = button(tabLabel, () => {
+          if (tabId === 'color') selectTexture(null)
+          if (sourceTab !== tabId) {
+            sourceTab = tabId
+            categoryFilter = 'recommended'
+            searchQuery = ''
+            buildProperties()
+            refreshSlotState()
+            ;(propertiesPanel.querySelector(`[data-material-tab="${tabId}"]`) as HTMLElement | null)?.focus()
+          }
         })
-        tab.dataset.materialTab = id
-        tab.setAttribute('aria-pressed', String(sourceTab === id))
-        tabs.append(tab)
+        tabButton.dataset.materialTab = tabId
+        tabButton.setAttribute('aria-pressed', String(sourceTab === tabId))
+        tabs.append(tabButton)
       }
-      properties.append(tabs)
+      propertiesPanel.append(tabs)
     }
-
+    if (sourceTab !== 'color' && slot.texture) propertiesPanel.append(buildPicker(slot))
     const tuning = el('section', 'mts-tuning')
     tuning.setAttribute('aria-label', '材质微调')
-    tuning.append(colorSection(slot, value))
-    if (slot.texture && sourceTab !== 'color') tuning.append(materialPicker(value))
-    tuning.append(...adjustmentSection(slot, value))
-    properties.append(tuning)
+    tuning.append(buildColorPanel(), buildAdjustments(slot))
+    propertiesPanel.append(tuning)
+    for (const select of propertiesPanel.querySelectorAll('select')) {
+      enhanceStudioSelect(select, { menuRoot: dialog })
+    }
   }
 
-  /** 颜色区：继承基底 + 取色器 + 候选色板。 */
-  function colorSection(
-    slot: (typeof MATERIAL_THEME_SLOTS)[keyof typeof MATERIAL_THEME_SLOTS],
-    value: MaterialThemeSlotValue,
-  ): HTMLElement {
-    const section = el('section', 'mts-color-panel')
-    section.append(el('h3', 'mts-property-subtitle', '颜色'))
-    const base = colorToHex(materialThemeSlotBaseColor(slot.id))
-    const inherits = !value.color && !value.textureId
+  function handlePreviewError(error: unknown): void {
+    if (closed) return
+    previewTransitionEnd = null
+    transition.cancel()
+    sceneStatus.textContent =
+      typeof error === 'string' ? error : (error as { message?: string } | null)?.message || '户型预览加载失败。'
+    sceneStatus.hidden = false
+    resetViewButton.disabled = pickButton.disabled = true
+  }
 
-    const inheritRow = el('label', 'mts-inherit-row')
-    const inheritCheckbox = el('input')
-    inheritCheckbox.type = 'checkbox'
-    inheritCheckbox.checked = inherits
-    const inheritSwatch = el('span', 'mts-inherit-swatch')
-    inheritSwatch.style.background = base
-    inheritCheckbox.addEventListener('change', () => {
-      if (inheritCheckbox.checked) updateSlot({ ...value, color: undefined, textureId: undefined })
-      else updateSlot({ ...value, color: value.color || base })
-    })
-    inheritRow.append(
-      inheritCheckbox,
-      inheritSwatch,
-      el('span', '', inherits ? '继承基底' : '跟随基底颜色'),
-      el('span', 'mts-inherit-value', inherits ? base.toUpperCase() : ''),
+  function restoreHostFocus(): void {
+    if (hostFocus?.isConnected) hostFocus.focus({ preventScroll: true })
+  }
+
+  function destroy(error?: unknown): void {
+    if (closed) return
+    closed = true
+    previewTransitionEnd = null
+    transition.dispose()
+    abortController.abort()
+    signal?.removeEventListener('abort', onAbort)
+    materialObserver?.disconnect()
+    materialObserver = null
+    confirmationCancel?.()
+    disposeInitialSelects?.()
+    disposeInitialSelects = null
+    disposeStudioSelects(dialog)
+    dialog.inert = true
+    const finish = (destroyFailure?: unknown) => {
+      if (dialog.open) dialog.close()
+      dialog.remove()
+      restoreHostFocus()
+      if (error) reject(error)
+      else if (destroyFailure) reject(destroyFailure)
+      else resolve(savedResult)
+    }
+    const pendingSession = preview
+    const pending = previewPromise
+      ? previewPromise
+          .catch(() => null)
+          .then((session) => {
+            const target = session ?? pendingSession
+            return target?.destroy?.()
+          })
+      : Promise.resolve().then(() => pendingSession?.destroy?.())
+    Promise.resolve(pending).then(
+      () => finish(),
+      (destroyError) => finish(destroyError),
     )
-    section.append(inheritRow)
-
-    const colorRow = el('div', 'mts-color-row')
-    const colorInput = el('input', 'mts-color-input')
-    colorInput.type = 'color'
-    colorInput.value = value.color || base
-    colorInput.disabled = Boolean(value.textureId)
-    colorInput.addEventListener('change', () =>
-      updateSlot({ ...value, color: colorInput.value.toLowerCase(), textureId: undefined }),
-    )
-    const readout = el('output', 'mts-color-readout', value.color ? value.color.toUpperCase() : '继承基底')
-    colorRow.append(colorInput, readout)
-    section.append(colorRow)
-
-    const swatchRow = el('div', 'mts-colors')
-    for (const swatchColor of paletteFor(materialThemeSlotBaseColor(slot.id))) {
-      const hex = colorToHex(swatchColor)
-      const chip = button('', () => updateSlot({ ...value, color: hex, textureId: undefined }), 'mts-swatch')
-      chip.style.background = hex
-      chip.title = hex.toUpperCase()
-      chip.setAttribute('aria-label', hex.toUpperCase())
-      if (value.color === hex) chip.classList.add('is-active')
-      swatchRow.append(chip)
-    }
-    section.append(swatchRow)
-    return section
   }
 
-  /** 材质库（官方 / 我的）。 */
-  function materialPicker(value: MaterialThemeSlotValue): HTMLElement {
-    const section = el('section', 'mts-picker')
-    const library = el('div', 'mts-library')
-    library.setAttribute('role', 'region')
-    library.setAttribute('aria-label', '材质列表')
-    const wanted = sourceTab === 'uploaded' ? materials.filter((item) => item.builtin === false) : materials
-    const list = wanted.length ? wanted : materials
-    for (const material of list) {
-      const item = button(
-        '',
-        () => {
-          updateSlot({ ...value, textureId: material.id, color: undefined })
-        },
-        'mts-material',
-      )
-      item.title = material.name
-      const thumb = el('img')
-      thumb.src = material.thumbUrl || material.url || ''
-      thumb.alt = material.name
-      /* 不用 `loading="lazy"`：材质库一屏最多几十张小图，外层又是 208px 高的滚动容器，Chromium 会先把它们换成占位符（控制台那条 "Images loaded lazily and replaced with placeholders. Load events are deferred." 就是它），打开工作台时整片灰块、滚动才逐张补图。这里直接加载，解码仍放异步线程，不阻塞渲染。 */
-      thumb.decoding = 'async'
-      item.append(thumb)
-      if (value.textureId === material.id) item.classList.add('is-active')
-      library.append(item)
-    }
-    if (!list.length) library.append(el('p', 'mts-muted', '还没有可用材质，可在「我的材质」里上传。'))
-
-    const upload = el('input')
-    upload.type = 'file'
-    upload.accept = 'image/jpeg,image/png,image/webp'
-    upload.className = 'mts-upload-input'
-    upload.addEventListener('change', () => void uploadTexture(upload))
-    const uploadButton = el('label', 'mts-upload-button')
-    uploadButton.append(upload, el('span', '', '上传贴图（JPG / PNG / WebP，≤ 8 MB）'))
-    section.append(library, uploadButton)
-    return section
-  }
-
-  /** 微调滑块与选项。拖动时胶囊实时显示当前值，松手才写进主题（避免每像素一次历史）。 */
-  function adjustmentSection(
-    slot: (typeof MATERIAL_THEME_SLOTS)[keyof typeof MATERIAL_THEME_SLOTS],
-    value: MaterialThemeSlotValue,
-  ): HTMLElement[] {
-    const nodes: HTMLElement[] = []
-
-    /** 一行「标签 + 可点胶囊」。`onReset` 为空表示该字段没有「继承」语义。 */
-    const rowHead = (label: string, readout: string, inherited: boolean, onReset?: () => void) => {
-      const head = el('div', 'mts-slider-head')
-      head.append(el('span', 'mts-slider-label', label))
-      const pill = onReset ? button(readout, onReset, 'mts-value-pill') : el('span', 'mts-value-pill', readout)
-      pill.classList.toggle('is-inherited', inherited)
-      if (onReset) {
-        pill.title = inherited ? '当前继承基底' : '点击恢复为继承基底'
-        ;(pill as HTMLElement).setAttribute('aria-label', `${label}：${readout}`)
-      }
-      head.append(pill)
-      return { head, pill }
-    }
-
-    const slider = (
-      key: 'scaleMeters' | 'roughness' | 'metalness' | 'tone',
-      label: string,
-      min: number,
-      max: number,
-      step: number,
-      format: (input: number) => string,
-    ) => {
-      const raw = value[key]
-      const hasValue = typeof raw === 'number'
-      // 几何与配色统一走 `main.css` 的 `hos-range-ui`：同屏检查器 / 材质槽 / 吸附距离都是这套 8px 胶囊轨道 + 16px 圆点，工作台不再自带一条细轨。
-      const input = el('input', 'mts-range hos-range-ui')
-      input.type = 'range'
-      input.min = String(min)
-      input.max = String(max)
-      input.step = String(step)
-      // 继承时把拇指摆在「中间偏基值」的位置：放在最左会让人以为可以往左调。
-      input.value = String(hasValue ? raw : (min + max) / 2)
-      input.setAttribute('aria-label', label)
-      const { head, pill } = rowHead(label, hasValue ? format(raw) : '继承基底', !hasValue, () =>
-        updateSlot({ ...currentValue(), [key]: undefined }),
-      )
-      const paint = (live: boolean) => {
-        const numeric = Number(input.value)
-        // `hos-range-ui` 的左侧填充靠 `--progress-pct` 裁切，由这条工具同步。
-        syncHtmlRangeProgress(input)
-        input.classList.toggle('is-inherited', !hasValue && !live)
-        pill.textContent = hasValue || live ? format(numeric) : '继承基底'
-        pill.classList.toggle('is-inherited', !hasValue && !live)
-      }
-      paint(false)
-      input.addEventListener('input', () => paint(true))
-      input.addEventListener('change', () => updateSlot({ ...value, [key]: Number(input.value) }))
-      const row = el('div', 'mts-slider')
-      row.append(head, input)
-      nodes.push(row)
-    }
-
-    if (slot.texture) slider('scaleMeters', '平铺尺寸 / m', 0.05, 8, 0.05, (input) => input.toFixed(2))
-    if (slot.rotate) {
-      const rotateSelect = el('select')
-      for (const degrees of [0, 90, 180, 270]) {
-        const option = el('option', '', `${degrees}°`)
-        option.value = String(degrees)
-        rotateSelect.append(option)
-      }
-      rotateSelect.value = String(value.rotation ?? 0)
-      rotateSelect.addEventListener('change', () => updateSlot({ ...value, rotation: Number(rotateSelect.value) }))
-      const row = el('div', 'mts-inline-field')
-      row.append(el('span', 'mts-slider-label', '旋转'), rotateSelect)
-      nodes.push(row)
-    }
-    if (slot.mirror) {
-      const checkbox = el('input')
-      checkbox.type = 'checkbox'
-      checkbox.checked = value.mirror === true
-      checkbox.addEventListener('change', () => updateSlot({ ...value, mirror: checkbox.checked }))
-      const toggle = el('span', 'mts-switch')
-      toggle.append(checkbox, el('span', 'mts-switch-track'))
-      const row = el('label', 'mts-inline-field')
-      row.append(el('span', 'mts-slider-label', '镜像平铺'), toggle)
-      nodes.push(row)
-    }
-    slider('roughness', '粗糙度', 0, 1, 0.01, (input) => input.toFixed(2))
-    if (slot.metalness) slider('metalness', '金属度', 0, 1, 0.01, (input) => input.toFixed(2))
-    if (slot.tone) slider('tone', '明暗', -20, 20, 1, (input) => (input > 0 ? `+${input}` : String(input)))
-    return nodes
-  }
-
-  function setStatus(message: string, isError = false): void {
-    window.clearTimeout(statusTimer)
-    sceneStatus.textContent = message
-    sceneStatus.classList.toggle('is-error', isError)
-    if (message) statusTimer = window.setTimeout(() => setSceneStatusIdle(), 6000)
-  }
-
-  function setSceneStatusIdle(): void {
-    sceneStatus.textContent = '预览与编辑器同一场景 · 所见即所得'
-    sceneStatus.classList.remove('is-error')
-  }
-
-  function undo(): void {
-    const previous = undoStack.pop()
-    if (!previous) return
-    redoStack.push(snapshot())
-    draft = JSON.parse(previous) as MaterialThemeDocument
-    applyDraft()
-    render()
-  }
-
-  function redo(): void {
-    const next = redoStack.pop()
-    if (!next) return
-    undoStack.push(snapshot())
-    draft = JSON.parse(next) as MaterialThemeDocument
-    applyDraft()
-    render()
-  }
-
-  function openTheme(theme: MaterialThemeDocument): void {
-    draft = deepClone(theme)
-    originalId = theme.id
-    sourceTab = Object.values(draft.slots).some((entry) => entry?.textureId) ? 'builtin' : 'color'
-    selectedSlot = (Object.keys(draft.slots)[0] as keyof typeof MATERIAL_THEME_SLOTS) || 'floorWood'
-    applyDraft()
-    render()
-  }
-
-  async function uploadTexture(input: HTMLInputElement): Promise<void> {
-    const file = input.files?.[0]
-    if (!file) return
-    if (file.size > 8 * 1024 * 1024) {
-      setStatus('单张图片不得超过 8 MB。', true)
+  function handleEscape(): void {
+    if (confirmationCancel) {
+      confirmationCancel()
       return
     }
-    const params = new URLSearchParams({
-      name: file.name,
-      // 分类按槽位推断：一律写 `wood` 会让上传的布艺 / 石材在材质库筛选里全被标成木纹。
-      category: materialCategoryForSlot(selectedSlot),
-      target: String(selectedSlot).startsWith('floor') ? 'floor' : 'standard',
+    if (moreDetails.open) {
+      moreDetails.open = false
+      ;(moreTrigger as HTMLElement).focus()
+      return
+    }
+    void requestBack()
+  }
+
+  async function requestBack(trigger?: HTMLElement | null): Promise<void> {
+    if (busy) return
+    if (await confirmDiscard(trigger)) destroy()
+  }
+
+  function onAbort(): void {
+    destroy()
+  }
+
+  // ── DOM 骨架 ──
+  dialog = el('dialog', 'material-theme-studio')
+  dialog.setAttribute('aria-labelledby', 'material-theme-studio-title')
+  const header = el('header', 'mts-header')
+  const heading = el('div', 'mts-heading')
+  const title = el('h1', '', '材质工作台')
+  title.id = 'material-theme-studio-title'
+  backButton = button('← 返回', () => void requestBack(backButton))
+  heading.append(backButton, title)
+
+  const identity = el('div', 'mts-identity')
+  nameInput = el('input')
+  nameInput.type = 'text'
+  nameInput.maxLength = 80
+  nameInput.placeholder = '输入主题名称'
+  nameInput.autocomplete = 'off'
+  nameInput.addEventListener('input', () => changeDraft({ ...draft, name: nameInput.value }, 'name'))
+  nameInput.addEventListener('change', resetMerge)
+  baseSelect = selectControl(
+    '基底风格',
+    SCENE_STYLES,
+    async (value) => {
+      if (busy || value === draft?.baseStyle) return
+      const finish = preview
+        ? transition.begin({
+            host: center,
+            indicator: true,
+            label: '正在切换材质主题',
+            tone: previewTone(value),
+            durationMs: 280,
+            minVisibleMs: 300,
+          })
+        : null
+      try {
+        if (finish && (await nextAnimationFrame(), closed)) {
+          finish({ immediate: true })
+          return
+        }
+        changeDraft({ ...draft, baseStyle: value })
+      } finally {
+        finish?.()
+      }
+    },
+    '内置风格',
+  )
+  themeSelect = selectControl('主题库', [], (value) => selectTheme(value))
+  identity.append(field('主题名称', nameInput), field('基底', baseSelect), field('主题库', themeSelect))
+
+  const actions = el('div', 'mts-actions')
+  undoButton = button('撤销', () => stepHistory(undoStack, redoStack))
+  redoButton = button('重做', () => stepHistory(redoStack, undoStack))
+  newButton = button('＋ 新建', (event) => void selectTheme('', event.currentTarget as HTMLElement))
+  moreDetails = el('details', 'mts-more')
+  moreTrigger = el('summary', 'mts-more-trigger', '更多')
+  const moreMenu = el('div', 'mts-more-menu')
+  const moreAction = (label: string, action: () => void): HTMLButtonElement =>
+    button(
+      label,
+      () => {
+        moreDetails.open = false
+        moreTrigger.focus()
+        action()
+      },
+      'mts-quiet',
+    )
+  copyThemeButton = moreAction('复制主题', () => {
+    const copyName = [...(draft.name.trim() || '我的材质主题')].slice(0, 37).join('') + ' 副本'
+    setThemeState({ ...draft, name: copyName }, null)
+    baseline = cloneDraft(defaultNewTheme())
+    notify('已将当前设置复制到新主题。')
+  })
+  deleteThemeButton = moreAction('删除主题', () => void deleteSavedTheme(moreTrigger))
+  restoreBaseButton = moreAction('恢复基底', () => changeDraft({ ...draft, slots: {} }, undefined, true))
+  moreMenu.append(copyThemeButton, restoreBaseButton, deleteThemeButton)
+  moreDetails.append(moreTrigger, moreMenu)
+  saveButton = button('保存并预览', () => void saveAndPreview(), 'mts-primary')
+  actions.append(newButton, undoButton, redoButton, moreDetails, saveButton)
+  header.append(heading, identity, actions)
+
+  noticeElement = el('div', 'mts-notice')
+  noticeText = el('p')
+  noticeText.setAttribute('role', 'status')
+  reloadButton = button('重新加载', () => void loadThemeLibrary())
+  noticeElement.append(noticeText, reloadButton)
+  noticeElement.hidden = reloadButton.hidden = true
+
+  const workspace = el('div', 'mts-workspace')
+  slotsNav = el('nav', 'mts-slots')
+  slotsNav.id = 'material-theme-slots'
+  slotsNav.setAttribute('aria-label', '材质槽位')
+  courtyardHint = el('p', 'mts-muted')
+  for (const groupName of MATERIAL_THEME_SLOT_GROUPS) {
+    const entries = Object.entries(MATERIAL_THEME_SLOTS).filter(([, slot]) => slot.group === groupName) as Array<
+      [MaterialThemeSlotId, MaterialThemeSlot]
+    >
+    if (!entries.length) continue
+    const section = el('section', 'mts-slot-group')
+    section.append(el('h2', '', groupName))
+    for (const [slotId, slot] of entries) {
+      const slotButton = button(slot.name, () => selectSlot(slotId), 'mts-slot')
+      const swatch = el('span', 'mts-slot-swatch')
+      slotButton.prepend(swatch)
+      slotButton.dataset.slot = slotId
+      slotControls.set(slotId, { option: slotButton, swatch })
+      section.append(slotButton)
+    }
+    if (entries.some(([slotId]) => slotId.startsWith('courtyard'))) section.append(courtyardHint)
+    slotsNav.append(section)
+  }
+
+  center = el('section', 'mts-center')
+  center.setAttribute('aria-label', '户型实时预览')
+  previewHost = el('div', 'mts-preview')
+  sceneStatus = el('p', 'mts-scene-status', '正在载入户型…')
+  sceneStatus.setAttribute('role', 'status')
+  sceneStatus.hidden = true
+  slotsHandle = button('', () => setPanel('slots', slotsNav, slotsHandle, Boolean(slotsNav.hidden)), 'mts-panel-handle')
+  slotsHandle.dataset['for'] = 'slots'
+  slotsHandle.setAttribute('aria-controls', slotsNav.id)
+  propertiesHandle = button(
+    '',
+    () => setPanel('properties', propertiesPanel, propertiesHandle, Boolean(propertiesPanel.hidden)),
+    'mts-panel-handle',
+  )
+  propertiesHandle.dataset['for'] = 'properties'
+  const viewBar = el('div', 'mts-view-bar')
+  floorSelect = selectControl('预览楼层', [], async (value) => {
+    if (!preview || busy) return
+    const finish = transition.begin({
+      host: center,
+      indicator: true,
+      label: value === 'all' ? '正在切换全层预览' : '正在切换楼层',
+      tone: previewTone(draft?.baseStyle),
+      durationMs: 260,
+      minVisibleMs: 280,
     })
     try {
-      setStatus('正在上传…')
-      const response = await fetch(`/api/v1/materials/user?${params}`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'content-type': file.type || 'application/octet-stream' },
-        body: file,
-      })
-      const payload = await response.json().catch(() => null)
-      if (!response.ok || !payload?.id) {
-        setStatus(payload?.message || payload?.detail || '上传失败，请重试。', true)
+      if ((await nextAnimationFrame(), closed)) {
+        finish({ immediate: true })
         return
       }
-      materials.unshift(payload as BuiltinMaterial)
-      sourceTab = 'uploaded'
-      updateSlot({ ...currentValue(), textureId: payload.id, color: undefined })
-      onLibraryChange?.()
-      setStatus('已上传并应用。')
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : '上传失败，请重试。', true)
+      await preview.selectFloor(value)
     } finally {
-      input.value = ''
+      finish()
     }
-  }
+  })
+  floorSelect.hidden = true
+  resetViewButton = button('重置视角', () => preview?.resetCamera())
+  pickButton = button('点选定位', () => {
+    picking = !picking
+    pickButton.setAttribute('aria-pressed', String(picking))
+    previewHost.classList.toggle('is-material-picking', picking)
+    preview?.setPicking(picking)
+  })
+  pickButton.setAttribute('aria-pressed', 'false')
+  resetViewButton.disabled = pickButton.disabled = true
+  viewBar.append(floorSelect, resetViewButton, pickButton)
+  center.append(previewHost, sceneStatus, viewBar)
 
-  async function save(): Promise<void> {
-    // 名字以输入框为准：`input` 事件在某些输入法/程序化赋值下可能没触发，只读草稿会把用户刚敲的名字丢掉。
-    const typedName = nameInput.value.trim()
-    if (typedName && typedName !== draft.name) draft = { ...draft, name: typedName }
-    if (!draft.name.trim()) {
-      setStatus('请填写主题名称。', true)
-      nameInput.focus()
+  propertiesPanel = el('aside', 'mts-properties')
+  propertiesPanel.id = 'material-theme-properties'
+  propertiesPanel.setAttribute('aria-label', '当前槽位参数')
+  propertiesHandle.setAttribute('aria-controls', propertiesPanel.id)
+  workspace.append(slotsNav, center, propertiesPanel, slotsHandle, propertiesHandle)
+  dialog.append(header, noticeElement, workspace)
+
+  function open(): void {
+    if (signal?.aborted) {
+      destroy()
       return
     }
-    const body = JSON.stringify({
-      name: draft.name.trim(),
-      baseStyle: draft.baseStyle,
-      slots: draft.slots,
-      ...(draft.id ? { expectedRevision: draft.revision } : {}),
+    signal?.addEventListener('abort', onAbort, { once: true })
+    setThemeState(defaultNewTheme(), null)
+    resetMerge()
+    disposeInitialSelects = initializeStudioSelects(dialog, { menuRoot: dialog })
+    const narrow = globalThis.matchMedia?.('(max-width: 800px)').matches ?? false
+    setPanel('slots', slotsNav, slotsHandle, !narrow)
+    setPanel('properties', propertiesPanel, propertiesHandle, !narrow)
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault()
+      handleEscape()
     })
-    try {
-      setStatus('正在保存…')
-      const response = await fetch(
-        draft.id ? `/api/v1/material-themes/${draft.id.slice(7)}` : '/api/v1/material-themes',
-        {
-          method: draft.id ? 'PUT' : 'POST',
-          credentials: 'same-origin',
-          headers: { 'content-type': 'application/json' },
-          body,
-        },
-      )
-      const payload = await response.json().catch(() => null)
-      if (response.status === 409) {
-        const conflictDetail = payload?.detail || payload || {}
+    dialog.addEventListener('click', (event) => {
+      if (moreDetails.open && !moreDetails.contains(event.target as Node)) moreDetails.open = false
+    })
+    dialog.addEventListener('close', () => destroy())
+    dialog.addEventListener(
+      'keydown',
+      (event) => {
         if (
-          conflictDetail?.code === 'MATERIAL_THEME_REVISION_CONFLICT' ||
-          payload?.detail?.code === 'MATERIAL_THEME_REVISION_CONFLICT'
+          confirmationCancel ||
+          event.isComposing ||
+          !(event.metaKey || event.ctrlKey) ||
+          event.altKey ||
+          event.key.toLowerCase() !== 'z'
         ) {
-          // 主题库在别处更新过：刷新列表但保留当前草稿，允许另存。
-          themes = await loadThemeLibrary()
-          renderIdentity()
-          setStatus('主题库已更新，未保存。当前草稿可另存，请从主题库重新选择。', true)
           return
         }
-        setStatus(conflictDetail?.message || '此主题已在其他窗口更新，请重新打开。', true)
-        return
-      }
-      const saved = normalizeMaterialThemeDocument(payload)
-      if (!response.ok || !saved) {
-        setStatus(payload?.detail?.message || payload?.message || '保存失败，请重试。', true)
-        return
-      }
-      const existingIndex = themes.findIndex((theme) => theme.id === saved.id)
-      if (existingIndex >= 0) themes[existingIndex] = saved
-      else themes.unshift(saved)
-      draft = deepClone(saved)
-      originalId = saved.id
-      onApply(saved)
-      onSaved?.(saved)
-      onLibraryChange?.()
-      close(true)
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : '保存失败，请重试。', true)
-    }
-  }
-
-  function clearTheme(): void {
-    draft = blankTheme(draft.baseStyle)
-    originalId = null
-    onApply(null)
-    onCleared?.()
-    render()
-    setStatus('已清除当前主题，场景回到基底风格。')
-  }
-
-  async function removeTheme(): Promise<void> {
-    if (!draft.id) {
-      setStatus('新主题尚未保存，无需删除。', true)
-      return
-    }
-    if (!globalThis.confirm?.(`删除材质主题「${draft.name}」？`)) return
-    try {
-      const deletedThemeId = draft.id
-      const deleteParams = new URLSearchParams({
-        expectedRevision: String(draft.revision),
-        restoreGeneration: restoreGeneration,
+        event.preventDefault()
+        event.stopPropagation()
+        if (event.shiftKey) stepHistory(redoStack, undoStack)
+        else stepHistory(undoStack, redoStack)
+      },
+      { capture: true },
+    )
+    doc.body.append(dialog)
+    dialog.showModal()
+    backButton.focus()
+    previewTransitionEnd = transition.begin({
+      host: center,
+      indicator: true,
+      label: '正在准备材质预览',
+      tone: previewTone(draft?.baseStyle),
+      durationMs: 260,
+      minVisibleMs: 300,
+    })
+    previewPromise = nextAnimationFrame().then(() => {
+      if (closed) return null
+      if (!mountPreview) throw new Error('当前 3D 预览不可用，请稍后再打开。')
+      return mountPreview({
+        container: previewHost,
+        signal: requestSignal,
+        onPick(slotId) {
+          if (!picking || busy || !libraryReady) return
+          setPanel('slots', slotsNav, slotsHandle, true)
+          selectSlot(slotId)
+        },
+        onReady(info = {}) {
+          if (closed) return
+          hasCourtyard = info.hasCourtyard
+          sceneStatus.hidden = true
+          resetViewButton.disabled = pickButton.disabled = false
+          const floorEntries = (info.floors || []).map(({ id, name }) => [id, name] as const)
+          const floorOptions: Array<readonly [string, string]> =
+            floorEntries.length > 1 ? [['all', '全部楼层'], ...floorEntries] : [...floorEntries]
+          setSelectOptions(floorSelect, floorOptions)
+          floorSelect.value = floorOptions.some(([id]) => id === info.activeFloorId)
+            ? String(info.activeFloorId)
+            : floorOptions[0]?.[0] || ''
+          floorSelect.hidden = floorEntries.length < 2
+          syncStudioSelect(floorSelect)
+          courtyardHint.textContent = hasCourtyard === false ? '本户型没有庭院，可预先配置室外材质。' : ''
+          const end = previewTransitionEnd
+          previewTransitionEnd = null
+          end?.()
+        },
+        onError: handlePreviewError,
+        onEscape: handleEscape,
       })
-      const response = await fetch(`/api/v1/material-themes/${deletedThemeId.slice(7)}?${deleteParams}`, {
-        method: 'DELETE',
-        credentials: 'same-origin',
+    })
+    previewPromise
+      .then((session) => {
+        if (closed) return
+        if (!session) throw new Error('当前 3D 预览不可用，请稍后再打开。')
+        preview = session
+        updatePreview()
       })
-      if (response.status === 409) {
-        const payload = await response.json().catch(() => null)
-        const detail = payload?.detail || payload || {}
-        if (detail?.code === 'MATERIAL_THEME_REVISION_CONFLICT') {
-          themes = await loadThemeLibrary()
-          const latest = themes.find((theme) => theme.id === deletedThemeId)
-          if (latest) openTheme(latest)
-          else {
-            draft = blankTheme(draft.baseStyle)
-            originalId = null
-            onApply(null)
-            render()
-          }
-          setStatus(
-            '主题库已更新，未删除。' + (latest ? '请核对新版后再确认。' : '当前草稿可另存，请从主题库重新选择。'),
-            true,
-          )
-          return
-        }
-        setStatus(detail?.message || '该主题仍被仪表盘引用，无法删除。', true)
-        return
-      }
-      if (!response.ok && response.status !== 204) {
-        setStatus('删除失败，请重试。', true)
-        return
-      }
-      const index = themes.findIndex((theme) => theme.id === draft.id)
-      if (index >= 0) themes.splice(index, 1)
-      draft = blankTheme(draft.baseStyle)
-      originalId = null
-      onApply(null)
-      onLibraryChange?.()
-      render()
-      setStatus('已删除。')
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : '删除失败，请重试。', true)
-    }
+      .catch(handlePreviewError)
+    void loadThemeLibrary()
   }
 
-  function close(saved: boolean): void {
-    if (!saved) {
-      // 未保存：恢复打开时的主题（没有就回到基底）。
-      const original = originalId ? themes.find((theme) => theme.id === originalId) : null
-      onApply(original ?? null)
-    }
-    restorePreview?.()
-    restorePreview = null
-    window.clearTimeout(statusTimer)
-    window.removeEventListener('resize', handleResize)
-    dialog.close()
-    dialog.remove()
-    onClose?.()
-  }
-
-  function handleResize(): void {
-    resizePreview?.(previewHost)
-  }
-
-  // 打开时定位到「当前生效的主题」；没有就停在草稿态。
-  const initial = materialThemeId ? await fetchMaterialTheme(materialThemeId, { signal }).catch(() => null) : null
-  if (initial) {
-    const index = themes.findIndex((theme) => theme.id === initial.id)
-    if (index >= 0) themes[index] = initial
-    else themes.unshift(initial)
-    openTheme(initial)
-  } else {
-    render()
-  }
-
-  // 把编辑器画布挂进来：预览就是最终效果，不需要第二套渲染。
-  dialog.showModal()
-  restorePreview = mountPreview?.(previewHost) ?? null
-  if (!restorePreview) setStatus('预览不可用：编辑器画布未就绪。', true)
-  // 两帧：第一帧 DOM 布局完成，第二帧容器尺寸稳定 —— 渲染器尺寸必须按后者算。
-  requestAnimationFrame(() => {
-    resizePreview?.(previewHost)
-    requestAnimationFrame(() => resizePreview?.(previewHost))
-  })
-  window.addEventListener('resize', handleResize)
-
-  dialog.addEventListener('cancel', (event) => {
-    event.preventDefault()
-    close(false)
-  })
+  return { open, destroy }
 }
 
-function deepClone<T>(value: T): T {
-  return typeof structuredClone === 'function' ? structuredClone(value) : (JSON.parse(JSON.stringify(value)) as T)
+export async function openMaterialThemeStudio(
+  options: MaterialThemeStudioOptions,
+): Promise<MaterialThemeDocument | null> {
+  if (options.signal?.aborted) return null
+  if (document.querySelector('.material-theme-studio[open]')) return null
+  return new Promise<MaterialThemeDocument | null>((resolve, reject) => {
+    const controller = createStudio(options, resolve, reject)
+    try {
+      controller.open()
+    } catch (error) {
+      controller.destroy(error)
+    }
+  })
 }

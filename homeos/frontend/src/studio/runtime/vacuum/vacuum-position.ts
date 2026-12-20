@@ -12,16 +12,30 @@ interface VacuumPositionTarget {
   roborockPolling?: boolean
   motionEnabled?: boolean
   visible?: boolean
+  modelAvailable?: boolean
   map?: { entityId?: string; sourceMapId?: string }
 }
 
 interface VacuumPositionResult {
   x: number
   y: number
-  heading?: number | null
 }
 
-type PositionFetcher = (item: VacuumPositionTarget, signal: AbortSignal) => Promise<VacuumPositionResult | null>
+interface VacuumPositionScope {
+  key: string
+  configId: string
+  scopeId: number
+  haSource: string
+  haEpoch: number
+  projectId: string
+  componentId: string
+}
+
+type PositionFetcher = (
+  item: VacuumPositionTarget,
+  scope: VacuumPositionScope,
+  signal: AbortSignal,
+) => Promise<VacuumPositionResult | null>
 
 /** 同一实体是否被多个可见楼层同时使用（此时落点楼层不可判定）。 */
 export function roborockFloorAmbiguous(item: VacuumPositionTarget, bindings: readonly VacuumPositionTarget[]): boolean {
@@ -60,42 +74,48 @@ export function roborockPositionTargets(
   })
 }
 
-/** 默认取数：走后端共享读取接口。 */
+/** 默认取数：走后端共享读取接口，并核对返回的连接身份与纪元。 */
 async function defaultFetchPosition(
   item: VacuumPositionTarget,
+  scope: VacuumPositionScope,
   signal: AbortSignal,
 ): Promise<VacuumPositionResult | null> {
-  const response = await fetch(`/api/v1/ha/vacuum/position?entityId=${encodeURIComponent(item.entityId)}`, {
+  const params = new URLSearchParams({
+    entityId: item.entityId,
+    haSource: scope.haSource,
+    projectId: scope.projectId,
+    componentId: scope.componentId,
+    bindingId: item.id,
+  })
+  const response = await fetch(`/api/v1/ha/vacuum/position?${params}`, {
     credentials: 'same-origin',
     cache: 'no-store',
     signal,
   })
-  if (!response.ok) return null
+  if (!response.ok || response.status === 204) return null
   const payload = await response.json().catch(() => null)
-  if (!payload?.available) return null
-  const x = Number(payload.x)
-  const y = Number(payload.y)
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return null
-  const heading = Number(payload.heading)
-  return { x, y, heading: Number.isFinite(heading) ? heading : null }
+  if (!payload) return null
+  if (payload.haSource !== scope.haSource || payload.haEpoch !== scope.haEpoch) return null
+  if (!Number.isFinite(payload.x) || !Number.isFinite(payload.y)) return null
+  return { x: payload.x, y: payload.y }
 }
 
 interface RoborockPositionPoller {
-  /** 同步轮询集合：新目标开始轮询，消失的目标停止。 */
-  sync(scope: string, targets: readonly VacuumPositionTarget[]): void
+  /** 同步轮询集合：新目标开始轮询，消失的目标停止；scope 为空时全部停止。 */
+  sync(scope: VacuumPositionScope | null, targets: readonly VacuumPositionTarget[]): void
   dispose(): void
 }
 
 /** 创建轮询器。每个目标独立计时（`10 s` 间隔 − 本次耗时，最小 0），互不等待；`AbortController` 在下一轮开始前与新结果到达之后都不复用，避免「上一轮的迟到响应覆盖新位置」。 */
 export function createRoborockPositionPoller(
-  onPosition: (item: VacuumPositionTarget, result: VacuumPositionResult) => void,
+  onPosition: (item: VacuumPositionTarget, scope: VacuumPositionScope, result: VacuumPositionResult) => void,
   fetchPosition: PositionFetcher = defaultFetchPosition,
   { intervalMs = ROBOROCK_POSITION_INTERVAL } = {},
 ): RoborockPositionPoller {
   interface Entry {
     key: string
     item: VacuumPositionTarget
-    scope: string
+    scope: VacuumPositionScope
     timer: any
     controller: AbortController | null
     stopped: boolean
@@ -118,10 +138,10 @@ export function createRoborockPositionPoller(
     const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT)
     const startedAt = performance.now()
     try {
-      const result = await fetchPosition(entry.item, controller.signal)
-      // 迟到响应：这一轮已经不是「当前」的就丢弃。
+      const result = await fetchPosition(entry.item, entry.scope, controller.signal)
+      // 迟到响应丢弃；204/失效返回空时保留上一落点（由 docked 或 scope 变化清理），与上游一致。
       if (entries.get(entry.key) === entry && !controller.signal.aborted && result) {
-        onPosition(entry.item, result)
+        onPosition(entry.item, entry.scope, result)
       }
     } catch {
       // 网络/超时：下一轮再试，不改变轮询节奏。
@@ -142,6 +162,7 @@ export function createRoborockPositionPoller(
       for (const entry of [...entries.values()]) {
         if (entry.scope !== scope || !nextKeys.has(entry.key)) stopEntry(entry)
       }
+      if (!scope) return
       for (const target of targets) {
         if (entries.has(target.id)) continue
         const entry: Entry = { key: target.id, item: target, scope, timer: null, controller: null, stopped: false }
@@ -156,4 +177,5 @@ export function createRoborockPositionPoller(
   }
 }
 
+export type { VacuumPositionScope, VacuumPositionTarget, VacuumPositionResult }
 export { REQUEST_TIMEOUT as ROBOROCK_POSITION_TIMEOUT }

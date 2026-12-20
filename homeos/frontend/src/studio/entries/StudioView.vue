@@ -21,11 +21,7 @@ import { useStudioFloorplanStore } from "@/studio/state/floorplan.store";
 import { useChromeStore } from "../../kernel/ui/chrome-store";
 import { versionedAssetUrl } from "@/studio/shared/util/asset-revision";
 const logoSrc = versionedAssetUrl("/static/assets/icons/homeos-mark-white-orange.svg");
-import {
-  STUDIO_SHORTCUT_ROWS,
-  StudioShortcutsOverlay,
-  StudioTopBar,
-} from "@/studio/chrome/index";
+import { StudioTopBar } from "@/studio/chrome/index";
 import { useMobileDrawers } from "@/studio/chrome/use-mobile-drawers";
 import "@/studio/chrome/chrome.css";
 import "@/studio/chrome/native-dialogs.css";
@@ -268,7 +264,6 @@ onBeforeUnmount(() => {
       @back="goBack"
       @toggle-left="toggleLibraryPanel"
       @toggle-right="toggleRightPanel"
-      @shortcuts="floorplanStore.showShortcuts = true"
     >
       <template #center>
         <ol class="sc-workflow" aria-label="制作步骤">
@@ -338,14 +333,6 @@ onBeforeUnmount(() => {
     <p v-if="showCreatorChrome" class="studio-mobile-hint" role="note">
       户型绘制为桌面优先：小屏可查看与微调，复杂编辑建议在 1024px 以上的屏幕完成。
     </p>
-
-    <StudioShortcutsOverlay
-      v-if="showCreatorChrome"
-      :open="floorplanStore.showShortcuts"
-      title="户型图绘制快捷键"
-      :rows="STUDIO_SHORTCUT_ROWS"
-      @close="floorplanStore.showShortcuts = false"
-    />
 
     <!-- 保留旧 header 供引擎查询 id（project-name / save-state / studio-back-link / workflow） -->
     <header class="studio-header sc-legacy-hidden" aria-hidden="true">
@@ -1474,13 +1461,16 @@ onBeforeUnmount(() => {
                             <!-- 风格选择器 + 进阶设置收成一组贴在第一行右侧。 -->
                             <div class="preview-lighting-tail">
                                 <select data-floating-menu id="editor-scene-style" aria-label="编辑预览风格">
-                                    <option value="default">深蓝静境</option>
-                                    <option value="warm-wood">暖阳原木</option>
-                                    <option value="natural-wood">自然木语</option>
+                                    <optgroup label="内置风格">
+                                        <option value="default">深蓝静境</option>
+                                        <option value="warm-wood">暖阳原木</option>
+                                        <option value="natural-wood">自然木语</option>
+                                    </optgroup>
+                                    <optgroup id="drawing-material-theme-options" label="我的自定义主题"></optgroup>
                                 </select>
                                 <div class="preview-lighting-options">
                                     <button id="open-material-theme-studio" type="button" aria-haspopup="dialog"
-                                        title="DIY 材质主题：自定义墙面、地面、家具与设备外壳材质">材质工作台</button>
+                                        title="材质工作台：自定义墙面、地面、家具与设备外壳材质">材质工作台</button>
                                     <button id="open-base-lighting" type="button" aria-controls="base-light-controls"
                                         title="调节标准光影的基础光与阴影">进阶设置</button>
                                     <button id="open-drawing-light-ranges" type="button" aria-haspopup="dialog"

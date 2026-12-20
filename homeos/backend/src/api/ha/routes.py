@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import re
 import threading
 import time
 import traceback
@@ -35,6 +34,7 @@ from ...dependencies import (
     LicensedUser,
     LicensedViewer,
     ViewerPrincipal,
+    require_viewer_project,
     viewer_entity_ids,
 )
 from ...domains.agent.runtime.attribution import mark_local_control_for_request
@@ -77,9 +77,12 @@ from ...domains.ha.integration.service_call import (
     execute_service_call,
     load_ha_entity_context,
 )
-from ...domains.ha.integration.vacuum_position import VacuumPositionReads
+from ...domains.ha.integration.state_hub import runtime_source_identity
+from ...domains.ha.integration.vacuum_position import RoborockPositionReads
 from ...domains.license import features as feature_codes
 from ...domains.logs.global_log import event_context
+from ...modules.interaction3d.access import require_access, require_ha_source
+from ...modules.interaction3d.control_index import control_component
 from ...platform.core.db.database import Database
 from ...platform.core.db.exec import run_db
 from ...platform.core.db.models import (
@@ -97,7 +100,7 @@ from ...platform.core.http.fast_json import dumps_text, json_response
 from ...platform.core.http.websocket_transport import send_websocket_handshake
 from ...platform.security.request_origin import browser_origin_allowed
 from ...platform.security.session_store import session_token_hash
-from ...platform.security.viewer_scope import require_viewer_entity
+from ...platform.security.viewer_scope import require_viewer_entity, revalidate_viewer
 
 logger = logging.getLogger(__name__)
 
@@ -508,36 +511,123 @@ async def weather_forecast(
 
 
 #: 扫地机实体（位置接口与交互配置共用同一形状）。
-VACUUM_ENTITY_PATTERN = re.compile(r"vacuum\.[a-z0-9_]+")
+def _roborock_position_context(
+    request: Request,
+    viewer: ViewerPrincipal,
+    project_id: str,
+    component_id: str,
+    binding_id: str,
+    entity_id: str,
+):
+    """校验石头位置查询的访问权与绑定配置，返回已 expunge 的连接快照。"""
+    require_viewer_project(viewer, project_id)
+    with request.app.state.database.session_factory() as database:
+        require_access(request, database=database)
+        require_viewer_entity(database, viewer, entity_id)
+        _, component = control_component(database, project_id, component_id)
+        binding = component.vacuums.get((binding_id, entity_id)) if component is not None else None
+        if (
+            binding is None
+            or binding.get("vacuumPlatform") != "roborock"
+            or binding.get("roborockPolling") is not True
+            or binding.get("visible") is False
+            or binding.get("motionEnabled") is False
+        ):
+            raise HTTPException(403, detail="当前扫地机绑定未启用石头位置查询。")
+        connection = active_connection(database)
+        if connection is None:
+            raise HTTPException(409, detail="请先配置 Home Assistant 连接。")
+        entity = database.scalar(
+            select(HAEntity.id).where(
+                HAEntity.connection_id == connection.id,
+                HAEntity.entity_id == entity_id,
+                HAEntity.platform == "roborock",
+                HAEntity.domain == "vacuum",
+                HAEntity.sync_status == "active",
+                HAEntity.disabled_by.is_(None),
+            )
+        )
+        if entity is None:
+            raise HTTPException(404, detail="石头官方扫地机实体不存在或未启用。")
+        database.expunge(connection)
+        return connection
+
+
+async def _roborock_activity(hub: Any, source: str, epoch: int, entity_id: str):
+    """返回正在清扫/回充时的活动标记；连接切换或离线时返回 None。"""
+    states = await hub.snapshot({entity_id})
+    if (
+        not hub.runtime_online
+        or hub.runtime_source_identity != source
+        or hub.runtime_epoch != epoch
+        or not states
+    ):
+        return None
+    state = states[0].get("state")
+    if state not in ("cleaning", "returning"):
+        return None
+    return state, states[0].get("lastChanged")
 
 
 @router.get("/vacuum/position")
 async def vacuum_position(
     request: Request,
-    database: DatabaseSession,
+    response: Response,
     viewer: LicensedViewer,
-    entity_id: str = Query(alias="entityId", min_length=3, max_length=128),
-    project_id: str = Query("", alias="projectId", max_length=128),
+    entity_id: str = Query(alias="entityId", pattern=r"^vacuum\.[a-z0-9_]+$"),
+    project_id: str = Query(alias="projectId", min_length=1, max_length=255),
+    component_id: str = Query(alias="componentId", min_length=1, max_length=255),
+    binding_id: str = Query(alias="bindingId", min_length=1, max_length=255),
+    expected_source: str = Query(alias="haSource", pattern=r"^[0-9a-f]{64}$"),
 ) -> Response:
-    """扫地机当前位置（只读，带共享限流）。
-
-    数据来源优先是 HA 状态属性 `vacuum_position` / `robot_position`（多数集成在清扫时
-    会推）；没有属性时返回 `available: false`，由前端决定是否改用厂商轮询。
-    同一实体 8 秒内只真正读一次快照 —— 多开几个墙屏不会把 HA 打满。
-    """
-    connection = await asyncio.to_thread(active_connection, database)
-    if connection is None:
-        raise BusinessException(ErrorCode.CONFLICT, api_error("HA_CONNECTION_REQUIRED"))
-    if not VACUUM_ENTITY_PATTERN.fullmatch(entity_id):
-        raise BusinessException(ErrorCode.VALIDATION_FAILED, api_error("HA_ENTITY_UNAVAILABLE"))
-    require_viewer_entity(database, viewer, entity_id)
-    reader = getattr(request.app.state, "vacuum_position_reads", None)
-    if reader is None:
-        reader = VacuumPositionReads()
-        request.app.state.vacuum_position_reads = reader
-    payload = await reader.read(request.app.state.state_hub, entity_id, project_id)
-    payload["entityId"] = entity_id
-    return json_response(payload, headers={"Cache-Control": "no-store"})
+    """读取石头官方扫地机当前位置（共享限流，严格来源与活动态双检）。"""
+    connector = request.app.state.ha_connector
+    hub = connector.state_hub
+    args = (project_id, component_id, binding_id, entity_id)
+    connection = await asyncio.to_thread(
+        _roborock_position_context,
+        request,
+        viewer,
+        *args,
+    )
+    source = runtime_source_identity(connection)
+    epoch = hub.runtime_epoch
+    activity = await _roborock_activity(hub, source, epoch, entity_id)
+    if source != expected_source or activity is None:
+        raise HTTPException(409, detail="扫地机当前未移动或 Home Assistant 来源已改变。")
+    reads = getattr(request.app.state, "roborock_position_reads", None)
+    if reads is None:
+        reads = RoborockPositionReads()
+        request.app.state.roborock_position_reads = reads
+    try:
+        client = await connector.client_for(connection)
+        position = await reads.get(client, (source, epoch, activity), entity_id)
+    except TimeoutError as error:
+        detail = ha_http_detail(error, phase="ha-vacuum", operation="扫地机位置读取")
+        detail["message"] = "读取石头扫地机位置超时。"
+        raise HTTPException(status_code=status.HTTP_504_GATEWAY_TIMEOUT, detail=detail) from error
+    except (HAClientError, CredentialCipherError) as error:
+        detail = ha_http_detail(error, phase="ha-vacuum", operation="扫地机位置读取")
+        detail["message"] = "石头集成暂时无法提供扫地机位置。"
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=detail) from error
+    response.headers["Cache-Control"] = "private, no-store"
+    if position is None:
+        return Response(status_code=204, headers=response.headers)
+    current_viewer = await asyncio.to_thread(revalidate_viewer, request)
+    if not request.app.state.license_service.allows(feature_codes.FEATURE_API):
+        raise HTTPException(403, detail="当前授权状态不允许读取扫地机位置。")
+    current = await asyncio.to_thread(
+        _roborock_position_context,
+        request,
+        current_viewer,
+        *args,
+    )
+    if (
+        runtime_source_identity(current) != source
+        or await _roborock_activity(hub, source, epoch, entity_id) != activity
+    ):
+        raise HTTPException(409, detail="扫地机已停止移动或 Home Assistant 来源已改变。")
+    return {**position, "haSource": source, "haEpoch": epoch}
 
 
 @router.get("/translations")
@@ -895,6 +985,7 @@ async def call_service(
     _database: DatabaseSession,
     viewer: LicensedViewer,
 ) -> dict[str, Any]:
+    require_ha_source(request, command.expected_ha_source)
     # 校验与下发全部住在 ``domains/ha/integration/service_call.py``（唯一出口）：HTTP 语义只在这一行转换，状态码与 detail 文案保持字节级不变。
     try:
         result = await execute_service_call(

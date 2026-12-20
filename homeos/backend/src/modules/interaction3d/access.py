@@ -14,6 +14,8 @@ from datetime import UTC, datetime
 from fastapi import HTTPException, Request
 
 from .config import validate_config
+from .config_ctx import CONFIG_INVALID
+from .config_diagnostics import ConfigurationCheck
 from ...domains.license import features as feature_codes
 from ...domains.license.crypto import LicenseCryptoError
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
@@ -125,12 +127,43 @@ def document_scene_ids(value) -> set[str]:
     return result
 
 
-def validate_module_component(component: dict) -> None:
+def configuration_location(component: dict) -> dict:
+    """配置校验失败时追加到 ``detail.configuration`` 的控件定位信息。"""
+    properties = component.get('properties', {})
+    label = None
+    if isinstance(properties, dict):
+        label = properties.get('label') or properties.get('instanceName')
+    return {
+        'componentId': component.get('id'),
+        'componentLabel': label[:128] if isinstance(label, str) and label.strip() else '3D 交互',
+    }
+
+
+def _attach_configuration_location(error: Exception, component: dict) -> None:
+    detail = getattr(error, 'detail', None)
+    if isinstance(detail, dict) and detail.get('code') == CONFIG_INVALID and isinstance(detail.get('configuration'), dict):
+        detail['configuration'].update(configuration_location(component))
+
+
+def validate_module_component(component: dict, findings: list[dict] | None = None) -> None:
+    check = ConfigurationCheck(findings)
     if component.get('componentVersion', 1) != 1:
-        raise HTTPException(422, detail='不支持的 3D 交互控件版本。')
+        with check.scope('componentVersion'):
+            check.fail(reason='此 3D 控件版本不受支持。请使用创建它的版本或更新前后端后重新检查。')
     if component.get('bindings') or component.get('actions') or component.get('children'):
-        raise HTTPException(422, detail='当前版本的 3D 交互控件不支持此设备绑定、交互动作或子控件配置。')
-    validate_config(_object_field(component, 'properties'))
+        for field in ('bindings', 'actions', 'children'):
+            if not component.get(field):
+                continue
+            with check.scope(field):
+                check.fail(reason='3D 交互控件使用自己的设备配置，此处不支持普通控件绑定、交互动作或子控件。')
+    try:
+        validate_config(component.get('properties', {}) or {}, findings=findings)
+    except HTTPException as error:
+        _attach_configuration_location(error, component)
+        raise
+    except BusinessException as error:
+        _attach_configuration_location(error, component)
+        raise
 
 
 def require_document_changes(request: Request, document: dict, previous: dict | None = None, *, database=None) -> None:

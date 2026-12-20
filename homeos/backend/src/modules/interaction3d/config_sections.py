@@ -15,8 +15,6 @@ import json
 import re
 from typing import Any
 
-from fastapi import HTTPException
-
 from .config_ctx import ValidationContext, validate_panel_extras
 
 #: 可分页的六个页面键。
@@ -146,12 +144,15 @@ def validate_behavior_overrides(ctx: ValidationContext, properties: dict) -> Non
 
 
 def _validate_top_level_flags(ctx: ValidationContext, properties: dict) -> None:
-    if 'uniformOverviewStack' in properties and not isinstance(properties['uniformOverviewStack'], bool):
-        ctx.fail()
-    if 'floorGap' in properties and not ctx.number(properties['floorGap'], 0, 20):
-        ctx.fail()
-    if properties.get('behaviorScope', 'global') not in ('global', 'page'):
-        ctx.fail()
+    with ctx.scope('uniformOverviewStack'):
+        if 'uniformOverviewStack' in properties and not isinstance(properties['uniformOverviewStack'], bool):
+            ctx.fail()
+    with ctx.scope('floorGap'):
+        if 'floorGap' in properties and not ctx.number(properties['floorGap'], 0, 20):
+            ctx.fail(reason='楼层间距应为 0 到 20 米，请调整后重新保存。')
+    with ctx.scope('behaviorScope'):
+        if properties.get('behaviorScope', 'global') not in ('global', 'page'):
+            ctx.fail()
 
 
 def _validate_page_behaviors(ctx: ValidationContext, properties: dict) -> None:
@@ -185,26 +186,30 @@ def _validate_page_metrics(ctx: ValidationContext, properties: dict) -> None:
 
 
 def _validate_floors(ctx: ValidationContext, properties: dict) -> None:
-    floor_numbers = properties.get('floorNumbers', {})
-    if not isinstance(floor_numbers, dict) or len(floor_numbers) > MAX_FLOORS:
-        ctx.fail()
-    for floor_id, floor_number in floor_numbers.items():
-        if (
-            not ctx.text(floor_id)
-            or not floor_id
-            or floor_id == 'all'
-            or type(floor_number) is not int
-            or floor_number == 0
-            or not -99 <= floor_number <= 99
-        ):
+    with ctx.scope('floorNumbers'):
+        floor_numbers = properties.get('floorNumbers', {})
+        if not isinstance(floor_numbers, dict) or len(floor_numbers) > MAX_FLOORS:
             ctx.fail()
-    floor_cameras = properties.get('floorCameras', {})
-    if not isinstance(floor_cameras, dict) or len(floor_cameras) > MAX_FLOORS:
-        ctx.fail()
-    for floor_id, camera in floor_cameras.items():
-        if not ctx.text(floor_id) or not floor_id or camera is None:
+        for floor_id, floor_number in floor_numbers.items():
+            with ctx.scope(floor_id):
+                if (
+                    not ctx.text(floor_id)
+                    or not floor_id
+                    or floor_id == 'all'
+                    or type(floor_number) is not int
+                    or floor_number == 0
+                    or not -99 <= floor_number <= 99
+                ):
+                    ctx.fail()
+    with ctx.scope('floorCameras'):
+        floor_cameras = properties.get('floorCameras', {})
+        if not isinstance(floor_cameras, dict) or len(floor_cameras) > MAX_FLOORS:
             ctx.fail()
-        ctx.validate_camera(camera)
+        for floor_id, camera in floor_cameras.items():
+            with ctx.scope(floor_id):
+                if not ctx.text(floor_id) or not floor_id or camera is None:
+                    ctx.fail()
+                ctx.validate_camera(camera)
 
 
 def _validate_popup_placement(ctx: ValidationContext, placement: Any) -> None:
@@ -229,141 +234,164 @@ def _validate_popup_placement(ctx: ValidationContext, placement: Any) -> None:
 
 
 def _validate_popup_layout(ctx: ValidationContext, properties: dict) -> None:
-    popup_layout = properties.get('popupLayout', {})
-    ctx.require_mapping(popup_layout, {'general', 'camera', 'devices'})
-    for key, placement in popup_layout.items():
-        if key == 'devices':
-            continue
-        _validate_popup_placement(ctx, placement)
-    device_overrides = popup_layout.get('devices', {})
-    if not isinstance(device_overrides, dict) or len(device_overrides) > MAX_POPUP_DEVICE_OVERRIDES:
-        ctx.fail()
-    for item_id, placement in device_overrides.items():
-        if not ctx.text(item_id) or not item_id:
+    with ctx.scope('popupLayout'):
+        popup_layout = properties.get('popupLayout', {})
+        ctx.require_mapping(popup_layout, {'general', 'camera', 'devices'})
+        for key, placement in popup_layout.items():
+            if key == 'devices':
+                continue
+            with ctx.scope(key):
+                _validate_popup_placement(ctx, placement)
+        device_overrides = popup_layout.get('devices', {})
+        if not isinstance(device_overrides, dict) or len(device_overrides) > MAX_POPUP_DEVICE_OVERRIDES:
             ctx.fail()
-        _validate_popup_placement(ctx, placement)
+        for item_id, placement in device_overrides.items():
+            with ctx.scope('devices', item_id):
+                if not ctx.text(item_id) or not item_id:
+                    ctx.fail()
+                _validate_popup_placement(ctx, placement)
 
 
 def _validate_navigation(ctx: ValidationContext, properties: dict) -> None:
-    navigation = properties.get('navigation', {})
-    ctx.require_mapping(navigation, {'floors', 'categories', 'followOffset'})
-    if not ctx.number(navigation.get('followOffset', 16), 0, MAX_NAVIGATION_OFFSET):
-        ctx.fail()
-    for key, placement in navigation.items():
-        if key == 'followOffset':
-            continue
-        ctx.require_mapping(placement, NAVIGATION_PLACEMENT_FIELDS)
-        if any(
-            not ctx.number(axis_value, 0, 100)
-            for axis, axis_value in placement.items()
-            if axis in {'x', 'y'}
-        ):
+    with ctx.scope('navigation'):
+        navigation = properties.get('navigation', {})
+        ctx.require_mapping(navigation, {'floors', 'categories', 'followOffset'})
+        if not ctx.number(navigation.get('followOffset', 16), 0, MAX_NAVIGATION_OFFSET):
             ctx.fail()
-        if 'scale' in placement and not ctx.number(placement['scale'], 0.5, 10):
-            ctx.fail()
-        if 'fontSize' in placement and not ctx.number(placement['fontSize'], *NAVIGATION_FONT_SIZE_RANGE):
-            ctx.fail()
+        for key, placement in navigation.items():
+            if key == 'followOffset':
+                continue
+            with ctx.scope(key):
+                ctx.require_mapping(placement, NAVIGATION_PLACEMENT_FIELDS)
+                if any(
+                    not ctx.number(axis_value, 0, 100)
+                    for axis, axis_value in placement.items()
+                    if axis in {'x', 'y'}
+                ):
+                    ctx.fail()
+                if 'scale' in placement and not ctx.number(placement['scale'], 0.5, 10):
+                    ctx.fail()
+                if 'fontSize' in placement and not ctx.number(placement['fontSize'], *NAVIGATION_FONT_SIZE_RANGE):
+                    ctx.fail()
 
 
 def _validate_reflection(ctx: ValidationContext, properties: dict) -> None:
-    if properties.get('lightingMode', 'standard') not in ('standard', 'region'):
-        ctx.fail()
+    with ctx.scope('lightingMode'):
+        if properties.get('lightingMode', 'standard') not in ('standard', 'region'):
+            ctx.fail()
     # 版本位是标准光影 v2 的显式开关：只接受真正的 int 2（`True`/`2.0`/`3` 都不算），且必须与 `lightingMode` 同时出现，否则前端会拿半新半旧的属性组合去渲染。
-    if 'lightingModeVersion' in properties and (
-        type(properties['lightingModeVersion']) is not int
-        or properties['lightingModeVersion'] != 2
-        or properties.get('lightingMode') not in ('standard', 'region')
-    ):
-        ctx.fail()
-    reflection = properties.get('groundReflection', {})
-    ctx.require_mapping(reflection, {'mode', 'strength', 'resolution'})
-    if reflection.get('mode', 'off') not in ('off', 'inside', 'outside', 'all'):
-        ctx.fail()
-    if (
-        not ctx.number(reflection.get('resolution', 512), 256, 768)
-        or reflection.get('resolution', 512) not in (256, 512, 768)
-    ):
-        ctx.fail()
-    if not ctx.number(reflection.get('strength', 0.18), 0, 0.45):
-        ctx.fail()
+    with ctx.scope('lightingModeVersion'):
+        if 'lightingModeVersion' in properties and (
+            type(properties['lightingModeVersion']) is not int
+            or properties['lightingModeVersion'] != 2
+            or properties.get('lightingMode') not in ('standard', 'region')
+        ):
+            ctx.fail()
+    with ctx.scope('groundReflection'):
+        reflection = properties.get('groundReflection', {})
+        ctx.require_mapping(reflection, {'mode', 'strength', 'resolution'})
+        if reflection.get('mode', 'off') not in ('off', 'inside', 'outside', 'all'):
+            ctx.fail()
+        if (
+            not ctx.number(reflection.get('resolution', 512), 256, 768)
+            or reflection.get('resolution', 512) not in (256, 512, 768)
+        ):
+            ctx.fail()
+        if not ctx.number(reflection.get('strength', 0.18), 0, 0.45):
+            ctx.fail()
 
 
 def _validate_light_regions(ctx: ValidationContext, properties: dict) -> None:
-    overrides = properties.get('lightRegionOverrides', {})
-    if not isinstance(overrides, dict) or len(overrides) > MAX_LIGHT_REGIONS:
-        ctx.fail()
-    for region_key, region in overrides.items():
-        if not ctx.text(region_key, MAX_REGION_KEY_LENGTH):
+    with ctx.scope('lightRegionOverrides'):
+        overrides = properties.get('lightRegionOverrides', {})
+        if not isinstance(overrides, dict) or len(overrides) > MAX_LIGHT_REGIONS:
             ctx.fail()
-        try:
-            region_pair = json.loads(region_key)
-        except (ValueError, RecursionError):
-            ctx.fail()
-        if (
-            not isinstance(region_pair, list)
-            or len(region_pair) != 2
-            or any(not ctx.text(pair_item) or not pair_item for pair_item in region_pair)
-        ):
-            ctx.fail()
-        if json.dumps(region_pair, ensure_ascii=False, separators=(',', ':')) != region_key:
-            ctx.fail()
-        if (
-            not isinstance(region, dict)
-            or not set(region) >= REGION_REQUIRED_FIELDS
-            or set(region) - REGION_REQUIRED_FIELDS - REGION_OPTIONAL_FIELDS
-        ):
-            ctx.fail()
-        if any(
-            field in region and not ctx.number(region[field], -100, 100)
-            for field in ('offsetX', 'offsetZ')
-        ):
-            ctx.fail()
-        if any(
-            field in region and not ctx.number(region[field], 0, 20)
-            for field in ('heightAbove', 'heightBelow', 'heightMin', 'heightMax')
-        ):
-            ctx.fail()
-        if 'heightMin' in region and 'heightMax' in region and region['heightMin'] > region['heightMax']:
-            ctx.fail()
-        if 'moveCenterEnabled' in region and not isinstance(region['moveCenterEnabled'], bool):
-            ctx.fail()
-        if region['shape'] not in REGION_SHAPES:
-            ctx.fail()
-        if any(not ctx.number(region[field], *bounds) for field, bounds in REGION_BOUNDS.items()):
-            ctx.fail()
+        for region_key, region in overrides.items():
+            with ctx.scope(region_key):
+                if not ctx.text(region_key, MAX_REGION_KEY_LENGTH):
+                    ctx.fail()
+                try:
+                    region_pair = json.loads(region_key)
+                except (ValueError, RecursionError):
+                    ctx.fail()
+                if (
+                    not isinstance(region_pair, list)
+                    or len(region_pair) != 2
+                    or any(not ctx.text(pair_item) or not pair_item for pair_item in region_pair)
+                ):
+                    ctx.fail()
+                if json.dumps(region_pair, ensure_ascii=False, separators=(',', ':')) != region_key:
+                    ctx.fail()
+                if (
+                    not isinstance(region, dict)
+                    or not set(region) >= REGION_REQUIRED_FIELDS
+                    or set(region) - REGION_REQUIRED_FIELDS - REGION_OPTIONAL_FIELDS
+                ):
+                    ctx.fail()
+                if any(
+                    field in region and not ctx.number(region[field], -100, 100)
+                    for field in ('offsetX', 'offsetZ')
+                ):
+                    ctx.fail()
+                if any(
+                    field in region and not ctx.number(region[field], 0, 20)
+                    for field in ('heightAbove', 'heightBelow', 'heightMin', 'heightMax')
+                ):
+                    ctx.fail()
+                if 'heightMin' in region and 'heightMax' in region and region['heightMin'] > region['heightMax']:
+                    ctx.fail()
+                if 'moveCenterEnabled' in region and not isinstance(region['moveCenterEnabled'], bool):
+                    ctx.fail()
+                if region['shape'] not in REGION_SHAPES:
+                    ctx.fail()
+                if any(not ctx.number(region[field], *bounds) for field, bounds in REGION_BOUNDS.items()):
+                    ctx.fail()
 
 
 def _validate_background(ctx: ValidationContext, properties: dict) -> None:
-    layout_mode = properties.get('layoutMode', 'free')
-    if layout_mode not in LAYOUT_MODES or not isinstance(properties.get('backgroundVisible', True), bool):
-        ctx.fail()
-    background_theme = properties.get('backgroundTheme', 'grid')
-    if not isinstance(background_theme, str) or background_theme not in BACKGROUND_THEMES:
-        ctx.fail()
-    scene_style = properties.get('sceneStyle', 'default')
-    if not isinstance(scene_style, str) or scene_style not in SCENE_STYLES:
-        ctx.fail()
+    with ctx.scope('layoutMode'):
+        layout_mode = properties.get('layoutMode', 'free')
+        if layout_mode not in LAYOUT_MODES:
+            ctx.fail()
+    with ctx.scope('backgroundVisible'):
+        if not isinstance(properties.get('backgroundVisible', True), bool):
+            ctx.fail()
+    with ctx.scope('backgroundTheme'):
+        background_theme = properties.get('backgroundTheme', 'grid')
+        if not isinstance(background_theme, str) or background_theme not in BACKGROUND_THEMES:
+            ctx.fail()
+    with ctx.scope('sceneStyle'):
+        scene_style = properties.get('sceneStyle', 'default')
+        if not isinstance(scene_style, str) or scene_style not in SCENE_STYLES:
+            ctx.fail()
     # 材质主题：可选引用，格式固定 `mtheme:<32 hex>`（主题本体另存，不随组件属性下发）。
-    material_theme_id = properties.get('materialThemeId')
-    if material_theme_id is not None and (
-        not isinstance(material_theme_id, str) or not MATERIAL_THEME_ID.fullmatch(material_theme_id)
-    ):
-        raise HTTPException(status_code=422, detail='材质主题无效')
-    if properties.get('wallOpacity') is not None and not ctx.number(properties['wallOpacity'], 0, 1):
-        ctx.fail()
-    if not isinstance(properties.get('backgroundMotion', True), bool):
-        ctx.fail()
+    with ctx.scope('materialThemeId'):
+        material_theme_id = properties.get('materialThemeId')
+        if material_theme_id is not None and (
+            not isinstance(material_theme_id, str) or not MATERIAL_THEME_ID.fullmatch(material_theme_id)
+        ):
+            ctx.fail(reason='材质主题编号无效，请重新选择主题。')
+    with ctx.scope('wallOpacity'):
+        if properties.get('wallOpacity') is not None and not ctx.number(properties['wallOpacity'], 0, 1):
+            ctx.fail()
+    with ctx.scope('backgroundMotion'):
+        if not isinstance(properties.get('backgroundMotion', True), bool):
+            ctx.fail()
     # 转动分辨率有专属提示语，故不复用通用 422 文案。
-    if properties.get('motionRenderScale') is not None and not ctx.number(
-        properties['motionRenderScale'], 0.25, 1
-    ):
-        raise HTTPException(status_code=422, detail='3D 转动分辨率无效')
-    if not ctx.number(properties.get('renderScale', 1), 0.25, 2):
-        ctx.fail()
-    if not ctx.number(properties.get('focusVignetteStrength', 14), 0, 60):
-        ctx.fail()
-    if not ctx.number(properties.get('popupOpacity', 74), 0, 100):
-        ctx.fail()
+    with ctx.scope('motionRenderScale'):
+        if properties.get('motionRenderScale') is not None and not ctx.number(
+            properties['motionRenderScale'], 0.25, 1
+        ):
+            ctx.fail(reason='转动分辨率应设为自动或 25% 到 100%，请重新选择。')
+    with ctx.scope('renderScale'):
+        if not ctx.number(properties.get('renderScale', 1), 0.25, 2):
+            ctx.fail()
+    with ctx.scope('focusVignetteStrength'):
+        if not ctx.number(properties.get('focusVignetteStrength', 14), 0, 60):
+            ctx.fail()
+    with ctx.scope('popupOpacity'):
+        if not ctx.number(properties.get('popupOpacity', 74), 0, 100):
+            ctx.fail()
 
 
 
@@ -441,27 +469,33 @@ def validate_core_sections(ctx: ValidationContext, properties: dict) -> None:
         # 材质主题引用：主题本体另存，这里只允许一个 `mtheme:` id。
         'materialThemeId',
         'navigationDefaults'}:
-        ctx.fail()
+        with ctx.scope():
+            ctx.fail(reason='包含此版本无法识别的 3D 设置。')
     # 天气实体绑定：空表示不绑定（现场天气仍可用），只接受 weather.* 实体。
-    weather = properties.get('weather', {})
-    ctx.require_mapping(weather, {'entityId'})
-    weather_entity = weather.get('entityId', '')
-    if not isinstance(weather_entity, str) or (
-        weather_entity and not re.fullmatch(WEATHER_ENTITY_PATTERN, weather_entity)
-    ):
-        ctx.fail()
-    if 'templateReadonly' in properties and not isinstance(properties['templateReadonly'], bool):
-        ctx.fail()
-    if not isinstance(properties.get('warmBackgroundTheme', 'warm-sunlight'), str) or properties.get(
-        'warmBackgroundTheme', 'warm-sunlight'
-    ) not in {'warm-dusk', 'warm-sunlight'}:
-        ctx.fail()
+    with ctx.scope('weather'):
+        weather = properties.get('weather', {})
+        ctx.require_mapping(weather, {'entityId'})
+        weather_entity = weather.get('entityId', '')
+        if not isinstance(weather_entity, str) or (
+            weather_entity and not re.fullmatch(WEATHER_ENTITY_PATTERN, weather_entity)
+        ):
+            ctx.fail()
+    with ctx.scope('templateReadonly'):
+        if 'templateReadonly' in properties and not isinstance(properties['templateReadonly'], bool):
+            ctx.fail()
+    with ctx.scope('warmBackgroundTheme'):
+        if not isinstance(properties.get('warmBackgroundTheme', 'warm-sunlight'), str) or properties.get(
+            'warmBackgroundTheme', 'warm-sunlight'
+        ) not in {'warm-dusk', 'warm-sunlight'}:
+            ctx.fail()
     # 手势开关只接受布尔（`"true"` 字符串会让前端的 `=== true` 判定失效）。
-    if 'viewGesturesEnabled' in properties and not isinstance(properties['viewGesturesEnabled'], bool):
-        ctx.fail('手势开关需要是布尔值。')
+    with ctx.scope('viewGesturesEnabled'):
+        if 'viewGesturesEnabled' in properties and not isinstance(properties['viewGesturesEnabled'], bool):
+            ctx.fail('手势开关需要是布尔值。')
     # 壁挂炉面板只有两种实际形态：温控卡 / 空调卡。顶层键与 item 上的同名键（``environment.heatingBoilers[].heatingPanelStyle``）必须同一口径：前端写的是 ``climate``，早期文档里可能有 ``air-conditioner`` —— 三个都放行，只拒绝未知值。
-    if properties.get('heatingPanelStyle', 'thermostat') not in {'thermostat', 'climate', 'air-conditioner'}:
-        ctx.fail('请选择温控卡或空调卡。')
+    with ctx.scope('heatingPanelStyle'):
+        if properties.get('heatingPanelStyle', 'thermostat') not in {'thermostat', 'climate', 'air-conditioner'}:
+            ctx.fail(reason='请选择温控卡或空调卡。')
 
 def validate_navigation_defaults(ctx: ValidationContext, properties: dict) -> None:
     """``navigationDefaults``：记住用户上次停留的楼层 / 分类。
@@ -476,23 +510,29 @@ def validate_navigation_defaults(ctx: ValidationContext, properties: dict) -> No
     """
     if 'navigationDefaults' not in properties:
         return
-    defaults = properties['navigationDefaults']
-    ctx.require_mapping(defaults, NAVIGATION_DEFAULT_FIELDS)
-    floor = defaults.get('floor', 'all')
-    if not isinstance(floor, str) or not floor or floor in PROTOTYPE_POLLUTION_KEYS:
-        ctx.fail()
-    if defaults.get('floorSwitch', 'default') not in FLOOR_SWITCH_MODES:
-        ctx.fail()
-    if 'resetCategoryFromAll' in defaults and type(defaults['resetCategoryFromAll']) is not bool:
-        ctx.fail()
-    categories = defaults.get('categories', {})
-    if not isinstance(categories, dict) or len(categories) > 256:
-        ctx.fail()
-    for floor_id, category in categories.items():
-        if not isinstance(floor_id, str) or not floor_id or floor_id in ('all', *PROTOTYPE_POLLUTION_KEYS):
-            ctx.fail()
-        if category not in FLOOR_CATEGORY_CHOICES:
-            ctx.fail()
+    with ctx.scope('navigationDefaults'):
+        defaults = properties['navigationDefaults']
+        ctx.require_mapping(defaults, NAVIGATION_DEFAULT_FIELDS)
+        floor = defaults.get('floor', 'all')
+        if not isinstance(floor, str) or not floor or floor in PROTOTYPE_POLLUTION_KEYS:
+            with ctx.scope('floor'):
+                ctx.fail()
+        if defaults.get('floorSwitch', 'default') not in FLOOR_SWITCH_MODES:
+            with ctx.scope('floorSwitch'):
+                ctx.fail()
+        if 'resetCategoryFromAll' in defaults and type(defaults['resetCategoryFromAll']) is not bool:
+            with ctx.scope('resetCategoryFromAll'):
+                ctx.fail()
+        categories = defaults.get('categories', {})
+        if not isinstance(categories, dict) or len(categories) > 256:
+            with ctx.scope('categories'):
+                ctx.fail()
+        for floor_id, category in categories.items():
+            with ctx.scope('categories', floor_id):
+                if not isinstance(floor_id, str) or not floor_id or floor_id in ('all', *PROTOTYPE_POLLUTION_KEYS):
+                    ctx.fail()
+                if category not in FLOOR_CATEGORY_CHOICES:
+                    ctx.fail()
 
 
 
@@ -679,26 +719,29 @@ NAS_RULES = WidgetRules(
 def validate_devices_section(ctx: ValidationContext, properties: dict) -> None:
     """devices 分区校验：不合规处直接经 ``ctx.fail()`` 抛 422。"""
 
-    devices = properties.get('devices', {})
-    if not isinstance(devices, dict):
-        ctx.fail('3D 设备配置的 devices 必须是对象。')
-    known_collections = {
-        'nas',
-        *MEDIA_DEVICE_COLLECTIONS,
-        'speakers',
-        'vacuums',
-        *GENERIC_DEVICE_COLLECTIONS,
-    }
-    unknown_collections = set(devices) - known_collections
-    if unknown_collections:
-        ctx.fail('3D 设备配置包含未知分类：' + '、'.join(sorted(unknown_collections)) + '。')
-    for profile in DEVICE_PROFILES.values():
-        validate_device_bindings(ctx, devices.get(profile['collection'], []), profile['model_type'])
-    _validate_media_devices(ctx, devices)
-    _validate_speakers(ctx, devices)
-    _validate_vacuums(ctx, devices)
-    _validate_nas_devices(ctx, devices)
-    ctx.validate_camera(properties.get('camera'))
+    with ctx.scope('devices'):
+        devices = properties.get('devices', {})
+        if not isinstance(devices, dict):
+            ctx.fail('3D 设备配置的 devices 必须是对象。')
+        known_collections = {
+            'nas',
+            *MEDIA_DEVICE_COLLECTIONS,
+            'speakers',
+            'vacuums',
+            *GENERIC_DEVICE_COLLECTIONS,
+        }
+        unknown_collections = set(devices) - known_collections
+        if unknown_collections:
+            ctx.fail('3D 设备配置包含未知分类：' + '、'.join(sorted(unknown_collections)) + '。')
+        for profile in DEVICE_PROFILES.values():
+            with ctx.scope(profile['collection']):
+                validate_device_bindings(ctx, devices.get(profile['collection'], []), profile['model_type'])
+        _validate_media_devices(ctx, devices)
+        _validate_speakers(ctx, devices)
+        _validate_vacuums(ctx, devices)
+        _validate_nas_devices(ctx, devices)
+        with ctx.scope('camera'):
+            ctx.validate_camera(properties.get('camera'))
 
 
 class _CollectionSpec(NamedTuple):
@@ -728,12 +771,13 @@ def _unique_layout_widgets(ctx: ValidationContext, spec: _CollectionSpec) -> Ite
     """
     seen_ids: set[Any] = set()
     seen_models: set[Any] = set()
-    for widget in _layout_devices(ctx, spec):
-        if not ctx.has_only(widget, spec.allowed_fields):
-            ctx.fail()
-        if not ctx.register_layout_widget(seen_ids, seen_models, widget):
-            ctx.fail()
-        yield widget
+    with ctx.scope('devices', spec.field_name):
+        for index, widget in enumerate(_layout_devices(ctx, spec)):
+            if not ctx.has_only(widget, spec.allowed_fields):
+                ctx.fail()
+            if not ctx.register_layout_widget(seen_ids, seen_models, widget):
+                ctx.fail()
+            yield index, widget
 
 
 def _validate_media_devices(ctx: ValidationContext, devices: dict) -> None:
@@ -745,21 +789,26 @@ def _validate_media_devices(ctx: ValidationContext, devices: dict) -> None:
     """
     for profile in MEDIA_DEVICE_PROFILES.values():
         spec = _CollectionSpec(devices, profile['collection'], TELEVISION_FIELDS)
-        for media_device in _unique_layout_widgets(ctx, spec):
-            _validate_media_device(ctx, media_device, profile)
+        for index, media_device in _unique_layout_widgets(ctx, spec):
+            with ctx.scope('devices', spec.field_name, index, item=media_device):
+                _validate_media_device(ctx, media_device, profile)
 
 
 def _validate_media_device(ctx: ValidationContext, media_device: Any, profile: dict) -> None:
+    ctx.check_device_fields(media_device)
     if not ctx.require_text(media_device, (*WIDGET_TEXT_FIELDS, 'entityId')):
         ctx.fail()
     if not ctx.require_value(media_device, IDENTITY_FIELDS):
         ctx.fail()
-    if not ctx.pattern(media_device.get('entityId', ''), TELEVISION_ENTITY):
-        ctx.fail()
-    if not ctx.pattern(media_device.get('powerEntityId', ''), ENTITY_ID_PATTERN):
-        ctx.fail()
+    with ctx.scope('entityId'):
+        if not ctx.pattern(media_device.get('entityId', ''), TELEVISION_ENTITY):
+            ctx.fail()
+    with ctx.scope('powerEntityId'):
+        if not ctx.pattern(media_device.get('powerEntityId', ''), ENTITY_ID_PATTERN):
+            ctx.fail()
     if 'screenImage' in media_device:
-        _validate_screen_image(ctx, media_device['screenImage'], profile)
+        with ctx.scope('screenImage'):
+            _validate_screen_image(ctx, media_device['screenImage'], profile)
     validate_panel_extras(ctx, media_device)
     validate_layout_widget(ctx, media_device, TELEVISION_RULES)
 
@@ -776,50 +825,63 @@ def _validate_screen_image(ctx: ValidationContext, screen_image: Any, profile: d
 
 def _validate_speakers(ctx: ValidationContext, devices: dict) -> None:
     spec = _CollectionSpec(devices, 'speakers', SPEAKER_FIELDS)
-    for speaker in _unique_layout_widgets(ctx, spec):
-        validate_panel_extras(ctx, speaker)
-        if not ctx.require_text(speaker, (*WIDGET_TEXT_FIELDS, 'entityId')):
-            ctx.fail()
-        if not ctx.require_value(speaker, IDENTITY_FIELDS):
-            ctx.fail()
-        if not ctx.pattern(speaker.get('entityId', ''), TELEVISION_ENTITY):
-            ctx.fail()
-        validate_layout_widget(ctx, speaker, SPEAKER_RULES)
+    for index, speaker in _unique_layout_widgets(ctx, spec):
+        with ctx.scope('devices', spec.field_name, index, item=speaker):
+            ctx.check_device_fields(speaker)
+            validate_panel_extras(ctx, speaker)
+            if not ctx.require_text(speaker, (*WIDGET_TEXT_FIELDS, 'entityId')):
+                ctx.fail()
+            if not ctx.require_value(speaker, IDENTITY_FIELDS):
+                ctx.fail()
+            with ctx.scope('entityId'):
+                if not ctx.pattern(speaker.get('entityId', ''), TELEVISION_ENTITY):
+                    ctx.fail()
+            validate_layout_widget(ctx, speaker, SPEAKER_RULES)
 
 
 def _validate_vacuums(ctx: ValidationContext, devices: dict) -> None:
     spec = _CollectionSpec(devices, 'vacuums', VACUUM_FIELDS)
-    for vacuum in _unique_layout_widgets(ctx, spec):
-        _validate_vacuum(ctx, vacuum)
+    for index, vacuum in _unique_layout_widgets(ctx, spec):
+        with ctx.scope('devices', spec.field_name, index, item=vacuum):
+            _validate_vacuum(ctx, vacuum)
 
 
 def _validate_vacuum(ctx: ValidationContext, vacuum: Any) -> None:
     validate_panel_extras(ctx, vacuum)
+    ctx.check_device_fields(vacuum)
     if not ctx.require_text(vacuum, (*WIDGET_TEXT_FIELDS, 'entityId', 'deviceId', 'deviceName')):
         ctx.fail()
     if not ctx.require_value(vacuum, IDENTITY_FIELDS):
         ctx.fail()
-    if not ctx.pattern(vacuum.get('entityId', ''), VACUUM_ENTITY):
-        ctx.fail()
-    if 'backgroundOpacity' in vacuum and not ctx.number(vacuum['backgroundOpacity'], 0, 1):
-        ctx.fail()
+    with ctx.scope('entityId'):
+        if not ctx.pattern(vacuum.get('entityId', ''), VACUUM_ENTITY):
+            ctx.fail()
+    with ctx.scope('backgroundOpacity'):
+        if 'backgroundOpacity' in vacuum and not ctx.number(vacuum['backgroundOpacity'], 0, 1):
+            ctx.fail()
     validate_layout_widget(ctx, vacuum, VACUUM_RULES)
     # 跟随相机独立于 focusCamera。
-    ctx.validate_camera(vacuum.get('followCamera'))
+    with ctx.scope('followCamera'):
+        ctx.validate_camera(vacuum.get('followCamera'))
     # 厂商适配：平台枚举 + 石头轮询开关。
-    if 'vacuumPlatform' in vacuum and vacuum.get('vacuumPlatform') not in ('dreame', 'ecovacs', 'roborock'):
-        ctx.fail()
-    if 'roborockPolling' in vacuum and not isinstance(vacuum.get('roborockPolling'), bool):
-        ctx.fail()
-    _validate_vacuum_map(ctx, vacuum.get('map', {}))
-    _validate_vacuum_shortcuts(ctx, vacuum.get('shortcuts', []))
-    related_entity_ids = vacuum.get('relatedEntityIds', [])
-    if not isinstance(related_entity_ids, list) or any(
-        not ctx.text(related_entity_id)
-        or ENTITY_ID_PATTERN.fullmatch(related_entity_id) is None
-        for related_entity_id in related_entity_ids
-    ):
-        ctx.fail()
+    with ctx.scope('vacuumPlatform'):
+        if 'vacuumPlatform' in vacuum and vacuum.get('vacuumPlatform') not in ('dreame', 'ecovacs', 'roborock'):
+            ctx.fail()
+    with ctx.scope('roborockPolling'):
+        if 'roborockPolling' in vacuum and not isinstance(vacuum.get('roborockPolling'), bool):
+            ctx.fail()
+    with ctx.scope('map'):
+        _validate_vacuum_map(ctx, vacuum.get('map', {}))
+    with ctx.scope('shortcuts'):
+        _validate_vacuum_shortcuts(ctx, vacuum.get('shortcuts', []))
+    with ctx.scope('relatedEntityIds'):
+        related_entity_ids = vacuum.get('relatedEntityIds', [])
+        if not isinstance(related_entity_ids, list) or any(
+            not ctx.text(related_entity_id)
+            or ENTITY_ID_PATTERN.fullmatch(related_entity_id) is None
+            for related_entity_id in related_entity_ids
+        ):
+            ctx.fail()
 
 
 def _validate_vacuum_map(ctx: ValidationContext, mapping: Any) -> None:
@@ -873,16 +935,20 @@ def _validate_vacuum_shortcuts(ctx: ValidationContext, shortcuts: Any) -> None:
 
 def _validate_nas_devices(ctx: ValidationContext, devices: dict) -> None:
     spec = _CollectionSpec(devices, 'nas', NAS_FIELDS)
-    for nas_device in _unique_layout_widgets(ctx, spec):
-        if not ctx.require_text(nas_device, (*WIDGET_TEXT_FIELDS, 'entityId')):
-            ctx.fail()
-        if not ctx.require_value(nas_device, IDENTITY_FIELDS):
-            ctx.fail()
-        if not ctx.pattern(nas_device.get('entityId', ''), NAS_ENTITY):
-            ctx.fail()
-        if 'statusSource' in nas_device:
-            _validate_nas_status_source(ctx, nas_device['statusSource'])
-        validate_layout_widget(ctx, nas_device, NAS_RULES)
+    for index, nas_device in _unique_layout_widgets(ctx, spec):
+        with ctx.scope('devices', spec.field_name, index, item=nas_device):
+            ctx.check_device_fields(nas_device)
+            if not ctx.require_text(nas_device, (*WIDGET_TEXT_FIELDS, 'entityId')):
+                ctx.fail()
+            if not ctx.require_value(nas_device, IDENTITY_FIELDS):
+                ctx.fail()
+            with ctx.scope('entityId'):
+                if not ctx.pattern(nas_device.get('entityId', ''), NAS_ENTITY):
+                    ctx.fail()
+            if 'statusSource' in nas_device:
+                with ctx.scope('statusSource'):
+                    _validate_nas_status_source(ctx, nas_device['statusSource'])
+            validate_layout_widget(ctx, nas_device, NAS_RULES)
 
 
 def _validate_nas_status_source(ctx: ValidationContext, status_source: Any) -> None:
@@ -1297,48 +1363,56 @@ class EnvironmentSectionValidator:
     def validate(self, environment: Any) -> None:
         if not self.ctx.has_only(environment, ENVIRONMENT_FIELDS):
             self.ctx.fail()
-        if not self.ctx.number(environment.get('dimStrength', 70), 0, 100):
-            self.ctx.fail()
+        with self.ctx.scope('dimStrength'):
+            if not self.ctx.number(environment.get('dimStrength', 70), 0, 100):
+                self.ctx.fail()
         self.validate_air_conditioners(environment)
         self.validate_appliances(environment)
         self.validate_curtains(environment)
-        self.validate_window_openers(environment)
-        self.validate_door_openers(environment)
+        with self.ctx.scope('windowOpeners'):
+            self.validate_window_openers(environment)
+        with self.ctx.scope('doorOpeners'):
+            self.validate_door_openers(environment)
         self.validate_climate_sensors(environment)
         self.validate_curtain_groups(environment)
 
     # ── 空调
 
     def validate_air_conditioners(self, environment: dict) -> None:
-        air_conditioners = environment.get('airConditioners', [])
-        self.ctx.require_sequence(air_conditioners)
-        self.reset_seen()
-        for air_conditioner in air_conditioners:
-            if not self.ctx.has_only(air_conditioner, AIR_CONDITIONER_FIELDS):
-                self.ctx.fail()
-            if not self.register_widget(air_conditioner):
-                self.ctx.fail()
-            self.validate_air_conditioner(air_conditioner)
+        with self.ctx.scope('airConditioners'):
+            air_conditioners = environment.get('airConditioners', [])
+            self.ctx.require_sequence(air_conditioners)
+            self.reset_seen()
+            for index, air_conditioner in enumerate(air_conditioners):
+                with self.ctx.scope(index, item=air_conditioner):
+                    if not self.ctx.has_only(air_conditioner, AIR_CONDITIONER_FIELDS):
+                        self.ctx.fail()
+                    if not self.register_widget(air_conditioner):
+                        self.ctx.fail()
+                    self.validate_air_conditioner(air_conditioner)
 
     def validate_air_conditioner(self, air_conditioner: Any) -> None:
         if not self.ctx.require_text(air_conditioner, (*WIDGET_TEXT_FIELDS, 'entityId')):
             self.ctx.fail()
         if not self.ctx.require_value(air_conditioner, IDENTITY_FIELDS):
             self.ctx.fail()
-        if not self.ctx.enum(air_conditioner, CLIMATE_TYPE_ENUM):
-            self.ctx.fail()
-        if not self.ctx.require_text(air_conditioner, ('deviceId', 'deviceName')):
-            self.ctx.fail()
+        with self.ctx.scope('climateType'):
+            if not self.ctx.enum(air_conditioner, CLIMATE_TYPE_ENUM):
+                self.ctx.fail()
+        self.ctx.check_device_fields(air_conditioner)
         bound_entity_id = air_conditioner.get('entityId', '')
-        if air_conditioner.get('climateType') == 'bath-heater':
-            entity_pattern = BATH_HEATER_ENTITY
-        else:
-            entity_pattern = AIR_CONDITIONER_ENTITY
-        if not self.ctx.pattern(bound_entity_id, entity_pattern):
-            self.ctx.fail()
+        with self.ctx.scope('entityId'):
+            if air_conditioner.get('climateType') == 'bath-heater':
+                entity_pattern = BATH_HEATER_ENTITY
+            else:
+                entity_pattern = AIR_CONDITIONER_ENTITY
+            if not self.ctx.pattern(bound_entity_id, entity_pattern):
+                self.ctx.fail()
         validate_layout_widget(self.ctx, air_conditioner, AIR_CONDITIONER_RULES)
-        validate_appliance_extras(self.ctx, air_conditioner, bound_entity_id)
-        self.validate_bath_effects(air_conditioner)
+        with self.ctx.scope('extraControls'):
+            validate_appliance_extras(self.ctx, air_conditioner, bound_entity_id)
+        with self.ctx.scope('bathEffects'):
+            self.validate_bath_effects(air_conditioner)
 
     def validate_bath_effects(self, air_conditioner: dict) -> None:
         """浴室暖风联动：来源只能是本控件自身或它的附加控制实体（空实体不算来源）。"""
@@ -1368,16 +1442,18 @@ class EnvironmentSectionValidator:
 
     def validate_appliances(self, environment: dict) -> None:
         for collection, rules in APPLIANCE_RULES.items():
-            appliances = environment.get(collection, [])
-            self.ctx.require_sequence(appliances)
-            self.reset_seen()
-            for appliance in appliances:
-                if not self.ctx.has_only(appliance, rules.allowed_fields):
-                    self.ctx.fail()
-                if not self.register_widget(appliance):
-                    self.ctx.fail()
-                self.validate_appliance(appliance, rules)
-                self.appliance_bindings[collection](appliance)
+            with self.ctx.scope(collection):
+                appliances = environment.get(collection, [])
+                self.ctx.require_sequence(appliances)
+                self.reset_seen()
+                for index, appliance in enumerate(appliances):
+                    with self.ctx.scope(index, item=appliance):
+                        if not self.ctx.has_only(appliance, rules.allowed_fields):
+                            self.ctx.fail()
+                        if not self.register_widget(appliance):
+                            self.ctx.fail()
+                        self.validate_appliance(appliance, rules)
+                        self.appliance_bindings[collection](appliance)
 
     def validate_appliance(self, appliance: Any, rules: ApplianceRules) -> None:
         """家电公共判定：文本/身份/实体域/工作状态/附加控制/骨架。"""
@@ -1391,10 +1467,13 @@ class EnvironmentSectionValidator:
         if not self.ctx.require_value(appliance, IDENTITY_FIELDS):
             self.ctx.fail()
         bound_entity_id = appliance.get('entityId', '')
-        if not self.ctx.pattern(bound_entity_id, rules.entity_pattern):
-            self.ctx.fail()
-        self.validate_working_state(appliance)
-        validate_appliance_extras(self.ctx, appliance, bound_entity_id)
+        with self.ctx.scope('entityId'):
+            if not self.ctx.pattern(bound_entity_id, rules.entity_pattern):
+                self.ctx.fail()
+        with self.ctx.scope('workingState'):
+            self.validate_working_state(appliance)
+        with self.ctx.scope('extraControls'):
+            validate_appliance_extras(self.ctx, appliance, bound_entity_id)
         validate_layout_widget(
             self.ctx,
             appliance,
@@ -1416,48 +1495,67 @@ class EnvironmentSectionValidator:
             self.ctx.fail()
 
     def validate_fan_bindings(self, fan: Any) -> None:
-        if not self.ctx.optional_patterns(fan, FAN_BINDINGS):
-            self.ctx.fail()
-        if not self.ctx.enum(fan, FAN_VISUAL_MODE_ENUM):
-            self.ctx.fail()
-        reverse_state = fan.get('reverseState', '')
-        if reverse_state and (
-            not isinstance(reverse_state, str)
-            or not reverse_state.strip()
-            or len(reverse_state) > FAN_REVERSE_STATE_MAX_LENGTH
+        self.ctx.check_device_fields(fan, 'runEntityId', 'speedEntityId', 'directionEntityId', 'reverseState')
+        with self.ctx.scope('visualMode'):
+            if not self.ctx.enum(fan, FAN_VISUAL_MODE_ENUM):
+                self.ctx.fail()
+        sources = {
+            extra.get('entityId')
+            for extra in fan.get('extraControls', [])
+            if isinstance(extra, dict)
+        }
+        for key, domains in (
+            ('runEntityId', 'switch|fan|binary_sensor|input_boolean'),
+            ('speedEntityId', 'number|input_number'),
+            ('directionEntityId', 'switch|input_boolean|select|input_select'),
         ):
-            self.ctx.fail()
-        # deviceId / deviceName 成对出现；仅填一个时拒绝（非文本交给文本判定去拒）。
-        if not self.ctx.require_text(fan, ('deviceId', 'deviceName')) and bool(
-            fan.get('deviceId')
-        ) != bool(fan.get('deviceName')):
-            self.ctx.fail()
+            source = fan.get(key, '')
+            if not source:
+                continue
+            if source not in sources or re.fullmatch(f'(?:{domains})\.[a-z0-9_]+', source) is None:
+                self.ctx.fail(key, '请重新选择这个设备中已添加的附加功能作为动画来源。')
+        reverse_state = fan.get('reverseState', '')
+        if reverse_state:
+            if not isinstance(reverse_state, str) or len(reverse_state) > FAN_REVERSE_STATE_MAX_LENGTH:
+                self.ctx.fail('reverseState')
+            if not fan.get('directionEntityId'):
+                self.ctx.fail('reverseState')
+        direction_entity_id = fan.get('directionEntityId', '')
+        if isinstance(direction_entity_id, str) and direction_entity_id.startswith(('switch.', 'input_boolean.')):
+            if fan.get('reverseState', '') not in ('', 'on', 'off'):
+                self.ctx.fail('reverseState')
 
     def validate_exhaust_fan_bindings(self, exhaust_fan: Any) -> None:
-        """排气扇：deviceId / deviceName 成对；主实体域由判定表校验（switch / fan）。"""
-        if not self.ctx.require_text(exhaust_fan, ('deviceId', 'deviceName')) and bool(
-            exhaust_fan.get('deviceId')
-        ) != bool(exhaust_fan.get('deviceName')):
-            self.ctx.fail()
+        """排气扇：有主实体时必须先绑定设备；主实体域由判定表校验（switch / fan）。"""
+        self.ctx.check_device_fields(exhaust_fan)
+        if exhaust_fan.get('entityId') and not exhaust_fan.get('deviceId'):
+            self.ctx.fail('deviceId', '请先绑定排气扇设备，再选择该设备的主实体。')
 
     def validate_air_purifier_bindings(self, air_purifier: Any) -> None:
-        if not self.ctx.require_text(air_purifier, ('deviceId', 'deviceName', 'airflowEntityId')):
-            self.ctx.fail()
+        self.ctx.check_device_fields(air_purifier, 'airflowEntityId')
         airflow_entity_id = air_purifier.get('airflowEntityId', '')
         if not airflow_entity_id:
             return
-        extra_control_ids = {control['entityId'] for control in air_purifier.get('extraControls', [])}
+        extra_control_ids = {
+            control.get('entityId')
+            for control in air_purifier.get('extraControls', [])
+            if isinstance(control, dict)
+        }
         if not AIRFLOW_ENTITY.fullmatch(airflow_entity_id) or airflow_entity_id not in extra_control_ids:
-            self.ctx.fail()
+            self.ctx.fail(
+                'airflowEntityId',
+                '请在净化器的附加功能中重新选择出风开关，或恢复自动跟随。',
+            )
 
     def validate_water_heater_bindings(self, water_heater: Any) -> None:
-        if not self.ctx.require_text(water_heater, ('deviceId', 'deviceName')):
-            self.ctx.fail()
+        self.ctx.check_device_fields(water_heater)
         status_rules = water_heater.get('statusRules', {})
         if status_rules and not water_heater.get('entityId') and not water_heater.get('deviceId'):
-            self.ctx.fail()
-        validate_device_status_rules(status_rules, self.ctx.fail)
-        self.validate_floor_heating(water_heater)
+            self.ctx.fail('statusRules')
+        with self.ctx.scope('statusRules'):
+            validate_device_status_rules(status_rules, self.ctx.fail)
+        with self.ctx.scope('floorHeating'):
+            self.validate_floor_heating(water_heater)
 
     def validate_heating_boiler_bindings(self, boiler: Any) -> None:
         """取暖壁挂炉的主实体与地暖开关。
@@ -1469,15 +1567,18 @@ class EnvironmentSectionValidator:
         - `heatingPanelStyle` 只能是 `thermostat` / `climate`（与 item 字段同名同枚举）；
           - 旧文档里的 `panelStyle`（`thermostat` / `air-conditioner`）继续放行，避免迁移期保存 422。
         """
-        if not self.ctx.require_text(boiler, ('deviceId', 'deviceName')):
-            self.ctx.fail()
-        if 'underfloorHeating' in boiler and not isinstance(boiler['underfloorHeating'], bool):
-            self.ctx.fail()
-        if boiler.get('heatingPanelStyle', 'thermostat') not in {'thermostat', 'climate'}:
-            self.ctx.fail()
-        if boiler.get('panelStyle', 'thermostat') not in {'thermostat', 'air-conditioner'}:
-            self.ctx.fail()
-        self.validate_floor_heating(boiler)
+        self.ctx.check_device_fields(boiler)
+        with self.ctx.scope('underfloorHeating'):
+            if 'underfloorHeating' in boiler and not isinstance(boiler['underfloorHeating'], bool):
+                self.ctx.fail()
+        with self.ctx.scope('heatingPanelStyle'):
+            if boiler.get('heatingPanelStyle', 'thermostat') not in {'thermostat', 'climate'}:
+                self.ctx.fail(reason='请选择温控卡或空调卡。')
+        with self.ctx.scope('panelStyle'):
+            if boiler.get('panelStyle', 'thermostat') not in {'thermostat', 'air-conditioner'}:
+                self.ctx.fail(reason='请选择温控卡或空调卡。')
+        with self.ctx.scope('floorHeating'):
+            self.validate_floor_heating(boiler)
 
     def validate_floor_heating(self, item: dict) -> None:
         """地暖动画跟随来源：``false`` 关闭，或从已添加的附加功能中选择实体。"""
@@ -1497,7 +1598,7 @@ class EnvironmentSectionValidator:
             or FLOOR_HEATING_ENTITY.fullmatch(source) is None
             or source not in extra_entity_ids
         ):
-            self.ctx.fail('请从已添加的附加功能中选择地暖动画来源。')
+            self.ctx.fail('entityId', '请从已添加的附加功能中选择地暖动画来源。')
         if source.startswith('sensor.'):
             active = rule.get('active')
             if (
@@ -1507,9 +1608,9 @@ class EnvironmentSectionValidator:
                 or len(active) > 120
                 or active.strip().lower() in {'unknown', 'unavailable'}
             ):
-                self.ctx.fail('请填写有效的地暖运行状态值。')
+                self.ctx.fail('active', '请填写有效的地暖运行状态值。')
         elif set(rule) != {'entityId'}:
-            self.ctx.fail('只有传感器需要填写运行状态值。')
+            self.ctx.fail('entityId', '只有传感器需要填写运行状态值。')
 
     def validate_working_state(self, appliance: Any) -> None:
         """热水器工作状态指示（``workingState``）。"""
@@ -1518,10 +1619,12 @@ class EnvironmentSectionValidator:
             return
         if not self.ctx.has_only(rule, WORKING_STATE_FIELDS) or set(rule) != set(WORKING_STATE_FIELDS):
             self.ctx.fail()
-        if not self.ctx.enum(rule, WORKING_STATE_KIND_ENUM):
-            self.ctx.fail()
-        if not WORKING_STATE_ENTITY.fullmatch(str(rule.get('entityId', ''))):
-            self.ctx.fail()
+        with self.ctx.scope('kind'):
+            if not self.ctx.enum(rule, WORKING_STATE_KIND_ENUM):
+                self.ctx.fail()
+        with self.ctx.scope('entityId'):
+            if not WORKING_STATE_ENTITY.fullmatch(str(rule.get('entityId', ''))):
+                self.ctx.fail()
         active_state = rule['active']
         inactive_state = rule['inactive']
         if any(
@@ -1535,59 +1638,71 @@ class EnvironmentSectionValidator:
     # ── 窗帘
 
     def validate_curtains(self, environment: dict) -> None:
-        curtains = environment.get('curtains', [])
-        self.ctx.require_sequence(curtains)
-        self.reset_seen()
-        for curtain in curtains:
-            if not self.ctx.has_only(curtain, CURTAIN_FIELDS):
-                self.ctx.fail()
-            # 窗帘只要求 id（floorId/modelId 允许缺省），但 id 不能为空。
-            if not curtain.get('id'):
-                self.ctx.fail()
-            if not self.register_widget(curtain):
-                self.ctx.fail()
-            self.validate_curtain(curtain)
-            self.curtain_by_id[curtain.get('id')] = curtain
+        with self.ctx.scope('curtains'):
+            curtains = environment.get('curtains', [])
+            self.ctx.require_sequence(curtains)
+            self.reset_seen()
+            for index, curtain in enumerate(curtains):
+                with self.ctx.scope(index, item=curtain):
+                    if not self.ctx.has_only(curtain, CURTAIN_FIELDS):
+                        self.ctx.fail()
+                    # 窗帘只要求 id（floorId/modelId 允许缺省），但 id 不能为空。
+                    if not curtain.get('id'):
+                        self.ctx.fail()
+                    if not self.register_widget(curtain):
+                        self.ctx.fail()
+                    self.validate_curtain(curtain)
+                    self.curtain_by_id[curtain.get('id')] = curtain
 
     def validate_curtain(self, curtain: Any) -> None:
         if not self.ctx.require_text(curtain, (*WIDGET_TEXT_FIELDS, 'entityId')):
             self.ctx.fail()
-        if not self.ctx.pattern(curtain.get('entityId', ''), COVER_ENTITY):
-            self.ctx.fail()
+        with self.ctx.scope('entityId'):
+            if not self.ctx.pattern(curtain.get('entityId', ''), COVER_ENTITY):
+                self.ctx.fail()
         if not self.ctx.flag_fields(curtain, CURTAIN_OVERRIDE_FIELDS):
             self.ctx.fail()
-        if not self.ctx.enum(curtain, COVER_DIRECTION_ENUM):
-            self.ctx.fail()
-        if not self.ctx.enum(curtain, COVER_KIND_ENUM):
-            self.ctx.fail()
-        if not self.ctx.enum(curtain, CURTAIN_FABRIC_ENUM):
-            self.ctx.fail()
-        if 'unboundPosition' in curtain and not self.ctx.number(curtain['unboundPosition'], 0, 100):
-            self.ctx.fail()
-        if 'iconStateReversed' in curtain and not isinstance(curtain['iconStateReversed'], bool):
-            self.ctx.fail()
+        with self.ctx.scope('coverDirection'):
+            if not self.ctx.enum(curtain, COVER_DIRECTION_ENUM):
+                self.ctx.fail()
+        with self.ctx.scope('coverKind'):
+            if not self.ctx.enum(curtain, COVER_KIND_ENUM):
+                self.ctx.fail()
+        with self.ctx.scope('curtainFabric'):
+            if not self.ctx.enum(curtain, CURTAIN_FABRIC_ENUM):
+                self.ctx.fail()
+        with self.ctx.scope('unboundPosition'):
+            if 'unboundPosition' in curtain and not self.ctx.number(curtain['unboundPosition'], 0, 100):
+                self.ctx.fail()
+        with self.ctx.scope('iconStateReversed'):
+            if 'iconStateReversed' in curtain and not isinstance(curtain['iconStateReversed'], bool):
+                self.ctx.fail()
         validate_layout_widget(self.ctx, curtain, CURTAIN_RULES)
 
     # ── 温湿度计
 
     def validate_climate_sensors(self, environment: dict) -> None:
-        climate_sensors = environment.get('temperatureHumidity', [])
-        self.ctx.require_sequence(climate_sensors)
-        sensor_ids: set = set()
-        for climate_sensor in climate_sensors:
-            if not self.ctx.has_only(climate_sensor, CLIMATE_SENSOR_FIELDS):
-                self.ctx.fail()
-            if not self.ctx.require_text(climate_sensor, ('id', 'floorId', 'label')):
-                self.ctx.fail()
-            sensor_id = climate_sensor.get('id')
-            if not sensor_id or not climate_sensor.get('floorId') or sensor_id in sensor_ids:
-                self.ctx.fail()
-            sensor_ids.add(sensor_id)
-            self.validate_climate_sensor(climate_sensor)
+        with self.ctx.scope('temperatureHumidity'):
+            climate_sensors = environment.get('temperatureHumidity', [])
+            self.ctx.require_sequence(climate_sensors)
+            sensor_ids: set = set()
+            for index, climate_sensor in enumerate(climate_sensors):
+                with self.ctx.scope(index, item=climate_sensor):
+                    if not self.ctx.has_only(climate_sensor, CLIMATE_SENSOR_FIELDS):
+                        self.ctx.fail()
+                    if not self.ctx.require_text(climate_sensor, ('id', 'floorId', 'label')):
+                        self.ctx.fail()
+                    sensor_id = climate_sensor.get('id')
+                    if not sensor_id or not climate_sensor.get('floorId') or sensor_id in sensor_ids:
+                        self.ctx.fail()
+                    sensor_ids.add(sensor_id)
+                    self.validate_climate_sensor(climate_sensor)
 
     def validate_climate_sensor(self, climate_sensor: Any) -> None:
-        if not self.ctx.strict_patterns(climate_sensor, CLIMATE_SENSOR_BINDINGS):
-            self.ctx.fail()
+        for key, _pattern in CLIMATE_SENSOR_BINDINGS:
+            with self.ctx.scope(key):
+                if not self.ctx.pattern(climate_sensor.get(key, ''), _pattern):
+                    self.ctx.fail(key, '请选择 sensor 类型的实体，或清除这项绑定。')
         if not self.ctx.positive_fields(climate_sensor, SIZE_FIELDS):
             self.ctx.fail()
         if not self.ctx.numbers_within(climate_sensor, POSITION_BOUNDS):
@@ -1595,13 +1710,15 @@ class EnvironmentSectionValidator:
         if not self.ctx.flag_fields(climate_sensor, CLIMATE_SENSOR_FLAG_FIELDS):
             self.ctx.fail()
         # 信息框列数：0 表示自适应。
-        if 'columns' in climate_sensor and (
-            type(climate_sensor['columns']) is not int
-            or not 0 <= climate_sensor['columns'] <= CLIMATE_SENSOR_MAX_COLUMNS
-        ):
-            self.ctx.fail()
-        if 'opacity' in climate_sensor and not self.ctx.number(climate_sensor['opacity'], 0, 1):
-            self.ctx.fail()
+        with self.ctx.scope('columns'):
+            if 'columns' in climate_sensor and (
+                type(climate_sensor['columns']) is not int
+                or not 0 <= climate_sensor['columns'] <= CLIMATE_SENSOR_MAX_COLUMNS
+            ):
+                self.ctx.fail(reason='请重新选择自动排列或每行 1 到 4 项。')
+        with self.ctx.scope('opacity'):
+            if 'opacity' in climate_sensor and not self.ctx.number(climate_sensor['opacity'], 0, 1):
+                self.ctx.fail()
 
     # ── 窗帘分组
 
@@ -1627,17 +1744,19 @@ class EnvironmentSectionValidator:
         validate_door_opener_bindings(door_openers)
 
     def validate_curtain_groups(self, environment: dict) -> None:
-        groups = environment.get('curtainGroups', [])
-        self.ctx.require_sequence(groups)
-        group_ids: set = set()
-        self.used_group_members = set()
-        for group in groups:
-            if not self.ctx.has_only(group, CURTAIN_GROUP_FIELDS):
-                self.ctx.fail()
-            if not self.ctx.text(group.get('id')) or not group.get('id') or group.get('id') in group_ids:
-                self.ctx.fail()
-            group_ids.add(group.get('id'))
-            self.validate_curtain_group(group)
+        with self.ctx.scope('curtainGroups'):
+            groups = environment.get('curtainGroups', [])
+            self.ctx.require_sequence(groups)
+            group_ids: set = set()
+            self.used_group_members = set()
+            for index, group in enumerate(groups):
+                with self.ctx.scope(index, item=group):
+                    if not self.ctx.has_only(group, CURTAIN_GROUP_FIELDS):
+                        self.ctx.fail()
+                    if not self.ctx.text(group.get('id')) or not group.get('id') or group.get('id') in group_ids:
+                        self.ctx.fail()
+                    group_ids.add(group.get('id'))
+                    self.validate_curtain_group(group)
 
     def validate_curtain_group(self, group: Any) -> None:
         if not self.ctx.text(group.get('label', '')):
@@ -1649,7 +1768,7 @@ class EnvironmentSectionValidator:
             or any(not isinstance(member, str) or not member for member in members)
             or len(set(members)) != CURTAIN_GROUP_MEMBERS
         ):
-            self.ctx.fail()
+            self.ctx.fail('memberIds', '请重新选择两条同层的窗帘组成组合。')
         # 成员必须都是已存在的窗帘，且不能被别的分组占用。
         if any(member not in self.curtain_by_id or member in self.used_group_members for member in members):
             self.ctx.fail()
@@ -1703,7 +1822,8 @@ class EnvironmentSectionValidator:
 
 def validate_environment_section(ctx: ValidationContext, properties: dict) -> None:
     """environment 分区校验入口：不合规处直接经 ``ctx.fail()`` 抛 422。"""
-    EnvironmentSectionValidator(ctx).validate(properties.get('environment', {}))
+    with ctx.scope('environment'):
+        EnvironmentSectionValidator(ctx).validate(properties.get('environment', {}))
 
 
 
@@ -1811,23 +1931,30 @@ class LightsSectionValidator:
 
     def validate(self, properties: dict) -> None:
         ctx = self._ctx
-        if not ctx.bounded_map(properties.get('baseLighting', {}), BASE_LIGHTING_BOUNDS):
-            ctx.fail()
-        if 'baseLightingByTheme' in properties and not valid_base_lighting_by_theme(
-            properties['baseLightingByTheme']
-        ):
-            ctx.fail()
-        for key in TEXT_PROPERTY_KEYS:
-            if key in properties and not ctx.text(properties[key]):
+        with ctx.scope('baseLighting'):
+            if not ctx.bounded_map(properties.get('baseLighting', {}), BASE_LIGHTING_BOUNDS):
                 ctx.fail()
-        scene_id = properties.get('sceneId', '')
-        if not isinstance(scene_id, str) or not scene_id or not ctx.pattern(scene_id, SCENE_ID_PATTERN):
-            ctx.fail()
-        lights = properties.get('lights', [])
-        ctx.require_sequence(lights)
-        for light in lights:
-            self._validate_light(light)
-        validate_light_combinations(ctx, properties)
+        with ctx.scope('baseLightingByTheme'):
+            if 'baseLightingByTheme' in properties and not valid_base_lighting_by_theme(
+                properties['baseLightingByTheme']
+            ):
+                ctx.fail()
+        for key in TEXT_PROPERTY_KEYS:
+            with ctx.scope(key):
+                if key in properties and not ctx.text(properties[key]):
+                    ctx.fail(reason='需要使用不超过 128 个字符的文本，请检查控件备注或重新选择楼层。')
+        with ctx.scope('sceneId'):
+            scene_id = properties.get('sceneId', '')
+            if not isinstance(scene_id, str) or not scene_id or not ctx.pattern(scene_id, SCENE_ID_PATTERN):
+                ctx.fail()
+        with ctx.scope('lights'):
+            lights = properties.get('lights', [])
+            ctx.require_sequence(lights)
+            for index, light in enumerate(lights):
+                with ctx.scope(index, item=light):
+                    self._validate_light(light)
+        with ctx.scope('lightCombinations'):
+            validate_light_combinations(ctx, properties)
 
     def _validate_light(self, light: Any) -> None:
         ctx = self._ctx
@@ -1837,25 +1964,32 @@ class LightsSectionValidator:
         if not light_id or light_id in self._seen_ids:
             ctx.fail()
         self._seen_ids.add(light_id)
-        if not ctx.pattern(light.get('entityId', ''), ENTITY_ID_PATTERN):
-            ctx.fail()
+        with ctx.scope('entityId'):
+            if not ctx.pattern(light.get('entityId', ''), ENTITY_ID_PATTERN):
+                ctx.fail()
         validate_layout_widget(ctx, light, LIGHT_RULES)
-        if not ctx.positive_number(light.get('size')):
-            ctx.fail()
+        with ctx.scope('size'):
+            if not ctx.positive_number(light.get('size')):
+                ctx.fail()
         if not ctx.numbers_within(light, LIGHT_NUMBER_BOUNDS) or not ctx.positive_fields(
             light, LIGHT_POSITIVE_FIELDS
         ):
             ctx.fail()
-        if 'effectDefaults' in light and not ctx.bounded_map(light['effectDefaults'], LIGHT_EFFECT_BOUNDS):
-            ctx.fail()
+        with ctx.scope('effectDefaults'):
+            if 'effectDefaults' in light and not ctx.bounded_map(light['effectDefaults'], LIGHT_EFFECT_BOUNDS):
+                ctx.fail()
         effect_range = light.get('effectRange')
         if effect_range is not None:
-            self._validate_effect_range(effect_range)
-        if 'temperatureFallback' in light and light['temperatureFallback'] not in LIGHT_TEMPERATURE_FALLBACKS:
-            ctx.fail()
+            with ctx.scope('effectRange'):
+                self._validate_effect_range(effect_range)
+        with ctx.scope('temperatureFallback'):
+            if 'temperatureFallback' in light and light['temperatureFallback'] not in LIGHT_TEMPERATURE_FALLBACKS:
+                ctx.fail()
         if 'standardLightEffects' in light:
-            self._validate_standard_effects(light['standardLightEffects'])
-        ctx.validate_camera(light.get('focusCamera'))
+            with ctx.scope('standardLightEffects'):
+                self._validate_standard_effects(light['standardLightEffects'])
+        with ctx.scope('focusCamera'):
+            ctx.validate_camera(light.get('focusCamera'))
 
     def _validate_standard_effects(self, effects: Any) -> None:
         """逐灯自定义光效：键集精确、``enabled`` 是布尔、范围与默认值都要齐全。
@@ -1922,7 +2056,8 @@ def validate_light_combinations(ctx: ValidationContext, properties: dict) -> Non
     """校验顶层 ``lightCombinations``：标识、同层成员、唯一归属与布局数值。"""
     combinations = properties.get('lightCombinations', [])
     if not isinstance(combinations, list):
-        ctx.fail()
+        with ctx.scope():
+            ctx.fail()
     lights = properties.get('lights', [])
     floors: dict[str, Any] = {}
     if isinstance(lights, list):
@@ -1931,67 +2066,74 @@ def validate_light_combinations(ctx: ValidationContext, properties: dict) -> Non
                 floors[light['id']] = light.get('floorId')
     entries: set[str] = set()
     used: set[str] = set()
-    for group in combinations:
-        if not isinstance(group, dict) or set(group) - LIGHT_COMBINATION_FIELDS:
-            ctx.fail()
-        combo_id = group.get('id')
-        floor = group.get('floorId')
-        members = group.get('memberIds')
-        if (
-            not ctx.text(combo_id)
-            or LIGHT_COMBO_ID_PATTERN.fullmatch(combo_id) is None
-            or combo_id in entries
-        ):
-            ctx.fail('灯光组合标识无效或重复。')
-        if (
-            not ctx.text(floor)
-            or not floor
-            or floor == 'all'
-            or not ctx.text(group.get('label', ''))
-        ):
-            ctx.fail()
-        if (
-            not isinstance(members, list)
-            or len(members) < 2
-            or any(
-                not isinstance(member, str)
-                or not member
-                or floors.get(member) != floor
-                or member in used
-                for member in members
-            )
-            or len(set(members)) != len(members)
-        ):
-            ctx.fail('请选择至少两盏同楼层且未重复组合的灯。')
-        if any(
-            not ctx.number(group.get(axis), low, high)
-            for axis, low, high in (
-                ('x', -1_000_000, 1_000_000),
-                ('y', -1_000_000, 1_000_000),
-                ('height', 0, 20),
-            )
-        ):
-            ctx.fail()
-        if any(
-            not ctx.positive_number(group.get(field))
-            for field in ('size', 'iconSize', 'hitSize')
-        ):
-            ctx.fail()
-        if group.get('clickAction', 'focus') not in LIGHT_COMBINATION_CLICK_ACTIONS:
-            ctx.fail()
-        if any(
-            field in group and type(group[field]) is not bool
-            for field in ('buttonHidden', 'hiddenClickable')
-        ):
-            ctx.fail()
-        if 'icon' in group and (
-            not isinstance(group.get('icon'), str)
-            or MDI_ICON_PATTERN.fullmatch(group['icon']) is None
-        ):
-            ctx.fail()
-        ctx.validate_camera(group.get('focusCamera'))
-        entries.add(combo_id)
-        used.update(members)
+    for index, group in enumerate(combinations):
+        with ctx.scope('lightCombinations', index, item=group):
+            if not isinstance(group, dict) or set(group) - LIGHT_COMBINATION_FIELDS:
+                ctx.fail()
+            combo_id = group.get('id')
+            floor = group.get('floorId')
+            members = group.get('memberIds')
+            with ctx.scope('id'):
+                if (
+                    not ctx.text(combo_id)
+                    or LIGHT_COMBO_ID_PATTERN.fullmatch(combo_id) is None
+                    or combo_id in entries
+                ):
+                    ctx.fail(reason='灯光组合标识无效或重复。')
+            with ctx.scope('floorId'):
+                if (
+                    not ctx.text(floor)
+                    or not floor
+                    or floor == 'all'
+                    or not ctx.text(group.get('label', ''))
+                ):
+                    ctx.fail()
+            with ctx.scope('memberIds'):
+                if (
+                    not isinstance(members, list)
+                    or len(members) < 2
+                    or any(
+                        not isinstance(member, str)
+                        or not member
+                        or floors.get(member) != floor
+                        or member in used
+                        for member in members
+                    )
+                    or len(set(members)) != len(members)
+                ):
+                    ctx.fail(reason='请选择至少两盏同楼层且未重复组合的灯。')
+            if any(
+                not ctx.number(group.get(axis), low, high)
+                for axis, low, high in (
+                    ('x', -1_000_000, 1_000_000),
+                    ('y', -1_000_000, 1_000_000),
+                    ('height', 0, 20),
+                )
+            ):
+                ctx.fail()
+            if any(
+                not ctx.positive_number(group.get(field))
+                for field in ('size', 'iconSize', 'hitSize')
+            ):
+                ctx.fail()
+            with ctx.scope('clickAction'):
+                if group.get('clickAction', 'focus') not in LIGHT_COMBINATION_CLICK_ACTIONS:
+                    ctx.fail()
+            if any(
+                field in group and type(group[field]) is not bool
+                for field in ('buttonHidden', 'hiddenClickable')
+            ):
+                ctx.fail()
+            with ctx.scope('icon'):
+                if 'icon' in group and (
+                    not isinstance(group.get('icon'), str)
+                    or MDI_ICON_PATTERN.fullmatch(group['icon']) is None
+                ):
+                    ctx.fail()
+            with ctx.scope('focusCamera'):
+                ctx.validate_camera(group.get('focusCamera'))
+            entries.add(combo_id)
+            used.update(members)
 
 
 def validate_lights_section(ctx: ValidationContext, properties: dict) -> None:
@@ -2216,26 +2358,31 @@ class SecuritySectionValidator:
         self._presence_models: set[tuple[Any, Any]] = set()
 
     def validate(self, properties: dict) -> None:
-        security = properties.get('security', {})
-        if not isinstance(security, dict) or set(security) - SECURITY_SECTIONS:
-            self._ctx.fail()
-        validate_lock_bindings(self._ctx, security.get('locks', []))
-        validate_window_bindings(security.get('windows', []))
-        self._validate_alarms(security.get('alarms', []))
-        self._validate_cameras(security.get('cameras', []))
-        self._validate_presence_sensors(security.get('presenceSensors', []))
+        with self._ctx.scope('security'):
+            security = properties.get('security', {})
+            if not isinstance(security, dict) or set(security) - SECURITY_SECTIONS:
+                self._ctx.fail()
+            with self._ctx.scope('locks'):
+                validate_lock_bindings(self._ctx, security.get('locks', []))
+            with self._ctx.scope('windows'):
+                validate_window_bindings(security.get('windows', []))
+            self._validate_alarms(security.get('alarms', []))
+            self._validate_cameras(security.get('cameras', []))
+            self._validate_presence_sensors(security.get('presenceSensors', []))
 
     # ── 告警卡片
 
     def _validate_alarms(self, alarms: Any) -> None:
-        if not isinstance(alarms, list) or len(alarms) > MAX_ALARMS:
-            self._ctx.fail()
-        for alarm in alarms:
-            self._validate_alarm(alarm)
-            alarm_id = alarm['id']
-            if alarm_id in self._alarm_ids:
+        with self._ctx.scope('alarms'):
+            if not isinstance(alarms, list) or len(alarms) > MAX_ALARMS:
                 self._ctx.fail()
-            self._alarm_ids.add(alarm_id)
+            for index, alarm in enumerate(alarms):
+                with self._ctx.scope(index, item=alarm):
+                    self._validate_alarm(alarm)
+                    alarm_id = alarm['id']
+                    if alarm_id in self._alarm_ids:
+                        self._ctx.fail()
+                    self._alarm_ids.add(alarm_id)
 
     def _validate_alarm(self, alarm: Any) -> None:
         ctx = self._ctx
@@ -2243,20 +2390,24 @@ class SecuritySectionValidator:
             ctx.fail()
         if not ctx.requires(alarm, ('id', 'floorId')) or not ctx.require_text(alarm, ('id', 'floorId', 'label')):
             ctx.fail()
-        if alarm['floorId'] == 'all' or alarm['id'] in self._alarm_ids:
-            ctx.fail()
+        with ctx.scope('id'):
+            if alarm['floorId'] == 'all' or alarm['id'] in self._alarm_ids:
+                ctx.fail()
         alarm_kind = alarm['kind']
-        if not ctx.pattern(alarm.get('entityId', ''), ALARM_ENTITY_PATTERNS[alarm_kind]):
-            ctx.fail()
+        with ctx.scope('entityId'):
+            if not ctx.pattern(alarm.get('entityId', ''), ALARM_ENTITY_PATTERNS[alarm_kind]):
+                ctx.fail()
         secondary_entity = alarm.get('secondaryEntityId', '')
         if secondary_entity and (
             alarm_kind != 'moisture' or not ctx.pattern(secondary_entity, ALARM_SECONDARY_PATTERN)
         ):
             ctx.fail()
-        if not ctx.pattern(alarm.get('batteryEntityId', ''), ALARM_BATTERY_PATTERN):
-            ctx.fail()
-        if not ctx.pattern(alarm.get('workStateEntityId', ''), ALARM_WORK_STATE_PATTERN):
-            ctx.fail()
+        with ctx.scope('batteryEntityId'):
+            if not ctx.pattern(alarm.get('batteryEntityId', ''), ALARM_BATTERY_PATTERN):
+                ctx.fail()
+        with ctx.scope('workStateEntityId'):
+            if not ctx.pattern(alarm.get('workStateEntityId', ''), ALARM_WORK_STATE_PATTERN):
+                ctx.fail()
         model_id = alarm.get('modelId', '')
         if not ctx.enum(alarm, ALARM_THEME) or (model_id and not ctx.text(model_id)):
             ctx.fail()
@@ -2275,14 +2426,16 @@ class SecuritySectionValidator:
     # ── 摄像头
 
     def _validate_cameras(self, cameras: Any) -> None:
-        if not isinstance(cameras, list):
-            self._ctx.fail()
-        for camera in cameras:
-            self._validate_camera(camera)
-            if not self._ctx.register_layout_widget(self._camera_ids, self._camera_models, camera):
+        with self._ctx.scope('cameras'):
+            if not isinstance(cameras, list):
                 self._ctx.fail()
-            if camera['floorId'] == 'all':
-                self._ctx.fail()
+            for index, camera in enumerate(cameras):
+                with self._ctx.scope(index, item=camera):
+                    self._validate_camera(camera)
+                    if not self._ctx.register_layout_widget(self._camera_ids, self._camera_models, camera):
+                        self._ctx.fail()
+                    if camera['floorId'] == 'all':
+                        self._ctx.fail()
 
     def _validate_camera(self, camera: Any) -> None:
         ctx = self._ctx
@@ -2299,7 +2452,8 @@ class SecuritySectionValidator:
             or not ctx.enum(camera, CAMERA_FIT)
         ):
             ctx.fail()
-        validate_camera_source(camera, ctx.fail, required='secondSource' in camera)
+        with ctx.scope('cameraSource'):
+            validate_camera_source(camera, ctx.fail, required='secondSource' in camera)
         if 'secondSource' in camera:
             second = camera['secondSource']
             if (
@@ -2351,10 +2505,12 @@ class SecuritySectionValidator:
         return len(set(pages)) == len(pages)
 
     def _validate_presence_sensors(self, sensors: Any) -> None:
-        if not isinstance(sensors, list):
-            self._ctx.fail()
-        for sensor in sensors:
-            self._validate_presence_sensor(sensor)
+        with self._ctx.scope('presenceSensors'):
+            if not isinstance(sensors, list):
+                self._ctx.fail()
+            for index, sensor in enumerate(sensors):
+                with self._ctx.scope(index, item=sensor):
+                    self._validate_presence_sensor(sensor)
 
     def _validate_presence_sensor(self, sensor: Any) -> None:
         ctx = self._ctx
@@ -2379,10 +2535,11 @@ class SecuritySectionValidator:
         if 'modelId' in sensor:
             self._register_presence_model(sensor)
         sensor_entity = sensor.get('entityId')
-        if not isinstance(sensor_entity, str) or (
-            sensor_entity and not ctx.pattern(sensor_entity, PRESENCE_ENTITY_PATTERN)
-        ):
-            ctx.fail()
+        with ctx.scope('entityId'):
+            if not isinstance(sensor_entity, str) or (
+                sensor_entity and not ctx.pattern(sensor_entity, PRESENCE_ENTITY_PATTERN)
+            ):
+                ctx.fail()
         if not ctx.enum(sensor, PRESENCE_CHARACTER) or not ctx.enum(sensor, PRESENCE_COLOR):
             ctx.fail()
         if not ctx.enum(sensor, PRESENCE_TRIGGER_MODE):

@@ -77,7 +77,7 @@ export function mountRegionRangeEditor(
       floorSelection?: any
       lightRegionOverrides?: Record<string, any>
     }
-    onChange?: (regionOverrides: Record<string, any>) => void
+    onChange?: (regionOverrides: Record<string, any>, changedKeys?: string[]) => void
     onClose?: () => void
     wake?: () => void
     standalone?: boolean
@@ -112,12 +112,14 @@ export function mountRegionRangeEditor(
   let isOpen = false,
     isDisposed = false,
     overridesByRegionKey: Record<string, any> = {},
+    changedRegionKeys: Set<string> = new Set(),
     regions: any = [],
     selectedRegionKey = '',
     activeFloorId = '',
     saveErrorText = '',
     openedCameraState: any = null,
     requestedFloorSelection = '',
+    pendingFixtureKey = '',
     hasPreviousControlsEnabled = true,
     topViewCameraState: any = null,
     isThreeDPreview = false,
@@ -185,8 +187,14 @@ export function mountRegionRangeEditor(
           : '')
     }
     const floorRegions = regions.filter((floorRegion: any) => String(floorRegion.floorId) === activeFloorId)
-    floorRegions.some((regionEntry: any) => regionEntry.key === selectedRegionKey) ||
-      (selectedRegionKey = floorRegions[0]?.key || '')
+    if (pendingFixtureKey && regions.some((regionEntry: any) => regionEntry.key === pendingFixtureKey)) {
+      selectedRegionKey = pendingFixtureKey
+      pendingFixtureKey = ''
+    } else {
+      pendingFixtureKey = ''
+      floorRegions.some((regionEntry: any) => regionEntry.key === selectedRegionKey) ||
+        (selectedRegionKey = floorRegions[0]?.key || '')
+    }
   }
   function createOptionElement(optionValue: any, optionLabel: any) {
     const optionElement = editorDocumentNode.createElement('option')
@@ -288,6 +296,7 @@ export function mountRegionRangeEditor(
   function applyOverride(overridePatch: any, shouldRefreshControls = false) {
     if (getSelectedRegion()) {
       for (const affectedRegionKey of getAffectedRegionKeys()) {
+        changedRegionKeys.add(affectedRegionKey)
         const overrideRegionEntry = regions.find((overrideRegion: any) => overrideRegion.key === affectedRegionKey),
           patchedOverride = overridePatch.heightEdit
             ? regionHeightPatch(overrideRegionEntry, overridePatch.heightEdit.field, overridePatch.heightEdit.value)
@@ -321,7 +330,7 @@ export function mountRegionRangeEditor(
   }
   function commitOverrides() {
     ;(overridesByRegionKey = deepCloneObject(getRegionLighting()?.getOverrides?.() || overridesByRegionKey)),
-      onChange(deepCloneObject(overridesByRegionKey))
+      onChange(deepCloneObject(overridesByRegionKey), [...changedRegionKeys])
   }
   function projectWorldToScreen(worldX: any, worldY: any, worldZ: any) {
     const canvasRect = editorHost.canvas.getBoundingClientRect(),
@@ -1206,7 +1215,10 @@ export function mountRegionRangeEditor(
         ),
       actionName === 'reset')
     ) {
-      for (const resetRegionKey of getAffectedRegionKeys()) delete (overridesByRegionKey as any)[resetRegionKey]
+      for (const resetRegionKey of getAffectedRegionKeys()) {
+        changedRegionKeys.add(resetRegionKey)
+        delete (overridesByRegionKey as any)[resetRegionKey]
+      }
       getRegionLighting()?.setOverrides?.(overridesByRegionKey),
         editorHost.invalidateRegionLighting?.(),
         wake(),
@@ -1279,7 +1291,7 @@ export function mountRegionRangeEditor(
       : scheduleRender()
   })
   resizeObserver.observe(editorHost.container)
-  function openEditor() {
+  function openEditor(requestedFixtureId = '') {
     if (!(isOpen || isDisposed)) {
       if (!getRegionLighting()?.listRegions) throw new Error('区域灯光尚未准备好，请稍后重试。')
       ;(requestedFloorSelection = String(
@@ -1296,6 +1308,7 @@ export function mountRegionRangeEditor(
         (openedCameraState = deepCloneObject(editorHost.cameraState(true))),
         (isOpen = true),
         (editorElement.hidden = false),
+        (changedRegionKeys = new Set()),
         (overridesByRegionKey = deepCloneObject(
           getConfig()?.lightRegionOverrides || getRegionLighting()?.getOverrides?.() || {},
         )),
@@ -1304,6 +1317,10 @@ export function mountRegionRangeEditor(
           requestedFloorSelection === 'all'
             ? String(editorHost.document?.activeFloorId || editorHost.document?.floors?.[0]?.id || '')
             : requestedFloorSelection),
+        (pendingFixtureKey =
+          typeof requestedFixtureId === 'string' && requestedFixtureId
+            ? toRegionKey(activeFloorId, requestedFixtureId)
+            : ''),
         editorHost.setFloor(activeFloorId),
         editorHost.setCameraProjection('orthographic'),
         editorHost.topView(),

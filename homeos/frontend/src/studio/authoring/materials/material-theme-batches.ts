@@ -1,7 +1,9 @@
 /** 场景里「按槽位批量套用主题」的薄层（上游 `material-theme-batches.js` 的本仓库口径）。 */
 
-import { isMaterialThemeSlot, type MaterialThemeSlotId, pickMaterialThemeSlot } from './material-theme-slots'
+import { isMaterialThemeSlot, pickMaterialThemeSlot, type MaterialThemeSlotId } from './material-theme-slots'
 import type { MaterialThemeController } from './material-theme'
+
+export { tagMaterialThemeSlot } from './material-theme-slots'
 
 /** 整块楼板这类「一块面可能对应多个槽」的材质：主槽没被主题覆盖时，退回备选槽。 */
 function resolveThemeSlotForMaterial(
@@ -18,13 +20,6 @@ function resolveThemeSlotForMaterial(
     if (isMaterialThemeSlot(alternative) && controller.hasSlotOverride(alternative)) return alternative
   }
   return slot
-}
-
-/** 给网格（或几何组）标一个材质主题槽位。 */
-export function tagMaterialThemeSlot<T>(object: T, slotId: MaterialThemeSlotId | null): T {
-  const target = object as { userData?: Record<string, unknown> } | null
-  if (target?.userData && slotId) target.userData.hbMaterialSlot = slotId
-  return object
 }
 
 /** 读网格上标的槽位（材料上标的也认，便于共享材质只标一次）。 */

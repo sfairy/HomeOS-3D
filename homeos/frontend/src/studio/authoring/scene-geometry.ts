@@ -230,6 +230,7 @@ export function addCylinderMesh(
       ),
       cylinderMaterial,
     )
+  cylinderOptions.themeSlot && (cylinderMaterial.userData.hbMaterialSlot = cylinderOptions.themeSlot)
   return (
     cylinderMesh.position.set(cylinderX, cylinderY, cylinderZ),
     cylinderOptions.rotationX && (cylinderMesh.rotation.x = cylinderOptions.rotationX),

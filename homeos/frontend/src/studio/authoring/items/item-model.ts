@@ -120,6 +120,7 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
         furnitureLight,
         warmWood: backgroundSettingsSnapshot.warmWood === true,
         naturalWood: backgroundSettingsSnapshot.naturalWood === true,
+        materialThemeRoles: backgroundSettingsSnapshot.materialThemeRoles === true,
       }),
       applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
       itemModelNode

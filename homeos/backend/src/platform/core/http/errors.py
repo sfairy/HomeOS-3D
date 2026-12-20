@@ -54,11 +54,14 @@ class BusinessException(Exception):
         message: str,
         http_status: int | None = None,
         headers: dict[str, str] | None = None,
+        detail: object | None = None,
     ) -> None:
         self.error_code = error_code
         self.message = message
         self.status_code = http_status or ERROR_HTTP_MAP.get(error_code, 500)
         self.headers = headers
+        # 可选的结构化详情（如 3D 配置的 configuration.path/label/reason）。
+        self.detail = detail
         super().__init__(message)
 
 

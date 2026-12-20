@@ -506,13 +506,15 @@ def check_project_bindings(
     require_project_write(request)
     require_interaction3d_access(request, database=database)
     require_ha_source(request, payload.expected_ha_source)
-    require_interaction3d_changes(request, payload.document, database=database)
     draft = database.get(ProjectDraft, project_id)
     if draft is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目草稿不存在。")
     document = validate_panel_document(payload.document)
     if document.get("projectId") != project_id:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="文档 projectId 与项目不匹配。")
+    if not payload.diagnostics:
+        require_interaction3d_changes(request, payload.document, database=database)
+    problems: list[dict] | None = [] if payload.diagnostics else None
     # 与素材目录的增删共用一把锁：修复预览会按「素材是否还在」决定丢掉失效封面图，读到的必须是同一时刻的素材目录。
     with request.app.state.asset_catalog.mutation_lock:
         try:
@@ -521,10 +523,14 @@ def check_project_bindings(
                 request.app.state.settings,
                 database,
                 payload.component_ids,
+                problems=problems,
             )
         except ValueError as error:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
-    return {"document": repaired, "issues": issues, "configurationIssues": issues, "revision": draft.revision}
+    response = {"document": repaired, "issues": issues, "revision": draft.revision}
+    if problems is not None:
+        response["configurationIssues"] = problems
+    return response
 
 
 def _collect_removed_popup_ids(document_value: dict, stored_global_popups: list, popups_dirty: bool) -> set[str]:

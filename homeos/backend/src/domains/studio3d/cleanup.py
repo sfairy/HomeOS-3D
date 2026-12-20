@@ -29,7 +29,12 @@ from typing import Any
 from fastapi import HTTPException, status
 
 from . import draft_repository
-from ...modules.interaction3d.access import module_components, scene_snapshot_file
+from ...modules.interaction3d.access import (
+    configuration_location,
+    module_components,
+    scene_snapshot_file,
+    validate_module_component,
+)
 from ...modules.interaction3d.device import GENERIC_DEVICE_COLLECTIONS
 from ...modules.interaction3d.lock import canonical_door_id, courtyard_gate_model_ids
 from ...modules.interaction3d.media_device import MEDIA_DEVICE_COLLECTIONS
@@ -63,6 +68,19 @@ COLLECTIONS = (
     ("security", "presenceSensors"),
     ("security", "locks"),
     ("security", "windows"),
+)
+
+#: 主设备显示名有 128 字符上限的集合。
+PRIMARY_DEVICE_NAMES = frozenset(
+    {("environment", key) for key in ("airConditioners", "heatingBoilers", "fans", "exhaustFans", "airPurifiers", "waterHeaters")}
+    | {("devices", "vacuums"), ("security", "presenceSensors")}
+    | {("devices", key) for key in GENERIC_DEVICE_COLLECTIONS}
+)
+
+#: 带 ``extraDevices`` 的集合：附加设备的显示名上限 256 字符。
+EXTRA_DEVICE_COLLECTIONS = frozenset(
+    {("environment", key) for key in ("airConditioners", "heatingBoilers", "airers", "fans", "exhaustFans", "airPurifiers", "waterHeaters")}
+    | {("devices", key) for key in GENERIC_DEVICE_COLLECTIONS}
 )
 
 #: 「绑定在楼层上」而不是绑定在某个模型上的集合：整层温湿度、整层报警。它们的绑定键是 ``(floorId, 'floor', floorId)``。
@@ -257,7 +275,7 @@ def _binding_conflict(message: str) -> HTTPException:
     )
 
 
-def _load_snapshot(path, *, strict: bool) -> dict | None:
+def _load_snapshot(path, *, strict: bool, errors: dict | None = None, scene_id: str | None = None) -> dict | None:
     """读一份户型快照；读不出来时 ``strict`` 抛 409，否则记 warning 并返回 ``None``。
 
     ``None`` 在调用方一律按「未知来源」处理（跳过校验、不允许据此做破坏性修复）。
@@ -269,14 +287,17 @@ def _load_snapshot(path, *, strict: bool) -> dict | None:
     # `# fmt: skip`：括号不能省，否则 ruff format（target py314）会按 PEP 758
     # 改写成无括号形式，而 Cython 3.3.0 会把后者按 `except A as B:` 误解析（3 个以上的异常名则直接解析失败）。守卫见 gate:infra 的 check:cython。
     except (OSError, UnicodeDecodeError, ValueError):  # fmt: skip
-        if strict:
+        if errors is not None and scene_id is not None:
+            errors[scene_id] = "保存的户型来源无法读取。请从「户型与布局」重新载入对应户型，再检查。"
+        elif strict:
             raise _binding_conflict("户型来源无法读取，未清理任何配置。请先检查或重新载入户型。") from None
-        logger.warning("3D 交互场景快照无法解析，跳过绑定校验：%s", path, exc_info=True)
+        else:
+            logger.warning("3D 交互场景快照无法解析，跳过绑定校验：%s", path, exc_info=True)
         return None
     return snapshot
 
 
-def current_binding_sources(settings, database, scene_ids: Iterable[str], *, strict: bool = False):
+def current_binding_sources(settings, database, scene_ids: Iterable[str], *, strict: bool = False, errors: dict | None = None):
     """本次保存/修复使用的「权威户型身份」：``{sceneId: set[身份] | None}``。
 
     必须在资产写锁内调用。当前草稿（``studio_drafts``）优先；模板快照永远不跟随
@@ -296,7 +317,7 @@ def current_binding_sources(settings, database, scene_ids: Iterable[str], *, str
         path = scene_snapshot_file(settings, scene_id)
         if path is None:
             continue
-        snapshot = _load_snapshot(path, strict=strict)
+        snapshot = _load_snapshot(path, strict=strict, errors=errors, scene_id=scene_id)
         if snapshot is None or is_template_scene(snapshot):
             continue
         if not loaded:
@@ -311,7 +332,10 @@ def current_binding_sources(settings, database, scene_ids: Iterable[str], *, str
         try:
             sources[scene_id] = identities(scene)
         except (OSError, UnicodeDecodeError, ValueError, TypeError, KeyError, AttributeError) as error:
-            raise _binding_conflict("无法核对最新户型，请先打开户型绘制检查，再保存新增或复制的 3D 配置。") from error
+            if errors is not None:
+                errors[scene_id] = "无法核对最新户型。请打开户型绘制，确认户型可加载并保存后再检查。"
+            else:
+                raise _binding_conflict("无法核对最新户型，请先打开户型绘制检查，再保存新增或复制的 3D 配置。") from error
     return sources
 
 
@@ -422,48 +446,112 @@ def _interaction3d_components(document, selected: set):
     yield from visit(document, False)
 
 
-def repair_binding_document(document, settings, database, component_ids):
+def propose_device_name_repairs(properties, location):
+    """把超长 ``deviceName`` 原地截断，并产出对应的修复提案。"""
+
+    def shorten(container, maximum, parts, binding):
+        name = container.get("deviceName")
+        if isinstance(name, str) and len(name) > maximum:
+            container["deviceName"] = name[:maximum]
+            return {
+                **location,
+                "kind": "deviceName",
+                "collection": list(parts),
+                "bindingId": binding.get("id"),
+                "label": binding.get("label") or binding.get("id") or "设备",
+                "reason": f"HA 设备显示名超过 {maximum} 个字符",
+                "action": f"缩短保存的显示名至 {maximum} 个字符，保留设备与实体关联。",
+            }
+        return None
+
+    for parts in COLLECTIONS:
+        if parts not in PRIMARY_DEVICE_NAMES and parts[0] != "security":
+            continue
+        for binding in collection(properties, parts)[1]:
+            if not isinstance(binding, dict):
+                continue
+            maximum = 255 if parts in {("security", "locks"), ("security", "windows")} else 128
+            issue = shorten(binding, maximum, parts, binding)
+            if issue:
+                yield issue
+            extras = binding.get("extraDevices")
+            if parts not in EXTRA_DEVICE_COLLECTIONS or not isinstance(extras, list):
+                continue
+            for source in extras:
+                if not isinstance(source, dict):
+                    continue
+                issue = shorten(source, 256, (*parts, "extraDevices"), binding)
+                if issue:
+                    yield {**issue, "sourceDeviceId": source.get("deviceId")}
+
+
+def repair_binding_document(document, settings, database, component_ids, *, problems=None):
     updated = deepcopy(document)
     components = list(_interaction3d_components(updated, set(component_ids or ())))
+    source_errors: dict[str, str] = {}
     sources = current_binding_sources(
         settings,
         database,
         (component.get("properties", {}).get("sceneId", "") for component in components),
         strict=True,
+        errors=source_errors if problems is not None else None,
     )
     issues: list[dict[str, Any]] = []
     for component in components:
         properties = component.get("properties", {})
+        if not isinstance(properties, dict):
+            properties = {}
+            component["properties"] = properties
         scene_id = properties.get("sceneId", "")
-        present = sources.get(scene_id)
-        if present is None:
+        ids = sources.get(scene_id) if isinstance(scene_id, str) else None
+        location = configuration_location(component)
+        if ids is not None:
+
+            def missing(item, parts, ids=ids):
+                key = binding_key(item, parts)
+                return (bool(key[0]) and (key[0], "floor", key[0]) not in ids) or (bool(key[2]) and key not in ids)
+
+            dropped_floors: set[str] = set()
+            if problems is not None:
+                for group in collection(properties, ("environment", "curtainGroups"))[1]:
+                    floor = group.get("floorId") if isinstance(group, dict) else None
+                    if isinstance(floor, str) and floor and (floor, "floor", floor) not in ids:
+                        dropped_floors.add(floor)
+            for parts, item, key in remove_bindings(properties, missing, removed_floors=dropped_floors):
+                floor = item.get("floorId", "")
+                if isinstance(floor, str) and (floor, "floor", floor) not in ids:
+                    reason = "楼层已删除"
+                elif key is None:
+                    reason = "关联成员失效"
+                else:
+                    reason = "模型或灯组已删除"
+                issues.append(
+                    {
+                        **location,
+                        "sceneId": scene_id,
+                        "collection": list(parts),
+                        "bindingId": item.get("id"),
+                        "floorId": floor,
+                        "label": item.get("label") or item.get("id") or "设备",
+                        "reason": reason,
+                    }
+                )
+        if problems is None:
             continue
-
-        def missing(item, parts, present=present):
-            key = binding_key(item, parts)
-            return (bool(key[0]) and (key[0], "floor", key[0]) not in present) or (bool(key[2]) and key not in present)
-
-        for parts, item, key in remove_bindings(properties, missing):
-            if key is None:
-                reason = "关联成员失效"
-            elif (key[0], "floor", key[0]) not in present:
-                reason = "楼层已删除"
-            else:
-                reason = "模型或灯组已删除"
-            issues.append(
+        issues.extend(propose_device_name_repairs(properties, location))
+        findings: list[dict] = []
+        validate_module_component(deepcopy(component), findings)
+        problems.extend({**location, **finding} for finding in findings)
+        if isinstance(scene_id, str) and scene_id in source_errors:
+            problems.append(
                 {
-                    "componentId": component.get("id"),
-                    "componentLabel": properties.get("label") or "3D 交互",
-                    "sceneId": scene_id,
-                    "collection": list(parts),
-                    "bindingId": item.get("id"),
-                    "floorId": item.get("floorId", ""),
-                    "label": item.get("label") or item.get("id") or "设备",
-                    "reason": reason,
+                    **location,
+                    "path": ["sceneId"],
+                    "reason": source_errors[scene_id],
+                    "label": "",
                 }
             )
     return (updated, issues)
-
 
 def _restore_position(items, entry) -> int:
     """按归档里的相邻元素（``previousId`` / ``nextId``）定位插入点，找不到退回原下标。"""

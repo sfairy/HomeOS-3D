@@ -18,12 +18,15 @@
       }
     }
 
-- **槽位白名单**：只有 :data:`MATERIAL_THEME_SLOTS` 里的 20 个槽能写。未知槽直接拒绝，
-  不静默丢弃 —— 静默丢弃会让「工作台里改了、保存后没生效」变成不可诊断问题。
-- **颜色与贴图互斥**：一个槽要么走纯色（`color`），要么走贴图（`textureId`），
-  同时给会拒绝。贴图 id 必须真实存在（内置或用户材质）。
-- **数值夹取**：`scaleMeters`/`rotation`/`roughness`/`metalness`/`tone` 超出范围时
-  **夹到边界**而不是报错 —— 它们来自滑块，越界只会是浮点误差。
+- **槽位与字段白名单**：只有 :data:`SLOT_FIELDS` 里声明的槽位与字段能写；未知槽位、
+  槽位内不支持的字段直接拒绝，不静默丢弃。
+- **颜色与贴图可共存**：同时给出 `color` 与 `textureId` 时，`color` 作为贴图染色
+  （`map * tint`）；选新贴图/清贴图由工作台负责，后端只校验合法性与类型。
+- **严格数值校验**：`scaleMeters`/`roughness`/`metalness`/`tone` 超出范围直接拒绝，
+  不做夹取；`rotation` 仅允许整数 0/90/180/270；`mirror` 必须为布尔值。
+- **贴图分辨率**：非地面槽（:data:`FLOOR_RESOLUTION_SLOTS` 之外）只允许 ≤512px 的贴图。
+- **遗留兼容**：读取/备份预检以 ``allow_retired_ground=True`` 剔除旧主题里的
+  ``envGround`` 槽位；保存/新建不接受该槽位。
 - **修订号独立**：主题的 `revision` 与仪表盘草稿无关；项目侧通过
   `revision_for(theme_ids)` 汇总，主题一改，引用它的项目 revision 就变。
 
@@ -37,7 +40,6 @@ from __future__ import annotations
 
 import json
 import logging
-import math
 import os
 import re
 import shutil
@@ -82,42 +84,55 @@ MATERIAL_THEME_SLOTS: frozenset[str] = frozenset(
     }
 )
 
-#: 槽位能力（与前端 `MATERIAL_THEME_SLOTS` 的 `texture` / `rotate` / `mirror` 逐项一致）。
-SLOT_FLAGS: dict[str, dict[str, bool]] = {
-    "floorWood": {"texture": True, "rotate": True, "mirror": True},
-    "floorTile": {"texture": True, "rotate": True, "mirror": True},
-    "wall": {"texture": True, "rotate": False, "mirror": False},
-    "wallTop": {"texture": False, "rotate": False, "mirror": False},
-    "cabinetWood": {"texture": True, "rotate": True, "mirror": True},
-    "furnitureWood": {"texture": True, "rotate": True, "mirror": True},
-    "woodDark": {"texture": True, "rotate": True, "mirror": True},
-    "countertop": {"texture": True, "rotate": True, "mirror": True},
-    "sofaFabric": {"texture": True, "rotate": False, "mirror": False},
-    "bedding": {"texture": True, "rotate": False, "mirror": False},
-    "softAccent": {"texture": True, "rotate": False, "mirror": False},
-    "rug": {"texture": True, "rotate": True, "mirror": False},
-    "curtain": {"texture": True, "rotate": False, "mirror": False},
-    "interiorDoor": {"texture": False, "rotate": False, "mirror": False},
-    "entryDoor": {"texture": False, "rotate": False, "mirror": False},
-    "metalFrame": {"texture": False, "rotate": False, "mirror": False},
-    "appliance": {"texture": False, "rotate": False, "mirror": False},
-    "courtyardGrass": {"texture": True, "rotate": False, "mirror": False},
-    "courtyardStone": {"texture": True, "rotate": True, "mirror": True},
-    "courtyardWood": {"texture": True, "rotate": True, "mirror": True},
+#: 槽位允许的字段集合（与上游 `material_themes.py` 的 SLOT_FIELDS 逐项一致）。
+_BASIC = frozenset({"color", "roughness"})
+_METALLIC = _BASIC | {"metalness"}
+_LIGHT_TEXTURE = _BASIC | {"textureId", "scaleMeters"}
+_TEXTURED = _LIGHT_TEXTURE | {"rotation", "mirror"}
+_FLOOR = _TEXTURED | {"tone"}
+
+SLOT_FIELDS: dict[str, frozenset[str]] = {
+    "floorWood": _FLOOR,
+    "floorTile": _FLOOR,
+    "wall": _LIGHT_TEXTURE,
+    "wallTop": _BASIC,
+    "cabinetWood": _TEXTURED,
+    "furnitureWood": _TEXTURED,
+    "woodDark": _TEXTURED,
+    "countertop": _TEXTURED,
+    "sofaFabric": _TEXTURED,
+    "bedding": _TEXTURED,
+    "softAccent": _TEXTURED,
+    "rug": _TEXTURED,
+    "curtain": _LIGHT_TEXTURE,
+    "interiorDoor": _BASIC,
+    "entryDoor": _BASIC,
+    "metalFrame": _METALLIC,
+    "appliance": _METALLIC,
+    "courtyardGrass": _LIGHT_TEXTURE,
+    "courtyardStone": _TEXTURED,
+    "courtyardWood": _TEXTURED,
 }
 
-#: 主题名上限（工作台输入框 `maxLength` 同口径）。
-THEME_NAME_LIMIT = 80
+#: 仅这些地面槽允许使用 1024px 贴图，其余槽位上限 512px。
+FLOOR_RESOLUTION_SLOTS: frozenset[str] = frozenset({"floorWood", "floorTile", "courtyardStone"})
 
-#: 数值范围（超出夹取，不报错）。
-SLOT_BOUNDS = {
-    "scaleMeters": (0.05, 8.0),
-    # 与工作台 0/90/180/270 一致：夹到 ±180 会把 270° 变成 180°（看起来「旋转没生效」）。
-    "rotation": (0.0, 360.0),
-    "roughness": (-1.0, 1.0),
-    "metalness": (-1.0, 1.0),
+#: 主题名长度上限（按字符数，1..40）。
+THEME_NAME_LIMIT = 40
+
+#: 数值范围（严格校验，不做夹取）。
+NUMBERS: dict[str, tuple[float, float]] = {
+    "scaleMeters": (0.15, 6.0),
+    "roughness": (0.08, 1.0),
+    "metalness": (0.0, 1.0),
     "tone": (-20.0, 20.0),
 }
+
+#: 旋转枚举。
+_ROTATIONS = (0, 90, 180, 270)
+
+#: 旧版槽位：仅在读取 / 备份预检时静默剔除。
+_RETIRED_SLOTS = frozenset({"envGround"})
 
 #: 落盘文件名格式。
 _THEME_FILE = re.compile(r"^[0-9a-f]{32}\.json$")
@@ -156,13 +171,23 @@ def texture_ids(theme: dict[str, Any] | None) -> set[str]:
     return ids
 
 
-def _clamp(value: object, low: float, high: float) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    number = float(value)
-    if math.isnan(number):
-        return None
-    return min(high, max(low, number))
+def _valid_value(key: str, value: object) -> bool:
+    """字段值校验（对齐上游 `_valid_value`）：颜色 / 贴图 id / 布尔 / 旋转枚举 / 数值范围。"""
+    if key == "color":
+        return isinstance(value, str) and bool(_COLOR.fullmatch(value))
+    if key == "textureId":
+        return value is None or (
+            isinstance(value, str)
+            and len(value) <= 80
+            and bool(MATERIAL_ID.fullmatch(value) or BUILTIN_MATERIAL_ID.fullmatch(value))
+        )
+    if key == "mirror":
+        return type(value) is bool
+    if key == "rotation":
+        return type(value) is int and value in _ROTATIONS
+    low, high = NUMBERS[key]
+    # 排除 bool（bool 是 int 子类）与 NaN / Infinity：比较运算对 NaN 恒为 False，Infinity 会超出上界。
+    return type(value) in (int, float) and low <= value <= high
 
 
 def normalize_theme(
@@ -170,67 +195,52 @@ def normalize_theme(
     *,
     materials: MaterialStore,
     previous: dict[str, Any] | None = None,
+    allow_retired_ground: bool = False,
 ) -> dict[str, Any]:
     """校验并归一化主题内容（不含 id / revision / updatedAt，那三个由存储层给）。"""
     if not isinstance(payload, dict):
-        raise theme_error("主题内容必须是对象。")
-    name = str(payload.get("name") or "").strip()
-    if not name:
-        raise theme_error("请填写主题名称。")
-    if len(name) > THEME_NAME_LIMIT:
-        raise theme_error(f"主题名称不得超过 {THEME_NAME_LIMIT} 个字符。")
-    base_style = str(payload.get("baseStyle") or "default")
-    if base_style not in LIGHTING_THEMES:
-        raise theme_error("基底风格无效。")
+        raise theme_error("材质主题格式不正确。")
+    raw_name = payload.get("name")
+    name = raw_name.strip() if isinstance(raw_name, str) else ""
+    if (
+        not isinstance(raw_name, str)
+        or not (1 <= len(name) <= THEME_NAME_LIMIT)
+        or any(ord(char) < 32 or ord(char) == 127 for char in name)
+    ):
+        raise theme_error("请输入 1–40 个字符的主题名称。")
+    base_style = payload.get("baseStyle")
+    if not isinstance(base_style, str) or base_style not in LIGHTING_THEMES:
+        raise theme_error("请选择可用的基底风格。")
     raw_slots = payload.get("slots")
     if raw_slots is None:
         raw_slots = {}
     if not isinstance(raw_slots, dict):
-        raise theme_error("slots 必须是对象。")
-    unknown = sorted(set(raw_slots) - MATERIAL_THEME_SLOTS)
-    if unknown:
-        raise theme_error(f"未知材质槽：{'、'.join(unknown)}。")
+        raise theme_error("材质主题含有未知槽位。")
+    if allow_retired_ground:
+        raw_slots = {key: value for key, value in raw_slots.items() if key not in _RETIRED_SLOTS}
+    if set(raw_slots) - SLOT_FIELDS.keys():
+        raise theme_error("材质主题含有未知槽位。")
 
     slots: dict[str, dict[str, Any]] = {}
-    for slot_name, raw in raw_slots.items():
-        if not isinstance(raw, dict):
-            raise theme_error(f"材质槽 {slot_name} 的内容必须是对象。")
-        entry: dict[str, Any] = {}
-        color = raw.get("color")
-        texture_id = raw.get("textureId")
-        if color is not None and texture_id is not None:
-            raise theme_error(f"材质槽 {slot_name} 不能同时指定颜色与贴图。")
-        if color is not None:
-            if not isinstance(color, str) or not _COLOR.match(color):
-                raise theme_error(f"材质槽 {slot_name} 的颜色必须是 #RRGGBB。")
-            entry["color"] = color.lower()
-        flags = SLOT_FLAGS.get(slot_name, {})
-        if texture_id is not None:
-            if not flags.get("texture"):
-                raise theme_error(f"材质槽 {slot_name} 不支持贴图，请改用纯色。")
-            if not isinstance(texture_id, str) or not (
-                MATERIAL_ID.match(texture_id) or BUILTIN_MATERIAL_ID.match(texture_id)
-            ):
-                raise theme_error(f"材质槽 {slot_name} 的贴图 id 无效。")
-            if not materials.exists(texture_id):
-                raise theme_error(f"材质槽 {slot_name} 引用了不存在的贴图。")
-            entry["textureId"] = texture_id
-        for key, (low, high) in SLOT_BOUNDS.items():
-            value = _clamp(raw.get(key), low, high)
-            if value is None:
-                continue
-            if key == "rotation" and value and not flags.get("rotate"):
-                raise theme_error(f"材质槽 {slot_name} 不支持旋转。")
-            if key == "scaleMeters" and value != 1.0 and not flags.get("texture"):
-                # 平铺尺寸只对贴图有意义：不允许贴图的槽存它只会误导后续读取方。
-                continue
-            entry[key] = round(value, 4)
-        if raw.get("mirror") is True:
-            if not flags.get("mirror"):
-                raise theme_error(f"材质槽 {slot_name} 不支持镜像平铺。")
-            entry["mirror"] = True
-        if entry:
+    for slot_name, overrides in raw_slots.items():
+        if not isinstance(overrides, dict) or (set(overrides) - SLOT_FIELDS[slot_name]):
+            raise theme_error(f"槽位 {slot_name} 包含不支持的设置。")
+        if not all(_valid_value(key, item) for key, item in overrides.items()):
+            raise theme_error(f"槽位 {slot_name} 的材质参数无效。")
+        if overrides:
+            entry = dict(overrides)
+            if "color" in overrides:
+                entry["color"] = overrides["color"].lower()
             slots[slot_name] = entry
+        texture_id = overrides.get("textureId")
+        if texture_id is None:
+            continue
+        texture = materials.get(texture_id)
+        if texture is None:
+            raise theme_error("主题引用的贴图已不存在，请重新选择。")
+        width = int(getattr(texture, "width", 512) or 512)
+        if width > 512 and slot_name not in FLOOR_RESOLUTION_SLOTS:
+            raise theme_error(f"槽位 {slot_name} 仅支持不超过 512 像素的贴图，请按常规材质上传。")
 
     # 归一化后与上一版完全一致时保留上一版（避免「打开就变脏」）。
     if previous is not None:
@@ -310,16 +320,21 @@ class MaterialThemeStore:
         revision = payload.get("revision")
         if isinstance(revision, bool) or not isinstance(revision, int) or revision < 1:
             return None
-        slots = payload.get("slots")
-        if not isinstance(slots, dict):
-            slots = {}
+        try:
+            body = normalize_theme(
+                payload,
+                materials=self.materials,
+                allow_retired_ground=True,
+            )
+        except Exception:
+            return None
         return MaterialTheme(
             theme_id=theme_id,
             revision=revision,
             updated_at=str(payload.get("updatedAt") or ""),
-            name=str(payload.get("name") or ""),
-            base_style=str(payload.get("baseStyle") or "default"),
-            slots={key: value for key, value in slots.items() if key in MATERIAL_THEME_SLOTS},
+            name=str(body["name"]),
+            base_style=str(body["baseStyle"]),
+            slots=dict(body["slots"]),
         )
 
     def list_themes(self) -> list[MaterialTheme]:
@@ -446,10 +461,71 @@ class MaterialThemeStore:
         return stats
 
 
-def validate_restored_themes(root: Path, materials: MaterialStore) -> list[str]:
-    """备份恢复后校验主题文件；返回被移除的相对文件名（供日志与自检）。"""
+def validate_restored_themes(
+    root: Path,
+    materials: MaterialStore,
+    references: set[str] | None = None,
+    *,
+    strict: bool = False,
+) -> list[str]:
+    """备份恢复时校验主题文件并清理失效引用；返回被移除的相对文件名（供日志与自检）。
+
+    与上游对齐的口径：
+    - 主题文件必须是合法 JSON、``id`` 与文件名一致、``revision`` 为正整数、
+      ``updatedAt`` 可解析；
+    - 槽位引用的贴图缺失时**移除该槽位并原子写回**（降级为基底），不静默留下悬空引用；
+    - 无法解析 / 结构损坏的主题文件移除并记录（被草稿引用时由备份恢复层直接拒绝）。
+
+    ``strict=True`` 用于备份恢复前的预检（对齐上游 ``validate_restored_themes``）：
+    不清理、不忽略任何损坏文件，缺文件 / 无法归一化 / 引用缺失直接抛 ``ValueError``。
+    """
     removed: list[str] = []
     store_root = Path(root)
+    if strict:
+        themes: set[str] = set()
+        if store_root.exists():
+            if not store_root.is_dir() or store_root.is_symlink():
+                raise ValueError("备份的自定义材质主题文件不完整。")
+            for entry in sorted(store_root.iterdir(), key=lambda item: item.name):
+                if entry.is_symlink() or not entry.is_file() or not _THEME_FILE.match(entry.name):
+                    raise ValueError("备份的自定义材质主题文件不完整。")
+                theme_id = f"mtheme:{entry.stem}"
+                try:
+                    payload = json.loads(entry.read_text(encoding="utf-8"))
+                except (OSError, ValueError) as error:
+                    raise ValueError("备份的自定义材质主题文件不完整。") from error
+                revision = payload.get("revision") if isinstance(payload, dict) else None
+                try:
+                    parsed_updated_at = (
+                        datetime.fromisoformat(str(payload.get("updatedAt") or ""))
+                        if isinstance(payload, dict)
+                        else None
+                    )
+                except ValueError:
+                    parsed_updated_at = None
+                if (
+                    not isinstance(payload, dict)
+                    or str(payload.get("id") or "") != theme_id
+                    or isinstance(revision, bool)
+                    or not isinstance(revision, int)
+                    or revision < 1
+                    or parsed_updated_at is None
+                    or not isinstance(payload.get("slots"), dict)
+                ):
+                    raise ValueError("备份的自定义材质主题文件不完整。")
+                try:
+                    normalize_theme(payload, materials=materials, allow_retired_ground=True)
+                except Exception as error:
+                    detail = str(error).strip() or "备份的自定义材质主题文件不完整。"
+                    raise ValueError(detail) from error
+                themes.add(theme_id)
+        missing = sorted(set(references or ()) - themes)
+        if missing:
+            displayed = "、".join(missing[:10])
+            if len(missing) > 10:
+                displayed += f"等 {len(missing)} 项"
+            raise ValueError(f"备份缺少仪表盘引用的自定义材质主题（{displayed}）。")
+        return []
     if not store_root.exists():
         return removed
     for entry in store_root.iterdir():
@@ -470,12 +546,71 @@ def validate_restored_themes(root: Path, materials: MaterialStore) -> list[str]:
             entry.unlink(missing_ok=True)
             removed.append(entry.name)
             continue
-        if not isinstance(payload, dict) or str(payload.get("id") or "") != f"mtheme:{entry.stem}":
+        revision = payload.get("revision") if isinstance(payload, dict) else None
+        try:
+            parsed_updated_at = (
+                datetime.fromisoformat(str(payload.get("updatedAt") or ""))
+                if isinstance(payload, dict)
+                else None
+            )
+        except ValueError:
+            parsed_updated_at = None
+        if (
+            not isinstance(payload, dict)
+            or str(payload.get("id") or "") != f"mtheme:{entry.stem}"
+            or isinstance(revision, bool)
+            or not isinstance(revision, int)
+            or revision < 1
+            or parsed_updated_at is None
+            or (payload.get("slots") is not None and not isinstance(payload.get("slots"), dict))
+        ):
             entry.unlink(missing_ok=True)
             removed.append(entry.name)
             continue
-        missing = [texture for texture in texture_ids(payload) if not materials.exists(texture)]
-        if missing:
-            # 贴图丢了就保留主题（降级为「该槽回落到基底」），不删整条主题：删主题会让引用它的仪表盘直接丢配置，比少一层贴图严重得多。
-            logger.warning("主题 %s 引用了缺失的贴图：%s", entry.stem, "、".join(sorted(missing)))
+        slots = payload.get("slots") if isinstance(payload.get("slots"), dict) else {}
+        cleaned_slots: dict[str, Any] = {}
+        dropped: list[str] = []
+        for slot_name, slot in slots.items():
+            if slot_name in _RETIRED_SLOTS:
+                # 旧版 `envGround` 槽位：读取/恢复时静默剔除，不算损坏。
+                dropped.append(str(slot_name))
+                continue
+            if not isinstance(slot, dict):
+                dropped.append(str(slot_name))
+                continue
+            texture_id = slot.get("textureId")
+            if isinstance(texture_id, str) and texture_id and not materials.exists(texture_id):
+                dropped.append(str(slot_name))
+                continue
+            cleaned_slots[slot_name] = slot
+        if dropped:
+            # 贴图丢了就保留主题（降级为「该槽回落到基底」），不删整条主题：删主题会让引用它的仪表盘直接丢配置，比少一层贴图严重得多；同时移除悬空引用避免下次读取继续报错。
+            logger.warning(
+                "主题 %s 引用了缺失的贴图或已废弃槽位，已移除槽位：%s",
+                entry.stem,
+                "、".join(sorted(dropped)),
+            )
+            payload["slots"] = cleaned_slots
+        try:
+            normalized = normalize_theme(payload, materials=materials, allow_retired_ground=True)
+        except Exception:
+            entry.unlink(missing_ok=True)
+            removed.append(entry.name)
+            continue
+        if normalized["slots"] != slots:
+            payload = {
+                **payload,
+                "name": normalized["name"],
+                "baseStyle": normalized["baseStyle"],
+                "slots": normalized["slots"],
+            }
+        if dropped or normalized["slots"] != slots:
+            temporary = entry.with_name(f".{entry.name}.{os.getpid()}.tmp")
+            try:
+                temporary.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                os.chmod(temporary, 0o600)
+                os.replace(temporary, entry)
+            except OSError:
+                temporary.unlink(missing_ok=True)
+                logger.warning("写回清理后的主题失败：%s", entry.name, exc_info=True)
     return removed

@@ -1183,11 +1183,6 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 .interaction3d-stage .i3d-marker.is-on {
   color: var(--wk-accent-text, #ffc071);
 }
-.interaction3d-stage .i3d-marker.is-on:before {
-  background: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
-  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
-  box-shadow: 0 0 20px var(--wk-shadow-color, rgba(0, 0, 0, 0.6));
-}
 .interaction3d-stage .i3d-marker.is-offline {
   opacity: 0.55;
 }
@@ -3748,14 +3743,6 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 .interaction3d-stage[data-scene-style="warm-wood"] .i3d-marker.is-on,
 .interaction3d-stage[data-scene-style="natural-wood"] .i3d-marker.is-on {
   color: #815827;
-}
-.interaction3d-stage[data-scene-style="warm-wood"] .i3d-marker.is-on:before,
-.interaction3d-stage[data-scene-style="natural-wood"] .i3d-marker.is-on:before {
-  background: #ead5aff5;
-  border-color: #ad8752b3;
-  box-shadow:
-    0 3px 12px #9870392e,
-    inset 0 1px #fff4ddcc;
 }
 .interaction3d-stage[data-scene-style="warm-wood"] .i3d-marker.is-selected:after,
 .interaction3d-stage[data-scene-style="warm-wood"] .i3d-marker:focus-visible:after,

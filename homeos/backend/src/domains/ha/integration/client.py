@@ -171,6 +171,7 @@ RESPONSE_SERVICES = frozenset(
         ("calendar", "get_events"),
         ("conversation", "process"),
         ("assist_satellite", "ask_question"),
+        ("roborock", "get_vacuum_current_position"),
     }
 )
 #: 生成图片允许回传的最大字节数（再大就不是"预览"了）。

@@ -1001,12 +1001,6 @@
   color:#815827;
 }
 
-.interaction3d-stage[data-scene-style="natural-wood"] .i3d-marker.is-on:before {
-  background:#ead5aff5;
-  border-color:#ad8752b3;
-  box-shadow:0 3px 12px #9870392e,inset 0 1px #fff4ddcc;
-}
-
 .interaction3d-stage[data-scene-style="natural-wood"] .i3d-marker.is-selected:after,
 .interaction3d-stage[data-scene-style="natural-wood"] .i3d-marker:focus-visible:after {
   border-color:#96713d;

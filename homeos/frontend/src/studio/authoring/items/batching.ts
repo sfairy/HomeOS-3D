@@ -42,6 +42,7 @@ export function addBoxMesh(
         ? new THREE.BoxGeometry(boxWidth, boxHeight, boxDepth)
         : new RoundedBoxGeometry(boxWidth, boxHeight, boxDepth, boxOptions.segments ?? 2, boxCornerRadius),
     boxMesh = new THREE.Mesh(boxGeometry, boxMaterial)
+  boxOptions.themeSlot && (boxMaterial.userData.hbMaterialSlot = boxOptions.themeSlot)
   return (
     boxMesh.position.set(boxX, boxY, boxZ),
     (boxMesh.castShadow = boxOptions.castShadow !== false),
@@ -810,6 +811,9 @@ export function buildMaterialSignature(signatureMesh: any) {
         signatureMaterial.map?.uuid || '',
         signatureMaterial.userData?.plan2SurfaceContact !== false,
         signatureMaterial.userData?.plan2SurfaceSlope === true,
+        signatureMaterial.userData?.hbMaterialSlot || '',
+        signatureMaterial.userData?.naturalWoodKind || '',
+        signatureMaterial.userData?.naturalWoodSourceRole || '',
       ])
 }
 

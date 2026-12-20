@@ -135,6 +135,7 @@ class ProjectBindingCheckRequest(BaseModel):
 
     document: dict[str, Any]
     component_ids: list[str] = Field(default_factory=list, alias="componentIds", max_length=1000)
+    diagnostics: bool = False
     expected_ha_source: str | None = Field(default=None, alias="expectedHaSource", max_length=128)
 
 

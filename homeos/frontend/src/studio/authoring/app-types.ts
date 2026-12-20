@@ -4,6 +4,8 @@ import type { DepthModes, Side } from 'three'
 
 /** 网格材质通用选项：盒体 / 圆柱 / 建筑体块 / 墙侧墙顶都复用这一组。 */
 export type MeshMaterialOptions = {
+  /** 材质主题槽位（上游 `YC` 的 `themeSlot`）：写入 `material.userData.hbMaterialSlot`。 */
+  themeSlot?: string
   roughness?: number
   metalness?: number
   transparent?: boolean

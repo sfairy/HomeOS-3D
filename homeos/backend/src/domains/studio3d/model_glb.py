@@ -1,17 +1,21 @@
-"""静态 GLB 装饰模型的结构校验（`studio_model_glb.py`）。
+"""静态 GLB 装饰模型的结构校验（对齐上游 `studio_model_glb.py`）。
 
 为什么不用 three 的后端等价物：后端没有 three，也不该为「看一个文件是否合法」引入
-几百 MB 的依赖。这里只做**容器级**校验 —— GLB 是自描述的二进制容器（JSON chunk +
-BIN chunk），读头 + 读 JSON 就能判定九成问题：
+几百 MB 的依赖。这里只做**容器与结构级**校验 —— GLB 是自描述的二进制容器（JSON
+chunk + BIN chunk），读头 + 读 JSON + 校验 bufferView/accessor 边界与贴图头就能判定
+绝大多数问题：
 
 - 魔数不是 ``glTF`` / 版本不是 2 → 不是 GLB 2.0；
-- 没有 JSON chunk → 不是合法容器；
-- 场景里没有可摆放的网格（只有相机/灯光/空节点）→ 摆了也看不见；
-- 贴图是外部 URI（``.png`` 相对路径）→ 上传后必然 404，必须内嵌；
-- 三角面 / 节点 / 图元 / 贴图数量超限 → 浏览器端会卡死或 OOM。
+- chunk 对齐/长度/JSON 非法或包含非有限数值 → 容器损坏；
+- 场景里没有可摆放的网格（只有相机/灯光/空节点）、节点成环或重复挂载；
+- accessor 组件类型/数量/跨度、byteStride 对齐与 bufferView/BIN 边界越界；
+- 索引越界、顶点含 NaN/Inf 等非有限数值；
+- 贴图必须是内嵌 PNG/JPEG（静态单帧），且边长/合计像素在限制内；
+- 三角面 / 节点 / 图元 / 贴图 / 材质 / 表项数量超限；
+- 动画/蒙皮/相机/权重/稀疏 accessor 等非静态内容被拒绝。
 
-**不解码贴图**：像素级校验（``MAX_IMAGE_PIXELS``）只在 ``display_images`` 的处理链里做，
-那里本来就要解码。装饰模型的贴图只需「内嵌且格式为 PNG/JPEG」。
+本项目有意保留的增强（不放宽校验逻辑，只保留已确认的放宽配额）：
+单模型上限、模型库容量、节点/图元/贴图等配额保持 HomeOS 既有更宽松口径。
 
 所有失败都抛 :func:`models.model_error`（携带稳定 ``apiErrorCode``），文案由
 ``API_ERROR['STUDIO3D_MODEL_INVALID']`` 加原因拼出。
@@ -19,9 +23,10 @@ BIN chunk），读头 + 读 JSON 就能判定九成问题：
 
 from __future__ import annotations
 
-import base64
+import io
 import json
 import logging
+import math
 import struct
 from dataclasses import dataclass
 
@@ -39,13 +44,14 @@ CHUNK_BIN = 0x004E4942
 
 #: 单模型三角面上限（6 万）。家具级装饰到这个量级已经很奢侈。
 MAX_TRIANGLES = 60_000
-#: 节点 / 网格 / 图元 / 场景 / 访问器 / bufferView 数量上限。
+#: 节点 / 网格 / 图元 / 场景 / 访问器 / bufferView 数量上限（HomeOS 既有放宽口径）。
 MAX_NODES = 2_048
 MAX_MESHES = 512
 MAX_PRIMITIVES = 4_096
 MAX_SCENES = 32
 MAX_ACCESSORS = 2_048
 MAX_BUFFER_VIEWS = 2_048
+MAX_MATERIALS = 512
 #: 贴图 / 图片数量上限。
 MAX_IMAGES = 32
 MAX_TEXTURE_LINKS = 64
@@ -59,20 +65,61 @@ MAX_ATTRIBUTE_BYTES = 24 * 1024 * 1024
 #: 允许内嵌的贴图 MIME。
 ALLOWED_IMAGE_MIMES = frozenset({"image/png", "image/jpeg"})
 
-#: 允许的扩展（实际支持集合）。未知扩展不阻断，但记录在返回值里供诊断。
-KNOWN_EXTENSIONS = frozenset(
+#: 上游允许声明的扩展。
+SUPPORTED_EXTENSIONS = frozenset(
     {
         "KHR_materials_emissive_strength",
-        "KHR_materials_pbrSpecularGlossiness",
         "KHR_materials_unlit",
         "KHR_texture_transform",
-        "KHR_mesh_quantization",
-        "EXT_texture_webp",
     }
+)
+#: 旧版高光光泽工作流：只允许出现在 extensionsUsed，并兼容带该扩展的旧模型。
+LEGACY_SPECULAR_GLOSSINESS = "KHR_materials_pbrSpecularGlossiness"
+
+#: 允许的扩展（含旧版兼容项）。未知扩展会阻断上传，不再静默放行。
+KNOWN_EXTENSIONS = SUPPORTED_EXTENSIONS | {LEGACY_SPECULAR_GLOSSINESS}
+
+#: accessor 组件类型 → struct 格式字符。
+COMPONENTS = {
+    5120: "b",
+    5121: "B",
+    5122: "h",
+    5123: "H",
+    5125: "I",
+    5126: "f",
+}
+#: accessor 类型 → 每元素分量数。
+COMPONENTS_PER_VALUE = {
+    "SCALAR": 1,
+    "VEC2": 2,
+    "VEC3": 3,
+    "VEC4": 4,
+}
+#: 合法索引 accessor 的组件类型（无符号整数）。
+INDEX_COMPONENTS = frozenset({5121, 5123, 5125})
+
+#: 上游统一损坏文案（用于确实无法归因到业务语义的结构错误）。
+INVALID_GLB = "无法读取模型数据，请在建模软件中重新导出静态 GLB 2.0。"
+
+_SIMPLIFY_MESH = "请减少模型面数或简化重复细节，再导出 GLB。"
+_MERGE_PARTS = "请在建模软件中按相同材质合并零件，再导出 GLB。"
+_RESIZE_IMAGES = "请缩小贴图尺寸，再导出 GLB。"
+
+#: 表项数量上限（标签、上限、超限建议）。
+_TABLE_BUDGETS = (
+    ("meshes", "网格", MAX_MESHES, _MERGE_PARTS),
+    ("nodes", "模型节点（含分组）", MAX_NODES, "请合并层级或移除多余分组，再导出 GLB。"),
+    ("materials", "材质", MAX_MATERIALS, "请合并重复材质，再导出 GLB。"),
+    ("images", "贴图", MAX_IMAGES, "请复用或合并贴图，再导出 GLB。"),
+    ("textures", "贴图引用", MAX_TEXTURE_LINKS, "请减少材质中重复的贴图引用，再导出 GLB。"),
+    ("samplers", "贴图采样设置", MAX_TEXTURE_LINKS, "请统一贴图采样设置，再导出 GLB。"),
+    ("scenes", "文件内场景", MAX_SCENES, "请只导出需要摆放的场景。"),
+    ("accessors", "网格数据项", MAX_ACCESSORS, _MERGE_PARTS),
+    ("bufferViews", "网格与贴图数据块", MAX_BUFFER_VIEWS, _MERGE_PARTS),
+    ("buffers", "内嵌数据区", 1, "请将网格和贴图嵌入同一个 GLB 文件。"),
 )
 
 
-#: GLB 体积上限与 ``models.MAX_MODEL_BYTES`` 同源，由调用方传入更灵活。
 @dataclass(frozen=True, slots=True)
 class GlbSummary:
     """校验通过后的摘要（用于日志与前端展示「多少面」）。"""
@@ -81,28 +128,35 @@ class GlbSummary:
     nodes: int
     meshes: int
     images: int
-    #: 贴图合计像素（`imagePixels`；量不出尺寸的贴图不计入）。
+    #: 贴图合计像素（`imagePixels`；校验时逐张统计 PNG/JPEG 尺寸）。
     image_pixels: int = 0
-    #: 未登记的扩展名（不阻断，仅用于诊断：渲染端可能忽略它们）。
+    #: 已声明但不属于基础支持的扩展名（例如旧版高光光泽扩展），仅供诊断。
     unknown_extensions: tuple[str, ...] = ()
 
 
-def _iter_chunks(buffer: bytes):
-    """逐块产出 ``(chunk_type, chunk_bytes)``；长度越界立即失败。"""
-    offset = 12
-    while offset + 8 <= len(buffer):
-        chunk_length, chunk_type = struct.unpack_from("<II", buffer, offset)
-        offset += 8
-        if chunk_length > len(buffer) - offset:
-            raise model_error("GLB 分块长度越界（文件被截断或损坏）。")
-        yield chunk_type, buffer[offset : offset + chunk_length]
-        offset += chunk_length
+def _finite_json_float(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError("GLB JSON 包含非有限数值。")
+    return value
+
+
+def _reject_json_constant(text: str) -> float:
+    raise ValueError(f"GLB JSON 包含非有限常量：{text}")
+
+
+def _finite_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))
 
 
 def _decode_json_chunk(chunk: bytes) -> dict:
     try:
-        parsed = json.loads(chunk.decode("utf-8").rstrip("\x00 "))
-    except (UnicodeDecodeError, ValueError) as error:
+        parsed = json.loads(
+            chunk.decode("utf-8").rstrip("\x00 "),
+            parse_float=_finite_json_float,
+            parse_constant=_reject_json_constant,
+        )
+    except (UnicodeDecodeError, ValueError, TypeError) as error:
         raise model_error("GLB 的 JSON 分块无法解析。") from error
     if not isinstance(parsed, dict):
         raise model_error("GLB 的 JSON 分块不是对象。")
@@ -110,9 +164,13 @@ def _decode_json_chunk(chunk: bytes) -> dict:
 
 
 def _parse_container(buffer: bytes) -> tuple[dict, bytes]:
-    """拆 GLB 容器，返回 ``(gltf_json, bin_chunk)``。"""
-    if len(buffer) < 12:
-        raise model_error("文件不是有效的 GLB（长度不足 12 字节）。")
+    """拆 GLB 容器，返回 ``(gltf_json, bin_chunk)``。
+
+    严格按 GLB 2.0 规范校验 12 字节头 + 有且仅有的 JSON/BIN 两个 4 字节对齐分块，
+    并拒绝超出精确长度的尾随数据。
+    """
+    if len(buffer) < 20:
+        raise model_error("文件不是有效的 GLB（长度不足 20 字节）。")
     magic, version, total_length = struct.unpack_from("<4sII", buffer, 0)
     if magic != GLB_MAGIC:
         raise model_error("文件不是 GLB（魔数不是 glTF）。")
@@ -121,37 +179,302 @@ def _parse_container(buffer: bytes) -> tuple[dict, bytes]:
     if total_length != len(buffer):
         raise model_error("GLB 头部声明长度与实际字节数不一致。")
 
-    json_payload: dict | None = None
-    bin_payload = b""
-    for chunk_type, chunk in _iter_chunks(buffer):
-        if chunk_type == CHUNK_JSON and json_payload is None:
-            json_payload = _decode_json_chunk(chunk)
-        elif chunk_type == CHUNK_BIN and not bin_payload:
-            bin_payload = chunk
-        # 其它 chunk 按规范忽略（扩展可能自带自定义 chunk）。
-    if json_payload is None:
+    json_length, json_type = struct.unpack_from("<II", buffer, 12)
+    if json_type != CHUNK_JSON:
         raise model_error("GLB 缺少 JSON 分块。")
+    if json_length == 0 or json_length % 4 != 0:
+        raise model_error("GLB 的 JSON 分块长度无效。")
+    json_end = 20 + json_length
+    if json_end + 8 > len(buffer):
+        raise model_error("GLB 分块长度越界（文件被截断或损坏）。")
+    json_payload = _decode_json_chunk(buffer[20:json_end])
+
+    bin_length, bin_type = struct.unpack_from("<II", buffer, json_end)
+    if bin_type != CHUNK_BIN:
+        raise model_error("GLB 缺少 BIN 分块。")
+    if bin_length % 4 != 0:
+        raise model_error("GLB 的 BIN 分块未按 4 字节对齐。")
+    bin_start = json_end + 8
+    if bin_start + bin_length != len(buffer):
+        raise model_error("GLB 分块长度越界（文件被截断或损坏）。")
+    bin_payload = buffer[bin_start : bin_start + bin_length]
     return json_payload, bin_payload
 
 
-def _check_image_entry(image: object, index: int) -> None:
-    """单张贴图：必须内嵌，且只能是 PNG / JPEG。"""
-    if not isinstance(image, dict):
-        raise model_error(f"第 {index + 1} 张贴图格式无效。")
-    uri = image.get("uri")
-    if isinstance(uri, str) and uri and not uri.startswith("data:"):
-        raise model_error("贴图必须内嵌（不支持外部图片文件）。")
-    mime = str(image.get("mimeType") or "")
-    if mime and mime not in ALLOWED_IMAGE_MIMES:
-        raise model_error(f"贴图格式不受支持（{mime}），仅支持 PNG 或 JPEG。")
-    if mime:
-        return
-    if isinstance(uri, str) and uri.startswith("data:"):
-        if not uri.startswith(("data:image/png", "data:image/jpeg")):
-            raise model_error("贴图必须内嵌为 PNG 或 JPEG。")
-        return
-    if "bufferView" not in image:
-        raise model_error("贴图既没有内嵌数据也没有内容类型。")
+def _number(value: object, minimum: int = 0, maximum: int | None = None) -> int:
+    """校验 JSON 数值为有限范围内的整数（不接受 bool / float）。"""
+    if type(value) is not int:
+        raise model_error(INVALID_GLB)
+    if value < minimum or (maximum is not None and value > maximum):
+        raise model_error(INVALID_GLB)
+    return value
+
+
+def _entry(values: list, index: object):
+    if type(index) is not int or not (0 <= index < len(values)):
+        raise model_error(INVALID_GLB)
+    return values[index]
+
+
+def _read_table(document: dict, key: str) -> list[dict]:
+    raw = document.get(key, [])
+    if not isinstance(raw, list):
+        raise model_error(f"GLB 的 {key} 字段格式无效。")
+    for item in raw:
+        if not isinstance(item, dict):
+            raise model_error(f"GLB 的 {key} 字段格式无效。")
+    return raw
+
+
+def _model_tables(document: dict) -> dict[str, list[dict]]:
+    tables = {key: _read_table(document, key) for key, *_ in _TABLE_BUDGETS}
+    for key, label, limit, advice in _TABLE_BUDGETS:
+        actual = len(tables[key])
+        if actual > limit:
+            raise model_error(f"{label} {actual:,} 项（上限 {limit:,} 项）。{advice}")
+    parts = 0
+    for mesh in tables["meshes"]:
+        primitives = mesh.get("primitives", [])
+        if not isinstance(primitives, list):
+            raise model_error("GLB 的网格图元格式无效。")
+        for primitive in primitives:
+            if not isinstance(primitive, dict):
+                raise model_error("GLB 的网格图元格式无效。")
+        parts += len(primitives)
+    if parts > MAX_PRIMITIVES:
+        raise model_error(f"网格 {parts:,} 项（上限 {MAX_PRIMITIVES:,} 项）。{_MERGE_PARTS}")
+    return tables
+
+
+def _validate_extensions(document: dict, materials: list[dict]) -> None:
+    message = "此 GLB 使用了当前不支持的扩展，请导出普通 GLB。"
+    legacy_declared = False
+    for key in ("extensionsUsed", "extensionsRequired"):
+        names = document.get(key, [])
+        if not isinstance(names, list) or len(names) > 64 or not all(isinstance(name, str) for name in names):
+            raise model_error(message)
+        unsupported = set(names) - SUPPORTED_EXTENSIONS
+        if key == "extensionsUsed" and LEGACY_SPECULAR_GLOSSINESS in unsupported:
+            legacy_declared = True
+            unsupported.remove(LEGACY_SPECULAR_GLOSSINESS)
+        if unsupported:
+            raise model_error(message)
+
+    legacy_used = False
+    for material in materials:
+        extensions = material.get("extensions", {})
+        if extensions is None:
+            continue
+        if not isinstance(extensions, dict):
+            raise model_error(message)
+        for name in extensions:
+            if name in SUPPORTED_EXTENSIONS:
+                continue
+            if name == LEGACY_SPECULAR_GLOSSINESS and legacy_declared:
+                legacy_used = True
+                continue
+            raise model_error(message)
+    if legacy_used and not legacy_declared:
+        raise model_error(message)
+
+
+def _validate_texture_links(tables: dict[str, list[dict]]) -> None:
+    images = tables["images"]
+    textures = tables["textures"]
+    samplers = tables["samplers"]
+    for texture in textures:
+        _entry(images, texture.get("source"))
+        if "sampler" in texture:
+            _entry(samplers, texture["sampler"])
+    for material in tables["materials"]:
+        surface = material.get("pbrMetallicRoughness", {})
+        if not isinstance(surface, dict):
+            raise model_error("GLB 的材质表面格式无效。")
+        for section, keys in (
+            (surface, ("baseColorTexture", "metallicRoughnessTexture")),
+            (material, ("normalTexture", "occlusionTexture", "emissiveTexture")),
+        ):
+            for key in keys:
+                if key not in section:
+                    continue
+                texture = section[key]
+                if not isinstance(texture, dict):
+                    raise model_error("GLB 的材质贴图引用格式无效。")
+                _entry(textures, texture.get("index"))
+        extensions = material.get("extensions")
+        if isinstance(extensions, dict):
+            legacy = extensions.get(LEGACY_SPECULAR_GLOSSINESS)
+            if isinstance(legacy, dict):
+                for key in ("diffuseTexture", "specularGlossinessTexture"):
+                    texture = legacy.get(key)
+                    if texture is None:
+                        continue
+                    if not isinstance(texture, dict):
+                        raise model_error("GLB 的材质贴图引用格式无效。")
+                    _entry(textures, texture.get("index"))
+
+
+def _geometry_views(tables: dict[str, list[dict]], binary: bytes) -> list[tuple[int, int, int | None]]:
+    buffers = tables["buffers"]
+    if not buffers:
+        if tables["bufferViews"] or tables["accessors"]:
+            raise model_error(INVALID_GLB)
+        return []
+    buffer = buffers[0]
+    if "uri" in buffer:
+        raise model_error("GLB 必须内嵌网格和贴图。")
+    limit = _number(buffer.get("byteLength"), 1, len(binary))
+    if len(binary) - limit > 3:
+        raise model_error(INVALID_GLB)
+    views: list[tuple[int, int, int | None]] = []
+    for descriptor in tables["bufferViews"]:
+        _number(descriptor.get("buffer", 0), 0, 0)
+        offset = _number(descriptor.get("byteOffset", 0), 0, limit)
+        length = _number(descriptor.get("byteLength"), 1, limit)
+        if offset + length > limit:
+            raise model_error(INVALID_GLB)
+        stride = descriptor.get("byteStride")
+        if stride is not None:
+            stride = _number(stride, 4, 252)
+            if stride % 4 != 0:
+                raise model_error(INVALID_GLB)
+        views.append((offset, length, stride))
+    return views
+
+
+def _accessor_views(
+    descriptors: list[dict],
+    views: list[tuple[int, int, int | None]],
+    issues: list[str],
+):
+    accessors = []
+    total = 0
+    largest_count = 0
+    for descriptor in descriptors:
+        if "sparse" in descriptor:
+            raise model_error("请将稀疏网格转为普通顶点后重新导出 GLB。")
+        kind = descriptor.get("type")
+        component = descriptor.get("componentType")
+        if component not in COMPONENTS or kind not in COMPONENTS_PER_VALUE:
+            raise model_error(INVALID_GLB)
+        value = struct.Struct("<" + COMPONENTS[component] * COMPONENTS_PER_VALUE[kind])
+        offset, length, stride = _entry(views, descriptor.get("bufferView"))
+        start = _number(descriptor.get("byteOffset", 0), 0, length)
+        count = _number(descriptor.get("count"), 1, length)
+        total += count * value.size
+        largest_count = max(largest_count, count)
+        step = stride or value.size
+        alignment = struct.calcsize("<" + COMPONENTS[component])
+        if step < value.size:
+            raise model_error(INVALID_GLB)
+        if (offset + start) % alignment != 0:
+            raise model_error(INVALID_GLB)
+        if step % alignment != 0:
+            raise model_error(INVALID_GLB)
+        if start + (count - 1) * step + value.size > length:
+            raise model_error(INVALID_GLB)
+        accessors.append((component, kind, count, value, offset + start, step))
+    if largest_count > MAX_TRIANGLES * 3:
+        issues.append(f"单组顶点或索引 {largest_count:,} 个（上限 {MAX_TRIANGLES * 3:,} 个）。{_SIMPLIFY_MESH}")
+    if total > MAX_ATTRIBUTE_BYTES:
+        issues.append(
+            f"解码后的网格数据 {total:,} 字节（上限 {MAX_ATTRIBUTE_BYTES:,} 字节）。{_SIMPLIFY_MESH}"
+        )
+    return accessors
+
+
+def _mesh_triangles(
+    tables: dict[str, list[dict]],
+    accessors: list,
+    binary: bytes,
+    issues: list[str],
+) -> list[int]:
+    counts: list[int] = []
+    total_parts = 0
+    for mesh in tables["meshes"]:
+        mesh_triangles = 0
+        primitives = mesh.get("primitives", [])
+        for primitive in primitives:
+            total_parts += 1
+            if primitive.get("mode", 4) != 4:
+                raise model_error("只支持静态三角网格。")
+            attributes = primitive.get("attributes")
+            if not isinstance(attributes, dict) or "POSITION" not in attributes:
+                raise model_error(INVALID_GLB)
+            position_index = attributes.get("POSITION")
+            pos_component, pos_kind, pos_count, _, _, _ = _entry(accessors, position_index)
+            if pos_kind != "VEC3" or pos_component != 5126:
+                raise model_error("请将模型导出为普通浮点顶点。")
+            for attribute, accessor_index in attributes.items():
+                if not isinstance(attribute, str):
+                    raise model_error(INVALID_GLB)
+                _entry(accessors, accessor_index)
+            indices = primitive.get("indices")
+            if indices is None:
+                if pos_count % 3 != 0:
+                    raise model_error(INVALID_GLB)
+                triangles = pos_count // 3
+            else:
+                idx_component, idx_kind, idx_count, idx_value, idx_offset, idx_step = _entry(accessors, indices)
+                if idx_kind != "SCALAR" or idx_component not in INDEX_COMPONENTS:
+                    raise model_error(INVALID_GLB)
+                if idx_count % 3 != 0:
+                    raise model_error(INVALID_GLB)
+                for index in range(idx_count):
+                    (vertex_index,) = idx_value.unpack_from(binary, idx_offset + index * idx_step)
+                    if vertex_index >= pos_count:
+                        raise model_error("模型索引超出顶点范围。")
+                triangles = idx_count // 3
+            mesh_triangles += triangles
+        counts.append(mesh_triangles)
+    if total_parts > MAX_PRIMITIVES:
+        raise model_error(f"网格 {total_parts:,} 项（上限 {MAX_PRIMITIVES:,} 项）。{_MERGE_PARTS}")
+    return counts
+
+
+def _scene_triangles(
+    nodes: list[dict],
+    scenes: list[dict],
+    default_index: object,
+    counts: list[int],
+) -> tuple[int, int]:
+    default = _entry(scenes, default_index)
+    for node in nodes:
+        if {"skin", "camera", "weights"}.intersection(node):
+            raise model_error("只支持静态装饰网格。")
+        for field, size in (("matrix", 16), ("rotation", 4), ("scale", 3), ("translation", 3)):
+            if field not in node:
+                continue
+            values = node[field]
+            if not isinstance(values, list) or len(values) != size or not all(_finite_number(value) for value in values):
+                raise model_error(INVALID_GLB)
+    default_count = 0
+    largest_scene = 0
+    for scene in scenes:
+        pending = scene.get("nodes", [])
+        if not isinstance(pending, list) or len(pending) > MAX_NODES:
+            raise model_error(INVALID_GLB)
+        pending = list(pending)
+        visited: set[int] = set()
+        triangles = 0
+        while pending:
+            index = pending.pop()
+            node = _entry(nodes, index)
+            if index in visited:
+                raise model_error("模型节点包含环或重复挂载。")
+            visited.add(index)
+            if "mesh" in node:
+                triangles += _entry(counts, node["mesh"])
+            children = node.get("children", [])
+            if not isinstance(children, list) or len(children) > MAX_NODES:
+                raise model_error(INVALID_GLB)
+            pending.extend(children)
+        largest_scene = max(largest_scene, triangles)
+        if scene is default:
+            default_count = triangles
+    if default_count <= 0:
+        raise model_error("GLB 默认场景没有可摆放的网格。")
+    return default_count, largest_scene
 
 
 def _png_dimensions(data: bytes) -> tuple[int, int] | None:
@@ -187,206 +510,71 @@ def _jpeg_dimensions(data: bytes) -> tuple[int, int] | None:
 
 
 def image_dimensions(data: bytes) -> tuple[int, int] | None:
-    """内嵌贴图的宽高；不是 PNG/JPEG 或数据截断时返回 ``None``。
-
-    ``None`` 表示「量不出来」，调用方应**放行**（宁可少一层校验，也不要拒掉合法文件）。
-    """
+    """内嵌贴图的宽高；不是 PNG/JPEG 或数据截断时返回 ``None``。"""
     return _png_dimensions(data) or _jpeg_dimensions(data)
 
 
-def _image_bytes_at(gltf: dict, image: dict, bin_payload: bytes) -> bytes:
-    """取出某张贴图的字节（支持 ``bufferView`` 内嵌；``data:`` URI 也从这里过）。"""
-    view_index = image.get("bufferView")
-    views = gltf.get("bufferViews") or []
-    if isinstance(view_index, int) and 0 <= view_index < len(views):
-        view = views[view_index]
-        if isinstance(view, dict):
-            start = view.get("byteOffset", 0)
-            length = view.get("byteLength")
-            if isinstance(start, int) and isinstance(length, int) and start >= 0 and length > 0:
-                return bin_payload[start : start + length]
-    uri = image.get("uri")
-    if isinstance(uri, str) and uri.startswith("data:"):
-        _, _, payload = uri.partition(",")
-        try:
-            return base64.b64decode(payload, validate=False)
-        except (ValueError, TypeError):  # fmt: skip
-            # 内嵌贴图的 data: URI 坏了：按「没有这张贴图」处理（GLB 仍可加载），但要留下线索 —— 否则「材质变白」会无从排查。
-            _logger.warning("内嵌贴图 base64 解码失败，按缺失处理", exc_info=True)
-            return b""
-    return b""
+def _validate_images(
+    images: list[dict],
+    views: list[tuple[int, int, int | None]],
+    binary: bytes,
+    issues: list[str],
+) -> int:
+    # 延迟导入：Pillow 只在真正校验带贴图的 GLB 时加载。
+    from PIL import Image
 
-
-def _check_image_sizes(gltf: dict, bin_payload: bytes) -> int:
-    """校验单张贴图边长与贴图合计像素总量，返回合计像素数。
-
-    与上游 ``uploadLimits.imageSide`` / ``imagePixels`` 同一口径：只统计**能量出尺寸**的
-    贴图（``image_dimensions`` 返回 ``None`` 的一律跳过），避免把合法文件误判。
-    """
-    total_pixels = 0
-    for image in gltf.get("images") or []:
-        if not isinstance(image, dict):
-            continue
-        dimensions = image_dimensions(_image_bytes_at(gltf, image, bin_payload))
-        if dimensions is None:
-            continue
-        width, height = dimensions
-        if max(width, height) > MAX_IMAGE_SIDE:
-            raise model_error(f"贴图长边 {max(width, height)} 像素超过上限 {MAX_IMAGE_SIDE}。")
-        total_pixels += width * height
-    if total_pixels > MAX_IMAGE_PIXELS:
-        raise model_error(f"贴图合计 {total_pixels} 像素超过上限 {MAX_IMAGE_PIXELS}。请缩小贴图或简化网格后重新导出。")
-    return total_pixels
-
-
-def _count_texture_links(gltf: dict) -> int:
-    referenced = 0
-    for texture in gltf.get("textures") or []:
-        if isinstance(texture, dict) and "source" in texture:
-            referenced += 1
-    return referenced
-
-
-def _check_images(gltf: dict, bin_payload: bytes) -> int:
-    images = gltf.get("images") or []
-    if not isinstance(images, list):
-        raise model_error("GLB 的 images 字段格式无效。")
-    if len(images) > MAX_IMAGES:
-        raise model_error(f"贴图数量超过 {MAX_IMAGES} 张。")
-    for index, image in enumerate(images):
-        _check_image_entry(image, index)
-    if _count_texture_links(gltf) > MAX_TEXTURE_LINKS:
-        raise model_error(f"贴图引用超过 {MAX_TEXTURE_LINKS} 处。")
-    if images and not bin_payload and all(isinstance(image, dict) and "bufferView" in image for image in images):
-        raise model_error("贴图声明在 BIN 分块里，但文件没有 BIN 分块。")
-    return len(images)
-
-
-def _primitive_triangles(primitive: dict, accessors: list) -> int:
-    mode = primitive.get("mode", 4)
-    if mode != 4:  # 非三角形列表（点/线）不产生三角面
-        return 0
-    indices = primitive.get("indices")
-    if isinstance(indices, int) and 0 <= indices < len(accessors):
-        accessor = accessors[indices]
-        if isinstance(accessor, dict):
-            count = accessor.get("count")
-            if isinstance(count, int) and count > 0:
-                return count // 3
-    attributes = primitive.get("attributes") or {}
-    position = attributes.get("POSITION") if isinstance(attributes, dict) else None
-    if isinstance(position, int) and 0 <= position < len(accessors):
-        accessor = accessors[position]
-        if isinstance(accessor, dict):
-            count = accessor.get("count")
-            if isinstance(count, int) and count > 0:
-                return count // 3
-    return 0
-
-
-def _count_mesh_primitives(mesh: object) -> tuple[int, int]:
-    """一个网格的 ``(图元数, 三角面数)``。"""
-    if not isinstance(mesh, dict):
-        return 0, 0
-    primitives = 0
-    triangles = 0
-    accessors = mesh.get("_accessors") or []
-    for primitive in mesh.get("primitives") or []:
-        if not isinstance(primitive, dict):
-            continue
-        primitives += 1
-        triangles += _primitive_triangles(primitive, accessors)
-    return primitives, triangles
-
-
-def _check_meshes(gltf: dict) -> tuple[int, int]:
-    meshes = gltf.get("meshes") or []
-    if not isinstance(meshes, list):
-        raise model_error("GLB 的 meshes 字段格式无效。")
-    if len(meshes) > MAX_MESHES:
-        raise model_error(f"网格数量超过 {MAX_MESHES}。")
-    accessors = gltf.get("accessors") or []
-    if not isinstance(accessors, list):
-        raise model_error("GLB 的 accessors 字段格式无效。")
-    if len(accessors) > MAX_ACCESSORS:
-        raise model_error(f"访问器数量超过 {MAX_ACCESSORS}。")
-    primitives = 0
-    triangles = 0
-    for mesh in meshes:
-        # 访问器表挂在 gltf 上，临时塞进 mesh 的副本里传下去，避免再多一个参数。
-        counted = _count_mesh_primitives({**mesh, "_accessors": accessors} if isinstance(mesh, dict) else mesh)
-        primitives += counted[0]
-        triangles += counted[1]
-    if primitives > MAX_PRIMITIVES:
-        raise model_error(f"图元数量超过 {MAX_PRIMITIVES}。")
-    if triangles > MAX_TRIANGLES:
-        raise model_error(f"三角面数量超过 {MAX_TRIANGLES}。")
-    return primitives, triangles
-
-
-def _check_nodes(gltf: dict) -> int:
-    nodes = gltf.get("nodes") or []
-    if not isinstance(nodes, list):
-        raise model_error("GLB 的 nodes 字段格式无效。")
-    if len(nodes) > MAX_NODES:
-        raise model_error(f"节点数量超过 {MAX_NODES}。")
-    scenes = gltf.get("scenes") or []
-    if isinstance(scenes, list) and len(scenes) > MAX_SCENES:
-        raise model_error(f"场景数量超过 {MAX_SCENES}。")
-    return len(nodes)
-
-
-def _check_attribute_bytes(gltf: dict) -> None:
-    views = gltf.get("bufferViews") or []
-    if not isinstance(views, list):
-        raise model_error("GLB 的 bufferViews 字段格式无效。")
-    if len(views) > MAX_BUFFER_VIEWS:
-        raise model_error(f"bufferView 数量超过 {MAX_BUFFER_VIEWS}。")
     total = 0
-    for view in views:
-        if isinstance(view, dict):
-            byte_length = view.get("byteLength")
-            if isinstance(byte_length, int) and byte_length > 0:
-                total += byte_length
-    if total > MAX_ATTRIBUTE_BYTES:
-        raise model_error(f"几何数据超过 {MAX_ATTRIBUTE_BYTES // (1024 * 1024)} MiB。")
+    largest_side = 0
+    for image in images:
+        if "uri" in image:
+            raise model_error("贴图必须内嵌为 PNG 或 JPEG。")
+        mime = image.get("mimeType")
+        if mime not in ALLOWED_IMAGE_MIMES:
+            raise model_error("贴图必须内嵌为 PNG 或 JPEG。")
+        offset, length, stride = _entry(views, image.get("bufferView"))
+        if stride is not None:
+            raise model_error(INVALID_GLB)
+        data = binary[offset : offset + length]
+        if not data:
+            raise model_error("GLB 内嵌贴图无法解码。")
+        try:
+            with Image.open(io.BytesIO(data), formats=["PNG", "JPEG"]) as decoded:
+                width, height = decoded.size
+                mimetype = decoded.get_format_mimetype()
+                frames = getattr(decoded, "n_frames", 1)
+                if width <= 0 or height <= 0:
+                    raise model_error("GLB 内嵌贴图无法解码。")
+                if frames != 1:
+                    raise model_error("请使用静态 PNG 或 JPEG 贴图。")
+                if mimetype != mime:
+                    raise model_error("贴图格式与声明的类型不一致。")
+                total += width * height
+                largest_side = max(largest_side, width, height)
+                if not issues and largest_side <= MAX_IMAGE_SIDE and total <= MAX_IMAGE_PIXELS:
+                    decoded.load()
+        except Exception as error:
+            from ...platform.core.http.errors import BusinessException
+
+            if isinstance(error, BusinessException):
+                raise
+            raise model_error("GLB 内嵌贴图无法解码。") from error
+    if largest_side > MAX_IMAGE_SIDE:
+        issues.append(f"最长贴图边 {largest_side:,} 像素（上限 {MAX_IMAGE_SIDE:,} 像素）。{_RESIZE_IMAGES}")
+    if total > MAX_IMAGE_PIXELS:
+        issues.append(
+            f"贴图总像素 {total:,} 像素（上限 {MAX_IMAGE_PIXELS:,} 像素）。{_RESIZE_IMAGES}"
+        )
+    return total
 
 
-def _node_reaches_mesh(nodes: list, index: object) -> bool:
-    """某个节点（或它的一级子节点）是否挂了网格。"""
-    if not isinstance(index, int) or not (0 <= index < len(nodes)):
-        return False
-    node = nodes[index]
-    if not isinstance(node, dict):
-        return False
-    if "mesh" in node:
-        return True
-    for child_index in node.get("children") or []:
-        if isinstance(child_index, int) and 0 <= child_index < len(nodes):
-            child = nodes[child_index]
-            if isinstance(child, dict) and "mesh" in child:
-                return True
-    return False
-
-
-def _has_renderable_mesh(gltf: dict) -> bool:
-    """是否存在「被默认场景引用、且有几何」的网格。"""
-    meshes = gltf.get("meshes") or []
-    if not any(isinstance(mesh, dict) and mesh.get("primitives") for mesh in meshes):
-        return False
-    nodes = gltf.get("nodes") or []
-    scenes = gltf.get("scenes") or []
-    if not scenes:
-        # 没有 scenes 字段时按「全部节点都在默认场景」处理（导出器差异）。
-        return True
-    default_index = gltf.get("scene", 0)
-    if not isinstance(default_index, int) or not (0 <= default_index < len(scenes)):
-        default_index = 0
-    scene = scenes[default_index]
-    roots = scene.get("nodes") if isinstance(scene, dict) else None
-    if not isinstance(roots, list) or not roots:
-        return False
-    return any(_node_reaches_mesh(nodes, root_index) for root_index in roots)
+def _validate_float_values(accessors: list, binary: bytes) -> None:
+    for component, _kind, count, value, offset, step in accessors:
+        if component != 5126:
+            continue
+        for index in range(count):
+            values = value.unpack_from(binary, offset + index * step)
+            if not all(math.isfinite(item) for item in values):
+                raise model_error("模型包含无效的顶点数据（非有限数值）。")
 
 
 def validate_glb(buffer: bytes, *, max_bytes: int) -> GlbSummary:
@@ -396,28 +584,54 @@ def validate_glb(buffer: bytes, *, max_bytes: int) -> GlbSummary:
     if len(buffer) > max_bytes:
         raise model_too_large_error(max_bytes)
     gltf, bin_payload = _parse_container(buffer)
-    if str(gltf.get("asset", {}).get("version") or "") not in {"2.0", "2"}:
+    asset = gltf.get("asset", {})
+    if not isinstance(asset, dict) or str(asset.get("version") or "") != "2.0":
         raise model_error("只支持 glTF 2.0 资源。")
-    primitives, triangles = _check_meshes(gltf)
-    node_count = _check_nodes(gltf)
-    image_count = _check_images(gltf, bin_payload)
-    image_pixels = _check_image_sizes(gltf, bin_payload)
-    _check_attribute_bytes(gltf)
-    if primitives == 0:
-        raise model_error("GLB 没有可摆放的静态网格。")
-    if not _has_renderable_mesh(gltf):
-        raise model_error("GLB 默认场景没有可摆放的网格。")
+    if any(gltf.get(key) for key in ("animations", "skins", "cameras")):
+        raise model_error("只支持静态装饰 GLB。")
+
+    tables = _model_tables(gltf)
+    issues: list[str] = []
+    _validate_extensions(gltf, tables["materials"])
+    _validate_texture_links(tables)
+
+    views = _geometry_views(tables, bin_payload)
+    accessors = _accessor_views(tables["accessors"], views, issues)
+    counts = _mesh_triangles(tables, accessors, bin_payload, issues)
+    default_index = gltf.get("scene", 0)
+    triangles, largest_scene = _scene_triangles(
+        tables["nodes"],
+        tables["scenes"],
+        default_index,
+        counts,
+    )
+    total_triangles = max(sum(counts), largest_scene)
+    if total_triangles > MAX_TRIANGLES:
+        issues.append(f"三角面 {total_triangles:,} 个（上限 {MAX_TRIANGLES:,} 个）。{_SIMPLIFY_MESH}")
+    image_pixels = _validate_images(tables["images"], views, bin_payload, issues) if tables["images"] else 0
+    if issues:
+        raise model_error("\n".join(issues))
+    _validate_float_values(accessors, bin_payload)
+
     extensions_used = gltf.get("extensionsUsed") or []
     unknown_extensions = (
-        tuple(sorted({str(name) for name in extensions_used if isinstance(name, str)}))
+        tuple(
+            sorted(
+                {
+                    str(name)
+                    for name in extensions_used
+                    if isinstance(name, str) and name not in SUPPORTED_EXTENSIONS
+                }
+            )
+        )
         if isinstance(extensions_used, list)
         else ()
     )
     return GlbSummary(
         triangles=triangles,
-        nodes=node_count,
-        meshes=len(gltf.get("meshes") or []),
-        images=image_count,
+        nodes=len(tables["nodes"]),
+        meshes=len(tables["meshes"]),
+        images=len(tables["images"]),
         image_pixels=image_pixels,
-        unknown_extensions=tuple(name for name in unknown_extensions if name not in KNOWN_EXTENSIONS),
+        unknown_extensions=unknown_extensions,
     )

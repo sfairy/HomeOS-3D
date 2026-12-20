@@ -179,9 +179,9 @@ def _material_theme_store() -> None:
     回归背景：主题是**独立持久化**的稀疏覆盖（`mtheme:<32hex>`），
     与仪表盘草稿分开存。这里钉住「写坏了不会报错、只会静默不生效」的几条：
 
-    1. 未知槽位必须拒绝（静默丢弃会让工作台改了不生效）；
-    2. 颜色与贴图同给必须拒绝；
-    3. 数值越界**夹取**而不是报错（滑块浮点误差不该让保存失败）；
+    1. 未知槽位与不支持的字段必须拒绝（静默丢弃会让工作台改了不生效）；
+    2. 颜色与贴图可共存（颜色作为贴图染色）；
+    3. 数值/枚举/布尔严格校验，越界或类型错误直接拒绝，不做夹取；
     4. 修订号 CAS：旧 revision 写入必须抛冲突，且 revision 自增；
     5. `texture_ids` 覆盖所有贴图槽（删除材质的引用拦截靠它）。
     """
@@ -240,9 +240,17 @@ def _material_theme_store() -> None:
             check('20 个槽位', len(MATERIAL_THEME_SLOTS) == 20, str(len(MATERIAL_THEME_SLOTS)))
             check('合法槽位通过', not _rejects(materials, {**base, 'slots': {'wall': {'color': '#112233'}}}))
             check('未知槽位拒绝', _rejects(materials, {**base, 'slots': {'ceiling': {'color': '#112233'}}}))
-            check('颜色与贴图互斥', _rejects(materials, {**base, 'slots': {'wall': {'color': '#112233', 'textureId': 'builtin-mat:oak'}}}))
+            check('颜色与贴图可共存', not _rejects(materials, {**base, 'slots': {'wall': {'color': '#112233', 'textureId': 'builtin-mat:oak'}}}))
+            check('不支持的字段拒绝', _rejects(materials, {**base, 'slots': {'wall': {'tone': 3}}}))
             check('不存在的贴图拒绝', _rejects(materials, {**base, 'slots': {'wall': {'textureId': 'builtin-mat:nope'}}}))
             check('非法颜色拒绝', _rejects(materials, {**base, 'slots': {'wall': {'color': 'red'}}}))
+            check('缺失基底拒绝', _rejects(materials, {'name': 'A', 'slots': {}}))
+            check('非法基底拒绝', _rejects(materials, {**base, 'baseStyle': 'nope', 'slots': {}}))
+            check('名称超长拒绝', _rejects(materials, {**base, 'name': 'a' * 41, 'slots': {}}))
+            check('名称控制字符拒绝', _rejects(materials, {**base, 'name': 'a\x01b', 'slots': {}}))
+            check('数值越界拒绝', _rejects(materials, {**base, 'slots': {'floorWood': {'tone': -999}}}))
+            check('布尔数值拒绝', _rejects(materials, {**base, 'slots': {'floorWood': {'roughness': True}}}))
+            check('非法旋转拒绝', _rejects(materials, {**base, 'slots': {'floorWood': {'rotation': 45}}}))
             # 槽位能力：前端 `resolveSlot` 会静默忽略不支持的能力，入口必须拒绝（否则「保存成功、画面没变」）。
             check(
                 '不支持贴图的槽拒绝贴图',
@@ -253,8 +261,11 @@ def _material_theme_store() -> None:
                 _rejects(materials, {**base, 'slots': {'wall': {'rotation': 90}}}),
             )
             check(
-                '不支持镜像的槽拒绝镜像',
-                _rejects(materials, {**base, 'slots': {'rug': {'textureId': 'builtin-mat:oak', 'mirror': True}}}),
+                'rug 支持镜像',
+                not _rejects(
+                    materials,
+                    {**base, 'slots': {'rug': {'textureId': 'builtin-mat:oak', 'mirror': True, 'rotation': 270}}},
+                ),
             )
             check(
                 '支持镜像的槽通过',
@@ -272,12 +283,12 @@ def _material_theme_store() -> None:
                 {
                     'name': '暮色',
                     'baseStyle': 'warm-wood',
-                    'slots': {'floorWood': {'textureId': 'builtin-mat:oak', 'rotation': 900, 'tone': -999}},
+                    'slots': {'floorWood': {'textureId': 'builtin-mat:oak', 'rotation': 270, 'tone': -20}},
                 }
             )
             check('创建 revision=1', theme.revision == 1)
-            check('旋转被夹到 360（270° 不再变 180°）', theme.slots['floorWood']['rotation'] == 360.0, repr(theme.slots))
-            check('明暗被夹到 -20', theme.slots['floorWood']['tone'] == -20.0, repr(theme.slots))
+            check('旋转枚举保留', theme.slots['floorWood']['rotation'] == 270, repr(theme.slots))
+            check('明暗边界保留', theme.slots['floorWood']['tone'] == -20, repr(theme.slots))
             updated = themes.update(theme.theme_id, {**theme.as_document(), 'name': '改名'})
             check('更新后 revision=2', updated.revision == 2)
             try:

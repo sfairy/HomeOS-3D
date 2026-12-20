@@ -9,6 +9,7 @@ import { withStagePrefix } from './entry-id'
 import { expandGroupMembers, postHostMessage } from './stage-shared'
 import { mountRegionRangeEditor } from '../../config-ui/light-range-editor'
 import { pageDimming, pageModelBindings } from '../../environment/environment-scene'
+import { STUDIO_RANGE_SCENE_ID } from '@/studio/shared/scene/studio-light-ranges'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名薄转发器，调用点零改写（函数声明保持提升语义）。 */
 interface StageRefreshDeps {
@@ -190,7 +191,7 @@ export function selectFloorCore(deps: StageRefreshDeps, targetFloorId: any) {
     })
 }
 
-export function openRangeEditorCore(deps: StageRefreshDeps, rangeEditorRequestId: any) {
+export function openRangeEditorCore(deps: StageRefreshDeps, rangeEditorRequestId: any, fixtureId = '') {
   const postRangeEditorState = (isEditorActiveState: any, rangeEditorErrorMessage = '') =>
       postHostMessage({
         type: 'range-editor-state',
@@ -203,6 +204,15 @@ export function openRangeEditorCore(deps: StageRefreshDeps, rangeEditorRequestId
         ...(rangeEditorErrorMessage
           ? {
               error: rangeEditorErrorMessage,
+            }
+          : {}),
+        ...(isEditorActiveState &&
+        String(deps.options.sceneId || '') === STUDIO_RANGE_SCENE_ID &&
+        deps.options.lightRegionOverrides &&
+        typeof deps.options.lightRegionOverrides === 'object' &&
+        !Array.isArray(deps.options.lightRegionOverrides)
+          ? {
+              sharedLightRanges: structuredClone(deps.options.lightRegionOverrides),
             }
           : {}),
       }),
@@ -241,13 +251,18 @@ export function openRangeEditorCore(deps: StageRefreshDeps, rangeEditorRequestId
       getConfig: () => deps.options,
       standalone: deps.isRangeEditorOnly,
       wake: deps.wakeSceneBackground,
-      onChange(rangeOverrides: any = null) {
+      onChange(rangeOverrides: any = null, changedKeys: string[] = []) {
         deps.canEditLightRange &&
           ((deps.options.lightRegionOverrides = structuredClone(rangeOverrides)),
           (deps.baseStageConfig.lightRegionOverrides = structuredClone(rangeOverrides)),
+          String(deps.options.sceneId || '') === STUDIO_RANGE_SCENE_ID &&
+            deps.mountOptions.document &&
+            (deps.mountOptions.document.lightRegionOverrides = structuredClone(rangeOverrides)),
           postHostMessage({
             type: 'range-overrides',
             overrides: rangeOverrides,
+            ...(Array.isArray(changedKeys) && changedKeys.length ? { keys: changedKeys } : {}),
+            shared: true,
           }))
       },
       onClose() {
@@ -270,7 +285,7 @@ export function openRangeEditorCore(deps: StageRefreshDeps, rangeEditorRequestId
             })
       },
     })),
-      deps.rangeEditorHandle.open(),
+      deps.rangeEditorHandle.open(fixtureId),
       postRangeEditorState(true)
   } catch (rangeEditorError: any) {
     deps.rangeEditorHandle?.close(),
