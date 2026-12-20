@@ -45,8 +45,8 @@ jobs:
         run: bun install --frozen-lockfile
 
       # 版本与开发机 `.venv-store` 对齐；`lint:py` 走 `python -m ruff`，所以装进解释器而不是只放二进制（node ops/lib/py.mjs -m ruff check .）。
-      - name: Install ruff and pytest
-        run: pip install "ruff==0.17.8" "pytest==9.2.0" "pytest-asyncio==1.5.0"
+      - name: Install ruff
+        run: pip install "ruff==0.17.8"
 
       # 内置字体自检要读 woff2 的 cmap（`maintenance_selftest` 里的字形覆盖断言），需要 fontTools + brotli；两者都不是运行期依赖，所以不在 requirements.txt / requirements.lock 里，只由 `homeos/backend/requirements-dev.txt` 声明、在这里按版本装上（与开发机`.venv-store` 对齐）。
       - name: Install font tools for font selftest
@@ -58,11 +58,10 @@ jobs:
           pip install -r homeos/backend/requirements.txt
           pip install -r homeos-store/backend/requirements.txt
 
-      - name: Typecheck, architecture and unit tests
+      - name: Typecheck and architecture
         run: |
           bun run typecheck
           bun run check:import-cycles
-          bun run test
 
   # 前端产物构建 + 结构断言。
   build:
