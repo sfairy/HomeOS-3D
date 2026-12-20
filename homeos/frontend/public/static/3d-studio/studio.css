@@ -112,6 +112,13 @@ input[type="number"]::-webkit-outer-spin-button {
   border-right: 3px solid transparent;
   border-left: 3px solid transparent;
 }
+/* `number-stepper-up/down` 由 JS 动态拼接（`'number-stepper-' + direction`），静态扫描看不到字面量，禁止当作死类删除。 */
+.number-stepper .number-stepper-up:before {
+  border-bottom: 4px solid currentColor;
+}
+.number-stepper .number-stepper-down:before {
+  border-top: 4px solid currentColor;
+}
 .number-stepper .number-stepper-button:hover:not(:disabled) {
   border-color: var(--wk-accent-line, #ffa73a6b);
   color: var(--wk-accent, #ffc071);

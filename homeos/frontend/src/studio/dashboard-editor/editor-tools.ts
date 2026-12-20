@@ -325,18 +325,59 @@ interface NumberStepperDeps {
   enhancedNumberInputsSet: WeakSet<any>
 }
 
+/** 编辑器内所有数字输入统一挂步进器（属性面板、配置弹窗、项目对话框、取色器、自动导图基础光、组合弹窗折线阈值等）。 */
+const NUMBER_STEPPER_INPUT_SELECTOR = 'input[type="number"]'
+const RANGE_STEPPER_INPUT_SELECTOR = 'input[type="range"]'
+/** 已有自管步进器的容器/控件：跳过，避免重复包裹或与 `.plan2-range-editor` 自带步进器冲突。 */
+const NUMBER_STEPPER_OWNED_SELECTOR = '.inspector-number-control, .number-stepper, .plan2-range-editor'
+/** 滑条步进器只接管属性面板与配置弹窗内的 range（取色器色相、设备运行面板等保持原样）。 */
+const RANGE_STEPPER_SCOPE_SELECTOR = '.inspector-form, .i3d-editor, .i3d-vacuum-map-editor'
+/** 墙体透明度行滑条旁已有带步进器的百分比输入框，不再给滑条重复挂一套按钮。 */
+const RANGE_STEPPER_OWNED_SELECTOR =
+  '.inspector-range-control, .inspector-number-control, .number-stepper, .i3d-wall-opacity-row'
+
+function collectStepperInputs(lastSeenTimestamp: Document | HTMLElement, selector: string) {
+  if (lastSeenTimestamp instanceof HTMLInputElement && lastSeenTimestamp.matches(selector)) return [lastSeenTimestamp]
+  if (lastSeenTimestamp instanceof HTMLElement || lastSeenTimestamp instanceof Document)
+    return [...lastSeenTimestamp.querySelectorAll<HTMLInputElement>(selector)]
+  return []
+}
+
+function rangeDecimals(value: number) {
+  if (!Number.isFinite(value)) return 0
+  const text = String(value)
+  const exponentIndex = text.indexOf('e-')
+  if (exponentIndex >= 0) return Math.min(10, Number(text.slice(exponentIndex + 2)) || 0)
+  const dotIndex = text.indexOf('.')
+  return dotIndex >= 0 ? Math.min(10, text.length - dotIndex - 1) : 0
+}
+
+function stepRangeInput(rangeInput: HTMLInputElement, stepDirection: number) {
+  const currentValue = Number(rangeInput.value)
+  if (!Number.isFinite(currentValue)) return false
+  const parsedStep = Number(rangeInput.step)
+  const stepValue = Number.isFinite(parsedStep) && parsedStep > 0 ? parsedStep : 1
+  const minValue = rangeInput.min === '' ? -Infinity : Number(rangeInput.min)
+  const maxValue = rangeInput.max === '' ? Infinity : Number(rangeInput.max)
+  let nextValue = currentValue + stepValue * stepDirection
+  if (Number.isFinite(minValue)) nextValue = Math.max(minValue, nextValue)
+  if (Number.isFinite(maxValue)) nextValue = Math.min(maxValue, nextValue)
+  nextValue = Number(nextValue.toFixed(Math.min(10, Math.max(rangeDecimals(currentValue), rangeDecimals(stepValue)))))
+  if (!Number.isFinite(nextValue) || nextValue === currentValue) return false
+  rangeInput.value = String(nextValue)
+  rangeInput.dispatchEvent(new Event('input', { bubbles: true }))
+  return true
+}
+
 export function formatLastSeen(deps: NumberStepperDeps, lastSeenTimestamp: Document | HTMLElement = document) {
   const { enhancedNumberInputsSet } = deps
-  const lastSeenDate =
-    lastSeenTimestamp instanceof HTMLInputElement && lastSeenTimestamp.type === 'number'
-      ? [lastSeenTimestamp]
-      : [
-          ...(lastSeenTimestamp.querySelectorAll?.<HTMLInputElement>(
-            '.inspector-form input[type="number"], .i3d-editor input[type="number"], .i3d-vacuum-map-editor input[type="number"]',
-          ) || []),
-        ]
-  for (const formatDisplayTokenExpiryElement of lastSeenDate) {
-    if (enhancedNumberInputsSet.has(formatDisplayTokenExpiryElement)) continue
+  const sources = collectStepperInputs(lastSeenTimestamp, NUMBER_STEPPER_INPUT_SELECTOR)
+  for (const formatDisplayTokenExpiryElement of sources) {
+    if (
+      enhancedNumberInputsSet.has(formatDisplayTokenExpiryElement) ||
+      formatDisplayTokenExpiryElement.closest(NUMBER_STEPPER_OWNED_SELECTOR)
+    )
+      continue
     enhancedNumberInputsSet.add(formatDisplayTokenExpiryElement)
     const formatDisplayTokenExpiryElementElement = domElement(document, 'span', 'inspector-number-control')
     const displayDeviceElement = domElement(document, 'span', 'inspector-number-steppers')
@@ -382,6 +423,36 @@ export function formatLastSeen(deps: NumberStepperDeps, lastSeenTimestamp: Docum
           }),
         ))
     })
+  }
+  for (const rangeInputElement of collectStepperInputs(lastSeenTimestamp, RANGE_STEPPER_INPUT_SELECTOR)) {
+    if (
+      enhancedNumberInputsSet.has(rangeInputElement) ||
+      rangeInputElement.closest(RANGE_STEPPER_OWNED_SELECTOR) ||
+      !rangeInputElement.closest(RANGE_STEPPER_SCOPE_SELECTOR)
+    )
+      continue
+    enhancedNumberInputsSet.add(rangeInputElement)
+    const rangeControlElement = domElement(document, 'span', 'inspector-range-control')
+    const rangeSteppersElement = domElement(document, 'span', 'inspector-range-steppers')
+    const createRangeStepper = (stepDirection: number, label: string, path: string) => {
+      const rangeStepperButton = document.createElement('button')
+      rangeStepperButton.type = 'button'
+      rangeStepperButton.tabIndex = -1
+      rangeStepperButton.className = 'inspector-number-stepper'
+      rangeStepperButton.setAttribute('aria-label', label)
+      rangeStepperButton.innerHTML = '<svg viewBox="0 0 10 6" aria-hidden="true"><path d="' + path + '"></path></svg>'
+      bindStepperPress(rangeStepperButton, rangeInputElement, () => stepRangeInput(rangeInputElement, stepDirection), {
+        stopWhenDisconnected: true,
+        releaseOnBlur: true,
+      })
+      return rangeStepperButton
+    }
+    rangeSteppersElement.append(
+      createRangeStepper(1, '增加数值', 'M1 5 5 1l4 4'),
+      createRangeStepper(-1, '减少数值', 'M1 1 5 5l4-4'),
+    )
+    rangeInputElement.before(rangeControlElement)
+    rangeControlElement.append(rangeInputElement, rangeSteppersElement)
   }
 }
 
@@ -1416,7 +1487,10 @@ export function positionTitleButtonIconMenuCore(deps: TitleButtonMenuDeps, regis
   if (
     !registerOverflowPreviewRow ||
     deps.customSelectsBySelectElement.has(registerOverflowPreviewRow) ||
-    registerOverflowPreviewRow.dataset.nativeSelect === 'true'
+    registerOverflowPreviewRow.dataset.nativeSelect === 'true' ||
+    // 已被别的装饰器（如 runtime 的 select-controls）接管：再套一层会渲染出两个下拉框。
+    registerOverflowPreviewRow.classList.contains('native-select-control') ||
+    registerOverflowPreviewRow.closest('.custom-select, .i3d-select')
   )
     return
   const removeLightStatisticsEntityElement = document.createElement('span')

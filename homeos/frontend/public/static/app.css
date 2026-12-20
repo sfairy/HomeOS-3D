@@ -1438,16 +1438,108 @@ h2 {
   width: 100%;
   min-width: 0;
 }
-.inspector-section .inspector-number-control input[type="number"] {
+.inspector-number-control input[type="number"] {
   padding-right: var(--wk-space-6, 26px);
   appearance: textfield;
   -moz-appearance: textfield;
 }
-.inspector-section .inspector-number-control input[type="number"]::-webkit-inner-spin-button,
-.inspector-section .inspector-number-control input[type="number"]::-webkit-outer-spin-button {
+.inspector-number-control input[type="number"]::-webkit-inner-spin-button,
+.inspector-number-control input[type="number"]::-webkit-outer-spin-button {
   margin: 0;
   appearance: none;
   -webkit-appearance: none;
+}
+/* 非 `.inspector-section` 容器的数字输入（弹窗表单 / 取色器 RGB / 自动导图基础光 / 组合弹窗折线阈值）同样给步进器留位。 */
+.settings-form .inspector-number-control input[type="number"] {
+  padding-right: var(--wk-space-6, 26px);
+}
+.global-color-picker-rgb .inspector-number-control input[type="number"] {
+  padding-right: 18px;
+  padding-left: 3px;
+}
+.global-color-picker-rgb .inspector-number-steppers {
+  width: 17px;
+}
+.global-color-picker-rgb .inspector-number-stepper svg {
+  width: 6px;
+  height: 4px;
+}
+.floorplan-auto-lighting-grid .inspector-number-control input[type="number"] {
+  padding-right: 20px;
+  padding-left: 4px;
+}
+.floorplan-auto-lighting-grid .inspector-number-steppers {
+  width: 19px;
+}
+.popup-line-chart-threshold-values .inspector-number-control input[type="number"] {
+  padding-right: 20px;
+  padding-left: 4px;
+}
+.popup-line-chart-threshold-values .inspector-number-steppers {
+  width: 19px;
+}
+/* 属性面板 / 配置弹窗里的 range 滑条：在滑条右侧追加紧凑上下步进按钮（与数字输入框同一套箭头）。 */
+.inspector-range-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.inspector-range-control > input[type="range"] {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+.inspector-range-steppers {
+  display: grid;
+  flex: none;
+  width: 18px;
+  height: 24px;
+  grid-template-rows: 1fr 1fr;
+  overflow: hidden;
+  border: 1px solid var(--wk-line, #343e46);
+  border-radius: var(--wk-radius-control-sm, 6px);
+  background: var(--wk-surface, #1b2228);
+}
+.inspector-range-steppers .inspector-number-stepper {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  border-radius: 0;
+}
+.inspector-range-steppers .inspector-number-stepper:first-child {
+  border-bottom: 1px solid var(--wk-line, #343e46);
+}
+.inspector-range-steppers .inspector-number-stepper svg {
+  width: 7px;
+  height: 4px;
+}
+.inspector-range-control:has(input:disabled) .inspector-range-steppers {
+  opacity: 0.34;
+  pointer-events: none;
+}
+.i3d-vignette-setting .inspector-range-control {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.i3d-editor .inspector-range-control input[type="range"].i3d-opacity-range {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+.plan2-range-editor .p2r-softness .inspector-range-control {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.plan2-range-editor .inspector-range-control input[type="range"] {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
 }
 .inspector-number-steppers {
   position: absolute;

@@ -295,12 +295,6 @@ export function mountStage(mountOptions: any) {
   const lightPanelSection = createStageElement('section', 'i3d-light-panel')
   lightPanelSection.setAttribute('aria-label', '灯光控制')
   lightPanelSection.setAttribute('inert', '')
-  const popupDragHandle = createStageElement('button', 'i3d-popup-drag-handle')
-  popupDragHandle.type = 'button'
-  popupDragHandle.hidden = true
-  popupDragHandle.title = '拖动调整弹窗位置'
-  popupDragHandle.setAttribute('aria-label', '拖动调整弹窗位置')
-  popupDragHandle.dataset.popupDragHandle = 'true'
   const lightPanelHeader = createStageElement('header'),
     lightHeadingElement = createStageElement('div', 'i3d-light-heading-text'),
     lightTitleElement = createStageElement('strong', '', '灯光'),
@@ -1585,9 +1579,6 @@ export function mountStage(mountOptions: any) {
       get popupDragState() {
         return popupDragState
       },
-      get popupDragHandle() {
-        return popupDragHandle
-      },
       get combinationPanel() {
         return lightCombinationPanel
       },
@@ -1958,14 +1949,12 @@ export function mountStage(mountOptions: any) {
     floorTabsElement,
     moduleEmptyElement,
     lightPanelSection,
-    popupDragHandle,
     viewHelpElement,
   )
   navigationLayerElement.append(toolbarElement)
   element.append(focusVignetteElement, presentationLayerElement)
   const popupDragController = createPopupDragController({
     panelElement: lightPanelSection,
-    handleElement: popupDragHandle,
     presentationLayerElement,
     dragState: popupDragState,
     isEditing: () => ctx.isEditing === true && ctx.popupEditing === true,

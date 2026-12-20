@@ -650,10 +650,11 @@ export function popupPlacement({
   fitHeight: fitHeight,
   minContentHeight: minContentHeight = 0,
 }: PopupPlacementOptions): PopupPlacement {
-  width = Math.max(1, width)
-  height = Math.max(1, height)
-  panelWidth = Math.max(1, panelWidth)
-  panelHeight = Math.max(1, panelHeight)
+  const finiteDimension = (value: number) => (Number.isFinite(value) && value > 0 ? value : 1)
+  width = finiteDimension(width)
+  height = finiteDimension(height)
+  panelWidth = finiteDimension(panelWidth)
+  panelHeight = finiteDimension(panelHeight)
   const placementSettings: PopupPlacementSettings = rawSettings ?? {},
     custom = popupCustomEnabled(placementSettings),
     customScale = custom ? clampOrDefault(placementSettings.scale, 1, 0.5, 10) : 1,

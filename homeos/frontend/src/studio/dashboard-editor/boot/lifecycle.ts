@@ -5744,20 +5744,31 @@ export function bootEditor(): void {
         for (const node of record.addedNodes) {
           if (!(node instanceof HTMLElement)) continue
           // 先按选择器筛一遍，避免给无关节点（文本/布局壳层）反复跑三条 querySelectorAll 链。
-          if (node.matches('select') || node.querySelector('select')) selectableEntities(node)
+          // `.i3d-editor` / i3d 子弹窗里的 select 由 runtime 的 select-controls 统一接管；
+          // 这里再装饰会套出两层 `.custom-select`（界面上出现两个重复下拉框）。
+          if (
+            (node.matches('select') || node.querySelector('select')) &&
+            !node.closest(".i3d-editor, dialog[class*='i3d-']")
+          ) {
+            selectableEntities(node)
+          }
           if (node.matches('input[type="color"]') || node.querySelector('input[type="color"]')) {
             destroyDashboardPreview(node)
           }
           if (
-            node.matches('input[type="number"], .inspector-form, .i3d-editor, .i3d-vacuum-map-editor') ||
-            node.querySelector('input[type="number"]')
+            node.matches(
+              'input[type="number"], input[type="range"], .inspector-form, .i3d-editor, .i3d-vacuum-map-editor',
+            ) ||
+            node.querySelector('input[type="number"], input[type="range"]')
           ) {
             formatLastSeen(node)
           }
         }
       }
     })
-    editorBodyObserver.observe(editorRootElement instanceof HTMLElement ? editorRootElement : document.body, {
+    // 设备配置 / 外观 / 安防 / 人物路线 / 扫地机底图等弹窗由各配置模块直接挂到 document.body，
+    // 只观察 editorRootElement 会漏掉这些弹窗里的数字输入；统一观察 body 才能把步进器补齐。
+    editorBodyObserver.observe(document.body, {
       childList: true,
       subtree: true,
     })

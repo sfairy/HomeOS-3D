@@ -456,51 +456,7 @@ body.interaction3d-stage.is-background-hidden,
   height: auto;
   overflow: auto;
 }
-/* 编辑预览态：弹窗顶部拖动把手（挂在演示层、随弹窗定位，不随面板内容滚动）与标题抓取区。 */
-.interaction3d-stage .i3d-popup-drag-handle {
-  position: absolute;
-  z-index: 24;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 14px;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  background: rgba(32, 37, 44, 0.72);
-  color: var(--wk-ink, #f5f7f9);
-  cursor: grab;
-  /* 舞台演示层整体 pointer-events: none，把手必须显式恢复才能直接命中/显示抓取光标。 */
-  pointer-events: auto;
-  touch-action: none;
-  user-select: none;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.26);
-  opacity: 0.9;
-  transition:
-    opacity 0.16s ease,
-    background 0.16s ease;
-}
-.interaction3d-stage .i3d-popup-drag-handle[hidden] {
-  display: none;
-}
-.interaction3d-stage .i3d-popup-drag-handle::before {
-  content: "";
-  width: 16px;
-  height: 3px;
-  border-radius: 999px;
-  background: currentColor;
-  opacity: 0.55;
-  box-shadow:
-    0 -5px 0 currentColor,
-    0 5px 0 currentColor;
-}
-.interaction3d-stage .i3d-popup-drag-handle:hover,
-.interaction3d-stage .i3d-popup-drag-handle:focus-visible {
-  opacity: 1;
-  background: rgba(48, 56, 66, 0.9);
-}
-.interaction3d-stage .i3d-popup-drag-handle.is-dragging,
+/* 编辑预览态：弹窗标题 / 空白区域可直接起拖（不另外显示拖动把手）。 */
 .interaction3d-stage .i3d-light-panel.is-popup-draggable.is-popup-dragging,
 .interaction3d-stage
   .i3d-light-panel.is-popup-draggable.is-popup-dragging

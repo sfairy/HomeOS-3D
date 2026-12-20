@@ -35,7 +35,6 @@ export function createPopupDragState(): PopupDragState {
 
 interface PopupDragDeps {
   panelElement: HTMLElement
-  handleElement?: HTMLElement | null
   presentationLayerElement: HTMLElement
   dragState: PopupDragState
   isEditing: () => boolean
@@ -77,11 +76,6 @@ export function createPopupDragController(deps: PopupDragDeps) {
     const right = geometry.width - left - geometry.scaledWidth
     deps.panelElement.style.setProperty('--i3d-control-top', top + 'px')
     deps.panelElement.style.right = right + 'px'
-    const handleElement = deps.handleElement
-    if (handleElement && !handleElement.hidden) {
-      handleElement.style.left = left + geometry.scaledWidth / 2 - 19 * geometry.scale + 'px'
-      handleElement.style.top = top + 5 * geometry.scale + 'px'
-    }
   }
 
   const flushPending = () => {
@@ -104,7 +98,6 @@ export function createPopupDragController(deps: PopupDragDeps) {
     activeDrag = null
     stopListening()
     deps.panelElement.classList.remove('is-popup-dragging')
-    deps.handleElement?.classList.remove('is-dragging')
     if (drag.captureElement?.releasePointerCapture && drag.pointerId !== undefined) {
       try {
         drag.captureElement.releasePointerCapture(drag.pointerId)
@@ -177,16 +170,14 @@ export function createPopupDragController(deps: PopupDragDeps) {
     finishDrag(true)
   }
 
-  const startDrag = (event: PointerEvent, fromHandle: boolean) => {
+  const startDrag = (event: PointerEvent) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return
     if (!deps.isEditing()) return
     const geometry = deps.dragState.geometry
     if (!geometry || !geometry.keys.length) return
     const target = event.target as Element | null
-    if (!fromHandle) {
-      if (!target || typeof target.closest !== 'function') return
-      if (target.closest(INTERACTIVE_SELECTOR)) return
-    }
+    if (!target || typeof target.closest !== 'function') return
+    if (target.closest(INTERACTIVE_SELECTOR)) return
     event.preventDefault()
     event.stopPropagation()
     const presentationRect = deps.presentationLayerElement.getBoundingClientRect(),
@@ -199,12 +190,11 @@ export function createPopupDragController(deps: PopupDragDeps) {
       startTop: geometry.top,
       dragScale: dragScale > 0 ? dragScale : 1,
       geometry: geometry,
-      captureElement: fromHandle ? deps.handleElement || null : deps.panelElement,
+      captureElement: deps.panelElement,
       lastPlacement: null,
       moved: false,
     }
     deps.panelElement.classList.add('is-popup-dragging')
-    deps.handleElement?.classList.add('is-dragging')
     if (activeDrag.captureElement?.setPointerCapture && event.pointerId !== undefined) {
       try {
         activeDrag.captureElement.setPointerCapture(event.pointerId)
@@ -217,16 +207,13 @@ export function createPopupDragController(deps: PopupDragDeps) {
     ownerDocument.addEventListener('pointercancel', handlePointerCancel, true)
   }
 
-  const onPanelPointerDown = (event: PointerEvent) => startDrag(event, false)
-  const onHandlePointerDown = (event: PointerEvent) => startDrag(event, true)
+  const onPanelPointerDown = (event: PointerEvent) => startDrag(event)
   deps.panelElement.addEventListener('pointerdown', onPanelPointerDown)
-  deps.handleElement?.addEventListener('pointerdown', onHandlePointerDown)
 
   return {
     dispose() {
       finishDrag(true)
       deps.panelElement.removeEventListener('pointerdown', onPanelPointerDown)
-      deps.handleElement?.removeEventListener('pointerdown', onHandlePointerDown)
     },
   }
 }

@@ -54,7 +54,6 @@ interface StageLayersSyncDeps {
   toolbarElement: any
   lightPanelSection: any
   popupDragState?: PopupDragState
-  popupDragHandle?: HTMLElement | null
   combinationPanel?: any
   speakerPanel: any
   /** ⚠ 必须钉死接收者的包装（裸全局转发会 Illegal invocation）。 */
@@ -349,13 +348,15 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
       deps.lightPanelSection.classList.contains('has-light-controls')
         ? lightPanelHeight
         : 0,
+    // `max-height` 未设置时计算值是 `none`，parseFloat 会得到 NaN；不兜底会让弹窗 top / height 变成 NaN，
+    // 纵向拖动坐标全部失效（表现为只能左右移动）。
+    speakerPanelMaxHeight = parseFloat(deps.getComputedStyle(deps.speakerPanel.root).maxHeight),
     speakerPanelReservedHeight = deps.speakerPanel.root.hidden
       ? lightPanelHeight
       : lightPanelHeight +
-        Math.max(
-          0,
-          parseFloat(deps.getComputedStyle(deps.speakerPanel.root).maxHeight) - deps.speakerPanel.root.offsetHeight,
-        )
+        (Number.isFinite(speakerPanelMaxHeight)
+          ? Math.max(0, speakerPanelMaxHeight - deps.speakerPanel.root.offsetHeight)
+          : 0)
   // 楼层栏宽度/高度只在字号、缩放、楼层项文本或字体加载状态变化时才可能变化。
   const floorTabsMeasureKey =
     floorFontSize +
@@ -554,18 +555,6 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
           scale: popupPlacement.scale,
         }
       : null
-  }
-  const popupDragHandle = deps.popupDragHandle
-  if (popupDragHandle) {
-    if (isPopupDragEnabled) {
-      popupDragHandle.hidden = false
-      popupDragHandle.style.left = popupPlacement.left + popupPlacement.width / 2 - 19 * popupPlacement.scale + 'px'
-      popupDragHandle.style.top = popupPlacement.top + 5 * popupPlacement.scale + 'px'
-      popupDragHandle.style.transform = 'scale(' + popupPlacement.scale + ')'
-      popupDragHandle.style.transformOrigin = 'top left'
-    } else {
-      popupDragHandle.hidden = true
-    }
   }
   writeLayoutStyle(deps.presentationLayerElement, 'width', presentationWidth + 'px')
   writeLayoutStyle(deps.presentationLayerElement, 'height', presentationHeight + 'px')
