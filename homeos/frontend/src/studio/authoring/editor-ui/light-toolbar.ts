@@ -49,6 +49,10 @@ interface ToolbarDom {
   axisLabel: HTMLSpanElement
   /** 工具按钮那一行（三轴物件要整行藏起来，只留轴）。 */
   toolsRow: HTMLDivElement
+  /** 模式组（移动 / 旋转）：单模式灯具只剩一个选项时整组收起。 */
+  modeGroup: HTMLDivElement
+  /** 坐标系组（世界轴 / 自身轴）：旋转模式下不参与，整组收起。 */
+  spaceGroup: HTMLDivElement
 }
 
 const AXIS_ORDER: readonly LightAxis[] = ['rotation', 'verticalRotation', 'stripRollRotation']
@@ -158,6 +162,15 @@ function createRow(documentNode: Document, className: string) {
   return row
 }
 
+/** 分段组容器：把「同一语义下的互斥选项」装进同一个胶囊框（模式 / 坐标系 / 旋转轴）。 */
+function createGroup(documentNode: Document, className: string, label: string) {
+  const group = documentNode.createElement('div')
+  group.className = `editor-light-toolbar-group ${className}`
+  group.setAttribute('role', 'group')
+  group.setAttribute('aria-label', label)
+  return group
+}
+
 function createToolbarDom(documentNode: Document, host: HTMLElement, callbacks: ShellCallbacks): ToolbarDom {
   const root = documentNode.createElement('div')
   root.className = 'editor-light-toolbar'
@@ -173,9 +186,16 @@ function createToolbarDom(documentNode: Document, host: HTMLElement, callbacks: 
   axisLabel.className = 'editor-light-toolbar-group-label'
   axisLabel.textContent = '旋转轴'
   const toolsRow = createRow(documentNode, 'is-tools')
-  toolsRow.append(...tools.modeButtons.values(), ...tools.spaceButtons.values())
+  // 模式（互斥）与坐标系（互斥）各自成组：之前四个按钮平铺一行，两组同时各亮一个时读不出谁管谁。
+  const modeGroup = createGroup(documentNode, 'is-mode', '操作模式')
+  modeGroup.append(...tools.modeButtons.values())
+  const spaceGroup = createGroup(documentNode, 'is-space', '移动坐标系')
+  spaceGroup.append(...tools.spaceButtons.values())
+  toolsRow.append(modeGroup, spaceGroup)
   const axesRow = createRow(documentNode, 'is-axes')
-  axesRow.append(axisLabel, ...axes.axisButtons.values())
+  const axisGroup = createGroup(documentNode, 'is-axis', '旋转轴')
+  axisGroup.append(...axes.axisButtons.values())
+  axesRow.append(axisLabel, axisGroup)
   root.append(toolsRow, axesRow, status)
   host.append(root)
   return {
@@ -187,6 +207,8 @@ function createToolbarDom(documentNode: Document, host: HTMLElement, callbacks: 
     status,
     axisLabel,
     toolsRow,
+    modeGroup,
+    spaceGroup,
   }
 }
 
@@ -749,6 +771,10 @@ function syncAxisButtons(
   options: { isStrip: boolean; isThreeAxis: boolean; effectiveAxis: LightAxis; rotating: boolean; editable: boolean },
 ): void {
   const visibleAxes = options.isStrip ? AXIS_ORDER : options.isThreeAxis ? THREE_AXIS_ORDER : (['rotation'] as const)
+  // 轴数量告诉样式层要不要把「旋转轴」收成小标题 + 等宽网格（多轴）还是留在行内（单轴）。
+  if (dom.root.dataset.axisCount !== String(visibleAxes.length)) {
+    dom.root.dataset.axisCount = String(visibleAxes.length)
+  }
   for (const [candidate, button] of dom.axisButtons) {
     const visible = visibleAxes.includes(candidate)
     button.hidden = !visible
@@ -778,15 +804,26 @@ function syncButtons(
   const isThreeAxis = !isStrip && Boolean(pose && supportsItemThreeRotation(pose as { type?: string }))
   const effectiveAxis: LightAxis = isStrip || isThreeAxis ? state.axis : 'rotation'
   const rotating = state.mode === 'rotate'
+  let visibleModes = 0
   for (const [candidate, button] of dom.modeButtons) {
     if (candidate === 'rotate') button.hidden = !isStrip && !isThreeAxis
     button.disabled = !editable
     button.setAttribute('aria-pressed', String(candidate === state.mode))
+    if (!button.hidden) visibleModes += 1
+  }
+  // 单模式灯具（普通灯只有「移动」）：移动态下模式组没有可切换的项，整组收起，别让一个按钮假装是开关；
+  // 但旋转态必须保留「移动」按钮 —— 点轴按钮会进入旋转，若模式组此时也收起，用户就再也回不到移动模式了。
+  dom.modeGroup.hidden = visibleModes <= 1 && !rotating
+  // 只剩一个选项时按内容宽度显示（不参与拉伸）：否则一个「移动」会被撑成和双选项组一样宽。
+  if (dom.modeGroup.dataset.single !== String(visibleModes <= 1)) {
+    dom.modeGroup.dataset.single = String(visibleModes <= 1)
   }
   for (const [candidate, button] of dom.spaceButtons) {
     button.disabled = !editable || rotating
     button.setAttribute('aria-pressed', String(rotating ? false : candidate === state.space))
   }
+  // 世界轴 / 自身轴只影响移动箭头；旋转模式下标量表不参与，整组收起减少干扰。
+  dom.spaceGroup.hidden = rotating
   syncAxisButtons(dom, pose, { isStrip, isThreeAxis, effectiveAxis, rotating, editable })
 }
 

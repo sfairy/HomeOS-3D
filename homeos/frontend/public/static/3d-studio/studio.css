@@ -5382,29 +5382,34 @@ body.auto-diagram-embedded .export-preview-frame {
   white-space: nowrap;
 }
 /*
- * 灯带方向工具条：固定在画布左上角，横排换行。
+ * 三维操作工具条：钉在画布顶部、左右撑满（全宽度布局），紧凑单行优先。
  *
  * 早期是跟随灯位浮动的 172px 竖排面板 —— 灯带一拖走，工具条跟着跑，
  * 「现在在调哪根轴」的上下文就丢了。上游把它钉在左上角，这里照做。
+ * 现在改为 `left/right: 10px` 满宽，但不再把操作拆成三行：
+ * 行容器 `display: contents` 摊平，让模式 / 坐标系 / 旋转轴在同一行内按余量伸缩，
+ * 只有放不下时才整组折行；状态读数压成一行细页脚，整体高度约 60px（原 117px）。
  * 显隐只由 `hidden` 控制（不再叠 `display:none` + `.is-visible`）。
  */
 .editor-light-toolbar {
   position: absolute;
   top: 10px;
   left: 10px;
+  right: 10px;
   z-index: 7;
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--wk-space-1, 5px);
-  padding: var(--wk-space-1-5, 6px) var(--wk-space-2, 8px);
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 4px 5px;
+  padding: 5px 7px;
   border: 1px solid var(--wk-line, #3d4e5b);
-  border-radius: var(--wk-radius-button, 9px);
+  border-radius: 11px;
   background: linear-gradient(180deg, #13212dee, #0c1620ee);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 var(--wk-line, #ffffff0f);
-  /* 宽度只由内容决定：行容器是普通流内 flex 行，不再用 100% 的换行占位撑满画布。 */
-  width: max-content;
-  max-width: calc(100% - 20px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38), inset 0 1px 0 var(--wk-line, #ffffff0f);
+  width: auto;
+  max-width: none;
+  min-width: 0;
   font: var(--wk-fs-micro, 11px) system-ui;
   -webkit-user-select: none;
   user-select: none;
@@ -5412,28 +5417,12 @@ body.auto-diagram-embedded .export-preview-frame {
 .editor-light-toolbar[hidden] {
   display: none;
 }
-/* 每一行：按内容排布，允许换行但默认不换（按钮都很短，换行只会在窄屏兜底）。 */
+/* 行容器只做逻辑分组：`display: contents` 让里面的组直接参与工具条这一层的换行排布。 */
 .editor-light-toolbar-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--wk-space-1, 4px);
-  min-width: 0;
+  display: contents;
 }
-/* 模式行不换行：换行会让「移动 / 旋转」竖着排，反而不像 toolbar。 */
-.editor-light-toolbar-row.is-tools {
-  flex-wrap: nowrap;
-}
-.editor-light-toolbar-row.is-axes {
-  gap: var(--wk-space-1, 5px);
-  padding-top: var(--wk-space-1, 5px);
-  border-top: 1px solid var(--wk-line, #263440);
-}
-/* 三轴物件没有工具行：此时轴行是唯一一行，去掉上边框与上间距，
-   否则会留一条悬空的横线。 */
-.editor-light-toolbar-row.is-tools[hidden] + .editor-light-toolbar-row.is-axes {
-  padding-top: 0;
-  border-top: 0;
+.editor-light-toolbar-row[hidden] {
+  display: none !important;
 }
 /* 折叠时必须真正消失：`display: grid` 会覆盖 `[hidden]` 的 `display: none`。 */
 /* ===== 灯带三轴 gizmo（SVG 圆环） ===== */
@@ -5449,6 +5438,7 @@ body.auto-diagram-embedded .export-preview-frame {
 }
 .editor-light-gizmo[hidden],
 .editor-light-toolbar[hidden],
+.editor-light-toolbar-group[hidden],
 .editor-light-toolbar button[hidden] {
   display: none;
 }
@@ -5549,54 +5539,110 @@ body.auto-diagram-embedded .export-preview-frame {
 .editor-light-gizmo .disabled .light-handle-head {
   cursor: not-allowed;
 }
-/* 工具条里那批按钮规则（本项目面板沿用滑杆布局，只补按钮外观）。 */
+/* ── 工具条分段组：模式 / 坐标系 / 旋转轴 ─────────────────────────
+   之前「移动 / 旋转 / 世界轴 / 自身轴」四个按钮平铺成一行，模式与坐标系两组
+   同时各亮一个时读不出谁管谁。现在同一语义的互斥项装进各自的胶囊框，组间留空。
+   所有组都是工具条这一层的直接 flex 项，按剩余宽度伸展、放不下才折行。 */
+.editor-light-toolbar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 1px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.1));
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.24);
+}
+/* 轴组只是排布容器：每根轴仍是独立的颜色胶囊。
+   单轴时轴胶囊吃满标签右侧的剩余宽度，与同一行的其他组右边缘对齐；多轴时走等分网格。 */
+.editor-light-toolbar-group.is-axis {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.editor-light-toolbar-group.is-axis > [data-light-axis] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .editor-light-toolbar button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--wk-space-1, 5px);
-  padding: var(--wk-space-1, 4px) var(--wk-space-2, 8px);
-  min-height: 26px;
-  border: 1px solid var(--wk-line, #35485a);
-  border-radius: var(--wk-radius-control, 7px);
-  background: var(--wk-surface-2, #16242f);
-  color: var(--wk-ink-body, #b7c8d4);
-  font: var(--wk-fs-micro, 11px)/1.2 system-ui;
+  gap: 3px;
+  min-height: 22px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--wk-ink-body, #a9b5bf);
+  font: 600 var(--wk-fs-micro, 11px)/1 system-ui;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
-.editor-light-toolbar button:hover {
-  border-color: var(--wk-line-strong, #4d6478);
-  background: var(--wk-surface-3, #1d3041);
-  color: var(--wk-ink, #e2eef6);
+/* 模式 / 坐标系组内按钮等分，避免「移动」与「旋转」宽度不一。 */
+.editor-light-toolbar-group.is-mode > button,
+.editor-light-toolbar-group.is-space > button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 4px;
 }
-.editor-light-toolbar button:active {
-  background: var(--wk-surface-3, #203648);
+/* 单模式灯具在旋转态只剩一个「移动」按钮：整组按内容宽度，不拉伸成宽条。 */
+.editor-light-toolbar-group.is-mode[data-single="true"] {
+  flex: 0 0 auto;
+}
+.editor-light-toolbar-group.is-mode[data-single="true"] > button {
+  flex: 0 0 auto;
+  padding-inline: 10px;
+}
+.editor-light-toolbar button:hover:not(:disabled):not([aria-pressed="true"]) {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--wk-ink, #e6edf3);
+}
+/* 压掉全局 `button:active` 的 1px 下沉：分段胶囊里逐帧位移会显得在抖。 */
+.editor-light-toolbar button:active:not(:disabled) {
+  transform: none;
 }
 .editor-light-toolbar button:disabled {
   opacity: 0.42;
   cursor: not-allowed;
 }
-.editor-light-toolbar button[aria-pressed="true"] {
-  border-color: var(--wk-accent, #d3a266);
-  color: var(--wk-accent-text, #ffdcaa);
-  background: var(--wk-accent-soft, #33291c);
-}
 .editor-light-toolbar button:focus-visible {
   outline: 2px solid var(--wk-accent, #ffc071);
   outline-offset: 1px;
 }
+/* 分段组选中态：暖橙半透明底 + 暖字 + 内描边（与预览标题条的分段开关同一套语言）。 */
+.editor-light-toolbar-group button[aria-pressed="true"] {
+  border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  color: var(--wk-accent-text, #ffd8a6);
+  background: var(--wk-accent-soft-strong, rgba(255, 157, 46, 0.18));
+  box-shadow: inset 0 0 0 1px var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  transform: none;
+}
 .editor-light-toolbar-group-label {
-  padding: 0 var(--wk-space-0-5, 1px) 0 var(--wk-space-0-5, 2px);
+  flex: 0 0 auto;
+  padding: 0 2px;
   color: var(--wk-muted, #7c93a4);
-  font: var(--wk-fs-micro, 11px) system-ui;
+  font: 600 var(--wk-fs-micro, 11px)/1 system-ui;
   letter-spacing: 0.06em;
   white-space: nowrap;
 }
+/* 轴按钮：独立的颜色胶囊。未选中时只有圆点带轴色、名字保持中性 ——
+   三根轴同时用三种颜色写名字会让面板比 3D 圆环还花；选中后才整体点亮。 */
 .editor-light-toolbar [data-light-axis] {
-  padding-left: var(--wk-space-1-5, 7px);
-  background: var(--wk-surface, #131e27);
-  color: var(--light-axis-color);
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 24px;
+  padding: 0 7px 0 6px;
+  border-color: var(--wk-line, rgba(255, 255, 255, 0.1));
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--wk-ink-body, #a9b5bf);
 }
 /* 轴前面的颜色点：与 3D 圆环 / 箭头同色，工具栏和画面对得上。 */
 .editor-light-toolbar [data-light-axis]::before {
@@ -5605,23 +5651,27 @@ body.auto-diagram-embedded .export-preview-frame {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 6px currentColor;
+  background: var(--light-axis-color);
+  box-shadow: 0 0 6px var(--light-axis-color);
+  opacity: 0.9;
 }
-.editor-light-toolbar [data-light-axis]:hover {
-  background: var(--wk-surface-2, #1a2b36);
+.editor-light-toolbar [data-light-axis]:hover:not(:disabled):not([aria-pressed="true"]) {
+  border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.2));
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--wk-ink, #e6edf3);
 }
 .editor-light-toolbar [data-light-axis][aria-pressed="true"] {
   border-color: var(--light-axis-color);
   color: var(--light-axis-color);
   background: var(--wk-surface-2, #16232d);
-  font-weight: 750;
+  font-weight: 700;
   box-shadow: 0 0 10px -3px var(--light-axis-color);
 }
 .editor-light-toolbar-axis-value {
-  color: var(--wk-ink-body, #8ba3b4);
+  color: var(--wk-muted, #8ea2b2);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
+  white-space: nowrap;
 }
 .editor-light-toolbar-axis-value:empty {
   display: none;
@@ -5630,16 +5680,43 @@ body.auto-diagram-embedded .export-preview-frame {
   color: inherit;
   opacity: 0.85;
 }
-/* 状态行：独占一行、贴左，长文案只在极端情况下换行（不给容器撑宽）。 */
+/* 多轴（灯带 3 轴 / 三轴物件 3 轴）：轴名已经自解释，省掉「旋转轴」小标题，
+   三根轴占满整行等分网格 —— 不再出现「旋转轴 + 两个按钮占第一行、第三个掉行」的断头行。 */
+.editor-light-toolbar[data-axis-count="3"] .editor-light-toolbar-group-label {
+  display: none;
+}
+.editor-light-toolbar[data-axis-count="3"] .editor-light-toolbar-group.is-axis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  flex: 1 1 100%;
+  width: 100%;
+}
+.editor-light-toolbar[data-axis-count="3"] [data-light-axis] {
+  width: 100%;
+  padding-inline: 6px;
+}
+.editor-light-toolbar[data-axis-count="3"] .editor-light-toolbar-axis-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 状态行：与操作行同一容器内换行占满整宽，压成一行细页脚（高约 18px）。 */
 .editor-light-status {
   display: block;
+  flex: 1 1 100%;
+  width: 100%;
   margin: 0;
-  padding: 0 var(--wk-space-0-5, 2px);
-  color: var(--wk-ink-body, #8fa6b5);
-  font: var(--wk-fs-micro, 11px)/1.4 system-ui;
+  padding: 4px 1px 0;
+  border-top: 1px solid var(--wk-line, #263440);
+  color: var(--wk-muted, #8fa6b5);
+  font: var(--wk-fs-micro, 11px)/1.2 system-ui;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.editor-light-status:empty {
+  display: none;
 }
 /* 拖动中（带 `data-dragging` 属性）把状态文字提亮一点，反馈更醒目。 */
 .editor-light-toolbar[data-dragging] .editor-light-status {
@@ -7053,6 +7130,36 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   min-height: 30px;
   border-radius: var(--wk-radius-button, 9px);
 }
+
+/*
+ * 次级动作（材质工作台 / 进阶设置 / 调整柔光范围）统一为中性描边按钮。
+ * 三者原先用橙色描边 + 淡橙底，与分段开关的选中态同色同级，同一行里出现两个橙色按钮时
+ * 「当前模式」和「打开面板」读起来像一类状态。橙色只留给分段开关的选中态与面板展开态
+ * （`[aria-pressed="true"]` 的强调由 studio-plan-secondary.css 负责）。
+ * `.preview-lighting-options` 显式用 flex，避免 inline-block 之间靠空白符产生不确定间隙。
+ */
+.preview-heading .preview-lighting-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--wk-space-1-5, 6px);
+}
+.preview-heading .preview-lighting-options button {
+  padding: 0 var(--wk-space-2, 9px);
+  border-color: var(--line, rgba(255, 255, 255, 0.1));
+  color: var(--wk-ink-body, #a9b5bf);
+  background: rgba(255, 255, 255, 0.04);
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+.preview-heading .preview-lighting-options button:hover:not(:disabled):not([aria-pressed="true"]) {
+  border-color: var(--line-strong, rgba(255, 255, 255, 0.2));
+  color: var(--wk-ink, #eef4ff);
+  background: rgba(255, 255, 255, 0.07);
+}
 /* 「导图」是本卡的主出口：中性底色但字更亮，不抢「进阶设置」的橙色。 */
 .preview-heading .preview-tools .open-export {
   border-color: var(--wk-line, #ffffff22);
@@ -7104,29 +7211,34 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
     align-items: center;
     gap: var(--wk-space-1-5, 6px) var(--wk-space-1-5, 7px);
   }
-  /* 视图行：三组分段开关三等分，右端不再留 127px 空档。 */
+  /* 视图行：三组分段开关随文字自适应，再把剩余宽度均分，左右两端与上两行对齐。 */
   .preview-heading .preview-view-controls {
     order: 3;
     flex: 1 1 100%;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--wk-space-1-5, 6px);
   }
-  /* 分段开关不再三等分拉伸：宽度随按钮文字自适应，空间不够时整组折行。 */
+  /* 每组胶囊不收缩（空间不够时整组折行），但会吃满本行余量：
+     `flex-grow: 1` + `flex-basis: auto` 让宽度按内容比例放大，三组读起来像一条等宽工具条。 */
   .preview-heading
     .preview-view-controls
     > :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch) {
-    flex: 0 1 auto;
+    flex: 1 0 auto;
+    justify-content: center;
     min-width: 0;
   }
   .preview-heading
     .preview-view-controls
     > :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch)
     button {
-    padding: 0 var(--wk-space-2, 8px);
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 var(--wk-space-1-5, 7px);
     text-align: center;
   }
-  /* 条件控件（层间距 / 等比例叠加 / 已更新）不参与三等分，自然折到下一行。 */
+  /* 条件控件（层间距 / 等比例叠加 / 已更新）保持自然宽度，不参与拉伸；放不下时整组折到下一行。 */
   .preview-heading
     .preview-view-controls
     > :not(:is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch)) {
