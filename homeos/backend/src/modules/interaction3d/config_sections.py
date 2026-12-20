@@ -1509,10 +1509,12 @@ class EnvironmentSectionValidator:
             ('speedEntityId', 'number|input_number'),
             ('directionEntityId', 'switch|input_boolean|select|input_select'),
         ):
-            source = fan.get(key, '')
+            source: str = fan.get(key, '')
             if not source:
                 continue
-            if source not in sources or re.fullmatch(f'(?:{domains})\.[a-z0-9_]+', source) is None:
+            if source not in sources or (
+                re.fullmatch(rf'(?:{domains})\.[a-z0-9_]+', source) is None  # type: ignore
+            ):
                 self.ctx.fail(key, '请重新选择这个设备中已添加的附加功能作为动画来源。')
         reverse_state = fan.get('reverseState', '')
         if reverse_state:
@@ -2075,8 +2077,9 @@ def validate_light_combinations(ctx: ValidationContext, properties: dict) -> Non
             members = group.get('memberIds')
             with ctx.scope('id'):
                 if (
-                    not ctx.text(combo_id)
-                    or LIGHT_COMBO_ID_PATTERN.fullmatch(combo_id) is None
+                    not isinstance(combo_id, str)
+                    or not ctx.text(combo_id)
+                    or LIGHT_COMBO_ID_PATTERN.fullmatch(combo_id) is None  # type: ignore
                     or combo_id in entries
                 ):
                     ctx.fail(reason='灯光组合标识无效或重复。')
@@ -2132,7 +2135,7 @@ def validate_light_combinations(ctx: ValidationContext, properties: dict) -> Non
                     ctx.fail()
             with ctx.scope('focusCamera'):
                 ctx.validate_camera(group.get('focusCamera'))
-            entries.add(combo_id)
+            entries.add(combo_id)  # type: ignore — 已在上文 isinstance + ctx.text 保证 str
             used.update(members)
 
 
